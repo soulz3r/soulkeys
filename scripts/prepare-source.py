@@ -848,7 +848,24 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 getResources().getDrawable(R.drawable.soulkeys_key_preview_background));"""
     if base_text.count(old_background) != 1:
         fail("LatinKeyboardBaseView preview-background anchor changed upstream")
-    base_view.write_text(base_text.replace(old_background, new_background), encoding="utf-8")
+    base_text = base_text.replace(old_background, new_background)
+
+    animation_import = "import android.view.animation.AnimationUtils;\\n"
+    view_import_anchor = "import android.view.View;\\n"
+    if animation_import not in base_text:
+        if base_text.count(view_import_anchor) != 1:
+            fail("Could not locate LatinKeyboardBaseView import anchor")
+        base_text = base_text.replace(view_import_anchor, view_import_anchor + animation_import)
+
+    preview_update = "            mPreviewPopup.update(popupPreviewX, popupPreviewY, popupWidth, popupHeight);"
+    animated_update = preview_update + """
+            // Re-run the key pop animation when fast typing updates an already visible preview.
+            mPreviewText.startAnimation(
+                    AnimationUtils.loadAnimation(getContext(), R.anim.key_preview_fadein));"""
+    if base_text.count(preview_update) != 1:
+        fail("Could not locate LatinKeyboardBaseView preview update anchor")
+    base_text = base_text.replace(preview_update, animated_update)
+    base_view.write_text(base_text, encoding="utf-8")
 
 
 def prepare_notification_receiver(java_dir: Path) -> None:
