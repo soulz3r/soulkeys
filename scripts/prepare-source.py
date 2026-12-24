@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 import shutil
 import sys
@@ -42,7 +43,34 @@ def overlay_project_resources(res_dir: Path) -> None:
             continue
         destination = res_dir / source.relative_to(source_res)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, destination)
+
+        # Values files are overlays, not replacements: keep upstream resources
+        # that SoulKeys does not explicitly override (for example key-repeat
+        # timing and candidate-strip dimensions).
+        if source.parent.name.startswith("values") and destination.is_file() and source.suffix == ".xml":
+            try:
+                overlay_tree = ET.parse(source)
+                base_tree = ET.parse(destination)
+            except ET.ParseError as exc:
+                fail(f"Cannot merge Android values resource {source}: {exc}")
+            overlay_root = overlay_tree.getroot()
+            base_root = base_tree.getroot()
+            if overlay_root.tag != base_root.tag:
+                fail(f"Android values root mismatch while merging {source}")
+            for item in list(overlay_root):
+                name = item.get("name")
+                if name is None:
+                    fail(f"Unnamed top-level Android value in {source}")
+                resource_type = item.get("type")
+                for existing in list(base_root):
+                    if (existing.tag, existing.get("name"), existing.get("type")) == (
+                        item.tag, name, resource_type
+                    ):
+                        base_root.remove(existing)
+                base_root.append(copy.deepcopy(item))
+            base_tree.write(destination, encoding="utf-8", xml_declaration=True)
+        else:
+            shutil.copy2(source, destination)
 
 
 def android_attr(name: str) -> str:
