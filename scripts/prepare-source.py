@@ -11,7 +11,9 @@ from pathlib import Path
 
 UPSTREAM_PACKAGE = "org.pocketworkstation.pckeyboard"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
+KEYBOARD_NS = "http://schemas.android.com/apk/res-auto"
 ET.register_namespace("android", ANDROID_NS)
+ET.register_namespace("app", KEYBOARD_NS)
 
 
 def fail(message: str) -> None:
@@ -45,6 +47,10 @@ def overlay_project_resources(res_dir: Path) -> None:
 
 def android_attr(name: str) -> str:
     return f"{{{ANDROID_NS}}}{name}"
+
+
+def keyboard_attr(name: str) -> str:
+    return f"{{{KEYBOARD_NS}}}{name}"
 
 
 def prepare_manifest(path: Path, application_id: str) -> None:
@@ -260,15 +266,15 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     compact_rows = [node for node in compact_root if node.tag == "Row"]
     extension_rows = [
         node for node in compact_rows
-        if node.get(android_attr("extension")) == "true"
+        if node.get(keyboard_attr("extension")) == "true"
     ]
     if len(compact_rows) != 6 or len(extension_rows) != 1:
         fail(
             "Expected six compact rows with exactly one extension row; "
             f"found {len(compact_rows)} rows and {len(extension_rows)} extension rows"
         )
-    del extension_rows[0].attrib[android_attr("extension")]
-    compact_root.set(android_attr("layoutRows"), "6")
+    del extension_rows[0].attrib[keyboard_attr("extension")]
+    compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
     # Remove theme variants that are no longer selectable.
@@ -476,11 +482,11 @@ def prepare_repeatable_character_keys(res_dir: Path) -> None:
 
         changed = 0
         for key in tree.getroot().iter("Key"):
-            label = key.get(android_attr("keyLabel"))
-            codes = key.get(android_attr("codes"))
-            is_modifier = key.get(android_attr("isModifier")) == "true"
+            label = key.get(keyboard_attr("keyLabel"))
+            codes = key.get(keyboard_attr("codes"))
+            is_modifier = key.get(keyboard_attr("isModifier")) == "true"
             if label is not None and codes is None and not is_modifier:
-                key.set(android_attr("isRepeatable"), "true")
+                key.set(keyboard_attr("isRepeatable"), "true")
                 changed += 1
 
         if changed == 0:
