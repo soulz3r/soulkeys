@@ -848,7 +848,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     preview_key_replacement = """        if (key == null)
             return;
         // SoulKeys shows a preview bubble only for printable single-character keys.
-        if (key.icon != null || key.label == null || key.label.length() != 1
+        if (key.modifier || key.icon != null || key.codes == null
+                || key.codes.length == 0 || key.codes[0] <= 0
+                || key.label == null || key.label.length() != 1
                 || Character.isWhitespace(key.label.charAt(0))
                 || Character.isISOControl(key.label.charAt(0))) {
             mPreviewPopup.dismiss();
