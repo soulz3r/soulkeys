@@ -2,7 +2,7 @@
 
 All notable SoulKeys changes are documented here.
 
-## 0.0.3 - Compact keyboard visual refresh (development)
+## 0.0.3 - Compact keyboard visual refresh (GitHub pre-release)
 
 - Use dynamic screen-relative sizing, defaulting to 30% with a 20–45% in-app slider. Normalize the final row so the five-row Fn layer and six-row normal layer retain exactly the same total height.
 - Draw individually separated 10dp rounded keycaps with no outline strokes, retaining the MinMax normal, function, pressed and checked surfaces.
@@ -12,6 +12,11 @@ All notable SoulKeys changes are documented here.
 - Keep alternate-character mini-keyboards disabled while preserving printable-key hold-to-repeat.
 - Remove the dedicated ampersand key; Shift+7 remains the standard ampersand mapping. Preserve hold-to-repeat, the six-row layout, the Fn layer and existing editor modes.
 - Merge SoulKeys Android value overlays by resource name so upstream dimensions and timing defaults are not discarded.
+
+
+### Validation note
+
+The automated Linux build, APK signing, package alignment and generated-source checks pass. Physical-device input-method lifecycle testing remains required before promoting this pre-release to a stable release.
 
 
 ## 0.0.2 - Terminal editing modes (development)
