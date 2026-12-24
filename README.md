@@ -63,6 +63,10 @@ The default paths match the Neovim Android build environment. `ANDROID_HOME`, `A
 
 The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
 
+## 0.0.2 priorities
+
+The first 0.0.2 product-identity change is a SoulKeys-owned adaptive launcher icon. Keyboard height and sizing controls, followed by configurable vibration feedback, are planned as the next work items. They will be added separately so each behavior can be tested without destabilizing the five-row layout or the retained input pipeline.
+
 ## Current scope: keyboard foundation
 
 The first APK is an engine-preservation milestone, not the final visual redesign.
