@@ -101,6 +101,7 @@ def prepare_strings(res_dir: Path) -> None:
             fail(f"Cannot parse {path}: {exc}")
         root = tree.getroot()
         changed = False
+        popup_default_count = 0
         for item in root.findall("string"):
             name = item.get("name")
             if name == "english_ime_name":
@@ -109,6 +110,19 @@ def prepare_strings(res_dir: Path) -> None:
             elif name == "english_ime_settings":
                 item.text = "SoulKeys settings"
                 changed = True
+            elif name == "default_popup_content":
+                # POPUP_DISABLE (256) | POPUP_AUTOREPEAT (512).
+                # Character keys repeat while held, with no alternate-key popup.
+                item.text = "768"
+                popup_default_count += 1
+                changed = True
+
+        if path.parent.name == "values" and popup_default_count != 1:
+            fail(
+                "Expected exactly one default_popup_content in base strings.xml "
+                f"but found {popup_default_count}"
+            )
+
         if changed:
             tree.write(path, encoding="utf-8", xml_declaration=True)
 
@@ -596,6 +610,7 @@ def main() -> None:
     print("[INFO] Keyboard layout: fixed five-row compact (portrait and landscape)")
     print("[INFO] Renderer: one retained upstream base view; theme selection removed")
     print("[INFO] Legacy settings, theme chooser and alternate-key popups: removed")
+    print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
 
 
 if __name__ == "__main__":
