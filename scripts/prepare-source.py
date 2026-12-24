@@ -433,6 +433,11 @@ def prepare_platform_notifications(java_dir: Path) -> None:
     text = ime.read_text(encoding="utf-8")
     text = text.replace("import android.support.v4.app.NotificationCompat;\n", "")
     text = text.replace("import android.support.v4.app.NotificationManagerCompat;\n", "")
+    if "import android.app.Notification;\n" not in text:
+        anchor = "import android.app.NotificationChannel;\n"
+        if text.count(anchor) != 1:
+            fail("Could not locate NotificationChannel import")
+        text = text.replace(anchor, anchor + "import android.app.Notification;\n")
 
     old_builder = '''            NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.icon_hk_notification)
