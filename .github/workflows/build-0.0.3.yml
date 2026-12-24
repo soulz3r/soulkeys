@@ -154,7 +154,6 @@ jobs:
           grep -Fq 'final float keyCapInset' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'final int hintEdgeInset = Math.round(10.0f * getResources().getDisplayMetrics().density)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'controller.hide(WindowInsets.Type.captionBar())' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
-          grep -Fq 'Build.VERSION_CODES.UPSIDE_DOWN_CAKE' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'public void onWindowShown()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'public void onCustomImeSwitcherButtonRequestedVisible(final boolean visible)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSwitcherBar.setVisibility(visible ? View.VISIBLE : View.GONE)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"

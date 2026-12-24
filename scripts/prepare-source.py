@@ -1383,7 +1383,6 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
 
     public void setSoulKeysInputView(LatinKeyboardView keyboardView) {
         if (keyboardView == null) {
-            setInputView(null);
             return;
         }
         android.view.ViewParent parent = keyboardView.getParent();
