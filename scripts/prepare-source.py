@@ -738,6 +738,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
         if (handleSoulKeysEditorCommand(primaryCode)) {
+            // Match the normal modified-key path: release one-shot modifiers
+            // so a consumed Emacs command cannot leave Ctrl/Alt latched.
+            handleModifierKeysUp(false, false);
             mKeyboardSwitcher.onKey(primaryCode);
             mEnteredText = null;
             return;
