@@ -40,6 +40,14 @@ jobs:
         run: |
           sdkmanager --install             "platforms;android-36"             "build-tools;36.0.0"             "ndk;27.2.12479018"
 
+      - name: Select pinned Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ndk="$ANDROID_HOME/ndk/27.2.12479018"
+          test -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+
       - name: Validate project scripts
         run: |
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
