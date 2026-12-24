@@ -19,7 +19,7 @@ We do **not** retain the upstream product UI. The build removes the extra theme 
 
 ## Versioning
 
-The current development version is **0.0.2**. The canonical version is stored in the root `VERSION` file.
+The current development version is **0.0.3**. The canonical version is stored in the root `VERSION` file.
 
 SoulKeys follows the Neovim Android release convention:
 
@@ -51,7 +51,7 @@ The build is a standalone shell script. It does not use Gradle, Android Studio, 
 
 The script fetches the pinned source, prepares the reduced SoulKeys application, compiles the existing native dictionary JNI library with the Android NDK, compiles resources with AAPT2, compiles Java and converts it with D8, packages and signs the APK, verifies the signature, prints the SHA-256 checksum, and starts a local HTTP server on port 8000.
 
-Open `http://<PC-IP>:8000/soulkeys-0.0.2.apk` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
+Open `http://<PC-IP>:8000/soulkeys-0.0.3.apk` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
 
 Use `./build.sh --no-serve` to build without starting the HTTP server. The output is written to `build/soulkeys-<version>.apk`.
 
@@ -67,9 +67,16 @@ The default paths match the Neovim Android build environment. `ANDROID_HOME`, `A
 
 The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
 
-## 0.0.2 priorities
+## 0.0.3 visual priorities
 
-The 0.0.2 work now includes the persistent editor-mode selector and the first SoulKeys-owned Emacs command layer. The next major milestone is the Vim modal state machine, followed by keyboard sizing and configurable vibration feedback.
+The 0.0.3 milestone focuses on keyboard presentation:
+
+- Reduce the six-row keyboard's overall height while preserving usable key targets.
+- Restore the upstream Gingerbread keycap renderer.
+- Add an animated pressed-key preview above the finger, inspired by Termux Launcher's embedded keyboard.
+- Keep alternate-character mini-keyboard popups disabled; printable keys still repeat while held.
+
+The keyboard layout, Emacs mode, modifier handling and repeat behavior remain unchanged.
 
 ## Editing modes
 
@@ -96,17 +103,17 @@ Ctrl+P/N history navigation, Ctrl+L redraw, Ctrl+C interrupt and other terminal-
 
 ## Current scope: keyboard foundation
 
-The first APK is an engine-preservation milestone, not the final visual redesign.
+The first APK established the engine-preservation baseline. Version 0.0.3 begins the visual redesign while retaining that input foundation.
 
 | Retain from Hacker's Keyboard | Remove from the product |
 |---|---|
-| Six-row compact layout and compact Fn layer | Theme chooser and alternate theme layouts |
+| Six-row compact layout, Fn layer and Gingerbread keycaps | Theme chooser and unused theme variants |
 | Keyboard model and geometry | Upstream tutorial and settings-heavy launcher |
-| Base view drawing and touch processing | In-keyboard settings key |
-| Key hit-testing, pointer tracking and repeat | User-facing layout/theme selectors |
+| Base view drawing, animated key preview and touch processing | In-keyboard settings key |
+| Key hit-testing, pointer tracking and hold-to-repeat | User-facing layout/theme selectors |
 | Android IME service and input connection | Upstream preference screens as the product settings UI |
 
-The build currently selects one base renderer so input and layout behavior can be tested without carrying the old theme system. It is a temporary presentation layer. The final Termux Launcher-inspired keycap styling will replace it without throwing away the compact key layout or the existing upstream input pipeline.
+The build now uses the Gingerbread keycap renderer with SoulKeys-owned compact dimensions and an animated key-preview bubble. The preview uses a short fade, scale and lift animation; the separate alternate-character mini-keyboard remains disabled so it cannot interfere with hold-to-repeat. This is an independent visual adaptation inspired by Termux Launcher's embedded keyboard, not a source-code port of its GPL-3.0 Unexpected Keyboard implementation.
 
 ## Architecture direction
 
