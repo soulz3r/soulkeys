@@ -842,6 +842,23 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "when alternate-key popups are disabled.\n"
         "            mMiniKeyboardParent = this;"
     )
+    preview_key_anchor = """        if (key == null)
+            return;
+        //Log.i(TAG, "showKey() for " + this);"""
+    preview_key_replacement = """        if (key == null)
+            return;
+        // SoulKeys shows a preview bubble only for printable single-character keys.
+        if (key.icon != null || key.label == null || key.label.length() != 1
+                || Character.isWhitespace(key.label.charAt(0))
+                || Character.isISOControl(key.label.charAt(0))) {
+            mPreviewPopup.dismiss();
+            mPreviewText.setVisibility(INVISIBLE);
+            return;
+        }
+        //Log.i(TAG, "showKey() for " + this);"""
+    if text.count(preview_key_anchor) != 1:
+        fail("Could not locate the upstream showKey preview method")
+    text = text.replace(preview_key_anchor, preview_key_replacement)
     view.write_text(text, encoding="utf-8")
 
     # LatinKeyboardBaseView replaces the preview layout background at runtime.
@@ -1023,7 +1040,7 @@ def main() -> None:
     print("[INFO] Dedicated ampersand key: visible without Shift")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
-    print("[INFO] Animated key previews: enabled; alternate-character mini keyboards: disabled")
+    print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")
     print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
 
 
