@@ -182,8 +182,8 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         re.DOTALL,
     )
     text, count = theme_pattern.subn(
-        "    // SoulKeys keeps one renderer. The visual system is owned by SoulKeys.\n"
-        "    private static final int[] THEMES = new int[] { R.layout.input_material_dark };",
+        "    // SoulKeys uses the Gingerbread keycap renderer with SoulKeys-owned sizing and feedback.\n"
+        "    private static final int[] THEMES = new int[] { R.layout.input_gingerbread };",
         text,
     )
     if count != 1:
@@ -264,17 +264,10 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Could not remove exactly one legacy theme selector")
     prefs_tree.write(prefs, encoding="utf-8", xml_declaration=True)
 
-    # The compact layout and its Fn layer remain untouched.
-    theme_layout = res_dir / "layout/input_material_dark.xml"
-    try:
-        layout_tree = ET.parse(theme_layout)
-    except ET.ParseError as exc:
-        fail(f"Cannot parse {theme_layout}: {exc}")
-    root = layout_tree.getroot()
-    for name in list(root.attrib):
-        if name.rsplit("}", 1)[-1] == "popupLayout":
-            del root.attrib[name]
-    layout_tree.write(theme_layout, encoding="utf-8", xml_declaration=True)
+    # The six-row compact layout and its Fn layer remain independent of the theme.
+    gingerbread_layout = res_dir / "layout/input_gingerbread.xml"
+    if not gingerbread_layout.is_file():
+        fail("The pinned upstream Gingerbread keyboard renderer is missing")
 
     # The former swipe-up extension row is now the permanent first row.
     compact = res_dir / "xml/kbd_compact.xml"
@@ -312,12 +305,12 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     # Remove theme variants that are no longer selectable.
     unused_layouts = (
         "input_ics.xml",
-        "input_gingerbread.xml",
         "input_stone_bold.xml",
         "input_trans_neon.xml",
         "input_material_light.xml",
         "input_ics_darker.xml",
         "input_material_black.xml",
+        "input_material_dark.xml",
         "input_popup_ics.xml",
         "input_popup_gingerbread.xml",
         "input_popup_stone_bold.xml",
@@ -342,7 +335,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         "voice_input_default": "false",
         "default_suggestions": "false",
         "default_quick_fixes": "false",
-        "default_popup_preview": "false",
+        "default_popup_preview": "true",
         "enable_autocorrect": "false",
     }
     for name, value in defaults.items():
@@ -802,10 +795,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     text = view.read_text(encoding="utf-8")
     anchor = "        final Resources res = getResources();"
     replacement = (
-        "        // SoulKeys v0.0.2: use the primary key on hold; do not create "
-        "legacy mini-keyboard popups.\n"
+        "        // SoulKeys keeps the animated key preview but never opens the "
+        "legacy alternate-character mini keyboard.\n"
+        "        previewLayout = R.layout.key_preview;\n"
         "        mPopupLayout = 0;\n"
-        "        previewLayout = 0;\n"
         "        a.recycle();\n\n"
         + anchor
     )
@@ -970,8 +963,8 @@ def main() -> None:
     print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
     print("[INFO] Dedicated ampersand key: visible without Shift")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
-    print("[INFO] Renderer: one retained upstream base view; theme selection removed")
-    print("[INFO] Legacy settings, theme chooser and alternate-key popups: removed")
+    print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
+    print("[INFO] Animated key previews: enabled; alternate-character mini keyboards: disabled")
     print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
 
 
