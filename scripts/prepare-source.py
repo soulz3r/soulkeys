@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 import shutil
 import sys
@@ -42,7 +43,34 @@ def overlay_project_resources(res_dir: Path) -> None:
             continue
         destination = res_dir / source.relative_to(source_res)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, destination)
+
+        # Values files are overlays, not replacements: keep upstream resources
+        # that SoulKeys does not explicitly override (for example key-repeat
+        # timing and candidate-strip dimensions).
+        if source.parent.name.startswith("values") and destination.is_file() and source.suffix == ".xml":
+            try:
+                overlay_tree = ET.parse(source)
+                base_tree = ET.parse(destination)
+            except ET.ParseError as exc:
+                fail(f"Cannot merge Android values resource {source}: {exc}")
+            overlay_root = overlay_tree.getroot()
+            base_root = base_tree.getroot()
+            if overlay_root.tag != base_root.tag:
+                fail(f"Android values root mismatch while merging {source}")
+            for item in list(overlay_root):
+                name = item.get("name")
+                if name is None:
+                    fail(f"Unnamed top-level Android value in {source}")
+                resource_type = item.get("type")
+                for existing in list(base_root):
+                    if (existing.tag, existing.get("name"), existing.get("type")) == (
+                        item.tag, name, resource_type
+                    ):
+                        base_root.remove(existing)
+                base_root.append(copy.deepcopy(item))
+            base_tree.write(destination, encoding="utf-8", xml_declaration=True)
+        else:
+            shutil.copy2(source, destination)
 
 
 def android_attr(name: str) -> str:
@@ -164,11 +192,19 @@ def prepare_strings(res_dir: Path) -> None:
         text, lcount = re.subn(
             r'(<string\s+name="default_keyboard_mode_landscape">)\s*[^<]*(</string>)',
             r'\g<1>1\g<2>', text)
-        if pcount > 1 or lcount > 1:
+        text, portrait_count = re.subn(
+            r'(<string\s+name="default_height_portrait">)\s*[^<]*(</string>)',
+            r'\g<1>30%\g<2>', text)
+        text, landscape_count = re.subn(
+            r'(<string\s+name="default_height_landscape">)\s*[^<]*(</string>)',
+            r'\g<1>30%\g<2>', text)
+        if pcount > 1 or lcount > 1 or portrait_count > 1 or landscape_count > 1:
             fail(f"Duplicate compact defaults found in {path}")
-        if path.parent.name == "values" and (pcount != 1 or lcount != 1):
+        if path.parent.name == "values" and (
+            pcount != 1 or lcount != 1 or portrait_count != 1 or landscape_count != 1
+        ):
             fail(f"Base compact defaults are incomplete in {path}")
-        if pcount or lcount:
+        if pcount or lcount or portrait_count or landscape_count:
             path.write_text(text, encoding="utf-8")
 
 
@@ -177,13 +213,24 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     switcher = java_dir / "org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
     text = switcher.read_text(encoding="utf-8")
 
+    # KeyboardSwitcher posts a deferred setInputView() after recreating the
+    # keyboard. Route that reattachment through LatinIME so a view is detached
+    # from any previous wrapper before a new wrapper is attached.
+    set_input_anchor = "                    mInputMethodService.setInputView(mInputView);"
+    if text.count(set_input_anchor) != 1:
+        fail("Could not locate KeyboardSwitcher input-view attachment")
+    text = text.replace(
+        set_input_anchor,
+        "                    mInputMethodService.setSoulKeysInputView(mInputView);",
+    )
+
     theme_pattern = re.compile(
         r"    private static final int\[\] THEMES = new int\[\] \{.*?\n    \};",
         re.DOTALL,
     )
     text, count = theme_pattern.subn(
-        "    // SoulKeys keeps one renderer. The visual system is owned by SoulKeys.\n"
-        "    private static final int[] THEMES = new int[] { R.layout.input_material_dark };",
+        "    // SoulKeys uses the Gingerbread keycap renderer with SoulKeys-owned sizing and feedback.\n"
+        "    private static final int[] THEMES = new int[] { R.layout.input_gingerbread };",
         text,
     )
     if count != 1:
@@ -264,17 +311,10 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Could not remove exactly one legacy theme selector")
     prefs_tree.write(prefs, encoding="utf-8", xml_declaration=True)
 
-    # The compact layout and its Fn layer remain untouched.
-    theme_layout = res_dir / "layout/input_material_dark.xml"
-    try:
-        layout_tree = ET.parse(theme_layout)
-    except ET.ParseError as exc:
-        fail(f"Cannot parse {theme_layout}: {exc}")
-    root = layout_tree.getroot()
-    for name in list(root.attrib):
-        if name.rsplit("}", 1)[-1] == "popupLayout":
-            del root.attrib[name]
-    layout_tree.write(theme_layout, encoding="utf-8", xml_declaration=True)
+    # The six-row compact layout and its Fn layer remain independent of the theme.
+    gingerbread_layout = res_dir / "layout/input_gingerbread.xml"
+    if not gingerbread_layout.is_file():
+        fail("The pinned upstream Gingerbread keyboard renderer is missing")
 
     # The former swipe-up extension row is now the permanent first row.
     compact = res_dir / "xml/kbd_compact.xml"
@@ -293,31 +333,160 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
             "Expected six compact rows with exactly one extension row; "
             f"found {len(compact_rows)} rows and {len(extension_rows)} extension rows"
         )
-    # Keep the extension row at the same total width after adding a
-    # dedicated ampersand key. Explicit widths prevent the twelfth key
-    # from overflowing the eleven-column compact layout.
+    # Replace the old Home/End/Del group with the existing Tab key.
+    # Escape stays at the left edge; Tab moves to the right-hand end of this row.
     extension_keys = list(extension_rows[0].findall("Key"))
     if len(extension_keys) != 11:
-        fail(f"Expected 11 keys in the compact extension row, found {len(extension_keys)}")
-    ampersand = ET.Element("Key")
-    ampersand.set(keyboard_attr("keyLabel"), "&")
-    extension_rows[0].insert(1, ampersand)
-    for key in extension_rows[0].findall("Key"):
-        key.set(android_attr("keyWidth"), "8.33333333%p")
+        fail(f"Expected 11 upstream utility keys, found {len(extension_keys)}")
+
+    if any(key.get(keyboard_attr("keyLabel")) == "&" for key in extension_keys):
+        fail("The compact utility row must not contain a dedicated ampersand key")
+
+    remove_labels = {"Home", "End", "Del"}
+    remove_keys = [
+        key for key in extension_keys
+        if key.get(keyboard_attr("keyLabel")) in remove_labels
+    ]
+    if {key.get(keyboard_attr("keyLabel")) for key in remove_keys} != remove_labels:
+        fail("Could not find exactly one Home, End and Del key in the utility row")
+    if len(remove_keys) != 3:
+        fail("Expected exactly one Home, End and Del key in the utility row")
+
+    bottom_row = compact_rows[-1]
+    bottom_row_keys = list(bottom_row.findall("Key"))
+    tab_keys = [
+        key for key in bottom_row_keys
+        if key.get(keyboard_attr("codes")) == "@integer/key_tab"
+    ]
+    if len(tab_keys) != 1:
+        fail(f"Expected exactly one Tab key in the bottom row, found {len(tab_keys)}")
+    tab_key = tab_keys[0]
+
+    for key in remove_keys:
+        extension_rows[0].remove(key)
+    bottom_row.remove(tab_key)
+
+    # Use a clear text label in its new, wider position.
+    tab_key.set(keyboard_attr("keyLabel"), "Tab")
+    tab_key.attrib.pop(keyboard_attr("keyIcon"), None)
+    tab_key.attrib.pop(keyboard_attr("iconPreview"), None)
+    extension_rows[0].append(tab_key)
+
+    utility_keys = list(extension_rows[0].findall("Key"))
+    if len(utility_keys) != 9:
+        fail(f"Expected 9 utility keys after moving Tab, found {len(utility_keys)}")
+
+    # Escape gets a small width increase. Tab occupies the three old navigation
+    # key positions. The punctuation keys share the remaining width evenly.
+    utility_widths = {
+        "Esc": "18.635%p",
+        "`": "8.96%p",
+        "-": "8.96%p",
+        "\\\\": "8.96%p",
+        ";": "8.96%p",
+        "=": "8.96%p",
+        "[": "8.96%p",
+        "]": "8.97%p",
+        "Tab": "18.635%p",
+    }
+    for key in utility_keys:
+        label = key.get(keyboard_attr("keyLabel"))
+        if label in utility_widths:
+            key.set(keyboard_attr("keyWidth"), utility_widths[label])
+    if {key.get(keyboard_attr("keyLabel")) for key in utility_keys} != set(utility_widths):
+        fail("Utility row must contain Esc, seven punctuation keys and Tab")
+    try:
+        utility_total = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in utility_keys
+        )
+    except (AttributeError, TypeError, ValueError):
+        fail("Utility-row key widths must all be explicit percentage values")
+    if abs(utility_total - 100.0) > 0.001:
+        fail(f"Utility-row key widths must total 100%, found {utility_total:.4f}%")
+
+    # With Tab moved, divide its former width equally between Ctrl and Alt.
+    # Space stays the same size. The bottom row still totals exactly 100%.
+    bottom_row_keys = list(bottom_row.findall("Key"))
+    bottom_row_widths = {
+        "Ctrl": "13.43636364%p",
+        "Alt": "13.43636364%p",
+        "Space": "34.87272727%p",
+    }
+    found_bottom_keys = set()
+    for key in bottom_row_keys:
+        label = key.get(keyboard_attr("keyLabel"))
+        codes = key.get(keyboard_attr("codes"))
+        if label in ("Ctrl", "Alt"):
+            key.set(keyboard_attr("keyWidth"), bottom_row_widths[label])
+            found_bottom_keys.add(label)
+        elif codes == "@integer/key_space":
+            key.set(keyboard_attr("keyWidth"), bottom_row_widths["Space"])
+            found_bottom_keys.add("Space")
+        elif codes == "@integer/key_tab":
+            fail("Tab must be removed from the bottom row")
+    if found_bottom_keys != {"Ctrl", "Alt", "Space"}:
+        fail("Could not find exactly one Ctrl, Alt and Space key in the bottom row")
+    if len(bottom_row_keys) != 8:
+        fail(f"Expected 8 bottom-row keys after moving Tab, found {len(bottom_row_keys)}")
+    try:
+        bottom_row_total = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in bottom_row_keys
+        )
+    except (AttributeError, TypeError, ValueError):
+        fail("Bottom-row key widths must all be explicit percentage values")
+    if abs(bottom_row_total - 100.0) > 0.001:
+        fail(f"Bottom-row key widths must total 100%, found {bottom_row_total:.4f}%")
 
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
+    # Normal and Fn layouts have different row counts (six and five). Their
+    # independently rounded row scales can otherwise produce different total
+    # heights. Adjust only the final row so both layouts end at the same exact
+    # screen-relative keyboard height.
+    keyboard_model = java_dir / "org/pocketworkstation/pckeyboard/Keyboard.java"
+    model_text = keyboard_model.read_text(encoding="utf-8")
+    old_total_height = "        mTotalHeight = y - mDefaultVerticalGap;"
+    new_total_height = """        int actualHeight = y - mDefaultVerticalGap;
+        if (mKeyboardHeight > 0 && mLayoutRows >= 5 && !mKeys.isEmpty()) {
+            int lastRowY = -1;
+            for (Key candidate : mKeys) {
+                if (candidate.y > lastRowY) {
+                    lastRowY = candidate.y;
+                }
+            }
+            int targetLastRowHeight = mKeyboardHeight - lastRowY;
+            if (targetLastRowHeight > 0) {
+                for (Key candidate : mKeys) {
+                    if (candidate.y == lastRowY) {
+                        candidate.height = targetLastRowHeight;
+                    }
+                }
+                mTotalHeight = mKeyboardHeight;
+            } else {
+                mTotalHeight = actualHeight;
+            }
+        } else {
+            mTotalHeight = actualHeight;
+        }"""
+    if model_text.count(old_total_height) != 1:
+        fail("Could not locate the keyboard total-height calculation")
+    keyboard_model.write_text(
+        model_text.replace(old_total_height, new_total_height), encoding="utf-8"
+    )
+
     # Remove theme variants that are no longer selectable.
     unused_layouts = (
         "input_ics.xml",
-        "input_gingerbread.xml",
         "input_stone_bold.xml",
         "input_trans_neon.xml",
         "input_material_light.xml",
         "input_ics_darker.xml",
         "input_material_black.xml",
+        "input_material_dark.xml",
         "input_popup_ics.xml",
         "input_popup_gingerbread.xml",
         "input_popup_stone_bold.xml",
@@ -342,7 +511,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         "voice_input_default": "false",
         "default_suggestions": "false",
         "default_quick_fixes": "false",
-        "default_popup_preview": "false",
+        "default_popup_preview": "true",
         "enable_autocorrect": "false",
     }
     for name, value in defaults.items():
@@ -364,7 +533,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
 
 
 def prepare_main_activity(java_dir: Path) -> None:
-    """Replace the upstream tutorial/options launcher with a focused SoulKeys setup screen."""
+    """Create the fullscreen SoulKeys setup screen and keyboard-height controls."""
     path = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
     source = r'''/*
  * SoulKeys launcher and IME setup screen.
@@ -377,24 +546,36 @@ package org.pocketworkstation.pckeyboard;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 public final class Main extends Activity {
-    private static final int BG = Color.rgb(16, 20, 17);
-    private static final int PANEL = Color.rgb(25, 31, 27);
-    private static final int ACCENT = Color.rgb(157, 190, 137);
-    private static final int TEXT = Color.rgb(226, 232, 220);
-    private static final int MUTED = Color.rgb(151, 164, 147);
+    private static final int BG = Color.rgb(21, 24, 34);
+    private static final int PANEL = Color.rgb(27, 31, 42);
+    private static final int ACCENT = Color.rgb(184, 228, 155);
+    private static final int TEXT = Color.rgb(198, 202, 216);
+    private static final int MUTED = Color.rgb(119, 125, 153);
+
+    private static final int MIN_HEIGHT_PERCENT = 20;
+    private static final int MAX_HEIGHT_PERCENT = 45;
+    private static final String HEIGHT_MIGRATION_KEY = "soulkeys_height_30_migrated";
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -428,11 +609,53 @@ public final class Main extends Activity {
         return button;
     }
 
+    private void enterImmersiveMode() {
+        final int flags =
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    private int readHeight(SharedPreferences prefs, String key) {
+        try {
+            String stored = prefs.getString(key, "30").replace("%", "").trim();
+            return Integer.parseInt(stored);
+        } catch (RuntimeException ignored) {
+            return 30;
+        }
+    }
+
+    private void migrateLegacyDefaultHeights(SharedPreferences prefs) {
+        if (prefs.getBoolean(HEIGHT_MIGRATION_KEY, false)) {
+            return;
+        }
+
+        SharedPreferences.Editor editor = prefs.edit();
+        String portrait = prefs.getString("settings_height_portrait", "35");
+        String landscape = prefs.getString("settings_height_landscape", "55");
+        if ("35".equals(portrait) || "35%".equals(portrait)) {
+            editor.putString("settings_height_portrait", "30");
+        }
+        if ("55".equals(landscape) || "55%".equals(landscape)) {
+            editor.putString("settings_height_landscape", "30");
+        }
+        editor.putBoolean(HEIGHT_MIGRATION_KEY, true).apply();
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        enterImmersiveMode();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+
+        final SharedPreferences keyboardPrefs =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        migrateLegacyDefaultHeights(keyboardPrefs);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -456,7 +679,7 @@ public final class Main extends Activity {
         panel.setBackground(shape(PANEL, 18));
         LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        panelParams.topMargin = dp(30);
+        panelParams.topMargin = dp(24);
         root.addView(panel, panelParams);
 
         TextView heading = label("Get started", 20, TEXT);
@@ -489,11 +712,124 @@ public final class Main extends Activity {
             }
         }), secondParams);
 
+        TextView testHeading = label("Keyboard test", 18, TEXT);
+        testHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams testHeadingParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testHeadingParams.topMargin = dp(22);
+        panel.addView(testHeading, testHeadingParams);
+
+        TextView testDescription = label(
+                "Tap the text and try the Emacs/Readline shortcuts with the keyboard.",
+                13, MUTED);
+        LinearLayout.LayoutParams testDescriptionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testDescriptionParams.topMargin = dp(6);
+        panel.addView(testDescription, testDescriptionParams);
+
+        EditText keyboardTest = new EditText(this);
+        keyboardTest.setText("Be yourself; everyone else is already taken.");
+        keyboardTest.setTextColor(TEXT);
+        keyboardTest.setHintTextColor(MUTED);
+        keyboardTest.setTextSize(15);
+        keyboardTest.setGravity(Gravity.TOP | Gravity.START);
+        keyboardTest.setSingleLine(false);
+        keyboardTest.setMinLines(3);
+        keyboardTest.setMaxLines(4);
+        keyboardTest.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        keyboardTest.setImeOptions(EditorInfo.IME_ACTION_NONE
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        keyboardTest.setPadding(dp(14), dp(12), dp(14), dp(12));
+        keyboardTest.setBackground(shape(Color.rgb(34, 40, 58), 14));
+        keyboardTest.setSelection(keyboardTest.getText().length());
+        LinearLayout.LayoutParams keyboardTestParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        keyboardTestParams.topMargin = dp(10);
+        panel.addView(keyboardTest, keyboardTestParams);
+
+        LinearLayout heightPanel = new LinearLayout(this);
+        heightPanel.setOrientation(LinearLayout.VERTICAL);
+        heightPanel.setPadding(dp(18), dp(16), dp(18), dp(12));
+        heightPanel.setBackground(shape(PANEL, 18));
+        LinearLayout.LayoutParams heightPanelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        heightPanelParams.topMargin = dp(16);
+        root.addView(heightPanel, heightPanelParams);
+
+        TextView heightTitle = label("Keyboard height", 18, TEXT);
+        heightTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heightPanel.addView(heightTitle);
+
+        TextView heightDescription = label(
+                "Total keyboard height as a percentage of the screen. Default is 30%.",
+                13, MUTED);
+        LinearLayout.LayoutParams heightDescriptionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        heightDescriptionParams.topMargin = dp(5);
+        heightPanel.addView(heightDescription, heightDescriptionParams);
+
+        final String activeHeightKey =
+                getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                ? "settings_height_landscape" : "settings_height_portrait";
+        int initialHeight = Math.max(MIN_HEIGHT_PERCENT,
+                Math.min(MAX_HEIGHT_PERCENT, readHeight(keyboardPrefs, activeHeightKey)));
+
+        LinearLayout heightValueRow = new LinearLayout(this);
+        heightValueRow.setOrientation(LinearLayout.HORIZONTAL);
+        heightValueRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams valueRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        valueRowParams.topMargin = dp(10);
+        heightPanel.addView(heightValueRow, valueRowParams);
+
+        TextView heightRange = label("20%  ·  45%", 12, MUTED);
+        heightValueRow.addView(heightRange);
+        View valueSpacer = new View(this);
+        heightValueRow.addView(valueSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        final TextView heightValue = label(initialHeight + "%", 20, ACCENT);
+        heightValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heightValueRow.addView(heightValue);
+
+        SeekBar heightSlider = new SeekBar(this);
+        heightSlider.setMax(MAX_HEIGHT_PERCENT - MIN_HEIGHT_PERCENT);
+        heightSlider.setProgress(initialHeight - MIN_HEIGHT_PERCENT);
+        heightSlider.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        heightSlider.setThumbTintList(ColorStateList.valueOf(ACCENT));
+        heightSlider.setProgressBackgroundTintList(ColorStateList.valueOf(
+                Color.rgb(48, 56, 79)));
+        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sliderParams.topMargin = dp(2);
+        heightPanel.addView(heightSlider, sliderParams);
+
+        heightSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                heightValue.setText((progress + MIN_HEIGHT_PERCENT) + "%");
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                int percent = seekBar.getProgress() + MIN_HEIGHT_PERCENT;
+                String value = Integer.toString(percent);
+                keyboardPrefs.edit()
+                        .putString("settings_height_portrait", value)
+                        .putString("settings_height_landscape", value)
+                        .apply();
+            }
+        });
+
         TextView modeHeading = label("Editing mode", 18, TEXT);
         modeHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams modeHeadingParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeHeadingParams.topMargin = dp(26);
+        modeHeadingParams.topMargin = dp(22);
         root.addView(modeHeading, modeHeadingParams);
 
         TextView modeDetails = label(
@@ -504,9 +840,7 @@ public final class Main extends Activity {
         modeDetailsParams.topMargin = dp(6);
         root.addView(modeDetails, modeDetailsParams);
 
-        final android.content.SharedPreferences modePrefs =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        String selectedMode = modePrefs.getString("soulkeys_editor_mode", "default");
+        String selectedMode = keyboardPrefs.getString("soulkeys_editor_mode", "default");
         LinearLayout modes = new LinearLayout(this);
         modes.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams modesParams = new LinearLayout.LayoutParams(
@@ -517,7 +851,7 @@ public final class Main extends Activity {
         Button defaultMode = action("Default · standard keyboard", "default".equals(selectedMode),
                 new View.OnClickListener() {
             @Override public void onClick(View view) {
-                modePrefs.edit().putString("soulkeys_editor_mode", "default").apply();
+                keyboardPrefs.edit().putString("soulkeys_editor_mode", "default").apply();
                 recreate();
             }
         });
@@ -529,7 +863,7 @@ public final class Main extends Activity {
         Button emacsMode = action("Emacs · Readline editing", "emacs".equals(selectedMode),
                 new View.OnClickListener() {
             @Override public void onClick(View view) {
-                modePrefs.edit().putString("soulkeys_editor_mode", "emacs").apply();
+                keyboardPrefs.edit().putString("soulkeys_editor_mode", "emacs").apply();
                 recreate();
             }
         });
@@ -543,7 +877,7 @@ public final class Main extends Activity {
         vimMode.setAlpha(0.55f);
         modes.addView(vimMode, vimParams);
 
-        TextView footer = label("SoulKeys compact layout · six rows",
+        TextView footer = label("Six rows · no dedicated ampersand key",
                 12, MUTED);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -557,6 +891,13 @@ public final class Main extends Activity {
                 android.widget.ScrollView.LayoutParams.MATCH_PARENT,
                 android.widget.ScrollView.LayoutParams.WRAP_CONTENT));
         setContentView(scroll);
+        enterImmersiveMode();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterImmersiveMode();
     }
 }
 '''
@@ -802,16 +1143,331 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     text = view.read_text(encoding="utf-8")
     anchor = "        final Resources res = getResources();"
     replacement = (
-        "        // SoulKeys v0.0.2: use the primary key on hold; do not create "
-        "legacy mini-keyboard popups.\n"
+        "        // SoulKeys keeps the animated key preview but never opens the "
+        "legacy alternate-character mini keyboard.\n"
+        "        previewLayout = R.layout.key_preview;\n"
         "        mPopupLayout = 0;\n"
-        "        previewLayout = 0;\n"
         "        a.recycle();\n\n"
         + anchor
     )
     if text.count(anchor) != 1:
         fail("LatinKeyboardView constructor anchor changed upstream")
-    view.write_text(text.replace(anchor, replacement), encoding="utf-8")
+    text = text.replace(anchor, replacement)
+    preview_parent_anchor = "        if (previewLayout != 0) {"
+    if text.count(preview_parent_anchor) != 1:
+        fail("Could not locate preview popup initialization in LatinKeyboardView")
+    text = text.replace(
+        preview_parent_anchor,
+        preview_parent_anchor + "\n            // The preview popup needs a valid attached window anchor even "
+        "when alternate-key popups are disabled.\n"
+        "            mMiniKeyboardParent = this;"
+    )
+    # Persist the keyboard-view constructor changes before editing the base preview renderer.
+    view.write_text(text, encoding="utf-8")
+
+    # LatinKeyboardBaseView replaces the preview layout background at runtime.
+    # Pin that runtime assignment to the SoulKeys preview surface as well.
+    base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+    base_text = base_view.read_text(encoding="utf-8")
+    import_anchor = "import android.graphics.PorterDuff;\n"
+    if base_text.count(import_anchor) != 1:
+        fail("Could not locate graphics imports for key-content clipping")
+    base_text = base_text.replace(
+        import_anchor,
+        import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n",
+    )
+
+    hint_padding_anchor = "        final Rect padding = mPadding;\n"
+    if base_text.count(hint_padding_anchor) != 1:
+        fail("Could not locate the key-hint drawing padding")
+    base_text = base_text.replace(
+        hint_padding_anchor,
+        hint_padding_anchor
+        + "        // Keep faded shift/alternate labels clear of the rounded keycap corner.\n"
+        + "        final int hintEdgeInset = Math.round(10.0f * getResources().getDisplayMetrics().density);\n",
+    )
+
+    hint_position_anchor = "int x = key.width - padding.right;"
+    if base_text.count(hint_position_anchor) != 2:
+        fail("Expected exactly two upper-right hint-label positions")
+    base_text = base_text.replace(
+        hint_position_anchor,
+        "int x = key.width - padding.right - hintEdgeInset;",
+    )
+
+    draw_anchor = "        final int keyCount = keys.length;\n"
+    if base_text.count(draw_anchor) != 1:
+        fail("Could not locate the key drawing loop for content clipping")
+    base_text = base_text.replace(
+        draw_anchor,
+        draw_anchor
+        + "        // Keep all key content inside its rounded, inset keycap.\n"
+        + "        final float keyCapInset = getResources().getDisplayMetrics().density * 0.75f;\n"
+        + "        final float keyCapRadius = getResources().getDisplayMetrics().density * 10.0f;\n"
+        + "        final Path keyContentClip = new Path();\n"
+        + "        final RectF keyContentBounds = new RectF();\n",
+    )
+
+    key_translate_anchor = "            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);\n"
+    if base_text.count(key_translate_anchor) != 1:
+        fail("Could not locate the per-key canvas translation")
+    base_text = base_text.replace(
+        key_translate_anchor,
+        "            canvas.save();\n" + key_translate_anchor
+        + "            keyContentBounds.set(keyCapInset, keyCapInset,\n"
+        + "                    Math.max(keyCapInset, key.width - keyCapInset),\n"
+        + "                    Math.max(keyCapInset, key.height - keyCapInset));\n"
+        + "            keyContentClip.reset();\n"
+        + "            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\n"
+        + "                    keyCapRadius, Path.Direction.CW);\n"
+        + "            canvas.clipPath(keyContentClip);\n",
+    )
+
+    key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\n"
+    if base_text.count(key_restore_anchor) != 1:
+        fail("Could not locate the per-key canvas restore")
+    base_text = base_text.replace(key_restore_anchor, "            canvas.restore();\n")
+
+
+    preview_time_anchor = "    protected int mPopupPreviewDisplayedY;"
+    if base_text.count(preview_time_anchor) != 1:
+        fail("Could not locate the preview timestamp field anchor")
+    base_text = base_text.replace(
+        preview_time_anchor,
+        preview_time_anchor + "\n"
+        "    private static final long SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L;\n"
+        "    private long mSoulKeysPreviewShownAt;",
+    )
+
+    dismiss_preview_anchor = """        public void dismissPreview(long delay) {
+            if (mPreviewPopup.isShowing()) {
+                sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW), delay);
+            }
+        }"""
+    dismiss_preview_replacement = """        public void dismissPreview(long delay) {
+            if (mPreviewPopup.isShowing()) {
+                long elapsed = SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
+                long remaining = Math.max(0L, SOULKEYS_PREVIEW_MIN_VISIBLE_MS - elapsed);
+                sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW),
+                        Math.max(delay, remaining));
+            }
+        }"""
+    if base_text.count(dismiss_preview_anchor) != 1:
+        fail("Could not locate the preview dismissal timer")
+    base_text = base_text.replace(dismiss_preview_anchor, dismiss_preview_replacement)
+
+    preview_typeface_anchor = "mPreviewText.setTypeface(mKeyTextStyle);"
+    if base_text.count(preview_typeface_anchor) != 1:
+        fail("Could not locate the preview typeface assignment")
+    base_text = base_text.replace(
+        preview_typeface_anchor,
+        'mPreviewText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));',
+    )
+    # The pinned upstream showKey() method lives in LatinKeyboardBaseView.
+    # Hide all non-printable previews before any label/icon rendering.
+    preview_key_anchor = """        if (key == null)
+            return;
+        //Log.i(TAG, "showKey() for " + this);"""
+    preview_key_replacement = """        if (key == null)
+            return;
+        // SoulKeys previews only printable single-character keys.
+        if (key.modifier || key.icon != null || key.codes == null
+                || key.codes.length == 0 || key.codes[0] <= 0
+                || key.label == null || key.label.length() != 1
+                || Character.isWhitespace(key.label.charAt(0))
+                || Character.isISOControl(key.label.charAt(0))) {
+            mPreviewPopup.dismiss();
+            mPreviewText.setVisibility(INVISIBLE);
+            return;
+        }
+        mSoulKeysPreviewShownAt = SystemClock.uptimeMillis();
+        //Log.i(TAG, "showKey() for " + this);"""
+    if base_text.count(preview_key_anchor) != 1:
+        fail("Could not locate the upstream showKey preview method in LatinKeyboardBaseView")
+    base_text = base_text.replace(preview_key_anchor, preview_key_replacement)
+    old_background = """        // Set the preview background state.
+        // Retrieve and cache the popup keyboard if any.
+        boolean hasPopup = (getLongPressKeyboard(key) != null);
+        // Set background manually, the StateListDrawable doesn't work.
+        mPreviewText.setBackgroundDrawable(getResources().getDrawable(hasPopup ? R.drawable.keyboard_key_feedback_more_background : R.drawable.keyboard_key_feedback_background));"""
+    new_background = """        // Termux-style feedback is one accent glyph above the key, not a second keycap.
+        mPreviewText.setBackgroundDrawable(null);"""
+    if base_text.count(old_background) != 1:
+        fail("LatinKeyboardBaseView preview-background anchor changed upstream")
+    base_text = base_text.replace(old_background, new_background)
+
+    # Keep preview motion on PopupWindow's native KeyPreviewAnimation style.
+    # Avoid starting a second View animation during touch dispatch: popup updates
+    # can happen for every move event and should remain side-effect free.
+    base_view.write_text(base_text, encoding="utf-8")
+
+
+
+def prepare_ime_navigation_bar(java_dir: Path) -> None:
+    """Hide Android's IME navigation bar and supply a switcher only when requested."""
+    ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
+    text = ime.read_text(encoding="utf-8")
+
+    window_import = "import android.view.Window;\n"
+    if text.count(window_import) != 1:
+        fail("Could not locate the LatinIME Window import")
+    text = text.replace(
+        window_import,
+        window_import
+        + "import android.view.WindowInsets;\n"
+        + "import android.view.WindowInsetsController;\n",
+    )
+
+    field_anchor = "    private static final int NOTIFICATION_ONGOING_ID = 1001;\n"
+    if text.count(field_anchor) != 1:
+        fail("Could not locate LatinIME service fields for the IME switcher")
+    text = text.replace(
+        field_anchor,
+        field_anchor
+        + "    private boolean mSoulKeysSwitcherButtonRequestedVisible;\n"
+        + "    private android.widget.FrameLayout mSoulKeysSwitcherBar;\n",
+    )
+
+    input_view_anchor = """    @Override
+    public View onCreateInputView() {"""
+    input_view_code = """    private int soulKeysDp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private View createSoulKeysInputRoot(LatinKeyboardView keyboardView) {
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+
+        android.widget.FrameLayout switcherBar = new android.widget.FrameLayout(this);
+        switcherBar.setBackgroundColor(getResources().getColor(R.color.soulkeys_keyboard_bg));
+
+        android.widget.TextView switcherButton = new android.widget.TextView(this);
+        switcherButton.setText("\\u2328");
+        switcherButton.setTextSize(20.0f);
+        switcherButton.setTextColor(getResources().getColor(R.color.soulkeys_key_accent));
+        switcherButton.setGravity(android.view.Gravity.CENTER);
+        switcherButton.setContentDescription("Switch input method");
+        switcherButton.setFocusable(true);
+        switcherButton.setClickable(true);
+
+        android.graphics.drawable.GradientDrawable buttonBackground =
+                new android.graphics.drawable.GradientDrawable();
+        buttonBackground.setColor(getResources().getColor(R.color.soulkeys_key_function_bg));
+        buttonBackground.setCornerRadius(soulKeysDp(10.0f));
+        switcherButton.setBackground(buttonBackground);
+        switcherButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                showInputMethodPicker();
+            }
+        });
+
+        android.widget.FrameLayout.LayoutParams buttonParams =
+                new android.widget.FrameLayout.LayoutParams(
+                        soulKeysDp(40.0f), soulKeysDp(40.0f),
+                        android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL);
+        buttonParams.rightMargin = soulKeysDp(4.0f);
+        switcherBar.addView(switcherButton, buttonParams);
+        switcherBar.setVisibility(
+                mSoulKeysSwitcherButtonRequestedVisible ? View.VISIBLE : View.GONE);
+
+        root.addView(switcherBar, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, soulKeysDp(44.0f)));
+        root.addView(keyboardView, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        mSoulKeysSwitcherBar = switcherBar;
+        return root;
+    }
+
+    public void setSoulKeysInputView(LatinKeyboardView keyboardView) {
+        if (keyboardView == null) {
+            return;
+        }
+        android.view.ViewParent parent = keyboardView.getParent();
+        if (parent instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) parent).removeView(keyboardView);
+        }
+        setInputView(createSoulKeysInputRoot(keyboardView));
+    }
+
+    private void updateSoulKeysSwitcherButtonVisibility(boolean visible) {
+        mSoulKeysSwitcherButtonRequestedVisible = visible;
+        if (mSoulKeysSwitcherBar != null) {
+            mSoulKeysSwitcherBar.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    @Override
+    public void onCustomImeSwitcherButtonRequestedVisible(final boolean visible) {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            updateSoulKeysSwitcherButtonVisibility(visible);
+        } else {
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    updateSoulKeysSwitcherButtonVisibility(visible);
+                }
+            });
+        }
+    }
+
+    private void hideSoulKeysImeNavigationBar() {
+        // Android 16 exposes the matching custom-switcher callback.
+        if (Build.VERSION.SDK_INT < 36) {
+            return;
+        }
+        final Window imeWindow = getWindow() != null ? getWindow().getWindow() : null;
+        if (imeWindow == null) {
+            return;
+        }
+        final WindowInsetsController controller = imeWindow.getInsetsController();
+        if (controller != null) {
+            controller.hide(WindowInsets.Type.captionBar());
+        }
+    }
+
+    @Override
+    public void onWindowShown() {
+        super.onWindowShown();
+        hideSoulKeysImeNavigationBar();
+    }
+
+    @Override
+    public View onCreateInputView() {"""
+    if text.count(input_view_anchor) != 1:
+        fail("Could not locate LatinIME.onCreateInputView")
+    text = text.replace(input_view_anchor, input_view_code)
+
+    old_return = "        return mKeyboardSwitcher.getInputView();"
+    if text.count(old_return) != 1:
+        fail("Could not wrap the SoulKeys keyboard input view")
+    text = text.replace(
+        old_return,
+        "        return createSoulKeysInputRoot(mKeyboardSwitcher.getInputView());",
+    )
+
+    # The suggestion-strip transition can reattach the raw keyboard view.
+    # Re-wrap it so the optional input-method switcher remains available.
+    old_set_input_view = "                    setInputView(mKeyboardSwitcher.getInputView());"
+    if text.count(old_set_input_view) != 1:
+        fail("Could not preserve the SoulKeys input root when restoring the keyboard")
+    text = text.replace(
+        old_set_input_view,
+        "                    setInputView(createSoulKeysInputRoot(mKeyboardSwitcher.getInputView()));",
+    )
+
+    start_input_anchor = "    public void onStartInputView(EditorInfo attribute, boolean restarting) {\n"
+    if text.count(start_input_anchor) != 1:
+        fail("Could not locate LatinIME.onStartInputView")
+    text = text.replace(
+        start_input_anchor,
+        start_input_anchor + "        hideSoulKeysImeNavigationBar();\n",
+    )
+
+    ime.write_text(text, encoding="utf-8")
+
 
 
 def prepare_notification_receiver(java_dir: Path) -> None:
@@ -960,6 +1616,7 @@ def main() -> None:
     prepare_main_activity(work / "java")
     prepare_editor_modes(work / "java")
     prepare_keyboard_view(work / "java")
+    prepare_ime_navigation_bar(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
 
@@ -968,10 +1625,10 @@ def main() -> None:
     print("[INFO] Default layout: SoulKeys six-row compact (portrait and landscape)")
     print("[INFO] Former swipe-up extension row: permanently visible at the top")
     print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
-    print("[INFO] Dedicated ampersand key: visible without Shift")
+    print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
-    print("[INFO] Renderer: one retained upstream base view; theme selection removed")
-    print("[INFO] Legacy settings, theme chooser and alternate-key popups: removed")
+    print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
+    print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")
     print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
 
 

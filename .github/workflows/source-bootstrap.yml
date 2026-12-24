@@ -2,7 +2,7 @@ name: Source bootstrap
 
 on:
   push:
-    branches: [main]
+    branches: [main, '0.0.3']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,10 +22,11 @@ jobs:
           bash -n scripts/version.sh
       - name: Validate project version
         run: |
-          test "$(scripts/version.sh --name)" = "0.0.1"
-          test "$(scripts/version.sh --code)" = "1"
-          test "$(scripts/version.sh --tag)" = "v0.0.1"
-          test "$(scripts/version.sh --apk)" = "soulkeys-0.0.1.apk"
+          VERSION_NAME="$(scripts/version.sh --name)"
+          test "$VERSION_NAME" = "$(cat VERSION)"
+          test "$(scripts/version.sh --tag)" = "v$VERSION_NAME"
+          test "$(scripts/version.sh --apk)" = "soulkeys-$VERSION_NAME.apk"
+          test "$(scripts/version.sh --code)" -gt 0
       - name: Fetch pinned upstream source
         run: ./setup.sh
       - name: Verify pinned source and compact layout

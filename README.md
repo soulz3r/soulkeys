@@ -11,15 +11,15 @@ We retain the upstream pieces that already solve difficult keyboard problems:
 - Its Android `InputMethodService` and `InputConnection` integration.
 - The compact Fn layer and the key maps that make the layout useful for terminal work.
 - Printable keys repeat while held instead of opening alternate-character popups.
-- The ampersand has its own visible key in the permanent top row; Shift is not required.
+- Ampersand remains on Shift+7; there is no dedicated ampersand key.
 - Ctrl+A uses the Readline beginning-of-line behavior by default.
 - The Ctrl and Alt modifiers send real modifier key events for terminal shortcuts.
 
-We do **not** retain the upstream product UI. The build removes the extra theme choices and theme layout variants, removes the in-keyboard settings key, and replaces the upstream tutorial/options launcher with a small SoulKeys setup screen. Our own theme, renderer refinements, and settings UI will be built as SoulKeys components.
+We do **not** retain the upstream product UI. The build removes the theme chooser and unused theme variants, removes the in-keyboard settings key, and replaces the upstream tutorial/options launcher with a small SoulKeys setup screen. SoulKeys owns the compact sizing, pressed-key preview and preview animations layered over the retained Gingerbread renderer.
 
 ## Versioning
 
-The current development version is **0.0.2**. The canonical version is stored in the root `VERSION` file.
+The current development version is **0.0.3**. The canonical version is stored in the root `VERSION` file.
 
 SoulKeys follows the Neovim Android release convention:
 
@@ -30,6 +30,8 @@ SoulKeys follows the Neovim Android release convention:
 - APK filename: `soulkeys-<version>.apk`.
 
 Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
+
+See [RELEASING.md](RELEASING.md) for the 0.0.3 device-validation checklist, signing-key setup, and GitHub release commands.
 
 ## Source management
 
@@ -51,7 +53,7 @@ The build is a standalone shell script. It does not use Gradle, Android Studio, 
 
 The script fetches the pinned source, prepares the reduced SoulKeys application, compiles the existing native dictionary JNI library with the Android NDK, compiles resources with AAPT2, compiles Java and converts it with D8, packages and signs the APK, verifies the signature, prints the SHA-256 checksum, and starts a local HTTP server on port 8000.
 
-Open `http://<PC-IP>:8000/soulkeys-0.0.2.apk` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
+Open `http://<PC-IP>:8000/soulkeys-0.0.3.apk` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
 
 Use `./build.sh --no-serve` to build without starting the HTTP server. The output is written to `build/soulkeys-<version>.apk`.
 
@@ -67,9 +69,21 @@ The default paths match the Neovim Android build environment. `ANDROID_HOME`, `A
 
 The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
 
-## 0.0.2 priorities
+## 0.0.3 visual priorities
 
-The 0.0.2 work now includes the persistent editor-mode selector and the first SoulKeys-owned Emacs command layer. The next major milestone is the Vim modal state machine, followed by keyboard sizing and configurable vibration feedback.
+The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
+
+- Size the normal and Fn layers to the exact same screen-height percentage. The default is 30% of the display, adjustable from 20% to 45% in the fullscreen SoulKeys app; final-row normalization removes one- or two-pixel rounding differences between layouts.
+- Keep the Gingerbread input/rendering path and draw each key as an independent, inset 10dp rounded cap with no outline stroke. A 0.75dp inset creates visible separation without shrinking the touch targets.
+- Use the exact MinMax Phosphor surfaces: keyboard background (#151822), normal key surface (#1B1F2A), function surface (#22283A), pressed state (#3A4057), foreground (#C6CAD8), muted hints (#777D99) and signature green (#B8E49B).
+- Show one accent-colored character above the pressed key, with no card or keycap background. It appears immediately, stays visible for at least 180ms, then fades and lifts away. Modifier and action keys do not open previews.
+- Keep alternate-character mini-keyboards disabled; printable keys still repeat while held.
+
+The keyboard layout keeps six rows with no standalone ampersand key. The app opens fullscreen, and its 20–45% slider updates both portrait and landscape height preferences without changing the key hit-test geometry.
+
+## Termux Launcher comparison
+
+The visual feedback is inspired by Termux Launcher's embedded keyboard: rounded, separated keycaps and one pressed-character glyph above the key. The interaction model is intentionally not identical. Termux Launcher owns an in-app keyboard view and its own window-wide, per-pointer popup overlay; SoulKeys is a system Android IME and uses the Hacker's Keyboard touch engine plus an IME-owned PopupWindow. SoulKeys does not implement Termux's eight corner-swipe alternate values. Holding a printable key repeats that same key, and alternate-character mini-keyboards stay disabled by design.
 
 ## Editing modes
 
@@ -96,17 +110,17 @@ Ctrl+P/N history navigation, Ctrl+L redraw, Ctrl+C interrupt and other terminal-
 
 ## Current scope: keyboard foundation
 
-The first APK is an engine-preservation milestone, not the final visual redesign.
+The first APK established the engine-preservation baseline. Version 0.0.3 begins the visual redesign while retaining that input foundation.
 
 | Retain from Hacker's Keyboard | Remove from the product |
 |---|---|
-| Six-row compact layout and compact Fn layer | Theme chooser and alternate theme layouts |
+| Six-row compact layout, Fn layer and Gingerbread keycaps | Theme chooser and unused theme variants |
 | Keyboard model and geometry | Upstream tutorial and settings-heavy launcher |
-| Base view drawing and touch processing | In-keyboard settings key |
-| Key hit-testing, pointer tracking and repeat | User-facing layout/theme selectors |
+| Base view drawing, animated key preview and touch processing | In-keyboard settings key |
+| Key hit-testing, pointer tracking and hold-to-repeat | User-facing layout/theme selectors |
 | Android IME service and input connection | Upstream preference screens as the product settings UI |
 
-The build currently selects one base renderer so input and layout behavior can be tested without carrying the old theme system. It is a temporary presentation layer. The final Termux Launcher-inspired keycap styling will replace it without throwing away the compact key layout or the existing upstream input pipeline.
+The build now uses the Gingerbread keycap renderer with SoulKeys-owned compact dimensions and an animated key-preview bubble. The preview uses a short fade, scale and lift animation; the separate alternate-character mini-keyboard remains disabled so it cannot interfere with hold-to-repeat. This is an independent visual adaptation inspired by Termux Launcher's embedded keyboard, not a source-code port of its GPL-3.0 Unexpected Keyboard implementation.
 
 ## Architecture direction
 
@@ -130,4 +144,4 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 
 ## Licensing
 
-SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. See [UPSTREAM.md](UPSTREAM.md).
+SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. Termux Launcher embeds a separate GPL-3.0 port of Unexpected Keyboard; SoulKeys takes visual inspiration from its key preview but does not copy that implementation. See [UPSTREAM.md](UPSTREAM.md).
