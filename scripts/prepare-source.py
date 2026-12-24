@@ -322,39 +322,84 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
             "Expected six compact rows with exactly one extension row; "
             f"found {len(compact_rows)} rows and {len(extension_rows)} extension rows"
         )
-    # Keep the upstream eleven-key utility row. Ampersand remains Shift+7.
+    # Replace the old Home/End/Del group with the existing Tab key.
+    # Escape stays at the left edge; Tab moves to the right-hand end of this row.
     extension_keys = list(extension_rows[0].findall("Key"))
     if len(extension_keys) != 11:
-        fail(f"Expected 11 keys in the compact utility row, found {len(extension_keys)}")
+        fail(f"Expected 11 upstream utility keys, found {len(extension_keys)}")
+
     if any(key.get(keyboard_attr("keyLabel")) == "&" for key in extension_keys):
         fail("The compact utility row must not contain a dedicated ampersand key")
 
-    # The permanent top utility row is also the sixth row visually. Give the
-    # Home action extra width so its full label stays comfortably inside the
-    # keycap, borrowing the space evenly from End and Del. The row still totals
-    # exactly 100% of the keyboard width.
+    remove_labels = {"Home", "End", "Del"}
+    remove_keys = [
+        key for key in extension_keys
+        if key.get(keyboard_attr("keyLabel")) in remove_labels
+    ]
+    if {key.get(keyboard_attr("keyLabel")) for key in remove_keys} != remove_labels:
+        fail("Could not find exactly one Home, End and Del key in the utility row")
+    if len(remove_keys) != 3:
+        fail("Expected exactly one Home, End and Del key in the utility row")
+
+    bottom_row = compact_rows[-1]
+    bottom_row_keys = list(bottom_row.findall("Key"))
+    tab_keys = [
+        key for key in bottom_row_keys
+        if key.get(keyboard_attr("codes")) == "@integer/key_tab"
+    ]
+    if len(tab_keys) != 1:
+        fail(f"Expected exactly one Tab key in the bottom row, found {len(tab_keys)}")
+    tab_key = tab_keys[0]
+
+    for key in remove_keys:
+        extension_rows[0].remove(key)
+    bottom_row.remove(tab_key)
+
+    # Use a clear text label in its new, wider position.
+    tab_key.set(keyboard_attr("keyLabel"), "Tab")
+    tab_key.attrib.pop(keyboard_attr("keyIcon"), None)
+    tab_key.attrib.pop(keyboard_attr("iconPreview"), None)
+    extension_rows[0].append(tab_key)
+
+    utility_keys = list(extension_rows[0].findall("Key"))
+    if len(utility_keys) != 9:
+        fail(f"Expected 9 utility keys after moving Tab, found {len(utility_keys)}")
+
+    # Escape gets a small width increase. Tab occupies the three old navigation
+    # key positions. The punctuation keys share the remaining width evenly.
     utility_widths = {
-        "Home": "11.09090909%p",
-        "End": "8.09090909%p",
-        "Del": "8.09090909%p",
+        "Esc": "10%p",
+        "`": "8.96%p",
+        "-": "8.96%p",
+        "\\": "8.96%p",
+        ";": "8.96%p",
+        "=": "8.96%p",
+        "[": "8.96%p",
+        "]": "8.97%p",
+        "Tab": "27.27%p",
     }
-    for key in extension_keys:
+    for key in utility_keys:
         label = key.get(keyboard_attr("keyLabel"))
         if label in utility_widths:
             key.set(keyboard_attr("keyWidth"), utility_widths[label])
-    if sum(
-        key.get(keyboard_attr("keyLabel")) == label
-        for key in extension_keys
-        for label in utility_widths
-    ) != 3:
-        fail("Could not find exactly one Home, End and Del key in the utility row")
+    if {key.get(keyboard_attr("keyLabel")) for key in utility_keys} != set(utility_widths):
+        fail("Utility row must contain Esc, seven punctuation keys and Tab")
+    try:
+        utility_total = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in utility_keys
+        )
+    except (AttributeError, TypeError, ValueError):
+        fail("Utility-row key widths must all be explicit percentage values")
+    if abs(utility_total - 100.0) > 0.001:
+        fail(f"Utility-row key widths must total 100%, found {utility_total:.4f}%")
 
-    # Slightly reduce the space bar and split the freed width between Ctrl
-    # and Alt. Keep the bottom row at exactly 100% of the keyboard width.
-    bottom_row_keys = list(compact_rows[-1].findall("Key"))
+    # With Tab moved, divide its former width equally between Ctrl and Alt.
+    # Space stays the same size. The bottom row still totals exactly 100%.
+    bottom_row_keys = list(bottom_row.findall("Key"))
     bottom_row_widths = {
-        "Ctrl": "9.29090909%p",
-        "Alt": "9.29090909%p",
+        "Ctrl": "13.43636364%p",
+        "Alt": "13.43636364%p",
         "Space": "34.87272727%p",
     }
     found_bottom_keys = set()
@@ -367,8 +412,12 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         elif codes == "@integer/key_space":
             key.set(keyboard_attr("keyWidth"), bottom_row_widths["Space"])
             found_bottom_keys.add("Space")
-    if found_bottom_keys != set(bottom_row_widths):
+        elif codes == "@integer/key_tab":
+            fail("Tab must be removed from the bottom row")
+    if found_bottom_keys != {"Ctrl", "Alt", "Space"}:
         fail("Could not find exactly one Ctrl, Alt and Space key in the bottom row")
+    if len(bottom_row_keys) != 8:
+        fail(f"Expected 8 bottom-row keys after moving Tab, found {len(bottom_row_keys)}")
     try:
         bottom_row_total = sum(
             float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))

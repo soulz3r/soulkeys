@@ -186,18 +186,32 @@ jobs:
           rows = [node for node in root if node.tag == "Row"]
           assert len(rows) == 6
           assert all(row.get(ns + "extension") != "true" for row in rows)
-          assert len(rows[0].findall("Key")) == 11
           utility_keys = rows[0].findall("Key")
-          assert not any(key.get(ns + "keyLabel") == "&" for key in utility_keys)
-          labels = {key.get(ns + "keyLabel"): key for key in utility_keys}
-          assert labels["Home"].get(ns + "keyWidth") == "11.09090909%p"
-          assert labels["End"].get(ns + "keyWidth") == "8.09090909%p"
-          assert labels["Del"].get(ns + "keyWidth") == "8.09090909%p"
-          widths = [
-              float(key.get(ns + "keyWidth", "9.09090909%p").removesuffix("%p"))
+          assert len(utility_keys) == 9
+          utility_labels = {key.get(ns + "keyLabel"): key for key in utility_keys}
+          assert set(utility_labels) == {"Esc", "`", "-", "\\", ";", "=", "[", "]", "Tab"}
+          assert utility_labels["Esc"].get(ns + "keyWidth") == "10%p"
+          assert utility_labels["Tab"].get(ns + "keyWidth") == "27.27%p"
+          assert not any(key.get(ns + "keyLabel") in {"Home", "End", "Del", "&"} for key in utility_keys)
+          utility_widths = [
+              float(key.get(ns + "keyWidth").removesuffix("%p"))
               for key in utility_keys
           ]
-          assert abs(sum(widths) - 100.0) < 0.001
+          assert abs(sum(utility_widths) - 100.0) < 0.001
+
+          bottom_keys = rows[-1].findall("Key")
+          bottom_labels = {key.get(ns + "keyLabel"): key for key in bottom_keys}
+          assert len(bottom_keys) == 8
+          assert bottom_labels["Ctrl"].get(ns + "keyWidth") == "13.43636364%p"
+          assert bottom_labels["Alt"].get(ns + "keyWidth") == "13.43636364%p"
+          space_key = next(key for key in bottom_keys if key.get(ns + "codes") == "@integer/key_space")
+          assert space_key.get(ns + "keyWidth") == "34.87272727%p"
+          assert not any(key.get(ns + "codes") == "@integer/key_tab" for key in bottom_keys)
+          bottom_widths = [
+              float(key.get(ns + "keyWidth").removesuffix("%p"))
+              for key in bottom_keys
+          ]
+          assert abs(sum(bottom_widths) - 100.0) < 0.001
           PY
           grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
 
