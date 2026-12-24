@@ -855,8 +855,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate the preview timestamp field anchor")
     base_text = base_text.replace(
         preview_time_anchor,
-        preview_time_anchor + "\\n"
-        "    private static final long SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L;\\n"
+        preview_time_anchor + "\n"
+        "    private static final long SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L;\n"
         "    private long mSoulKeysPreviewShownAt;",
     )
 
