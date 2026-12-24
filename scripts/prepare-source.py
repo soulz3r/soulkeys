@@ -33,45 +33,50 @@ def android_attr(name: str) -> str:
 
 
 def prepare_manifest(path: Path, application_id: str) -> None:
-    """Expose only the SoulKeys launcher and the upstream IME service."""
-    manifest = f"""<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="{application_id}">
-    <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.READ_USER_DICTIONARY" />
-    <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY" />
-    <uses-feature android:name="android.hardware.microphone" android:required="false" />
-    <uses-feature android:name="android.hardware.faketouch" android:required="false" />
-    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <application
-        android:allowBackup="false"
-        android:hardwareAccelerated="true"
-        android:label="@string/english_ime_name"
-        android:icon="@drawable/icon"
-        android:theme="@android:style/Theme.Material.NoActionBar">
-        <service
-            android:name="{UPSTREAM_PACKAGE}.LatinIME"
-            android:exported="true"
-            android:label="@string/english_ime_name"
-            android:permission="android.permission.BIND_INPUT_METHOD">
-            <intent-filter>
-                <action android:name="android.view.InputMethod" />
-            </intent-filter>
-            <meta-data android:name="android.view.im" android:resource="@xml/method" />
-        </service>
-        <activity
-            android:name="{UPSTREAM_PACKAGE}.Main"
-            android:exported="true"
-            android:label="@string/english_ime_name">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-    </application>
-</manifest>
-"""
-    path.write_text(manifest, encoding="utf-8")
+    try:
+        tree = ET.parse(path)
+    except ET.ParseError as exc:
+        fail(f"Cannot parse upstream AndroidManifest.xml: {exc}")
+
+    root = tree.getroot()
+    root.set("package", application_id)
+    app = root.find("application")
+    if app is None:
+        fail("Upstream manifest has no application element")
+
+    app.set(android_attr("label"), "@string/english_ime_name")
+    app.set(android_attr("backupAgent"), f"{UPSTREAM_PACKAGE}.LatinIMEBackupAgent")
+    app.set(android_attr("hardwareAccelerated"), "true")
+
+    activities = {
+        "Main": ("Main", True),
+        "LatinIMESettings": ("LatinIMESettings", False),
+        "InputLanguageSelection": ("InputLanguageSelection", False),
+        "PrefScreenActions": ("PrefScreenActions", False),
+        "PrefScreenView": ("PrefScreenView", False),
+        "PrefScreenFeedback": ("PrefScreenFeedback", False),
+    }
+
+    found_service = False
+    for child in list(app):
+        if child.tag == "service" and child.get(android_attr("name")) == "LatinIME":
+            child.set(android_attr("name"), f"{UPSTREAM_PACKAGE}.LatinIME")
+            child.set(android_attr("exported"), "true")
+            found_service = True
+        elif child.tag == "activity":
+            name = child.get(android_attr("name"), "")
+            short_name = name.rsplit(".", 1)[-1]
+            if short_name in activities:
+                _, exported = activities[short_name]
+                child.set(android_attr("name"), f"{UPSTREAM_PACKAGE}.{short_name}")
+                child.set(android_attr("exported"), "true" if exported else "false")
+                if short_name == "Main":
+                    child.set(android_attr("label"), "@string/english_ime_name")
+
+    if not found_service:
+        fail("Could not find the upstream LatinIME service in the manifest")
+
+    tree.write(path, encoding="utf-8", xml_declaration=True)
 
 
 def prepare_strings(res_dir: Path) -> None:
@@ -105,272 +110,30 @@ def prepare_strings(res_dir: Path) -> None:
         text, lcount = re.subn(
             r'(<string\s+name="default_keyboard_mode_landscape">)\s*[^<]*(</string>)',
             r'\g<1>1\g<2>', text)
-        if pcount > 1 or lcount > 1:
-            fail(f"Duplicate compact defaults found in {path}")
-        if path.parent.name == "values" and (pcount != 1 or lcount != 1):
-            fail(f"Base compact defaults are incomplete in {path}")
-        if pcount or lcount:
-            path.write_text(text, encoding="utf-8")
+        if pcount != 1 or lcount != 1:
+            fail(f"Could not set compact defaults in {path}")
+        path.write_text(text, encoding="utf-8")
 
 
 def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
-    """Pin the app to one compact keyboard renderer and hide legacy settings keys."""
     switcher = java_dir / "org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
     text = switcher.read_text(encoding="utf-8")
+    old = 'public static final String DEFAULT_LAYOUT_ID = "0";'
+    new = 'public static final String DEFAULT_LAYOUT_ID = "4"; // Material Dark'
+    if text.count(old) != 1:
+        fail("KeyboardSwitcher default layout anchor changed upstream")
+    switcher.write_text(text.replace(old, new), encoding="utf-8")
 
-    theme_pattern = re.compile(
-        r"    private static final int\[\] THEMES = new int\[\] \{.*?\n    \};",
-        re.DOTALL,
-    )
-    text, count = theme_pattern.subn(
-        "    // SoulKeys keeps one renderer. The visual system is owned by SoulKeys.\n"
-        "    private static final int[] THEMES = new int[] { R.layout.input_material_dark };",
-        text,
-    )
-    if count != 1:
-        fail("Could not reduce KeyboardSwitcher to the single SoulKeys renderer")
-
-    text, count = re.subn(
-        r"private void updateSettingsKeyState\(SharedPreferences prefs\) \{.*?\n    \}",
-        "private void updateSettingsKeyState(SharedPreferences prefs) {\n"
-        "        // Settings are managed by the SoulKeys app, not an in-keyboard key.\n"
-        "        mHasSettingsKey = false;\n"
-        "    }",
-        text,
-        count=1,
-        flags=re.DOTALL,
-    )
-    if count != 1:
-        fail("Could not disable the legacy in-keyboard settings key")
-
-    switcher.write_text(text, encoding="utf-8")
-
-    # The fixed renderer is not user-selectable. Remove the upstream theme selector.
     prefs = res_dir / "xml/prefs_view.xml"
-    try:
-        prefs_tree = ET.parse(prefs)
-    except ET.ParseError as exc:
-        fail(f"Cannot parse {prefs}: {exc}")
-    parent_map = {child: parent for parent in prefs_tree.iter() for child in parent}
-    removed = 0
-    for item in list(prefs_tree.getroot().iter()):
-        if item.get(android_attr("key")) == "pref_keyboard_layout":
-            parent = parent_map.get(item)
-            if parent is not None:
-                parent.remove(item)
-                removed += 1
-    if removed != 1:
-        fail("Could not remove exactly one legacy theme selector")
-    prefs_tree.write(prefs, encoding="utf-8", xml_declaration=True)
-
-    # The compact layout and its Fn layer remain untouched.
-    # The base view still owns key hit-testing, touch tracking, and drawing.
-    theme_layout = res_dir / "layout/input_material_dark.xml"
-    try:
-        layout_tree = ET.parse(theme_layout)
-    except ET.ParseError as exc:
-        fail(f"Cannot parse {theme_layout}: {exc}")
-    root = layout_tree.getroot()
-    for name in list(root.attrib):
-        if name.rsplit("}", 1)[-1] == "popupLayout":
-            del root.attrib[name]
-    layout_tree.write(theme_layout, encoding="utf-8", xml_declaration=True)
-
-    # Remove theme variants that are no longer selectable.
-    unused_layouts = (
-        "input_ics.xml",
-        "input_gingerbread.xml",
-        "input_stone_bold.xml",
-        "input_trans_neon.xml",
-        "input_material_light.xml",
-        "input_ics_darker.xml",
-        "input_material_black.xml",
-        "input_popup_ics.xml",
-        "input_popup_gingerbread.xml",
-        "input_popup_stone_bold.xml",
-        "input_popup_trans_neon.xml",
-        "input_popup_material_light.xml",
-        "input_popup_ics_darker.xml",
-        "input_popup_material_black.xml",
-        "input_popup_material_dark.xml",
-    )
-    for name in unused_layouts:
-        candidate = res_dir / "layout" / name
-        if candidate.exists():
-            candidate.unlink()
-
-    # Suggestions, voice input and old key previews are not part of the base keyboard.
-    bools = res_dir / "values/bools.xml"
-    try:
-        bools_tree = ET.parse(bools)
-    except ET.ParseError as exc:
-        fail(f"Cannot parse {bools}: {exc}")
-    defaults = {
-        "voice_input_default": "false",
-        "default_suggestions": "false",
-        "default_quick_fixes": "false",
-        "default_popup_preview": "false",
-        "enable_autocorrect": "false",
-    }
-    for name, value in defaults.items():
-        matches = [node for node in bools_tree.getroot().findall("bool") if node.get("name") == name]
-        if len(matches) != 1:
-            fail(f"Expected exactly one bool {name} in {bools}")
-        matches[0].text = value
-    bools_tree.write(bools, encoding="utf-8", xml_declaration=True)
-
-    method = res_dir / "xml/method.xml"
-    method_text = method.read_text(encoding="utf-8")
-    method_text = method_text.replace(
-        'android:settingsActivity="org.pocketworkstation.pckeyboard.LatinIMESettings"',
-        'android:settingsActivity="org.pocketworkstation.pckeyboard.Main"',
-    )
-    if 'android:settingsActivity="org.pocketworkstation.pckeyboard.Main"' not in method_text:
-        fail("Could not direct Android IME settings to the SoulKeys app screen")
-    method.write_text(method_text, encoding="utf-8")
-
-
-def prepare_main_activity(java_dir: Path) -> None:
-    """Replace the upstream tutorial/options launcher with a focused SoulKeys setup screen."""
-    path = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
-    source = r'''/*
- * SoulKeys launcher and IME setup screen.
- *
- * The upstream Apache-2.0 keyboard engine remains in this package. This
- * application entry point is a SoulKeys-owned UI component.
- */
-package org.pocketworkstation.pckeyboard;
-
-import android.app.Activity;
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.os.Bundle;
-import android.provider.Settings;
-import android.view.Gravity;
-import android.view.View;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-
-public final class Main extends Activity {
-    private static final int BG = Color.rgb(16, 20, 17);
-    private static final int PANEL = Color.rgb(25, 31, 27);
-    private static final int ACCENT = Color.rgb(157, 190, 137);
-    private static final int TEXT = Color.rgb(226, 232, 220);
-    private static final int MUTED = Color.rgb(151, 164, 147);
-
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private GradientDrawable shape(int color, int radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(radius));
-        return drawable;
-    }
-
-    private TextView label(String value, float size, int color) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextColor(color);
-        view.setTextSize(size);
-        return view;
-    }
-
-    private Button action(String title, boolean primary, View.OnClickListener listener) {
-        Button button = new Button(this);
-        button.setText(title);
-        button.setTextSize(15);
-        button.setAllCaps(false);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        button.setTextColor(primary ? BG : TEXT);
-        button.setPadding(dp(18), dp(12), dp(18), dp(12));
-        button.setBackground(shape(primary ? ACCENT : PANEL, 14));
-        button.setOnClickListener(listener);
-        return button;
-    }
-
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                & 0);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
-        root.setPadding(dp(24), dp(28), dp(24), dp(28));
-        root.setBackgroundColor(BG);
-
-        TextView mark = label("soulkeys", 34, ACCENT);
-        mark.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        root.addView(mark);
-
-        TextView subtitle = label("A compact keyboard for terminal users.", 15, MUTED);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin = dp(8);
-        root.addView(subtitle, subtitleParams);
-
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18), dp(18), dp(18), dp(18));
-        panel.setBackground(shape(PANEL, 18));
-        LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        panelParams.topMargin = dp(30);
-        root.addView(panel, panelParams);
-
-        TextView heading = label("Get started", 20, TEXT);
-        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        panel.addView(heading);
-
-        TextView details = label(
-                "Enable SoulKeys in Android settings, then choose it as your active keyboard.",
-                14, MUTED);
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailsParams.topMargin = dp(8);
-        detailsParams.bottomMargin = dp(20);
-        panel.addView(details, detailsParams);
-
-        panel.addView(action("1. Enable SoulKeys", true, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-            }
-        }));
-
-        LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        secondParams.topMargin = dp(10);
-        panel.addView(action("2. Choose SoulKeys", false, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                InputMethodManager manager = (InputMethodManager)
-                        getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (manager != null) manager.showInputMethodPicker();
-            }
-        }), secondParams);
-
-        TextView footer = label("Hacker's Keyboard compact layout · five rows",
-                12, MUTED);
-        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        footerParams.topMargin = dp(22);
-        root.addView(footer, footerParams);
-
-        setContentView(root);
-    }
-}
-'''
-    path.write_text(source, encoding="utf-8")
+    text = prefs.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r'(<AutoSummaryListPreference\b(?:(?!/>).)*?android:key="pref_keyboard_layout"'
+        r'(?:(?!/>).)*?android:defaultValue=")0("(?:(?!/>).)*/>)',
+        re.DOTALL)
+    text, count = pattern.subn(r'\g<1>4\g<2>', text)
+    if count != 1:
+        fail("Could not set the Material Dark keyboard preference default")
+    prefs.write_text(text, encoding="utf-8")
 
 
 def prepare_keyboard_view(java_dir: Path) -> None:
@@ -395,11 +158,6 @@ def prepare_platform_notifications(java_dir: Path) -> None:
     text = ime.read_text(encoding="utf-8")
     text = text.replace("import android.support.v4.app.NotificationCompat;\n", "")
     text = text.replace("import android.support.v4.app.NotificationManagerCompat;\n", "")
-    if "import android.app.Notification;\n" not in text:
-        anchor = "import android.app.NotificationChannel;\n"
-        if text.count(anchor) != 1:
-            fail("Could not locate NotificationChannel import")
-        text = text.replace(anchor, anchor + "import android.app.Notification;\n")
 
     old_builder = '''            NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.icon_hk_notification)
@@ -482,16 +240,14 @@ def main() -> None:
     prepare_manifest(work / "AndroidManifest.xml", application_id)
     prepare_strings(work / "res")
     prepare_keyboard_defaults(work / "java", work / "res")
-    prepare_main_activity(work / "java")
     prepare_keyboard_view(work / "java")
     prepare_platform_notifications(work / "java")
 
     print("[OK] Prepared SoulKeys application sources.")
     print("[INFO] Package: " + application_id)
     print("[INFO] Default layout: Hacker's Keyboard five-row compact")
-    print("[INFO] Keyboard layout: fixed five-row compact (portrait and landscape)")
-    print("[INFO] Renderer: one retained upstream base view; theme selection removed")
-    print("[INFO] Legacy settings, theme chooser and alternate-key popups: removed")
+    print("[INFO] Default view theme: Material Dark")
+    print("[INFO] Legacy alternate-key popups: disabled")
 
 
 if __name__ == "__main__":

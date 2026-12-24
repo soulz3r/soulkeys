@@ -2,7 +2,16 @@
 
 SoulKeys is an Android keyboard for terminal and power users.
 
-The default is Hacker's Keyboard's **five-row compact layout**, with the Material Dark keyboard theme selected by default. The application keeps the upstream IME and key-processing implementation for the initial bring-up while the custom renderer and C keyboard core are developed.
+**The product is SoulKeys. Hacker's Keyboard is the engine foundation.**
+
+We retain the upstream pieces that already solve difficult keyboard problems:
+
+- Hacker's Keyboard's five-row compact layout as the default in portrait and landscape.
+- Its keyboard model, key geometry, touch tracking, hit testing, rendering pipeline, and key-repeat machinery.
+- Its Android `InputMethodService` and `InputConnection` integration.
+- The compact Fn layer and the key maps that make the layout useful for terminal work.
+
+We do **not** retain the upstream product UI. The build removes the extra theme choices and theme layout variants, removes the in-keyboard settings key, and replaces the upstream tutorial/options launcher with a small SoulKeys setup screen. Our own theme, renderer refinements, and settings UI will be built as SoulKeys components.
 
 ## Versioning
 
@@ -26,7 +35,7 @@ The upstream Hacker's Keyboard source is pinned to the commit recorded in [UPSTR
 ./setup.sh
 ```
 
-The upstream checkout is disposable and is never modified in place. `scripts/prepare-source.py` creates a branded build copy and applies the initial SoulKeys compatibility changes.
+The upstream checkout is disposable and is never modified in place. `scripts/prepare-source.py` creates a branded build copy and applies the SoulKeys-specific source reduction.
 
 ## Build
 
@@ -36,7 +45,7 @@ The build is a standalone shell script. It does not use Gradle, Android Studio, 
 ./build.sh
 ```
 
-The script fetches the pinned source, prepares the Android application, compiles the existing native dictionary JNI library with the Android NDK, compiles resources with AAPT2, compiles Java and converts it with D8, packages and signs the APK, verifies the signature, prints the SHA-256 checksum, and starts a local HTTP server on port 8000.
+The script fetches the pinned source, prepares the reduced SoulKeys application, compiles the existing native dictionary JNI library with the Android NDK, compiles resources with AAPT2, compiles Java and converts it with D8, packages and signs the APK, verifies the signature, prints the SHA-256 checksum, and starts a local HTTP server on port 8000.
 
 Open `http://<PC-IP>:8000/soulkeys-0.0.1.apk` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
 
@@ -54,28 +63,29 @@ The default paths match the Neovim Android build environment. `ANDROID_HOME`, `A
 
 The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
 
-## Initial APK scope
+## Current scope: keyboard foundation
 
-The first APK is a working-source bring-up, not the finished Termux Launcher-inspired redesign. It uses:
+The first APK is an engine-preservation milestone, not the final visual redesign.
 
-- Hacker's Keyboard's five-row compact layout by default in portrait and landscape.
-- The Material Dark upstream keyboard view by default.
-- The original Android IME service and InputConnection implementation.
-- The existing native dictionary JNI library.
-- The upstream application settings and language resources.
-- No legacy alternate-character mini-keyboard popups.
+| Retain from Hacker's Keyboard | Remove from the product |
+|---|---|
+| Five-row compact layout and compact Fn layer | Theme chooser and alternate theme layouts |
+| Keyboard model and geometry | Upstream tutorial and settings-heavy launcher |
+| Base view drawing and touch processing | In-keyboard settings key |
+| Key hit-testing, pointer tracking and repeat | User-facing layout/theme selectors |
+| Android IME service and input connection | Upstream preference screens as the product settings UI |
 
-The custom Canvas key renderer, C keyboard state/gesture core, final SoulKeys branding, and full device validation are subsequent milestones. Android compatibility and runtime behavior must be confirmed on a physical device before tagging a release.
+The build currently selects one base renderer so input and layout behavior can be tested without carrying the old theme system. It is a temporary presentation layer. The final Termux Launcher-inspired keycap styling will replace it without throwing away the compact key layout or the tested input pipeline.
 
 ## Architecture direction
 
 ```
 app/
-  Java Android layer: IME service, lifecycle, settings, Canvas UI
+  Java Android layer: IME service, lifecycle, application shell and future UI
 native/
-  C keyboard engine: key state, modifiers, gestures, repeat, layouts
+  C keyboard engine: SoulKeys-owned key state, modifiers, gestures and repeat
 third_party/
-  Hacker's Keyboard: pinned source, fetched at setup/build time
+  Hacker's Keyboard: pinned keyboard model, input renderer and IME foundation
 patches/
   reviewed upstream adaptations
 scripts/
@@ -85,7 +95,7 @@ scripts/
 build.sh
 ```
 
-New keyboard behavior belongs in C. Java owns Android framework integration and rendering. Small upstream C++ components may remain where they provide existing functionality such as the dictionary engine.
+New SoulKeys-owned keyboard behavior belongs in C. Java owns Android framework integration and application UI. Existing upstream Java/C++ infrastructure is retained where it is the proven base we are deliberately building on.
 
 ## Licensing
 

@@ -2,16 +2,15 @@
 
 All notable SoulKeys changes are documented here.
 
-## 0.0.1 - Initial APK bring-up
+## 0.0.1 - Compact keyboard foundation
 
-- Add a standalone Android APK build pipeline modeled on Neovim Android.
-- Fetch the pinned Hacker's Keyboard source and prepare a branded build copy.
-- Keep Hacker's Keyboard's five-row compact layout as the default in portrait and landscape.
-- Select the upstream Material Dark keyboard view by default.
-- Change the installed application identity to `com.soulz3r.soulkeys`.
-- Remove the support-library notification dependency from the initial build.
-- Disable the legacy alternate-character mini-keyboard popup layer.
-- Build and package the existing Android ARM64 dictionary JNI library.
-- Add Linux CI that builds, signs, and uploads the APK artifact.
+- Establish the standalone Neovim Android-style APK build.
+- Fetch and pin Hacker's Keyboard upstream source.
+- Retain the five-row compact layout and compact Fn layer as defaults.
+- Retain the upstream keyboard model, base view renderer, touch tracking, hit-testing, and Android IME integration.
+- Replace the upstream setup/tutorial screen with a minimal SoulKeys setup screen.
+- Fix the app to one base renderer and remove alternate theme layout variants and theme selection.
+- Hide the legacy in-keyboard settings key and disable default suggestions, voice input, and key preview popups.
+- Keep the upstream source pristine; apply all source adaptations in the disposable build tree.
 
-The first APK is an initial bring-up build. It is not the finished custom renderer or a validated public release.
+This remains a development build pending real-device validation and the SoulKeys-owned visual redesign.
