@@ -1184,8 +1184,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate the per-key canvas translation")
     base_text = base_text.replace(
         key_translate_anchor,
-        key_translate_anchor
-        + "            canvas.save();\n"
+        "            canvas.save();\n" + key_translate_anchor
         + "            keyContentBounds.set(keyCapInset, keyCapInset,\n"
         + "                    Math.max(keyCapInset, key.width - keyCapInset),\n"
         + "                    Math.max(keyCapInset, key.height - keyCapInset));\n"
