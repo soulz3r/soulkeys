@@ -28,6 +28,21 @@ def copy_required(source: Path, destination: Path) -> None:
         shutil.copy2(source, destination)
 
 
+def overlay_project_resources(res_dir: Path) -> None:
+    """Overlay SoulKeys-owned Android resources after copying upstream resources."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_res = project_root / "app/src/main/res"
+    if not source_res.is_dir():
+        fail(f"SoulKeys-owned Android resources are missing: {source_res}")
+
+    for source in sorted(source_res.rglob("*")):
+        if not source.is_file():
+            continue
+        destination = res_dir / source.relative_to(source_res)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
 def android_attr(name: str) -> str:
     return f"{{{ANDROID_NS}}}{name}"
 
@@ -47,7 +62,7 @@ def prepare_manifest(path: Path, application_id: str) -> None:
         android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:label="@string/english_ime_name"
-        android:icon="@drawable/icon"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <service
             android:name="{UPSTREAM_PACKAGE}.LatinIME"
@@ -416,7 +431,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     text = view.read_text(encoding="utf-8")
     anchor = "        final Resources res = getResources();"
     replacement = (
-        "        // SoulKeys v0.0.1: use the primary key on hold; do not create "
+        "        // SoulKeys v0.0.2: use the primary key on hold; do not create "
         "legacy mini-keyboard popups.\n"
         "        mPopupLayout = 0;\n"
         "        previewLayout = 0;\n"
@@ -566,6 +581,7 @@ def main() -> None:
     notices.mkdir(parents=True, exist_ok=True)
     copy_required(upstream / "LICENSE", notices / "HACKERS-KEYBOARD-LICENSE.txt")
 
+    overlay_project_resources(work / "res")
     prepare_manifest(work / "AndroidManifest.xml", application_id)
     prepare_strings(work / "res")
     prepare_keyboard_defaults(work / "java", work / "res")
