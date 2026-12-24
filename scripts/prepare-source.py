@@ -329,6 +329,26 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     if any(key.get(keyboard_attr("keyLabel")) == "&" for key in extension_keys):
         fail("The compact utility row must not contain a dedicated ampersand key")
 
+    # The permanent top utility row is also the sixth row visually. Give the
+    # Home action extra width so its full label stays comfortably inside the
+    # keycap, borrowing the space evenly from End and Del. The row still totals
+    # exactly 100% of the keyboard width.
+    utility_widths = {
+        "Home": "11.09090909%p",
+        "End": "8.09090909%p",
+        "Del": "8.09090909%p",
+    }
+    for key in extension_keys:
+        label = key.get(keyboard_attr("keyLabel"))
+        if label in utility_widths:
+            key.set(keyboard_attr("keyWidth"), utility_widths[label])
+    if sum(
+        key.get(keyboard_attr("keyLabel")) == label
+        for key in extension_keys
+        for label in utility_widths
+    ) != 3:
+        fail("Could not find exactly one Home, End and Del key in the utility row")
+
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
