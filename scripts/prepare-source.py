@@ -109,6 +109,7 @@ def prepare_strings(res_dir: Path) -> None:
         changed = False
         popup_default_count = 0
         swipe_up_default_count = 0
+        ctrl_a_default_count = 0
         for item in root.findall("string"):
             name = item.get("name")
             if name == "english_ime_name":
@@ -116,6 +117,11 @@ def prepare_strings(res_dir: Path) -> None:
                 changed = True
             elif name == "english_ime_settings":
                 item.text = "SoulKeys settings"
+                changed = True
+            elif name == "default_ctrl_a_override":
+                # Ctrl+A is Readline beginning-of-line, not Select All.
+                item.text = "2"
+                ctrl_a_default_count += 1
                 changed = True
             elif name == "default_popup_content":
                 # POPUP_DISABLE (256) | POPUP_AUTOREPEAT (512).
@@ -133,6 +139,12 @@ def prepare_strings(res_dir: Path) -> None:
             fail(
                 "Expected exactly one default_swipe_up in base strings.xml "
                 f"but found {swipe_up_default_count}"
+            )
+
+        if path.parent.name == "values" and ctrl_a_default_count != 1:
+            fail(
+                "Expected exactly one default_ctrl_a_override in base strings.xml "
+                f"but found {ctrl_a_default_count}"
             )
 
         if path.parent.name == "values" and popup_default_count != 1:
@@ -281,6 +293,18 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
             "Expected six compact rows with exactly one extension row; "
             f"found {len(compact_rows)} rows and {len(extension_rows)} extension rows"
         )
+    # Keep the extension row at the same total width after adding a
+    # dedicated ampersand key. Explicit widths prevent the twelfth key
+    # from overflowing the eleven-column compact layout.
+    extension_keys = list(extension_rows[0].findall("Key"))
+    if len(extension_keys) != 11:
+        fail(f"Expected 11 keys in the compact extension row, found {len(extension_keys)}")
+    ampersand = ET.Element("Key")
+    ampersand.set(android_attr("keyLabel"), "&")
+    extension_rows[0].insert(1, ampersand)
+    for key in extension_rows[0].findall("Key"):
+        key.set(android_attr("keyWidth"), "8.33333333%p")
+
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
@@ -674,6 +698,8 @@ def main() -> None:
     print("[INFO] Default layout: SoulKeys six-row compact (portrait and landscape)")
     print("[INFO] Former swipe-up extension row: permanently visible at the top")
     print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
+    print("[INFO] Dedicated ampersand key: visible without Shift")
+    print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: one retained upstream base view; theme selection removed")
     print("[INFO] Legacy settings, theme chooser and alternate-key popups: removed")
     print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
