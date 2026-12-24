@@ -71,9 +71,9 @@ The default signing key is a local debug key stored outside the repository at `$
 
 The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
 
-- Size all six rows from a single screen-height percentage. The default is 30% of the display, adjustable from 20% to 45% in the fullscreen SoulKeys app; fixed key height is disabled so the percentage calculation is actually used.
-- Keep the Gingerbread input/rendering path and draw each key as an independent, inset 10dp rounded cap. A 0.75dp inset creates visible separation without shrinking the touch targets.
-- Use the exact MinMax Phosphor surface hierarchy: keyboard background (#151822), normal key surface (#1B1F2A), function surface (#22283A), pressed state (#3A4057), subtle borders (#30384F), foreground (#C6CAD8), muted hints (#777D99) and signature green (#B8E49B).
+- Size the normal and Fn layers to the exact same screen-height percentage. The default is 30% of the display, adjustable from 20% to 45% in the fullscreen SoulKeys app; final-row normalization removes one- or two-pixel rounding differences between layouts.
+- Keep the Gingerbread input/rendering path and draw each key as an independent, inset 10dp rounded cap with no outline stroke. A 0.75dp inset creates visible separation without shrinking the touch targets.
+- Use the exact MinMax Phosphor surfaces: keyboard background (#151822), normal key surface (#1B1F2A), function surface (#22283A), pressed state (#3A4057), foreground (#C6CAD8), muted hints (#777D99) and signature green (#B8E49B).
 - Show one accent-colored character above the pressed key, with no card or keycap background. It appears immediately, stays visible for at least 180ms, then fades and lifts away. Modifier and action keys do not open previews.
 - Keep alternate-character mini-keyboards disabled; printable keys still repeat while held.
 

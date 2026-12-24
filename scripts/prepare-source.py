@@ -333,6 +333,41 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
+    # Normal and Fn layouts have different row counts (six and five). Their
+    # independently rounded row scales can otherwise produce different total
+    # heights. Adjust only the final row so both layouts end at the same exact
+    # screen-relative keyboard height.
+    keyboard_model = java_dir / "org/pocketworkstation/pckeyboard/Keyboard.java"
+    model_text = keyboard_model.read_text(encoding="utf-8")
+    old_total_height = "        mTotalHeight = y - mDefaultVerticalGap;"
+    new_total_height = """        int actualHeight = y - mDefaultVerticalGap;
+        if (mKeyboardHeight > 0 && mLayoutRows >= 5 && !mKeys.isEmpty()) {
+            int lastRowY = -1;
+            for (Key key : mKeys) {
+                if (key.y > lastRowY) {
+                    lastRowY = key.y;
+                }
+            }
+            int targetLastRowHeight = mKeyboardHeight - lastRowY;
+            if (targetLastRowHeight > 0) {
+                for (Key key : mKeys) {
+                    if (key.y == lastRowY) {
+                        key.height = targetLastRowHeight;
+                    }
+                }
+                mTotalHeight = mKeyboardHeight;
+            } else {
+                mTotalHeight = actualHeight;
+            }
+        } else {
+            mTotalHeight = actualHeight;
+        }"""
+    if model_text.count(old_total_height) != 1:
+        fail("Could not locate the keyboard total-height calculation")
+    keyboard_model.write_text(
+        model_text.replace(old_total_height, new_total_height), encoding="utf-8"
+    )
+
     # Remove theme variants that are no longer selectable.
     unused_layouts = (
         "input_ics.xml",
@@ -412,8 +447,11 @@ import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -691,6 +729,43 @@ public final class Main extends Activity {
         vimMode.setEnabled(false);
         vimMode.setAlpha(0.55f);
         modes.addView(vimMode, vimParams);
+
+        TextView testHeading = label("Keyboard test", 18, TEXT);
+        testHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams testHeadingParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testHeadingParams.topMargin = dp(22);
+        root.addView(testHeading, testHeadingParams);
+
+        TextView testDescription = label(
+                "Tap the text and try the Emacs/Readline shortcuts with the keyboard.",
+                13, MUTED);
+        LinearLayout.LayoutParams testDescriptionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testDescriptionParams.topMargin = dp(6);
+        root.addView(testDescription, testDescriptionParams);
+
+        EditText keyboardTest = new EditText(this);
+        keyboardTest.setText("Be yourself; everyone else is already taken.");
+        keyboardTest.setTextColor(TEXT);
+        keyboardTest.setHintTextColor(MUTED);
+        keyboardTest.setTextSize(15);
+        keyboardTest.setGravity(Gravity.TOP | Gravity.START);
+        keyboardTest.setSingleLine(false);
+        keyboardTest.setMinLines(3);
+        keyboardTest.setMaxLines(4);
+        keyboardTest.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        keyboardTest.setImeOptions(EditorInfo.IME_ACTION_NONE
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        keyboardTest.setPadding(dp(14), dp(12), dp(14), dp(12));
+        keyboardTest.setBackground(shape(Color.rgb(34, 40, 58), 14));
+        keyboardTest.setSelection(keyboardTest.getText().length());
+        LinearLayout.LayoutParams keyboardTestParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        keyboardTestParams.topMargin = dp(10);
+        root.addView(keyboardTest, keyboardTestParams);
 
         TextView footer = label("Six rows · no dedicated ampersand key",
                 12, MUTED);

@@ -93,7 +93,8 @@ jobs:
           assert colors["soulkeys_key_function_bg"] == "#22283A"
           assert colors["soulkeys_key_pressed_bg"] == "#3A4057"
           assert colors["soulkeys_key_accent"] == "#B8E49B"
-          assert colors["soulkeys_key_border"] == "#30384F"
+          assert "soulkeys_key_border" not in colors
+          assert "soulkeys_key_checked_border" not in colors
           assert colors["soulkeys_key_text"] == "#C6CAD8"
           assert colors["soulkeys_key_hint"] == "#777D99"
           assert colors["soulkeys_preview_text"] == "#B8E49B"
@@ -121,6 +122,7 @@ jobs:
               corners = shape.find("corners")
               assert corners is not None
               assert corners.get("{http://schemas.android.com/apk/res/android}radius") == "10dp"
+              assert shape.find("stroke") is None
           preview = ET.parse(root / "layout/key_preview.xml").getroot()
           assert preview.get("{http://schemas.android.com/apk/res/android}layout_height") == "38dp"
           assert preview.get("{http://schemas.android.com/apk/res/android}background") is None
@@ -156,6 +158,10 @@ jobs:
           grep -Fq '<string name="default_height_portrait">30%</string>' "$WORK/res/values/size-defaults.xml"
           grep -Fq '<string name="default_height_landscape">30%</string>' "$WORK/res/values/size-defaults.xml"
           grep -Fq 'mKeyboardHeight / mLayoutRows' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'key.height = targetLastRowHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'mTotalHeight = mKeyboardHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'new EditText(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Be yourself; everyone else is already taken.' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'new SeekBar(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'MIN_HEIGHT_PERCENT = 20' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'MAX_HEIGHT_PERCENT = 45' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"

@@ -6,8 +6,6 @@
     <color name="soulkeys_key_function_bg">#22283A</color>
     <color name="soulkeys_key_pressed_bg">#3A4057</color>
     <color name="soulkeys_key_checked_bg">#2A2F44</color>
-    <color name="soulkeys_key_border">#30384F</color>
-    <color name="soulkeys_key_checked_border">#83D9D0</color>
     <color name="soulkeys_key_text">#C6CAD8</color>
     <color name="soulkeys_key_hint">#777D99</color>
     <color name="soulkeys_key_accent">#B8E49B</color>
