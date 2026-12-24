@@ -1158,47 +1158,47 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     # Pin that runtime assignment to the SoulKeys preview surface as well.
     base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
     base_text = base_view.read_text(encoding="utf-8")
-    import_anchor = "import android.graphics.PorterDuff;\\n"
+    import_anchor = "import android.graphics.PorterDuff;\n"
     if base_text.count(import_anchor) != 1:
         fail("Could not locate graphics imports for key-content clipping")
     base_text = base_text.replace(
         import_anchor,
-        import_anchor + "import android.graphics.Path;\\nimport android.graphics.RectF;\\n",
+        import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n",
     )
 
-    draw_anchor = "        final int keyCount = keys.length;\\n"
+    draw_anchor = "        final int keyCount = keys.length;\n"
     if base_text.count(draw_anchor) != 1:
         fail("Could not locate the key drawing loop for content clipping")
     base_text = base_text.replace(
         draw_anchor,
         draw_anchor
-        + "        // Keep all key content inside its rounded, inset keycap.\\n"
-        + "        final float keyCapInset = getResources().getDisplayMetrics().density * 0.75f;\\n"
-        + "        final float keyCapRadius = getResources().getDisplayMetrics().density * 10.0f;\\n"
-        + "        final Path keyContentClip = new Path();\\n"
-        + "        final RectF keyContentBounds = new RectF();\\n",
+        + "        // Keep all key content inside its rounded, inset keycap.\n"
+        + "        final float keyCapInset = getResources().getDisplayMetrics().density * 0.75f;\n"
+        + "        final float keyCapRadius = getResources().getDisplayMetrics().density * 10.0f;\n"
+        + "        final Path keyContentClip = new Path();\n"
+        + "        final RectF keyContentBounds = new RectF();\n",
     )
 
-    key_translate_anchor = "            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);\\n"
+    key_translate_anchor = "            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);\n"
     if base_text.count(key_translate_anchor) != 1:
         fail("Could not locate the per-key canvas translation")
     base_text = base_text.replace(
         key_translate_anchor,
         key_translate_anchor
-        + "            canvas.save();\\n"
-        + "            keyContentBounds.set(keyCapInset, keyCapInset,\\n"
-        + "                    Math.max(keyCapInset, key.width - keyCapInset),\\n"
-        + "                    Math.max(keyCapInset, key.height - keyCapInset));\\n"
-        + "            keyContentClip.reset();\\n"
-        + "            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\\n"
-        + "                    keyCapRadius, Path.Direction.CW);\\n"
-        + "            canvas.clipPath(keyContentClip);\\n",
+        + "            canvas.save();\n"
+        + "            keyContentBounds.set(keyCapInset, keyCapInset,\n"
+        + "                    Math.max(keyCapInset, key.width - keyCapInset),\n"
+        + "                    Math.max(keyCapInset, key.height - keyCapInset));\n"
+        + "            keyContentClip.reset();\n"
+        + "            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\n"
+        + "                    keyCapRadius, Path.Direction.CW);\n"
+        + "            canvas.clipPath(keyContentClip);\n",
     )
 
-    key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\\n"
+    key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\n"
     if base_text.count(key_restore_anchor) != 1:
         fail("Could not locate the per-key canvas restore")
-    base_text = base_text.replace(key_restore_anchor, "            canvas.restore();\\n")
+    base_text = base_text.replace(key_restore_anchor, "            canvas.restore();\n")
 
 
     preview_time_anchor = "    protected int mPopupPreviewDisplayedY;"
