@@ -673,6 +673,22 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, nextWordLength(after));
                 return true;
             }
+            if (key == 'd') {
+                int count = nextWordLength(after);
+                if (count > 0) {
+                    mSoulKeysKillBuffer = after.substring(0, count);
+                    ic.deleteSurroundingText(0, count);
+                }
+                return true;
+            }
+            if (primaryCode == Keyboard.KEYCODE_DELETE) {
+                int count = previousWordLength(before);
+                if (count > 0) {
+                    mSoulKeysKillBuffer = before.substring(before.length() - count);
+                    ic.deleteSurroundingText(count, 0);
+                }
+                return true;
+            }
         }
         return false;
     }
