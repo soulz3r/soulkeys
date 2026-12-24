@@ -105,9 +105,12 @@ def prepare_strings(res_dir: Path) -> None:
         text, lcount = re.subn(
             r'(<string\s+name="default_keyboard_mode_landscape">)\s*[^<]*(</string>)',
             r'\g<1>1\g<2>', text)
-        if pcount != 1 or lcount != 1:
-            fail(f"Could not set compact defaults in {path}")
-        path.write_text(text, encoding="utf-8")
+        if pcount > 1 or lcount > 1:
+            fail(f"Duplicate compact defaults found in {path}")
+        if path.parent.name == "values" and (pcount != 1 or lcount != 1):
+            fail(f"Base compact defaults are incomplete in {path}")
+        if pcount or lcount:
+            path.write_text(text, encoding="utf-8")
 
 
 def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
