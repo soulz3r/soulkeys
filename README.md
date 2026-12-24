@@ -6,10 +6,12 @@ SoulKeys is an Android keyboard for terminal and power users.
 
 We retain the upstream pieces that already solve difficult keyboard problems:
 
-- Hacker's Keyboard's five-row compact layout as the default in portrait and landscape.
+- SoulKeys' six-row compact layout as the default in portrait and landscape, with the former swipe-up extension row permanently visible.
 - Its keyboard model, key geometry, touch tracking, hit testing, rendering pipeline, and key-repeat machinery.
 - Its Android `InputMethodService` and `InputConnection` integration.
 - The compact Fn layer and the key maps that make the layout useful for terminal work.
+- Printable keys repeat while held instead of opening alternate-character popups.
+- The Ctrl and Alt modifiers send real modifier key events for terminal shortcuts.
 
 We do **not** retain the upstream product UI. The build removes the extra theme choices and theme layout variants, removes the in-keyboard settings key, and replaces the upstream tutorial/options launcher with a small SoulKeys setup screen. Our own theme, renderer refinements, and settings UI will be built as SoulKeys components.
 
@@ -67,13 +69,30 @@ The default signing key is a local debug key stored outside the repository at `$
 
 The first 0.0.2 product-identity change is a SoulKeys-owned adaptive launcher icon. Keyboard height and sizing controls, followed by configurable vibration feedback, are planned as the next work items. They will be added separately so each behavior can be tested without destabilizing the five-row layout or the retained input pipeline.
 
+## Default terminal shortcuts
+
+The Ctrl and Alt modifier keys are enabled in the default compact layout. They send modifier key events rather than inserting shortcut text, allowing terminal applications and their Readline-compatible line editors to handle the standard bindings:
+
+| Shortcut | Readline action |
+|---|---|
+| Ctrl+A / Ctrl+E | Beginning / end of line |
+| Ctrl+B / Ctrl+F | Backward / forward one character |
+| Ctrl+P / Ctrl+N | Previous / next history entry |
+| Ctrl+D | Delete character or EOF |
+| Ctrl+K / Ctrl+U | Delete to / from beginning of line |
+| Ctrl+W / Ctrl+Y | Kill previous word / yank |
+| Ctrl+L | Clear or redraw terminal |
+| Alt+B / Alt+F | Backward / forward one word |
+
+These are application-handled terminal shortcuts. Their exact behavior depends on the focused app and whether it implements Readline-compatible editing.
+
 ## Current scope: keyboard foundation
 
 The first APK is an engine-preservation milestone, not the final visual redesign.
 
 | Retain from Hacker's Keyboard | Remove from the product |
 |---|---|
-| Five-row compact layout and compact Fn layer | Theme chooser and alternate theme layouts |
+| Six-row compact layout and compact Fn layer | Theme chooser and alternate theme layouts |
 | Keyboard model and geometry | Upstream tutorial and settings-heavy launcher |
 | Base view drawing and touch processing | In-keyboard settings key |
 | Key hit-testing, pointer tracking and repeat | User-facing layout/theme selectors |

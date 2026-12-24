@@ -112,9 +112,13 @@ def prepare_strings(res_dir: Path) -> None:
                 changed = True
             elif name == "default_popup_content":
                 # POPUP_DISABLE (256) | POPUP_AUTOREPEAT (512).
-                # Character keys repeat while held, with no alternate-key popup.
+                # SoulKeys repeats marked keys and never opens alternate-key popups.
                 item.text = "768"
                 popup_default_count += 1
+                changed = True
+            elif name == "default_swipe_up":
+                # The extension row is part of the permanent six-row layout.
+                item.text = "none"
                 changed = True
 
         if path.parent.name == "values" and popup_default_count != 1:
@@ -245,6 +249,27 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         if name.rsplit("}", 1)[-1] == "popupLayout":
             del root.attrib[name]
     layout_tree.write(theme_layout, encoding="utf-8", xml_declaration=True)
+
+    # The former swipe-up extension row is now the permanent first row.
+    compact = res_dir / "xml/kbd_compact.xml"
+    try:
+        compact_tree = ET.parse(compact)
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {compact}: {exc}")
+    compact_root = compact_tree.getroot()
+    compact_rows = [node for node in compact_root if node.tag == "Row"]
+    extension_rows = [
+        node for node in compact_rows
+        if node.get(android_attr("extension")) == "true"
+    ]
+    if len(compact_rows) != 6 or len(extension_rows) != 1:
+        fail(
+            "Expected six compact rows with exactly one extension row; "
+            f"found {len(compact_rows)} rows and {len(extension_rows)} extension rows"
+        )
+    del extension_rows[0].attrib[android_attr("extension")]
+    compact_root.set(android_attr("layoutRows"), "6")
+    compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
     # Remove theme variants that are no longer selectable.
     unused_layouts = (
@@ -426,7 +451,7 @@ public final class Main extends Activity {
             }
         }), secondParams);
 
-        TextView footer = label("Hacker's Keyboard compact layout · five rows",
+        TextView footer = label("SoulKeys compact layout · six rows",
                 12, MUTED);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -438,6 +463,30 @@ public final class Main extends Activity {
 }
 '''
     path.write_text(source, encoding="utf-8")
+
+
+def prepare_repeatable_character_keys(res_dir: Path) -> None:
+    """Make printable keys repeat while held, without repeating modifier keys."""
+    for filename in ("kbd_compact.xml", "kbd_compact_fn.xml"):
+        path = res_dir / "xml" / filename
+        try:
+            tree = ET.parse(path)
+        except ET.ParseError as exc:
+            fail(f"Cannot parse {path}: {exc}")
+
+        changed = 0
+        for key in tree.getroot().iter("Key"):
+            label = key.get(android_attr("keyLabel"))
+            codes = key.get(android_attr("codes"))
+            is_modifier = key.get(android_attr("isModifier")) == "true"
+            if label is not None and codes is None and not is_modifier:
+                key.set(android_attr("isRepeatable"), "true")
+                changed += 1
+
+        if changed == 0:
+            fail(f"No printable character keys were made repeatable in {path}")
+        tree.write(path, encoding="utf-8", xml_declaration=True)
+        print(f"[INFO] Repeatable printable keys: {filename} ({changed})")
 
 
 def prepare_keyboard_view(java_dir: Path) -> None:
@@ -599,6 +648,7 @@ def main() -> None:
     prepare_manifest(work / "AndroidManifest.xml", application_id)
     prepare_strings(work / "res")
     prepare_keyboard_defaults(work / "java", work / "res")
+    prepare_repeatable_character_keys(work / "res")
     prepare_main_activity(work / "java")
     prepare_keyboard_view(work / "java")
     prepare_notification_receiver(work / "java")
@@ -606,8 +656,9 @@ def main() -> None:
 
     print("[OK] Prepared SoulKeys application sources.")
     print("[INFO] Package: " + application_id)
-    print("[INFO] Default layout: Hacker's Keyboard five-row compact")
-    print("[INFO] Keyboard layout: fixed five-row compact (portrait and landscape)")
+    print("[INFO] Default layout: SoulKeys six-row compact (portrait and landscape)")
+    print("[INFO] Former swipe-up extension row: permanently visible at the top")
+    print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
     print("[INFO] Renderer: one retained upstream base view; theme selection removed")
     print("[INFO] Legacy settings, theme chooser and alternate-key popups: removed")
     print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
