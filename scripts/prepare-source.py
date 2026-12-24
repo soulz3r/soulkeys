@@ -436,7 +436,7 @@ public final class Main extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
+        root.setGravity(Gravity.TOP);
         root.setPadding(dp(24), dp(28), dp(24), dp(28));
         root.setBackgroundColor(BG);
 
@@ -550,7 +550,13 @@ public final class Main extends Activity {
         footerParams.topMargin = dp(22);
         root.addView(footer, footerParams);
 
-        setContentView(root);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
+        scroll.addView(root, new android.widget.ScrollView.LayoutParams(
+                android.widget.ScrollView.LayoutParams.MATCH_PARENT,
+                android.widget.ScrollView.LayoutParams.WRAP_CONTENT));
+        setContentView(scroll);
     }
 }
 '''
