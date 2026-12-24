@@ -29,28 +29,26 @@ The release workflow requires these repository Actions secrets:
 
 Use the same private keystore for every future release. The build script's expected key alias is `soulkeys`.
 
-The existing local build key is usually at:
+Create a dedicated release key once, outside the repository. `keytool` prompts for the keystore password and key password; use strong values and keep an offline backup:
 
 ```sh
-$HOME/Android/keystores/soulkeys-debug.jks
-```
-
-Check that it exists and contains the expected alias:
-
-```sh
-KEYSTORE="$HOME/Android/keystores/soulkeys-debug.jks"
-test -s "$KEYSTORE"
+mkdir -p "$HOME/Android/keystores"
+KEYSTORE="$HOME/Android/keystores/soulkeys-release.jks"
+keytool -genkeypair -v \
+  -keystore "$KEYSTORE" \
+  -alias soulkeys \
+  -keyalg RSA -keysize 3072 -validity 10000
 keytool -list -keystore "$KEYSTORE" -alias soulkeys
 ```
 
-If you already installed a test APK signed with this key, reusing it lets the GitHub release APK update that installation. Keep a secure offline backup. Never commit the keystore or its passwords.
+If you reuse the existing local debug keystore instead, it is usually at `$HOME/Android/keystores/soulkeys-debug.jks` and may still use the weak default password `android`. Reusing it avoids a signature change from locally built APKs, but a dedicated release key is the better choice for distribution.
 
 Authenticate GitHub CLI and upload the keystore as an encrypted repository secret:
 
 ```sh
 gh auth status
 gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64 \
-  --repo soulz3r/soulkeys < <(base64 < "$KEYSTORE" | tr -d '\n')
+  --repo soulz3r/soulkeys < <(base64 < "$KEYSTORE" | tr -d '\\n')
 ```
 
 Set the store and key passwords interactively. The commands read each value from standard input, so the passwords do not appear in shell history:
@@ -60,7 +58,7 @@ gh secret set SOULKEYS_KEYSTORE_PASSWORD --repo soulz3r/soulkeys
 gh secret set SOULKEYS_KEY_PASSWORD --repo soulz3r/soulkeys
 ```
 
-For the current local debug key created by `build.sh`, the defaults are usually `android` for both passwords. Use the actual passwords for your keystore.
+The release workflow refuses to publish unless all three secrets exist and the keystore contains the `soulkeys` alias. Android only accepts an in-place app update when the signing certificate matches the installed APK. Switching from a different debug/release key therefore requires uninstalling the old app first, which also removes its local preferences.
 
 ## 3. Merge the release branch into main
 
