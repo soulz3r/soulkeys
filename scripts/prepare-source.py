@@ -300,7 +300,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     if len(extension_keys) != 11:
         fail(f"Expected 11 keys in the compact extension row, found {len(extension_keys)}")
     ampersand = ET.Element("Key")
-    ampersand.set(android_attr("keyLabel"), "&")
+    ampersand.set(keyboard_attr("keyLabel"), "&")
     extension_rows[0].insert(1, ampersand)
     for key in extension_rows[0].findall("Key"):
         key.set(android_attr("keyWidth"), "8.33333333%p")
