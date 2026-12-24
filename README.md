@@ -69,12 +69,13 @@ The default signing key is a local debug key stored outside the repository at `$
 
 ## 0.0.3 visual priorities
 
-The 0.0.3 milestone focuses on keyboard presentation:
+The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
 
-- Reduce the six-row keyboard's overall height while preserving usable key targets.
-- Restore the upstream Gingerbread keycap renderer.
-- Add an animated pressed-key preview above the finger, inspired by Termux Launcher's embedded keyboard.
-- Keep alternate-character mini-keyboard popups disabled; printable keys still repeat while held.
+- Compress the six-row layout again, with 0.230in key height, 0.005in vertical padding and 0.020in bottom padding.
+- Keep the Gingerbread input/rendering path while replacing its generic keycaps with SoulKeys-owned MinMax Phosphor surfaces.
+- Use the MinMax Phosphor palette throughout: graphite background (#151822), normal keys (#22283A), function keys (#2A2F44), pressed state (#3A4057), neutral labels (#C6CAD8) and signature green (#B8E49B).
+- Show a compact animated character bubble only for printable single-character keys. Modifier and action keys do not open preview bubbles.
+- Keep alternate-character mini-keyboards disabled; printable keys still repeat while held.
 
 The keyboard layout, Emacs mode, modifier handling and repeat behavior remain unchanged.
 
