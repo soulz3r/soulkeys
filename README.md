@@ -69,7 +69,7 @@ The default signing key is a local debug key stored outside the repository at `$
 
 ## 0.0.2 priorities
 
-The first 0.0.2 product-identity change is a SoulKeys-owned adaptive launcher icon. Keyboard height and sizing controls, followed by configurable vibration feedback, are planned as the next work items. They will be added separately so each behavior can be tested without destabilizing the six-row layout or the retained input pipeline.
+The 0.0.2 work now includes the persistent editor-mode selector and the first SoulKeys-owned Emacs command layer. The next major milestone is the Vim modal state machine, followed by keyboard sizing and configurable vibration feedback.
 
 ## Editing modes
 
@@ -126,7 +126,7 @@ scripts/
 build.sh
 ```
 
-New SoulKeys-owned keyboard behavior belongs in C. Java owns Android framework integration and application UI. Existing upstream Java/C++ infrastructure is retained where it is the proven base we are deliberately building on.
+The long-term goal is to move keyboard state and key behavior into C. Java currently owns Android framework integration, application UI and the first editor-mode command dispatch at the InputConnection boundary. Existing upstream Java/C++ infrastructure remains the proven input/rendering base while the native engine is developed.
 
 ## Licensing
 
