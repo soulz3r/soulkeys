@@ -90,7 +90,7 @@ Emacs mode currently implements:
 | Ctrl+D / Ctrl+H | Delete character at / before cursor |
 | Ctrl+K / Ctrl+U | Kill to end / beginning of current line |
 | Ctrl+W | Kill previous word |
-| Ctrl+Y | Yank the last text killed by Ctrl+K, Ctrl+U or Ctrl+W |
+| Ctrl+Y | Yank the last text killed by Ctrl+K, Ctrl+U, Ctrl+W, Alt+D or Alt+Backspace |
 
 Ctrl+P/N history navigation, Ctrl+L redraw, Ctrl+C interrupt and other terminal-specific commands are intentionally passed through to the focused app. The editor mode preference is shared between the launcher/settings screen and the IME and persists across restarts.
 
