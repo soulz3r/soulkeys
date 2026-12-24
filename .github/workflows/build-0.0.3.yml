@@ -192,8 +192,8 @@ jobs:
           assert "Esc" in utility_labels
           assert "Tab" in utility_labels
           assert len(utility_labels) == 9
-          assert utility_labels["Esc"].get(ns + "keyWidth") == "10%p"
-          assert utility_labels["Tab"].get(ns + "keyWidth") == "27.27%p"
+          assert utility_labels["Esc"].get(ns + "keyWidth") == "18.635%p"
+          assert utility_labels["Tab"].get(ns + "keyWidth") == "18.635%p"
           assert not any(key.get(ns + "keyLabel") in {"Home", "End", "Del", "&"} for key in utility_keys)
           utility_widths = [
               float(key.get(ns + "keyWidth").removesuffix("%p"))

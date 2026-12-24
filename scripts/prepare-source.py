@@ -368,7 +368,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     # Escape gets a small width increase. Tab occupies the three old navigation
     # key positions. The punctuation keys share the remaining width evenly.
     utility_widths = {
-        "Esc": "10%p",
+        "Esc": "18.635%p",
         "`": "8.96%p",
         "-": "8.96%p",
         "\\\\": "8.96%p",
@@ -376,7 +376,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         "=": "8.96%p",
         "[": "8.96%p",
         "]": "8.97%p",
-        "Tab": "27.27%p",
+        "Tab": "18.635%p",
     }
     for key in utility_keys:
         label = key.get(keyboard_attr("keyLabel"))
