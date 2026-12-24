@@ -182,11 +182,12 @@ build_native() {
 compile_resources() {
   step "Compiling Android resources"
   rm -rf "$GEN_JAVA"
-  # AAPT2 creates the --custom-package hierarchy itself. Only create the
-  # output root; pre-creating the package directory makes AAPT2's mkdir fail.
-  mkdir -p "$GEN_JAVA"
-  [[ -d "$GEN_JAVA" && -w "$GEN_JAVA" ]] ||
-    die "AAPT2 Java output root is not writable: $GEN_JAVA"
+  # AAPT2 creates the final package directory with a single mkdir call.
+  # Create its parents first, but leave the final component absent.
+  mkdir -p "$GEN_JAVA/org/pocketworkstation"
+  chmod u+rwx "$GEN_JAVA" "$GEN_JAVA/org" "$GEN_JAVA/org/pocketworkstation"
+  [[ -d "$GEN_JAVA/org/pocketworkstation" && -w "$GEN_JAVA/org/pocketworkstation" ]] ||
+    die "AAPT2 Java package parent is not writable: $GEN_JAVA/org/pocketworkstation"
   [[ ! -e "$GEN_JAVA/org/pocketworkstation/pckeyboard" ]] ||
     die "AAPT2 Java package directory must not exist before linking";
   "$AAPT2" compile --dir "$WORK/res" -o "$RESOURCES"
