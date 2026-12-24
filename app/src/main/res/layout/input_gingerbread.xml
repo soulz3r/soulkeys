@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<org.pocketworkstation.pckeyboard.LatinKeyboardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:latin="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/LatinkeyboardBaseView"
+    android:layout_alignParentBottom="true"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="@dimen/keyboard_bottom_padding"
+    android:background="@drawable/soulkeys_keyboard_background"
+    android:textStyle="bold"
+    latin:keyBackground="@drawable/soulkeys_key_background"
+    latin:keyTextColor="@color/soulkeys_key_text"
+    latin:keyHintColor="@color/soulkeys_key_hint"
+    latin:keyCursorColor="@color/soulkeys_key_accent"
+    latin:keyTextSize="@dimen/key_text_size"
+    latin:labelTextSize="@dimen/key_label_text_size"
+    latin:keyPreviewLayout="@layout/key_preview"
+    latin:keyPreviewOffset="@dimen/key_preview_offset"
+    latin:keyPreviewHeight="@dimen/key_preview_height"
+    latin:shadowColor="@color/soulkeys_keyboard_bg"
+    latin:shadowRadius="0"
+    latin:keyTextStyle="bold" />
