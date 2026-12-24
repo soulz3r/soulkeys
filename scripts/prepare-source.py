@@ -349,6 +349,36 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     ) != 3:
         fail("Could not find exactly one Home, End and Del key in the utility row")
 
+    # Slightly reduce the space bar and split the freed width between Ctrl
+    # and Alt. Keep the bottom row at exactly 100% of the keyboard width.
+    bottom_row_keys = list(compact_rows[-1].findall("Key"))
+    bottom_row_widths = {
+        "Ctrl": "9.29090909%p",
+        "Alt": "9.29090909%p",
+        "Space": "34.87272727%p",
+    }
+    found_bottom_keys = set()
+    for key in bottom_row_keys:
+        label = key.get(keyboard_attr("keyLabel"))
+        codes = key.get(keyboard_attr("codes"))
+        if label in ("Ctrl", "Alt"):
+            key.set(keyboard_attr("keyWidth"), bottom_row_widths[label])
+            found_bottom_keys.add(label)
+        elif codes == "@integer/key_space":
+            key.set(keyboard_attr("keyWidth"), bottom_row_widths["Space"])
+            found_bottom_keys.add("Space")
+    if found_bottom_keys != set(bottom_row_widths):
+        fail("Could not find exactly one Ctrl, Alt and Space key in the bottom row")
+    try:
+        bottom_row_total = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in bottom_row_keys
+        )
+    except (AttributeError, TypeError, ValueError):
+        fail("Bottom-row key widths must all be explicit percentage values")
+    if abs(bottom_row_total - 100.0) > 0.001:
+        fail(f"Bottom-row key widths must total 100%, found {bottom_row_total:.4f}%")
+
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
