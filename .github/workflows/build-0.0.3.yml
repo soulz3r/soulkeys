@@ -162,6 +162,15 @@ jobs:
           grep -Fq 'mTotalHeight = mKeyboardHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
           grep -Fq 'new EditText(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'Be yourself; everyone else is already taken.' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          main = Path("build/work/java/org/pocketworkstation/pckeyboard/Main.java").read_text()
+          choose = main.index('action("2. Choose SoulKeys"')
+          tester = main.index('TextView testHeading = label("Keyboard test"')
+          height = main.index('LinearLayout heightPanel = new LinearLayout(this)')
+          assert choose < tester < height
+          assert 'panel.addView(keyboardTest, keyboardTestParams);' in main
+          PY
           grep -Fq 'new SeekBar(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'MIN_HEIGHT_PERCENT = 20' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'MAX_HEIGHT_PERCENT = 45' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"

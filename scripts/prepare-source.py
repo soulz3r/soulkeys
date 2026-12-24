@@ -602,6 +602,43 @@ public final class Main extends Activity {
             }
         }), secondParams);
 
+        TextView testHeading = label("Keyboard test", 18, TEXT);
+        testHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams testHeadingParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testHeadingParams.topMargin = dp(22);
+        panel.addView(testHeading, testHeadingParams);
+
+        TextView testDescription = label(
+                "Tap the text and try the Emacs/Readline shortcuts with the keyboard.",
+                13, MUTED);
+        LinearLayout.LayoutParams testDescriptionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testDescriptionParams.topMargin = dp(6);
+        panel.addView(testDescription, testDescriptionParams);
+
+        EditText keyboardTest = new EditText(this);
+        keyboardTest.setText("Be yourself; everyone else is already taken.");
+        keyboardTest.setTextColor(TEXT);
+        keyboardTest.setHintTextColor(MUTED);
+        keyboardTest.setTextSize(15);
+        keyboardTest.setGravity(Gravity.TOP | Gravity.START);
+        keyboardTest.setSingleLine(false);
+        keyboardTest.setMinLines(3);
+        keyboardTest.setMaxLines(4);
+        keyboardTest.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        keyboardTest.setImeOptions(EditorInfo.IME_ACTION_NONE
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        keyboardTest.setPadding(dp(14), dp(12), dp(14), dp(12));
+        keyboardTest.setBackground(shape(Color.rgb(34, 40, 58), 14));
+        keyboardTest.setSelection(keyboardTest.getText().length());
+        LinearLayout.LayoutParams keyboardTestParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        keyboardTestParams.topMargin = dp(10);
+        panel.addView(keyboardTest, keyboardTestParams);
+
         LinearLayout heightPanel = new LinearLayout(this);
         heightPanel.setOrientation(LinearLayout.VERTICAL);
         heightPanel.setPadding(dp(18), dp(16), dp(18), dp(12));
@@ -729,43 +766,6 @@ public final class Main extends Activity {
         vimMode.setEnabled(false);
         vimMode.setAlpha(0.55f);
         modes.addView(vimMode, vimParams);
-
-        TextView testHeading = label("Keyboard test", 18, TEXT);
-        testHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams testHeadingParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testHeadingParams.topMargin = dp(22);
-        root.addView(testHeading, testHeadingParams);
-
-        TextView testDescription = label(
-                "Tap the text and try the Emacs/Readline shortcuts with the keyboard.",
-                13, MUTED);
-        LinearLayout.LayoutParams testDescriptionParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testDescriptionParams.topMargin = dp(6);
-        root.addView(testDescription, testDescriptionParams);
-
-        EditText keyboardTest = new EditText(this);
-        keyboardTest.setText("Be yourself; everyone else is already taken.");
-        keyboardTest.setTextColor(TEXT);
-        keyboardTest.setHintTextColor(MUTED);
-        keyboardTest.setTextSize(15);
-        keyboardTest.setGravity(Gravity.TOP | Gravity.START);
-        keyboardTest.setSingleLine(false);
-        keyboardTest.setMinLines(3);
-        keyboardTest.setMaxLines(4);
-        keyboardTest.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        keyboardTest.setImeOptions(EditorInfo.IME_ACTION_NONE
-                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        keyboardTest.setPadding(dp(14), dp(12), dp(14), dp(12));
-        keyboardTest.setBackground(shape(Color.rgb(34, 40, 58), 14));
-        keyboardTest.setSelection(keyboardTest.getText().length());
-        LinearLayout.LayoutParams keyboardTestParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        keyboardTestParams.topMargin = dp(10);
-        root.addView(keyboardTest, keyboardTestParams);
 
         TextView footer = label("Six rows · no dedicated ampersand key",
                 12, MUTED);
