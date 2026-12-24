@@ -86,6 +86,7 @@ Emacs mode currently implements:
 | Ctrl+A / Ctrl+E | Beginning / end of current line |
 | Ctrl+B / Ctrl+F | Backward / forward one character |
 | Alt+B / Alt+F | Backward / forward one word |
+| Alt+D / Alt+Backspace | Kill next / previous word |
 | Ctrl+D / Ctrl+H | Delete character at / before cursor |
 | Ctrl+K / Ctrl+U | Kill to end / beginning of current line |
 | Ctrl+W | Kill previous word |
