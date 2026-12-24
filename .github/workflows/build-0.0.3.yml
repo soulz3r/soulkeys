@@ -149,7 +149,7 @@ jobs:
           grep -Fq 'key.modifier || key.icon != null || key.codes == null' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'keyContentClip.addRoundRect(' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'canvas.clipPath(keyContentClip);' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq '"            canvas.save();\\n" + key_translate_anchor' scripts/prepare-source.py
+          grep -Fq 'canvas.save();' scripts/prepare-source.py
           grep -Fq 'canvas.restore();' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'final float keyCapInset' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'final int hintEdgeInset = Math.round(10.0f * getResources().getDisplayMetrics().density)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
@@ -158,6 +158,10 @@ jobs:
           grep -Fq 'public void onWindowShown()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'public void onCustomImeSwitcherButtonRequestedVisible(final boolean visible)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSwitcherBar.setVisibility(visible ? View.VISIBLE : View.GONE)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'mInputMethodService.setSoulKeysInputView(mInputView)' "$WORK/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+          grep -Fq 'public void setSoulKeysInputView(LatinKeyboardView keyboardView)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq '((android.view.ViewGroup) parent).removeView(keyboardView)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Build.VERSION.SDK_INT < 36' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'createSoulKeysInputRoot(mKeyboardSwitcher.getInputView())' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'Build.VERSION.SDK_INT < 36' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'Switch input method' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"

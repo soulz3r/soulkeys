@@ -213,6 +213,17 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     switcher = java_dir / "org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
     text = switcher.read_text(encoding="utf-8")
 
+    # KeyboardSwitcher posts a deferred setInputView() after recreating the
+    # keyboard. Route that reattachment through LatinIME so a view is detached
+    # from any previous wrapper before a new wrapper is attached.
+    set_input_anchor = "                    mInputMethodService.setInputView(mInputView);"
+    if text.count(set_input_anchor) != 1:
+        fail("Could not locate KeyboardSwitcher input-view attachment")
+    text = text.replace(
+        set_input_anchor,
+        "                    mInputMethodService.setSoulKeysInputView(mInputView);",
+    )
+
     theme_pattern = re.compile(
         r"    private static final int\[\] THEMES = new int\[\] \{.*?\n    \};",
         re.DOTALL,
@@ -1370,6 +1381,18 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         return root;
     }
 
+    public void setSoulKeysInputView(LatinKeyboardView keyboardView) {
+        if (keyboardView == null) {
+            setInputView(null);
+            return;
+        }
+        android.view.ViewParent parent = keyboardView.getParent();
+        if (parent instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) parent).removeView(keyboardView);
+        }
+        setInputView(createSoulKeysInputRoot(keyboardView));
+    }
+
     private void updateSoulKeysSwitcherButtonVisibility(boolean visible) {
         mSoulKeysSwitcherButtonRequestedVisible = visible;
         if (mSoulKeysSwitcherBar != null) {
@@ -1392,8 +1415,8 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
     }
 
     private void hideSoulKeysImeNavigationBar() {
-        // Android 14+ exposes the IME navigation bar as captionBar insets.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        // Android 16 exposes the matching custom-switcher callback.
+        if (Build.VERSION.SDK_INT < 36) {
             return;
         }
         final Window imeWindow = getWindow() != null ? getWindow().getWindow() : null;
@@ -1403,10 +1426,6 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         final WindowInsetsController controller = imeWindow.getInsetsController();
         if (controller != null) {
             controller.hide(WindowInsets.Type.captionBar());
-            // Android 14/15 do not expose the API 36 switcher callback.
-            if (Build.VERSION.SDK_INT < 36) {
-                updateSoulKeysSwitcherButtonVisibility(true);
-            }
         }
     }
 
