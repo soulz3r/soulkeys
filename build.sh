@@ -67,6 +67,7 @@ NDK_HOST="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 NDK_SYSROOT="$NDK_HOST/sysroot"
 CLANGXX="$NDK_HOST/bin/clang++"
 LIBCXX_SHARED="$NDK_SYSROOT/usr/lib/aarch64-linux-android/libc++_shared.so"
+LLVM_READELF="$NDK_HOST/bin/llvm-readelf"
 
 step() { printf '\n==> %s\n' "$1"; }
 info() { printf '[INFO] %s\n' "$1"; }
@@ -143,6 +144,7 @@ prepare_ndk() {
   fi
   require_exec "$CLANGXX"
   require_file "$LIBCXX_SHARED"
+  require_exec "$LLVM_READELF"
   "$CLANGXX" --version >/dev/null
 }
 
@@ -155,6 +157,23 @@ prepare_source() {
   rm -rf "$WORK"
   mkdir -p "$WORK"
   python3 "$ROOT/scripts/prepare-source.py" "$UPSTREAM" "$WORK" "$APPLICATION_ID"
+}
+
+verify_16k_elf_alignment() {
+  local library="$1"
+  local alignments
+  alignments="$("$LLVM_READELF" -lW "$library" | awk '$1 == "LOAD" { print $NF }')"
+  [[ -n "$alignments" ]] || die "Could not read ELF LOAD segments: $library"
+
+  while IFS= read -r alignment; do
+    [[ "$alignment" =~ ^0x[[:xdigit:]]+$ ]] ||
+      die "Unexpected ELF LOAD alignment '$alignment' in $library"
+    local bytes=$((alignment))
+    (( bytes >= 16384 && bytes % 16384 == 0 )) ||
+      die "ELF LOAD segment is not 16 KB aligned ($alignment): $library"
+  done <<< "$alignments"
+
+  info "Verified 16 KB ELF alignment: $(basename "$library")"
 }
 
 build_native() {
@@ -171,10 +190,14 @@ build_native() {
     "$WORK/cpp/dictionary.cpp" \
     "$WORK/cpp/char_utils.cpp" \
     -Wl,-soname,libjni_pckeyboard.so \
+    -Wl,-z,max-page-size=16384 \
+    -Wl,-z,common-page-size=16384 \
     -llog \
     -o "$NATIVE/libjni_pckeyboard.so"
 
   require_file "$NATIVE/libjni_pckeyboard.so"
+  verify_16k_elf_alignment "$NATIVE/libjni_pckeyboard.so"
+  verify_16k_elf_alignment "$LIBCXX_SHARED"
   cp "$NATIVE/libjni_pckeyboard.so" "$APK_EXTRA/lib/$ABI/"
   cp "$LIBCXX_SHARED" "$APK_EXTRA/lib/$ABI/"
 }
@@ -242,8 +265,8 @@ package_apk() {
   (cd "$DEX" && zip -q "$UNSIGNED" classes.dex)
   (cd "$APK_EXTRA" && zip -q -r "$UNSIGNED" lib)
 
-  "$ZIPALIGN" -f -v 4 "$UNSIGNED" "$ALIGNED"
-  "$ZIPALIGN" -c -v 4 "$ALIGNED"
+  "$ZIPALIGN" -P 16 -f -v 4 "$UNSIGNED" "$ALIGNED"
+  "$ZIPALIGN" -c -P 16 -v 4 "$ALIGNED"
 
   mkdir -p "$(dirname "$KEYSTORE")"
   if [[ ! -f "$KEYSTORE" ]]; then
@@ -266,6 +289,7 @@ package_apk() {
     --out "$APK" "$ALIGNED"
   "$LINUX_BASH" "$APKSIGNER" verify --verbose "$APK"
   require_file "$APK"
+  "$ZIPALIGN" -c -P 16 -v 4 "$APK"
 
   step "Verifying APK identity"
   "$AAPT2" dump badging "$APK" | grep -F "package: name='$APPLICATION_ID' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
