@@ -108,6 +108,7 @@ def prepare_strings(res_dir: Path) -> None:
         root = tree.getroot()
         changed = False
         popup_default_count = 0
+        swipe_up_default_count = 0
         for item in root.findall("string"):
             name = item.get("name")
             if name == "english_ime_name":
@@ -125,7 +126,14 @@ def prepare_strings(res_dir: Path) -> None:
             elif name == "default_swipe_up":
                 # The extension row is part of the permanent six-row layout.
                 item.text = "none"
+                swipe_up_default_count += 1
                 changed = True
+
+        if path.parent.name == "values" and swipe_up_default_count != 1:
+            fail(
+                "Expected exactly one default_swipe_up in base strings.xml "
+                f"but found {swipe_up_default_count}"
+            )
 
         if path.parent.name == "values" and popup_default_count != 1:
             fail(
@@ -485,7 +493,8 @@ def prepare_repeatable_character_keys(res_dir: Path) -> None:
             label = key.get(keyboard_attr("keyLabel"))
             codes = key.get(keyboard_attr("codes"))
             is_modifier = key.get(keyboard_attr("isModifier")) == "true"
-            if label is not None and codes is None and not is_modifier:
+            is_space = codes == "@integer/key_space"
+            if (label is not None and codes is None and not is_modifier) or is_space:
                 key.set(keyboard_attr("isRepeatable"), "true")
                 changed += 1
 
