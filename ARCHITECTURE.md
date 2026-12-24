@@ -12,19 +12,19 @@ The pinned Hacker's Keyboard source is a base implementation, not the product UI
 
 ## Replace or remove from the product
 
-- Upstream theme chooser and all alternate theme layout variants.
+- Upstream theme chooser and unused alternate theme variants.
 - Upstream tutorial and settings-heavy launcher.
 - In-keyboard settings key.
 - Upstream settings and preference screens as the user-facing settings experience.
 - Voice and predictive suggestion UI defaults.
-- Legacy alternate-character mini-keyboard popup behavior.
+- Legacy alternate-character mini-keyboard popup behavior (the independent pressed-key preview remains enabled).
 
 ## SoulKeys-owned layers
 
 - Application screen and settings: Java, using Android framework APIs.
 - SoulKeys-owned editor-mode preferences and Emacs command dispatch: Java at the IME/InputConnection boundary for the current milestone.
 - Future keyboard state, key mapping, modifier state, repeat policy and gesture engine: C, behind the Java IME/JNI boundary.
-- Keyboard presentation: begin with one retained base renderer, then replace its styling/renderer with the SoulKeys Termux Launcher-inspired design.
+- Keyboard presentation: retain the upstream Gingerbread keycap renderer, with SoulKeys-owned compact dimensions and animated pressed-key preview resources. The Termux Launcher influence is visual only; its GPL-3.0 Unexpected Keyboard port is not copied.
 - Android integration: Java IME service and JNI boundary.
 
 ## Build model
