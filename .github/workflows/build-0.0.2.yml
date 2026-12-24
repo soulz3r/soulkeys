@@ -1,6 +1,7 @@
 name: Build SoulKeys 0.0.2
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - dev/0.0.2
