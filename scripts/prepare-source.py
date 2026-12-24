@@ -343,16 +343,16 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     new_total_height = """        int actualHeight = y - mDefaultVerticalGap;
         if (mKeyboardHeight > 0 && mLayoutRows >= 5 && !mKeys.isEmpty()) {
             int lastRowY = -1;
-            for (Key key : mKeys) {
-                if (key.y > lastRowY) {
-                    lastRowY = key.y;
+            for (Key candidate : mKeys) {
+                if (candidate.y > lastRowY) {
+                    lastRowY = candidate.y;
                 }
             }
             int targetLastRowHeight = mKeyboardHeight - lastRowY;
             if (targetLastRowHeight > 0) {
-                for (Key key : mKeys) {
-                    if (key.y == lastRowY) {
-                        key.height = targetLastRowHeight;
+                for (Key candidate : mKeys) {
+                    if (candidate.y == lastRowY) {
+                        candidate.height = targetLastRowHeight;
                     }
                 }
                 mTotalHeight = mKeyboardHeight;

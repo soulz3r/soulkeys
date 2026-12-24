@@ -158,7 +158,7 @@ jobs:
           grep -Fq '<string name="default_height_portrait">30%</string>' "$WORK/res/values/size-defaults.xml"
           grep -Fq '<string name="default_height_landscape">30%</string>' "$WORK/res/values/size-defaults.xml"
           grep -Fq 'mKeyboardHeight / mLayoutRows' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
-          grep -Fq 'key.height = targetLastRowHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'candidate.height = targetLastRowHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
           grep -Fq 'mTotalHeight = mKeyboardHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
           grep -Fq 'new EditText(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'Be yourself; everyone else is already taken.' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
