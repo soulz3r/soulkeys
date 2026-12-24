@@ -76,7 +76,7 @@ The 0.0.2 work now includes the persistent editor-mode selector and the first So
 SoulKeys exposes three editing modes in its launcher/settings screen:
 
 - **Default** keeps the standard six-row keyboard behavior and forwards modifier shortcuts to the focused application.
-- **Emacs** handles common Emacs/Readline cursor and editing commands inside the IME. Cursor movement and deletion use Android's InputConnection rather than forwarding Alt/Ctrl combinations that Android text widgets may reinterpret as selection commands.
+- **Emacs** handles common Emacs/Readline commands in SoulKeys. In normal text fields, cursor movement and deletion use Android's InputConnection so Android cannot reinterpret Alt+B as word selection. In raw terminal fields, SoulKeys sends the canonical Ctrl control bytes and Alt/Meta escape sequences to the terminal's Readline implementation, which owns its command-line buffer and kill ring.
 - **Vim** is reserved in the selector for the next implementation milestone. It is not enabled yet.
 
 Emacs mode currently implements:
