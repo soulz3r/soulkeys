@@ -906,9 +906,11 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     if base_text.count(preview_key_anchor) != 1:
         fail("Could not locate the upstream showKey preview method in LatinKeyboardBaseView")
     base_text = base_text.replace(preview_key_anchor, preview_key_replacement)
-    old_background = """        // SoulKeys uses one raised preview surface; alternate-key popups are disabled.
-        mPreviewText.setBackgroundDrawable(
-                getResources().getDrawable(R.drawable.soulkeys_key_preview_background));"""
+    old_background = """        // Set the preview background state.
+        // Retrieve and cache the popup keyboard if any.
+        boolean hasPopup = (getLongPressKeyboard(key) != null);
+        // Set background manually, the StateListDrawable doesn't work.
+        mPreviewText.setBackgroundDrawable(getResources().getDrawable(hasPopup ? R.drawable.keyboard_key_feedback_more_background : R.drawable.keyboard_key_feedback_background));"""
     new_background = """        // Termux-style feedback is one accent glyph above the key, not a second keycap.
         mPreviewText.setBackgroundDrawable(null);"""
     if base_text.count(old_background) != 1:
