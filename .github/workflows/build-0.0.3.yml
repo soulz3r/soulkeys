@@ -88,6 +88,7 @@ jobs:
           grep -Fq '<string name="default_popup_content">768</string>' "$WORK/res/values/strings.xml"
           grep -Fq 'previewLayout = R.layout.key_preview;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
           grep -Fq 'mPopupLayout = 0;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'mMiniKeyboardParent = this;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
           grep -Fq 'R.drawable.soulkeys_key_preview_background' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           ! grep -Fq 'mSoulKeysPreviewAnimation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           ! grep -Fq 'android.view.animation.AnimationUtils' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
