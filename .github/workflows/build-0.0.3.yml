@@ -60,7 +60,15 @@ jobs:
           for name in (
               "values/dimens.xml",
               "values/config.xml",
+              "values/colors.xml",
+              "layout/input_gingerbread.xml",
               "layout/key_preview.xml",
+              "drawable/soulkeys_keyboard_background.xml",
+              "drawable/soulkeys_key_background.xml",
+              "drawable/soulkeys_key_normal.xml",
+              "drawable/soulkeys_key_function.xml",
+              "drawable/soulkeys_key_pressed.xml",
+              "drawable/soulkeys_key_checked.xml",
               "drawable/soulkeys_key_preview_background.xml",
               "anim/key_preview_fadein.xml",
               "anim/key_preview_fadeout.xml",
@@ -71,9 +79,27 @@ jobs:
               node.get("name"): (node.text or "").strip()
               for node in ET.parse(root / "values/dimens.xml").getroot()
           }
-          assert dims["key_height"] == "0.255in"
-          assert dims["key_vertical_pad"] == "0.010in"
-          assert dims["keyboard_bottom_padding"] == "0.035in"
+          assert dims["key_height"] == "0.230in"
+          assert dims["key_vertical_pad"] == "0.005in"
+          assert dims["keyboard_bottom_padding"] == "0.020in"
+          assert dims["key_preview_height"] == "56dp"
+
+          colors = {
+              node.get("name"): (node.text or "").strip()
+              for node in ET.parse(root / "values/colors.xml").getroot()
+          }
+          assert colors["soulkeys_keyboard_bg"] == "#151822"
+          assert colors["soulkeys_key_bg"] == "#22283A"
+          assert colors["soulkeys_key_function_bg"] == "#2A2F44"
+          assert colors["soulkeys_key_pressed_bg"] == "#3A4057"
+          assert colors["soulkeys_key_accent"] == "#B8E49B"
+          assert colors["soulkeys_preview_text"] == "#D7E9C3"
+
+          latin_ns = "{http://schemas.android.com/apk/res-auto}"
+          keyboard = ET.parse(root / "layout/input_gingerbread.xml").getroot()
+          assert keyboard.get(latin_ns + "keyBackground") == "@drawable/soulkeys_key_background"
+          assert keyboard.get(latin_ns + "keyTextColor") == "@color/soulkeys_key_text"
+          assert keyboard.get(latin_ns + "keyPreviewLayout") == "@layout/key_preview"
           PY
 
       - name: Build signed preview APK
@@ -90,10 +116,14 @@ jobs:
           grep -Fq 'mPopupLayout = 0;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
           grep -Fq 'mMiniKeyboardParent = this;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
           grep -Fq 'R.drawable.soulkeys_key_preview_background' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'key.icon != null || key.label == null || key.label.length() != 1' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'Character.isWhitespace(key.label.charAt(0))' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'mPreviewPopup.dismiss();' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq '@drawable/soulkeys_key_background' "$WORK/res/layout/input_gingerbread.xml"
           ! grep -Fq 'mSoulKeysPreviewAnimation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           ! grep -Fq 'android.view.animation.AnimationUtils' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq '<bool name="default_popup_preview">true</bool>' "$WORK/res/values/bools.xml"
-          grep -Fq '<dimen name="key_height">0.255in</dimen>' "$WORK/res/values/dimens.xml"
+          grep -Fq '<dimen name="key_height">0.230in</dimen>' "$WORK/res/values/dimens.xml"
           grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
 
       - name: Upload APK artifact
