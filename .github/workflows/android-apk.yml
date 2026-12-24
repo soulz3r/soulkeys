@@ -41,11 +41,17 @@ jobs:
           sdkmanager --install             "platforms;android-36"             "build-tools;36.0.0"             "ndk;27.2.12479018"
 
       - name: Validate project scripts
+        id: version
         run: |
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
           python3 -m py_compile scripts/prepare-source.py
-          test "$(scripts/version.sh --name)" = "0.0.1"
-          test "$(scripts/version.sh --code)" = "1"
+          VERSION_NAME="$(scripts/version.sh --name)"
+          test "$VERSION_NAME" = "$(cat VERSION)"
+          test "$(scripts/version.sh --tag)" = "v$VERSION_NAME"
+          test "$(scripts/version.sh --apk)" = "soulkeys-$VERSION_NAME.apk"
+          test "$(scripts/version.sh --code)" -gt 0
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
         run: ./build.sh --no-serve
@@ -53,7 +59,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: soulkeys-0.0.1-linux-arm64
-          path: build/soulkeys-0.0.1.apk
+          name: soulkeys-${{ steps.version.outputs.version_name }}-linux-arm64
+          path: build/${{ steps.version.outputs.apk_name }}
           if-no-files-found: error
           retention-days: 14
