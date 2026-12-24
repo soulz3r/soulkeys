@@ -189,7 +189,7 @@ jobs:
           utility_keys = rows[0].findall("Key")
           assert len(utility_keys) == 9
           utility_labels = {key.get(ns + "keyLabel"): key for key in utility_keys}
-          assert set(utility_labels) == {"Esc", "`", "-", "\\", ";", "=", "[", "]", "Tab"}
+          assert set(utility_labels) == {"Esc", "\`", "-", "\\\\", ";", "=", "[", "]", "Tab"}
           assert utility_labels["Esc"].get(ns + "keyWidth") == "10%p"
           assert utility_labels["Tab"].get(ns + "keyWidth") == "27.27%p"
           assert not any(key.get(ns + "keyLabel") in {"Home", "End", "Del", "&"} for key in utility_keys)

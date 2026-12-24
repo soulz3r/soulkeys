@@ -371,7 +371,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         "Esc": "10%p",
         "`": "8.96%p",
         "-": "8.96%p",
-        "\\": "8.96%p",
+        "\\\\": "8.96%p",
         ";": "8.96%p",
         "=": "8.96%p",
         "[": "8.96%p",
