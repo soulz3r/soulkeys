@@ -2,6 +2,16 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.3 - Compact keyboard visual refresh (development)
+
+- Reduce the six-row keyboard's vertical footprint while retaining practical key targets.
+- Restore the upstream Gingerbread keycap renderer as the single keyboard theme.
+- Add a raised pressed-key preview with fade, scale and lift animation.
+- Enable key previews by default while keeping alternate-character mini-keyboards disabled.
+- Preserve hold-to-repeat, the six-row layout, the Fn layer and existing editor modes.
+- Merge SoulKeys Android value overlays by resource name so upstream dimensions and timing defaults are not discarded.
+
+
 ## 0.0.2 - Terminal editing modes (development)
 
 - Promote the extension row into the permanent six-row compact layout.
