@@ -182,16 +182,13 @@ build_native() {
 compile_resources() {
   step "Compiling Android resources"
   rm -rf "$GEN_JAVA"
-  # AAPT2 appends the Java package path beneath --java. Pre-create the full
-  # package directory with the host filesystem first. This avoids Linuxulator
-  # mkdir failures on FreeBSD when AAPT2 creates nested directories itself.
-  mkdir -p "$GEN_JAVA/org/pocketworkstation/pckeyboard"
-  chmod u+rwx "$GEN_JAVA" \
-    "$GEN_JAVA/org" \
-    "$GEN_JAVA/org/pocketworkstation" \
-    "$GEN_JAVA/org/pocketworkstation/pckeyboard"
-  [[ -d "$GEN_JAVA/org/pocketworkstation/pckeyboard" && -w "$GEN_JAVA/org/pocketworkstation/pckeyboard" ]] ||
-    die "AAPT2 Java output directory is not writable: $GEN_JAVA"
+  # AAPT2 creates the --custom-package hierarchy itself. Only create the
+  # output root; pre-creating the package directory makes AAPT2's mkdir fail.
+  mkdir -p "$GEN_JAVA"
+  [[ -d "$GEN_JAVA" && -w "$GEN_JAVA" ]] ||
+    die "AAPT2 Java output root is not writable: $GEN_JAVA"
+  [[ ! -e "$GEN_JAVA/org/pocketworkstation/pckeyboard" ]] ||
+    die "AAPT2 Java package directory must not exist before linking";
   "$AAPT2" compile --dir "$WORK/res" -o "$RESOURCES"
   "$AAPT2" link -o "$UNSIGNED" \
     --manifest "$WORK/AndroidManifest.xml" \
