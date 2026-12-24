@@ -75,7 +75,7 @@ The first APK is an engine-preservation milestone, not the final visual redesign
 | Key hit-testing, pointer tracking and repeat | User-facing layout/theme selectors |
 | Android IME service and input connection | Upstream preference screens as the product settings UI |
 
-The build currently selects one base renderer so input and layout behavior can be tested without carrying the old theme system. It is a temporary presentation layer. The final Termux Launcher-inspired keycap styling will replace it without throwing away the compact key layout or the tested input pipeline.
+The build currently selects one base renderer so input and layout behavior can be tested without carrying the old theme system. It is a temporary presentation layer. The final Termux Launcher-inspired keycap styling will replace it without throwing away the compact key layout or the existing upstream input pipeline.
 
 ## Architecture direction
 
