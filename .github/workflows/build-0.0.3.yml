@@ -1,0 +1,88 @@
+name: Build SoulKeys 0.0.3
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '0.0.3'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile and verify 0.0.3 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install native build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - name: Install pinned Android SDK components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Validate source, version and visual resources
+        run: |
+          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
+          python3 -m py_compile scripts/prepare-source.py
+          test "$(scripts/version.sh --name)" = "0.0.3"
+          test "$(scripts/version.sh --code)" = "3"
+          test "$(scripts/version.sh --tag)" = "v0.0.3"
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = Path("app/src/main/res")
+          for name in (
+              "values/dimens.xml",
+              "values/config.xml",
+              "layout/key_preview.xml",
+              "drawable/soulkeys_key_preview_background.xml",
+              "anim/key_preview_fadein.xml",
+              "anim/key_preview_fadeout.xml",
+          ):
+              ET.parse(root / name)
+
+          dims = {
+              node.get("name"): (node.text or "").strip()
+              for node in ET.parse(root / "values/dimens.xml").getroot()
+          }
+          assert dims["key_height"] == "0.255in"
+          assert dims["key_vertical_pad"] == "0.010in"
+          assert dims["keyboard_bottom_padding"] == "0.035in"
+          PY
+
+      - name: Build signed preview APK
+        run: ./build.sh --no-serve
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulkeys-0.0.3-preview
+          path: build/soulkeys-0.0.3.apk
+          if-no-files-found: error
+          retention-days: 14
