@@ -832,7 +832,17 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     )
     if text.count(anchor) != 1:
         fail("LatinKeyboardView constructor anchor changed upstream")
-    view.write_text(text.replace(anchor, replacement), encoding="utf-8")
+    text = text.replace(anchor, replacement)
+    preview_parent_anchor = "        if (previewLayout != 0) {"
+    if text.count(preview_parent_anchor) != 1:
+        fail("Could not locate preview popup initialization in LatinKeyboardView")
+    text = text.replace(
+        preview_parent_anchor,
+        preview_parent_anchor + "\n            // The preview popup needs a valid attached window anchor even "
+        "when alternate-key popups are disabled.\n"
+        "            mMiniKeyboardParent = this;"
+    )
+    view.write_text(text, encoding="utf-8")
 
     # LatinKeyboardBaseView replaces the preview layout background at runtime.
     # Pin that runtime assignment to the SoulKeys preview surface as well.
