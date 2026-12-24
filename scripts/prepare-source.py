@@ -622,11 +622,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 return true;
             }
             if (mModAlt && key >= 'a' && key <= 'z') {
-                ic.commitText("\u001b" + (char) key, 1);
+                ic.commitText(Character.toString((char) 27) + (char) key, 1);
                 return true;
             }
             if (mModAlt && primaryCode == Keyboard.KEYCODE_DELETE) {
-                ic.commitText("\u001b\u007f", 1);
+                ic.commitText(Character.toString((char) 27) + (char) 127, 1);
                 return true;
             }
         }
