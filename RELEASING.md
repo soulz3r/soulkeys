@@ -50,7 +50,7 @@ Authenticate GitHub CLI and upload the keystore as an encrypted repository secre
 ```sh
 gh auth status
 gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64 \
-  --repo soulz3r/soulkeys < <(base64 < "$KEYSTORE" | tr -d '\\n')
+  --repo soulz3r/soulkeys < <(base64 < "$KEYSTORE" | tr -d '\n')
 ```
 
 Set the store and key passwords interactively. The commands read each value from standard input, so the passwords do not appear in shell history:

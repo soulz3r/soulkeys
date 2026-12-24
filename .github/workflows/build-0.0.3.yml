@@ -52,6 +52,11 @@ jobs:
           test "$(scripts/version.sh --name)" = "0.0.3"
           test "$(scripts/version.sh --code)" = "3"
           test "$(scripts/version.sh --tag)" = "v0.0.3"
+          test -s RELEASING.md
+          grep -Fq 'tags:' .github/workflows/release-0.0.3.yml
+          grep -Fq 'v0.0.3' .github/workflows/release-0.0.3.yml
+          grep -Fq 'SOULKEYS_RELEASE_KEYSTORE_BASE64' .github/workflows/release-0.0.3.yml
+          grep -Fq 'gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64' RELEASING.md
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
