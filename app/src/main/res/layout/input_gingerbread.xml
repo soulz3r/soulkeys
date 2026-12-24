@@ -6,6 +6,8 @@
     android:layout_alignParentBottom="true"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:paddingLeft="0dp"
+    android:paddingRight="0dp"
     android:paddingBottom="@dimen/keyboard_bottom_padding"
     android:background="@drawable/soulkeys_keyboard_background"
     android:textStyle="bold"

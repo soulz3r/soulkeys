@@ -21,10 +21,10 @@ The pinned Hacker's Keyboard source is a base implementation, not the product UI
 
 ## SoulKeys-owned layers
 
-- Application screen and settings: Java, using Android framework APIs.
+- Application screen and settings: fullscreen Java activity using Android framework APIs; the height slider writes the IME's portrait/landscape height preferences.
 - SoulKeys-owned editor-mode preferences and Emacs command dispatch: Java at the IME/InputConnection boundary for the current milestone.
 - Future keyboard state, key mapping, modifier state, repeat policy and gesture engine: C, behind the Java IME/JNI boundary.
-- Keyboard presentation: retain the upstream Gingerbread keycap renderer, with SoulKeys-owned compact dimensions and animated pressed-key preview resources. The Termux Launcher influence is visual only; its GPL-3.0 Unexpected Keyboard port is not copied.
+- Keyboard presentation: retain the upstream Gingerbread keycap renderer, with SoulKeys-owned MinMax Phosphor surfaces and a screen-relative height percentage. A zero fixed key-height resource lets the upstream model divide the selected display percentage across all six rows. The Termux Launcher influence is visual only; its GPL-3.0 Unexpected Keyboard port is not copied.
 - Android integration: Java IME service and JNI boundary.
 
 ## Build model

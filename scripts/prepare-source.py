@@ -192,11 +192,19 @@ def prepare_strings(res_dir: Path) -> None:
         text, lcount = re.subn(
             r'(<string\s+name="default_keyboard_mode_landscape">)\s*[^<]*(</string>)',
             r'\g<1>1\g<2>', text)
-        if pcount > 1 or lcount > 1:
+        text, portrait_count = re.subn(
+            r'(<string\s+name="default_height_portrait">)\s*[^<]*(</string>)',
+            r'\g<1>30%\g<2>', text)
+        text, landscape_count = re.subn(
+            r'(<string\s+name="default_height_landscape">)\s*[^<]*(</string>)',
+            r'\g<1>30%\g<2>', text)
+        if pcount > 1 or lcount > 1 or portrait_count > 1 or landscape_count > 1:
             fail(f"Duplicate compact defaults found in {path}")
-        if path.parent.name == "values" and (pcount != 1 or lcount != 1):
+        if path.parent.name == "values" and (
+            pcount != 1 or lcount != 1 or portrait_count != 1 or landscape_count != 1
+        ):
             fail(f"Base compact defaults are incomplete in {path}")
-        if pcount or lcount:
+        if pcount or lcount or portrait_count or landscape_count:
             path.write_text(text, encoding="utf-8")
 
 
@@ -314,17 +322,12 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
             "Expected six compact rows with exactly one extension row; "
             f"found {len(compact_rows)} rows and {len(extension_rows)} extension rows"
         )
-    # Keep the extension row at the same total width after adding a
-    # dedicated ampersand key. Explicit widths prevent the twelfth key
-    # from overflowing the eleven-column compact layout.
+    # Keep the upstream eleven-key utility row. Ampersand remains Shift+7.
     extension_keys = list(extension_rows[0].findall("Key"))
     if len(extension_keys) != 11:
-        fail(f"Expected 11 keys in the compact extension row, found {len(extension_keys)}")
-    ampersand = ET.Element("Key")
-    ampersand.set(keyboard_attr("keyLabel"), "&")
-    extension_rows[0].insert(1, ampersand)
-    for key in extension_rows[0].findall("Key"):
-        key.set(android_attr("keyWidth"), "8.33333333%p")
+        fail(f"Expected 11 keys in the compact utility row, found {len(extension_keys)}")
+    if any(key.get(keyboard_attr("keyLabel")) == "&" for key in extension_keys):
+        fail("The compact utility row must not contain a dedicated ampersand key")
 
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
@@ -385,7 +388,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
 
 
 def prepare_main_activity(java_dir: Path) -> None:
-    """Replace the upstream tutorial/options launcher with a focused SoulKeys setup screen."""
+    """Create the fullscreen SoulKeys setup screen and keyboard-height controls."""
     path = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
     source = r'''/*
  * SoulKeys launcher and IME setup screen.
@@ -398,24 +401,33 @@ package org.pocketworkstation.pckeyboard;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 public final class Main extends Activity {
     private static final int BG = Color.rgb(21, 24, 34);
-    private static final int PANEL = Color.rgb(34, 40, 58);
+    private static final int PANEL = Color.rgb(27, 31, 42);
     private static final int ACCENT = Color.rgb(184, 228, 155);
     private static final int TEXT = Color.rgb(198, 202, 216);
     private static final int MUTED = Color.rgb(119, 125, 153);
+
+    private static final int MIN_HEIGHT_PERCENT = 20;
+    private static final int MAX_HEIGHT_PERCENT = 45;
+    private static final String HEIGHT_MIGRATION_KEY = "soulkeys_height_30_migrated";
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -449,11 +461,53 @@ public final class Main extends Activity {
         return button;
     }
 
+    private void enterImmersiveMode() {
+        final int flags =
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    private int readHeight(SharedPreferences prefs, String key) {
+        try {
+            String stored = prefs.getString(key, "30").replace("%", "").trim();
+            return Integer.parseInt(stored);
+        } catch (RuntimeException ignored) {
+            return 30;
+        }
+    }
+
+    private void migrateLegacyDefaultHeights(SharedPreferences prefs) {
+        if (prefs.getBoolean(HEIGHT_MIGRATION_KEY, false)) {
+            return;
+        }
+
+        SharedPreferences.Editor editor = prefs.edit();
+        String portrait = prefs.getString("settings_height_portrait", "35");
+        String landscape = prefs.getString("settings_height_landscape", "55");
+        if ("35".equals(portrait) || "35%".equals(portrait)) {
+            editor.putString("settings_height_portrait", "30");
+        }
+        if ("55".equals(landscape) || "55%".equals(landscape)) {
+            editor.putString("settings_height_landscape", "30");
+        }
+        editor.putBoolean(HEIGHT_MIGRATION_KEY, true).apply();
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        enterImmersiveMode();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+
+        final SharedPreferences keyboardPrefs =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        migrateLegacyDefaultHeights(keyboardPrefs);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -477,7 +531,7 @@ public final class Main extends Activity {
         panel.setBackground(shape(PANEL, 18));
         LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        panelParams.topMargin = dp(30);
+        panelParams.topMargin = dp(24);
         root.addView(panel, panelParams);
 
         TextView heading = label("Get started", 20, TEXT);
@@ -510,11 +564,87 @@ public final class Main extends Activity {
             }
         }), secondParams);
 
+        LinearLayout heightPanel = new LinearLayout(this);
+        heightPanel.setOrientation(LinearLayout.VERTICAL);
+        heightPanel.setPadding(dp(18), dp(16), dp(18), dp(12));
+        heightPanel.setBackground(shape(PANEL, 18));
+        LinearLayout.LayoutParams heightPanelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        heightPanelParams.topMargin = dp(16);
+        root.addView(heightPanel, heightPanelParams);
+
+        TextView heightTitle = label("Keyboard height", 18, TEXT);
+        heightTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heightPanel.addView(heightTitle);
+
+        TextView heightDescription = label(
+                "Total keyboard height as a percentage of the screen. Default is 30%.",
+                13, MUTED);
+        LinearLayout.LayoutParams heightDescriptionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        heightDescriptionParams.topMargin = dp(5);
+        heightPanel.addView(heightDescription, heightDescriptionParams);
+
+        final String activeHeightKey =
+                getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                ? "settings_height_landscape" : "settings_height_portrait";
+        int initialHeight = Math.max(MIN_HEIGHT_PERCENT,
+                Math.min(MAX_HEIGHT_PERCENT, readHeight(keyboardPrefs, activeHeightKey)));
+
+        LinearLayout heightValueRow = new LinearLayout(this);
+        heightValueRow.setOrientation(LinearLayout.HORIZONTAL);
+        heightValueRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams valueRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        valueRowParams.topMargin = dp(10);
+        heightPanel.addView(heightValueRow, valueRowParams);
+
+        TextView heightRange = label("20%  ·  45%", 12, MUTED);
+        heightValueRow.addView(heightRange);
+        View valueSpacer = new View(this);
+        heightValueRow.addView(valueSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        final TextView heightValue = label(initialHeight + "%", 20, ACCENT);
+        heightValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        heightValueRow.addView(heightValue);
+
+        SeekBar heightSlider = new SeekBar(this);
+        heightSlider.setMax(MAX_HEIGHT_PERCENT - MIN_HEIGHT_PERCENT);
+        heightSlider.setProgress(initialHeight - MIN_HEIGHT_PERCENT);
+        heightSlider.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        heightSlider.setThumbTintList(ColorStateList.valueOf(ACCENT));
+        heightSlider.setProgressBackgroundTintList(ColorStateList.valueOf(
+                Color.rgb(48, 56, 79)));
+        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sliderParams.topMargin = dp(2);
+        heightPanel.addView(heightSlider, sliderParams);
+
+        heightSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                heightValue.setText((progress + MIN_HEIGHT_PERCENT) + "%");
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                int percent = seekBar.getProgress() + MIN_HEIGHT_PERCENT;
+                String value = Integer.toString(percent);
+                keyboardPrefs.edit()
+                        .putString("settings_height_portrait", value)
+                        .putString("settings_height_landscape", value)
+                        .apply();
+            }
+        });
+
         TextView modeHeading = label("Editing mode", 18, TEXT);
         modeHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams modeHeadingParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeHeadingParams.topMargin = dp(26);
+        modeHeadingParams.topMargin = dp(22);
         root.addView(modeHeading, modeHeadingParams);
 
         TextView modeDetails = label(
@@ -525,9 +655,7 @@ public final class Main extends Activity {
         modeDetailsParams.topMargin = dp(6);
         root.addView(modeDetails, modeDetailsParams);
 
-        final android.content.SharedPreferences modePrefs =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        String selectedMode = modePrefs.getString("soulkeys_editor_mode", "default");
+        String selectedMode = keyboardPrefs.getString("soulkeys_editor_mode", "default");
         LinearLayout modes = new LinearLayout(this);
         modes.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams modesParams = new LinearLayout.LayoutParams(
@@ -538,7 +666,7 @@ public final class Main extends Activity {
         Button defaultMode = action("Default · standard keyboard", "default".equals(selectedMode),
                 new View.OnClickListener() {
             @Override public void onClick(View view) {
-                modePrefs.edit().putString("soulkeys_editor_mode", "default").apply();
+                keyboardPrefs.edit().putString("soulkeys_editor_mode", "default").apply();
                 recreate();
             }
         });
@@ -550,7 +678,7 @@ public final class Main extends Activity {
         Button emacsMode = action("Emacs · Readline editing", "emacs".equals(selectedMode),
                 new View.OnClickListener() {
             @Override public void onClick(View view) {
-                modePrefs.edit().putString("soulkeys_editor_mode", "emacs").apply();
+                keyboardPrefs.edit().putString("soulkeys_editor_mode", "emacs").apply();
                 recreate();
             }
         });
@@ -564,7 +692,7 @@ public final class Main extends Activity {
         vimMode.setAlpha(0.55f);
         modes.addView(vimMode, vimParams);
 
-        TextView footer = label("SoulKeys compact layout · six rows",
+        TextView footer = label("Six rows · no dedicated ampersand key",
                 12, MUTED);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -578,6 +706,13 @@ public final class Main extends Activity {
                 android.widget.ScrollView.LayoutParams.MATCH_PARENT,
                 android.widget.ScrollView.LayoutParams.WRAP_CONTENT));
         setContentView(scroll);
+        enterImmersiveMode();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterImmersiveMode();
     }
 }
 '''
@@ -1077,7 +1212,7 @@ def main() -> None:
     print("[INFO] Default layout: SoulKeys six-row compact (portrait and landscape)")
     print("[INFO] Former swipe-up extension row: permanently visible at the top")
     print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
-    print("[INFO] Dedicated ampersand key: visible without Shift")
+    print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
     print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")

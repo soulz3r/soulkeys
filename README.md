@@ -11,7 +11,7 @@ We retain the upstream pieces that already solve difficult keyboard problems:
 - Its Android `InputMethodService` and `InputConnection` integration.
 - The compact Fn layer and the key maps that make the layout useful for terminal work.
 - Printable keys repeat while held instead of opening alternate-character popups.
-- The ampersand has its own visible key in the permanent top row; Shift is not required.
+- Ampersand remains on Shift+7; there is no dedicated ampersand key.
 - Ctrl+A uses the Readline beginning-of-line behavior by default.
 - The Ctrl and Alt modifiers send real modifier key events for terminal shortcuts.
 
@@ -71,13 +71,13 @@ The default signing key is a local debug key stored outside the repository at `$
 
 The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
 
-- Compress the six-row layout again, with 0.230in key height, 0.005in vertical padding and 0.020in bottom padding.
+- Size all six rows from a single screen-height percentage. The default is 30% of the display, adjustable from 20% to 45% in the fullscreen SoulKeys app; fixed key height is disabled so the percentage calculation is actually used.
 - Keep the Gingerbread input/rendering path and draw each key as an independent, inset 10dp rounded cap. A 0.75dp inset creates visible separation without shrinking the touch targets.
-- Use the MinMax Phosphor palette throughout: graphite background (#151822), normal keys (#22283A), function keys (#2A2F44), pressed state (#3A4057), subtle borders (#30384F), neutral labels (#C6CAD8) and signature green (#B8E49B).
+- Use the exact MinMax Phosphor surface hierarchy: keyboard background (#151822), normal key surface (#1B1F2A), function surface (#22283A), pressed state (#3A4057), subtle borders (#30384F), foreground (#C6CAD8), muted hints (#777D99) and signature green (#B8E49B).
 - Show one accent-colored character above the pressed key, with no card or keycap background. It appears immediately, stays visible for at least 180ms, then fades and lifts away. Modifier and action keys do not open previews.
 - Keep alternate-character mini-keyboards disabled; printable keys still repeat while held.
 
-The keyboard layout, Emacs mode, modifier handling and repeat behavior remain unchanged.
+The keyboard layout keeps six rows with no standalone ampersand key. The app opens fullscreen, and its 20–45% slider updates both portrait and landscape height preferences without changing the key hit-test geometry.
 
 ## Termux Launcher comparison
 

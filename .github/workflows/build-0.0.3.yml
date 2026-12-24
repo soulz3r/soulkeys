@@ -78,9 +78,9 @@ jobs:
               node.get("name"): (node.text or "").strip()
               for node in ET.parse(root / "values/dimens.xml").getroot()
           }
-          assert dims["key_height"] == "0.230in"
-          assert dims["key_vertical_pad"] == "0.005in"
-          assert dims["keyboard_bottom_padding"] == "0.020in"
+          assert dims["key_height"] == "0px"
+          assert dims["key_vertical_pad"] == "0.000in"
+          assert dims["keyboard_bottom_padding"] == "0.000in"
           assert dims["key_preview_height"] == "38dp"
           assert dims["key_preview_text_size_large"] == "26sp"
 
@@ -89,11 +89,13 @@ jobs:
               for node in ET.parse(root / "values/colors.xml").getroot()
           }
           assert colors["soulkeys_keyboard_bg"] == "#151822"
-          assert colors["soulkeys_key_bg"] == "#22283A"
-          assert colors["soulkeys_key_function_bg"] == "#2A2F44"
+          assert colors["soulkeys_key_bg"] == "#1B1F2A"
+          assert colors["soulkeys_key_function_bg"] == "#22283A"
           assert colors["soulkeys_key_pressed_bg"] == "#3A4057"
           assert colors["soulkeys_key_accent"] == "#B8E49B"
           assert colors["soulkeys_key_border"] == "#30384F"
+          assert colors["soulkeys_key_text"] == "#C6CAD8"
+          assert colors["soulkeys_key_hint"] == "#777D99"
           assert colors["soulkeys_preview_text"] == "#B8E49B"
 
           config = {
@@ -108,6 +110,7 @@ jobs:
           assert keyboard.get(latin_ns + "keyBackground") == "@drawable/soulkeys_key_background"
           assert keyboard.get(latin_ns + "keyTextColor") == "@color/soulkeys_key_text"
           assert keyboard.get(latin_ns + "keyPreviewLayout") == "@layout/key_preview"
+          assert keyboard.get("{http://schemas.android.com/apk/res/android}layout_width") == "match_parent"
           caps = ET.parse(root / "drawable/soulkeys_key_background.xml").getroot()
           assert caps.tag == "inset"
           assert caps.get("{http://schemas.android.com/apk/res/android}insetLeft") == "0.75dp"
@@ -149,7 +152,28 @@ jobs:
           ! grep -Fq 'mSoulKeysPreviewAnimation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           ! grep -Fq 'android.view.animation.AnimationUtils' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq '<bool name="default_popup_preview">true</bool>' "$WORK/res/values/bools.xml"
-          grep -Fq '<dimen name="key_height">0.230in</dimen>' "$WORK/res/values/dimens.xml"
+          grep -Fq '<dimen name="key_height">0px</dimen>' "$WORK/res/values/dimens.xml"
+          grep -Fq '<string name="default_height_portrait">30%</string>' "$WORK/res/values/size-defaults.xml"
+          grep -Fq '<string name="default_height_landscape">30%</string>' "$WORK/res/values/size-defaults.xml"
+          grep -Fq 'mKeyboardHeight / mLayoutRows' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'new SeekBar(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'MIN_HEIGHT_PERCENT = 20' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'MAX_HEIGHT_PERCENT = 45' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'settings_height_portrait' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'settings_height_landscape' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'SYSTEM_UI_FLAG_IMMERSIVE_STICKY' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("build/work/res/xml/kbd_compact.xml")
+          root = ET.parse(path).getroot()
+          ns = "{http://schemas.android.com/apk/res-auto}"
+          rows = [node for node in root if node.tag == "Row"]
+          assert len(rows) == 6
+          assert all(row.get(ns + "extension") != "true" for row in rows)
+          assert len(rows[0].findall("Key")) == 11
+          assert not any(key.get(ns + "keyLabel") == "&" for key in rows[0].findall("Key"))
+          PY
           grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
 
       - name: Upload APK artifact

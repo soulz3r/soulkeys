@@ -4,12 +4,12 @@ All notable SoulKeys changes are documented here.
 
 ## 0.0.3 - Compact keyboard visual refresh (development)
 
-- Compress the six-row keyboard again: 0.230in key height, 0.005in vertical padding and 0.020in bottom padding.
+- Use dynamic six-row sizing based on the full display height, defaulting to 30% with a 20–45% in-app slider. Remove the nonzero fixed key-height dimension that previously bypassed the percentage calculation.
 - Draw individually separated 10dp rounded keycaps, with low-contrast MinMax borders and the existing pressed/checked states.
 - Replace the boxed preview with one accent-colored glyph above printable keys; keep it visible for at least 180ms and animate its rise/fade without a background card.
-- Apply the MinMax Phosphor palette to the launcher/setup screen as well as the keyboard.
+- Apply the exact MinMax Phosphor dark surface hierarchy and light foreground to every keyboard state; use the fullscreen launcher/setup screen.
 - Keep alternate-character mini-keyboards disabled while preserving printable-key hold-to-repeat.
-- Preserve hold-to-repeat, the six-row layout, the Fn layer and existing editor modes.
+- Remove the dedicated ampersand key; Shift+7 remains the standard ampersand mapping. Preserve hold-to-repeat, the six-row layout, the Fn layer and existing editor modes.
 - Merge SoulKeys Android value overlays by resource name so upstream dimensions and timing defaults are not discarded.
 
 

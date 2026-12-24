@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- MinMax Phosphor palette from soulz3r/minmax.nvim. -->
+    <!-- Exact semantic surfaces from minmax-phosphor and its Termux Launcher port. -->
     <color name="soulkeys_keyboard_bg">#151822</color>
-    <color name="soulkeys_key_bg">#22283A</color>
-    <color name="soulkeys_key_function_bg">#2A2F44</color>
+    <color name="soulkeys_key_bg">#1B1F2A</color>
+    <color name="soulkeys_key_function_bg">#22283A</color>
     <color name="soulkeys_key_pressed_bg">#3A4057</color>
-    <color name="soulkeys_key_checked_bg">#30384F</color>
+    <color name="soulkeys_key_checked_bg">#2A2F44</color>
     <color name="soulkeys_key_border">#30384F</color>
     <color name="soulkeys_key_checked_border">#83D9D0</color>
     <color name="soulkeys_key_text">#C6CAD8</color>

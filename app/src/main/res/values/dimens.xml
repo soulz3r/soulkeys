@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Further-compressed six-row layout; compact keys remain independently hit-tested. -->
-    <dimen name="key_height">0.230in</dimen>
+    <!-- A zero fixed key height activates Hacker's Keyboard's screen-percentage sizing. -->
+    <dimen name="key_height">0px</dimen>
     <dimen name="key_bottom_gap">0.000in</dimen>
     <dimen name="key_horizontal_pad">0.000in</dimen>
-    <dimen name="key_vertical_pad">0.005in</dimen>
+    <dimen name="key_vertical_pad">0.000in</dimen>
     <dimen name="key_vertical_pad_compact">0.000in</dimen>
-    <dimen name="keyboard_bottom_padding">0.020in</dimen>
+    <dimen name="keyboard_bottom_padding">0.000in</dimen>
 
-    <!-- Smaller text hierarchy for the tighter keycaps. -->
-    <dimen name="key_text_size">0.100in</dimen>
-    <dimen name="key_label_text_size">0.072in</dimen>
+    <!-- Smaller labels for the six compact rows. -->
+    <dimen name="key_text_size">0.095in</dimen>
+    <dimen name="key_label_text_size">0.068in</dimen>
 
-    <!-- Single-glyph preview: 26sp text in a 38dp line box, anchored above the cap. -->
+    <!-- Single-glyph character preview. -->
     <dimen name="key_preview_text_size_large">26sp</dimen>
     <dimen name="key_preview_offset">0.000in</dimen>
     <dimen name="key_preview_height">38dp</dimen>
