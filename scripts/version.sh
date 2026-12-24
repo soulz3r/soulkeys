@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+VERSION_FILE="$ROOT/VERSION"
+
+die() {
+  printf '[ERROR] %s\n' "$1" >&2
+  exit 1
+}
+
+[[ -f "$VERSION_FILE" ]] || die "Missing VERSION file: $VERSION_FILE"
+IFS= read -r VERSION_NAME < "$VERSION_FILE" || true
+
+[[ "$VERSION_NAME" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+  die "VERSION must contain one semantic version in MAJOR.MINOR.PATCH form."
+
+major=$((10#${BASH_REMATCH[1]}))
+minor=$((10#${BASH_REMATCH[2]}))
+patch=$((10#${BASH_REMATCH[3]}))
+
+(( minor <= 999 )) || die "Minor version must be between 0 and 999."
+(( patch <= 999 )) || die "Patch version must be between 0 and 999."
+
+VERSION_CODE=$((major * 1000000 + minor * 1000 + patch))
+(( VERSION_CODE > 0 && VERSION_CODE <= 2100000000 )) ||
+  die "Derived Android versionCode is outside Android's supported range."
+
+case "${1:---all}" in
+  --name) printf '%s\n' "$VERSION_NAME" ;;
+  --code) printf '%s\n' "$VERSION_CODE" ;;
+  --tag)  printf 'v%s\n' "$VERSION_NAME" ;;
+  --apk)  printf 'soulkeys-%s.apk\n' "$VERSION_NAME" ;;
+  --all)
+    printf 'VERSION_NAME=%s\n' "$VERSION_NAME"
+    printf 'VERSION_CODE=%s\n' "$VERSION_CODE"
+    printf 'GIT_TAG=v%s\n' "$VERSION_NAME"
+    printf 'APK_NAME=soulkeys-%s.apk\n' "$VERSION_NAME"
+    ;;
+  *)
+    die "Usage: scripts/version.sh [--name|--code|--tag|--apk|--all]"
+    ;;
+esac

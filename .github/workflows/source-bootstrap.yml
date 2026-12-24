@@ -19,6 +19,13 @@ jobs:
         run: |
           bash -n setup.sh
           bash -n scripts/fetch-upstream.sh
+          bash -n scripts/version.sh
+      - name: Validate project version
+        run: |
+          test "$(scripts/version.sh --name)" = "0.0.1"
+          test "$(scripts/version.sh --code)" = "1"
+          test "$(scripts/version.sh --tag)" = "v0.0.1"
+          test "$(scripts/version.sh --apk)" = "soulkeys-0.0.1.apk"
       - name: Fetch pinned upstream source
         run: ./setup.sh
       - name: Verify pinned source and compact layout
