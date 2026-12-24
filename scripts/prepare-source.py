@@ -842,6 +842,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "when alternate-key popups are disabled.\n"
         "            mMiniKeyboardParent = this;"
     )
+    # Persist the keyboard-view constructor changes before editing the base preview renderer.
+    view.write_text(text, encoding="utf-8")
+
     # LatinKeyboardBaseView replaces the preview layout background at runtime.
     # Pin that runtime assignment to the SoulKeys preview surface as well.
     base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
