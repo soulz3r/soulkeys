@@ -842,6 +842,12 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "when alternate-key popups are disabled.\n"
         "            mMiniKeyboardParent = this;"
     )
+    # LatinKeyboardBaseView replaces the preview layout background at runtime.
+    # Pin that runtime assignment to the SoulKeys preview surface as well.
+    base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+    base_text = base_view.read_text(encoding="utf-8")
+    # The pinned upstream showKey() method lives in LatinKeyboardBaseView.
+    # Hide all non-printable previews before any label/icon rendering.
     preview_key_anchor = """        if (key == null)
             return;
         //Log.i(TAG, "showKey() for " + this);"""
@@ -858,15 +864,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return;
         }
         //Log.i(TAG, "showKey() for " + this);"""
-    if text.count(preview_key_anchor) != 1:
-        fail("Could not locate the upstream showKey preview method")
-    text = text.replace(preview_key_anchor, preview_key_replacement)
-    view.write_text(text, encoding="utf-8")
-
-    # LatinKeyboardBaseView replaces the preview layout background at runtime.
-    # Pin that runtime assignment to the SoulKeys preview surface as well.
-    base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-    base_text = base_view.read_text(encoding="utf-8")
+    if base_text.count(preview_key_anchor) != 1:
+        fail("Could not locate the upstream showKey preview method in LatinKeyboardBaseView")
+    base_text = base_text.replace(preview_key_anchor, preview_key_replacement)
     old_background = """        // Set the preview background state.
         // Retrieve and cache the popup keyboard if any.
         boolean hasPopup = (getLongPressKeyboard(key) != null);
