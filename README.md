@@ -69,24 +69,29 @@ The default signing key is a local debug key stored outside the repository at `$
 
 ## 0.0.2 priorities
 
-The first 0.0.2 product-identity change is a SoulKeys-owned adaptive launcher icon. Keyboard height and sizing controls, followed by configurable vibration feedback, are planned as the next work items. They will be added separately so each behavior can be tested without destabilizing the five-row layout or the retained input pipeline.
+The first 0.0.2 product-identity change is a SoulKeys-owned adaptive launcher icon. Keyboard height and sizing controls, followed by configurable vibration feedback, are planned as the next work items. They will be added separately so each behavior can be tested without destabilizing the six-row layout or the retained input pipeline.
 
-## Default terminal shortcuts
+## Editing modes
 
-The Ctrl and Alt modifier keys are enabled in the default compact layout. Ctrl+A is explicitly configured for beginning-of-line rather than the upstream Select All override. Shortcuts send real modifier key events rather than inserting shortcut text, allowing terminal applications and their Readline-compatible line editors to handle the standard bindings by default:
+SoulKeys exposes three editing modes in its launcher/settings screen:
 
-| Shortcut | Readline action |
+- **Default** keeps the standard six-row keyboard behavior and forwards modifier shortcuts to the focused application.
+- **Emacs** handles common Emacs/Readline cursor and editing commands inside the IME. Cursor movement and deletion use Android's InputConnection rather than forwarding Alt/Ctrl combinations that Android text widgets may reinterpret as selection commands.
+- **Vim** is reserved in the selector for the next implementation milestone. It is not enabled yet.
+
+Emacs mode currently implements:
+
+| Shortcut | Action |
 |---|---|
-| Ctrl+A / Ctrl+E | Beginning / end of line (enabled by default) |
+| Ctrl+A / Ctrl+E | Beginning / end of current line |
 | Ctrl+B / Ctrl+F | Backward / forward one character |
-| Ctrl+P / Ctrl+N | Previous / next history entry |
-| Ctrl+D | Delete character or EOF |
-| Ctrl+K / Ctrl+U | Delete to / from beginning of line |
-| Ctrl+W / Ctrl+Y | Kill previous word / yank |
-| Ctrl+L | Clear or redraw terminal |
 | Alt+B / Alt+F | Backward / forward one word |
+| Ctrl+D / Ctrl+H | Delete character at / before cursor |
+| Ctrl+K / Ctrl+U | Kill to end / beginning of current line |
+| Ctrl+W | Kill previous word |
+| Ctrl+Y | Yank the last text killed by Ctrl+K, Ctrl+U or Ctrl+W |
 
-These are application-handled terminal shortcuts. Their exact behavior depends on the focused app and whether it implements Readline-compatible editing.
+Ctrl+P/N history navigation, Ctrl+L redraw, Ctrl+C interrupt and other terminal-specific commands are intentionally passed through to the focused app. The editor mode preference is shared between the launcher/settings screen and the IME and persists across restarts.
 
 ## Current scope: keyboard foundation
 
