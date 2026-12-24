@@ -31,6 +31,8 @@ SoulKeys follows the Neovim Android release convention:
 
 Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
 
+See [RELEASING.md](RELEASING.md) for the 0.0.3 device-validation checklist, signing-key setup, and GitHub release commands.
+
 ## Source management
 
 The upstream Hacker's Keyboard source is pinned to the commit recorded in [UPSTREAM.md](UPSTREAM.md) and fetched into `third_party/hackerskeyboard`.
