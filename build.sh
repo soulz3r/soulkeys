@@ -182,28 +182,30 @@ build_native() {
 compile_resources() {
   step "Compiling Android resources"
   rm -rf "$GEN_JAVA"
-  # AAPT2 creates the final package directory with a single mkdir call.
-  # Create its parents first, but leave the final component absent.
-  mkdir -p "$GEN_JAVA/org/pocketworkstation"
-  chmod u+rwx "$GEN_JAVA" "$GEN_JAVA/org" "$GEN_JAVA/org/pocketworkstation"
-  [[ -d "$GEN_JAVA/org/pocketworkstation" && -w "$GEN_JAVA/org/pocketworkstation" ]] ||
-    die "AAPT2 Java package parent is not writable: $GEN_JAVA/org/pocketworkstation"
-  [[ ! -e "$GEN_JAVA/org/pocketworkstation/pckeyboard" ]] ||
-    die "AAPT2 Java package directory must not exist before linking";
-  "$AAPT2" compile --dir "$WORK/res" -o "$RESOURCES"
-  "$AAPT2" link -o "$UNSIGNED" \
-    --manifest "$WORK/AndroidManifest.xml" \
-    --java "$GEN_JAVA" \
-    --custom-package org.pocketworkstation.pckeyboard \
-    -I "$ANDROID_JAR" \
-    -R "$RESOURCES" \
-    -A "$WORK/assets" \
-    --auto-add-overlay \
-    --min-sdk-version "$MIN_API" \
-    --target-sdk-version "$TARGET_API" \
-    --version-code "$VERSION_CODE" \
-    --version-name "$VERSION_NAME"
+  mkdir -p "$GEN_JAVA"
+
+  # AAPT2 is a Linux binary under FreeBSD Linuxulator. Give its Java
+  # generator a path relative to the build working directory instead of an
+  # absolute FreeBSD /home/... path. All input/output paths remain absolute.
+  (
+    cd "$BUILD"
+    "$AAPT2" compile --dir "$WORK/res" -o "$RESOURCES"
+    "$AAPT2" link -o "$UNSIGNED" \
+      --manifest "$WORK/AndroidManifest.xml" \
+      --java "generated" \
+      --custom-package org.pocketworkstation.pckeyboard \
+      -I "$ANDROID_JAR" \
+      -R "$RESOURCES" \
+      -A "$WORK/assets" \
+      --auto-add-overlay \
+      --min-sdk-version "$MIN_API" \
+      --target-sdk-version "$TARGET_API" \
+      --version-code "$VERSION_CODE" \
+      --version-name "$VERSION_NAME"
+  )
+
   require_file "$UNSIGNED"
+  require_file "$GEN_JAVA/org/pocketworkstation/pckeyboard/R.java"
 }
 
 compile_java() {
