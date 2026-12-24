@@ -688,7 +688,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }
 
     private boolean isSoulKeysWordCharacter(char value) {
-        return Character.isLetterOrDigit(value) || value == '_';
+        // Readline treats whitespace as the word separator, so punctuation
+        // such as hyphens and slashes remains part of the word.
+        return !Character.isWhitespace(value);
     }
 
     private int previousWordLength(String value) {
