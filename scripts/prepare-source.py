@@ -119,7 +119,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     text = switcher.read_text(encoding="utf-8")
 
     theme_pattern = re.compile(
-        r"    private static final int\\[\\] THEMES = new int\\[\\] \\{.*?\\n    \\};",
+        r"    private static final int\[\] THEMES = new int\[\] \{.*?\n    \};",
         re.DOTALL,
     )
     text, count = theme_pattern.subn(
@@ -131,10 +131,10 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Could not reduce KeyboardSwitcher to the single SoulKeys renderer")
 
     text, count = re.subn(
-        r"private void updateSettingsKeyState\\(SharedPreferences prefs\\) \\{.*?\\n    \\}",
-        "private void updateSettingsKeyState(SharedPreferences prefs) {\\n"
-        "        // Settings are managed by the SoulKeys app, not an in-keyboard key.\\n"
-        "        mHasSettingsKey = false;\\n"
+        r"private void updateSettingsKeyState\(SharedPreferences prefs\) \{.*?\n    \}",
+        "private void updateSettingsKeyState(SharedPreferences prefs) {\n"
+        "        // Settings are managed by the SoulKeys app, not an in-keyboard key.\n"
+        "        mHasSettingsKey = false;\n"
         "    }",
         text,
         count=1,
