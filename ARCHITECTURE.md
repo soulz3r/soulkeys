@@ -4,7 +4,7 @@
 
 The pinned Hacker's Keyboard source is a base implementation, not the product UI. Retain the parts that already implement the hard keyboard fundamentals:
 
-- `kbd_compact.xml` and `kbd_compact_fn.xml`: five-row compact default and Fn layer.
+- `kbd_compact.xml` and `kbd_compact_fn.xml`: six-row SoulKeys compact default and Fn layer.
 - `Keyboard` and `LatinKeyboard`: keyboard data model, row/key geometry and layout behavior.
 - `LatinKeyboardBaseView` and `LatinKeyboardView`: Canvas drawing, input hit-testing, touch/pointer tracking, swipe processing and repeat behavior.
 - `KeyDetector`, `PointerTracker` and supporting classes: the input/rendering pipeline.
