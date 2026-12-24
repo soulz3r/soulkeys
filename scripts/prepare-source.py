@@ -834,6 +834,22 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("LatinKeyboardView constructor anchor changed upstream")
     view.write_text(text.replace(anchor, replacement), encoding="utf-8")
 
+    # LatinKeyboardBaseView replaces the preview layout background at runtime.
+    # Pin that runtime assignment to the SoulKeys preview surface as well.
+    base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+    base_text = base_view.read_text(encoding="utf-8")
+    old_background = """        // Set the preview background state.
+        // Retrieve and cache the popup keyboard if any.
+        boolean hasPopup = (getLongPressKeyboard(key) != null);
+        // Set background manually, the StateListDrawable doesn't work.
+        mPreviewText.setBackgroundDrawable(getResources().getDrawable(hasPopup ? R.drawable.keyboard_key_feedback_more_background : R.drawable.keyboard_key_feedback_background));"""
+    new_background = """        // SoulKeys uses one raised preview surface; alternate-key popups are disabled.
+        mPreviewText.setBackgroundDrawable(
+                getResources().getDrawable(R.drawable.soulkeys_key_preview_background));"""
+    if base_text.count(old_background) != 1:
+        fail("LatinKeyboardBaseView preview-background anchor changed upstream")
+    base_view.write_text(base_text.replace(old_background, new_background), encoding="utf-8")
+
 
 def prepare_notification_receiver(java_dir: Path) -> None:
     """Keep notification actions inside the SoulKeys application."""
