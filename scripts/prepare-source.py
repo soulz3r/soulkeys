@@ -1382,7 +1382,7 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             updateSoulKeysSwitcherButtonVisibility(visible);
         } else {
-            runOnUiThread(new Runnable() {
+            mHandler.post(new Runnable() {
                 @Override
                 public void run() {
                     updateSoulKeysSwitcherButtonVisibility(visible);

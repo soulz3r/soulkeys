@@ -162,6 +162,8 @@ jobs:
           grep -Fq 'Build.VERSION.SDK_INT < 36' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'Switch input method' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'showInputMethodPicker();' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'mHandler.post(new Runnable()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          ! grep -Fq 'runOnUiThread(new Runnable()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'WindowInsetsController controller = imeWindow.getInsetsController()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           test "$(grep -Fc 'key.width - padding.right - hintEdgeInset' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java")" -eq 2
           grep -Fq 'key.codes.length == 0 || key.codes[0] <= 0' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
