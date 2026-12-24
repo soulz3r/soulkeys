@@ -850,8 +850,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("LatinKeyboardBaseView preview-background anchor changed upstream")
     base_text = base_text.replace(old_background, new_background)
 
-    animation_import = "import android.view.animation.AnimationUtils;\\n"
-    view_import_anchor = "import android.view.View;\\n"
+    animation_import = "import android.view.animation.AnimationUtils;\n"
+    view_import_anchor = "import android.view.View;\n"
     if animation_import not in base_text:
         if base_text.count(view_import_anchor) != 1:
             fail("Could not locate LatinKeyboardBaseView import anchor")
