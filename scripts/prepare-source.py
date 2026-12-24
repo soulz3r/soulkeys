@@ -428,6 +428,22 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     view.write_text(text.replace(anchor, replacement), encoding="utf-8")
 
 
+def prepare_notification_receiver(java_dir: Path) -> None:
+    """Keep notification actions inside the SoulKeys application."""
+    path = java_dir / "org/pocketworkstation/pckeyboard/NotificationReceiver.java"
+    text = path.read_text(encoding="utf-8")
+
+    old = '            context.startActivity(new Intent(mIME, LatinIMESettings.class));'
+    new = (
+        '            Intent settingsIntent = new Intent(mIME, Main.class);\\n'
+        '            settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);\\n'
+        '            context.startActivity(settingsIntent);'
+    )
+    if text.count(old) != 1:
+        fail("Could not redirect the notification settings action to SoulKeys Main")
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
 def prepare_platform_notifications(java_dir: Path) -> None:
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
     text = ime.read_text(encoding="utf-8")
@@ -438,6 +454,38 @@ def prepare_platform_notifications(java_dir: Path) -> None:
         if text.count(anchor) != 1:
             fail("Could not locate NotificationChannel import")
         text = text.replace(anchor, anchor + "import android.app.Notification;\n")
+
+    old_intents = '''            Intent notificationIntent = new Intent(NotificationReceiver.ACTION_SHOW);
+            PendingIntent contentIntent = PendingIntent.getBroadcast(getApplicationContext(), 1, notificationIntent, 0);
+            //PendingIntent contentIntent = PendingIntent.getActivity(this, 0, notificationIntent, 0);
+
+            Intent configIntent = new Intent(NotificationReceiver.ACTION_SETTINGS);
+            PendingIntent configPendingIntent =
+                    PendingIntent.getBroadcast(getApplicationContext(), 2, configIntent, 0);
+
+            String title = "Show Hacker's Keyboard";
+            String body = "Select this to open the keyboard. Disable in settings.";
+'''
+    new_intents = '''            Intent notificationIntent = new Intent(NotificationReceiver.ACTION_SHOW);
+            notificationIntent.setPackage(getPackageName());
+            Intent configIntent = new Intent(NotificationReceiver.ACTION_SETTINGS);
+            configIntent.setPackage(getPackageName());
+
+            int pendingIntentFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                pendingIntentFlags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+            PendingIntent contentIntent = PendingIntent.getBroadcast(
+                    getApplicationContext(), 1, notificationIntent, pendingIntentFlags);
+            PendingIntent configPendingIntent = PendingIntent.getBroadcast(
+                    getApplicationContext(), 2, configIntent, pendingIntentFlags);
+
+            String title = "Show SoulKeys";
+            String body = "Tap to switch back to SoulKeys.";
+'''
+    if text.count(old_intents) != 1:
+        fail("Could not update the legacy keyboard notification intents")
+    text = text.replace(old_intents, new_intents)
 
     old_builder = '''            NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.icon_hk_notification)
@@ -522,6 +570,7 @@ def main() -> None:
     prepare_keyboard_defaults(work / "java", work / "res")
     prepare_main_activity(work / "java")
     prepare_keyboard_view(work / "java")
+    prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
 
     print("[OK] Prepared SoulKeys application sources.")
