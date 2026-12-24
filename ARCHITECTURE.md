@@ -22,7 +22,8 @@ The pinned Hacker's Keyboard source is a base implementation, not the product UI
 ## SoulKeys-owned layers
 
 - Application screen and settings: Java, using Android framework APIs.
-- Keyboard state, key mapping, modifier state, repeat policy and new gesture logic: C.
+- SoulKeys-owned editor-mode preferences and Emacs command dispatch: Java at the IME/InputConnection boundary for the current milestone.
+- Future keyboard state, key mapping, modifier state, repeat policy and gesture engine: C, behind the Java IME/JNI boundary.
 - Keyboard presentation: begin with one retained base renderer, then replace its styling/renderer with the SoulKeys Termux Launcher-inspired design.
 - Android integration: Java IME service and JNI boundary.
 
