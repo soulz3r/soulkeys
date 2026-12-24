@@ -79,6 +79,18 @@ jobs:
       - name: Build signed preview APK
         run: ./build.sh --no-serve
 
+      - name: Verify prepared keyboard resources and runtime wiring
+        run: |
+          WORK=build/work
+          test -s "$WORK/res/layout/input_gingerbread.xml"
+          test ! -e "$WORK/res/layout/input_material_dark.xml"
+          grep -Fq 'previewLayout = R.layout.key_preview;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'mPopupLayout = 0;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'R.drawable.soulkeys_key_preview_background' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq '<bool name="default_popup_preview">true</bool>' "$WORK/res/values/bools.xml"
+          grep -Fq '<dimen name="key_height">0.255in</dimen>' "$WORK/res/values/dimens.xml"
+          grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
