@@ -15,7 +15,7 @@ We retain the upstream pieces that already solve difficult keyboard problems:
 - Ctrl+A uses the Readline beginning-of-line behavior by default.
 - The Ctrl and Alt modifiers send real modifier key events for terminal shortcuts.
 
-We do **not** retain the upstream product UI. The build removes the extra theme choices and theme layout variants, removes the in-keyboard settings key, and replaces the upstream tutorial/options launcher with a small SoulKeys setup screen. Our own theme, renderer refinements, and settings UI will be built as SoulKeys components.
+We do **not** retain the upstream product UI. The build removes the theme chooser and unused theme variants, removes the in-keyboard settings key, and replaces the upstream tutorial/options launcher with a small SoulKeys setup screen. SoulKeys owns the compact sizing, pressed-key preview and preview animations layered over the retained Gingerbread renderer.
 
 ## Versioning
 
@@ -137,4 +137,4 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 
 ## Licensing
 
-SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. See [UPSTREAM.md](UPSTREAM.md).
+SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. Termux Launcher embeds a separate GPL-3.0 port of Unexpected Keyboard; SoulKeys takes visual inspiration from its key preview but does not copy that implementation. See [UPSTREAM.md](UPSTREAM.md).
