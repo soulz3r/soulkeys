@@ -1166,6 +1166,24 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n",
     )
 
+    hint_padding_anchor = "        final Rect padding = mPadding;\\n"
+    if base_text.count(hint_padding_anchor) != 1:
+        fail("Could not locate the key-hint drawing padding")
+    base_text = base_text.replace(
+        hint_padding_anchor,
+        hint_padding_anchor
+        + "        // Keep faded shift/alternate labels clear of the rounded keycap corner.\\n"
+        + "        final int hintEdgeInset = Math.round(10.0f * getResources().getDisplayMetrics().density);\\n",
+    )
+
+    hint_position_anchor = "int x = key.width - padding.right;"
+    if base_text.count(hint_position_anchor) != 2:
+        fail("Expected exactly two upper-right hint-label positions")
+    base_text = base_text.replace(
+        hint_position_anchor,
+        "int x = key.width - padding.right - hintEdgeInset;",
+    )
+
     draw_anchor = "        final int keyCount = keys.length;\n"
     if base_text.count(draw_anchor) != 1:
         fail("Could not locate the key drawing loop for content clipping")
