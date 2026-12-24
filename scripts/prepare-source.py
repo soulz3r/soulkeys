@@ -411,11 +411,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public final class Main extends Activity {
-    private static final int BG = Color.rgb(16, 20, 17);
-    private static final int PANEL = Color.rgb(25, 31, 27);
-    private static final int ACCENT = Color.rgb(157, 190, 137);
-    private static final int TEXT = Color.rgb(226, 232, 220);
-    private static final int MUTED = Color.rgb(151, 164, 147);
+    private static final int BG = Color.rgb(21, 24, 34);
+    private static final int PANEL = Color.rgb(34, 40, 58);
+    private static final int ACCENT = Color.rgb(184, 228, 155);
+    private static final int TEXT = Color.rgb(198, 202, 216);
+    private static final int MUTED = Color.rgb(119, 125, 153);
 
     private int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -849,6 +849,41 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     # Pin that runtime assignment to the SoulKeys preview surface as well.
     base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
     base_text = base_view.read_text(encoding="utf-8")
+
+    preview_time_anchor = "    protected int mPopupPreviewDisplayedY;"
+    if base_text.count(preview_time_anchor) != 1:
+        fail("Could not locate the preview timestamp field anchor")
+    base_text = base_text.replace(
+        preview_time_anchor,
+        preview_time_anchor + "\\n"
+        "    private static final long SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L;\\n"
+        "    private long mSoulKeysPreviewShownAt;",
+    )
+
+    dismiss_preview_anchor = """        public void dismissPreview(long delay) {
+            if (mPreviewPopup.isShowing()) {
+                sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW), delay);
+            }
+        }"""
+    dismiss_preview_replacement = """        public void dismissPreview(long delay) {
+            if (mPreviewPopup.isShowing()) {
+                long elapsed = SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
+                long remaining = Math.max(0L, SOULKEYS_PREVIEW_MIN_VISIBLE_MS - elapsed);
+                sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW),
+                        Math.max(delay, remaining));
+            }
+        }"""
+    if base_text.count(dismiss_preview_anchor) != 1:
+        fail("Could not locate the preview dismissal timer")
+    base_text = base_text.replace(dismiss_preview_anchor, dismiss_preview_replacement)
+
+    preview_typeface_anchor = "mPreviewText.setTypeface(mKeyTextStyle);"
+    if base_text.count(preview_typeface_anchor) != 1:
+        fail("Could not locate the preview typeface assignment")
+    base_text = base_text.replace(
+        preview_typeface_anchor,
+        'mPreviewText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));',
+    )
     # The pinned upstream showKey() method lives in LatinKeyboardBaseView.
     # Hide all non-printable previews before any label/icon rendering.
     preview_key_anchor = """        if (key == null)
@@ -856,7 +891,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         //Log.i(TAG, "showKey() for " + this);"""
     preview_key_replacement = """        if (key == null)
             return;
-        // SoulKeys shows a preview bubble only for printable single-character keys.
+        // SoulKeys previews only printable single-character keys.
         if (key.modifier || key.icon != null || key.codes == null
                 || key.codes.length == 0 || key.codes[0] <= 0
                 || key.label == null || key.label.length() != 1
@@ -866,15 +901,13 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             mPreviewText.setVisibility(INVISIBLE);
             return;
         }
+        mSoulKeysPreviewShownAt = SystemClock.uptimeMillis();
         //Log.i(TAG, "showKey() for " + this);"""
     if base_text.count(preview_key_anchor) != 1:
         fail("Could not locate the upstream showKey preview method in LatinKeyboardBaseView")
     base_text = base_text.replace(preview_key_anchor, preview_key_replacement)
-    old_background = """        // Set the preview background state.
-        // Retrieve and cache the popup keyboard if any.
-        boolean hasPopup = (getLongPressKeyboard(key) != null);
-        // Set background manually, the StateListDrawable doesn't work.
-        mPreviewText.setBackgroundDrawable(getResources().getDrawable(hasPopup ? R.drawable.keyboard_key_feedback_more_background : R.drawable.keyboard_key_feedback_background));"""
+    old_background = """        // Termux-style feedback is one accent glyph above the key, not a second keycap.
+        mPreviewText.setBackgroundDrawable(null);"""
     new_background = """        // SoulKeys uses one raised preview surface; alternate-key popups are disabled.
         mPreviewText.setBackgroundDrawable(
                 getResources().getDrawable(R.drawable.soulkeys_key_preview_background));"""

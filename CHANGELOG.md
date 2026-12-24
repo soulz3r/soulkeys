@@ -5,8 +5,9 @@ All notable SoulKeys changes are documented here.
 ## 0.0.3 - Compact keyboard visual refresh (development)
 
 - Compress the six-row keyboard again: 0.230in key height, 0.005in vertical padding and 0.020in bottom padding.
-- Keep the Gingerbread input renderer while applying SoulKeys-owned MinMax Phosphor colors to the keyboard, keycaps and pressed states.
-- Add a compact raised character preview with fade, scale and lift animation; show it only for printable single-character keys.
+- Draw individually separated 10dp rounded keycaps, with low-contrast MinMax borders and the existing pressed/checked states.
+- Replace the boxed preview with one accent-colored glyph above printable keys; keep it visible for at least 180ms and animate its rise/fade without a background card.
+- Apply the MinMax Phosphor palette to the launcher/setup screen as well as the keyboard.
 - Keep alternate-character mini-keyboards disabled while preserving printable-key hold-to-repeat.
 - Preserve hold-to-repeat, the six-row layout, the Fn layer and existing editor modes.
 - Merge SoulKeys Android value overlays by resource name so upstream dimensions and timing defaults are not discarded.

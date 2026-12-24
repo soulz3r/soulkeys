@@ -72,12 +72,16 @@ The default signing key is a local debug key stored outside the repository at `$
 The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
 
 - Compress the six-row layout again, with 0.230in key height, 0.005in vertical padding and 0.020in bottom padding.
-- Keep the Gingerbread input/rendering path while replacing its generic keycaps with SoulKeys-owned MinMax Phosphor surfaces.
-- Use the MinMax Phosphor palette throughout: graphite background (#151822), normal keys (#22283A), function keys (#2A2F44), pressed state (#3A4057), neutral labels (#C6CAD8) and signature green (#B8E49B).
-- Show a compact animated character bubble only for printable single-character keys. Modifier and action keys do not open preview bubbles.
+- Keep the Gingerbread input/rendering path and draw each key as an independent, inset 10dp rounded cap. A 0.75dp inset creates visible separation without shrinking the touch targets.
+- Use the MinMax Phosphor palette throughout: graphite background (#151822), normal keys (#22283A), function keys (#2A2F44), pressed state (#3A4057), subtle borders (#30384F), neutral labels (#C6CAD8) and signature green (#B8E49B).
+- Show one accent-colored character above the pressed key, with no card or keycap background. It appears immediately, stays visible for at least 180ms, then fades and lifts away. Modifier and action keys do not open previews.
 - Keep alternate-character mini-keyboards disabled; printable keys still repeat while held.
 
 The keyboard layout, Emacs mode, modifier handling and repeat behavior remain unchanged.
+
+## Termux Launcher comparison
+
+The visual feedback is inspired by Termux Launcher's embedded keyboard: rounded, separated keycaps and one pressed-character glyph above the key. The interaction model is intentionally not identical. Termux Launcher owns an in-app keyboard view and its own window-wide, per-pointer popup overlay; SoulKeys is a system Android IME and uses the Hacker's Keyboard touch engine plus an IME-owned PopupWindow. SoulKeys does not implement Termux's eight corner-swipe alternate values. Holding a printable key repeats that same key, and alternate-character mini-keyboards stay disabled by design.
 
 ## Editing modes
 

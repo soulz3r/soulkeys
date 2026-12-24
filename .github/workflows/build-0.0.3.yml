@@ -69,7 +69,6 @@ jobs:
               "drawable/soulkeys_key_function.xml",
               "drawable/soulkeys_key_pressed.xml",
               "drawable/soulkeys_key_checked.xml",
-              "drawable/soulkeys_key_preview_background.xml",
               "anim/key_preview_fadein.xml",
               "anim/key_preview_fadeout.xml",
           ):
@@ -82,7 +81,8 @@ jobs:
           assert dims["key_height"] == "0.230in"
           assert dims["key_vertical_pad"] == "0.005in"
           assert dims["keyboard_bottom_padding"] == "0.020in"
-          assert dims["key_preview_height"] == "56dp"
+          assert dims["key_preview_height"] == "38dp"
+          assert dims["key_preview_text_size_large"] == "26sp"
 
           colors = {
               node.get("name"): (node.text or "").strip()
@@ -93,13 +93,34 @@ jobs:
           assert colors["soulkeys_key_function_bg"] == "#2A2F44"
           assert colors["soulkeys_key_pressed_bg"] == "#3A4057"
           assert colors["soulkeys_key_accent"] == "#B8E49B"
-          assert colors["soulkeys_preview_text"] == "#D7E9C3"
+          assert colors["soulkeys_key_border"] == "#30384F"
+          assert colors["soulkeys_preview_text"] == "#B8E49B"
+
+          config = {
+              node.get("name"): (node.text or "").strip()
+              for node in ET.parse(root / "values/config.xml").getroot()
+          }
+          assert config["config_preview_fadein_anim_time"] == "130"
+          assert config["config_preview_fadeout_anim_time"] == "140"
 
           latin_ns = "{http://schemas.android.com/apk/res-auto}"
           keyboard = ET.parse(root / "layout/input_gingerbread.xml").getroot()
           assert keyboard.get(latin_ns + "keyBackground") == "@drawable/soulkeys_key_background"
           assert keyboard.get(latin_ns + "keyTextColor") == "@color/soulkeys_key_text"
           assert keyboard.get(latin_ns + "keyPreviewLayout") == "@layout/key_preview"
+          caps = ET.parse(root / "drawable/soulkeys_key_background.xml").getroot()
+          assert caps.tag == "inset"
+          assert caps.get("{http://schemas.android.com/apk/res/android}insetLeft") == "0.75dp"
+          assert caps.find("selector") is not None
+          for name in ("soulkeys_key_normal.xml", "soulkeys_key_function.xml",
+                       "soulkeys_key_pressed.xml", "soulkeys_key_checked.xml"):
+              shape = ET.parse(root / "drawable" / name).getroot()
+              corners = shape.find("corners")
+              assert corners is not None
+              assert corners.get("{http://schemas.android.com/apk/res/android}radius") == "10dp"
+          preview = ET.parse(root / "layout/key_preview.xml").getroot()
+          assert preview.get("{http://schemas.android.com/apk/res/android}layout_height") == "38dp"
+          assert preview.get("{http://schemas.android.com/apk/res/android}background") is None
           PY
 
       - name: Build signed preview APK
@@ -116,7 +137,10 @@ jobs:
           grep -Fq 'previewLayout = R.layout.key_preview;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
           grep -Fq 'mPopupLayout = 0;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
           grep -Fq 'mMiniKeyboardParent = this;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
-          grep -Fq 'R.drawable.soulkeys_key_preview_background' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'mPreviewText.setBackgroundDrawable(null);' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'Math.max(delay, remaining)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'Typeface.create("sans-serif-medium", Typeface.NORMAL)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'key.modifier || key.icon != null || key.codes == null' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'key.codes.length == 0 || key.codes[0] <= 0' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'Character.isWhitespace(key.label.charAt(0))' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
