@@ -1,0 +1,29 @@
+name: Source bootstrap
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n setup.sh
+          bash -n scripts/fetch-upstream.sh
+      - name: Fetch pinned upstream source
+        run: ./setup.sh
+      - name: Verify pinned source and compact layout
+        run: |
+          test "$(git -C third_party/hackerskeyboard rev-parse HEAD)" = "9202d9d8b1d379f1a20edf08ed7e7149038c8e43"
+          test -s third_party/hackerskeyboard/LICENSE
+          test -s third_party/hackerskeyboard/app/src/main/res/xml/kbd_compact.xml
+          test -s third_party/hackerskeyboard/app/src/main/res/xml/kbd_compact_fn.xml
