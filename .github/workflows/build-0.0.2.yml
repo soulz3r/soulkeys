@@ -1,4 +1,5 @@
 name: Build SoulKeys 0.0.2
+# Builds the current terminal-first six-row preview on every development push.
 
 on:
   workflow_dispatch:
