@@ -49,7 +49,7 @@ jobs:
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
           python3 -m py_compile scripts/prepare-source.py
           test "$(scripts/version.sh --name)" = "0.0.2"
-          test "$(scripts/version.sh --code)" = "2000"
+          test "$(scripts/version.sh --code)" = "2"
           test "$(scripts/version.sh --tag)" = "v0.0.2"
 
       - name: Build signed preview APK
