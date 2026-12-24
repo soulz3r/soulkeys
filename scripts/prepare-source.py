@@ -125,15 +125,18 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     switcher.write_text(text.replace(old, new), encoding="utf-8")
 
     prefs = res_dir / "xml/prefs_view.xml"
-    text = prefs.read_text(encoding="utf-8")
-    pattern = re.compile(
-        r'(<AutoSummaryListPreference\b(?:(?!/>).)*?android:key="pref_keyboard_layout"'
-        r'(?:(?!/>).)*?android:defaultValue=")0("(?:(?!/>).)*/>)',
-        re.DOTALL)
-    text, count = pattern.subn(r'\g<1>4\g<2>', text)
-    if count != 1:
-        fail("Could not set the Material Dark keyboard preference default")
-    prefs.write_text(text, encoding="utf-8")
+    try:
+        prefs_tree = ET.parse(prefs)
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {prefs}: {exc}")
+    matches = [
+        item for item in prefs_tree.getroot().iter()
+        if item.get(android_attr("key")) == "pref_keyboard_layout"
+    ]
+    if len(matches) != 1:
+        fail("Could not find exactly one pref_keyboard_layout preference")
+    matches[0].set(android_attr("defaultValue"), "4")
+    prefs_tree.write(prefs, encoding="utf-8", xml_declaration=True)
 
 
 def prepare_keyboard_view(java_dir: Path) -> None:
@@ -158,6 +161,11 @@ def prepare_platform_notifications(java_dir: Path) -> None:
     text = ime.read_text(encoding="utf-8")
     text = text.replace("import android.support.v4.app.NotificationCompat;\n", "")
     text = text.replace("import android.support.v4.app.NotificationManagerCompat;\n", "")
+    if "import android.app.Notification;\n" not in text:
+        anchor = "import android.app.NotificationChannel;\n"
+        if text.count(anchor) != 1:
+            fail("Could not locate NotificationChannel import")
+        text = text.replace(anchor, anchor + "import android.app.Notification;\n")
 
     old_builder = '''            NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
                     .setSmallIcon(R.drawable.icon_hk_notification)
