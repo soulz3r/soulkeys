@@ -612,6 +612,25 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final String before = beforeValue == null ? "" : beforeValue.toString();
         final String after = afterValue == null ? "" : afterValue.toString();
 
+        // Raw terminal editors do not expose surrounding text through
+        // InputConnection. Send canonical Readline control/Meta bytes so the
+        // terminal's line editor handles history, kill-ring and cursor state.
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (editor != null && editor.inputType == 0) {
+            if (mModCtrl && key >= 'a' && key <= 'z') {
+                ic.commitText(Character.toString((char) (key & 0x1f)), 1);
+                return true;
+            }
+            if (mModAlt && key >= 'a' && key <= 'z') {
+                ic.commitText("\u001b" + (char) key, 1);
+                return true;
+            }
+            if (mModAlt && primaryCode == Keyboard.KEYCODE_DELETE) {
+                ic.commitText("\u001b\u007f", 1);
+                return true;
+            }
+        }
+
         if (mModCtrl) {
             switch (key) {
             case 'a':
