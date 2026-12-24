@@ -11,7 +11,9 @@ from pathlib import Path
 
 UPSTREAM_PACKAGE = "org.pocketworkstation.pckeyboard"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
+KEYBOARD_NS = "http://schemas.android.com/apk/res-auto"
 ET.register_namespace("android", ANDROID_NS)
+ET.register_namespace("app", KEYBOARD_NS)
 
 
 def fail(message: str) -> None:
@@ -28,8 +30,27 @@ def copy_required(source: Path, destination: Path) -> None:
         shutil.copy2(source, destination)
 
 
+def overlay_project_resources(res_dir: Path) -> None:
+    """Overlay SoulKeys-owned Android resources after copying upstream resources."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_res = project_root / "app/src/main/res"
+    if not source_res.is_dir():
+        fail(f"SoulKeys-owned Android resources are missing: {source_res}")
+
+    for source in sorted(source_res.rglob("*")):
+        if not source.is_file():
+            continue
+        destination = res_dir / source.relative_to(source_res)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
 def android_attr(name: str) -> str:
     return f"{{{ANDROID_NS}}}{name}"
+
+
+def keyboard_attr(name: str) -> str:
+    return f"{{{KEYBOARD_NS}}}{name}"
 
 
 def prepare_manifest(path: Path, application_id: str) -> None:
@@ -47,7 +68,7 @@ def prepare_manifest(path: Path, application_id: str) -> None:
         android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:label="@string/english_ime_name"
-        android:icon="@drawable/icon"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <service
             android:name="{UPSTREAM_PACKAGE}.LatinIME"
@@ -86,6 +107,9 @@ def prepare_strings(res_dir: Path) -> None:
             fail(f"Cannot parse {path}: {exc}")
         root = tree.getroot()
         changed = False
+        popup_default_count = 0
+        swipe_up_default_count = 0
+        ctrl_a_default_count = 0
         for item in root.findall("string"):
             name = item.get("name")
             if name == "english_ime_name":
@@ -94,6 +118,41 @@ def prepare_strings(res_dir: Path) -> None:
             elif name == "english_ime_settings":
                 item.text = "SoulKeys settings"
                 changed = True
+            elif name == "default_ctrl_a_override":
+                # Ctrl+A is Readline beginning-of-line, not Select All.
+                item.text = "2"
+                ctrl_a_default_count += 1
+                changed = True
+            elif name == "default_popup_content":
+                # POPUP_DISABLE (256) | POPUP_AUTOREPEAT (512).
+                # SoulKeys repeats marked keys and never opens alternate-key popups.
+                item.text = "768"
+                popup_default_count += 1
+                changed = True
+            elif name == "default_swipe_up":
+                # The extension row is part of the permanent six-row layout.
+                item.text = "none"
+                swipe_up_default_count += 1
+                changed = True
+
+        if path.parent.name == "values" and swipe_up_default_count != 1:
+            fail(
+                "Expected exactly one default_swipe_up in base strings.xml "
+                f"but found {swipe_up_default_count}"
+            )
+
+        if path.parent.name == "values" and ctrl_a_default_count != 1:
+            fail(
+                "Expected exactly one default_ctrl_a_override in base strings.xml "
+                f"but found {ctrl_a_default_count}"
+            )
+
+        if path.parent.name == "values" and popup_default_count != 1:
+            fail(
+                "Expected exactly one default_popup_content in base strings.xml "
+                f"but found {popup_default_count}"
+            )
+
         if changed:
             tree.write(path, encoding="utf-8", xml_declaration=True)
 
@@ -217,6 +276,39 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
             del root.attrib[name]
     layout_tree.write(theme_layout, encoding="utf-8", xml_declaration=True)
 
+    # The former swipe-up extension row is now the permanent first row.
+    compact = res_dir / "xml/kbd_compact.xml"
+    try:
+        compact_tree = ET.parse(compact)
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {compact}: {exc}")
+    compact_root = compact_tree.getroot()
+    compact_rows = [node for node in compact_root if node.tag == "Row"]
+    extension_rows = [
+        node for node in compact_rows
+        if node.get(keyboard_attr("extension")) == "true"
+    ]
+    if len(compact_rows) != 6 or len(extension_rows) != 1:
+        fail(
+            "Expected six compact rows with exactly one extension row; "
+            f"found {len(compact_rows)} rows and {len(extension_rows)} extension rows"
+        )
+    # Keep the extension row at the same total width after adding a
+    # dedicated ampersand key. Explicit widths prevent the twelfth key
+    # from overflowing the eleven-column compact layout.
+    extension_keys = list(extension_rows[0].findall("Key"))
+    if len(extension_keys) != 11:
+        fail(f"Expected 11 keys in the compact extension row, found {len(extension_keys)}")
+    ampersand = ET.Element("Key")
+    ampersand.set(keyboard_attr("keyLabel"), "&")
+    extension_rows[0].insert(1, ampersand)
+    for key in extension_rows[0].findall("Key"):
+        key.set(android_attr("keyWidth"), "8.33333333%p")
+
+    del extension_rows[0].attrib[keyboard_attr("extension")]
+    compact_root.set(keyboard_attr("layoutRows"), "6")
+    compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
+
     # Remove theme variants that are no longer selectable.
     unused_layouts = (
         "input_ics.xml",
@@ -332,7 +424,7 @@ public final class Main extends Activity {
         button.setTextColor(primary ? BG : TEXT);
         button.setPadding(dp(18), dp(12), dp(18), dp(12));
         button.setBackground(shape(primary ? ACCENT : PANEL, 14));
-        button.setOnClickListener(listener);
+        if (listener != null) button.setOnClickListener(listener);
         return button;
     }
 
@@ -344,7 +436,7 @@ public final class Main extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
+        root.setGravity(Gravity.TOP);
         root.setPadding(dp(24), dp(28), dp(24), dp(28));
         root.setBackgroundColor(BG);
 
@@ -397,18 +489,312 @@ public final class Main extends Activity {
             }
         }), secondParams);
 
-        TextView footer = label("Hacker's Keyboard compact layout · five rows",
+        TextView modeHeading = label("Editing mode", 18, TEXT);
+        modeHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams modeHeadingParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        modeHeadingParams.topMargin = dp(26);
+        root.addView(modeHeading, modeHeadingParams);
+
+        TextView modeDetails = label(
+                "Choose how SoulKeys handles cursor movement and editing shortcuts.",
+                13, MUTED);
+        LinearLayout.LayoutParams modeDetailsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        modeDetailsParams.topMargin = dp(6);
+        root.addView(modeDetails, modeDetailsParams);
+
+        final android.content.SharedPreferences modePrefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        String selectedMode = modePrefs.getString("soulkeys_editor_mode", "default");
+        LinearLayout modes = new LinearLayout(this);
+        modes.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams modesParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        modesParams.topMargin = dp(12);
+        root.addView(modes, modesParams);
+
+        Button defaultMode = action("Default · standard keyboard", "default".equals(selectedMode),
+                new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                modePrefs.edit().putString("soulkeys_editor_mode", "default").apply();
+                recreate();
+            }
+        });
+        modes.addView(defaultMode);
+
+        LinearLayout.LayoutParams emacsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        emacsParams.topMargin = dp(8);
+        Button emacsMode = action("Emacs · Readline editing", "emacs".equals(selectedMode),
+                new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                modePrefs.edit().putString("soulkeys_editor_mode", "emacs").apply();
+                recreate();
+            }
+        });
+        modes.addView(emacsMode, emacsParams);
+
+        LinearLayout.LayoutParams vimParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        vimParams.topMargin = dp(8);
+        Button vimMode = action("Vim · coming next", false, null);
+        vimMode.setEnabled(false);
+        vimMode.setAlpha(0.55f);
+        modes.addView(vimMode, vimParams);
+
+        TextView footer = label("SoulKeys compact layout · six rows",
                 12, MUTED);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         footerParams.topMargin = dp(22);
         root.addView(footer, footerParams);
 
-        setContentView(root);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
+        scroll.addView(root, new android.widget.ScrollView.LayoutParams(
+                android.widget.ScrollView.LayoutParams.MATCH_PARENT,
+                android.widget.ScrollView.LayoutParams.WRAP_CONTENT));
+        setContentView(scroll);
     }
 }
 '''
     path.write_text(source, encoding="utf-8")
+
+
+
+def prepare_editor_modes(java_dir: Path) -> None:
+    """Add persistent editor-mode selection and SoulKeys-owned Emacs commands."""
+    main = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
+    main_text = main.read_text(encoding="utf-8")
+    if 'getString("soulkeys_editor_mode", "default")' not in main_text:
+        fail("SoulKeys editor mode selector was not generated")
+    main.write_text(main_text, encoding="utf-8")
+
+    ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
+    text = ime.read_text(encoding="utf-8")
+    field_anchor = '    private static final String PREF_VOICE_MODE = "voice_mode";'
+    field_add = field_anchor + '''
+    // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
+    private static final String PREF_SOULKEYS_EDITOR_MODE = "soulkeys_editor_mode";
+    private String mSoulKeysEditorMode = "default";
+    private String mSoulKeysKillBuffer = "";
+'''
+    if text.count(field_anchor) != 1:
+        fail("Could not locate LatinIME preference field anchor")
+    text = text.replace(field_anchor, field_add)
+
+    start_anchor = '        sKeyboardSettings.editorPackageName = attribute.packageName;'
+    start_add = '''        mSoulKeysEditorMode = PreferenceManager.getDefaultSharedPreferences(this)
+                .getString(PREF_SOULKEYS_EDITOR_MODE, "default");
+        sKeyboardSettings.editorPackageName = attribute.packageName;'''
+    if text.count(start_anchor) != 1:
+        fail("Could not locate LatinIME input-view start anchor")
+    text = text.replace(start_anchor, start_add)
+
+    method = r'''
+    /**
+     * Handle Emacs/Readline editing inside SoulKeys. These commands deliberately
+     * use InputConnection cursor/deletion APIs instead of forwarding Alt/Ctrl
+     * combinations, which Android widgets may reinterpret as selection actions.
+     */
+    private boolean handleSoulKeysEditorCommand(int primaryCode) {
+        if (!"emacs".equals(mSoulKeysEditorMode) || (!mModCtrl && !mModAlt)) {
+            return false;
+        }
+        final InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return false;
+
+        final int key = Character.toLowerCase(primaryCode);
+        final CharSequence beforeValue = ic.getTextBeforeCursor(2048, 0);
+        final CharSequence afterValue = ic.getTextAfterCursor(2048, 0);
+        final String before = beforeValue == null ? "" : beforeValue.toString();
+        final String after = afterValue == null ? "" : afterValue.toString();
+
+        // Raw terminal editors do not expose surrounding text through
+        // InputConnection. Send canonical Readline control/Meta bytes so the
+        // terminal's line editor handles history, kill-ring and cursor state.
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (editor != null && editor.inputType == 0) {
+            if (mModCtrl && key >= 'a' && key <= 'z') {
+                ic.commitText(Character.toString((char) (key & 0x1f)), 1);
+                return true;
+            }
+            if (mModAlt && key >= 'a' && key <= 'z') {
+                ic.commitText(Character.toString((char) 27) + (char) key, 1);
+                return true;
+            }
+            if (mModAlt && primaryCode == Keyboard.KEYCODE_DELETE) {
+                ic.commitText(Character.toString((char) 27) + (char) 127, 1);
+                return true;
+            }
+        }
+
+        if (mModCtrl) {
+            switch (key) {
+            case 'a':
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, charsToLineBoundary(before, true));
+                return true;
+            case 'e':
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, charsToLineBoundary(after, false));
+                return true;
+            case 'b':
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
+                return true;
+            case 'f':
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, 1);
+                return true;
+            case 'd':
+                ic.deleteSurroundingText(0, 1);
+                return true;
+            case 'h':
+                ic.deleteSurroundingText(1, 0);
+                return true;
+            case 'k': {
+                int count = charsToLineBoundary(after, false);
+                if (count > 0) {
+                    mSoulKeysKillBuffer = after.substring(0, count);
+                    ic.deleteSurroundingText(0, count);
+                }
+                return true;
+            }
+            case 'u': {
+                int count = charsToLineBoundary(before, true);
+                if (count > 0) {
+                    mSoulKeysKillBuffer = before.substring(before.length() - count);
+                    ic.deleteSurroundingText(count, 0);
+                }
+                return true;
+            }
+            case 'w': {
+                int count = previousWordLength(before);
+                if (count > 0) {
+                    mSoulKeysKillBuffer = before.substring(before.length() - count);
+                    ic.deleteSurroundingText(count, 0);
+                }
+                return true;
+            }
+            case 'y':
+                if (!mSoulKeysKillBuffer.isEmpty()) ic.commitText(mSoulKeysKillBuffer, 1);
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        if (mModAlt) {
+            if (key == 'b') {
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, previousWordLength(before));
+                return true;
+            }
+            if (key == 'f') {
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, nextWordLength(after));
+                return true;
+            }
+            if (key == 'd') {
+                int count = nextWordLength(after);
+                if (count > 0) {
+                    mSoulKeysKillBuffer = after.substring(0, count);
+                    ic.deleteSurroundingText(0, count);
+                }
+                return true;
+            }
+            if (primaryCode == Keyboard.KEYCODE_DELETE) {
+                int count = previousWordLength(before);
+                if (count > 0) {
+                    mSoulKeysKillBuffer = before.substring(before.length() - count);
+                    ic.deleteSurroundingText(count, 0);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int charsToLineBoundary(String value, boolean backwards) {
+        int count = 0;
+        if (backwards) {
+            for (int i = value.length() - 1; i >= 0 && value.charAt(i) != '\n'; i--) count++;
+        } else {
+            for (int i = 0; i < value.length() && value.charAt(i) != '\n'; i++) count++;
+        }
+        return count;
+    }
+
+    private boolean isSoulKeysWordCharacter(char value) {
+        // Readline treats whitespace as the word separator, so punctuation
+        // such as hyphens and slashes remains part of the word.
+        return !Character.isWhitespace(value);
+    }
+
+    private int previousWordLength(String value) {
+        int i = value.length() - 1;
+        while (i >= 0 && !isSoulKeysWordCharacter(value.charAt(i))) i--;
+        while (i >= 0 && isSoulKeysWordCharacter(value.charAt(i))) i--;
+        return value.length() - 1 - i;
+    }
+
+    private int nextWordLength(String value) {
+        int i = 0;
+        while (i < value.length() && isSoulKeysWordCharacter(value.charAt(i))) i++;
+        while (i < value.length() && !isSoulKeysWordCharacter(value.charAt(i))) i++;
+        return i;
+    }
+
+    private void moveSoulKeysCursor(int keyCode, int count) {
+        int bounded = Math.min(Math.max(count, 0), 2048);
+        for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(keyCode);
+    }
+
+'''
+    onkey_anchor = '    public void onKey(int primaryCode, int[] keyCodes, int x, int y) {'
+    if text.count(onkey_anchor) != 1:
+        fail("Could not locate LatinIME onKey method")
+    text = text.replace(onkey_anchor, method + onkey_anchor)
+    onkey_body_anchor = '''        mLastKeyTime = when;
+        final boolean distinctMultiTouch = mKeyboardSwitcher
+                .hasDistinctMultitouch();'''
+    onkey_body_new = '''        mLastKeyTime = when;
+        if (handleSoulKeysEditorCommand(primaryCode)) {
+            // Match the normal modified-key path: release one-shot modifiers
+            // so a consumed Emacs command cannot leave Ctrl/Alt latched.
+            handleModifierKeysUp(false, false);
+            mKeyboardSwitcher.onKey(primaryCode);
+            mEnteredText = null;
+            return;
+        }
+        final boolean distinctMultiTouch = mKeyboardSwitcher
+                .hasDistinctMultitouch();'''
+    if text.count(onkey_body_anchor) != 1:
+        fail("Could not hook SoulKeys editor commands into LatinIME.onKey")
+    text = text.replace(onkey_body_anchor, onkey_body_new)
+    ime.write_text(text, encoding="utf-8")
+
+
+def prepare_repeatable_character_keys(res_dir: Path) -> None:
+    """Make printable keys repeat while held, without repeating modifier keys."""
+    for filename in ("kbd_compact.xml", "kbd_compact_fn.xml"):
+        path = res_dir / "xml" / filename
+        try:
+            tree = ET.parse(path)
+        except ET.ParseError as exc:
+            fail(f"Cannot parse {path}: {exc}")
+
+        changed = 0
+        for key in tree.getroot().iter("Key"):
+            label = key.get(keyboard_attr("keyLabel"))
+            codes = key.get(keyboard_attr("codes"))
+            is_modifier = key.get(keyboard_attr("isModifier")) == "true"
+            is_space = codes == "@integer/key_space"
+            if (label is not None and codes is None and not is_modifier) or is_space:
+                key.set(keyboard_attr("isRepeatable"), "true")
+                changed += 1
+
+        if changed == 0:
+            fail(f"No printable character keys were made repeatable in {path}")
+        tree.write(path, encoding="utf-8", xml_declaration=True)
+        print(f"[INFO] Repeatable printable keys: {filename} ({changed})")
 
 
 def prepare_keyboard_view(java_dir: Path) -> None:
@@ -416,7 +802,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     text = view.read_text(encoding="utf-8")
     anchor = "        final Resources res = getResources();"
     replacement = (
-        "        // SoulKeys v0.0.1: use the primary key on hold; do not create "
+        "        // SoulKeys v0.0.2: use the primary key on hold; do not create "
         "legacy mini-keyboard popups.\n"
         "        mPopupLayout = 0;\n"
         "        previewLayout = 0;\n"
@@ -566,20 +952,27 @@ def main() -> None:
     notices.mkdir(parents=True, exist_ok=True)
     copy_required(upstream / "LICENSE", notices / "HACKERS-KEYBOARD-LICENSE.txt")
 
+    overlay_project_resources(work / "res")
     prepare_manifest(work / "AndroidManifest.xml", application_id)
     prepare_strings(work / "res")
     prepare_keyboard_defaults(work / "java", work / "res")
+    prepare_repeatable_character_keys(work / "res")
     prepare_main_activity(work / "java")
+    prepare_editor_modes(work / "java")
     prepare_keyboard_view(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
 
     print("[OK] Prepared SoulKeys application sources.")
     print("[INFO] Package: " + application_id)
-    print("[INFO] Default layout: Hacker's Keyboard five-row compact")
-    print("[INFO] Keyboard layout: fixed five-row compact (portrait and landscape)")
+    print("[INFO] Default layout: SoulKeys six-row compact (portrait and landscape)")
+    print("[INFO] Former swipe-up extension row: permanently visible at the top")
+    print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
+    print("[INFO] Dedicated ampersand key: visible without Shift")
+    print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: one retained upstream base view; theme selection removed")
     print("[INFO] Legacy settings, theme chooser and alternate-key popups: removed")
+    print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
 
 
 if __name__ == "__main__":

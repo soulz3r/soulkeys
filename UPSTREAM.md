@@ -16,4 +16,4 @@ Keep the upstream `LICENSE`, copyright headers, and any applicable notices in pa
 
 ## Layout baseline
 
-The default layout baseline is the upstream `app/src/main/res/xml/kbd_compact.xml` and its related compact function-key layout. We preserve its five-row compact arrangement as the default, then change the visual renderer and interaction behavior independently.
+The default layout baseline is the upstream `app/src/main/res/xml/kbd_compact.xml` and its related compact function-key layout. The SoulKeys build transformation promotes the former extension row into the permanent six-row compact arrangement; the upstream checkout itself remains unchanged.
