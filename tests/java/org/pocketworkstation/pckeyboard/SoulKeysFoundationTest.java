@@ -118,6 +118,26 @@ public final class SoulKeysFoundationTest {
                 "end-of-line stops before a CRLF terminator");
         check(SoulKeysReadline.charsToKillLine("\r\nnext") == 2,
                 "kill-line removes both characters of a CRLF terminator at EOL");
+
+        StringBuilder longWordBuilder = new StringBuilder();
+        for (int i = 0; i < 2048; i++) longWordBuilder.append('a');
+        String fullWindowWord = longWordBuilder.toString();
+        check(!SoulKeysReadline.hasCompleteLineBefore(fullWindowWord, 2048)
+                        && !SoulKeysReadline.hasCompleteLineAfter(fullWindowWord, 2048),
+                "a full surrounding-text window without a line break is treated as truncated");
+        check(SoulKeysReadline.hasCompleteLineBefore(fullWindowWord.substring(0, 2047), 2048)
+                        && SoulKeysReadline.hasCompleteLineAfter(fullWindowWord.substring(0, 2047), 2048),
+                "a shorter surrounding-text window is considered complete");
+        check(SoulKeysReadline.hasCompleteLineBefore("x\n" + fullWindowWord.substring(0, 2046), 2048)
+                        && SoulKeysReadline.hasCompleteLineAfter("x\r" + fullWindowWord.substring(0, 2046), 2048),
+                "a line separator proves the active line boundary is inside the window");
+        check(!SoulKeysReadline.hasCompleteWordBefore(fullWindowWord, 2048)
+                        && !SoulKeysReadline.hasCompleteWordAfter(fullWindowWord, 2048),
+                "a word reaching the edge of a full window is treated as truncated");
+        check(SoulKeysReadline.hasCompleteWordBefore("!" + fullWindowWord.substring(0, 2047), 2048)
+                        && SoulKeysReadline.hasCompleteWordAfter(
+                                fullWindowWord.substring(0, 2047) + " ", 2048),
+                "a word with a visible boundary inside the full window is complete");
         check("a".equals(SoulKeysReadline.removeLastCodePoint("a\uD83D\uDE00")),
                 "incremental-search backspace removes one complete code point");
         check(SoulKeysReadline.findMatch("one Two two", "TWO", 0, false) == 4,
