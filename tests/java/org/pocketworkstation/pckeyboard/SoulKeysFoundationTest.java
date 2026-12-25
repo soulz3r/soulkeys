@@ -77,7 +77,7 @@ public final class SoulKeysFoundationTest {
                 SoulKeysModes.EditorEngine.READLINE, 32, 28, "phosphor", 12, 3,
                 "cascade", "ripple", "tilt", "elastic", "gboard",
                 72, true, true, true, 115, 2, 80, 125, true, 90, 24, 31, 240,
-                "monospace", 120, 90, 110, 80);
+                "monospace", 120, 90, 110, 80, 125);
         SoulKeysProfile completeRestored = SoulKeysProfile.fromMap(complete.toMap());
         check("monospace".equals(completeRestored.getKeyFont())
                         && completeRestored.getKeyLabelScale() == 115
@@ -88,6 +88,7 @@ public final class SoulKeysFoundationTest {
                         && completeRestored.getFnSpeed() == 90
                         && completeRestored.getPressSpeed() == 110
                         && completeRestored.getPopupSpeed() == 80
+                        && completeRestored.getPressIntensity() == 125
                         && completeRestored.isReduceMotion()
                         && completeRestored.getHapticStrength() == 90
                         && completeRestored.getHapticDuration() == 24
