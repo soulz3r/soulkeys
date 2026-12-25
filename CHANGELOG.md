@@ -32,6 +32,15 @@ All notable SoulKeys changes are documented here.
 - Add six synthesized sound options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone. Render them on a dedicated background audio worker, handle partial AudioTrack writes and map keys to stable musical notes.
 - Keep sound selection, master enable, absolute 0–100 per-key output gain and preview controls in the SoulKeys settings screen. The master sound toggle is off for a fresh installation.
 
+### Settings experience
+- Replace the numbered preference hub with a keyboard-focused dashboard containing a live palette preview, keyboard activation status, quick controls and concise setting summaries.
+- Redesign the settings Activity around a shared full-screen shell; use Android's modern system-bar insets controller on API 30+ with a legacy immersive fallback on older devices, while keeping transient system gestures available.
+- Respect display-cutout and system-gesture safe insets so controls remain reachable on edge-to-edge displays.
+- Replace the long palette button list with a filtered two-column swatch browser covering all 44 palettes and immediate preview updates.
+- Replace per-option animation Demo buttons with compact choice tiles, a shared preview panel and one replay action.
+- Categorize sound packs into System, Classic, Mechanical and Synthesized groups instead of presenting one long list.
+- Refresh page hierarchy, section surfaces, touch targets, switch colors, reset actions and quick-control summaries without changing persisted preference keys.
+
 ### Settings and polish pass
 - Separate customization into a settings hub with dedicated Appearance, Motion & Animation, Sound Library, and Feedback & Previews screens.
 - Add live keyboard palette previews and per-animation Demo controls for Shift, Fn, keypress, and popup styles.
