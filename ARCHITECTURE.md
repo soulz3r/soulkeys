@@ -47,3 +47,24 @@ The current runtime still uses the six-row Terminal layout. The Standard layout 
 ## 0.0.5 verification
 
 The foundation model is tested on the host JVM for mode identifiers, unknown-value fallbacks, line and word boundaries, supplementary Unicode deletion lengths, profile validation, bounds and map round-tripping. The normal Android build additionally compiles every SoulKeys overlay and the generated upstream integration.
+
+
+## 0.0.7 editor-engine boundaries
+
+The 0.0.7 editing engine is deliberately split into pure logic and Android integration:
+
+- `SoulKeysEditorCommands`: canonical list and validation of executable editor commands.
+- `SoulKeysKeymap`: normalized chord parsing, default Readline bindings, user override resolution and prefix-conflict detection.
+- `SoulKeysKeySequence`: deterministic multi-chord state with expiry and explicit cancellation.
+- `SoulKeysReadline`: host-JVM-testable line/word, code-point, search and transpose operations. Text offsets remain UTF-16 lengths because that is what Android `InputConnection` deletion APIs accept.
+- `SoulKeysEditorCapabilities`: pure policy for terminal ownership, sensitive text, complete-buffer search and opt-in undo/redo.
+- `SoulKeysEditorAdapter`: the Android boundary for `InputConnection`, `EditorInfo`, complete extracted text and host key events.
+- `SoulKeysTerminalForwarder`: canonical Ctrl control bytes and Escape-prefixed Meta sequences for terminal-owned editors.
+
+Terminal handling is checked before any editor text read. A `TYPE_NULL` terminal receives the supported control/Meta sequence through its `InputConnection`; SoulKeys does not inspect, select, delete or rewrite the terminal's command buffer. In ordinary Android text fields, SoulKeys uses text APIs only after a command has resolved and only when the field is not password/private.
+
+Incremental search and buffer/region operations require a complete extracted-text snapshot no larger than 65,536 UTF-16 code units. Partial or oversized host buffers are not treated as complete documents. Search is unavailable in terminal and sensitive contexts.
+
+Undo and redo are not assumed to exist on every Android editor. A host may opt in through `EditorInfo.extras` using `SoulKeysEditorAdapter.EXTRA_SUPPORTS_UNDO` and/or `SoulKeysEditorAdapter.EXTRA_SUPPORTS_REDO`. SoulKeys sends Ctrl+Z or Ctrl+Shift+Z only when the matching flag is true. Without that declaration, a one-chord undo/redo key follows the normal host key-event path. There is no generic text-field history API; terminal history remains owned by the terminal line editor.
+
+Custom keymaps are limited to 64 bindings and three chords per shortcut. Prefixes expire after 1.5 seconds, C-g cancels a pending sequence, conflicting prefix/direct bindings are rejected, and user mappings are carried by profile and settings-backup persistence.
