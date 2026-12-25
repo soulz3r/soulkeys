@@ -1194,7 +1194,8 @@ public final class Main extends Activity {
             LinearLayout shortcuts = section(content, "PINNED SETTINGS",
                     "Your starred settings, available without opening the full console.");
             java.util.HashSet<String> seenPinned = new java.util.HashSet<String>();
-            for (String page : pinned.split(",")) {
+            for (String rawPage : pinned.split(",")) {
+                final String page = rawPage.trim();
                 if (!isKnownSettingsPage(page) || !seenPinned.add(page)) continue;
                 Button shortcut = action(moduleName(page) + "  ↗", false,
                         view -> openSettingsPage(page));
