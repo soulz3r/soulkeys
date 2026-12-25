@@ -10,15 +10,17 @@ public final class SoulKeysReadline {
         if (value == null || value.isEmpty()) return 0;
         if (backwards) {
             int i = value.length();
-            while (i > 0 && value.charAt(i - 1) != '\n') {
+            while (i > 0) {
                 int codePoint = value.codePointBefore(i);
+                if (codePoint == '\n' || codePoint == '\r') break;
                 i -= Character.charCount(codePoint);
             }
             return value.length() - i;
         }
         int i = 0;
-        while (i < value.length() && value.charAt(i) != '\n') {
+        while (i < value.length()) {
             int codePoint = value.codePointAt(i);
+            if (codePoint == '\n' || codePoint == '\r') break;
             i += Character.charCount(codePoint);
         }
         return i;
@@ -28,7 +30,9 @@ public final class SoulKeysReadline {
     public static int charsToKillLine(String value) {
         if (value == null || value.isEmpty()) return 0;
         int length = charsToLineBoundary(value, false);
-        return length == 0 && value.charAt(0) == '\n' ? 1 : length;
+        if (length != 0) return length;
+        if (value.startsWith("\r\n")) return 2;
+        return value.charAt(0) == '\n' || value.charAt(0) == '\r' ? 1 : 0;
     }
 
     public static boolean isWordCharacter(char value) {
