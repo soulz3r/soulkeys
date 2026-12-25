@@ -385,7 +385,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         mSoulLayerStyle = style;
         mSoulLayerSources.clear();
-        ArrayList<Key> used = new ArrayList<Key>();
         float oldWidth = Math.max(1.0f, mSoulLayerFromKeyboard.getMinWidth());
         float oldHeight = Math.max(1.0f, mSoulLayerFromKeyboard.getHeight());
         float newWidth = Math.max(1.0f, mKeyboard.getMinWidth());
@@ -399,7 +398,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             float currentX = (current.x + current.width * 0.5f) / newWidth;
             float currentY = (current.y + current.height * 0.5f) / newHeight;
             for (Key previous : mSoulLayerFromKeys) {
-                if (used.contains(previous)) continue;
                 float oldX = (previous.x + previous.width * 0.5f) / oldWidth;
                 float oldY = (previous.y + previous.height * 0.5f) / oldHeight;
                 float dx = currentX - oldX;
@@ -412,7 +410,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             }
             if (best != null && bestDistance <= 0.045f) {
                 mSoulLayerSources.put(current, best);
-                used.add(best);
             }
         }
 

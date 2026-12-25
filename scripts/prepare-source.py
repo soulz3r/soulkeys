@@ -572,7 +572,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail(f"Expected to remove .com, :-) and the legacy settings key, removed {fn_removed}")
 
     second_fn_row = fn_rows[1]
-    second_fn_widths = {"SysRq": "14%p", "Ins": "14%p", "PgUp": "15%p"}
+    second_fn_widths = {"SyRq": "14%p", "Ins": "14%p", "PgUp": "15%p"}
     for key in second_fn_row.findall("Key"):
         label = key.get(keyboard_attr("keyLabel"))
         if label in second_fn_widths:
