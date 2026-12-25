@@ -1196,10 +1196,12 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     base_text = base_view.read_text(encoding="utf-8")
     import_anchor = "import android.graphics.PorterDuff;\n"
     if base_text.count(import_anchor) != 1:
-        fail("Could not locate graphics imports for key-content clipping")
+        fail("Could not locate graphics imports for key settings")
     base_text = base_text.replace(
         import_anchor,
-        import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n",
+        import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n"
+        + "import android.content.SharedPreferences;\n"
+        + "import android.preference.PreferenceManager;\n",
     )
 
     hint_padding_anchor = "        final Rect padding = mPadding;\n"
@@ -1226,11 +1228,26 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     base_text = base_text.replace(
         draw_anchor,
         draw_anchor
-        + "        // Keep all key content inside its rounded, inset keycap.\n"
-        + "        final float keyCapInset = getResources().getDisplayMetrics().density * 0.75f;\n"
-        + "        final float keyCapRadius = getResources().getDisplayMetrics().density * 10.0f;\n"
+        + "        // Read visual preferences once per redraw, never once per key.\n"
+        + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
+        + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
+        + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
+        + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
+        + "        final boolean soulPressScale = soulPrefs.getBoolean(\"soulkeys_press_scale\", true);\n"
+        + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
+        + "        final int soulTextColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : mKeyTextColor);\n"
+        + "        final int soulHintColor = \"amber\".equals(soulTheme) ? Color.rgb(168, 136, 96) : (\"mono\".equals(soulTheme) ? Color.rgb(145, 145, 145) : mKeyHintColor);\n"
+        + "        paintHint.setColor(soulHintColor);\n"
         + "        final Path keyContentClip = new Path();\n"
         + "        final RectF keyContentBounds = new RectF();\n",
+    )
+
+    paint_color_anchor = "            paint.setColor(key.isCursor ? mKeyCursorColor : mKeyTextColor);"
+    if base_text.count(paint_color_anchor) != 1:
+        fail("Could not locate the key label color assignment")
+    base_text = base_text.replace(
+        paint_color_anchor,
+        "            paint.setColor(key.isCursor ? mKeyCursorColor : soulTextColor);",
     )
 
     key_translate_anchor = "            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);\n"
@@ -1245,6 +1262,14 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "            keyContentClip.reset();\n"
         + "            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\n"
         + "                    keyCapRadius, Path.Direction.CW);\n"
+        + "            boolean soulKeyPressed = false;\n"
+        + "            for (int state : drawableState) {\n"
+        + "                if (state == android.R.attr.state_pressed) { soulKeyPressed = true; break; }\n"
+        + "            }\n"
+        + "            if (soulKeyPressed && soulPressScale) {\n"
+        + "                canvas.translate(key.width * 0.015f, key.height * 0.015f);\n"
+        + "                canvas.scale(0.97f, 0.97f, key.width * 0.5f, key.height * 0.5f);\n"
+        + "            }\n"
         + "            canvas.clipPath(keyContentClip);\n",
     )
 
