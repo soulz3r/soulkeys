@@ -56,6 +56,51 @@ Keep Android framework integration in Java or Kotlin. Consider a native C core o
 - [x] Document the current architecture and retained upstream keyboard-engine boundary.
 - [ ] Complete physical-device regression testing for Terminal behavior, lifecycle, modifiers, repeat, sounds and animations.
 
+
+### 0.0.5 UI/UX stabilization
+
+The Field Console and settings experience are part of the 0.0.5 release surface. Keep the existing visual identity, but make the interface a practical control surface rather than letting visual effects and an expanding settings catalog compete with the keyboard itself.
+
+**Homepage and dashboard**
+
+- [ ] Put the two primary configuration dimensions first: Keyboard Layout (Terminal / Standard) and Editing Engine (Standard / Readline / Vim). Clearly distinguish implemented choices from planned or unavailable ones; never present an unfinished engine as usable.
+- [ ] Use prominent, accessible segmented controls or choice cards for those dimensions.
+- [ ] Reduce the phosphor waveform, scan line and key-pulse effects to a restrained status treatment. Respect reduced-motion and global motion-speed settings; allow decorative animation to be disabled.
+- [ ] Add a compact live status strip showing the active layout, editing engine, keyboard height, palette and sound pack.
+- [ ] Make homepage modules scannable with an icon, short label and one-line current value instead of long descriptions.
+- [ ] Keep a persistent keyboard test field visible or reachable in one tap, so changes can be checked without leaving settings.
+
+**Information architecture and navigation**
+
+- [ ] Consolidate navigation around Home, Keyboard, Appearance, Motion, Sound & Haptics, Productivity, Profiles & Backup, and System / About.
+- [ ] Reduce deep Motion navigation by bringing Shift, Fn, keypress and character-preview controls into one clearly sectioned page with a shared preview. Expandable sections are preferred where they improve phone-sized navigation.
+- [ ] Keep page transitions restrained and make decorative transitions respect reduced-motion and global motion speed.
+- [ ] Finish and verify global settings search across every relevant setting, description and page; retain the existing search entry point.
+
+**Density, hierarchy and feedback**
+
+- [ ] Add Recently Used and Favorites areas to the palette browser so users do not have to repeatedly scan all 44 palettes.
+- [ ] Make the currently selected motion option obvious without requiring a Demo tap; retain replayable previews.
+- [ ] Ensure live-capable settings produce immediate, visible keyboard feedback. For settings that require an IME restart or cannot apply live, state that requirement clearly.
+- [ ] Standardize spacing, corner radii, control hierarchy and touch-target sizing. Reduce nested cards and avoid competing animations on the same screen.
+- [ ] Keep the interface readable and navigable at phone-sized dimensions and with accessibility settings enabled.
+
+**Implementation hygiene**
+
+- [ ] Extract reusable Java UI building blocks such as SectionCard, ChoiceTile, PaletteSwatch, MotionPreview and StatusStrip instead of duplicating layout construction.
+- [ ] Keep the current Java implementation stable for this release; evaluate XML or a hybrid structure for complex screens after 0.0.5 is stable rather than combining a wholesale UI rewrite with the engine refactor.
+- [ ] Audit every homepage and settings animation for reduced-motion and global motion-speed compliance, including the Field Console effects.
+- [ ] Preserve the existing profile, backup/restore, reset and preference-migration behavior as settings are reorganized.
+
+**UI/UX completion criteria**
+
+- The homepage makes the active layout and editing engine immediately clear and exposes the most-used controls without requiring a tour through multiple pages.
+- The status strip reflects the actual persisted and active configuration, not merely the last selected UI value.
+- Motion controls are discoverable in a consolidated structure, with current selections visible and previews usable.
+- Search returns relevant settings reliably.
+- Reusable components reduce duplication without changing input behavior or breaking settings persistence.
+- Visual customization never changes keyboard hitboxes, touch targets, key timing or typing responsiveness.
+
 **Acceptance criteria**
 
 - Existing 0.0.4 Terminal layout, sound, preview, animation and repeat behavior remain intact.
@@ -63,6 +108,53 @@ Keep Android framework integration in Java or Kotlin. Consider a native C core o
 - Custom Readline editing does not access surrounding text in sensitive fields.
 - Foundation JVM tests and the complete Android preview build pass.
 - Documentation does not claim that Standard QWERTY or functional Vim editing are already implemented.
+
+
+### Mandatory 0.0.6 entry gates
+
+**Do not begin the 0.0.6 keyboard-state or editing-engine implementation until every gate below is satisfied.** These are release-readiness requirements for 0.0.5, not optional polish tasks.
+
+1. **Physical-device regression suite is green**
+   - [ ] Verify IME show and hide behavior across representative apps.
+   - [ ] Verify portrait/landscape orientation changes and height restoration.
+   - [ ] Verify modifier sticky, latch, release and cancellation behavior.
+   - [ ] Verify hold-to-repeat timing, release cancellation and absence of repeated sound spam.
+   - [ ] Verify animation cleanup on layout changes, view detach and keyboard teardown.
+   - [ ] Verify password and no-suggestions fields: custom Readline behavior must remain inactive and must not inspect surrounding text.
+   - [ ] Verify multi-pointer interactions, rapid key transitions and quick app switching.
+   - [ ] Record device, Android version, test result and any remaining defects in the release checklist.
+
+2. **No regressions from 0.0.4**
+   - [ ] Confirm the Terminal layout, sound behavior, character previews, basic animations and repeat behavior remain identical or better.
+   - [ ] Fix and retest any regression before proceeding.
+
+3. **Foundation tests and profile model are stable**
+   - [ ] Keep immutable profile validation and round-tripping green.
+   - [ ] Keep legacy mode migration green.
+   - [ ] Keep Unicode code-point deletion and text-boundary tests green.
+   - [ ] Keep sensitive-field guards green.
+   - [ ] Run the complete local and CI test suites after the final 0.0.5 changes.
+
+4. **Settings information architecture is stable**
+   - [ ] Surface Layout and Editing Engine clearly on the homepage, without advertising unfinished combinations as functional.
+   - [ ] Make keyboard height, palette, sound and motion enable/disable controls easy to reach.
+   - [ ] Complete the status strip, global search and the agreed navigation cleanup.
+   - [ ] Avoid starting a large settings restructure while the keyboard engine is being rewritten.
+
+5. **0.0.5 has a defensible done state**
+   - [ ] Execute the physical-device checklist in `RELEASING.md`; do not treat an APK build or emulator smoke test as a substitute.
+   - [ ] Close animation and lifecycle edge cases found during device testing.
+   - [ ] Confirm documentation, version metadata, CI and the working tree are release-ready.
+   - [ ] Create the 0.0.5 release tag only after the checks above have actually passed and signing continuity is verified.
+
+**Required order of work**
+
+1. Complete the physical-device regression checklist and fix what it exposes.
+2. Tighten the homepage: Layout and Engine prominence, truthful live status, and less competing animation.
+3. Consolidate Motion navigation and improve settings search and discoverability.
+4. Extract the first reusable UI building blocks and verify settings persistence and previews.
+5. Re-run foundation, local, CI and device tests; close the 0.0.5 release checklist.
+6. Only after all entry gates pass, begin 0.0.6 keyboard-state and editing-engine work.
 
 ## 0.0.6 — Terminal, editing engines and keyboard-state core
 
