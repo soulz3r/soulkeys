@@ -1110,7 +1110,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         mSoulKeysKeySequence.clear();
         
-        if (command == null || SoulKeysKeymap.DISABLED.equals(command)) return false;
+        if (command == null || SoulKeysKeymap.DISABLED.equals(command)) {
+            return candidate.indexOf(' ') >= 0;
+        }
 
         if ("isearch-backward".equals(command)) {
             return beginSoulKeysSearch(ic, true);
