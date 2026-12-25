@@ -193,6 +193,12 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysKeymap.normalizeShortcut("C-C-x") == null
                         && SoulKeysKeymap.normalizeShortcut("M-M-x") == null,
                 "duplicate modifiers are rejected");
+        check("M-\\uD801\\uDC28".equals(
+                        SoulKeysKeymap.normalizeShortcut("Meta-\\uD801\\uDC28")),
+                "custom keymaps preserve supplementary Unicode key names");
+        check(SoulKeysKeymap.chord(false, true, "\\uD801\\uDC28") != null
+                        && SoulKeysKeymap.chord(true, false, null) == null,
+                "key chord normalization handles Unicode and null input safely");
         check(SoulKeysKeymap.normalizeCommand("ISearch-Backward") != null
                         && SoulKeysKeymap.commands().contains("isearch-forward"),
                 "command registration is independent and case-normalized");
