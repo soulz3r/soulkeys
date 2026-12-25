@@ -1986,7 +1986,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         TextView presetSummary = text(
                 "C-A / C-E  line bounds    ·    C-B / C-F  character movement\n"
                 + "M-B / M-F  word movement  ·    C-K / C-U  line kills\n"
-                + "C-X C-X  exchange mark    ·    M-W  copy region\\n"
+                + "C-X C-X  exchange mark    ·    M-W  copy region\n"
                 + "C-R / C-S  incremental search when the editor exposes full text",
                 12, mutedColor());
         presetSummary.setPadding(dp(2), dp(4), dp(2), dp(10));
