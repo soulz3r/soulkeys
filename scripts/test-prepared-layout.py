@@ -53,6 +53,33 @@ for marker in (
     if marker not in view_source:
         sys.exit(f"Prepared renderer is missing preview/hint support: {marker}")
 
+for marker in (
+    "soulkeys_key_shape",
+    "soulkeys_key_shadow",
+    "soulkeys_key_label_weight",
+    "soulkeys_key_label_alignment",
+    "soulkeys_key_label_opacity",
+    "soulkeys_hint_weight",
+    "soulkeys_hint_color",
+    "soulkeys_hint_alignment",
+    "soulKeyDrawRadius",
+    "soulKeyShadowPaint",
+    "soulConfiguredLabelColor",
+    "soulConfiguredHintColor",
+):
+    if marker not in view_source:
+        sys.exit(f"Prepared renderer is missing keyboard appearance support: {marker}")
+
+pointer_path = base / "build/work/java/org/pocketworkstation/pckeyboard/PointerTracker.java"
+if not pointer_path.is_file():
+    sys.exit("Missing prepared key repeat tracker.")
+pointer_source = pointer_path.read_text(encoding="utf-8")
+if "soulkeys_repeat_start_delay" not in pointer_source:
+    sys.exit("Initial key repeat delay is not preference-driven.")
+
+if "soulkeys_repeat_interval" not in view_source:
+    sys.exit("Key repeat interval is not preference-driven.")
+
 activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 activity = activity_path.read_text(encoding="utf-8")
 for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
@@ -62,6 +89,30 @@ for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
                "SHIFT & ALTERNATE HINTS"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned customization section: {marker}")
+
+keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+if not keyboard_settings.is_file():
+    sys.exit("Missing validated keyboard appearance, sound and repeat settings.")
+
+profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
+for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
+               "SoulKeysKeyboardSettings.deleteProfile"):
+    if marker not in profile_store:
+        sys.exit(f"Saved profiles are missing keyboard settings support: {marker}")
+
+backup_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+backup_source = backup_path.read_text(encoding="utf-8")
+for marker in ("SoulKeysKeyboardSettings.PROFILE_MAP_KEY", "soulkeys_repeat_start_delay",
+               "soulkeys_sound_characters", "soulkeys_key_shape"):
+    if marker not in backup_source:
+        sys.exit(f"Settings backup is missing keyboard settings support: {marker}")
+
+sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+sound_manager = sound_manager_path.read_text(encoding="utf-8")
+for marker in ("isSoundEventEnabled", "soundCharacters", "soundSpace",
+               "soundDelete", "soundEnter", "soundModifiers", "soundFunction"):
+    if marker not in sound_manager:
+        sys.exit(f"Sound engine is missing per-event control: {marker}")
 
 profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 if not profile_helper.is_file():
