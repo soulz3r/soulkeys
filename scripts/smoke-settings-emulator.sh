@@ -97,15 +97,26 @@ adb shell monkey -p "$PACKAGE" 1 >/dev/null
 sleep 2
 assert_active "$MAIN"
 
-tap_text "Settings & customization"
+tap_text "Open Field Console  ↗"
 sleep 2
 assert_active "$SETTINGS"
 
-for page in "Appearance" "Motion lab" "Sound library" "Touch response"; do
+for page in "Keyboard" "Appearance" "Motion lab" "Sound library" "Touch response" "Profiles" "Productivity" "System" "Accessibility"; do
     tap_text "$page"
     assert_active "$SETTINGS"
     tap_text "‹"
     assert_active "$SETTINGS"
 done
 
-echo "[OK] Launcher, settings dashboard, and all four settings sections opened without a fatal exception."
+# Open every motion detail screen and verify that its controls can be rendered.
+tap_text "Motion lab"
+for page in "Shift transition" "Fn layer transition" "Keypress response" "Character popup"; do
+    tap_text "$page"
+    assert_active "$SETTINGS"
+    tap_text "‹"
+    assert_active "$SETTINGS"
+done
+tap_text "‹"
+assert_active "$SETTINGS"
+
+echo "[OK] Launcher, all eight settings modules, and all four motion detail screens opened without a fatal exception."
