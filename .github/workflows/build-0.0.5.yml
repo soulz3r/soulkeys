@@ -504,17 +504,26 @@ jobs:
           assert "class MotionDemoView extends View" in source
           assert "drawTransition(canvas, theme, width, height, fn, shift)" in source
           assert "scaleX = fn ? 0.84f + 0.16f * fold" in source
+          assert "private float accelerateDecelerate(float value)" in source
+          assert "delay = (fn ? 0.28f : 0.24f) * (0.7f * x + 0.3f * y)" in source
+          assert 'delay = (fn ? 0.30f : 0.25f)' in source
           assert "float tint = fn ? 0.18f : 0.13f" in source
           assert 'float labelOffset = "crossfade".equals(style) ? dp(1) : 0.0f' in source
           assert "drawPress(canvas, theme, width, height)" in source
-          assert "boolean releasing = progress >= 0.62f" in source
+          assert "long totalDuration = Math.max(1L, downDuration + holdDuration + upDuration)" in source
+          assert "boolean releasing = elapsed >= downDuration + holdDuration" in source
           assert "press = 0.91f + 0.09f" in source
-          assert "0.08f * (1.0f - (eased - 2.0f / 3.0f) * 3.0f)" in source
+          assert "press = 0.08f * (1.0f - (eased - 0.5f) * 2.0f)" in source
+          assert "accelerateDecelerate(stage)" in source
+          assert "private long pressDownDuration(String selectedStyle)" in source
+          assert "private long popupEntryDuration(String selectedStyle)" in source
           assert '(76.0f - i * 18.0f) / 255.0f' in source
           assert "1.0f - (ripple ? 0.18f * p : 0.0f)" in source
           assert "drawPopup(canvas, theme, width, height)" in source
           assert "if (exiting)" in source
-          assert 'offsetY = exiting ? dp(12) * (1.0f - p)' in source
+          assert 'offsetY = dp(12) * exitProgress' in source
+          assert "overshootOut(p, 1.65f)" in source
+          assert "popupEntryDuration(style) + 180L" in source
           assert "animateSoulPreviewEntry(soulPreviewLabel)" in renderer
           assert "dismissSoulPreview()" in renderer
           assert renderer.count("resetSoulPreviewAnimation();") >= 2
