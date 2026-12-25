@@ -14,6 +14,14 @@ public final class SoulKeysProfile {
     private final String theme;
     private final int keyRadius;
     private final int keyGap;
+    private final int keyLabelScale;
+    private final int keyBorderWidth;
+    private final int motionSpeed;
+    private final boolean reduceMotion;
+    private final int hapticStrength;
+    private final int hapticDuration;
+    private final int previewSize;
+    private final int previewDuration;
     private final String shiftAnimation;
     private final String fnAnimation;
     private final String pressAnimation;
@@ -32,6 +40,23 @@ public final class SoulKeysProfile {
             String pressAnimation, String previewAnimation, String soundPack,
             int soundVolume, boolean soundEnabled, boolean hapticsEnabled,
             boolean previewEnabled) {
+        this(id, name, layout, editorEngine, keyboardHeightPortraitPercent,
+                keyboardHeightLandscapePercent, theme, keyRadius, keyGap,
+                shiftAnimation, fnAnimation, pressAnimation, previewAnimation, soundPack,
+                soundVolume, soundEnabled, hapticsEnabled, previewEnabled,
+                100, 0, 100, false, 65, 18, 26, 180);
+    }
+
+    public SoulKeysProfile(
+            String id, String name, SoulKeysModes.KeyboardLayout layout,
+            SoulKeysModes.EditorEngine editorEngine, int keyboardHeightPortraitPercent,
+            int keyboardHeightLandscapePercent, String theme, int keyRadius, int keyGap,
+            String shiftAnimation, String fnAnimation,
+            String pressAnimation, String previewAnimation, String soundPack,
+            int soundVolume, boolean soundEnabled, boolean hapticsEnabled,
+            boolean previewEnabled, int keyLabelScale, int keyBorderWidth,
+            int motionSpeed, boolean reduceMotion, int hapticStrength,
+            int hapticDuration, int previewSize, int previewDuration) {
         if (id == null || !id.matches("[a-z0-9][a-z0-9._-]{0,63}")) {
             throw new IllegalArgumentException("Profile id must be a lowercase stable identifier");
         }
@@ -47,6 +72,14 @@ public final class SoulKeysProfile {
         this.theme = SoulKeysTheme.isValid(theme) ? theme : "phosphor";
         this.keyRadius = clamp(keyRadius, 4, 16);
         this.keyGap = clamp(keyGap, 0, 6);
+        this.keyLabelScale = clamp(keyLabelScale, 80, 120);
+        this.keyBorderWidth = clamp(keyBorderWidth, 0, 3);
+        this.motionSpeed = clamp(motionSpeed, 50, 150);
+        this.reduceMotion = reduceMotion;
+        this.hapticStrength = clamp(hapticStrength, 10, 100);
+        this.hapticDuration = clamp(hapticDuration, 8, 50);
+        this.previewSize = clamp(previewSize, 20, 34);
+        this.previewDuration = clamp(previewDuration, 120, 360);
         this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "slide", "ripple", "zoom", "off");
         this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "ripple", "zoom", "dissolve", "off");
         this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "bounce", "glow", "pulse", "tilt", "squish", "off");
@@ -129,7 +162,15 @@ public final class SoulKeysProfile {
                 readInt(values, "sound_volume", defaults.soundVolume),
                 readBoolean(values, "sound_enabled", defaults.soundEnabled),
                 readBoolean(values, "haptics_enabled", defaults.hapticsEnabled),
-                readBoolean(values, "preview_enabled", defaults.previewEnabled));
+                readBoolean(values, "preview_enabled", defaults.previewEnabled),
+                readInt(values, "key_label_scale", defaults.keyLabelScale),
+                readInt(values, "key_border_width", defaults.keyBorderWidth),
+                readInt(values, "motion_speed", defaults.motionSpeed),
+                readBoolean(values, "reduce_motion", defaults.reduceMotion),
+                readInt(values, "haptic_strength", defaults.hapticStrength),
+                readInt(values, "haptic_duration", defaults.hapticDuration),
+                readInt(values, "preview_size", defaults.previewSize),
+                readInt(values, "preview_duration", defaults.previewDuration));
     }
 
     public Map<String, String> toMap() {
@@ -143,6 +184,14 @@ public final class SoulKeysProfile {
         values.put("theme", theme);
         values.put("key_radius", Integer.toString(keyRadius));
         values.put("key_gap", Integer.toString(keyGap));
+        values.put("key_label_scale", Integer.toString(keyLabelScale));
+        values.put("key_border_width", Integer.toString(keyBorderWidth));
+        values.put("motion_speed", Integer.toString(motionSpeed));
+        values.put("reduce_motion", Boolean.toString(reduceMotion));
+        values.put("haptic_strength", Integer.toString(hapticStrength));
+        values.put("haptic_duration", Integer.toString(hapticDuration));
+        values.put("preview_size", Integer.toString(previewSize));
+        values.put("preview_duration", Integer.toString(previewDuration));
         values.put("shift_animation", shiftAnimation);
         values.put("fn_animation", fnAnimation);
         values.put("press_animation", pressAnimation);
@@ -164,6 +213,14 @@ public final class SoulKeysProfile {
     public String getTheme() { return theme; }
     public int getKeyRadius() { return keyRadius; }
     public int getKeyGap() { return keyGap; }
+    public int getKeyLabelScale() { return keyLabelScale; }
+    public int getKeyBorderWidth() { return keyBorderWidth; }
+    public int getMotionSpeed() { return motionSpeed; }
+    public boolean isReduceMotion() { return reduceMotion; }
+    public int getHapticStrength() { return hapticStrength; }
+    public int getHapticDuration() { return hapticDuration; }
+    public int getPreviewSize() { return previewSize; }
+    public int getPreviewDuration() { return previewDuration; }
     public String getShiftAnimation() { return shiftAnimation; }
     public String getFnAnimation() { return fnAnimation; }
     public String getPressAnimation() { return pressAnimation; }
