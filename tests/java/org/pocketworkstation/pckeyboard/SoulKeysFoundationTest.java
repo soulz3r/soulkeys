@@ -150,6 +150,22 @@ public final class SoulKeysFoundationTest {
                 "keymap shortcuts normalize modifier order and case");
         check("M-Backspace".equals(SoulKeysKeymap.normalizeShortcut("Alt-Backspace")),
                 "Alt and Meta aliases normalize consistently");
+        SoulKeysKeySequence sequence = new SoulKeysKeySequence();
+        check(!sequence.hasPending() && "C-x".equals(sequence.candidate("C-x")),
+                "empty prefix state starts a standalone chord");
+        sequence.begin("C-x", 100L);
+        check(sequence.hasPending() && "C-x C-x".equals(sequence.candidate("C-x")),
+                "pending prefix composes the next chord");
+        check(!sequence.expire(1600L, SoulKeysKeymap.PREFIX_TIMEOUT_MS),
+                "prefix remains active through the exact timeout boundary");
+        check(sequence.expire(1601L, SoulKeysKeymap.PREFIX_TIMEOUT_MS)
+                        && !sequence.hasPending(),
+                "prefix expires immediately after the timeout");
+        sequence.begin("C-h", 2000L);
+        sequence.cancel();
+        check(!sequence.hasPending() && "C-c".equals(sequence.candidate("C-c")),
+                "C-g cancellation returns the sequence state to idle");
+
         check(SoulKeysKeymap.normalizeShortcut("C-x C-s") != null,
                 "multi-chord key sequences are accepted");
         check("C-x h".equals(SoulKeysKeymap.normalizeShortcut("C-X h")),
