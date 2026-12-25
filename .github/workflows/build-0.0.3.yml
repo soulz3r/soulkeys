@@ -1,10 +1,10 @@
-name: Build SoulKeys 0.0.3
+name: Build SoulKeys 0.0.4
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - '0.0.3'
+      - '0.0.4'
   pull_request:
     branches:
       - main
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Compile and verify 0.0.3 APK
+    name: Compile and verify 0.0.4 APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -49,9 +49,9 @@ jobs:
         run: |
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
           python3 -m py_compile scripts/prepare-source.py
-          test "$(scripts/version.sh --name)" = "0.0.3"
-          test "$(scripts/version.sh --code)" = "3"
-          test "$(scripts/version.sh --tag)" = "v0.0.3"
+          test "$(scripts/version.sh --name)" = "0.0.4"
+          test "$(scripts/version.sh --code)" = "4"
+          test "$(scripts/version.sh --tag)" = "v0.0.4"
           test -s RELEASING.md
           grep -Fq 'tags:' .github/workflows/release-0.0.3.yml
           grep -Fq 'v0.0.3' .github/workflows/release-0.0.3.yml
@@ -262,7 +262,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: soulkeys-0.0.3-preview
-          path: build/soulkeys-0.0.3.apk
+          name: soulkeys-0.0.4-preview
+          path: build/soulkeys-0.0.4.apk
           if-no-files-found: error
           retention-days: 14
