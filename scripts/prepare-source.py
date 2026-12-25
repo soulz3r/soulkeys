@@ -1617,7 +1617,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     base_text = base_text.replace(
         preview_time_anchor,
         preview_time_anchor + "\n"
-        "    private static final long SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L;\n"
         "    private long mSoulKeysPreviewShownAt;",
     )
 
@@ -1629,7 +1628,11 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     dismiss_preview_replacement = """        public void dismissPreview(long delay) {
             if (mPreviewPopup.isShowing()) {
                 long elapsed = SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
-                long remaining = Math.max(0L, SOULKEYS_PREVIEW_MIN_VISIBLE_MS - elapsed);
+                SharedPreferences previewPrefs =
+                        PreferenceManager.getDefaultSharedPreferences(getContext());
+                long minimumVisible = Math.max(120L, Math.min(360L,
+                        previewPrefs.getInt("soulkeys_preview_duration", 180)));
+                long remaining = Math.max(0L, minimumVisible - elapsed);
                 sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW),
                         Math.max(delay, remaining));
             }
@@ -1643,7 +1646,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate the preview typeface assignment")
     base_text = base_text.replace(
         preview_typeface_anchor,
-        'mPreviewText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));',
+        'mPreviewText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));\n'
+        '        mPreviewText.setTextSize(Math.max(20, Math.min(34, soulPreviewPrefs.getInt("soulkeys_preview_size", 26))));',
     )
     # The pinned upstream showKey() method lives in LatinKeyboardBaseView.
     # Hide all non-printable previews before any label/icon rendering.
