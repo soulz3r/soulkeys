@@ -48,7 +48,7 @@ All notable SoulKeys changes are documented here.
 ### Settings and polish pass
 - Redesign the settings landing page as a SoulKeys control deck with a keyboard preview, active palette signature, keyboard status and compact numbered destinations.
 - Give Shift, Fn, keypress and character-popup motion systems independent detail pages, each with its own live preview, replay control and focused style choices.
-- Add a structured GitHub bug-report form with fields for app version, device, reproduction steps, expected behavior and optional logs; link to it and the issue tracker from the settings footer.
+- Add structured GitHub bug-report and feature-feedback forms; collect useful reproduction details without requiring users to invent an issue format, and link both forms plus the issue tracker from the settings footer.
 - Remove the unused backslash shift hint from the slash key while preserving the slash key itself.
 - Smooth Shift and Fn easing, replace the clamped overshooting key-release curve, and give Bounce a dedicated keypress interpolator.
 - Render synthesized notes on a high-priority background audio worker using Android's system-sonification stream; preload the selected recorded pack during IME startup.
