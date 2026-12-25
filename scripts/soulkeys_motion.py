@@ -549,6 +549,11 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         boolean pressed = key.pressed;
         Boolean previousTarget = mSoulPressTargets.get(key);
         if (previousTarget != null && previousTarget == pressed) return;
+        if (previousTarget == null && !pressed) {
+            mSoulPressProgress.put(key, 0.0f);
+            mSoulPressTargets.put(key, false);
+            return;
+        }
 
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
@@ -693,13 +698,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         super.onDetachedFromWindow();""",
                           "view detach animation cleanup")
 
-    preview_anchor = """        if (key == null)
-            return;
-        //Log.i(TAG, "showKey() for " + this);"""
+    preview_anchor = """        //Log.i(TAG, "showKey() for " + this);"""
     source = replace_once(source, preview_anchor,
-                          """        if (key == null)
-            return;
-        final boolean soulPreviewWasShowing = mPreviewPopup.isShowing();
+                          """        final boolean soulPreviewWasShowing = mPreviewPopup.isShowing();
         final String soulPreviewLabel = key.getCaseLabel();
         configureSoulPopupAnimation();
         //Log.i(TAG, "showKey() for " + this);""",
