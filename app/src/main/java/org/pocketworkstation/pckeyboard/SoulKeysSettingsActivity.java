@@ -148,6 +148,13 @@ public final class SoulKeysSettingsActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        // Preserve a previous explicit "pressed-key scale off" choice when the
+        // old boolean setting is replaced by the richer motion preset selector.
+        if (!prefs.contains("soulkeys_press_animation")
+                && prefs.contains("soulkeys_press_scale")
+                && !prefs.getBoolean("soulkeys_press_scale", true)) {
+            prefs.edit().putString("soulkeys_press_animation", "off").apply();
+        }
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
