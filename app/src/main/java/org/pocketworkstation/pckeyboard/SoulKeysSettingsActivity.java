@@ -2978,9 +2978,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                 int rings = "glow".equals(style) ? 3 : 1;
                 for (int i = 0; i < rings; i++) {
                     float spread = "glow".equals(style)
-                            ? 0.8f + i * 1.7f
+                            ? (0.8f + i * 1.7f) * intensity
                             : ("pulse".equals(style)
-                                    ? (1.0f - press) * 2.5f : 0.0f);
+                                    ? (1.0f - press) * 2.5f * intensity : 0.0f);
                     float outset = dp(1.0f + spread);
                     float alphaFactor = "glow".equals(style)
                             ? (76.0f - i * 18.0f) / 255.0f
