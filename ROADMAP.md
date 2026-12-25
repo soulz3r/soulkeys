@@ -192,7 +192,7 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 - [ ] Character preview remains correctly positioned at screen edges and through orientation changes.
 - [ ] Existing profiles/backups migrate safely and round-trip all new settings in a running app.
 - [ ] Local tests and CI pass on the final branch head.
-- [ ] Physical-device regression testing passes, including the IME navigation-bar cleanup and repeat/sound lifecycle.
+- [ ] Physical-device regression testing passes, including the IME and system navigation-bar hiding, plus repeat/sound lifecycle.
 
 **Release gate:** do not start 0.0.7 until the final 0.0.6 branch has a successful clean build and the unchecked acceptance tests above have been completed.
 ## 0.0.7 — GNU Readline and Emacs editing engine
