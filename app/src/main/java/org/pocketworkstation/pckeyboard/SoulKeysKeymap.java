@@ -48,7 +48,6 @@ public final class SoulKeysKeymap {
         bind("C-Space", "set-mark");
         bind("C-x C-x", "exchange-point-and-mark");
         bind("C-x h", "select-buffer");
-        bind("C-x C-w", "kill-region");
         bind("M-b", "backward-word");
         bind("M-f", "forward-word");
         bind("M-d", "kill-word");
