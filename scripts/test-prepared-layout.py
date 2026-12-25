@@ -207,6 +207,23 @@ for marker in (
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
 
+shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+if not shift_ime_path.is_file():
+    sys.exit("Missing prepared input-method Shift handler.")
+shift_ime_source = shift_ime_path.read_text(encoding="utf-8")
+for marker in (
+    "SoulKeysShiftState.afterEditorUpdate",
+    "SoulKeysShiftState.stateWhilePressed",
+    "SoulKeysShiftState.nextTapState",
+    "ViewConfiguration.getDoubleTapTimeout()",
+    "mSoulKeysLastShiftTapTime",
+    "mSoulKeysShiftPressTime",
+):
+    if marker not in shift_ime_source:
+        sys.exit(f"Prepared Shift behavior is missing: {marker}")
+if "nextShiftState(" in shift_ime_source or "getCapsOrShiftLockState()" in shift_ime_source:
+    sys.exit("Legacy un-timed Shift state cycling is still present.")
+
 for marker in (
     "hideSoulKeysImeNavigationBar",
     "Build.VERSION.SDK_INT < 30",
