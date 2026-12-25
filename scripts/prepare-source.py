@@ -1081,8 +1081,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return false;
         }
 
-        final String before = editorAdapter.textBeforeCursor(2048);
-        final String after = editorAdapter.textAfterCursor(2048);
         String chord = SoulKeysKeymap.chord(mModCtrl, mModAlt, keyName);
         if (chord == null) {
             mSoulKeysKeySequence.clear();
@@ -1114,6 +1112,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if ("isearch-forward".equals(command)) {
             return beginSoulKeysSearch(ic, false);
         }
+
+        final String before = editorAdapter.textBeforeCursor(2048);
+        final String after = editorAdapter.textAfterCursor(2048);
         if ("beginning-of-line".equals(command)) {
             int chars = charsToLineBoundary(before, true);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
