@@ -3,6 +3,7 @@ package org.pocketworkstation.pckeyboard;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -33,6 +34,10 @@ public final class SoulKeysSettingsActivity extends Activity {
     private static final String PAGE_MOTION = "motion";
     private static final String PAGE_SOUND = "sound";
     private static final String PAGE_FEEDBACK = "feedback";
+    private static final String PAGE_MOTION_SHIFT = "motion_shift";
+    private static final String PAGE_MOTION_FN = "motion_fn";
+    private static final String PAGE_MOTION_PRESS = "motion_press";
+    private static final String PAGE_MOTION_POPUP = "motion_popup";
 
     private static final int FALLBACK_TEXT = Color.rgb(198, 202, 216);
     private static final int FALLBACK_MUTED = Color.rgb(119, 125, 153);
@@ -307,6 +312,14 @@ public final class SoulKeysSettingsActivity extends Activity {
                 editor.remove("soulkeys_theme")
                         .remove("soulkeys_key_radius")
                         .remove("soulkeys_key_gap");
+            } else if (PAGE_MOTION_SHIFT.equals(page)) {
+                editor.remove("soulkeys_shift_animation");
+            } else if (PAGE_MOTION_FN.equals(page)) {
+                editor.remove("soulkeys_fn_animation");
+            } else if (PAGE_MOTION_PRESS.equals(page)) {
+                editor.remove("soulkeys_press_scale").remove("soulkeys_press_animation");
+            } else if (PAGE_MOTION_POPUP.equals(page)) {
+                editor.remove("soulkeys_popup_animation");
             } else if (PAGE_MOTION.equals(page)) {
                 editor.remove("soulkeys_press_scale")
                         .remove("soulkeys_press_animation")
@@ -492,7 +505,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             tile.setContentDescription(label + (selected ? ", selected" : ""));
             tile.setOnClickListener(view -> {
                 prefs.edit().putString(preference, value).apply();
-                renderPage(PAGE_MOTION);
+                renderPage(currentPage);
             });
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
                     0, dp(54), 1.0f);
@@ -562,41 +575,82 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void buildHome(LinearLayout root) {
-        addPageHeader(root, "Your keyboard. Your way.",
-                "A focused control center for the way you type.");
+        LinearLayout hero = section(root, "SOULKEYS  /  CONTROL DECK",
+                "A keyboard is an instrument. Tune the parts that matter.");
+        TextView headline = text("Make every keystroke\nfeel deliberate.", 28, textColor());
+        headline.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        headline.setLineSpacing(dp(1), 1.0f);
+        LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        headlineParams.topMargin = dp(12);
+        hero.addView(headline, headlineParams);
 
-        LinearLayout previewCard = section(root, "Keyboard appearance",
-                currentThemeLabel() + " · Live palette preview");
         ThemePreviewView preview = new ThemePreviewView(this);
-        previewCard.addView(preview, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(112)));
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(84));
+        previewParams.topMargin = dp(15);
+        hero.addView(preview, previewParams);
+
+        TextView signature = text("ACTIVE PALETTE  /  " + currentThemeLabel().toUpperCase(),
+                10, accentColor());
+        signature.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams signatureParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        signatureParams.topMargin = dp(12);
+        hero.addView(signature, signatureParams);
 
         addKeyboardStatus(root);
 
-        LinearLayout quick = section(root, "Quick controls",
-                "The everyday switches, without another trip through settings.");
-        addToggle(quick, "Key sounds", "Play the selected sound on a fresh key press.",
-                "sound_on", false);
-        addToggle(quick, "Haptic feedback", "Vibrate when a key is pressed.",
-                "vibrate_on", false);
-        addToggle(quick, "Character preview", "Show the enlarged character above printable keys.",
-                "soulkeys_preview_enabled", true);
+        TextView sectionLabel = text("CONFIGURE YOUR DECK", 11, mutedColor());
+        sectionLabel.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(28));
+        sectionParams.topMargin = dp(20);
+        root.addView(sectionLabel, sectionParams);
 
-        addPageCard(root, "Aa", "Appearance", "Palettes, keycap shape and spacing.",
+        addPageCard(root, "01", "Appearance", "Color, keycap geometry and spacing.",
                 PAGE_APPEARANCE, currentThemeLabel());
-        addPageCard(root, "◌", "Motion & animation",
-                "Shift, Fn, keypress and popup behavior.",
+        addPageCard(root, "02", "Motion lab",
+                "Four independent animation systems. Each with its own preview.",
                 PAGE_MOTION, motionSummary());
-        addPageCard(root, "♫", "Sound library",
-                "System clicks, classic packs, switches and synthesized tones.",
+        addPageCard(root, "03", "Sound library",
+                "Switches, classic samples and synthesized tones.",
                 PAGE_SOUND, soundSummary());
-        addPageCard(root, "✦", "Touch feedback",
-                "Haptics and character-preview tuning.",
+        addPageCard(root, "04", "Touch response",
+                "Haptics and the character popup.",
                 PAGE_FEEDBACK, feedbackSummary());
 
-        LinearLayout about = section(root, "About SoulKeys",
-                "An open-source keyboard built around comfortable text editing.");
-        about.addView(text("Version 0.0.5 · Architecture foundation", 12, mutedColor()));
+        LinearLayout footer = section(root, "FEEDBACK  /  OPEN SOURCE",
+                "Found a rough edge? Report it with enough detail to reproduce it.");
+        Button report = action("Report a bug  ↗", true, view ->
+                openExternal("https://github.com/soulz3r/soulkeys/issues/new?template=bug_report.yml&title=%5BBug%5D%20"));
+        LinearLayout.LayoutParams reportParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        reportParams.topMargin = dp(12);
+        footer.addView(report, reportParams);
+        Button issues = action("Browse issues and feedback  ↗", false, view ->
+                openExternal("https://github.com/soulz3r/soulkeys/issues"));
+        LinearLayout.LayoutParams issuesParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        issuesParams.topMargin = dp(8);
+        footer.addView(issues, issuesParams);
+
+        TextView about = text("SOULKEYS 0.0.5  ·  BUILT FOR PEOPLE WHO CARE ABOUT INPUT",
+                9, mutedColor());
+        about.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        about.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams aboutParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        aboutParams.topMargin = dp(12);
+        root.addView(about, aboutParams);
+    }
+
+    private void openExternal(String address) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
+        } catch (android.content.ActivityNotFoundException error) {
+            Log.w(TAG, "No browser available for " + address, error);
+        }
     }
 
     private String currentThemeLabel() {
@@ -662,59 +716,81 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void buildMotion(LinearLayout root) {
-        addPageHeader(root, "Motion & animation",
-                "Choose how the keyboard responds, transitions and settles.");
+        addPageHeader(root, "Motion lab",
+                "Four independent systems. Open one to tune it and see exactly what it does.");
 
-        LinearLayout demoCard = section(root, "Animation preview",
-                "Select a behavior below, then replay it here.");
-        motionPreview = new MotionDemoView(this);
-        demoCard.addView(motionPreview, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(132)));
-        String[] kinds = {"soulkeys_shift_animation", "soulkeys_fn_animation",
-                "soulkeys_press_animation", "soulkeys_popup_animation"};
-        String[] labels = {"Shift", "Fn", "Keypress", "Popup"};
-        String selectedLabel = motionDemoKind.equals(kinds[0]) ? labels[0]
-                : motionDemoKind.equals(kinds[1]) ? labels[1]
-                : motionDemoKind.equals(kinds[3]) ? labels[3] : labels[2];
-        addFilterChips(demoCard, labels, selectedLabel, value -> {
-            for (int i = 0; i < labels.length; i++) {
-                if (labels[i].equals(value)) motionDemoKind = kinds[i];
-            }
-            renderPage(PAGE_MOTION);
-        });
-        Button replay = action("Replay selected animation", true,
-                view -> motionPreview.play(motionDemoKind, selectedMotionStyle()));
-        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        replayParams.topMargin = dp(9);
-        demoCard.addView(replay, replayParams);
-        motionPreview.play(motionDemoKind, selectedMotionStyle());
-
-        LinearLayout shift = section(root, "Shift transition",
-                "How lowercase letters and alternate hints become uppercase.");
-        addOptionTiles(shift, "soulkeys_shift_animation", "morph",
-                new String[] {"morph","flip","cascade","slide","ripple","zoom","off"},
-                new String[] {"Hint Morph","Vertical Flip","Cascade","Slide","Ripple","Zoom","Off"});
-
-        LinearLayout fn = section(root, "Fn layer transition",
-                "How the typing layer transforms into terminal controls.");
-        addOptionTiles(fn, "soulkeys_fn_animation", "morph",
-                new String[] {"morph","cascade","crossfade","slide","flip","ripple","zoom","dissolve","off"},
-                new String[] {"Morph","Cascade","Crossfade","Slide","Vertical Flip","Ripple","Zoom","Dissolve","Off"});
-
-        LinearLayout press = section(root, "Keypress response",
-                "The visual response when a key is pressed and released.");
-        addOptionTiles(press, "soulkeys_press_animation", "spring",
-                new String[] {"spring","soft","impact","bounce","glow","pulse","tilt","squish","off"},
-                new String[] {"Spring","Soft","Impact","Bounce","Glow","Pulse","Tilt","Squish","Off"});
-
-        LinearLayout popup = section(root, "Character popup",
-                "How the enlarged character preview appears and disappears.");
-        addOptionTiles(popup, "soulkeys_popup_animation", "bounce",
-                new String[] {"bounce","soft","elastic","fade","slide","off"},
-                new String[] {"Bounce","Soft","Elastic","Fade","Slide","Off"});
+        addPageCard(root, "⇧", "Shift transition",
+                "How case changes and corner hints move.",
+                PAGE_MOTION_SHIFT, prefs.getString("soulkeys_shift_animation", "morph"));
+        addPageCard(root, "Fn", "Fn layer transition",
+                "How the keyboard transforms into terminal controls.",
+                PAGE_MOTION_FN, prefs.getString("soulkeys_fn_animation", "morph"));
+        addPageCard(root, "●", "Keypress response",
+                "The feel of a key going down and returning.",
+                PAGE_MOTION_PRESS, prefs.getString("soulkeys_press_animation", "spring"));
+        addPageCard(root, "Aa", "Character popup",
+                "How the enlarged character enters and leaves.",
+                PAGE_MOTION_POPUP, prefs.getString("soulkeys_popup_animation", "bounce"));
 
         addResetButton(root, PAGE_MOTION);
+    }
+
+    private void buildMotionDetail(LinearLayout root, String page) {
+        String preference;
+        String fallback;
+        String title;
+        String description;
+        String[] values;
+        String[] labels;
+        if (PAGE_MOTION_SHIFT.equals(page)) {
+            preference = "soulkeys_shift_animation";
+            fallback = "morph";
+            title = "Shift transition";
+            description = "The small corner hint becomes the main character as Shift changes state.";
+            values = new String[] {"morph","flip","cascade","slide","ripple","zoom","off"};
+            labels = new String[] {"Hint Morph","Vertical Flip","Cascade","Slide","Ripple","Zoom","Off"};
+        } else if (PAGE_MOTION_FN.equals(page)) {
+            preference = "soulkeys_fn_animation";
+            fallback = "morph";
+            title = "Fn layer transition";
+            description = "Watch the key labels transform between the typing layer and terminal layer.";
+            values = new String[] {"morph","cascade","crossfade","slide","flip","ripple","zoom","dissolve","off"};
+            labels = new String[] {"Morph","Cascade","Crossfade","Slide","Vertical Flip","Ripple","Zoom","Dissolve","Off"};
+        } else if (PAGE_MOTION_PRESS.equals(page)) {
+            preference = "soulkeys_press_animation";
+            fallback = "spring";
+            title = "Keypress response";
+            description = "The keycap compresses, reacts and settles. Pick the amount of character it has.";
+            values = new String[] {"spring","soft","impact","bounce","glow","pulse","tilt","squish","off"};
+            labels = new String[] {"Spring","Soft","Impact","Bounce","Glow","Pulse","Tilt","Squish","Off"};
+        } else {
+            preference = "soulkeys_popup_animation";
+            fallback = "bounce";
+            title = "Character popup";
+            description = "Control how the enlarged character preview appears and disappears.";
+            values = new String[] {"bounce","soft","elastic","fade","slide","off"};
+            labels = new String[] {"Bounce","Soft","Elastic","Fade","Slide","Off"};
+        }
+
+        motionDemoKind = preference;
+        addPageHeader(root, title, description);
+        LinearLayout previewCard = section(root, "LIVE PREVIEW",
+                "Tap replay to see the selected transition again.");
+        motionPreview = new MotionDemoView(this);
+        previewCard.addView(motionPreview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(156)));
+        Button replay = action("Replay animation  ↻", true,
+                view -> motionPreview.play(preference, prefs.getString(preference, fallback)));
+        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        replayParams.topMargin = dp(10);
+        previewCard.addView(replay, replayParams);
+        motionPreview.play(preference, prefs.getString(preference, fallback));
+
+        LinearLayout choices = section(root, "CHOOSE A STYLE",
+                "Changes are saved immediately and apply to the keyboard.");
+        addOptionTiles(choices, preference, fallback, values, labels);
+        addResetButton(root, page);
     }
 
 
@@ -838,7 +914,10 @@ public final class SoulKeysSettingsActivity extends Activity {
             back.setBackground(surface(panelColor(), 14));
             back.setMinHeight(dp(48));
             back.setMinimumHeight(dp(48));
-            back.setOnClickListener(view -> renderPage(PAGE_HOME));
+            back.setOnClickListener(view -> renderPage(
+                    PAGE_MOTION_SHIFT.equals(page) || PAGE_MOTION_FN.equals(page)
+                    || PAGE_MOTION_PRESS.equals(page) || PAGE_MOTION_POPUP.equals(page)
+                    ? PAGE_MOTION : PAGE_HOME));
             LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(48));
             top.addView(back, backParams);
         }
@@ -860,11 +939,15 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildAppearance(root);
         } else if (PAGE_MOTION.equals(page)) {
             buildMotion(root);
+        } else if (PAGE_MOTION_SHIFT.equals(page) || PAGE_MOTION_FN.equals(page)
+                || PAGE_MOTION_PRESS.equals(page) || PAGE_MOTION_POPUP.equals(page)) {
+            buildMotionDetail(root, page);
         } else if (PAGE_SOUND.equals(page)) {
             buildSound(root);
         } else if (PAGE_FEEDBACK.equals(page)) {
             buildFeedback(root);
         } else {
+            currentPage = PAGE_HOME;
             buildHome(root);
         }
 
@@ -913,6 +996,11 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
+        if (PAGE_MOTION_SHIFT.equals(currentPage) || PAGE_MOTION_FN.equals(currentPage)
+                || PAGE_MOTION_PRESS.equals(currentPage) || PAGE_MOTION_POPUP.equals(currentPage)) {
+            renderPage(PAGE_MOTION);
+            return;
+        }
         if (!PAGE_HOME.equals(currentPage)) {
             renderPage(PAGE_HOME);
             return;
