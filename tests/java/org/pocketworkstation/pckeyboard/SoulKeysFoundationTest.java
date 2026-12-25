@@ -76,6 +76,12 @@ public final class SoulKeysFoundationTest {
                 "profile boolean round-trip");
         check("phosphor".equals(SoulKeysProfile.fromMap(null).getTheme()),
                 "missing profile data must use safe defaults");
+        check(SoulKeysTheme.isValid("catppuccin-mocha")
+                && SoulKeysTheme.isValid("tokyo-storm")
+                && SoulKeysTheme.isValid("phosphor-rose"),
+                "named theme variants must be recognized");
+        check(!SoulKeysTheme.isValid("made-up-theme"),
+                "unknown theme identifiers must be rejected");
 
         Map<String, String> malformed = new java.util.HashMap<String, String>();
         malformed.put("id", "Invalid Profile ID");
