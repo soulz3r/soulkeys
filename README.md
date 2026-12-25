@@ -31,7 +31,7 @@ SoulKeys follows the Neovim Android release convention:
 
 Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
 
-See [RELEASING.md](RELEASING.md) for the 0.0.3 device-validation checklist, signing-key setup, and GitHub release commands.
+See [RELEASING.md](RELEASING.md) for device-validation, signing-key setup, and GitHub release commands.
 
 ## Source management
 
@@ -68,6 +68,14 @@ Use `./build.sh --no-serve` to build without starting the HTTP server. The outpu
 The default paths match the Neovim Android build environment. `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_BUILD_TOOLS`, `LINUX_BASH`, `SERVER_PORT`, and signing password variables may be overridden. On FreeBSD, NDK Linux-host tools and Android Build Tools run through Linuxulator.
 
 The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
+
+## 0.0.4 customization and motion (development)
+
+The 0.0.4 branch introduces a SoulKeys-owned appearance settings screen with persistent palette, keycap geometry and feedback controls. The initial palettes are MinMax Phosphor, Terminal Amber and Monochrome. Key radius and separation affect the drawn keycaps only; the keyboard's touch geometry remains unchanged.
+
+The keyboard renderer reads these preferences from Android's shared preference store during redraw. Pressed-key scale feedback and the animated character preview can be disabled independently. Shader-based glow, blur and advanced motion are intentionally not exposed yet: they need device-side frame-time, battery and thermal measurements before they can be enabled safely.
+
+This is development work, not a release claim. Build validation and physical-device testing are required before 0.0.4 is promoted.
 
 ## 0.0.3 visual priorities
 
