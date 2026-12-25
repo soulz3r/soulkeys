@@ -973,11 +973,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (command == null || SoulKeysKeymap.DISABLED.equals(command)) return false;
 
         if ("beginning-of-line".equals(command)) {
-            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, charsToLineBoundary(before, true));
+            int chars = charsToLineBoundary(before, true);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                    before.codePointCount(before.length() - chars, before.length()));
             return true;
         }
         if ("end-of-line".equals(command)) {
-            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, charsToLineBoundary(after, false));
+            int chars = charsToLineBoundary(after, false);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                    after.codePointCount(0, chars));
             return true;
         }
         if ("backward-char".equals(command)) {
@@ -1064,11 +1068,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
         if ("backward-word".equals(command)) {
-            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, previousWordLength(before));
+            int chars = previousWordLength(before);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                    before.codePointCount(before.length() - chars, before.length()));
             return true;
         }
         if ("forward-word".equals(command)) {
-            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, nextWordLength(after));
+            int chars = nextWordLength(after);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                    after.codePointCount(0, chars));
             return true;
         }
         if ("transpose-chars".equals(command)) {
