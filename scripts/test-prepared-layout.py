@@ -199,6 +199,10 @@ for marker in (
     "handleSoulKeysEditorCommand",
     "SoulKeysKeymapStore.resolve",
     "mSoulKeysKeySequence",
+    "mSoulKeysKeySequence.expire",
+    "mSoulKeysKeySequence.candidate",
+    "mSoulKeysKeySequence.begin",
+    "mSoulKeysKeySequence.cancel",
     "beginSoulKeysSearch",
     "updateSoulKeysSearch",
     "performUndo",
@@ -236,6 +240,10 @@ for marker in (
 ):
     if marker not in editor_adapter:
         sys.exit(f"Android host editor adapter is missing capability handling: {marker}")
+
+forward_word_branch = ime_source.find('if ("forward-word".equals(command))')
+if forward_word_branch < 0 or "nextWordLength(after)" not in ime_source[forward_word_branch:forward_word_branch + 220]:
+    sys.exit("Forward-word must land at the next word start after skipping separators.")
 
 terminal_branch = ime_source.find("if (terminalOwned)")
 terminal_forward = ime_source.find("forwardTerminalChord", terminal_branch)
