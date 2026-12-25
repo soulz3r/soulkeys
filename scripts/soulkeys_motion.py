@@ -677,7 +677,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     on_buffer_anchor = """        if (/*mBuffer == null ||*/ mKeyboardChanged) {
             mKeyboard.setKeyboardWidth(mViewWidth);"""
     source = replace_once(source, on_buffer_anchor,
-                          on_buffer_anchor + "\\n            startSoulLayerTransitionIfNeeded();",
+                          on_buffer_anchor + "\n            startSoulLayerTransitionIfNeeded();",
                           "layer transition after keyboard geometry update")
 
     handler_anchor = """                case MSG_DISMISS_PREVIEW:
