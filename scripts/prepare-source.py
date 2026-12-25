@@ -1262,6 +1262,38 @@ def prepare_repeatable_character_keys(res_dir: Path) -> None:
 
 
 def prepare_keyboard_view(java_dir: Path) -> None:
+    # Repeat timing is configurable and is loaded when each pointer tracker is created.
+    tracker = java_dir / "org/pocketworkstation/pckeyboard/PointerTracker.java"
+    tracker_text = tracker.read_text(encoding="utf-8")
+    tracker_import = "import android.content.res.Resources;\n"
+    if tracker_text.count(tracker_import) != 1:
+        fail("Could not locate PointerTracker resource imports")
+    tracker_text = tracker_text.replace(
+        tracker_import,
+        "import android.content.Context;\n"
+        "import android.content.SharedPreferences;\n"
+        "import android.preference.PreferenceManager;\n"
+        + tracker_import,
+    )
+    tracker_signature = "Resources res, boolean slideKeyHack)"
+    if tracker_text.count(tracker_signature) != 1:
+        fail("Could not locate PointerTracker constructor signature")
+    tracker_text = tracker_text.replace(
+        tracker_signature,
+        "Resources res, boolean slideKeyHack, Context context)",
+    )
+    tracker_delay = "mDelayBeforeKeyRepeatStart = res.getInteger(R.integer.config_delay_before_key_repeat_start);"
+    if tracker_text.count(tracker_delay) != 1:
+        fail("Could not locate the initial repeat delay assignment")
+    tracker_text = tracker_text.replace(
+        tracker_delay,
+        "SharedPreferences repeatPreferences = PreferenceManager.getDefaultSharedPreferences(context);\n"
+        "        mDelayBeforeKeyRepeatStart = Math.max(200, Math.min(800,\n"
+        "                repeatPreferences.getInt(\"soulkeys_repeat_start_delay\",\n"
+        "                        res.getInteger(R.integer.config_delay_before_key_repeat_start))));",
+    )
+    tracker.write_text(tracker_text, encoding="utf-8")
+
     view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
     text = view.read_text(encoding="utf-8")
     anchor = "        final Resources res = getResources();"
@@ -1300,6 +1332,25 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n"
         + "import android.content.SharedPreferences;\n"
         + "import android.preference.PreferenceManager;\n",
+    )
+
+    repeat_interval_anchor = "mKeyRepeatInterval = res.getInteger(R.integer.config_key_repeat_interval);"
+    if base_text.count(repeat_interval_anchor) != 1:
+        fail("Could not locate the repeat interval assignment")
+    base_text = base_text.replace(
+        repeat_interval_anchor,
+        "SharedPreferences repeatPreferences = PreferenceManager.getDefaultSharedPreferences(context);\n"
+        "        mKeyRepeatInterval = Math.max(25, Math.min(120,\n"
+        "                repeatPreferences.getInt(\"soulkeys_repeat_interval\",\n"
+        "                        res.getInteger(R.integer.config_key_repeat_interval))));",
+    )
+
+    tracker_call = "new PointerTracker(i, mHandler, mKeyDetector, this, getResources(), enableSlideKeyHack());"
+    if base_text.count(tracker_call) != 1:
+        fail("Could not locate PointerTracker construction")
+    base_text = base_text.replace(
+        tracker_call,
+        "new PointerTracker(i, mHandler, mKeyDetector, this, getResources(), enableSlideKeyHack(), getContext());",
     )
 
     hint_padding_anchor = "        final Rect padding = mPadding;\n"
