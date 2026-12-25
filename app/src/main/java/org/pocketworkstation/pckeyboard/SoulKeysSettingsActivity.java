@@ -1982,11 +1982,12 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void addKeybindingEditor(LinearLayout root) {
         LinearLayout bindings = section(root, "KEYBINDINGS",
-                "Emacs / Readline defaults are built in. Custom bindings override them and are saved with each profile.");
+                "Readline defaults are built in. Custom bindings override them and are saved with profiles. C-x, C-c and C-h can start multi-key sequences.");
         TextView presetSummary = text(
                 "C-A / C-E  line bounds    ·    C-B / C-F  character movement\n"
                 + "M-B / M-F  word movement  ·    C-K / C-U  line kills\n"
-                + "C-X C-X  exchange mark    ·    M-W  copy region",
+                + "C-X C-X  exchange mark    ·    M-W  copy region\\n"
+                + "C-R / C-S  incremental search when the editor exposes full text",
                 12, mutedColor());
         presetSummary.setPadding(dp(2), dp(4), dp(2), dp(10));
         bindings.addView(presetSummary);
@@ -2026,8 +2027,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
         addParams.topMargin = dp(10);
         bindings.addView(add, addParams);
-        Button reset = action("Reset custom bindings", false, view -> {
-            SoulKeysKeymapStore.reset(prefs);
+        Button reset = action("Reset to Readline preset", false, view -> {
+            SoulKeysKeymapStore.resetToPreset(prefs);
             renderPage(PAGE_KEYBOARD);
         });
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
@@ -2059,14 +2060,21 @@ public final class SoulKeysSettingsActivity extends Activity {
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
+                    String conflict = SoulKeysKeymap.bindingConflict(
+                            SoulKeysKeymapStore.customBindings(prefs), normalized);
+                    if (conflict != null) {
+                        Toast.makeText(this, conflict, Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     String[] commands = SoulKeysKeymap.commands().toArray(new String[0]);
                     new AlertDialog.Builder(this)
                             .setTitle(normalized + "  →")
                             .setItems(commands, (choice, selected) -> {
                                 String command = commands[selected];
                                 if (!SoulKeysKeymapStore.setBinding(prefs, normalized, command)) {
-                                    Toast.makeText(this, "That shortcut or command is not valid.",
-                                            Toast.LENGTH_SHORT).show();
+                                    Toast.makeText(this,
+                                            "Could not save the binding. Check the shortcut, command and prefix conflicts.",
+                                            Toast.LENGTH_LONG).show();
                                     return;
                                 }
                                 renderPage(PAGE_KEYBOARD);
