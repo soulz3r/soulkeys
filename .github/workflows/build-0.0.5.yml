@@ -260,6 +260,26 @@ jobs:
           grep -Fq 'settings_height_portrait' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'settings_height_landscape' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'SYSTEM_UI_FLAG_IMMERSIVE_STICKY' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'WindowInsets.Type.statusBars()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'WindowInsets.Type.navigationBars()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'WindowInsets.Type.displayCutout()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'WindowInsets.Type.systemGestures()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          main = Path("build/work/java/org/pocketworkstation/pckeyboard/Main.java").read_text()
+          settings = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text()
+
+          assert "root.setPadding(0, dp(4), 0, dp(16));" in main
+          assert "scroll.setPadding(dp(16) + left, dp(12) + top," in main
+          assert "root.setPadding(0, dp(6), 0, dp(20));" in settings
+          assert "scroll.setPadding(dp(16) + left, dp(12) + topInset," in settings
+          assert "WindowInsets.Type.displayCutout() | WindowInsets.Type.systemGestures()" not in settings
+          assert "android.graphics.Insets gestures" in main
+          assert "bottom = gestures.bottom;" in main
+          PY
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
