@@ -1,5 +1,7 @@
 # SoulKeys
 
+<p align="center"><img src="assets/soulkeys-logo.svg" alt="SoulKeys keyboard logo" width="480"></p>
+
 SoulKeys is an Android keyboard for terminal and power users.
 
 **The product is SoulKeys. Hacker's Keyboard is the engine foundation.**
