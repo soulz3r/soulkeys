@@ -949,8 +949,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 canvas.save();
                 canvas.translate(centerX + popupX, top + previewHeight * 0.5f);
                 canvas.scale(popupScale, popupScale);
-                rounded(canvas, -previewWidth * 0.5f, -previewHeight * 0.5f,
-                        previewWidth * 0.5f, previewHeight * 0.5f, accent, dp(10));
+                paint.setColor(accent);
                 paint.setAlpha(Math.max(0, Math.min(255, Math.round(255 * popupAlpha))));
                 canvas.drawRoundRect(-previewWidth * 0.5f, -previewHeight * 0.5f,
                         previewWidth * 0.5f, previewHeight * 0.5f,
