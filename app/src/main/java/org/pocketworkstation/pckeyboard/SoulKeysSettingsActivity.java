@@ -37,6 +37,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     private SharedPreferences prefs;
     private SoulKeysSoundManager previewSounds;
     private MotionDemoView motionPreview;
+    private String currentPage = PAGE_HOME;
+    private boolean hasResumed;
 
     private String currentTheme() {
         return prefs.getString("soulkeys_theme", "phosphor");
@@ -628,6 +630,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void renderPage(String page) {
+        currentPage = page;
+        if (!PAGE_MOTION.equals(page)) motionPreview = null;
         LinearLayout root = column();
         root.setGravity(Gravity.TOP);
         root.setPadding(dp(20), dp(24), dp(20), dp(30));
@@ -695,6 +699,15 @@ public final class SoulKeysSettingsActivity extends Activity {
         String page = getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
         renderPage(page);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (hasResumed) {
+            // Refresh the hub summaries after returning from a detail page.
+            renderPage(currentPage);
+        }
+        hasResumed = true;
     }
 
     @Override protected void onDestroy() {
