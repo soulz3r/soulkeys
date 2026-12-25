@@ -52,7 +52,7 @@ jobs:
       - name: Validate source, version and visual resources
         run: |
           test -x build.sh
-          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh
+          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh scripts/test-local.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py
           python3 - <<'PY'
           from pathlib import Path
