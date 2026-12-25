@@ -1507,9 +1507,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
             float soulPressRaw = getSoulPressProgress(key);
+            float soulPressLimit = "spring".equals(soulPressAnimation) ? 1.12f : 1.0f;
             float soulPressVisual = "off".equals(soulPressAnimation)
                     ? (soulKeyPressed ? 1.0f : 0.0f)
-                    : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+                    : Math.max(0.0f, Math.min(soulPressLimit, soulPressRaw));
             float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
                     : ("bounce".equals(soulPressAnimation) ? 0.085f
                     : ("glow".equals(soulPressAnimation) ? 0.025f
@@ -1518,7 +1519,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     : ("tilt".equals(soulPressAnimation) ? 0.035f
                     : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f))))));
             if (!"off".equals(soulPressAnimation)) {
-                float pressProgress = Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+                float pressProgress = Math.max(0.0f,
+                        Math.min(soulPressLimit, soulPressRaw));
                 float pressScaleX = 1.0f - pressProgress * soulPressStrength;
                 float pressScaleY = pressScaleX;
                 if ("squish".equals(soulPressAnimation)) {
@@ -1581,17 +1583,30 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                         soulKeyBackgroundColor, soulAccentColor, shiftPulse);
             }
             if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
-                soulKeyPulseBounds.set(keyContentBounds);
-                soulKeyPulseBounds.inset(-soulDensity, -soulDensity);
                 soulKeyPulsePaint.setColor(soulAccentColor);
-                int pulseAlpha = "impact".equals(soulPressAnimation) ? 82 : 60;
-                soulKeyPulsePaint.setAlpha(Math.round(pulseAlpha * soulPressVisual
-                        * (mBackgroundAlpha / 255.0f)));
-                soulKeyPulsePaint.setStrokeWidth(soulDensity
-                        * ("impact".equals(soulPressAnimation) ? 1.1f : 0.75f));
-                canvas.drawRoundRect(soulKeyPulseBounds,
-                        keyCapRadius + soulDensity, keyCapRadius + soulDensity,
-                        soulKeyPulsePaint);
+                int glowPasses = "glow".equals(soulPressAnimation) ? 3 : 1;
+                for (int glowPass = 0; glowPass < glowPasses; glowPass++) {
+                    soulKeyPulseBounds.set(keyContentBounds);
+                    float spread = "glow".equals(soulPressAnimation)
+                            ? (0.8f + glowPass * 1.7f) * soulDensity
+                            : ("pulse".equals(soulPressAnimation)
+                                    ? (1.0f - Math.min(1.0f, soulPressVisual)) * 2.5f * soulDensity
+                                    : 0.0f);
+                    soulKeyPulseBounds.inset(-soulDensity - spread, -soulDensity - spread);
+                    int pulseAlpha = "impact".equals(soulPressAnimation) ? 82
+                            : ("glow".equals(soulPressAnimation) ? 76 - glowPass * 18
+                                    : ("pulse".equals(soulPressAnimation) ? 132 : 60));
+                    soulKeyPulsePaint.setAlpha(Math.max(0, Math.min(255,
+                            Math.round(pulseAlpha * Math.min(1.0f, soulPressVisual)
+                                    * (mBackgroundAlpha / 255.0f))));
+                    float stroke = "impact".equals(soulPressAnimation) ? 1.1f
+                            : ("glow".equals(soulPressAnimation) ? 1.5f - glowPass * 0.3f
+                                    : ("pulse".equals(soulPressAnimation) ? 1.35f : 0.75f));
+                    soulKeyPulsePaint.setStrokeWidth(soulDensity * stroke);
+                    canvas.drawRoundRect(soulKeyPulseBounds,
+                            keyCapRadius + soulDensity + spread,
+                            keyCapRadius + soulDensity + spread, soulKeyPulsePaint);
+                }
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
             soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
