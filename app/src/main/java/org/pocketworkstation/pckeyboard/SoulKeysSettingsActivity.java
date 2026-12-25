@@ -919,14 +919,15 @@ public final class SoulKeysSettingsActivity extends Activity {
                 canvas.translate(cx, centerY + keyLift);
                 canvas.rotate(rotation);
                 canvas.scale(scaleX, scaleY);
-                int keyColor = i == 2 && (press || fn || shift) && progress > 0.0f
+                boolean transitionColor = press || ((fn || shift) && !"off".equals(style));
+                int keyColor = i == 2 && transitionColor && progress > 0.0f
                         ? pressed : (i == 0 || i == 4 ? function : key);
                 rounded(canvas, -keyWidth * 0.5f, -keyHeight * 0.5f,
                         keyWidth * 0.5f, keyHeight * 0.5f, keyColor, dp(10));
                 String currentLabel = letters[i];
                 String targetLabel = fn ? fnLabels[i] : shiftLabels[i];
-                if ((fn || shift) && i == 2 && !"off".equals(style)) {
-                    if (shift && "morph".equals(style)) {
+                if ((fn || shift) && !"off".equals(style)) {
+                    if (shift && i == 2 && "morph".equals(style)) {
                         float hintX = keyWidth * 0.27f * (1.0f - p);
                         float hintY = -keyHeight * 0.5f + dp(14)
                                 + (dp(5) - (-keyHeight * 0.5f + dp(14))) * p;
