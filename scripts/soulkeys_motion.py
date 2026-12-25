@@ -700,7 +700,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return;
         }
         if (!"soft".equals(style) && !"impact".equals(style) && !"bounce".equals(style)
-                && !"glow".equals(style) && !"pulse".equals(style)) style = "spring";
+                && !"glow".equals(style) && !"pulse".equals(style)
+                && !"tilt".equals(style) && !"squish".equals(style)) style = "spring";
         mSoulPressTargets.put(key, pressed);
 
         ValueAnimator previous = mSoulPressAnimators.remove(key);
