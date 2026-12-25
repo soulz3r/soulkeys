@@ -1831,14 +1831,14 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
     text = ime.read_text(encoding="utf-8")
 
-    window_import = "import android.view.Window;\\n"
+    window_import = "import android.view.Window;\n"
     if text.count(window_import) != 1:
         fail("Could not locate the LatinIME Window import")
     text = text.replace(
         window_import,
         window_import
-        + "import android.view.WindowInsets;\\n"
-        + "import android.view.WindowInsetsController;\\n",
+        + "import android.view.WindowInsets;\n"
+        + "import android.view.WindowInsetsController;\n",
     )
 
     input_view_anchor = """    @Override
@@ -1869,12 +1869,12 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         fail("Could not locate LatinIME.onCreateInputView")
     text = text.replace(input_view_anchor, input_view_code)
 
-    start_input_anchor = "    public void onStartInputView(EditorInfo attribute, boolean restarting) {\\n"
+    start_input_anchor = "    public void onStartInputView(EditorInfo attribute, boolean restarting) {\n"
     if text.count(start_input_anchor) != 1:
         fail("Could not locate LatinIME.onStartInputView")
     text = text.replace(
         start_input_anchor,
-        start_input_anchor + "        hideSoulKeysImeNavigationBar();\\n",
+        start_input_anchor + "        hideSoulKeysImeNavigationBar();\n",
     )
 
     ime.write_text(text, encoding="utf-8")
