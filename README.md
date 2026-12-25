@@ -21,7 +21,7 @@ We do **not** retain the upstream product UI. The build removes the theme choose
 
 ## Versioning
 
-The current development version is **0.0.6**. The canonical version is stored in the root VERSION file. The 0.0.6 preview build and tag-triggered release workflow are prepared; create the v0.0.6 tag only after completing the physical-device checks in RELEASING.md.
+The current development version is **0.0.7**. The canonical version is stored in the root VERSION file. The 0.0.7 branch adds the GNU Readline/Emacs editing engine, guarded incremental search and region operations, Unicode-safe transpose and word movement, terminal-owned Ctrl/Meta forwarding, customizable multi-key keymaps and explicit host opt-in for undo/redo. It is not released yet. Do not create a v0.0.7 tag until the Android CI checks and physical-device regression tests pass.
 
 SoulKeys follows the Neovim Android release convention:
 
@@ -33,7 +33,7 @@ SoulKeys follows the Neovim Android release convention:
 
 Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
 
-See [RELEASING.md](RELEASING.md) for device-validation, signing-key setup, and GitHub release commands.
+See [ROADMAP.md](ROADMAP.md) for milestone status and [ARCHITECTURE.md](ARCHITECTURE.md) for the editor-engine and Android integration boundaries.
 
 Project documentation: [ROADMAP.md](ROADMAP.md) tracks the milestones through 0.1.0; [ARCHITECTURE.md](ARCHITECTURE.md) describes the technical boundaries and build model.
 
