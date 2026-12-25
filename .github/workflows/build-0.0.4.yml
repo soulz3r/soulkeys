@@ -271,6 +271,21 @@ jobs:
           grep -Fq 'mSoulKeysSoundManager.play(primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.configure(sharedPreferences)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.release()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'playKeyClick(primaryCode);' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Sound follows actual key dispatch, including each auto-repeat tick.' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text()
+          press_start = source.index("public void onPress(int primaryCode)")
+          press_end = source.index("public void onRelease(int primaryCode)", press_start)
+          on_press = source[press_start:press_end]
+          on_key_start = source.index("public void onKey(int primaryCode")
+          on_key_end = source.index("public void onRelease(int primaryCode)", on_key_start)
+          on_key = source[on_key_start:on_key_end]
+          assert "playKeyClick(primaryCode)" not in on_press
+          assert "playKeyClick(primaryCode)" in on_key
+          assert "isVibrateAndSoundFeedbackRequired()" in on_key
+          PY
           grep -Fq 'Keyboard sound packs' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Distinct Space sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Distinct Enter sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"

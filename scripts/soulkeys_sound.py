@@ -115,4 +115,28 @@ def prepare_sound(java_dir: Path) -> None:
     text = replace_once(text, click_anchor, click_replacement,
                         "Could not replace the upstream system key-click implementation")
 
+    press_old = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
+            vibrate();
+            playKeyClick(primaryCode);
+        }"""
+    press_new = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
+            vibrate();
+        }"""
+    text = replace_once(text, press_old, press_new,
+                        "Could not move key sounds out of the touch-down callback")
+
+    on_key_anchor = """        mLastKeyTime = when;
+        final boolean distinctMultiTouch = mKeyboardSwitcher
+                .hasDistinctMultitouch();"""
+    on_key_replacement = """        mLastKeyTime = when;
+        // Sound follows actual key dispatch, including each auto-repeat tick.
+        // The sliding-input guard avoids clicks while the pointer glides.
+        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
+            playKeyClick(primaryCode);
+        }
+        final boolean distinctMultiTouch = mKeyboardSwitcher
+                .hasDistinctMultitouch();"""
+    text = replace_once(text, on_key_anchor, on_key_replacement,
+                        "Could not play key sounds for each repeat dispatch")
+
     ime.write_text(text, encoding="utf-8")
