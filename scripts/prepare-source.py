@@ -2769,7 +2769,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             logo.draw(canvas);
         } else {
             Paint brandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            brandPaint.setColor(SoulKeysTheme.background(theme));
+            brandPaint.setColor(SoulKeysTheme.text(theme, Color.WHITE));
             brandPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
             brandPaint.setTextAlign(Paint.Align.CENTER);
             brandPaint.setTextSize((compact ? 8.5f : 9.0f) * unit);
