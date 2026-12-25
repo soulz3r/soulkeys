@@ -89,6 +89,9 @@ final class SoulKeysTonePlayer {
                     // Teardown is best-effort.
                 }
             }
+            synchronized (this) {
+                if (!released && worker == Thread.currentThread()) worker = null;
+            }
         }
     }
 
