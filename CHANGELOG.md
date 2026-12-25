@@ -56,6 +56,10 @@ All notable SoulKeys changes are documented here.
 - Add an About/licensing section, local diagnostics, privacy information, global reset and pinned-page backup support.
 
 ### Settings and polish pass
+- Redesign the launcher as the same Field Console dashboard as Settings: shared hero hierarchy, signal trace, dynamic keyboard status, matching module tiles, search entry, pinned shortcuts, quick controls and feedback actions. Open launcher modules directly at their matching settings page; refresh launcher status when returning from Android input-method settings.
+- Replace the four-key appearance sample with a live six-row Terminal keyboard preview that reflects palette, key geometry, outlines, function-key tint, font and label scale while sliders move.
+- Make saved snippets, text macros and clipboard-shelf entries editable in place; add copyable local diagnostics and cap settings-backup imports at 1 MiB.
+- Validate pinned settings destinations and add a local prepared-layout regression test proving the backslash shifted hint is removed while the forward-slash question-mark hint remains intact.
 - Redesign the settings landing page as a SoulKeys field console with a live phosphor waveform, animated scan line, travelling key pulse, keyboard activation state and compact two-column module navigation.
 - Give Shift, Fn, keypress and character-popup motion systems independent detail pages, each with its own replayable preview and focused style choices.
 - Rework the previews to demonstrate each animation family separately, including popup entry and exit, radial Fn ripple, spring key response, multi-ring glow and pulse feedback.
