@@ -65,6 +65,7 @@ jobs:
           for name in (
               "values/dimens.xml",
               "values/config.xml",
+              "values/styles.xml",
               "values/colors.xml",
               "layout/input_gingerbread.xml",
               "layout/key_preview.xml",
@@ -76,6 +77,8 @@ jobs:
               "drawable/soulkeys_key_checked.xml",
               "anim/key_preview_fadein.xml",
               "anim/key_preview_fadeout.xml",
+              "anim/soulkeys_key_preview_soft_in.xml",
+              "anim/soulkeys_key_preview_soft_out.xml",
           ):
               ET.parse(root / name)
 
@@ -108,8 +111,20 @@ jobs:
               node.get("name"): (node.text or "").strip()
               for node in ET.parse(root / "values/config.xml").getroot()
           }
-          assert config["config_preview_fadein_anim_time"] == "130"
-          assert config["config_preview_fadeout_anim_time"] == "140"
+          assert config["config_preview_fadein_anim_time"] == "170"
+          assert config["config_preview_fadeout_anim_time"] == "105"
+
+          styles = {
+              node.get("name"): node for node in ET.parse(root / "values/styles.xml").getroot()
+          }
+          assert "SoulKeysKeyPreviewSoftAnimation" in styles
+          soft_style = styles["SoulKeysKeyPreviewSoftAnimation"]
+          soft_items = {
+              item.get("{http://schemas.android.com/apk/res/android}name"): (item.text or "").strip()
+              for item in soft_style
+          }
+          assert soft_items["android:windowEnterAnimation"] == "@anim/soulkeys_key_preview_soft_in"
+          assert soft_items["android:windowExitAnimation"] == "@anim/soulkeys_key_preview_soft_out"
 
           latin_ns = "{http://schemas.android.com/apk/res-auto}"
           keyboard = ET.parse(root / "layout/input_gingerbread.xml").getroot()
@@ -256,7 +271,18 @@ jobs:
           grep -Fq 'vibrate_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'sound_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Reset appearance, motion & feedback' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'float soulPressStrength = "soft".equals(soulPressAnimation) ? 0.035f : 0.065f;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulKeyPulsePaint' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'blendSoulMotionColor(' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'canvas.drawText(value, 0.0f, 0.0f, paint)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'prepareSoulKeyboardTransition(keyboard)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'startSoulLayerTransitionIfNeeded()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'mSoulLayerAnimator' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'drawSoulLayerLabel' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulkeys_fn_animation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulkeys_popup_animation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'animateSoulPreviewSwap' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'resetSoulPreviewAnimation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'mSoulShiftAnimator' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'drawSoulShiftLabel' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'getCaseLabelForShiftState' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
@@ -268,6 +294,11 @@ jobs:
           grep -Fq 'Cascade' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Spring' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Soft' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Fn layer transition' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Crossfade' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Impact' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Key preview popup' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Bounce' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'boolean soulKeyFunction = false' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
