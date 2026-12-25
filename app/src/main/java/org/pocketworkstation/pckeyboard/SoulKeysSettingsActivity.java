@@ -1837,7 +1837,14 @@ public final class SoulKeysSettingsActivity extends Activity {
                     if (input == null) throw new java.io.IOException("Cannot open backup");
                     byte[] buffer = new byte[4096];
                     int count;
-                    while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                    int total = 0;
+                    while ((count = input.read(buffer)) != -1) {
+                        total += count;
+                        if (total > 1024 * 1024) {
+                            throw new java.io.IOException("Settings backup exceeds the 1 MiB limit");
+                        }
+                        bytes.write(buffer, 0, count);
+                    }
                 }
                 int imported = SoulKeysSettingsBackup.importJson(
                         prefs, new String(bytes.toByteArray(), "UTF-8"));
@@ -1934,7 +1941,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     + "Device: " + model + "\n"
                     + "Package: " + getPackageName() + "\n"
                     + "Keyboard: " + (keyboardSelected ? "Selected"
-                            : (keyboardEnabled ? "Enabled" : "Not enabled")) + "\\n"
+                            : (keyboardEnabled ? "Enabled" : "Not enabled")) + "\n"
                     + "Layout: " + SoulKeysPreferences.getKeyboardLayout(prefs).storageValue() + "\n"
                     + "Editor: " + SoulKeysPreferences.getEditorEngine(prefs).storageValue() + "\n"
                     + "Theme: " + currentTheme() + "\n"
