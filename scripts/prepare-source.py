@@ -1238,6 +1238,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final int soulTextColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : mKeyTextColor);\n"
         + "        final int soulHintColor = \"amber\".equals(soulTheme) ? Color.rgb(168, 136, 96) : (\"mono\".equals(soulTheme) ? Color.rgb(145, 145, 145) : mKeyHintColor);\n"
         + "        paintHint.setColor(soulHintColor);\n"
+        + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
         + "        final Path keyContentClip = new Path();\n"
         + "        final RectF keyContentBounds = new RectF();\n",
     )
@@ -1250,28 +1251,64 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "            paint.setColor(key.isCursor ? mKeyCursorColor : soulTextColor);",
     )
 
-    key_translate_anchor = "            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);\n"
-    if base_text.count(key_translate_anchor) != 1:
-        fail("Could not locate the per-key canvas translation")
-    base_text = base_text.replace(
-        key_translate_anchor,
-        "            canvas.save();\n" + key_translate_anchor
-        + "            keyContentBounds.set(keyCapInset, keyCapInset,\n"
-        + "                    Math.max(keyCapInset, key.width - keyCapInset),\n"
-        + "                    Math.max(keyCapInset, key.height - keyCapInset));\n"
-        + "            keyContentClip.reset();\n"
-        + "            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\n"
-        + "                    keyCapRadius, Path.Direction.CW);\n"
-        + "            boolean soulKeyPressed = false;\n"
-        + "            for (int state : drawableState) {\n"
-        + "                if (state == android.R.attr.state_pressed) { soulKeyPressed = true; break; }\n"
-        + "            }\n"
-        + "            if (soulKeyPressed && soulPressScale) {\n"
-        + "                canvas.translate(key.width * 0.015f, key.height * 0.015f);\n"
-        + "                canvas.scale(0.97f, 0.97f, key.width * 0.5f, key.height * 0.5f);\n"
-        + "            }\n"
-        + "            canvas.clipPath(keyContentClip);\n",
-    )
+    background_draw_anchor = """            float yscale = 1.0f;
+            final Rect bounds = keyBackground.getBounds();
+            if (key.width != bounds.right || key.height != bounds.bottom) {
+                int minHeight = keyBackground.getMinimumHeight();
+                if (minHeight > key.height) {
+                    yscale = (float) key.height / minHeight;
+                    keyBackground.setBounds(0, 0, key.width, minHeight);
+                } else {
+                    keyBackground.setBounds(0, 0, key.width, key.height);
+                }
+            }
+            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);
+            if (yscale != 1.0f) {
+                canvas.save();
+                canvas.scale(1.0f, yscale);
+            }
+            if (mBackgroundAlpha != 255) {
+                keyBackground.setAlpha(mBackgroundAlpha);
+            }
+            keyBackground.draw(canvas);
+            if (yscale != 1.0f)  canvas.restore();"""
+    background_draw_replacement = """            canvas.save();
+            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);
+            boolean soulKeyPressed = false;
+            boolean soulKeyChecked = false;
+            boolean soulKeyFunction = false;
+            for (int state : drawableState) {
+                if (state == android.R.attr.state_pressed) soulKeyPressed = true;
+                else if (state == android.R.attr.state_checked) soulKeyChecked = true;
+                else if (state == android.R.attr.state_single) soulKeyFunction = true;
+            }
+            if (soulKeyPressed && soulPressScale) {
+                canvas.scale(0.97f, 0.97f, key.width * 0.5f, key.height * 0.5f);
+            }
+            keyContentBounds.set(keyCapInset, keyCapInset,
+                    Math.max(keyCapInset, key.width - keyCapInset),
+                    Math.max(keyCapInset, key.height - keyCapInset));
+            int soulKeyBackgroundColor;
+            if (soulKeyPressed) {
+                soulKeyBackgroundColor = Color.rgb(58, 64, 87);
+            } else if (soulKeyChecked) {
+                soulKeyBackgroundColor = Color.rgb(42, 47, 68);
+            } else if (soulKeyFunction) {
+                soulKeyBackgroundColor = Color.rgb(34, 40, 58);
+            } else {
+                soulKeyBackgroundColor = Color.rgb(27, 31, 42);
+            }
+            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
+            soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
+            canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
+                    soulKeyBackgroundPaint);
+            keyContentClip.reset();
+            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,
+                    keyCapRadius, Path.Direction.CW);
+            canvas.clipPath(keyContentClip);"""
+    if base_text.count(background_draw_anchor) != 1:
+        fail("Could not locate the upstream key-background drawing block")
+    base_text = base_text.replace(background_draw_anchor, background_draw_replacement)
 
     key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\n"
     if base_text.count(key_restore_anchor) != 1:
