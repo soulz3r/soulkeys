@@ -1,68 +1,77 @@
-# Releasing SoulKeys 0.0.5
+# Releasing SoulKeys 0.0.6
 
-SoulKeys 0.0.5 is a **GitHub pre-release** for direct sideloading. The release is intentionally gated on physical-device validation. CI proves that the project compiles, its host-JVM foundation tests pass, the prepared resources match their checks, and the APK is signed and packaged; CI cannot prove that the Android IME behaves correctly on a phone.
+SoulKeys 0.0.6 is a GitHub pre-release for direct APK sideloading. It is not a Google Play release.
 
-Do not create or push v0.0.5 until the device checklist below passes.
+The release tag triggers `.github/workflows/release-0.0.6.yml`. The workflow rebuilds the APK from the tagged source with the persistent release keystore, verifies its signature and alignment, creates `SHA256SUMS`, and publishes both files.
 
-## 1. Physical-device release gate
+Do not create or push `v0.0.6` until the physical-device checklist passes. A green CI build does not prove that the Android input method behaves correctly on a real phone.
 
-Install the current 0.0.5 preview APK on the target phone and check:
+## 1. Physical-device validation
 
-- Open and dismiss the keyboard repeatedly in multiple apps. Open new text fields after switching apps; the keyboard must not close unexpectedly or retain stale state.
-- Test the Terminal layout in portrait and landscape, including the phone-focused Fn layer: Esc, F1-F12, Tab, Ctrl, Alt, Shift, compact arrows, Home/End, Page Up/Down, forward Delete and programming symbols.
-- Switch between the normal and Fn layers repeatedly. Verify Morph, Cascade, Crossfade, Slide, Vertical Flip and Off. Confirm the layout stays aligned and every key remains tappable throughout transitions.
-- Test Shift press/release and each keypress animation. Verify character previews appear, hand off correctly while moving between held keys, and disappear on release or keyboard dismissal.
-- Hold printable keys. Characters must repeat, alternate-character mini-keyboards must stay disabled, and **sound must play only once on initial key-down, never on repeat ticks**.
-- Enable Key sounds and preview all 20 recorded packs, including every variant in any pack that previously failed. Check the Gboard-style system-click option and all six synthesized choices. Verify volume, mute and selection persistence after closing/reopening the IME.
-- Test haptics independently from sounds and animations.
-- Test Default and Emacs/Readline editing in regular text fields and a terminal. Check Ctrl+A/E, Ctrl+B/F, Alt+B/F, Alt+D, Alt+Backspace, Ctrl+D/H, Ctrl+K/U, Ctrl+W and Ctrl+Y.
-- Verify password, visible-password, web-password, numeric-password and no-personalized-learning fields do not run SoulKeys' custom Readline editing commands.
-- Switch apps and input fields after killing text; the in-memory kill buffer must not leak text into a new field.
-- Rotate the device and adjust keyboard height. Check the lower, default and upper slider values, then restart the IME and verify preferences persist.
-- Dismiss with Android Back/gesture navigation, then reopen from a fresh field. On Android 16, verify the IME switcher control opens the system input-method picker.
-- Install over the prior app using the same signing key and verify the package updates without losing the settings that should persist.
+Install the latest 0.0.6 preview APK and check:
 
-The Standard layout and functional Vim editor are not part of 0.0.5 and should not be treated as release blockers for this milestone.
+- Tap Shift once. Shifted letters and hints must appear. Type one printable character and verify one-shot Shift is consumed.
+- Double-tap Shift within Android's double-tap timeout. Caps Lock must engage and remain active across typed characters.
+- Tap Shift while Caps Lock is active. Caps Lock must turn off.
+- Tap Shift twice with the second tap outside the double-tap timeout. It must not lock Caps Lock.
+- Verify ordinary Shift shortcuts and modifier behavior still work.
+- Open and dismiss the keyboard repeatedly in multiple apps and text fields. Switch apps, rotate the phone and reopen the IME without stale state or unexpected dismissal.
+- Test the Terminal layout and Fn layer in portrait and landscape. Check Esc, F1-F12, Tab, Ctrl, Alt, Shift, arrows, Home/End, Page Up/Down, forward Delete and programming symbols.
+- Exercise keycap shape, fill, color and shadow controls. Verify labels and Shift hints respond independently to their font, weight, color, alignment, opacity, scale and position controls.
+- Exercise character-preview entry and exit directions, durations, intensity and scale. Confirm the preview remains inside the screen and dismisses cleanly.
+- Check Minimal, Soft and Terminal Contrast presets. Restart the app and verify choices persist.
+- Change repeat start delay and repeat interval. Hold printable keys and verify the selected repeat behavior.
+- Test event-specific sounds for characters, space, delete, enter, modifiers and function/navigation keys. Check master mute, sound selection and volume.
+- Test haptics independently from sound and animation.
+- Create, apply, rename and delete a profile. Export and restore a settings backup. Verify restored settings are applied and invalid backups are rejected.
+- Install over the previous release-signed APK, when available, and verify Android accepts the update with the persistent release certificate.
 
-## 2. Prepare the PC
+## 2. Prepare and validate the branch
 
-Use the same PC/build environment that successfully builds the preview APK. Required tools and SDK components are listed in the README. From the repository:
+Run these commands from the project checkout:
 
     cd ~/Projects/soulkeys
     git fetch --prune origin
-    git switch 0.0.5
-    git pull --ff-only origin 0.0.5
-    test "$(git branch --show-current)" = "0.0.5"
-    test "$(scripts/version.sh --name)" = "0.0.5"
-    test "$(scripts/version.sh --tag)" = "v0.0.5"
+    git switch 0.0.6
+    git pull --ff-only origin 0.0.6
+    test "$(git branch --show-current)" = "0.0.6"
+    test "$(scripts/version.sh --name)" = "0.0.6"
+    test "$(scripts/version.sh --code)" = "6"
+    test "$(scripts/version.sh --tag)" = "v0.0.6"
     test -z "$(git status --porcelain)"
-    ! git rev-parse -q --verify refs/tags/v0.0.5 >/dev/null
+    ! git rev-parse -q --verify refs/tags/v0.0.6 >/dev/null
 
-The working tree must be clean before tagging. Run the local build and verify the APK with the same runner used for local development:
+Run the local source checks and build:
 
-    bash scripts/test-local.sh
-
-If an Android emulator is already running, include the settings navigation and interaction smoke test:
-
-    bash scripts/test-local.sh --emulator
-
-The individual checks are also available below:
-
-    bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh
+    bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/test-foundation.sh
     python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py
     bash scripts/test-foundation.sh
     ./build.sh --no-serve
     python3 scripts/test-prepared-layout.py
-    APK="build/$(scripts/version.sh --apk)"
-    BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
-    test -s "$APK"
-    "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
 
-On FreeBSD, use the Android Build Tools path configured for your Linuxulator environment if it is not $ANDROID_HOME/build-tools/36.0.0; the build script supports ANDROID_BUILD_TOOLS.
+Install the generated preview APK:
 
-A local build uses the local debug keystore unless you configure a persistent signing key. Do not publish an APK signed with the automatically generated debug key.
+    adb devices
+    adb install -r build/soulkeys-0.0.6.apk
 
-When the persistent release keystore is available on this PC, use it for the phone's upgrade test so the installed preview and the eventual release have the same certificate:
+On FreeBSD, the build script handles Linuxulator invocation for Android build tools. A direct invocation of the Linux `apksigner` launcher from a non-Linux shell may need the configured Linux bash.
+
+## 3. Verify release signing configuration
+
+The release workflow uses these existing repository Actions secrets:
+
+- `SOULKEYS_RELEASE_KEYSTORE_BASE64`
+- `SOULKEYS_KEYSTORE_PASSWORD`
+- `SOULKEYS_KEY_PASSWORD`
+
+Check that the names are present:
+
+    gh auth status
+    gh secret list --repo soulz3r/soulkeys
+
+The values are intentionally not readable through GitHub CLI. Do not generate a replacement keystore when a persistent release key already exists. Android requires the same signing certificate to update an installed release in place.
+
+A local build uses the debug keystore unless `SOULKEYS_KEYSTORE` points to the persistent release keystore. Do not publish a debug-signed APK. If you have the same release keystore locally and need to test an in-place upgrade, set the environment variables for that build:
 
     export SOULKEYS_KEYSTORE="$HOME/Android/keystores/soulkeys-release.jks"
     printf 'Keystore password: '
@@ -74,75 +83,42 @@ When the persistent release keystore is available on this PC, use it for the pho
     ./build.sh --no-serve
     unset SOULKEYS_KEYSTORE_PASSWORD SOULKEYS_KEY_PASSWORD
 
-Only use this when that file is the same persistent keystore stored in the repository secrets. If you do not have the release keystore locally, test the preview with the debug key and expect to uninstall that debug-signed build before installing the differently signed published APK.
+Only use that path if the keystore is exactly the same one stored in the repository secret. Keep the keystore and an offline backup private. Never commit it.
 
-## 3. Configure the persistent release signing key
+## 4. Publish the pre-release
 
-The tag workflow requires these repository Actions secrets:
+The latest branch CI must be green, the working tree must be clean, the device checklist must pass, and the signing secret names must be present before tagging.
 
-- SOULKEYS_RELEASE_KEYSTORE_BASE64
-- SOULKEYS_KEYSTORE_PASSWORD
-- SOULKEYS_KEY_PASSWORD
-
-Check which secret names exist:
-
-    gh auth status
-    gh secret list --repo soulz3r/soulkeys
-
-**Reuse the exact keystore already used for any SoulKeys APK you need to upgrade in place.** In particular, do not generate a new key if the repository already has the persistent release keystore configured. Android rejects an in-place update signed by a different certificate.
-
-Only when there is no existing persistent release key, create one once and keep an offline backup:
-
-    mkdir -p "$HOME/Android/keystores"
-    KEYSTORE="$HOME/Android/keystores/soulkeys-release.jks"
-    keytool -genkeypair -v -keystore "$KEYSTORE" \
-      -alias soulkeys -keyalg RSA -keysize 3072 -validity 10000
-    keytool -list -keystore "$KEYSTORE" -alias soulkeys
-
-Upload that keystore and set its passwords as repository secrets:
-
-    gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64 \
-      --repo soulz3r/soulkeys < <(base64 < "$KEYSTORE" | tr -d '\n')
-    gh secret set SOULKEYS_KEYSTORE_PASSWORD --repo soulz3r/soulkeys
-    gh secret set SOULKEYS_KEY_PASSWORD --repo soulz3r/soulkeys
-
-The password commands prompt for their values; they do not require passwords in shell history. Keep the keystore and its offline backup private. Never commit it to Git.
-
-## 4. Publish from your PC
-
-The branch build must be green, the working tree must be clean, the physical-device checklist must pass, and the three signing secrets must be present before creating the tag.
-
-    gh run list --repo soulz3r/soulkeys --workflow build-0.0.5.yml --branch 0.0.5 --limit 5
-    test "$(git branch --show-current)" = "0.0.5"
+    gh run list --repo soulz3r/soulkeys --branch 0.0.6 --limit 10
+    test "$(git branch --show-current)" = "0.0.6"
+    test "$(scripts/version.sh --tag)" = "v0.0.6"
     test -z "$(git status --porcelain)"
-    ! git rev-parse -q --verify refs/tags/v0.0.5 >/dev/null
-    git tag -a v0.0.5 -m "SoulKeys 0.0.5"
-    git push origin v0.0.5
+    ! git rev-parse -q --verify refs/tags/v0.0.6 >/dev/null
+    git tag -a v0.0.6 -m "SoulKeys 0.0.6"
+    git push origin v0.0.6
 
-Pushing the tag starts .github/workflows/release-0.0.5.yml. It checks the tag/version, imports the persistent signing key, rebuilds the APK from the tagged source, verifies the signature and alignment, creates SHA256SUMS, and publishes a GitHub pre-release with the APK and checksum.
+Pushing the tag starts the release workflow. Watch it and inspect the published release:
 
-Watch the release job from your PC:
-
-    gh run list --repo soulz3r/soulkeys --workflow release-0.0.5.yml --limit 5
+    gh run list --repo soulz3r/soulkeys --workflow release-0.0.6.yml --limit 5
     gh run watch RUN_ID --repo soulz3r/soulkeys --exit-status
-    gh release view v0.0.5 --repo soulz3r/soulkeys
+    gh release view v0.0.6 --repo soulz3r/soulkeys
 
-Replace RUN_ID with the run ID printed by the first command. If the run fails because a repository secret is missing, add the secret and rerun the failed workflow; do not move or recreate the tag.
+Replace `RUN_ID` with the ID printed by the first command. If the release workflow fails, fix the cause and rerun that workflow. Do not move or recreate the tag to work around a failed run.
 
-## 5. Download and verify the published APK
+## 5. Download and verify the release
 
     mkdir -p release-download
-    gh release download v0.0.5 --repo soulz3r/soulkeys --dir release-download
+    gh release download v0.0.6 --repo soulz3r/soulkeys --dir release-download
     cd release-download
     if command -v sha256sum >/dev/null 2>&1; then
       sha256sum -c SHA256SUMS
     else
       sha256 -c SHA256SUMS
     fi
-    adb install -r soulkeys-0.0.5.apk
+    adb install -r soulkeys-0.0.6.apk
 
-If Android reports INSTALL_FAILED_UPDATE_INCOMPATIBLE, the installed app was signed with a different key. Preserve any data you need, uninstall that build, then install the release APK. Do not uninstall simply to work around an unexplained build or lifecycle failure.
+If Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed app was signed with a different key. Preserve any data you need, uninstall only that differently signed build, then install the release APK.
 
 ## Distribution scope
 
-This workflow publishes a GitHub pre-release for direct sideloading. It is not a Google Play release. Store publication, target-API policy checks and store-listing work are separate tasks.
+This workflow publishes a GitHub pre-release for direct sideloading. Google Play publication, store listing preparation and store-policy checks are separate work.
