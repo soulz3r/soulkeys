@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.os.Build;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -28,6 +29,7 @@ import android.widget.TextView;
 
 /** SoulKeys settings hub with focused appearance, motion, sound and feedback screens. */
 public final class SoulKeysSettingsActivity extends Activity {
+    private static final String TAG = "SoulKeysSettings";
     private static final String PAGE_EXTRA = "soulkeys.settings.page";
     private static final String PAGE_HOME = "home";
     private static final String PAGE_APPEARANCE = "appearance";
@@ -535,10 +537,16 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void addKeyboardStatus(LinearLayout root) {
-        String defaultIme = android.provider.Settings.Secure.getString(
-                getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
-        String enabledImes = android.provider.Settings.Secure.getString(
-                getContentResolver(), android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
+        String defaultIme = null;
+        String enabledImes = null;
+        try {
+            defaultIme = android.provider.Settings.Secure.getString(
+                    getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+            enabledImes = android.provider.Settings.Secure.getString(
+                    getContentResolver(), android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
+        } catch (SecurityException error) {
+            Log.w(TAG, "Could not read enabled input-method state", error);
+        }
         boolean selected = defaultIme != null && defaultIme.contains(getPackageName());
         boolean enabled = enabledImes != null && enabledImes.contains(getPackageName());
         String status = selected ? "Selected as your current keyboard"
@@ -869,27 +877,19 @@ public final class SoulKeysSettingsActivity extends Activity {
             int left = 0;
             int topInset = 0;
             int right = 0;
-            int bottom = 0;
-            if (Build.VERSION.SDK_INT >= 30) {
-                // Only display cutouts consume horizontal space. Gesture insets
-                // are applied at the bottom so edge swipes remain comfortable
-                // without shrinking the usable width of the settings content.
-                android.graphics.Insets cutout = insets.getInsets(
-                        WindowInsets.Type.displayCutout());
-                android.graphics.Insets gestures = insets.getInsets(
-                        WindowInsets.Type.systemGestures());
-                left = cutout.left;
-                topInset = cutout.top;
-                right = cutout.right;
-                bottom = gestures.bottom;
-            } else if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+            if (Build.VERSION.SDK_INT >= 28) {
+                // DisplayCutout is sufficient for horizontal safe areas. Keep
+                // gesture regions out of the width calculation so edge swipes
+                // remain native and the content does not become unnecessarily narrow.
                 android.view.DisplayCutout cutout = insets.getDisplayCutout();
-                left = cutout.getSafeInsetLeft();
-                topInset = cutout.getSafeInsetTop();
-                right = cutout.getSafeInsetRight();
+                if (cutout != null) {
+                    left = cutout.getSafeInsetLeft();
+                    topInset = cutout.getSafeInsetTop();
+                    right = cutout.getSafeInsetRight();
+                }
             }
             scroll.setPadding(dp(16) + left, dp(12) + topInset,
-                    dp(16) + right, dp(18) + bottom);
+                    dp(16) + right, dp(18));
             return insets;
         });
         setContentView(scroll);
@@ -942,30 +942,39 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void enterImmersive() {
-        if (Build.VERSION.SDK_INT >= 28) {
-            android.view.WindowManager.LayoutParams attributes = getWindow().getAttributes();
-            attributes.layoutInDisplayCutoutMode =
-                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            getWindow().setAttributes(attributes);
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsBehavior(
-                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                controller.hide(WindowInsets.Type.statusBars()
-                        | WindowInsets.Type.navigationBars());
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                android.view.WindowManager.LayoutParams attributes = getWindow().getAttributes();
+                attributes.layoutInDisplayCutoutMode =
+                        android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(attributes);
             }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            if (Build.VERSION.SDK_INT >= 30) {
+                getWindow().setDecorFitsSystemWindows(false);
+                WindowInsetsController controller = getWindow().getInsetsController();
+                if (controller != null) {
+                    controller.setSystemBarsBehavior(
+                            WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(WindowInsets.Type.statusBars()
+                            | WindowInsets.Type.navigationBars());
+                }
+            } else {
+                applyLegacyImmersiveFlags();
+            }
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Modern immersive mode failed; using legacy system UI flags", error);
+            applyLegacyImmersiveFlags();
         }
+    }
+
+    private void applyLegacyImmersiveFlags() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
