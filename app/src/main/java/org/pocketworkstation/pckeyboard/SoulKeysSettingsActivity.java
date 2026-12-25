@@ -343,6 +343,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_key_gap")
                         .remove("soulkeys_key_label_scale")
                         .remove("soulkeys_key_border_width")
+                        .remove("soulkeys_function_key_tint")
                         .remove("soulkeys_key_font");
             } else if (PAGE_MOTION_SHIFT.equals(page)) {
                 editor.remove("soulkeys_shift_animation");
@@ -1175,6 +1176,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 0, 6, 2, " dp");
         addSlider(geometry, "Key outline width", "soulkeys_key_border_width",
                 0, 3, 0, " dp");
+        addSlider(geometry, "Function key emphasis", "soulkeys_function_key_tint",
+                0, 100, 100, "%");
 
         LinearLayout typography = section(root, "KEY TYPOGRAPHY",
                 "Choose the typeface used for key labels. The system default preserves platform symbol fallback.");
@@ -1827,7 +1830,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         "settings_height_portrait", "settings_height_landscape",
                         "soulkeys_theme", "soulkeys_key_radius", "soulkeys_key_gap",
                         "soulkeys_key_font", "soulkeys_key_label_scale",
-                        "soulkeys_key_border_width",
+                        "soulkeys_key_border_width", "soulkeys_function_key_tint",
                         "soulkeys_shift_animation", "soulkeys_fn_animation",
                         "soulkeys_press_animation", "soulkeys_popup_animation",
                         "soulkeys_motion_speed", "soulkeys_reduce_motion",
