@@ -39,6 +39,8 @@ All notable SoulKeys changes are documented here.
 - Apply modern immersive fullscreen behavior to both the launcher/setup screen and customization Activity by default, with transient system bars revealed by swipe and a legacy fallback on older Android versions.
 - Expand the usable settings width by removing nested horizontal padding; use one consistent 16dp outer gutter plus display-cutout insets instead of compounding 18dp and 12dp margins.
 - Keep horizontal gesture regions from reducing content width; reserve gesture-safe spacing at the bottom only.
+- Harden the settings launch path with a legacy fullscreen fallback if modern system-bar handling fails, and avoid using gesture insets to resize the page.
+- Make keyboard activation status detection resilient when Android restricts secure-settings reads.
 - Replace the long palette button list with a filtered two-column swatch browser covering all 44 palettes and immediate preview updates.
 - Replace per-option animation Demo buttons with compact choice tiles, a shared preview panel and one replay action.
 - Categorize sound packs into System, Classic, Mechanical and Synthesized groups instead of presenting one long list.
