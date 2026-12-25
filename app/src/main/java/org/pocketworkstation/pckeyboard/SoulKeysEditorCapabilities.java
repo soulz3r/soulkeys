@@ -15,7 +15,12 @@ public final class SoulKeysEditorCapabilities {
     }
 
     public static boolean allowsSurroundingText(boolean terminalOwned, boolean sensitive) {
-        return !terminalOwned && !sensitive;
+        return allowsSurroundingText(true, terminalOwned, sensitive);
+    }
+
+    public static boolean allowsSurroundingText(
+            boolean editorInfoAvailable, boolean terminalOwned, boolean sensitive) {
+        return editorInfoAvailable && !terminalOwned && !sensitive;
     }
 
     public static boolean supportsUndoRedo(boolean hostExposesSafeUndoOperation) {
