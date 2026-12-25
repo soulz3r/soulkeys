@@ -19,6 +19,10 @@ public final class SoulKeysProfile {
     private final int keyBorderWidth;
     private final int functionKeyTint;
     private final int motionSpeed;
+    private final int shiftSpeed;
+    private final int fnSpeed;
+    private final int pressSpeed;
+    private final int popupSpeed;
     private final boolean reduceMotion;
     private final int hapticStrength;
     private final int hapticDuration;
@@ -46,7 +50,8 @@ public final class SoulKeysProfile {
                 keyboardHeightLandscapePercent, theme, keyRadius, keyGap,
                 shiftAnimation, fnAnimation, pressAnimation, previewAnimation, soundPack,
                 soundVolume, soundEnabled, hapticsEnabled, previewEnabled,
-                100, 0, 100, 100, false, 65, 18, 26, 180, "system");
+                100, 0, 100, 100, false, 65, 18, 26, 180, "system",
+                100, 100, 100, 100);
     }
 
     public SoulKeysProfile(
@@ -58,7 +63,8 @@ public final class SoulKeysProfile {
             int soundVolume, boolean soundEnabled, boolean hapticsEnabled,
             boolean previewEnabled, int keyLabelScale, int keyBorderWidth,
             int functionKeyTint, int motionSpeed, boolean reduceMotion, int hapticStrength,
-            int hapticDuration, int previewSize, int previewDuration, String keyFont) {
+            int hapticDuration, int previewSize, int previewDuration, String keyFont,
+            int shiftSpeed, int fnSpeed, int pressSpeed, int popupSpeed) {
         if (id == null || !id.matches("[a-z0-9][a-z0-9._-]{0,63}")) {
             throw new IllegalArgumentException("Profile id must be a lowercase stable identifier");
         }
@@ -79,6 +85,10 @@ public final class SoulKeysProfile {
         this.keyBorderWidth = clamp(keyBorderWidth, 0, 3);
         this.functionKeyTint = clamp(functionKeyTint, 0, 100);
         this.motionSpeed = clamp(motionSpeed, 50, 150);
+        this.shiftSpeed = clamp(shiftSpeed, 50, 150);
+        this.fnSpeed = clamp(fnSpeed, 50, 150);
+        this.pressSpeed = clamp(pressSpeed, 50, 150);
+        this.popupSpeed = clamp(popupSpeed, 50, 150);
         this.reduceMotion = reduceMotion;
         this.hapticStrength = clamp(hapticStrength, 10, 100);
         this.hapticDuration = clamp(hapticDuration, 8, 50);
@@ -176,7 +186,11 @@ public final class SoulKeysProfile {
                 readInt(values, "haptic_duration", defaults.hapticDuration),
                 readInt(values, "preview_size", defaults.previewSize),
                 readInt(values, "preview_duration", defaults.previewDuration),
-                read(values, "key_font", defaults.keyFont));
+                read(values, "key_font", defaults.keyFont),
+                readInt(values, "shift_speed", defaults.shiftSpeed),
+                readInt(values, "fn_speed", defaults.fnSpeed),
+                readInt(values, "press_speed", defaults.pressSpeed),
+                readInt(values, "popup_speed", defaults.popupSpeed));
     }
 
     public Map<String, String> toMap() {
@@ -191,6 +205,10 @@ public final class SoulKeysProfile {
         values.put("key_radius", Integer.toString(keyRadius));
         values.put("key_gap", Integer.toString(keyGap));
         values.put("key_font", keyFont);
+        values.put("shift_speed", Integer.toString(shiftSpeed));
+        values.put("fn_speed", Integer.toString(fnSpeed));
+        values.put("press_speed", Integer.toString(pressSpeed));
+        values.put("popup_speed", Integer.toString(popupSpeed));
         values.put("key_label_scale", Integer.toString(keyLabelScale));
         values.put("key_border_width", Integer.toString(keyBorderWidth));
         values.put("function_key_tint", Integer.toString(functionKeyTint));
@@ -226,6 +244,10 @@ public final class SoulKeysProfile {
     public int getKeyBorderWidth() { return keyBorderWidth; }
     public int getFunctionKeyTint() { return functionKeyTint; }
     public int getMotionSpeed() { return motionSpeed; }
+    public int getShiftSpeed() { return shiftSpeed; }
+    public int getFnSpeed() { return fnSpeed; }
+    public int getPressSpeed() { return pressSpeed; }
+    public int getPopupSpeed() { return popupSpeed; }
     public boolean isReduceMotion() { return reduceMotion; }
     public int getHapticStrength() { return hapticStrength; }
     public int getHapticDuration() { return hapticDuration; }
