@@ -353,7 +353,7 @@ jobs:
           grep -Fq 'mSoulKeysSoundManager.release()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'private static final int MAX_VARIANTS = 10' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'new SoulKeysTonePlayer()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
-          grep -Fq 'ArrayBlockingQueue<short[]>' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysTonePlayer.java"
+          grep -Fq 'ArrayBlockingQueue<ToneRequest>' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysTonePlayer.java"
           grep -Fq 'track.write(pcm, offset, pcm.length - offset)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysTonePlayer.java"
           grep -Fq 'finishSampleLoad(info.pack)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'pendingSamples[pack] > 0' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
