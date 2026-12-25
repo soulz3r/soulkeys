@@ -619,15 +619,6 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Bottom-row key widths must all be explicit percentage values")
     if abs(bottom_row_total - 100.0) > 0.001:
         fail(f"Bottom-row key widths must total 100%, found {bottom_row_total:.4f}%")
-    try:
-        bottom_row_total = sum(
-            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
-            for key in bottom_row_keys
-        )
-    except (AttributeError, TypeError, ValueError):
-        fail("Bottom-row key widths must all be explicit percentage values")
-    if abs(bottom_row_total - 100.0) > 0.001:
-        fail(f"Bottom-row key widths must total 100%, found {bottom_row_total:.4f}%")
 
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
@@ -1511,14 +1502,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     if text.count(onkey_body_anchor) != 1:
         fail("Could not hook SoulKeys editor commands into LatinIME.onKey")
     text = text.replace(onkey_body_anchor, onkey_body_new)
-    on_press_anchor = """    public void onPress(int primaryCode) {
-        InputConnection ic = getCurrentInputConnection();"""
-    if text.count(on_press_anchor) != 1:
-        fail("Could not locate generated LatinIME.onPress for mode-line display key")
-    text = text.replace(on_press_anchor, """    public void onPress(int primaryCode) {
-        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) return;
-        InputConnection ic = getCurrentInputConnection();""")
-
     ctrl_anchor = """        mKeyboardSwitcher.setCtrlIndicator(val);
         mModCtrl = val;
     }"""
@@ -1746,6 +1729,15 @@ def prepare_shift_behavior(java_dir: Path) -> None:
         }
         InputConnection ic = getCurrentInputConnection();""",
         "Shift tap timing",
+    )
+
+    mode_line_press_anchor = "    public void onPress(int primaryCode) {\n"
+    if source.count(mode_line_press_anchor) != 1:
+        fail("Could not locate final LatinIME.onPress for mode-line display key")
+    source = source.replace(
+        mode_line_press_anchor,
+        mode_line_press_anchor
+        + "        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) return;\n",
     )
 
     ime.write_text(source, encoding="utf-8")
