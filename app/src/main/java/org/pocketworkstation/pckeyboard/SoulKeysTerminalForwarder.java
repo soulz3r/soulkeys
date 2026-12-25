@@ -12,9 +12,7 @@ public final class SoulKeysTerminalForwarder {
     public static String encode(boolean control, boolean meta, String keyName) {
         if ((!control && !meta) || keyName == null || keyName.isEmpty()) return null;
 
-        String key = keyName.length() == 1
-                ? keyName
-                : keyName;
+        String key = keyName;
         char payload;
 
         if (control) {
@@ -23,8 +21,6 @@ public final class SoulKeysTerminalForwarder {
                 char lower = Character.toLowerCase(value);
                 if (lower >= 'a' && lower <= 'z') {
                     payload = (char) (lower & 0x1f);
-                } else if (value == ' ') {
-                    payload = 0;
                 } else if (value == '@' || value == ' ') {
                     payload = 0x00;
                 } else if (value == '[') {
