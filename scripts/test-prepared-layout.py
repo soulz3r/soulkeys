@@ -259,7 +259,7 @@ if unresolved_command_branch < 0 or "return candidate.indexOf(' ') >= 0;" not in
 handler_start = ime_source.find("private boolean handleSoulKeysEditorCommand")
 editor_policy_guard = ime_source.find(
     "if (!terminalOwned && !editorAdapter.mayReadText())", handler_start)
-search_state_branch = ime_source.find("if (mSoulKeysSearchActive)", handler_start)
+search_state_branch = ime_source.find("if (mSoulKeysSearchActive) {", handler_start)
 if handler_start < 0 or editor_policy_guard < handler_start or search_state_branch < editor_policy_guard:
     sys.exit("Custom editor commands must fail closed before using a search or text operation.")
 
