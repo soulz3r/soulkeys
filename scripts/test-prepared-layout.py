@@ -198,14 +198,61 @@ ime_source = ime_path.read_text(encoding="utf-8")
 for marker in (
     "handleSoulKeysEditorCommand",
     "SoulKeysKeymapStore.resolve",
-    "mSoulKeysPendingPrefix",
+    "mSoulKeysKeySequence",
+    "beginSoulKeysSearch",
+    "updateSoulKeysSearch",
     "rotate-yank",
     "transpose-chars",
+    "transpose-words",
     "exchange-point-and-mark",
-    "isSoulKeysSensitiveEditor",
+    "SoulKeysEditorAdapter",
+    "forwardTerminalChord",
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
+
+editor_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
+if not editor_adapter_path.is_file():
+    sys.exit("Missing the Android host editor adapter.")
+editor_adapter = editor_adapter_path.read_text(encoding="utf-8")
+for marker in (
+    "isTerminalOwned",
+    "isSensitive",
+    "mayReadText",
+    "textBeforeCursor",
+    "textAfterCursor",
+    "completeText",
+    "forwardTerminalChord",
+    "SoulKeysTerminalForwarder.encode",
+):
+    if marker not in editor_adapter:
+        sys.exit(f"Android host editor adapter is missing capability handling: {marker}")
+
+terminal_branch = ime_source.find("if (terminalOwned)")
+terminal_forward = ime_source.find("forwardTerminalChord", terminal_branch)
+text_read = ime_source.find("textBeforeCursor", terminal_branch)
+if terminal_branch < 0 or terminal_forward < terminal_branch or text_read < terminal_forward:
+    sys.exit("Terminal chords must be forwarded before any surrounding-text read.")
+
+sequence_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysKeySequence.java"
+if not sequence_path.is_file():
+    sys.exit("Missing the testable multi-key sequence state machine.")
+sequence_source = sequence_path.read_text(encoding="utf-8")
+for marker in ("hasPending", "candidate", "begin", "expire", "cancel", "clear"):
+    if marker not in sequence_source:
+        sys.exit(f"Multi-key sequence state is missing: {marker}")
+
+keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
+keymap_store = keymap_store_path.read_text(encoding="utf-8")
+for marker in ("bindingConflict", "resetToPreset", "captureProfile", "applyProfile"):
+    if marker not in keymap_store:
+        sys.exit(f"Keymap persistence is missing: {marker}")
+
+backup_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+backup_source = backup_path.read_text(encoding="utf-8")
+for marker in ("SoulKeysKeymapStore.PREFERENCES_KEY", "SoulKeysKeymapStore.PROFILE_MAP_KEY"):
+    if marker not in backup_source:
+        sys.exit(f"Keymap backup/restore is missing: {marker}")
 
 shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not shift_ime_path.is_file():
