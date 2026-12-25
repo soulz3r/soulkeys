@@ -1784,12 +1784,12 @@ def validate_java_braces(path: Path) -> None:
                 f"{number}: {lines[number - 1]}"
                 for number in range(first, last + 1)
             )
-        detail = "\\n".join(context)
+        detail = "\n".join(context)
         closing_context = ""
         if last_closed_opening is not None:
             first = max(1, last_closed_opening - 2)
             last = min(len(lines), last_closed_opening + 3)
-            closing_context = "\\n".join(
+            closing_context = "\n".join(
                 f"{number}: {lines[number - 1]}"
                 for number in range(first, last + 1)
             )
@@ -1797,9 +1797,9 @@ def validate_java_braces(path: Path) -> None:
             f"Generated Java has unclosed block(s) in {path}; "
             f"opening line(s): {locations}. "
             f"The final closing brace at line {last_close_line} "
-            f"matched the opening at line {last_closed_opening}.\\n"
-            f"Unclosed context:\\n{detail}\\n"
-            f"Last-matched context:\\n{closing_context}"
+            f"matched the opening at line {last_closed_opening}.\n"
+            f"Unclosed context:\n{detail}\n"
+            f"Last-matched context:\n{closing_context}"
         )
 
 def main() -> None:

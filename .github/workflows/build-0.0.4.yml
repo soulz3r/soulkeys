@@ -277,6 +277,8 @@ jobs:
           grep -Fq 'mSoulKeysSoundManager.play(primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.configure(sharedPreferences)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.release()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'public void onRelease(int primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'static int getHeight(SharedPreferences prefs' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'Sound follows the actual key dispatch, including every auto-repeat.' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           python3 - <<'PY'
           from pathlib import Path

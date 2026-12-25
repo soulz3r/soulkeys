@@ -144,5 +144,10 @@ def prepare_sound(java_dir: Path) -> None:
         }"""
     on_key_text = replace_once(on_key_text, on_key_anchor, on_key_replacement,
                                "Could not play key sounds for each repeat dispatch")
-    text = text[:start] + on_key_text + text[end]
+    # Preserve the entire source tail, including onRelease() and all methods
+    # that follow it. Using text[end] here would append one character only
+    # and silently truncate LatinIME.java.
+    text = text[:start] + on_key_text + text[end:]
+    if on_key_end_anchor not in text or "static int getHeight(" not in text:
+        fail("Key-sound injection truncated the LatinIME source after onKey")
     ime.write_text(text, encoding="utf-8")
