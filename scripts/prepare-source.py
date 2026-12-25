@@ -1878,6 +1878,33 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate popup window offset calculation")
     base_text = base_text.replace(popup_offset_anchor, popup_offset_replacement)
 
+    popup_fallback_anchor = """        if (popupPreviewY + mWindowY < 0) {
+            // If the key you're pressing is on the left side of the keyboard, show the popup on
+            // the right, offset by enough to see at least one key to the left/right.
+            if (key.x + key.width <= getWidth() / 2) {
+                popupPreviewX += (int) (key.width * 2.5);
+            } else {
+                popupPreviewX -= (int) (key.width * 2.5);
+            }
+            popupPreviewY += popupHeight;
+        }
+
+        if (mPreviewPopup.isShowing()) {"""
+    if base_text.count(popup_fallback_anchor) != 1:
+        fail("Could not locate popup fallback for final screen-edge clamping")
+    popup_fallback_replacement = popup_fallback_anchor.replace(
+        "        if (mPreviewPopup.isShowing()) {",
+        """        // Clamp after fallback placement so the final popup never crosses screen edges.
+        popupPreviewX = Math.max(0, Math.min(popupPreviewX,
+                Math.max(0, getWidth() - popupWidth)));
+        int displayHeight = getResources().getDisplayMetrics().heightPixels;
+        popupPreviewY = Math.max(-mWindowY, Math.min(popupPreviewY,
+                displayHeight - popupHeight - mWindowY));
+
+        if (mPreviewPopup.isShowing()) {""",
+    )
+    base_text = base_text.replace(popup_fallback_anchor, popup_fallback_replacement)
+
     # Animate the preview glyph itself so all six popup styles behave consistently.
     # The motion helpers own popup entry, label handoff and delayed exit animation.
     base_view.write_text(base_text, encoding="utf-8")
