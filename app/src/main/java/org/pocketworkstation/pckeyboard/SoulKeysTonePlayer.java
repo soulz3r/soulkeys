@@ -3,6 +3,7 @@ package org.pocketworkstation.pckeyboard;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
+import android.os.Build;
 
 final class SoulKeysTonePlayer {
     private static final int SAMPLE_RATE = 22050;
@@ -55,7 +56,11 @@ final class SoulKeysTonePlayer {
                     value * envelope * volume * 0.20 * Short.MAX_VALUE);
         }
         try {
-            track.write(samples, 0, samples.length, AudioTrack.WRITE_NON_BLOCKING);
+            if (Build.VERSION.SDK_INT >= 23) {
+                track.write(samples, 0, samples.length, AudioTrack.WRITE_NON_BLOCKING);
+            } else {
+                track.write(samples, 0, samples.length);
+            }
         } catch (RuntimeException ignored) {
             // Audio output must never interrupt a keypress.
         }
@@ -65,14 +70,19 @@ final class SoulKeysTonePlayer {
         int offset;
         if ("pentatonic".equals(mode)) {
             int[] scale = {0, 2, 4, 7, 9};
-            offset = scale[Math.floorMod(primaryCode, scale.length)];
+            offset = scale[positiveMod(primaryCode, scale.length)];
         } else if ("wholetone".equals(mode)) {
             int[] scale = {0, 2, 4, 6, 8, 10};
-            offset = scale[Math.floorMod(primaryCode, scale.length)];
+            offset = scale[positiveMod(primaryCode, scale.length)];
         } else {
-            offset = Math.floorMod(primaryCode, 24);
+            offset = positiveMod(primaryCode, 24);
         }
         return 261.63 * Math.pow(2.0, offset / 12.0);
+    }
+
+    private static int positiveMod(int value, int divisor) {
+        int result = value % divisor;
+        return result < 0 ? result + divisor : result;
     }
 
     synchronized void release() {

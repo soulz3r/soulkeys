@@ -1441,7 +1441,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     ? (soulKeyPressed ? 1.0f : 0.0f)
                     : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
             float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
-                    : ("soft".equals(soulPressAnimation) ? 0.027f : 0.045f);
+                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f);
             if (!"off".equals(soulPressAnimation)) {
                 float pressScale = 1.0f
                         - Math.max(-0.08f, Math.min(1.0f, soulPressRaw)) * soulPressStrength;
@@ -1450,8 +1450,27 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             }
             float soulLayerProgress = getSoulLayerFrameProgress(key);
             if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
-                float layerScale = 0.985f + 0.015f * soulLayerProgress;
-                canvas.scale(layerScale, layerScale,
+                float layerFold = Math.abs(2.0f * soulLayerProgress - 1.0f);
+                float layerWave = (float) Math.sin(Math.PI * soulLayerProgress);
+                float layerScaleX = 0.84f + 0.16f * layerFold;
+                float layerScaleY = 0.94f + 0.06f * layerFold;
+                float layerDirection = key.x + key.width * 0.5f
+                        < mKeyboard.getMinWidth() * 0.5f ? -1.0f : 1.0f;
+                canvas.rotate(layerDirection * 2.6f * layerWave,
+                        key.width * 0.5f, key.height * 0.5f);
+                canvas.scale(layerScaleX, layerScaleY,
+                        key.width * 0.5f, key.height * 0.5f);
+            }
+            float soulShiftProgress = getSoulShiftFrameProgress(key);
+            if (mSoulShiftAnimator != null && soulShiftProgress < 1.0f) {
+                float shiftWave = (float) Math.sin(Math.PI * soulShiftProgress);
+                boolean soulShiftKey = key.codes != null && key.codes.length > 0
+                        && key.codes[0] == Keyboard.KEYCODE_SHIFT;
+                float shiftStrength = soulShiftKey ? 1.8f : 1.0f;
+                canvas.rotate(shiftWave * shiftStrength,
+                        key.width * 0.5f, key.height * 0.5f);
+                float shiftScale = 1.0f - 0.025f * shiftWave;
+                canvas.scale(shiftScale, shiftScale,
                         key.width * 0.5f, key.height * 0.5f);
             }
             keyContentBounds.set(keyCapInset, keyCapInset,
@@ -1462,16 +1481,22 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             int soulKeyBackgroundColor = blendSoulMotionColor(
                     soulKeyRestColor, Color.rgb(58, 64, 87), soulPressVisual);
             if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
-                float transitionPulse = 0.11f
+                float transitionPulse = 0.18f
                         * (float) Math.sin(Math.PI * soulLayerProgress);
                 soulKeyBackgroundColor = blendSoulMotionColor(
                         soulKeyBackgroundColor, soulAccentColor, transitionPulse);
+            }
+            if (mSoulShiftAnimator != null && soulShiftProgress < 1.0f) {
+                float shiftPulse = 0.13f
+                        * (float) Math.sin(Math.PI * soulShiftProgress);
+                soulKeyBackgroundColor = blendSoulMotionColor(
+                        soulKeyBackgroundColor, soulAccentColor, shiftPulse);
             }
             if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
                 soulKeyPulseBounds.set(keyContentBounds);
                 soulKeyPulseBounds.inset(-soulDensity, -soulDensity);
                 soulKeyPulsePaint.setColor(soulAccentColor);
-                int pulseAlpha = "impact".equals(soulPressAnimation) ? 66 : 46;
+                int pulseAlpha = "impact".equals(soulPressAnimation) ? 82 : 60;
                 soulKeyPulsePaint.setAlpha(Math.round(pulseAlpha * soulPressVisual
                         * (mBackgroundAlpha / 255.0f)));
                 soulKeyPulsePaint.setStrokeWidth(soulDensity

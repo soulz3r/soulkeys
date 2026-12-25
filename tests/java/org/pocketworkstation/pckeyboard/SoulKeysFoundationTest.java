@@ -51,6 +51,8 @@ public final class SoulKeysFoundationTest {
                 "current geometry defaults");
         check(!defaults.isSoundEnabled() && defaults.isPreviewEnabled(),
                 "current sound and preview defaults");
+        check("gboard".equals(defaults.getSoundPack()),
+                "new installs must use the Gboard-style system sound by default");
 
         SoulKeysProfile custom = new SoulKeysProfile(
                 "developer", "  Developer  ", SoulKeysModes.KeyboardLayout.TERMINAL,
@@ -90,7 +92,7 @@ public final class SoulKeysFoundationTest {
                 && sanitized.getKeyRadius() == 10 && sanitized.getSoundVolume() == 65
                 && sanitized.getKeyboardHeightPortraitPercent() == 30,
                 "malformed profile options must use defaults");
-        check("akko-lavenders".equals(sanitized.getSoundPack())
+        check("gboard".equals(sanitized.getSoundPack())
                 && !sanitized.isHapticsEnabled(),
                 "malformed sound and haptic options must use defaults");
 

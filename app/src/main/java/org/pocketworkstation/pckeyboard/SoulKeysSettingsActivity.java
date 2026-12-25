@@ -237,13 +237,14 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "cascade", "Cascade");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "off", "Off");
 
-        LinearLayout fnMotion = section(root, "Fn layer transition",
-                "Animate the labels when switching between the normal and Fn layers.");
-        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "cascade", "Cascade");
-        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "crossfade", "Crossfade");
-        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "slide", "Slide");
-        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "flip", "Vertical flip");
-        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "off", "Off");
+        LinearLayout fnMotion = section(root, "Fn key morph",
+                "Each keycap folds, glows and transforms its label into the matching key on the other layer.");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "morph", "Morph");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "cascade", "Cascade");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "crossfade", "Crossfade");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "slide", "Slide");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "flip", "Vertical flip");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "off", "Off");
 
         LinearLayout pressMotion = section(root, "Key press animation",
                 "Give each press a tactile response and each release a controlled rebound.");

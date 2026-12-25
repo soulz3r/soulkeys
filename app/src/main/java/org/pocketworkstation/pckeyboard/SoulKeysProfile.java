@@ -48,7 +48,7 @@ public final class SoulKeysProfile {
         this.keyRadius = clamp(keyRadius, 6, 10);
         this.keyGap = clamp(keyGap, 0, 4);
         this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "off");
-        this.fnAnimation = choose(fnAnimation, "cascade", "cascade", "crossfade", "slide", "flip", "off");
+        this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "off");
         this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "off");
         this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "off");
         this.soundPack = choose(soundPack, "gboard",
@@ -68,7 +68,7 @@ public final class SoulKeysProfile {
         return new SoulKeysProfile("terminal", "Terminal",
                 SoulKeysModes.KeyboardLayout.TERMINAL,
                 SoulKeysModes.EditorEngine.READLINE, 30, 30,
-                "phosphor", 10, 2, "morph", "cascade", "spring", "bounce",
+                "phosphor", 10, 2, "morph", "morph", "spring", "bounce",
                 "gboard", 65, false, false, true);
     }
 

@@ -84,6 +84,8 @@ jobs:
               "anim/key_preview_fadeout.xml",
               "anim/soulkeys_key_preview_soft_in.xml",
               "anim/soulkeys_key_preview_soft_out.xml",
+              "anim/soulkeys_key_preview_bounce_in.xml",
+              "anim/soulkeys_key_preview_bounce_out.xml",
           ):
               ET.parse(root / name)
 
@@ -123,6 +125,7 @@ jobs:
               node.get("name"): node for node in ET.parse(root / "values/styles.xml").getroot()
           }
           assert "SoulKeysKeyPreviewSoftAnimation" in styles
+          assert "SoulKeysKeyPreviewBounceAnimation" in styles
           soft_style = styles["SoulKeysKeyPreviewSoftAnimation"]
           soft_items = {
               item.get("name"): (item.text or "").strip()
@@ -273,6 +276,27 @@ jobs:
           ]
           assert abs(sum(bottom_widths) - 100.0) < 0.001
           PY
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = ET.parse(Path("build/work/res/xml/kbd_compact_fn.xml")).getroot()
+          ns = "{http://schemas.android.com/apk/res-auto}"
+          rows = [row for row in root if row.tag == "Row"]
+          assert len(rows) == 5
+          labels = [key.get(ns + "keyLabel") for row in rows for key in row.findall("Key")]
+          codes = [key.get(ns + "codes") for row in rows for key in row.findall("Key")]
+          assert ".com" not in labels and ":-)" not in labels
+          assert "@integer/key_settings" not in codes
+          assert len(rows[1].findall("Key")) == 9
+          assert len(rows[-1].findall("Key")) == 10
+          for row_index in (1, 4):
+              total = sum(
+                  float(key.get(ns + "keyWidth").removesuffix("%p"))
+                  for key in rows[row_index].findall("Key")
+              )
+              assert abs(total - 100.0) < 0.001, (row_index, total)
+          PY
           grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
@@ -283,7 +307,10 @@ jobs:
           grep -Fq 'mSoulKeysSoundManager.play(primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.configure(sharedPreferences)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.release()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
-          grep -Fq 'private static final int VARIANTS = 10' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'private static final int MAX_VARIANTS = 10' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'new SoulKeysTonePlayer()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'AudioTrack.WRITE_NON_BLOCKING' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysTonePlayer.java"
+          grep -Fq 'Gboard sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'soulkeys/monkeytype-sounds' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'Akko Lavenders' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Razer Green' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
@@ -294,17 +321,23 @@ jobs:
           import wave
 
           root = Path("build/work/assets/soulkeys/monkeytype-sounds")
-          packs = (
-              "akko-lavenders", "cherrymx-black-abs", "cherrymx-black-pbt",
-              "cherrymx-blue-abs", "cherrymx-blue-pbt", "cherrymx-brown-pbt",
-              "kailh-box-white", "razer-green", "tealios-v2", "trust-gxt-865",
-          )
-          for pack in packs:
+          packs = {
+              "click": 3, "beep": 3, "pop": 3, "nk-creams": 6,
+              "typewriter": 6, "osu": 3, "hitmarker": 3, "fist-fight": 8,
+              "rubber-keys": 5, "fart": 8,
+              "akko-lavenders": 10, "cherrymx-black-abs": 10,
+              "cherrymx-black-pbt": 10, "cherrymx-blue-abs": 10,
+              "cherrymx-blue-pbt": 10, "cherrymx-brown-pbt": 10,
+              "kailh-box-white": 10, "razer-green": 10,
+              "tealios-v2": 10, "trust-gxt-865": 10,
+          }
+          assert sum(packs.values()) == 148
+          for pack, expected_count in packs.items():
               files = sorted(
                   (root / pack).glob("*.wav"),
                   key=lambda path: int(path.stem),
               )
-              assert len(files) == 10, (pack, len(files))
+              assert len(files) == expected_count, (pack, len(files))
               for number, path in enumerate(files, 1):
                   assert path.name == f"{number}.wav"
                   data = path.read_bytes()
@@ -331,7 +364,7 @@ jobs:
           assert "playKeyClick(primaryCode)" not in on_key
           assert "onKeyRepeat" not in ime
           PY
-          grep -Fq 'Mechanical switch recordings' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Monkeytype sound library' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'previewSounds.preview(value, ' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SoulKeysSettingsActivity' "$WORK/AndroidManifest.xml"
           grep -Fq 'Customize appearance & motion' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
@@ -348,17 +381,20 @@ jobs:
           grep -Fq 'float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulKeyPulsePaint' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'blendSoulMotionColor(' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq 'transitionPulse = 0.11f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq 'layerScale = 0.985f + 0.015f * soulLayerProgress' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'transitionPulse = 0.18f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'layerScaleX = 0.84f + 0.16f * layerFold' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'canvas.drawText(value, 0.0f, 0.0f, paint)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'paint.setTextAlign(Paint.Align.CENTER)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'drawSoulMotionText(canvas, shiftHint, paintHint, x, y' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq 'transitionPulse = 0.11f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq 'layerScale = 0.985f + 0.015f * soulLayerProgress' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'transitionPulse = 0.18f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'layerScaleX = 0.84f + 0.16f * layerFold' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'prepareSoulKeyboardTransition(keyboard)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'startSoulLayerTransitionIfNeeded()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'mSoulLayerAnimator' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'drawSoulLayerLabel' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'drawSoulMorphText' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulShiftProgress = getSoulShiftFrameProgress(key)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'SoulKeysKeyPreviewBounceAnimation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulkeys_fn_animation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'fnTransitionOwnsLabels' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulkeys_popup_animation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
