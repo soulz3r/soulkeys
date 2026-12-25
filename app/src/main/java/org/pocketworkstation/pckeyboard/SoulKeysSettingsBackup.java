@@ -18,7 +18,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
             "soulkeys_text_snippets", "soulkeys_text_macros", "soulkeys_clipboard_shelf",
-            "soulkeys_active_profile"));
+            "soulkeys_active_profile", "soulkeys_pinned_pages"));
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
             "soulkeys_key_border_width", "soulkeys_motion_speed", "soulkeys_sound_volume",
