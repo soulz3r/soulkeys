@@ -907,20 +907,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
      * combinations, which Android widgets may reinterpret as selection actions.
      */
     private boolean isSoulKeysSensitiveEditor() {
-        EditorInfo editor = getCurrentInputEditorInfo();
-        if (editor == null) return false;
-        if ((editor.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
-            return true;
-        }
-        int inputClass = editor.inputType & android.text.InputType.TYPE_MASK_CLASS;
-        int variation = editor.inputType & android.text.InputType.TYPE_MASK_VARIATION;
-        if (inputClass == android.text.InputType.TYPE_CLASS_TEXT) {
-            return variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-                    || variation == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                    || variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
-        }
-        return inputClass == android.text.InputType.TYPE_CLASS_NUMBER
-                && variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+        return new SoulKeysEditorAdapter(
+                getCurrentInputConnection(), getCurrentInputEditorInfo()).isSensitive();
     }
 
     private void rememberSoulKeysKill(String value) {
@@ -934,20 +922,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private android.view.inputmethod.ExtractedText getSoulKeysCompleteExtractedText(
             InputConnection ic) {
-        if (ic == null || !SoulKeysEditorCapabilities.allowsSurroundingText(
-                false, isSoulKeysSensitiveEditor())) return null;
-        android.view.inputmethod.ExtractedTextRequest request =
-                new android.view.inputmethod.ExtractedTextRequest();
-        request.hintMaxChars = 65536;
-        request.hintMaxLines = 10000;
-        android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-        boolean complete = extracted != null && extracted.text != null
-                && extracted.startOffset == 0
-                && extracted.partialStartOffset == -1
-                && extracted.partialEndOffset == -1
-                && extracted.text.length() <= 65536;
-        return SoulKeysEditorCapabilities.supportsIncrementalSearch(
-                false, false, complete) ? extracted : null;
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        return adapter.completeText(65536);
     }
 
     private void clearSoulKeysSearch(InputConnection ic, boolean restoreOrigin) {
@@ -1062,10 +1039,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }
 
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
-        EditorInfo currentEditor = getCurrentInputEditorInfo();
-        boolean terminalOwned = currentEditor != null
-                && currentEditor.inputType == android.text.InputType.TYPE_NULL;
-        if (isSoulKeysSensitiveEditor() && !terminalOwned) {
+        final InputConnection ic = getCurrentInputConnection();
+        final SoulKeysEditorAdapter editorAdapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        boolean terminalOwned = editorAdapter.isTerminalOwned();
+        if (editorAdapter.isSensitive() && !terminalOwned) {
             mSoulKeysPendingPrefix = "";
             mSoulKeysPendingPrefixAt = 0L;
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
@@ -1090,7 +1068,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysLastYankLength = 0;
             return false;
         }
-        final InputConnection ic = getCurrentInputConnection();
         if (ic == null) return false;
 
         final int key = Character.toLowerCase(primaryCode);
@@ -1109,21 +1086,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // Terminal InputConnections do not expose an editor buffer to SoulKeys.
         // Forward bytes before requesting any surrounding or extracted text.
         EditorInfo editor = getCurrentInputEditorInfo();
-        if (editor != null && editor.inputType == android.text.InputType.TYPE_NULL) {
-            String sequence = SoulKeysTerminalForwarder.encode(mModCtrl, mModAlt, keyName);
-            if (sequence != null) {
-                ic.commitText(sequence, 1);
-                return true;
-            }
+        if (terminalOwned) {
+            if (editorAdapter.forwardTerminalChord(mModCtrl, mModAlt, keyName)) return true;
             mSoulKeysPendingPrefix = "";
             mSoulKeysPendingPrefixAt = 0L;
             return false;
         }
 
-        final CharSequence beforeValue = ic.getTextBeforeCursor(2048, 0);
-        final CharSequence afterValue = ic.getTextAfterCursor(2048, 0);
-        final String before = beforeValue == null ? "" : beforeValue.toString();
-        final String after = afterValue == null ? "" : afterValue.toString();
+        final String before = editorAdapter.textBeforeCursor(2048);
+        final String after = editorAdapter.textAfterCursor(2048);
         String chord = SoulKeysKeymap.chord(mModCtrl, mModAlt, keyName);
         if (chord == null) {
             mSoulKeysPendingPrefix = "";
