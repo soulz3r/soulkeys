@@ -82,7 +82,6 @@ public final class SoulKeysSoundManager {
                     SampleInfo info = sampleInfo.get(sampleId);
                     if (info != null) {
                         info.ready = status == 0;
-                        info.failed = status != 0;
                     }
                     tryPendingPreview();
                 }
