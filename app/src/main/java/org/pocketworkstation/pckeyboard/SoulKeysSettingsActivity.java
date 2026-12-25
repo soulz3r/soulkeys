@@ -3377,6 +3377,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             float exitEased = accelerateDecelerate(exitProgress);
             float scale = 1.0f;
             float alpha = 1.0f;
+            float offsetX = 0.0f;
             float offsetY = 0.0f;
 
             if ("bounce".equals(style)) {
@@ -3423,12 +3424,31 @@ public final class SoulKeysSettingsActivity extends Activity {
                 alpha = 0.0f;
             }
 
+            float movementIntensity = Math.max(0.0f, Math.min(200.0f,
+                    prefs.getInt("soulkeys_preview_movement_intensity", 100))) / 100.0f;
+            float scaleIntensity = Math.max(0.0f, Math.min(150.0f,
+                    prefs.getInt("soulkeys_preview_scale_intensity", 100))) / 100.0f;
+            String direction = prefs.getString(exiting
+                    ? "soulkeys_preview_exit_direction"
+                    : "soulkeys_preview_entry_direction", exiting ? "down" : "up");
+            float directionalDistance = dp(14) * movementIntensity;
+            float directionalProgress = exiting ? exitProgress : (1.0f - p);
+            if ("up".equals(direction)) offsetY += (exiting ? -1.0f : 1.0f)
+                    * directionalDistance * directionalProgress;
+            else if ("down".equals(direction)) offsetY += (exiting ? 1.0f : -1.0f)
+                    * directionalDistance * directionalProgress;
+            else if ("left".equals(direction)) offsetX += (exiting ? -1.0f : 1.0f)
+                    * directionalDistance * directionalProgress;
+            else if ("right".equals(direction)) offsetX += (exiting ? 1.0f : -1.0f)
+                    * directionalDistance * directionalProgress;
+            scale = 1.0f + (scale - 1.0f) * scaleIntensity;
+
             float centerX = width * 0.5f;
             float popupWidth = Math.min(dp(66), width * 0.25f);
             float popupHeight = dp(48);
             float top = dp(22) + offsetY;
             canvas.save();
-            canvas.translate(centerX, top + popupHeight * 0.5f);
+            canvas.translate(centerX + offsetX, top + popupHeight * 0.5f);
             canvas.scale(scale, scale);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(accent);
