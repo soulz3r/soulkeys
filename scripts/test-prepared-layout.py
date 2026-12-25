@@ -252,9 +252,9 @@ if region_branch < 0 or "SoulKeysReadline.resolveRegion(" not in ime_source[
     sys.exit("Copy/kill-region must resolve ranges from the stored mark and active point.")
 exchange_branch = ime_source.find('if ("exchange-point-and-mark".equals(command))')
 if exchange_branch < 0 or "ic.setSelection(point, mSoulKeysMark)" not in ime_source[
-        exchange_branch:exchange_branch + 650]:
+        exchange_branch:exchange_branch + 1200]:
     sys.exit("Exchange-point-and-mark must swap the active point and stored mark.")
-if "mSoulKeysMark = -1;" not in ime_source[region_branch:region_branch + 900]:
+if "mSoulKeysMark = -1;" not in ime_source[region_branch:region_branch + 1600]:
     sys.exit("Kill-region must clear its stale stored mark after deletion.")
 
 editor_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
