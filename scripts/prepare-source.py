@@ -1046,6 +1046,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
             return false;
         }
+        if (!terminalOwned && !editorAdapter.mayReadText()) {
+            mSoulKeysKeySequence.clear();
+            if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
+            return false;
+        }
         if (mSoulKeysSearchActive) {
             InputConnection searchConnection = getCurrentInputConnection();
             if (searchConnection == null) {
