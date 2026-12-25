@@ -331,8 +331,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "slide", "Slide");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "off", "Off");
 
-        LinearLayout sounds = section(root, "Monkeytype sound library",
-                "Gboard-style system clicks, all Monkeytype recordings and its synthesized tones.");
+        LinearLayout sounds = section(root, "Sound library & output",
+                "Gboard-style clicks, all Monkeytype recordings and six synthesized tones. Set an independent per-key output level from silent to full volume.");
         addToggle(sounds, "Key sounds", "Play the selected sound while typing.",
                 "sound_on", false);
         addSlider(sounds, "Absolute key sound volume", "soulkeys_sound_volume", 0, 100, 65, "%");
