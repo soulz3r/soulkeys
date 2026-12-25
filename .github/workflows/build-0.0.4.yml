@@ -284,7 +284,10 @@ jobs:
               "kailh-box-white", "razer-green", "tealios-v2", "trust-gxt-865",
           )
           for pack in packs:
-              files = sorted((root / pack).glob("*.wav"))
+              files = sorted(
+                  (root / pack).glob("*.wav"),
+                  key=lambda path: int(path.stem),
+              )
               assert len(files) == 10, (pack, len(files))
               for number, path in enumerate(files, 1):
                   assert path.name == f"{number}.wav"
