@@ -1320,6 +1320,13 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         //Log.i(TAG, "showKey() for " + this);"""
     preview_key_replacement = """        if (key == null)
             return;
+        SharedPreferences soulPreviewPrefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        if (!soulPreviewPrefs.getBoolean("soulkeys_preview_enabled", true)) {
+            mPreviewPopup.dismiss();
+            mPreviewText.setVisibility(INVISIBLE);
+            return;
+        }
         // SoulKeys previews only printable single-character keys.
         if (key.modifier || key.icon != null || key.codes == null
                 || key.codes.length == 0 || key.codes[0] <= 0
