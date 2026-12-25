@@ -179,8 +179,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         mSoulShiftProgress = 0.0f;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-        animator.setDuration("cascade".equals(style) ? 410L
-                : ("flip".equals(style) ? 270L : 330L));
+        animator.setDuration(soulMotionDuration("cascade".equals(style) ? 410L
+                : ("flip".equals(style) ? 270L : 330L)));
         animator.setInterpolator(new AccelerateDecelerateInterpolator());
         animator.addUpdateListener(value -> {
             mSoulShiftProgress = (Float) value.getAnimatedValue();
@@ -223,6 +223,15 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     (progress - delay) / (1.0f - delay)));
         }
         return progress;
+    }
+
+    private long soulMotionDuration(long duration) {
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        if (prefs.getBoolean("soulkeys_reduce_motion", false)) return 1L;
+        int speed = Math.max(50, Math.min(150,
+                prefs.getInt("soulkeys_motion_speed", 100)));
+        return Math.max(1L, duration * 100L / speed);
     }
 
     private static int blendSoulMotionColor(int from, int to, float amount) {
@@ -461,9 +470,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         mSoulLayerProgress = 0.0f;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-        animator.setDuration("morph".equals(style) ? 360L
+        animator.setDuration(soulMotionDuration("morph".equals(style) ? 360L
                 : ("cascade".equals(style) ? 420L
-                        : ("flip".equals(style) ? 270L : 300L)));
+                        : ("flip".equals(style) ? 270L : 300L))));
         animator.setInterpolator(new AccelerateDecelerateInterpolator());
         animator.addUpdateListener(value -> {
             mSoulLayerProgress = (Float) value.getAnimatedValue();
@@ -701,7 +710,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         android.view.ViewPropertyAnimator animation = mPreviewText.animate()
                 .alpha(1.0f).scaleX(1.0f).scaleY(1.0f).translationY(0.0f)
-                .setDuration(duration);
+                .setDuration(soulMotionDuration(duration));
         if ("soft".equals(style) || "fade".equals(style) || "slide".equals(style)) {
             animation.setInterpolator(new DecelerateInterpolator(1.8f));
         } else if ("bounce".equals(style)) {
@@ -732,7 +741,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         float density = getResources().getDisplayMetrics().density;
         android.view.ViewPropertyAnimator animation = mPreviewText.animate()
-                .alpha(0.0f).setDuration("soft".equals(style) ? 105L : 145L)
+                .alpha(0.0f).setDuration(soulMotionDuration("soft".equals(style) ? 105L : 145L))
                 .setInterpolator(new AccelerateDecelerateInterpolator())
                 .setListener(new AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(Animator animator) {
@@ -819,14 +828,14 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             animator = ValueAnimator.ofFloat(start, settledProgress);
         }
         if ("spring".equals(style)) {
-            animator.setDuration(pressed ? 245L : 215L);
+            animator.setDuration(soulMotionDuration(pressed ? 245L : 215L));
             animator.setInterpolator(new AccelerateDecelerateInterpolator());
         } else {
-            animator.setDuration(pressed
+            animator.setDuration(soulMotionDuration(pressed
                     ? ("impact".equals(style) ? 68L : ("soft".equals(style) ? 112L
                             : ("pulse".equals(style) ? 235L : 96L)))
                     : ("impact".equals(style) ? 150L : ("soft".equals(style) ? 150L
-                            : ("bounce".equals(style) ? 205L : 185L))));
+                            : ("bounce".equals(style) ? 205L : 185L)))));
             if (pressed && "bounce".equals(style)) {
                 animator.setInterpolator(new BounceInterpolator());
             } else if (pressed) {
