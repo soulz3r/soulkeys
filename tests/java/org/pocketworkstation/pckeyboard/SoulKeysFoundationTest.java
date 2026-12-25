@@ -327,6 +327,9 @@ public final class SoulKeysFoundationTest {
                 "a sequence cannot extend an existing complete binding");
         check(SoulKeysKeymap.bindingConflict(prefixBindings, "C-c C-b C-f") != null,
                 "a complete custom binding cannot also be a prefix");
+        check(SoulKeysKeymap.DISABLED.equals(SoulKeysKeymap.resolve(true,
+                        java.util.Collections.singletonMap("C-a", SoulKeysKeymap.DISABLED), "C-a")),
+                "a custom disabled binding overrides its built-in command");
         check("beginning-of-line".equals(
                 SoulKeysKeymap.resolve(true, null, "C-A")),
                 "default Readline bindings resolve case-insensitively");
