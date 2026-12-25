@@ -498,6 +498,8 @@ jobs:
           assert "drawTransition(canvas, theme, width, height, fn, shift)" in source
           assert "drawPress(canvas, theme, width, height)" in source
           assert "drawPopup(canvas, theme, width, height)" in source
+          assert "if (exiting)" in source
+          assert 'offsetY = exiting ? dp(12) * (1.0f - p)' in source
           assert "animateSoulPreviewEntry(soulPreviewLabel)" in renderer
           assert "dismissSoulPreview()" in renderer
           assert renderer.count("resetSoulPreviewAnimation();
