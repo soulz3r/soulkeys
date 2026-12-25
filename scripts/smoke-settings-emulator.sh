@@ -72,7 +72,8 @@ import xml.etree.ElementTree as ET
 target = sys.argv[1]
 root = ET.fromstring(sys.stdin.read())
 for node in root.iter("node"):
-    if node.get("text") == target or node.get("content-desc") == target:
+    if (node.get("text") == target or node.get("content-desc") == target
+            or node.get("hint") == target):
         bounds = node.get("bounds", "")
         if bounds.startswith("[") and bounds.endswith("]") and node.get("enabled", "true") == "true":
             first, second = bounds[1:-1].split("][", 1)
@@ -88,6 +89,14 @@ for node in root.iter("node"):
     fi
     read -r x y <<< "$coordinates"
     adb shell input tap "$x" "$y"
+    sleep 1
+}
+
+input_text() {
+    local target="$1"
+    local value="$2"
+    tap_text "$target"
+    adb shell input text "$value"
     sleep 1
 }
 
@@ -132,4 +141,48 @@ done
 tap_text "‹"
 assert_active "$SETTINGS"
 
-echo "[OK] Launcher, all eight settings modules, and all four motion detail screens opened without a fatal exception."
+# Exercise real profile save, apply, overwrite, rename and duplicate actions.
+tap_text "Profiles"
+tap_text "＋  Save current configuration"
+input_text "Profile name" "Smoke_Profile"
+tap_text "Save"
+assert_active "$SETTINGS"
+tap_text "Use profile"
+tap_text "Overwrite with current settings"
+tap_text "Overwrite"
+tap_text "Rename"
+input_text "Profile name" "Smoke_Renamed"
+tap_text "Rename"
+tap_text "Duplicate"
+input_text "Profile name" "Smoke_Copy"
+tap_text "Duplicate"
+assert_active "$SETTINGS"
+tap_text "‹"
+assert_active "$SETTINGS"
+
+# Exercise custom palette parsing and the local snippet/clipboard shelf.
+tap_text "Appearance"
+tap_text "Edit custom palette"
+tap_text "Apply palette"
+tap_text "Return to Phosphor"
+tap_text "‹"
+assert_active "$SETTINGS"
+
+tap_text "Productivity"
+tap_text "＋  New snippet"
+input_text "Name" "SmokeSnippet"
+input_text "Text or reusable command" "hello_world"
+tap_text "Save"
+tap_text "Copy"
+tap_text "＋  Save current clipboard text"
+assert_active "$SETTINGS"
+tap_text "‹"
+assert_active "$SETTINGS"
+
+# Sound previews must be safe to trigger while the settings activity is active.
+tap_text "Sound library"
+tap_text "Classic"
+tap_text "Preview"
+assert_active "$SETTINGS"
+
+echo "[OK] Launcher, all settings modules, motion previews, profiles, custom palette, snippets, clipboard shelf and sound preview passed without a fatal exception."
