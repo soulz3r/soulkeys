@@ -42,13 +42,7 @@ The working tree must be clean before tagging. Run the local build and verify th
 
     bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
     python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
-    mkdir -p build/foundation-tests
-    javac --release 8 -encoding UTF-8 -d build/foundation-tests \
-      app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java \
-      app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java \
-      app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java \
-      tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java
-    java -cp build/foundation-tests org.pocketworkstation.pckeyboard.SoulKeysFoundationTest
+    bash scripts/test-foundation.sh
     ./build.sh --no-serve
     APK="build/$(scripts/version.sh --apk)"
     BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
