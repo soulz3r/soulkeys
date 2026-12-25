@@ -263,8 +263,12 @@ jobs:
           grep -Fq 'new SoundPool.Builder()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq '.setMaxStreams(12)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'SAMPLE_RATE = 22050' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
-          grep -Fq 'float transientNoise =' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
-          ! grep -Eq '\\b(transient)\\b' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          sound = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java").read_text()
+          assert "float transientNoise =" in sound
+          assert "float transient =" not in sound
+          PY
           grep -Fq 'private static final int VARIANTS = 4' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'writeAscii(output, "RIFF")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'writeAscii(output, "WAVE")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
