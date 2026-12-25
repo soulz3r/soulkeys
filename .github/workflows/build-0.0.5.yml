@@ -259,12 +259,15 @@ jobs:
           grep -Fq 'MAX_HEIGHT_PERCENT = 45' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'settings_height_portrait' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'settings_height_landscape' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'SYSTEM_UI_FLAG_IMMERSIVE_STICKY' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'WindowInsets.Type.statusBars()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'WindowInsets.Type.navigationBars()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'WindowInsets.Type.displayCutout()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'WindowInsets.Type.systemGestures()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'SoulKeysWindow.applyFullscreen(this);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'SoulKeysWindow.systemBarInsets(insets)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          ! grep -Fq 'onWindowFocusChanged' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          ! grep -Fq 'WindowInsets.Type.systemGestures()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysWindow.java"
+          grep -Fq 'controller.hide(WindowInsets.Type.systemBars())' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysWindow.java"
+          grep -Fq 'window.setDecorFitsSystemWindows(false)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysWindow.java"
+          grep -Fq 'FLAG_TRANSLUCENT_STATUS' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysWindow.java"
+          grep -Fq 'setNavigationBarContrastEnforced(false)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysWindow.java"
           python3 - <<'PY'
           from pathlib import Path
 
@@ -272,17 +275,20 @@ jobs:
           settings = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text()
 
           assert "root.setPadding(0, dp(4), 0, dp(16));" in main
-          assert "scroll.setPadding(dp(16) + left, dp(12) + top," in main
+          assert "scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1]," in main
           assert "root.setPadding(0, dp(6), 0, dp(20));" in settings
-          assert "scroll.setPadding(dp(16), dp(12), dp(16), dp(18));" in settings
-          assert "setOnApplyWindowInsetsListener" not in settings
+          assert "scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1]," in settings
+          assert "SoulKeysWindow.systemBarInsets(insets)" in settings
+          assert "setOnApplyWindowInsetsListener" in settings
+          assert "scroll.requestApplyInsets();" in settings
+          assert "SoulKeysWindow.applyFullscreen(this);" in settings
           assert "private void openPage(String page) {\n        renderPage(page);" in settings
           assert "onBackPressed()" in settings
           assert "startActivity(new Intent(this, SoulKeysSettingsActivity.class))" not in settings
           assert "hasResumed" not in settings
-          assert "WindowInsets" not in settings
-          assert "android.graphics.Insets gestures" in main
-          assert "bottom = gestures.bottom;" in main
+          assert "onWindowFocusChanged" not in settings
+          assert "SYSTEM_UI_FLAG_IMMERSIVE_STICKY" not in settings
+          assert "android.graphics.Insets gestures" not in main
           PY
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -462,9 +468,11 @@ jobs:
           grep -Fq 'Animation preview' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Replay selected animation' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new MotionDemoView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'SYSTEM_UI_FLAG_IMMERSIVE_STICKY' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SoulKeysWindow.applyFullscreen(this);' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SoulKeysWindow.systemBarInsets(insets)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'renderPage(PAGE_HOME)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          ! grep -Fq 'WindowInsets' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          ! grep -Fq 'WindowInsetsController' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          ! grep -Fq 'onWindowFocusChanged' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           ! grep -Fq 'startActivity(new Intent(this, SoulKeysSettingsActivity.class))' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'addKeyboardStatus(root)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"}' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
