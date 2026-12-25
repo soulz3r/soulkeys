@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Verify the prepared compact keyboard keeps slash and backslash distinct."""
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+root = Path(__file__).resolve().parents[1] / "build/work/res/xml/kbd_compact.xml"
+if not root.is_file():
+    sys.exit("Missing prepared layout. Run ./build.sh --no-serve first.")
+
+layout = ET.parse(root).getroot()
+ns = "{http://schemas.android.com/apk/res-auto}"
+keys = list(layout.iter("Key"))
+backslash_label = chr(92) * 2
+backslashes = [
+    key for key in keys
+    if key.get(ns + "keyLabel") == backslash_label
+]
+slashes = [key for key in keys if key.get(ns + "keyLabel") == "/"]
+
+if len(backslashes) != 1:
+    sys.exit(f"Expected one backslash key, found {len(backslashes)}")
+if backslashes[0].get(ns + "shiftLabel") is not None:
+    sys.exit("Backslash must not have a shifted hint")
+if len(slashes) != 1:
+    sys.exit(f"Expected one forward-slash key, found {len(slashes)}")
+if not slashes[0].get(ns + "shiftLabel"):
+    sys.exit("Forward slash must retain its shifted question-mark hint")
+
+base = Path(__file__).resolve().parents[1]
+view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+if not view_path.is_file():
+    sys.exit("Missing prepared keyboard renderer.")
+view_source = view_path.read_text(encoding="utf-8")
+for marker in (
+    'soulkeys_preview_font',
+    'soulkeys_preview_text_color',
+    'soulkeys_preview_background',
+    'soulkeys_preview_position',
+    'soulkeys_preview_hold_visible',
+    'soulkeys_preview_max_duration',
+    'soulkeys_preview_offset_x',
+    'scheduleMaximumPreviewDismiss',
+    'soulPreviewShadow',
+    'soulkeys_hint_scale',
+    'soulkeys_hint_opacity',
+    'soulkeys_hint_offset_y',
+):
+    if marker not in view_source:
+        sys.exit(f"Prepared renderer is missing preview/hint support: {marker}")
+
+activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+activity = activity_path.read_text(encoding="utf-8")
+for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
+               "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
+               "SHIFT & ALTERNATE HINTS"):
+    if marker not in activity:
+        sys.exit(f"Settings UI is missing a planned customization section: {marker}")
+
+profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
+if not profile_helper.is_file():
+    sys.exit("Missing validated preview preference/profile helper.")
+
+keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
+if not keymap_path.is_file() or not keymap_store_path.is_file():
+    sys.exit("Missing the validated keymap resolver or Android preference adapter.")
+
+ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+if not ime_path.is_file():
+    sys.exit("Missing prepared input-method command adapter.")
+ime_source = ime_path.read_text(encoding="utf-8")
+for marker in (
+    "handleSoulKeysEditorCommand",
+    "SoulKeysKeymapStore.resolve",
+    "mSoulKeysPendingPrefix",
+    "rotate-yank",
+    "transpose-chars",
+    "exchange-point-and-mark",
+    "isSoulKeysSensitiveEditor",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
+
+for marker in ("KEYBINDINGS", "addKeybindingEditor", "promptForKeyBinding"):
+    if marker not in activity:
+        sys.exit(f"Settings UI is missing custom keybinding support: {marker}")
+
+print("Prepared layout, customization renderer and keybinding engine passed.")

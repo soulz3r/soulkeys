@@ -1,5 +1,7 @@
 # SoulKeys
 
+<p align="center"><img src="assets/soulkeys-logo.svg" alt="SoulKeys keyboard logo" width="480"></p>
+
 SoulKeys is an Android keyboard for terminal and power users.
 
 **The product is SoulKeys. Hacker's Keyboard is the engine foundation.**
@@ -19,7 +21,7 @@ We do **not** retain the upstream product UI. The build removes the theme choose
 
 ## Versioning
 
-The current development version is **0.0.4**. The canonical version is stored in the root `VERSION` file.
+The current development version is **0.0.5**. The canonical version is stored in the root VERSION file. The 0.0.5 preview build and release workflow are prepared; create the v0.0.5 tag only after completing the physical-device checks in RELEASING.md.
 
 SoulKeys follows the Neovim Android release convention:
 
@@ -32,6 +34,8 @@ SoulKeys follows the Neovim Android release convention:
 Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
 
 See [RELEASING.md](RELEASING.md) for device-validation, signing-key setup, and GitHub release commands.
+
+Project documentation: [ROADMAP.md](ROADMAP.md) tracks the milestones through 0.1.0; [ARCHITECTURE.md](ARCHITECTURE.md) describes the technical boundaries and build model.
 
 ## Source management
 
@@ -65,11 +69,11 @@ Use `./build.sh --no-serve` to build without starting the HTTP server. The outpu
 - Android Build Tools 36.0.0 (or an explicit `ANDROID_BUILD_TOOLS` path).
 - Android NDK r27c (27.2.12479018).
 
-The default paths match the Neovim Android build environment. `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_BUILD_TOOLS`, `LINUX_BASH`, `SERVER_PORT`, and signing password variables may be overridden. On FreeBSD, NDK Linux-host tools and Android Build Tools run through Linuxulator.
+The default paths match the Neovim Android build environment. `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_BUILD_TOOLS`, `LINUX_BASH`, `SERVER_PORT`, `SOULKEYS_KEYSTORE`, `SOULKEYS_KEY_ALIAS`, and signing password variables may be overridden. On FreeBSD, NDK Linux-host tools and Android Build Tools run through Linuxulator.
 
-The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
+The default signing key for local builds is a debug key stored outside the repository at $ANDROID_HOME/keystores/soulkeys-debug.jks; it is generated automatically on first build. The build also accepts SOULKEYS_KEYSTORE and SOULKEYS_KEY_ALIAS overrides. The tag-triggered release workflow imports the persistent release keystore from GitHub Actions secrets and uses that signing identity for the published APK. Never publish an APK signed with the automatically generated debug key.
 
-## 0.0.4 customization and motion (development)
+## 0.0.4 customization and motion
 
 The 0.0.4 branch adds a SoulKeys-owned appearance and motion screen. It keeps the MinMax Phosphor, Terminal Amber and Monochrome palettes, adjustable keycap geometry, and independent haptic/sound controls.
 
@@ -81,15 +85,27 @@ Motion can be tuned independently:
 
 Animations are interrupted and cleaned up when the layout or IME view changes. Touch hitboxes remain independent of the drawn keycap motion. Shader-based glow and blur remain out until frame time, battery use and thermal behavior can be measured on supported Android devices.
 
-This is development work, not a release claim. CI source/build checks and physical-device testing are required before 0.0.4 is promoted.
+These features shipped in 0.0.4. The 0.0.5 architecture work must preserve this behavior, with continued CI and physical-device regression testing.
 
-## Mechanical-switch recordings (0.0.4 development)
+## Mechanical-switch recordings (0.0.4)
 
-SoulKeys bundles the original Monkeytype WAV recordings, not synthesized imitations. The ten selectable packs are Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865. Each pack contains ten recorded variants.
+SoulKeys 0.0.4 introduced the original Monkeytype mechanical-switch WAV recordings. Its ten selectable packs were Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865. Those original packs contain ten recorded variants each.
 
-The WAV bytes are preserved unchanged in the source bundles and reconstructed byte-for-byte during build preparation. SoulKeys preloads the clips with Android `SoundPool` on a background thread. Keypress playback performs no file I/O, audio decoding or preference reads. A sample is selected from the active pack for every key, with immediate repeats avoided. No synthetic tones or Android system-click substitutes are used.
+The recordings are preserved byte-for-byte in the source bundles and reconstructed during build preparation. SoulKeys preloads clips through Android SoundPool on a background thread. Keypress playback performs no file I/O or audio decoding. A sample is selected from the active pack for each initial key-down, with immediate repeats avoided. Holding a key continues repeating the character without replaying the sound.
 
-These recordings were contributed to Monkeytype in [PR #7764](https://github.com/monkeytypegame/monkeytype/pull/7764). Their source, attribution and separate GPL-3.0 license are included in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`.
+## Expanded sounds and Fn motion (0.0.5)
+
+The 0.0.5 sound selector expands the library to **20 recorded packs and 148 original WAV recordings**:
+
+- Ten classic Monkeytype packs: Click, Beep, Pop, NK Creams, Typewriter, osu!, Hitmarker, Fist Fight, Rubber Keys and Fart.
+- Ten mechanical-switch packs: Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865.
+- A Gboard-style Android system-click option, selected as the default sound pack.
+- Six synthesized options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone.
+
+The master **Key sounds** toggle remains off on a fresh installation. Select a pack and enable the toggle to hear it while typing. Sound-pack previews are available in settings. Original Monkeytype recordings retain their separate GPL-3.0 attribution and license; system clicks and generated tones are not Monkeytype recordings.
+
+Fn switching now defaults to a keycap morph: matching keycaps fold and settle while their labels transition between layers. Cascade, Crossfade, Slide, Vertical Flip and Off remain selectable. The phone-focused Fn layer keeps Esc, F1-F12, Tab, Ctrl, Alt, Shift, arrows, Home/End, Page Up/Down, forward Delete and programming symbols. It removes desktop-only Break, SysRq, Scroll Lock, Num Lock, Insert, Meta and duplicate cursor-select keys, plus the browser/domain and legacy settings shortcuts. The four arrow keys are reduced to 10% width each. Shift-label morphing, keypress feedback and the Bounce/Soft/Off character preview remain independently configurable.
+
 ## 0.0.3 visual priorities
 
 The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
@@ -168,3 +184,20 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 SoulKeys application source files remain MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0, with its license and copyright notices retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`.
 
 The bundled Monkeytype mechanical-switch WAV recordings are a separate third-party asset collection distributed under the Monkeytype repository's GPL-3.0 license. Their original audio bytes are preserved unchanged, and their attribution and complete license text are retained in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`. The app's own MIT license does not replace the separate terms for those audio assets.
+
+
+## 0.0.5 architecture foundation and release scope
+
+Version 0.0.5 establishes explicit, independent identifiers for keyboard layouts and editing engines. It introduces a tested foundation around the existing Terminal keyboard; it does **not** ship the future Standard QWERTY layout, a functional Vim editor, saved-profile management or dictionary suggestions.
+
+- Centralize layout/editor identifiers and safely migrate the existing soulkeys_editor_mode preference without losing Default or Emacs/Readline selections.
+- Introduce an immutable, validated profile snapshot that captures layout, editing engine, appearance, animation, sound and haptic preferences, including independent portrait/landscape heights. Profile creation, persistence and switching are future work.
+- Extract pure Readline line/word boundary calculations from the Android IME adapter so they can be tested without an Android runtime.
+- Prevent custom Readline editing shortcuts from handling password and no-personalized-learning fields.
+- Delete complete Unicode code points for Ctrl+H and Ctrl+D instead of risking a split surrogate pair.
+- Clear the in-memory kill buffer whenever a new input view starts.
+- Expand the Monkeytype sound selector to 20 recording packs (148 WAVs), add the Gboard-style default and six synthesized options.
+- Make Fn morph the default layer transition and remove unnecessary Fn utility keys.
+- Preserve the pinned Hacker's Keyboard touch, key-repeat and rendering pipeline while its ownership boundary remains explicit.
+
+The CI build, automated foundation tests and generated-resource checks pass. Physical-device validation is still a release gate; see RELEASING.md.

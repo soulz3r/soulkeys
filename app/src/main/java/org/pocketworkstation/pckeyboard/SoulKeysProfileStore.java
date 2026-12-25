@@ -1,0 +1,244 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+/** Local, validated persistence for named SoulKeys configuration snapshots. */
+public final class SoulKeysProfileStore {
+    private static final String PROFILES_KEY = "soulkeys_saved_profiles";
+    private static final String ACTIVE_KEY = "soulkeys_active_profile";
+
+    private SoulKeysProfileStore() {
+    }
+
+    public static List<SoulKeysProfile> list(SharedPreferences preferences) {
+        ArrayList<SoulKeysProfile> profiles = new ArrayList<SoulKeysProfile>();
+        if (preferences == null) return profiles;
+        String encoded;
+        try {
+            encoded = preferences.getString(PROFILES_KEY, "[]");
+        } catch (ClassCastException error) {
+            return profiles;
+        }
+        try {
+            JSONArray array = new JSONArray(encoded);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject object = array.optJSONObject(i);
+                if (object == null) continue;
+                HashMap<String, String> values = new HashMap<String, String>();
+                Iterator<String> keys = object.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    Object value = object.opt(key);
+                    if (value != null && value != JSONObject.NULL) {
+                        values.put(key, String.valueOf(value));
+                    }
+                }
+                try {
+                    profiles.add(SoulKeysProfile.fromMap(values));
+                } catch (RuntimeException ignored) {
+                    // Skip corrupt snapshots without making other profiles unavailable.
+                }
+            }
+        } catch (JSONException ignored) {
+            // A malformed collection is treated as an empty local profile list.
+        }
+        return profiles;
+    }
+
+    public static String activeId(SharedPreferences preferences) {
+        if (preferences == null) return "";
+        try {
+            return preferences.getString(ACTIVE_KEY, "");
+        } catch (ClassCastException error) {
+            return "";
+        }
+    }
+
+    public static String createId(String name, SharedPreferences preferences) {
+        StringBuilder slug = new StringBuilder();
+        String source = name == null ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
+        boolean separator = false;
+        for (int i = 0; i < source.length(); i++) {
+            char ch = source.charAt(i);
+            if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')) {
+                slug.append(ch);
+                separator = false;
+            } else if (!separator && slug.length() > 0) {
+                slug.append('-');
+                separator = true;
+            }
+        }
+        while (slug.length() > 0 && slug.charAt(slug.length() - 1) == '-') {
+            slug.deleteCharAt(slug.length() - 1);
+        }
+        if (slug.length() == 0) slug.append("profile");
+        String base = slug.toString();
+        String candidate = base;
+        int suffix = 2;
+        while (containsId(list(preferences), candidate)) {
+            candidate = base + "-" + suffix++;
+        }
+        return candidate;
+    }
+
+    private static boolean containsId(List<SoulKeysProfile> profiles, String id) {
+        for (SoulKeysProfile profile : profiles) {
+            if (profile.getId().equals(id)) return true;
+        }
+        return false;
+    }
+
+    private static int readHeight(SharedPreferences preferences, String key) {
+        try {
+            String value = preferences.getString(key, "30").replace("%", "").trim();
+            return Integer.parseInt(value);
+        } catch (RuntimeException ignored) {
+            return 30;
+        }
+    }
+
+    public static SoulKeysProfile capture(
+            SharedPreferences preferences, String id, String name) {
+        SoulKeysModes.KeyboardLayout layout =
+                SoulKeysPreferences.getKeyboardLayout(preferences);
+        SoulKeysModes.EditorEngine engine =
+                SoulKeysPreferences.getEditorEngine(preferences);
+        return new SoulKeysProfile(
+                id, name, layout, engine,
+                readHeight(preferences, "settings_height_portrait"),
+                readHeight(preferences, "settings_height_landscape"),
+                preferences.getString("soulkeys_theme", "phosphor"),
+                preferences.getInt("soulkeys_key_radius", 10),
+                preferences.getInt("soulkeys_key_gap", 2),
+                preferences.getString("soulkeys_shift_animation", "morph"),
+                preferences.getString("soulkeys_fn_animation", "morph"),
+                preferences.getString("soulkeys_press_animation", "spring"),
+                preferences.getString("soulkeys_popup_animation", "bounce"),
+                preferences.getString("soulkeys_sound_pack", "gboard"),
+                preferences.getInt("soulkeys_sound_volume", 65),
+                preferences.getBoolean("sound_on", false),
+                preferences.getBoolean("vibrate_on", false),
+                preferences.getBoolean("soulkeys_preview_enabled", true),
+                preferences.getInt("soulkeys_key_label_scale", 100),
+                preferences.getInt("soulkeys_key_border_width", 0),
+                preferences.getInt("soulkeys_function_key_tint", 100),
+                preferences.getInt("soulkeys_motion_speed", 100),
+                preferences.getBoolean("soulkeys_reduce_motion", false),
+                preferences.getInt("soulkeys_haptic_strength", 65),
+                preferences.getInt("soulkeys_haptic_duration", 18),
+                preferences.getInt("soulkeys_preview_size", 26),
+                preferences.getInt("soulkeys_preview_duration", 180),
+                preferences.getString("soulkeys_key_font", "system"),
+                preferences.getInt("soulkeys_shift_speed", 100),
+                preferences.getInt("soulkeys_fn_speed", 100),
+                preferences.getInt("soulkeys_press_speed", 100),
+                preferences.getInt("soulkeys_popup_speed", 100),
+                preferences.getInt("soulkeys_press_intensity", 100));
+    }
+
+    public static void save(SharedPreferences preferences, SoulKeysProfile profile) {
+        if (preferences == null || profile == null) return;
+        ArrayList<SoulKeysProfile> profiles =
+                new ArrayList<SoulKeysProfile>(list(preferences));
+        for (int i = profiles.size() - 1; i >= 0; i--) {
+            if (profiles.get(i).getId().equals(profile.getId())) profiles.remove(i);
+        }
+        profiles.add(profile);
+        JSONArray array = new JSONArray();
+        for (SoulKeysProfile item : profiles) {
+            JSONObject object = new JSONObject();
+            try {
+                for (Map.Entry<String, String> entry : item.toMap().entrySet()) {
+                    object.put(entry.getKey(), entry.getValue());
+                }
+                array.put(object);
+            } catch (JSONException ignored) {
+                // A validated profile should always serialize, but skip one bad snapshot.
+            }
+        }
+        preferences.edit().putString(PROFILES_KEY, array.toString()).apply();
+        SoulKeysPreviewSettings.captureProfile(preferences, profile.getId());
+        SoulKeysKeymapStore.captureProfile(preferences, profile.getId());
+    }
+
+    public static void delete(SharedPreferences preferences, String id) {
+        if (preferences == null || id == null) return;
+        ArrayList<SoulKeysProfile> profiles =
+                new ArrayList<SoulKeysProfile>(list(preferences));
+        for (int i = profiles.size() - 1; i >= 0; i--) {
+            if (profiles.get(i).getId().equals(id)) profiles.remove(i);
+        }
+        JSONArray array = new JSONArray();
+        for (SoulKeysProfile item : profiles) {
+            JSONObject object = new JSONObject();
+            try {
+                for (Map.Entry<String, String> entry : item.toMap().entrySet()) {
+                    object.put(entry.getKey(), entry.getValue());
+                }
+                array.put(object);
+            } catch (JSONException ignored) {
+                // Keep valid entries even if an unexpected serialization error occurs.
+            }
+        }
+        SharedPreferences.Editor editor = preferences.edit()
+                .putString(PROFILES_KEY, array.toString());
+        if (id.equals(activeId(preferences))) editor.remove(ACTIVE_KEY);
+        editor.apply();
+        SoulKeysPreviewSettings.deleteProfile(preferences, id);
+        SoulKeysKeymapStore.deleteProfile(preferences, id);
+    }
+
+    public static void apply(SharedPreferences preferences, SoulKeysProfile profile) {
+        if (preferences == null || profile == null) return;
+        preferences.edit()
+                .putString(SoulKeysPreferences.KEYBOARD_LAYOUT, profile.getLayout().storageValue())
+                .putString(SoulKeysPreferences.EDITOR_ENGINE, profile.getEditorEngine().storageValue())
+                .putString(SoulKeysPreferences.LEGACY_EDITOR_MODE,
+                        profile.getEditorEngine().legacyPreferenceValue())
+                .putString("settings_height_portrait",
+                        Integer.toString(profile.getKeyboardHeightPortraitPercent()))
+                .putString("settings_height_landscape",
+                        Integer.toString(profile.getKeyboardHeightLandscapePercent()))
+                .putString("soulkeys_theme", profile.getTheme())
+                .putInt("soulkeys_key_radius", profile.getKeyRadius())
+                .putInt("soulkeys_key_gap", profile.getKeyGap())
+                .putInt("soulkeys_key_label_scale", profile.getKeyLabelScale())
+                .putInt("soulkeys_key_border_width", profile.getKeyBorderWidth())
+                .putInt("soulkeys_function_key_tint", profile.getFunctionKeyTint())
+                .putInt("soulkeys_motion_speed", profile.getMotionSpeed())
+                .putBoolean("soulkeys_reduce_motion", profile.isReduceMotion())
+                .putInt("soulkeys_haptic_strength", profile.getHapticStrength())
+                .putInt("soulkeys_haptic_duration", profile.getHapticDuration())
+                .putInt("soulkeys_preview_size", profile.getPreviewSize())
+                .putInt("soulkeys_preview_duration", profile.getPreviewDuration())
+                .putString("soulkeys_key_font", profile.getKeyFont())
+                .putInt("soulkeys_shift_speed", profile.getShiftSpeed())
+                .putInt("soulkeys_fn_speed", profile.getFnSpeed())
+                .putInt("soulkeys_press_speed", profile.getPressSpeed())
+                .putInt("soulkeys_press_intensity", profile.getPressIntensity())
+                .putInt("soulkeys_popup_speed", profile.getPopupSpeed())
+                .putString("soulkeys_shift_animation", profile.getShiftAnimation())
+                .putString("soulkeys_fn_animation", profile.getFnAnimation())
+                .putString("soulkeys_press_animation", profile.getPressAnimation())
+                .putString("soulkeys_popup_animation", profile.getPreviewAnimation())
+                .putString("soulkeys_sound_pack", profile.getSoundPack())
+                .putInt("soulkeys_sound_volume", profile.getSoundVolume())
+                .putBoolean("sound_on", profile.isSoundEnabled())
+                .putBoolean("vibrate_on", profile.isHapticsEnabled())
+                .putBoolean("soulkeys_preview_enabled", profile.isPreviewEnabled())
+                .putString(ACTIVE_KEY, profile.getId())
+                .apply();
+        SoulKeysPreviewSettings.applyProfile(preferences, profile.getId());
+        SoulKeysKeymapStore.applyProfile(preferences, profile.getId());
+    }
+}

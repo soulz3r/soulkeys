@@ -100,6 +100,16 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
     project_root = Path(__file__).resolve().parents[1]
     bundle_root = project_root / "third_party/monkeytype-sounds/packs"
     pack_map = {
+        "click": "click1",
+        "beep": "click2",
+        "pop": "click3",
+        "nk-creams": "click4",
+        "typewriter": "click5",
+        "osu": "click6",
+        "hitmarker": "click7",
+        "fist-fight": "click14",
+        "rubber-keys": "click15",
+        "fart": "click16",
         "akko-lavenders": "click17",
         "cherrymx-black-abs": "click18",
         "cherrymx-black-pbt": "click19",
@@ -124,9 +134,12 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
                 or bundle.get("upstream_directory") != upstream_directory):
             fail(f"Unexpected Monkeytype bundle metadata: {bundle_path}")
         files = bundle.get("files")
-        expected_names = {f"{index}.wav" for index in range(1, 11)}
+        expected_count = int(bundle.get("variant_count", 10))
+        if expected_count < 1 or expected_count > 10:
+            fail(f"Invalid Monkeytype variant count for {pack}: {expected_count}")
+        expected_names = {f"{index}.wav" for index in range(1, expected_count + 1)}
         if not isinstance(files, dict) or set(files) != expected_names:
-            fail(f"Monkeytype pack {pack} must contain exactly ten WAV variants")
+            fail(f"Monkeytype pack {pack} must contain exactly {expected_count} WAV variants")
 
         output_dir = assets_dir / "soulkeys/monkeytype-sounds" / pack
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -146,9 +159,9 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
             (output_dir / name).write_bytes(data)
             written += 1
 
-    if written != 100:
-        fail(f"Expected 100 original Monkeytype WAVs, generated {written}")
-    print("[INFO] Prepared 10 Monkeytype sound packs (100 original WAV recordings).")
+    if written != 148:
+        fail(f"Expected 148 original Monkeytype WAVs, generated {written}")
+    print("[INFO] Prepared 20 Monkeytype sound packs (148 original WAV recordings).")
 
 def overlay_project_java(java_dir: Path) -> None:
     """Copy SoulKeys-owned Java sources into the disposable build tree."""
@@ -416,6 +429,18 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     except ET.ParseError as exc:
         fail(f"Cannot parse {compact}: {exc}")
     compact_root = compact_tree.getroot()
+
+    # Backslash has no useful shifted hint in the compact utility row.
+    # Keep the forward-slash key and its shifted question-mark hint unchanged.
+    backslash_label = chr(92)
+    backslash_keys = [
+        key for key in compact_root.iter("Key")
+        if key.get(keyboard_attr("keyLabel")) in (backslash_label, backslash_label * 2)
+    ]
+    if len(backslash_keys) != 1:
+        fail(f"Expected exactly one backslash key in the compact layout, found {len(backslash_keys)}")
+    backslash_keys[0].attrib.pop(keyboard_attr("shiftLabel"), None)
+
     compact_rows = [node for node in compact_root if node.tag == "Row"]
     extension_rows = [
         node for node in compact_rows
@@ -536,6 +561,132 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
+    # Keep only keys that are useful on a phone for terminal and Neovim work.
+    # Remove desktop locks, SysRq/Break, Insert, Meta, duplicate cursor select,
+    # the legacy language switch and browser/domain shortcuts.
+    fn_layout = res_dir / "xml/kbd_compact_fn.xml"
+    try:
+        fn_tree = ET.parse(fn_layout)
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {fn_layout}: {exc}")
+    fn_rows = [node for node in fn_tree.getroot() if node.tag == "Row"]
+    if len(fn_rows) != 5:
+        fail(f"Expected five Fn rows, found {len(fn_rows)}")
+
+    removed_codes = {
+        "@integer/key_f1", "@integer/key_break", "@integer/key_sysrq",
+        "@integer/key_settings", "@integer/key_insert",
+        "@integer/key_scroll_lock", "@integer/key_num_lock",
+        "@integer/key_meta_left", "@integer/key_dpad_center",
+    }
+    removed_labels = {".com", ":-)"}
+    removed = []
+    for row in fn_rows:
+        for key in list(row.findall("Key")):
+            label = key.get(keyboard_attr("keyLabel"))
+            code = key.get(keyboard_attr("codes"))
+            if code in removed_codes or label in removed_labels:
+                removed.append(code or label)
+                row.remove(key)
+
+    if set(removed) != removed_codes | removed_labels:
+        fail(f"Unexpected phone Fn keys removed: {removed}")
+
+    def set_row_widths(row: ET.Element, widths: dict[str, str], description: str) -> None:
+        seen = set()
+        for key in row.findall("Key"):
+            code = key.get(keyboard_attr("codes"))
+            label = key.get(keyboard_attr("keyLabel"))
+            identity = code or label
+            if identity in widths:
+                key.set(keyboard_attr("keyWidth"), widths[identity])
+                seen.add(identity)
+        if seen != set(widths):
+            fail(f"{description} keys do not match: expected {sorted(widths)}, found {sorted(seen)}")
+        total = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in row.findall("Key")
+        )
+        if abs(total - 100.0) > 0.001:
+            fail(f"{description} widths must total 100%, found {total:.4f}%")
+
+    first_fn_row = fn_rows[0]
+    first_widths = {
+        "@integer/key_escape": "14%p",
+        "@integer/key_fkey_f1": "12%p",
+        "@integer/key_fkey_f2": "12%p",
+        "@integer/key_fkey_f3": "12%p",
+        "@integer/key_fkey_f4": "12%p",
+        "@integer/key_fkey_f5": "12%p",
+        "@integer/key_fkey_f6": "12%p",
+        "@integer/key_delete": "14%p",
+    }
+    if len(first_fn_row.findall("Key")) != 8:
+        fail("Phone Fn top row must contain Esc, F1-F6 and Backspace")
+    set_row_widths(first_fn_row, first_widths, "Phone Fn top row")
+
+    second_fn_row = fn_rows[1]
+    second_widths = {
+        "@integer/key_fkey_f7": "14%p",
+        "@integer/key_fkey_f8": "14%p",
+        "@integer/key_fkey_f9": "14%p",
+        "@integer/key_fkey_f10": "14%p",
+        "@integer/key_fkey_f11": "14%p",
+        "@integer/key_fkey_f12": "14%p",
+        "@integer/key_page_up": "16%p",
+    }
+    if len(second_fn_row.findall("Key")) != 7:
+        fail("Phone Fn second row must contain F7-F12 and Page Up")
+    set_row_widths(second_fn_row, second_widths, "Phone Fn function row")
+
+    for row_index, description in ((2, "Phone Fn symbol row"), (3, "Phone Fn navigation row")):
+        row = fn_rows[row_index]
+        if len(row.findall("Key")) != 9:
+            fail(f"{description} must contain nine keys")
+        set_row_widths(
+            row,
+            {
+                (key.get(keyboard_attr("codes")) or key.get(keyboard_attr("keyLabel"))): "11.11111111%p"
+                for key in row.findall("Key")
+            },
+            description,
+        )
+
+    bottom_fn_row = fn_rows[-1]
+    tab_key = ET.Element("Key", {
+        keyboard_attr("codes"): "@integer/key_tab",
+        keyboard_attr("keyLabel"): "Tab",
+        keyboard_attr("keyWidth"): "12%p",
+        keyboard_attr("isModifier"): "true",
+    })
+    bottom_fn_row.insert(3, tab_key)
+
+    bottom_widths = {
+        "@integer/key_fn": "12%p",
+        "@integer/key_ctrl_left": "12%p",
+        "@integer/key_alt_left": "12%p",
+        "@integer/key_tab": "12%p",
+        "@integer/key_shift": "12%p",
+        "@integer/key_dpad_left": "10%p",
+        "@integer/key_dpad_down": "10%p",
+        "@integer/key_dpad_up": "10%p",
+        "@integer/key_dpad_right": "10%p",
+    }
+    if len(bottom_fn_row.findall("Key")) != 9:
+        fail("Phone Fn bottom row must contain Fn, Ctrl, Alt, Tab, Shift and four arrows")
+    set_row_widths(bottom_fn_row, bottom_widths, "Phone Fn modifier/navigation row")
+
+    for row in fn_rows:
+        for key in row.findall("Key"):
+            code = key.get(keyboard_attr("codes"))
+            if code in {
+                "@integer/key_dpad_left", "@integer/key_dpad_down",
+                "@integer/key_dpad_up", "@integer/key_dpad_right",
+            }:
+                key.set(keyboard_attr("isRepeatable"), "true")
+
+    fn_tree.write(fn_layout, encoding="utf-8", xml_declaration=True)
+
     # Normal and Fn layouts have different row counts (six and five). Their
     # independently rounded row scales can otherwise produce different total
     # heights. Adjust only the final row so both layouts end at the same exact
@@ -626,380 +777,36 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
 
 
 def prepare_main_activity(java_dir: Path) -> None:
-    """Create the fullscreen SoulKeys setup screen and keyboard-height controls."""
+    """Route the launcher to the single canonical SoulKeys Home screen."""
     path = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
-    source = r'''/*
- * SoulKeys launcher and IME setup screen.
- *
- * The upstream Apache-2.0 keyboard engine remains in this package. This
- * application entry point is a SoulKeys-owned UI component.
- */
-package org.pocketworkstation.pckeyboard;
+    source = r'''package org.pocketworkstation.pckeyboard;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.content.res.Configuration;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
-import android.provider.Settings;
-import android.view.Gravity;
-import android.view.View;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
-import android.text.InputType;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.SeekBar;
-import android.widget.TextView;
 
+/**
+ * Single launcher entry point for SoulKeys.
+ *
+ * The launcher and Android IME settings both open the same settings Home.
+ * Keeping this activity as a tiny router prevents a second dashboard from
+ * drifting away from the canonical settings experience.
+ */
 public final class Main extends Activity {
-    private static final int BG = Color.rgb(21, 24, 34);
-    private static final int PANEL = Color.rgb(27, 31, 42);
-    private static final int ACCENT = Color.rgb(184, 228, 155);
-    private static final int TEXT = Color.rgb(198, 202, 216);
-    private static final int MUTED = Color.rgb(119, 125, 153);
-
-    private static final int MIN_HEIGHT_PERCENT = 20;
-    private static final int MAX_HEIGHT_PERCENT = 45;
-    private static final String HEIGHT_MIGRATION_KEY = "soulkeys_height_30_migrated";
-
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private GradientDrawable shape(int color, int radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(radius));
-        return drawable;
-    }
-
-    private TextView label(String value, float size, int color) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextColor(color);
-        view.setTextSize(size);
-        return view;
-    }
-
-    private Button action(String title, boolean primary, View.OnClickListener listener) {
-        Button button = new Button(this);
-        button.setText(title);
-        button.setTextSize(15);
-        button.setAllCaps(false);
-        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        button.setTextColor(primary ? BG : TEXT);
-        button.setPadding(dp(18), dp(12), dp(18), dp(12));
-        button.setBackground(shape(primary ? ACCENT : PANEL, 14));
-        if (listener != null) button.setOnClickListener(listener);
-        return button;
-    }
-
-    private void enterImmersiveMode() {
-        final int flags =
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-        getWindow().getDecorView().setSystemUiVisibility(flags);
-    }
-
-    private int readHeight(SharedPreferences prefs, String key) {
-        try {
-            String stored = prefs.getString(key, "30").replace("%", "").trim();
-            return Integer.parseInt(stored);
-        } catch (RuntimeException ignored) {
-            return 30;
-        }
-    }
-
-    private void migrateLegacyDefaultHeights(SharedPreferences prefs) {
-        if (prefs.getBoolean(HEIGHT_MIGRATION_KEY, false)) {
-            return;
-        }
-
-        SharedPreferences.Editor editor = prefs.edit();
-        String portrait = prefs.getString("settings_height_portrait", "35");
-        String landscape = prefs.getString("settings_height_landscape", "55");
-        if ("35".equals(portrait) || "35%".equals(portrait)) {
-            editor.putString("settings_height_portrait", "30");
-        }
-        if ("55".equals(landscape) || "55%".equals(landscape)) {
-            editor.putString("settings_height_landscape", "30");
-        }
-        editor.putBoolean(HEIGHT_MIGRATION_KEY, true).apply();
-    }
-
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        enterImmersiveMode();
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-
-        final SharedPreferences keyboardPrefs =
+        SharedPreferences keyboardPrefs =
                 PreferenceManager.getDefaultSharedPreferences(this);
-        migrateLegacyDefaultHeights(keyboardPrefs);
+        SoulKeysPreferences.migrate(keyboardPrefs);
+        SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.TOP);
-        root.setPadding(dp(24), dp(28), dp(24), dp(28));
-        root.setBackgroundColor(BG);
-
-        TextView mark = label("soulkeys", 34, ACCENT);
-        mark.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        root.addView(mark);
-
-        TextView subtitle = label("A compact keyboard for terminal users.", 15, MUTED);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin = dp(8);
-        root.addView(subtitle, subtitleParams);
-
-        LinearLayout.LayoutParams settingsButtonParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        settingsButtonParams.topMargin = dp(16);
-        root.addView(action("Customize appearance & motion", false, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                startActivity(new Intent(Main.this, SoulKeysSettingsActivity.class));
-            }
-        }), settingsButtonParams);
-
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18), dp(18), dp(18), dp(18));
-        panel.setBackground(shape(PANEL, 18));
-        LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        panelParams.topMargin = dp(24);
-        root.addView(panel, panelParams);
-
-        TextView heading = label("Get started", 20, TEXT);
-        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        panel.addView(heading);
-
-        TextView details = label(
-                "Enable SoulKeys in Android settings, then choose it as your active keyboard.",
-                14, MUTED);
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailsParams.topMargin = dp(8);
-        detailsParams.bottomMargin = dp(20);
-        panel.addView(details, detailsParams);
-
-        panel.addView(action("1. Enable SoulKeys", true, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-            }
-        }));
-
-        LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        secondParams.topMargin = dp(10);
-        panel.addView(action("2. Choose SoulKeys", false, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                InputMethodManager manager = (InputMethodManager)
-                        getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (manager != null) manager.showInputMethodPicker();
-            }
-        }), secondParams);
-
-        TextView testHeading = label("Keyboard test", 18, TEXT);
-        testHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams testHeadingParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testHeadingParams.topMargin = dp(22);
-        panel.addView(testHeading, testHeadingParams);
-
-        TextView testDescription = label(
-                "Tap the text and try the Emacs/Readline shortcuts with the keyboard.",
-                13, MUTED);
-        LinearLayout.LayoutParams testDescriptionParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testDescriptionParams.topMargin = dp(6);
-        panel.addView(testDescription, testDescriptionParams);
-
-        EditText keyboardTest = new EditText(this);
-        keyboardTest.setText("Be yourself; everyone else is already taken.");
-        keyboardTest.setTextColor(TEXT);
-        keyboardTest.setHintTextColor(MUTED);
-        keyboardTest.setTextSize(15);
-        keyboardTest.setGravity(Gravity.TOP | Gravity.START);
-        keyboardTest.setSingleLine(false);
-        keyboardTest.setMinLines(3);
-        keyboardTest.setMaxLines(4);
-        keyboardTest.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        keyboardTest.setImeOptions(EditorInfo.IME_ACTION_NONE
-                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        keyboardTest.setPadding(dp(14), dp(12), dp(14), dp(12));
-        keyboardTest.setBackground(shape(Color.rgb(34, 40, 58), 14));
-        keyboardTest.setSelection(keyboardTest.getText().length());
-        LinearLayout.LayoutParams keyboardTestParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        keyboardTestParams.topMargin = dp(10);
-        panel.addView(keyboardTest, keyboardTestParams);
-
-        LinearLayout heightPanel = new LinearLayout(this);
-        heightPanel.setOrientation(LinearLayout.VERTICAL);
-        heightPanel.setPadding(dp(18), dp(16), dp(18), dp(12));
-        heightPanel.setBackground(shape(PANEL, 18));
-        LinearLayout.LayoutParams heightPanelParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        heightPanelParams.topMargin = dp(16);
-        root.addView(heightPanel, heightPanelParams);
-
-        TextView heightTitle = label("Keyboard height", 18, TEXT);
-        heightTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        heightPanel.addView(heightTitle);
-
-        TextView heightDescription = label(
-                "Total keyboard height as a percentage of the screen. Default is 30%.",
-                13, MUTED);
-        LinearLayout.LayoutParams heightDescriptionParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        heightDescriptionParams.topMargin = dp(5);
-        heightPanel.addView(heightDescription, heightDescriptionParams);
-
-        final String activeHeightKey =
-                getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                ? "settings_height_landscape" : "settings_height_portrait";
-        int initialHeight = Math.max(MIN_HEIGHT_PERCENT,
-                Math.min(MAX_HEIGHT_PERCENT, readHeight(keyboardPrefs, activeHeightKey)));
-
-        LinearLayout heightValueRow = new LinearLayout(this);
-        heightValueRow.setOrientation(LinearLayout.HORIZONTAL);
-        heightValueRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams valueRowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        valueRowParams.topMargin = dp(10);
-        heightPanel.addView(heightValueRow, valueRowParams);
-
-        TextView heightRange = label("20%  ·  45%", 12, MUTED);
-        heightValueRow.addView(heightRange);
-        View valueSpacer = new View(this);
-        heightValueRow.addView(valueSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
-        final TextView heightValue = label(initialHeight + "%", 20, ACCENT);
-        heightValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        heightValueRow.addView(heightValue);
-
-        SeekBar heightSlider = new SeekBar(this);
-        heightSlider.setMax(MAX_HEIGHT_PERCENT - MIN_HEIGHT_PERCENT);
-        heightSlider.setProgress(initialHeight - MIN_HEIGHT_PERCENT);
-        heightSlider.setProgressTintList(ColorStateList.valueOf(ACCENT));
-        heightSlider.setThumbTintList(ColorStateList.valueOf(ACCENT));
-        heightSlider.setProgressBackgroundTintList(ColorStateList.valueOf(
-                Color.rgb(48, 56, 79)));
-        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sliderParams.topMargin = dp(2);
-        heightPanel.addView(heightSlider, sliderParams);
-
-        heightSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                heightValue.setText((progress + MIN_HEIGHT_PERCENT) + "%");
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-                int percent = seekBar.getProgress() + MIN_HEIGHT_PERCENT;
-                String value = Integer.toString(percent);
-                keyboardPrefs.edit()
-                        .putString("settings_height_portrait", value)
-                        .putString("settings_height_landscape", value)
-                        .apply();
-            }
-        });
-
-        TextView modeHeading = label("Editing mode", 18, TEXT);
-        modeHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams modeHeadingParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeHeadingParams.topMargin = dp(22);
-        root.addView(modeHeading, modeHeadingParams);
-
-        TextView modeDetails = label(
-                "Choose how SoulKeys handles cursor movement and editing shortcuts.",
-                13, MUTED);
-        LinearLayout.LayoutParams modeDetailsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeDetailsParams.topMargin = dp(6);
-        root.addView(modeDetails, modeDetailsParams);
-
-        String selectedMode = keyboardPrefs.getString("soulkeys_editor_mode", "default");
-        LinearLayout modes = new LinearLayout(this);
-        modes.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams modesParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modesParams.topMargin = dp(12);
-        root.addView(modes, modesParams);
-
-        Button defaultMode = action("Default · standard keyboard", "default".equals(selectedMode),
-                new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                keyboardPrefs.edit().putString("soulkeys_editor_mode", "default").apply();
-                recreate();
-            }
-        });
-        modes.addView(defaultMode);
-
-        LinearLayout.LayoutParams emacsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        emacsParams.topMargin = dp(8);
-        Button emacsMode = action("Emacs · Readline editing", "emacs".equals(selectedMode),
-                new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                keyboardPrefs.edit().putString("soulkeys_editor_mode", "emacs").apply();
-                recreate();
-            }
-        });
-        modes.addView(emacsMode, emacsParams);
-
-        LinearLayout.LayoutParams vimParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        vimParams.topMargin = dp(8);
-        Button vimMode = action("Vim · coming next", false, null);
-        vimMode.setEnabled(false);
-        vimMode.setAlpha(0.55f);
-        modes.addView(vimMode, vimParams);
-
-        TextView footer = label("Six rows · no dedicated ampersand key",
-                12, MUTED);
-        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        footerParams.topMargin = dp(22);
-        root.addView(footer, footerParams);
-
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(BG);
-        scroll.addView(root, new android.widget.ScrollView.LayoutParams(
-                android.widget.ScrollView.LayoutParams.MATCH_PARENT,
-                android.widget.ScrollView.LayoutParams.WRAP_CONTENT));
-        setContentView(scroll);
-        enterImmersiveMode();
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enterImmersiveMode();
+        Intent home = new Intent(this, SoulKeysSettingsActivity.class);
+        home.putExtra("soulkeys.settings.page", "home");
+        startActivity(home);
+        finish();
     }
 }
 '''
@@ -1011,8 +818,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     """Add persistent editor-mode selection and SoulKeys-owned Emacs commands."""
     main = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
     main_text = main.read_text(encoding="utf-8")
-    if 'getString("soulkeys_editor_mode", "default")' not in main_text:
-        fail("SoulKeys editor mode selector was not generated")
+    if 'SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs)' not in main_text:
+        fail("SoulKeys editor engine selector was not generated")
     main.write_text(main_text, encoding="utf-8")
 
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
@@ -1020,17 +827,32 @@ def prepare_editor_modes(java_dir: Path) -> None:
     field_anchor = '    private static final String PREF_VOICE_MODE = "voice_mode";'
     field_add = field_anchor + '''
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
-    private static final String PREF_SOULKEYS_EDITOR_MODE = "soulkeys_editor_mode";
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
+    private String mSoulKeysPendingPrefix = "";
+    private long mSoulKeysPendingPrefixAt;
+    private int mSoulKeysMark = -1;
+    private final String[] mSoulKeysKillRing = new String[16];
+    private int mSoulKeysKillRingIndex = -1;
+    private int mSoulKeysLastYankLength;
+    private boolean mSoulKeysCanRotateYank;
 '''
     if text.count(field_anchor) != 1:
         fail("Could not locate LatinIME preference field anchor")
     text = text.replace(field_anchor, field_add)
 
     start_anchor = '        sKeyboardSettings.editorPackageName = attribute.packageName;'
-    start_add = '''        mSoulKeysEditorMode = PreferenceManager.getDefaultSharedPreferences(this)
-                .getString(PREF_SOULKEYS_EDITOR_MODE, "default");
+    start_add = '''        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysPreferences.migrate(soulKeysPreferences);
+        mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
+        mSoulKeysKillBuffer = "";
+        mSoulKeysPendingPrefix = "";
+        mSoulKeysPendingPrefixAt = 0L;
+        mSoulKeysMark = -1;
+        java.util.Arrays.fill(mSoulKeysKillRing, null);
+        mSoulKeysKillRingIndex = -1;
+        mSoulKeysLastYankLength = 0;
+        mSoulKeysCanRotateYank = false;
         sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
         fail("Could not locate LatinIME input-view start anchor")
@@ -1042,8 +864,46 @@ def prepare_editor_modes(java_dir: Path) -> None:
      * use InputConnection cursor/deletion APIs instead of forwarding Alt/Ctrl
      * combinations, which Android widgets may reinterpret as selection actions.
      */
+    private boolean isSoulKeysSensitiveEditor() {
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (editor == null) return false;
+        if ((editor.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
+            return true;
+        }
+        int inputClass = editor.inputType & android.text.InputType.TYPE_MASK_CLASS;
+        int variation = editor.inputType & android.text.InputType.TYPE_MASK_VARIATION;
+        if (inputClass == android.text.InputType.TYPE_CLASS_TEXT) {
+            return variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || variation == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+        }
+        return inputClass == android.text.InputType.TYPE_CLASS_NUMBER
+                && variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
+    private void rememberSoulKeysKill(String value) {
+        if (value == null || value.isEmpty()) return;
+        mSoulKeysCanRotateYank = false;
+        mSoulKeysLastYankLength = 0;
+        mSoulKeysKillRingIndex = (mSoulKeysKillRingIndex + 1) % mSoulKeysKillRing.length;
+        mSoulKeysKillRing[mSoulKeysKillRingIndex] = value;
+        mSoulKeysKillBuffer = value;
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
-        if (!"emacs".equals(mSoulKeysEditorMode) || (!mModCtrl && !mModAlt)) {
+        if (isSoulKeysSensitiveEditor()) {
+            mSoulKeysPendingPrefix = "";
+            mSoulKeysPendingPrefixAt = 0L;
+            return false;
+        }
+        if (!mSoulKeysPendingPrefix.isEmpty()
+                && android.os.SystemClock.uptimeMillis() - mSoulKeysPendingPrefixAt > 1500L) {
+            mSoulKeysPendingPrefix = "";
+            mSoulKeysPendingPrefixAt = 0L;
+        }
+        if (!mModCtrl && !mModAlt && mSoulKeysPendingPrefix.isEmpty()) {
+            mSoulKeysCanRotateYank = false;
+            mSoulKeysLastYankLength = 0;
             return false;
         }
         final InputConnection ic = getCurrentInputConnection();
@@ -1072,117 +932,289 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 ic.commitText(Character.toString((char) 27) + (char) 127, 1);
                 return true;
             }
+            if (mModCtrl && primaryCode == ' ') {
+                ic.commitText(Character.toString((char) 0), 1);
+                return true;
+            }
+            if (mModAlt && primaryCode == ' ') {
+                ic.commitText(Character.toString((char) 27) + " ", 1);
+                return true;
+            }
+            // Terminal applications own their own Readline/Emacs keymaps.
+            mSoulKeysPendingPrefix = "";
+            return false;
         }
 
-        if (mModCtrl) {
-            switch (key) {
-            case 'a':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, charsToLineBoundary(before, true));
-                return true;
-            case 'e':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, charsToLineBoundary(after, false));
-                return true;
-            case 'b':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
-                return true;
-            case 'f':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, 1);
-                return true;
-            case 'd':
-                ic.deleteSurroundingText(0, 1);
-                return true;
-            case 'h':
-                ic.deleteSurroundingText(1, 0);
-                return true;
-            case 'k': {
-                int count = charsToLineBoundary(after, false);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = after.substring(0, count);
-                    ic.deleteSurroundingText(0, count);
-                }
-                return true;
-            }
-            case 'u': {
-                int count = charsToLineBoundary(before, true);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = before.substring(before.length() - count);
-                    ic.deleteSurroundingText(count, 0);
-                }
-                return true;
-            }
-            case 'w': {
-                int count = previousWordLength(before);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = before.substring(before.length() - count);
-                    ic.deleteSurroundingText(count, 0);
-                }
-                return true;
-            }
-            case 'y':
-                if (!mSoulKeysKillBuffer.isEmpty()) ic.commitText(mSoulKeysKillBuffer, 1);
-                return true;
-            default:
-                return false;
-            }
+        String keyName;
+        if (primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
+        else if (primaryCode == ' ') keyName = "Space";
+        else if (primaryCode == 10) keyName = "Enter";
+        else if (primaryCode == 27) keyName = "Esc";
+        else if (primaryCode >= 0 && !Character.isISOControl((char) primaryCode)) {
+            keyName = Character.toString((char) primaryCode);
+        } else {
+            mSoulKeysPendingPrefix = "";
+            return false;
         }
+        String chord = SoulKeysKeymap.chord(mModCtrl, mModAlt, keyName);
+        if (chord == null) {
+            mSoulKeysPendingPrefix = "";
+            return false;
+        }
+        if (mModCtrl && "g".equalsIgnoreCase(keyName)) {
+            mSoulKeysPendingPrefix = "";
+            mSoulKeysPendingPrefixAt = 0L;
+            return true;
+        }
+        String candidate = mSoulKeysPendingPrefix.isEmpty()
+                ? chord : mSoulKeysPendingPrefix + " " + chord;
+        SharedPreferences keymapPreferences =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        boolean emacsEnabled = "emacs".equals(mSoulKeysEditorMode);
+        String command = SoulKeysKeymapStore.resolve(
+                keymapPreferences, emacsEnabled, candidate);
+        if (command == null && SoulKeysKeymapStore.isPrefix(
+                keymapPreferences, emacsEnabled, candidate)) {
+            mSoulKeysPendingPrefix = candidate;
+            mSoulKeysPendingPrefixAt = android.os.SystemClock.uptimeMillis();
+            return true;
+        }
+        mSoulKeysPendingPrefix = "";
+        mSoulKeysPendingPrefixAt = 0L;
+        if (command == null || SoulKeysKeymap.DISABLED.equals(command)) return false;
 
-        if (mModAlt) {
-            if (key == 'b') {
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, previousWordLength(before));
-                return true;
+        if ("beginning-of-line".equals(command)) {
+            int chars = charsToLineBoundary(before, true);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                    before.codePointCount(before.length() - chars, before.length()));
+            return true;
+        }
+        if ("end-of-line".equals(command)) {
+            int chars = charsToLineBoundary(after, false);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                    after.codePointCount(0, chars));
+            return true;
+        }
+        if ("backward-char".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
+            return true;
+        }
+        if ("forward-char".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, 1);
+            return true;
+        }
+        if ("previous-line".equals(command)) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_UP);
+            return true;
+        }
+        if ("next-line".equals(command)) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_DOWN);
+            return true;
+        }
+        if ("delete-char".equals(command)) {
+            ic.deleteSurroundingText(0, SoulKeysReadline.codePointLengthAtStart(after));
+            return true;
+        }
+        if ("backward-delete-char".equals(command)) {
+            ic.deleteSurroundingText(SoulKeysReadline.codePointLengthBeforeEnd(before), 0);
+            return true;
+        }
+        if ("kill-line".equals(command)) {
+            int count = charsToLineBoundary(after, false);
+            if (count > 0) {
+                rememberSoulKeysKill(after.substring(0, count));
+                ic.deleteSurroundingText(0, count);
             }
-            if (key == 'f') {
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, nextWordLength(after));
-                return true;
+            return true;
+        }
+        if ("backward-kill-line".equals(command)) {
+            int count = charsToLineBoundary(before, true);
+            if (count > 0) {
+                rememberSoulKeysKill(before.substring(before.length() - count));
+                ic.deleteSurroundingText(count, 0);
             }
-            if (key == 'd') {
-                int count = nextWordLength(after);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = after.substring(0, count);
-                    ic.deleteSurroundingText(0, count);
+            return true;
+        }
+        if ("backward-kill-word".equals(command)) {
+            int count = previousWordLength(before);
+            if (count > 0) {
+                rememberSoulKeysKill(before.substring(before.length() - count));
+                ic.deleteSurroundingText(count, 0);
+            }
+            return true;
+        }
+        if ("kill-word".equals(command)) {
+            int count = nextWordLength(after);
+            if (count > 0) {
+                rememberSoulKeysKill(after.substring(0, count));
+                ic.deleteSurroundingText(0, count);
+            }
+            return true;
+        }
+        if ("yank".equals(command)) {
+            if (!mSoulKeysKillBuffer.isEmpty()) {
+                ic.commitText(mSoulKeysKillBuffer, 1);
+                mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
+                mSoulKeysCanRotateYank = true;
+            }
+            return true;
+        }
+        if ("rotate-yank".equals(command)) {
+            if (mSoulKeysCanRotateYank && mSoulKeysLastYankLength > 0
+                    && mSoulKeysKillRingIndex >= 0) {
+                for (int i = 1; i < mSoulKeysKillRing.length; i++) {
+                    int ringCandidate = (mSoulKeysKillRingIndex + i) % mSoulKeysKillRing.length;
+                    if (mSoulKeysKillRing[ringCandidate] != null) {
+                        mSoulKeysKillRingIndex = ringCandidate;
+                        mSoulKeysKillBuffer = mSoulKeysKillRing[ringCandidate];
+                        ic.deleteSurroundingText(mSoulKeysLastYankLength, 0);
+                        ic.commitText(mSoulKeysKillBuffer, 1);
+                        mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
+                        break;
+                    }
                 }
-                return true;
             }
-            if (primaryCode == Keyboard.KEYCODE_DELETE) {
-                int count = previousWordLength(before);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = before.substring(before.length() - count);
-                    ic.deleteSurroundingText(count, 0);
+            return true;
+        }
+        mSoulKeysCanRotateYank = false;
+        mSoulKeysLastYankLength = 0;
+        if ("backward-word".equals(command)) {
+            int chars = previousWordLength(before);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                    before.codePointCount(before.length() - chars, before.length()));
+            return true;
+        }
+        if ("forward-word".equals(command)) {
+            int chars = nextWordLength(after);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                    after.codePointCount(0, chars));
+            return true;
+        }
+        if ("transpose-chars".equals(command)) {
+            int leftLength = SoulKeysReadline.codePointLengthBeforeEnd(before);
+            int rightLength = SoulKeysReadline.codePointLengthAtStart(after);
+            if (leftLength > 0 && rightLength > 0) {
+                String left = before.substring(before.length() - leftLength);
+                String right = after.substring(0, rightLength);
+                ic.deleteSurroundingText(leftLength, rightLength);
+                ic.commitText(right + left, 1);
+            } else if (leftLength > 0) {
+                String remaining = before.substring(0, before.length() - leftLength);
+                int previousLength = SoulKeysReadline.codePointLengthBeforeEnd(remaining);
+                if (previousLength > 0) {
+                    String left = remaining.substring(remaining.length() - previousLength);
+                    String right = before.substring(before.length() - leftLength);
+                    ic.deleteSurroundingText(leftLength + previousLength, 0);
+                    ic.commitText(right + left, 1);
                 }
-                return true;
             }
+            return true;
+        }
+        if ("transpose-words".equals(command)) {
+            int leftEnd = before.length();
+            while (leftEnd > 0 && !SoulKeysReadline.isWordCharacter(before.charAt(leftEnd - 1))) leftEnd--;
+            int leftStart = leftEnd;
+            while (leftStart > 0 && SoulKeysReadline.isWordCharacter(before.charAt(leftStart - 1))) leftStart--;
+            int rightStart = SoulKeysReadline.nextWordStart(after);
+            int rightEnd = SoulKeysReadline.nextWordEnd(after);
+            if (leftStart < leftEnd && rightStart < rightEnd) {
+                String left = before.substring(leftStart, leftEnd);
+                String right = after.substring(rightStart, rightEnd);
+                String separator = before.substring(leftEnd) + after.substring(0, rightStart);
+                ic.deleteSurroundingText(before.length() - leftStart, rightEnd);
+                ic.commitText(right + separator + left, 1);
+            }
+            return true;
+        }
+        if ("upcase-word".equals(command) || "downcase-word".equals(command)
+                || "capitalize-word".equals(command)) {
+            int wordStart = SoulKeysReadline.nextWordStart(after);
+            int wordEnd = SoulKeysReadline.nextWordEnd(after);
+            if (wordStart < wordEnd) {
+                String word = after.substring(wordStart, wordEnd);
+                String converted;
+                if ("upcase-word".equals(command)) {
+                    converted = word.toUpperCase(java.util.Locale.ROOT);
+                } else if ("downcase-word".equals(command)) {
+                    converted = word.toLowerCase(java.util.Locale.ROOT);
+                } else {
+                    int firstLength = Character.charCount(word.codePointAt(0));
+                    converted = word.substring(0, firstLength).toUpperCase(java.util.Locale.ROOT)
+                            + word.substring(firstLength).toLowerCase(java.util.Locale.ROOT);
+                }
+                ic.deleteSurroundingText(0, wordEnd);
+                ic.commitText(after.substring(0, wordStart) + converted, 1);
+            }
+            return true;
+        }
+        if ("beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || extracted.text == null) return false;
+            int target = "beginning-of-buffer".equals(command) ? 0 : extracted.text.length();
+            ic.setSelection(target, target);
+            return true;
+        }
+        if ("keyboard-quit".equals(command)) {
+            mSoulKeysPendingPrefix = "";
+            return true;
+        }
+        if ("set-mark".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null) return false;
+            mSoulKeysMark = extracted.selectionEnd >= 0
+                    ? extracted.selectionEnd : extracted.selectionStart;
+            return true;
+        }
+        if ("exchange-point-and-mark".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || mSoulKeysMark < 0) return false;
+            int point = extracted.selectionEnd >= 0
+                    ? extracted.selectionEnd : extracted.selectionStart;
+            ic.setSelection(mSoulKeysMark, point);
+            mSoulKeysMark = point;
+            return true;
+        }
+        if ("select-buffer".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || extracted.text == null) return false;
+            mSoulKeysMark = 0;
+            ic.setSelection(0, extracted.text.length());
+            return true;
+        }
+        if ("copy-region".equals(command) || "kill-region".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || extracted.text == null) return false;
+            int start = Math.min(extracted.selectionStart, extracted.selectionEnd);
+            int end = Math.max(extracted.selectionStart, extracted.selectionEnd);
+            if (start >= 0 && end <= extracted.text.length() && start < end) {
+                rememberSoulKeysKill(extracted.text.subSequence(start, end).toString());
+                if ("kill-region".equals(command)) ic.commitText("", 1);
+            }
+            return true;
         }
         return false;
     }
 
     private int charsToLineBoundary(String value, boolean backwards) {
-        int count = 0;
-        if (backwards) {
-            for (int i = value.length() - 1; i >= 0 && value.charAt(i) != '\n'; i--) count++;
-        } else {
-            for (int i = 0; i < value.length() && value.charAt(i) != '\n'; i++) count++;
-        }
-        return count;
-    }
-
-    private boolean isSoulKeysWordCharacter(char value) {
-        // Readline treats whitespace as the word separator, so punctuation
-        // such as hyphens and slashes remains part of the word.
-        return !Character.isWhitespace(value);
+        return SoulKeysReadline.charsToLineBoundary(value, backwards);
     }
 
     private int previousWordLength(String value) {
-        int i = value.length() - 1;
-        while (i >= 0 && !isSoulKeysWordCharacter(value.charAt(i))) i--;
-        while (i >= 0 && isSoulKeysWordCharacter(value.charAt(i))) i--;
-        return value.length() - 1 - i;
+        return SoulKeysReadline.previousWordLength(value);
     }
 
     private int nextWordLength(String value) {
-        int i = 0;
-        while (i < value.length() && isSoulKeysWordCharacter(value.charAt(i))) i++;
-        while (i < value.length() && !isSoulKeysWordCharacter(value.charAt(i))) i++;
-        return i;
+        return SoulKeysReadline.nextWordLength(value);
     }
 
     private void moveSoulKeysCursor(int keyCode, int count) {
@@ -1287,8 +1319,14 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     base_text = base_text.replace(
         hint_padding_anchor,
         hint_padding_anchor
-        + "        // Keep faded shift/alternate labels clear of the rounded keycap corner.\n"
-        + "        final int hintEdgeInset = Math.round(10.0f * getResources().getDisplayMetrics().density);\n",
+        + "        // Read hint controls once per keyboard redraw.\n"
+        + "        final SharedPreferences soulHintPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
+        + "        final float soulHintDensity = getResources().getDisplayMetrics().density;\n"
+        + "        final float soulHintScale = Math.max(0.60f, Math.min(1.40f, soulHintPrefs.getInt(\"soulkeys_hint_scale\", 100) / 100.0f));\n"
+        + "        final int soulHintOpacity = Math.max(10, Math.min(100, soulHintPrefs.getInt(\"soulkeys_hint_opacity\", 75)));\n"
+        + "        final int soulHintOffsetX = Math.max(-12, Math.min(12, soulHintPrefs.getInt(\"soulkeys_hint_offset_x\", 0)));\n"
+        + "        final int soulHintOffsetY = Math.max(-12, Math.min(12, soulHintPrefs.getInt(\"soulkeys_hint_offset_y\", 0)));\n"
+        + "        final int hintEdgeInset = Math.round((10.0f + soulHintOffsetX) * soulHintDensity);\n",
     )
 
     hint_position_anchor = "int x = key.width - padding.right;"
@@ -1299,6 +1337,17 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "int x = key.width - padding.right - hintEdgeInset;",
     )
 
+    hint_baseline_replacements = (
+        ("int baseline = padding.top + hintLabelHeight * 12/10;",
+         "int baseline = padding.top + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+        ("int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10;",
+         "int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+    )
+    for old_baseline, new_baseline in hint_baseline_replacements:
+        if base_text.count(old_baseline) != 1:
+            fail("Could not locate both shift-hint baseline positions")
+        base_text = base_text.replace(old_baseline, new_baseline)
+
     draw_anchor = "        final int keyCount = keys.length;\n"
     if base_text.count(draw_anchor) != 1:
         fail("Could not locate the key drawing loop for content clipping")
@@ -1308,15 +1357,28 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        // Read visual preferences once per redraw, never once per key.\n"
         + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
+        + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, soulPrefs.getInt(\"soulkeys_key_label_scale\", 100) / 100.0f));\n"
+        + "        final String soulKeyFont = soulPrefs.getString(\"soulkeys_key_font\", \"system\");\n"
+        + "        final int soulKeyBorderWidth = Math.max(0, Math.min(3, soulPrefs.getInt(\"soulkeys_key_border_width\", 0)));\n"
+        + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, soulPrefs.getInt(\"soulkeys_function_key_tint\", 100))) / 100.0f;\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
         + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
+        + "        final float soulPressIntensity = Math.max(50, Math.min(150, soulPrefs.getInt(\"soulkeys_press_intensity\", 100))) / 100.0f;\n"
         + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
-        + "        final int soulTextColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : mKeyTextColor);\n"
-        + "        final int soulHintColor = \"amber\".equals(soulTheme) ? Color.rgb(168, 136, 96) : (\"mono\".equals(soulTheme) ? Color.rgb(145, 145, 145) : mKeyHintColor);\n"
-        + "        final int soulAccentColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : Color.rgb(184, 228, 155));\n"
+        + "        canvas.drawColor(SoulKeysTheme.keyboardBackground(soulTheme));\n"
+        + "        final int soulTextColor = SoulKeysTheme.text(soulTheme, mKeyTextColor);\n"
+        + "        final int soulHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);\n"
+        + "        final int soulAccentColor = SoulKeysTheme.accent(soulTheme);\n"
+        + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
         + "        paintHint.setColor(soulHintColor);\n"
+        + "        paintHint.setAlpha(Math.round(soulHintOpacity * 2.55f));\n"
+        + "        String soulHintFont = soulHintPrefs.getString(\"soulkeys_hint_font\", \"system\");\n"
+        + "        String soulHintFamily = \"monospace\".equals(soulHintFont) ? \"monospace\" : (\"serif\".equals(soulHintFont) ? \"serif\" : \"sans-serif\");\n"
+        + "        paintHint.setTypeface(Typeface.create(soulHintFamily, Typeface.NORMAL));\n"
         + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        final Paint soulKeyBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        soulKeyBorderPaint.setStyle(Paint.Style.STROKE);\n"
         + "        final Paint soulKeyPulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
         + "        soulKeyPulsePaint.setStyle(Paint.Style.STROKE);\n"
         + "        final Path keyContentClip = new Path();\n"
@@ -1329,7 +1391,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate the key label color assignment")
     base_text = base_text.replace(
         paint_color_anchor,
-        "            paint.setColor(key.isCursor ? mKeyCursorColor : soulTextColor);",
+        "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
     )
 
     background_draw_anchor = """            float yscale = 1.0f;
@@ -1364,53 +1426,123 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
             float soulPressRaw = getSoulPressProgress(key);
+            float soulPressLimit = "spring".equals(soulPressAnimation) ? 1.12f : 1.0f;
             float soulPressVisual = "off".equals(soulPressAnimation)
                     ? (soulKeyPressed ? 1.0f : 0.0f)
-                    : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+                    : Math.max(0.0f, Math.min(soulPressLimit, soulPressRaw));
             float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
-                    : ("soft".equals(soulPressAnimation) ? 0.027f : 0.045f);
+                    : ("bounce".equals(soulPressAnimation) ? 0.085f
+                    : ("glow".equals(soulPressAnimation) ? 0.025f
+                    : ("pulse".equals(soulPressAnimation) ? 0.06f
+                    : ("squish".equals(soulPressAnimation) ? 0.09f
+                    : ("tilt".equals(soulPressAnimation) ? 0.035f
+                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f)))))) * soulPressIntensity;
             if (!"off".equals(soulPressAnimation)) {
-                float pressScale = 1.0f
-                        - Math.max(-0.08f, Math.min(1.0f, soulPressRaw)) * soulPressStrength;
-                canvas.scale(pressScale, pressScale,
+                float pressProgress = Math.max(0.0f,
+                        Math.min(soulPressLimit, soulPressRaw));
+                float pressScaleX = 1.0f - pressProgress * soulPressStrength;
+                float pressScaleY = pressScaleX;
+                if ("squish".equals(soulPressAnimation)) {
+                    pressScaleX = 1.0f + 0.025f * pressProgress * soulPressIntensity;
+                    pressScaleY = 1.0f - 0.09f * pressProgress * soulPressIntensity;
+                } else if ("tilt".equals(soulPressAnimation)) {
+                    float direction = key.x + key.width * 0.5f
+                            < mKeyboard.getMinWidth() * 0.5f ? 1.0f : -1.0f;
+                    canvas.rotate(direction * 1.35f * pressProgress * soulPressIntensity,
+                            key.width * 0.5f, key.height * 0.5f);
+                    pressScaleX = 1.0f - 0.02f * pressProgress * soulPressIntensity;
+                    pressScaleY = pressScaleX;
+                }
+                canvas.scale(pressScaleX, pressScaleY,
                         key.width * 0.5f, key.height * 0.5f);
             }
             float soulLayerProgress = getSoulLayerFrameProgress(key);
             if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
-                float layerScale = 0.985f + 0.015f * soulLayerProgress;
-                canvas.scale(layerScale, layerScale,
+                float layerFold = Math.abs(2.0f * soulLayerProgress - 1.0f);
+                float layerWave = (float) Math.sin(Math.PI * soulLayerProgress);
+                float layerScaleX = 0.84f + 0.16f * layerFold;
+                float layerScaleY = 0.94f + 0.06f * layerFold;
+                float layerDirection = key.x + key.width * 0.5f
+                        < mKeyboard.getMinWidth() * 0.5f ? -1.0f : 1.0f;
+                canvas.rotate(layerDirection * 2.6f * layerWave,
+                        key.width * 0.5f, key.height * 0.5f);
+                canvas.scale(layerScaleX, layerScaleY,
+                        key.width * 0.5f, key.height * 0.5f);
+            }
+            float soulShiftProgress = getSoulShiftFrameProgress(key);
+            if (mSoulShiftAnimator != null && soulShiftProgress < 1.0f) {
+                float shiftWave = (float) Math.sin(Math.PI * soulShiftProgress);
+                boolean soulShiftKey = key.codes != null && key.codes.length > 0
+                        && key.codes[0] == Keyboard.KEYCODE_SHIFT;
+                float shiftStrength = soulShiftKey ? 1.8f : 1.0f;
+                canvas.rotate(shiftWave * shiftStrength,
+                        key.width * 0.5f, key.height * 0.5f);
+                float shiftScale = 1.0f - 0.025f * shiftWave;
+                canvas.scale(shiftScale, shiftScale,
                         key.width * 0.5f, key.height * 0.5f);
             }
             keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
-            int soulKeyRestColor = soulKeyChecked ? Color.rgb(42, 47, 68)
-                    : (soulKeyFunction ? Color.rgb(34, 40, 58) : Color.rgb(27, 31, 42));
+            int soulKeyRestColor = soulKeyChecked ? SoulKeysTheme.pressedBackground(soulTheme)
+                    : (soulKeyFunction
+                            ? blendSoulMotionColor(SoulKeysTheme.background(soulTheme),
+                                    SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint)
+                            : SoulKeysTheme.background(soulTheme));
             int soulKeyBackgroundColor = blendSoulMotionColor(
-                    soulKeyRestColor, Color.rgb(58, 64, 87), soulPressVisual);
+                    soulKeyRestColor, SoulKeysTheme.pressedBackground(soulTheme), soulPressVisual);
             if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
-                float transitionPulse = 0.11f
+                float transitionPulse = 0.18f
                         * (float) Math.sin(Math.PI * soulLayerProgress);
                 soulKeyBackgroundColor = blendSoulMotionColor(
                         soulKeyBackgroundColor, soulAccentColor, transitionPulse);
             }
+            if (mSoulShiftAnimator != null && soulShiftProgress < 1.0f) {
+                float shiftPulse = 0.13f
+                        * (float) Math.sin(Math.PI * soulShiftProgress);
+                soulKeyBackgroundColor = blendSoulMotionColor(
+                        soulKeyBackgroundColor, soulAccentColor, shiftPulse);
+            }
             if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
-                soulKeyPulseBounds.set(keyContentBounds);
-                soulKeyPulseBounds.inset(-soulDensity, -soulDensity);
                 soulKeyPulsePaint.setColor(soulAccentColor);
-                int pulseAlpha = "impact".equals(soulPressAnimation) ? 66 : 46;
-                soulKeyPulsePaint.setAlpha(Math.round(pulseAlpha * soulPressVisual
-                        * (mBackgroundAlpha / 255.0f)));
-                soulKeyPulsePaint.setStrokeWidth(soulDensity
-                        * ("impact".equals(soulPressAnimation) ? 1.1f : 0.75f));
-                canvas.drawRoundRect(soulKeyPulseBounds,
-                        keyCapRadius + soulDensity, keyCapRadius + soulDensity,
-                        soulKeyPulsePaint);
+                int glowPasses = "glow".equals(soulPressAnimation) ? 3 : 1;
+                for (int glowPass = 0; glowPass < glowPasses; glowPass++) {
+                    soulKeyPulseBounds.set(keyContentBounds);
+                    float spread = "glow".equals(soulPressAnimation)
+                            ? (0.8f + glowPass * 1.7f) * soulPressIntensity * soulDensity
+                            : ("pulse".equals(soulPressAnimation)
+                                    ? (1.0f - Math.min(1.0f, soulPressVisual)) * 2.5f * soulPressIntensity * soulDensity
+                                    : 0.0f);
+                    soulKeyPulseBounds.inset(-soulDensity - spread, -soulDensity - spread);
+                    int pulseAlpha = "impact".equals(soulPressAnimation) ? 82
+                            : ("glow".equals(soulPressAnimation) ? 76 - glowPass * 18
+                                    : ("pulse".equals(soulPressAnimation) ? 132 : 60));
+                    soulKeyPulsePaint.setAlpha(Math.max(0, Math.min(255,
+                            Math.round(pulseAlpha * Math.min(1.0f, soulPressVisual)
+                                    * (mBackgroundAlpha / 255.0f)))));
+                    float stroke = "impact".equals(soulPressAnimation) ? 1.1f
+                            : ("glow".equals(soulPressAnimation) ? 1.5f - glowPass * 0.3f
+                                    : ("pulse".equals(soulPressAnimation) ? 1.35f : 0.75f));
+                    soulKeyPulsePaint.setStrokeWidth(soulDensity * stroke);
+                    canvas.drawRoundRect(soulKeyPulseBounds,
+                            keyCapRadius + soulDensity + spread,
+                            keyCapRadius + soulDensity + spread, soulKeyPulsePaint);
+                }
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
             soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
             canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
                     soulKeyBackgroundPaint);
+            if (soulKeyBorderWidth > 0) {
+                soulKeyBorderPaint.setColor(SoulKeysTheme.functionBackground(soulTheme));
+                soulKeyBorderPaint.setAlpha(Math.max(0, Math.min(255, mBackgroundAlpha)));
+                soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyBorderWidth);
+                float borderInset = soulDensity * soulKeyBorderWidth * 0.5f;
+                RectF borderBounds = new RectF(keyContentBounds);
+                borderBounds.inset(borderInset, borderInset);
+                canvas.drawRoundRect(borderBounds, Math.max(0.0f, keyCapRadius - borderInset),
+                        Math.max(0.0f, keyCapRadius - borderInset), soulKeyBorderPaint);
+            }
             keyContentClip.reset();
             keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,
                     keyCapRadius, Path.Direction.CW);
@@ -1418,6 +1550,34 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     if base_text.count(background_draw_anchor) != 1:
         fail("Could not locate the upstream key-background drawing block")
     base_text = base_text.replace(background_draw_anchor, background_draw_replacement)
+
+
+    # Scale primary labels and corner hints from SoulKeys appearance preferences.
+    label_scales = (
+        ("labelSize = (int)(mLabelTextSize * mLabelScale);",
+         "labelSize = (int)(mLabelTextSize * mLabelScale * soulLabelScale);", 1),
+        ("labelSize = (int)(mKeyTextSize * mLabelScale);",
+         "labelSize = (int)(mKeyTextSize * mLabelScale * soulLabelScale);", 1),
+        ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
+         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale);", 2),
+    )
+    for old_label, new_label, expected_count in label_scales:
+        if base_text.count(old_label) != expected_count:
+            fail("Could not locate all upstream key-label size calculations")
+        base_text = base_text.replace(old_label, new_label)
+
+    font_anchor = "                paint.setFakeBoldText(key.isCursor);\n"
+    if base_text.count(font_anchor) != 1:
+        fail("Could not locate the key label typeface assignment")
+    font_replacement = """                if ("monospace".equals(soulKeyFont)) {
+                    paint.setTypeface(Typeface.MONOSPACE);
+                } else if ("sans".equals(soulKeyFont)) {
+                    paint.setTypeface(Typeface.SANS_SERIF);
+                } else if ("serif".equals(soulKeyFont)) {
+                    paint.setTypeface(Typeface.SERIF);
+                }
+    """ + font_anchor
+    base_text = base_text.replace(font_anchor, font_replacement)
 
     key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\n"
     if base_text.count(key_restore_anchor) != 1:
@@ -1431,7 +1591,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     base_text = base_text.replace(
         preview_time_anchor,
         preview_time_anchor + "\n"
-        "    private static final long SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L;\n"
         "    private long mSoulKeysPreviewShownAt;",
     )
 
@@ -1443,10 +1602,28 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     dismiss_preview_replacement = """        public void dismissPreview(long delay) {
             if (mPreviewPopup.isShowing()) {
                 long elapsed = SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
-                long remaining = Math.max(0L, SOULKEYS_PREVIEW_MIN_VISIBLE_MS - elapsed);
+                SharedPreferences previewPrefs =
+                        PreferenceManager.getDefaultSharedPreferences(getContext());
+                long minimumVisible = Math.max(120L, Math.min(360L,
+                        previewPrefs.getInt("soulkeys_preview_duration", 180)));
+                long remaining = Math.max(0L, minimumVisible - elapsed);
+                long hideDelay = Math.max(0L, Math.min(300L,
+                        previewPrefs.getInt("soulkeys_preview_hide_delay", 0)));
+                long maximumVisible = Math.max(200L, Math.min(2000L,
+                        previewPrefs.getInt("soulkeys_preview_max_duration", 900)));
+                boolean holdVisibleWhilePressed =
+                        previewPrefs.getBoolean("soulkeys_preview_hold_visible", true);
+                long maximumRemaining = holdVisibleWhilePressed
+                        ? maximumVisible : Math.max(0L, maximumVisible - elapsed);
+                removeMessages(MSG_DISMISS_PREVIEW);
                 sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW),
-                        Math.max(delay, remaining));
+                        Math.min(Math.max(delay + hideDelay, remaining), maximumRemaining));
             }
+        }
+
+        public void scheduleMaximumPreviewDismiss(long delay) {
+            removeMessages(MSG_DISMISS_PREVIEW);
+            sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW), Math.max(0L, delay));
         }"""
     if base_text.count(dismiss_preview_anchor) != 1:
         fail("Could not locate the preview dismissal timer")
@@ -1457,7 +1634,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate the preview typeface assignment")
     base_text = base_text.replace(
         preview_typeface_anchor,
-        'mPreviewText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));',
+        'mPreviewText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));\n'
+        '        mPreviewText.setTextSize(Math.max(20, Math.min(34, soulPreviewPrefs.getInt("soulkeys_preview_size", 26))));',
     )
     # The pinned upstream showKey() method lives in LatinKeyboardBaseView.
     # Hide all non-printable previews before any label/icon rendering.
@@ -1469,39 +1647,192 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         SharedPreferences soulPreviewPrefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
         if (!soulPreviewPrefs.getBoolean("soulkeys_preview_enabled", true)) {
+            resetSoulPreviewAnimation();
             mPreviewPopup.dismiss();
             mPreviewText.setVisibility(INVISIBLE);
             return;
         }
-        // SoulKeys previews only printable single-character keys.
+        // Optional short text labels can be previewed; modifier and icon keys stay excluded.
+        boolean allowSpecialPreview =
+                soulPreviewPrefs.getBoolean("soulkeys_preview_special_keys", false);
+        boolean validPreviewLabel = key.label != null && key.label.length() > 0
+                && key.label.length() <= (allowSpecialPreview ? 8 : 1)
+                && !key.label.toString().trim().isEmpty();
+        boolean invalidPreviewCharacter = false;
+        if (validPreviewLabel) {
+            for (int i = 0; i < key.label.length(); i++) {
+                if (Character.isISOControl(key.label.charAt(i))) invalidPreviewCharacter = true;
+            }
+        }
         if (key.modifier || key.icon != null || key.codes == null
-                || key.codes.length == 0 || key.codes[0] <= 0
-                || key.label == null || key.label.length() != 1
-                || Character.isWhitespace(key.label.charAt(0))
-                || Character.isISOControl(key.label.charAt(0))) {
+                || key.codes.length == 0 || (!allowSpecialPreview && key.codes[0] <= 0)
+                || !validPreviewLabel || invalidPreviewCharacter
+                || (!allowSpecialPreview && key.label.length() != 1)) {
+            resetSoulPreviewAnimation();
             mPreviewPopup.dismiss();
             mPreviewText.setVisibility(INVISIBLE);
             return;
         }
-        mSoulKeysPreviewShownAt = SystemClock.uptimeMillis();
+        if (!mPreviewPopup.isShowing()) {
+            mSoulKeysPreviewShownAt = SystemClock.uptimeMillis();
+        }
         //Log.i(TAG, "showKey() for " + this);"""
     if base_text.count(preview_key_anchor) != 1:
         fail("Could not locate the upstream showKey preview method in LatinKeyboardBaseView")
     base_text = base_text.replace(preview_key_anchor, preview_key_replacement)
+    preview_style_anchor = "        mPreviewText.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),"
+    if base_text.count(preview_style_anchor) != 1:
+        fail("Could not locate the preview measurement point")
+    preview_style = """        String soulPreviewFont = soulPreviewPrefs.getString("soulkeys_preview_font", "system");
+        String soulPreviewFamily = "monospace".equals(soulPreviewFont) ? "monospace"
+                : ("serif".equals(soulPreviewFont) ? "serif" : "sans-serif");
+        String soulPreviewWeight = soulPreviewPrefs.getString("soulkeys_preview_weight", "medium");
+        int soulPreviewTypefaceStyle = "regular".equals(soulPreviewWeight)
+                ? Typeface.NORMAL : Typeface.BOLD;
+        mPreviewText.setTypeface(Typeface.create(soulPreviewFamily, soulPreviewTypefaceStyle));
+        int soulPreviewTextSize = Math.max(20, Math.min(34,
+                soulPreviewPrefs.getInt("soulkeys_preview_size", 26)));
+        if (key.label.length() > 1) {
+            soulPreviewTextSize = Math.max(12,
+                    soulPreviewTextSize - (key.label.length() - 1) * 2);
+        }
+        mPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_SP, soulPreviewTextSize);
+        String soulPreviewTextColor = soulPreviewPrefs.getString("soulkeys_preview_text_color", "accent");
+        String soulPreviewTheme = soulPreviewPrefs.getString("soulkeys_theme", "phosphor");
+        int soulPreviewForeground = "key".equals(soulPreviewTextColor)
+                ? SoulKeysTheme.text(soulPreviewTheme, mKeyTextColor)
+                : SoulKeysTheme.accent(soulPreviewTheme);
+        if ("custom".equals(soulPreviewTextColor)) {
+            try {
+                soulPreviewForeground = Color.parseColor(
+                        soulPreviewPrefs.getString("soulkeys_preview_custom_text_color", "#B8E49B"));
+            } catch (IllegalArgumentException ignored) { }
+        }
+        int soulPreviewOpacity = Math.max(20, Math.min(100,
+                soulPreviewPrefs.getInt("soulkeys_preview_opacity", 100)));
+        soulPreviewForeground = Color.argb(Math.round(soulPreviewOpacity * 2.55f),
+                Color.red(soulPreviewForeground), Color.green(soulPreviewForeground),
+                Color.blue(soulPreviewForeground));
+        mPreviewText.setTextColor(soulPreviewForeground);
+        float soulPreviewDensity = getResources().getDisplayMetrics().density;
+        int soulPreviewPadding = Math.max(0, Math.min(16,
+                soulPreviewPrefs.getInt("soulkeys_preview_padding", 5)));
+        int soulPreviewPaddingPx = Math.round(soulPreviewPadding * soulPreviewDensity);
+        mPreviewText.setPadding(soulPreviewPaddingPx, soulPreviewPaddingPx,
+                soulPreviewPaddingPx, soulPreviewPaddingPx);
+        String soulPreviewBackground = soulPreviewPrefs.getString("soulkeys_preview_background", "none");
+        int soulPreviewShadow = Math.max(0, Math.min(12,
+                soulPreviewPrefs.getInt("soulkeys_preview_shadow", 0)));
+        if ("none".equals(soulPreviewBackground)) {
+            if (soulPreviewShadow > 0) {
+                android.graphics.drawable.GradientDrawable transparentSurface =
+                        new android.graphics.drawable.GradientDrawable();
+                transparentSurface.setColor(Color.TRANSPARENT);
+                mPreviewText.setBackgroundDrawable(transparentSurface);
+            } else {
+                mPreviewText.setBackgroundDrawable(null);
+            }
+        } else {
+            String soulPreviewBackgroundColor = soulPreviewPrefs.getString(
+                    "soulkeys_preview_background_color", "surface");
+            int soulPreviewFill = "accent".equals(soulPreviewBackgroundColor)
+                    ? SoulKeysTheme.accent(soulPreviewTheme)
+                    : ("key".equals(soulPreviewBackgroundColor)
+                        ? SoulKeysTheme.pressedBackground(soulPreviewTheme)
+                        : SoulKeysTheme.background(soulPreviewTheme));
+            int soulPreviewBackgroundOpacity = Math.max(20, Math.min(100,
+                    soulPreviewPrefs.getInt("soulkeys_preview_opacity", 100)));
+            if ("translucent".equals(soulPreviewBackground)) {
+                soulPreviewBackgroundOpacity = Math.min(soulPreviewBackgroundOpacity, 65);
+            }
+            soulPreviewFill = Color.argb(Math.round(soulPreviewBackgroundOpacity * 2.55f),
+                    Color.red(soulPreviewFill), Color.green(soulPreviewFill),
+                    Color.blue(soulPreviewFill));
+            android.graphics.drawable.GradientDrawable soulPreviewSurface =
+                    new android.graphics.drawable.GradientDrawable();
+            soulPreviewSurface.setColor(soulPreviewFill);
+            String soulPreviewShape = soulPreviewPrefs.getString("soulkeys_preview_shape", "rounded");
+            float soulPreviewRadius = Math.max(0, Math.min(24,
+                    soulPreviewPrefs.getInt("soulkeys_preview_radius", 8))) * soulPreviewDensity;
+            if ("pill".equals(soulPreviewShape)) soulPreviewRadius = 36 * soulPreviewDensity;
+            else if ("square".equals(soulPreviewShape)) soulPreviewRadius = 0;
+            else if ("keycap".equals(soulPreviewShape)) soulPreviewRadius = 5 * soulPreviewDensity;
+            soulPreviewSurface.setCornerRadius(soulPreviewRadius);
+            int soulPreviewBorder = Math.max(0, Math.min(3,
+                    soulPreviewPrefs.getInt("soulkeys_preview_border_width", 0)));
+            if (soulPreviewBorder > 0) {
+                soulPreviewSurface.setStroke(Math.max(1,
+                        Math.round(soulPreviewBorder * soulPreviewDensity)),
+                        SoulKeysTheme.accent(soulPreviewTheme));
+            }
+            mPreviewText.setBackgroundDrawable(soulPreviewSurface);
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            mPreviewText.setElevation(soulPreviewShadow * soulPreviewDensity);
+        }
+        """ + preview_style_anchor
+    base_text = base_text.replace(preview_style_anchor, preview_style)
+
     old_background = """        // Set the preview background state.
         // Retrieve and cache the popup keyboard if any.
         boolean hasPopup = (getLongPressKeyboard(key) != null);
         // Set background manually, the StateListDrawable doesn't work.
         mPreviewText.setBackgroundDrawable(getResources().getDrawable(hasPopup ? R.drawable.keyboard_key_feedback_more_background : R.drawable.keyboard_key_feedback_background));"""
-    new_background = """        // Termux-style feedback is one accent glyph above the key, not a second keycap.
-        mPreviewText.setBackgroundDrawable(null);"""
+    new_background = """        // The appearance is already supplied by the independent SoulKeys preview preferences."""
     if base_text.count(old_background) != 1:
         fail("LatinKeyboardBaseView preview-background anchor changed upstream")
     base_text = base_text.replace(old_background, new_background)
 
-    # Keep preview motion on PopupWindow's native KeyPreviewAnimation style.
-    # Avoid starting a second View animation during touch dispatch: popup updates
-    # can happen for every move event and should remain side-effect free.
+    popup_dimensions_anchor = """        int popupWidth = Math.max(mPreviewText.getMeasuredWidth(), key.width
+                + mPreviewText.getPaddingLeft() + mPreviewText.getPaddingRight());
+        final int popupHeight = mPreviewHeight;"""
+    popup_dimensions_replacement = """        int popupWidth = Math.max(mPreviewText.getMeasuredWidth(), key.width
+                + mPreviewText.getPaddingLeft() + mPreviewText.getPaddingRight());
+        int fixedPreviewWidth = Math.max(0, Math.min(96,
+                soulPreviewPrefs.getInt("soulkeys_preview_width", 0)));
+        if (fixedPreviewWidth > 0) {
+            popupWidth = Math.max(popupWidth,
+                    Math.round(fixedPreviewWidth * soulPreviewDensity));
+        }
+        final int popupHeight = Math.round(Math.max(32, Math.min(72,
+                soulPreviewPrefs.getInt("soulkeys_preview_height", 44)))
+                * soulPreviewDensity);"""
+    if base_text.count(popup_dimensions_anchor) != 1:
+        fail("Could not locate popup width and height calculation")
+    base_text = base_text.replace(popup_dimensions_anchor, popup_dimensions_replacement)
+
+    popup_position_anchor = """        int popupPreviewX = key.x - (popupWidth - key.width) / 2;
+        int popupPreviewY = key.y - popupHeight + mPreviewOffset;"""
+    popup_position_replacement = """        int popupPreviewX;
+        int popupPreviewY;
+        if ("centered".equals(soulPreviewPrefs.getString("soulkeys_preview_position", "above_key"))) {
+            popupPreviewX = (getWidth() - popupWidth) / 2;
+            popupPreviewY = -popupHeight + mPreviewOffset;
+        } else {
+            popupPreviewX = key.x - (popupWidth - key.width) / 2;
+            popupPreviewY = key.y - popupHeight + mPreviewOffset;
+        }"""
+    if base_text.count(popup_position_anchor) != 1:
+        fail("Could not locate popup position calculation")
+    base_text = base_text.replace(popup_position_anchor, popup_position_replacement)
+
+    popup_offset_anchor = """        popupPreviewX += mOffsetInWindow[0];
+        popupPreviewY += mOffsetInWindow[1];"""
+    popup_offset_replacement = """        popupPreviewX += mOffsetInWindow[0]
+                + Math.round(Math.max(-48, Math.min(48,
+                        soulPreviewPrefs.getInt("soulkeys_preview_offset_x", 0))) * soulPreviewDensity);
+        popupPreviewY += mOffsetInWindow[1]
+                + Math.round(Math.max(-48, Math.min(48,
+                        soulPreviewPrefs.getInt("soulkeys_preview_offset_y", 0))) * soulPreviewDensity);
+        int displayWidth = getResources().getDisplayMetrics().widthPixels;
+        popupPreviewX = Math.max(0, Math.min(popupPreviewX,
+                Math.max(0, displayWidth - popupWidth)));"""
+    if base_text.count(popup_offset_anchor) != 1:
+        fail("Could not locate popup window offset calculation")
+    base_text = base_text.replace(popup_offset_anchor, popup_offset_replacement)
+
+    # Animate the preview glyph itself so all six popup styles behave consistently.
+    # The motion helpers own popup entry, label handoff and delayed exit animation.
     base_view.write_text(base_text, encoding="utf-8")
 
 
@@ -1671,6 +2002,48 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
 
     ime.write_text(text, encoding="utf-8")
 
+
+
+def prepare_haptics(java_dir: Path) -> None:
+    """Apply configurable duration and amplitude to initial keypress haptics."""
+    ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
+    source = ime.read_text(encoding="utf-8")
+    vibrator_import = "import android.os.Vibrator;\n"
+    if source.count(vibrator_import) != 1:
+        fail("Could not locate the LatinIME Vibrator import")
+    source = source.replace(
+        vibrator_import,
+        vibrator_import + "import android.os.VibrationEffect;\n",
+    )
+    old = """    private void vibrate() {
+        if (!mVibrateOn) {
+            return;
+        }
+        vibrate(mVibrateLen);
+    }"""
+    new = """    private void vibrate() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        if (!prefs.getBoolean("vibrate_on", mVibrateOn)) return;
+        int duration = Math.max(8, Math.min(50,
+                prefs.getInt("soulkeys_haptic_duration", 18)));
+        int strength = Math.max(10, Math.min(100,
+                prefs.getInt("soulkeys_haptic_strength", 65)));
+        Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && vibrator != null) {
+            int amplitude = Math.max(1, Math.min(255, Math.round(strength * 2.55f)));
+            if (vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
+            } else {
+                vibrator.vibrate(duration);
+            }
+            return;
+        }
+        vibrate(duration);
+    }"""
+    if source.count(old) != 1:
+        fail("Could not locate the LatinIME haptic feedback method")
+    source = source.replace(old, new)
+    ime.write_text(source, encoding="utf-8")
 
 
 def prepare_notification_receiver(java_dir: Path) -> None:
@@ -1918,6 +2291,7 @@ def main() -> None:
     prepare_keyboard_view(work / "java")
     prepare_motion(work / "java")
     prepare_sound(work / "java")
+    prepare_haptics(work / "java")
     prepare_ime_navigation_bar(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
@@ -1931,6 +2305,7 @@ def main() -> None:
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
+    print("[INFO] Fn layer: phone-focused Esc, F1-F12, Tab, modifiers, arrows, navigation and programming symbols")
     print("[INFO] Shift transitions: configurable morph, flip and cascade animations")
     print("[INFO] Key presses: configurable spring and soft press/release animation")
     print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")

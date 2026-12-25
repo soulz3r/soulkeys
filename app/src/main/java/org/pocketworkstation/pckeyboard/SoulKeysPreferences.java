@@ -1,0 +1,73 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.content.SharedPreferences;
+
+/** Owns persistent keyboard configuration and legacy preference migration. */
+public final class SoulKeysPreferences {
+    public static final String KEYBOARD_LAYOUT = "soulkeys_keyboard_layout";
+    public static final String EDITOR_ENGINE = "soulkeys_editor_engine";
+    public static final String LEGACY_EDITOR_MODE = "soulkeys_editor_mode";
+
+    private SoulKeysPreferences() {
+    }
+
+    private static String readString(SharedPreferences preferences, String key) {
+        if (preferences == null) return null;
+        try {
+            return preferences.getString(key, null);
+        } catch (ClassCastException ignored) {
+            return null;
+        }
+    }
+
+    public static SoulKeysModes.KeyboardLayout getKeyboardLayout(SharedPreferences preferences) {
+        return SoulKeysModes.KeyboardLayout.fromStorage(readString(preferences, KEYBOARD_LAYOUT));
+    }
+
+    public static SoulKeysModes.EditorEngine getEditorEngine(SharedPreferences preferences) {
+        String value = readString(preferences, EDITOR_ENGINE);
+        if (value == null) value = readString(preferences, LEGACY_EDITOR_MODE);
+        return SoulKeysModes.EditorEngine.fromStorage(value);
+    }
+
+    public static String getLegacyEditorMode(SharedPreferences preferences) {
+        return getEditorEngine(preferences).legacyPreferenceValue();
+    }
+
+    public static void migrate(SharedPreferences preferences) {
+        if (preferences == null) return;
+        SoulKeysModes.KeyboardLayout layout = getKeyboardLayout(preferences);
+        SoulKeysModes.EditorEngine engine = getEditorEngine(preferences);
+        String storedLayout = readString(preferences, KEYBOARD_LAYOUT);
+        String storedEngine = readString(preferences, EDITOR_ENGINE);
+        String storedLegacy = readString(preferences, LEGACY_EDITOR_MODE);
+        boolean changed = !layout.storageValue().equals(storedLayout)
+                || !engine.storageValue().equals(storedEngine)
+                || !engine.legacyPreferenceValue().equals(storedLegacy);
+        if (!changed) return;
+        preferences.edit()
+                .putString(KEYBOARD_LAYOUT, layout.storageValue())
+                .putString(EDITOR_ENGINE, engine.storageValue())
+                .putString(LEGACY_EDITOR_MODE, engine.legacyPreferenceValue())
+                .apply();
+    }
+
+    public static void setKeyboardLayout(
+            SharedPreferences preferences, SoulKeysModes.KeyboardLayout layout) {
+        if (preferences == null) return;
+        SoulKeysModes.KeyboardLayout value =
+                layout == null ? SoulKeysModes.KeyboardLayout.TERMINAL : layout;
+        preferences.edit().putString(KEYBOARD_LAYOUT, value.storageValue()).apply();
+    }
+
+    public static void setEditorEngine(
+            SharedPreferences preferences, SoulKeysModes.EditorEngine engine) {
+        if (preferences == null) return;
+        SoulKeysModes.EditorEngine value =
+                engine == null ? SoulKeysModes.EditorEngine.STANDARD : engine;
+        preferences.edit()
+                .putString(EDITOR_ENGINE, value.storageValue())
+                .putString(LEGACY_EDITOR_MODE, value.legacyPreferenceValue())
+                .apply();
+    }
+}

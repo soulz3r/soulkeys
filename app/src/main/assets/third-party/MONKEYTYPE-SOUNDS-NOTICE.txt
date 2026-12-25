@@ -6,7 +6,19 @@ https://github.com/monkeytypegame/monkeytype/tree/master/frontend/static/sounds
 They were contributed to Monkeytype by @mshareef-git in:
 https://github.com/monkeytypegame/monkeytype/pull/7764
 
-Pack mapping:
+Classic pack mapping:
+- click: click1
+- beep: click2
+- pop: click3
+- nk-creams: click4
+- typewriter: click5
+- osu: click6
+- hitmarker: click7
+- fist-fight: click14
+- rubber-keys: click15
+- fart: click16
+
+Mechanical pack mapping:
 - akko-lavenders: click17
 - cherrymx-black-abs: click18
 - cherrymx-black-pbt: click19

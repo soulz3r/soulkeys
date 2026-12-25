@@ -30,3 +30,20 @@ The pinned Hacker's Keyboard source is a base implementation, not the product UI
 ## Build model
 
 The upstream revision is pinned in `UPSTREAM.md`. `setup.sh` fetches it. `scripts/prepare-source.py` creates a throwaway working copy and applies deterministic transformations. `build.sh` compiles and packages the result without Gradle or CMake. Never edit the downloaded upstream checkout directly.
+
+
+## 0.0.5 ownership boundaries
+
+SoulKeys now owns the configuration vocabulary and editing-mode adapter around the retained upstream keyboard engine:
+
+- `SoulKeysModes`: stable keyboard-layout and editing-engine identifiers. Layout and editor are separate dimensions.
+- `SoulKeysPreferences`: typed preference access and migration from the legacy Default/Emacs strings.
+- `SoulKeysProfile`: immutable, validated profile snapshot covering independent portrait/landscape height, layout, editing engine, appearance, animation, sound and haptics; persistence UI and profile switching remain future work.
+- `SoulKeysReadline`: pure line, word and Unicode-code-point boundary calculations used by the Readline adapter.
+- `LatinIME`: Android IME lifecycle, key-event dispatch and `InputConnection` adapter. Stable mode identifiers, preference migration and Readline text-boundary calculations are delegated to SoulKeys-owned helpers.
+
+The current runtime still uses the six-row Terminal layout. The Standard layout and Vim engine identifiers are architectural foundations, not claims that those user experiences are already implemented. The existing Hacker's Keyboard key model, touch tracking, rendering and repeat machinery remain retained until a later milestone can replace a responsibility with tested parity.
+
+## 0.0.5 verification
+
+The foundation model is tested on the host JVM for mode identifiers, unknown-value fallbacks, line and word boundaries, supplementary Unicode deletion lengths, profile validation, bounds and map round-tripping. The normal Android build additionally compiles every SoulKeys overlay and the generated upstream integration.

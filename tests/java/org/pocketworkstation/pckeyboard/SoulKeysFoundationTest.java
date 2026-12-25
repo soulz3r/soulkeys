@@ -1,0 +1,270 @@
+package org.pocketworkstation.pckeyboard;
+
+import java.util.Map;
+
+public final class SoulKeysFoundationTest {
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    public static void main(String[] args) {
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.READLINE,
+                "legacy Emacs setting must map to Readline");
+        check(SoulKeysModes.EditorEngine.fromStorage("readline") == SoulKeysModes.EditorEngine.READLINE,
+                "Readline setting must round-trip");
+        check(SoulKeysModes.EditorEngine.fromStorage("vim") == SoulKeysModes.EditorEngine.VIM,
+                "Vim setting must be recognized");
+        check(SoulKeysModes.EditorEngine.fromStorage("unknown") == SoulKeysModes.EditorEngine.STANDARD,
+                "unknown editor engine must fall back safely");
+        check(SoulKeysModes.KeyboardLayout.fromStorage("standard") == SoulKeysModes.KeyboardLayout.STANDARD,
+                "Standard layout identifier must be recognized");
+        check(SoulKeysModes.KeyboardLayout.fromStorage("unknown") == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "unknown layout must preserve the current Terminal default");
+
+        check(SoulKeysReadline.charsToLineBoundary("alpha\nbeta", true) == 4,
+                "backward line boundary");
+        check(SoulKeysReadline.charsToLineBoundary("alpha\nbeta", false) == 5,
+                "forward line boundary");
+        check(SoulKeysReadline.charsToLineBoundary(null, true) == 0,
+                "null line input");
+        check(SoulKeysReadline.previousWordLength("hello world") == 5,
+                "previous word length");
+        check(SoulKeysReadline.previousWordLength("hello ") == 6,
+                "previous word includes separating whitespace");
+        check(SoulKeysReadline.nextWordLength("world hello") == 6,
+                "next word includes separating whitespace");
+        check(SoulKeysReadline.previousWordLength("") == 0, "empty previous word");
+        check(SoulKeysReadline.nextWordLength(null) == 0, "null next word");
+        check(SoulKeysReadline.codePointLengthBeforeEnd("a\uD83D\uDE00") == 2,
+                "backspace must delete a full supplementary code point");
+        check(SoulKeysReadline.codePointLengthAtStart("\uD83D\uDE00a") == 2,
+                "delete must remove a full supplementary code point");
+        check(SoulKeysReadline.codePointLengthBeforeEnd("a") == 1, "single BMP code point");
+        check(SoulKeysReadline.codePointLengthAtStart("") == 0, "empty forward deletion");
+        check(SoulKeysReadline.nextWordStart("  alpha beta") == 2,
+                "forward word movement skips leading separators");
+        check(SoulKeysReadline.nextWordEnd("  alpha beta") == 7,
+                "forward word boundary finds the end of the first word");
+        check(SoulKeysReadline.nextWordLength("  alpha beta") == 8,
+                "forward word movement includes following separators");
+        check(SoulKeysReadline.isWordCharacter('_') && SoulKeysReadline.isWordCharacter('7')
+                        && !SoulKeysReadline.isWordCharacter('-'),
+                "word classification handles identifiers and punctuation");
+
+        check("C-M-k".equals(SoulKeysKeymap.normalizeShortcut("M-C-K")),
+                "keymap shortcuts normalize modifier order and case");
+        check("M-Backspace".equals(SoulKeysKeymap.normalizeShortcut("Alt-Backspace")),
+                "Alt and Meta aliases normalize consistently");
+        check(SoulKeysKeymap.normalizeShortcut("C-x C-s") != null,
+                "multi-chord key sequences are accepted");
+        check("C-x h".equals(SoulKeysKeymap.normalizeShortcut("C-X h")),
+                "unmodified suffix keys are allowed after a prefix");
+        check(SoulKeysKeymap.normalizeShortcut("C-x C-s C-q C-r") == null,
+                "key sequences are limited to three chords");
+        check(SoulKeysKeymap.normalizeShortcut("Ctrl-") == null,
+                "modifier-only shortcuts are rejected");
+        check("beginning-of-line".equals(
+                SoulKeysKeymap.resolve(true, null, "C-A")),
+                "default Readline bindings resolve case-insensitively");
+        check("exchange-point-and-mark".equals(
+                SoulKeysKeymap.resolve(true, null, "C-x C-x")),
+                "prefix key sequences resolve to complete commands");
+        check(SoulKeysKeymap.isPrefix(true, null, "C-x"),
+                "prefix resolver recognizes incomplete built-in sequences");
+        check("rotate-yank".equals(
+                SoulKeysKeymap.resolve(true, null, "M-y")),
+                "kill-ring rotation has a default binding");
+        java.util.Map<String, String> customBindings =
+                new java.util.LinkedHashMap<String, String>();
+        customBindings.put("C-b", "end-of-line");
+        customBindings.put("M-q", "disabled");
+        check("end-of-line".equals(SoulKeysKeymap.resolve(true, customBindings, "C-b")),
+                "custom bindings override preset commands");
+        check("disabled".equals(SoulKeysKeymap.resolve(true, customBindings, "M-q")),
+                "custom bindings can explicitly disable a preset");
+        check("forward-word".equals(
+                SoulKeysKeymap.resolve(false,
+                        java.util.Collections.singletonMap("M-f", "forward-word"), "M-f")),
+                "custom bindings also work with standard editing mode");
+        check(SoulKeysKeymap.resolve(false, null, "C-a") == null,
+                "standard editing does not silently enable Emacs defaults");
+        check(!SoulKeysKeymap.isValidBinding("C-x C-s", "save-file"),
+                "unknown editing actions cannot enter a keymap");
+
+        SoulKeysProfile defaults = SoulKeysProfile.terminalDefault();
+        check(defaults.getLayout() == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "Terminal default layout");
+        check(defaults.getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
+                "Terminal profile must default to Readline");
+        check(defaults.getKeyRadius() == 10 && defaults.getKeyGap() == 2,
+                "current geometry defaults");
+        check(!defaults.isSoundEnabled() && defaults.isPreviewEnabled(),
+                "current sound and preview defaults");
+        check("gboard".equals(defaults.getSoundPack()),
+                "new installs must use the Gboard-style system sound by default");
+
+        SoulKeysProfile custom = new SoulKeysProfile(
+                "developer", "  Developer  ", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 99, 15, "amber", 99, -3, "flip", "slide",
+                "impact", "soft", "razer-green", 140, true, true, false);
+        SoulKeysProfile motionPresets = new SoulKeysProfile(
+                "motion", "Motion", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 30, 30, "phosphor", 10, 2,
+                "ripple", "ripple", "tilt", "elastic", "gboard",
+                65, false, false, true);
+        check("tilt".equals(motionPresets.getPressAnimation()),
+                "tilt press preset must be accepted");
+        SoulKeysProfile squishPreset = new SoulKeysProfile(
+                "squish", "Squish", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 30, 30, "phosphor", 10, 2,
+                "ripple", "ripple", "squish", "elastic", "gboard",
+                65, false, false, true);
+        check("squish".equals(squishPreset.getPressAnimation()),
+                "squish press preset must be accepted");
+        SoulKeysProfile complete = new SoulKeysProfile(
+                "complete", "Complete", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 32, 28, "phosphor", 12, 3,
+                "cascade", "ripple", "tilt", "elastic", "gboard",
+                72, true, true, true, 115, 2, 80, 125, true, 90, 24, 31, 240,
+                "monospace", 120, 90, 110, 80, 125);
+        SoulKeysProfile completeRestored = SoulKeysProfile.fromMap(complete.toMap());
+        check("monospace".equals(completeRestored.getKeyFont())
+                        && completeRestored.getKeyLabelScale() == 115
+                        && completeRestored.getKeyBorderWidth() == 2
+                        && completeRestored.getFunctionKeyTint() == 80
+                        && completeRestored.getMotionSpeed() == 125
+                        && completeRestored.getShiftSpeed() == 120
+                        && completeRestored.getFnSpeed() == 90
+                        && completeRestored.getPressSpeed() == 110
+                        && completeRestored.getPopupSpeed() == 80
+                        && completeRestored.getPressIntensity() == 125
+                        && completeRestored.isReduceMotion()
+                        && completeRestored.getHapticStrength() == 90
+                        && completeRestored.getHapticDuration() == 24
+                        && completeRestored.getPreviewSize() == 31
+                        && completeRestored.getPreviewDuration() == 240,
+                "complete profiles must round-trip every appearance, motion and feedback setting");
+
+        check("Developer".equals(custom.getName()), "profile name trimming");
+        check(custom.getKeyboardHeightPortraitPercent() == 45
+                && custom.getKeyboardHeightLandscapePercent() == 20,
+                "profile keyboard height bounds");
+        check(custom.getKeyRadius() == 16 && custom.getKeyGap() == 0
+                && custom.getSoundVolume() == 100, "profile numeric bounds");
+        SoulKeysProfile minimumGeometry = new SoulKeysProfile(
+                "minimum", "Minimum", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 30, 30, "phosphor", 0, 99,
+                "morph", "morph", "spring", "bounce", "gboard",
+                65, false, false, true);
+        check(minimumGeometry.getKeyRadius() == 4 && minimumGeometry.getKeyGap() == 6,
+                "minimum geometry bounds must match the appearance controls");
+        Map<String, String> saved = custom.toMap();
+        SoulKeysProfile restored = SoulKeysProfile.fromMap(saved);
+        check(restored.getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
+                "profile editor engine round-trip");
+        check(restored.getKeyboardHeightPortraitPercent() == 45
+                && restored.getKeyboardHeightLandscapePercent() == 20,
+                "profile keyboard height round-trip");
+        check("razer-green".equals(restored.getSoundPack()), "profile sound pack round-trip");
+        check(restored.isHapticsEnabled() && !restored.isPreviewEnabled(),
+                "profile boolean round-trip");
+        check("phosphor".equals(SoulKeysProfile.fromMap(null).getTheme()),
+                "missing profile data must use safe defaults");
+        check(SoulKeysTheme.isValid("catppuccin-mocha")
+                && SoulKeysTheme.isValid("tokyo-storm")
+                && SoulKeysTheme.isValid("phosphor-rose")
+                && SoulKeysTheme.isValid("phosphor-high-contrast")
+                && SoulKeysTheme.isValid("kanagawa-dragon")
+                && SoulKeysTheme.isValid("solarized-light")
+                && SoulKeysTheme.isValid("github-dark")
+                && SoulKeysTheme.isValid("dracula-alucard")
+                && SoulKeysTheme.isValid("ayu-mirage")
+                && SoulKeysTheme.isValid("material-ocean"),
+                "named theme families and variants must be recognized");
+        check(SoulKeysTheme.keyboardBackground("phosphor")
+                        != SoulKeysTheme.background("phosphor")
+                && SoulKeysTheme.keyboardBackground("catppuccin-latte")
+                        != SoulKeysTheme.background("catppuccin-latte")
+                && SoulKeysTheme.keyboardBackground("tokyo-night")
+                        != SoulKeysTheme.background("tokyo-night")
+                && SoulKeysTheme.keyboardBackground("dracula")
+                        != SoulKeysTheme.background("dracula"),
+                "keyboard deck must differ from normal keycaps across default, light and dark themes");
+        check(!SoulKeysTheme.isValid("made-up-theme"),
+                "unknown theme identifiers must be rejected");
+        String customPalette = "custom:#151822,#1B1F2A,#22283A,#3A4057,"
+                + "#C6CAD8,#777D99,#B8E49B";
+        check(SoulKeysTheme.isValid(customPalette),
+                "seven-color custom palettes must be accepted");
+        check(SoulKeysTheme.background(customPalette) == 0xff151822
+                        && SoulKeysTheme.functionBackground(customPalette) == 0xff1b1f2a
+                        && SoulKeysTheme.pressedBackground(customPalette) == 0xff22283a
+                        && SoulKeysTheme.text(customPalette, 0) == 0xff3a4057
+                        && SoulKeysTheme.hint(customPalette, 0) == 0xffc6cad8
+                        && SoulKeysTheme.accent(customPalette) == 0xff777d99
+                        && SoulKeysTheme.cursor(customPalette, 0) == 0xffb8e49b,
+                "custom palette colors must map to stable keyboard roles");
+        check(!SoulKeysTheme.isValid("custom:#000000,#000000")
+                        && !SoulKeysTheme.isValid("custom:#GGGGGG,#000000,#000000,#000000,#000000,#000000,#000000"),
+                "malformed custom palettes must be rejected");
+
+
+        String[] toneModes = {
+            "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone"
+        };
+        for (String mode : toneModes) {
+            short[] pcm = SoulKeysToneGenerator.synthesize(mode, -65, 0.65f, 22050, 1190);
+            check(pcm.length == 1190, "tone sample count for " + mode);
+            boolean audible = false;
+            for (short sample : pcm) {
+                check(sample != Short.MIN_VALUE && sample != Short.MAX_VALUE,
+                        "tone must retain headroom for " + mode);
+                audible |= sample != 0;
+            }
+            check(audible, "tone must contain audible samples for " + mode);
+        }
+        short[] lowerA = SoulKeysToneGenerator.synthesize("sine", 'a', 0.65f, 22050, 1190);
+        short[] upperA = SoulKeysToneGenerator.synthesize("sine", 'A', 0.65f, 22050, 1190);
+        short[] lowerB = SoulKeysToneGenerator.synthesize("sine", 'b', 0.65f, 22050, 1190);
+        check(java.util.Arrays.equals(lowerA, upperA),
+                "synthesized note must be stable across Shift state");
+        check(!java.util.Arrays.equals(lowerA, lowerB),
+                "adjacent letters must produce distinct synthesized notes");
+        short[] silentTone = SoulKeysToneGenerator.synthesize("sine", 65, 0.0f, 22050, 1190);
+        for (short sample : silentTone) {
+            check(sample == 0, "zero tone volume must produce silence");
+        }
+
+        Map<String, String> malformed = new java.util.HashMap<String, String>();
+        malformed.put("id", "Invalid Profile ID");
+        malformed.put("name", "   ");
+        malformed.put("theme", "unknown-theme");
+        malformed.put("key_radius", "not-a-number");
+        malformed.put("sound_volume", "999999999999999999999");
+        malformed.put("sound_pack", "unknown-pack");
+        malformed.put("haptics_enabled", "not-a-boolean");
+        SoulKeysProfile sanitized = SoulKeysProfile.fromMap(malformed);
+        check("terminal".equals(sanitized.getId()) && "Terminal".equals(sanitized.getName()),
+                "malformed profile identity must use defaults");
+        check("phosphor".equals(sanitized.getTheme())
+                && sanitized.getKeyRadius() == 10 && sanitized.getSoundVolume() == 65
+                && sanitized.getKeyboardHeightPortraitPercent() == 30,
+                "malformed profile options must use defaults");
+        check("gboard".equals(sanitized.getSoundPack())
+                && !sanitized.isHapticsEnabled(),
+                "malformed sound and haptic options must use defaults");
+
+        boolean rejected = false;
+        try {
+            new SoulKeysProfile("Not A Stable ID", "Broken",
+                    SoulKeysModes.KeyboardLayout.TERMINAL,
+                    SoulKeysModes.EditorEngine.STANDARD, 30, 30, "phosphor", 10, 2,
+                    "morph", "cascade", "spring", "bounce", "akko-lavenders",
+                    65, false, false, true);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "invalid profile IDs must be rejected");
+        System.out.println("SoulKeys foundation tests passed.");
+    }
+}

@@ -2,6 +2,95 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.5 - Architecture foundation and release candidate
+
+### Keyboard foundation and input safety
+- Introduce independent, stable keyboard-layout and editing-engine identifiers.
+- Migrate legacy Default/Emacs preferences to Standard/Readline identifiers while retaining backwards-compatible values.
+- Add an immutable, validated profile snapshot and local profile manager covering layout, editing engine, independent portrait/landscape heights, appearance, per-system motion speed, sound and haptic settings. Support create, apply, overwrite, rename, duplicate and delete.
+- Extract Readline line and word boundary calculations into a pure Java component with host-JVM regression tests.
+- Prevent SoulKeys Readline editing shortcuts from running in password and no-personalized-learning fields.
+- Make Ctrl+Backspace and Ctrl+Delete remove complete Unicode code points instead of splitting UTF-16 surrogate pairs.
+- Clear the in-memory Readline kill buffer when a new input view starts.
+- Preserve the existing Terminal layout, Android IME integration, touch renderer and key-repeat machinery.
+
+### Fn layer and presentation
+- Make the Fn transition default to Morph, folding matching keycaps while their labels transform between layers.
+- Add Morph, Cascade, Crossfade, Slide, Vertical Flip, Ripple, Zoom, Dissolve and Off as selectable Fn transition styles; implement distinct Slide and Ripple label transitions.
+- Replace the desktop-heavy Fn layer with a phone-focused terminal/Neovim layout: Esc, F1-F12, Tab, Ctrl, Alt, Shift, compact arrows, Home/End, Page Up/Down, forward Delete and programming symbols.
+- Remove Break, SysRq, Scroll Lock, Num Lock, Insert, Meta, duplicate cursor-select, .com, :-) and the legacy settings key from the Fn layer.
+- Add configurable Shift Hint Morph, Vertical Flip, Cascade, Slide, Ripple, Zoom and Off transitions, plus Spring, Soft, Impact, Bounce, Glow, Pulse, Tilt, Squish and Off keypress animations.
+- Add 44 palettes spanning all Catppuccin flavours, Dracula and Alucard, Tokyo Night variants, Everforest, Gruvbox, Nord, Rosé Pine, Kanagawa, One Dark, Solarized, Monokai Pro, GitHub, Ayu, Material Ocean and expanded MinMax Phosphor colours.
+- Apply built-in and user-created seven-color palettes to the keyboard deck, keycaps, labels, hints, accents and cursor.
+- Add selectable key-preview animation, adjustable preview character size and minimum display duration.
+
+### Sound library
+- Add ten classic Monkeytype sound packs alongside the ten mechanical-switch packs: Click, Beep, Pop, NK Creams, Typewriter, osu!, Hitmarker, Fist Fight, Rubber Keys and Fart.
+- Bundle 148 original Monkeytype WAV recordings across 20 packs and retain their separate GPL-3.0 license and attribution.
+- Add a Gboard-style Android system-click option as the default selected sound pack.
+- Track SoundPool decode completion per recording, isolate individual WAV/cache failures, retry failed decodes and allow packs with no usable samples to retry on demand.
+- Add six synthesized sound options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone. Render them on a dedicated background audio worker, handle partial AudioTrack writes and map keys to stable musical notes.
+- Keep sound selection, master enable, absolute 0–100 per-key output gain and preview controls in the SoulKeys settings screen. The master sound toggle is off for a fresh installation.
+
+### Settings experience
+- Replace the numbered preference hub with a keyboard-focused dashboard containing a live palette preview, keyboard activation status, quick controls and concise setting summaries.
+- Use one shared fullscreen controller for the launcher and settings Activity: configure edge-to-edge after content installation, hide Android system bars through the WindowInsets controller on API 30+, and retain the legacy immersive fallback on older Android versions.
+- Match Termux Launcher's transient system-bar behavior: bars appear temporarily on swipe and Android hides them again without focus-change callbacks or repeated flag writes.
+- Use transparent system-bar surfaces, disable Android's automatic bar-contrast scrims, and apply system-bar insets only; gesture regions do not shrink the content.
+- Use one consistent 16dp outer content gutter with system-bar inset padding, avoiding custom gesture-inset calculations.
+- Navigate Appearance, Motion, Sound and Feedback inside one settings Activity instead of launching nested copies; preserve the current page across recreation and return to the dashboard with Back.
+- Make keyboard activation status detection resilient when Android restricts secure-settings reads.
+- Replace the long palette button list with a filtered two-column swatch browser covering all 44 palettes and immediate preview updates.
+- Replace per-option animation Demo buttons with compact choice tiles, a shared preview panel and one replay action.
+- Categorize sound packs into System, Classic, Mechanical and Synthesized groups instead of presenting one long list.
+- Refresh page hierarchy, section surfaces, touch targets, switch colors, reset actions and quick-control summaries without changing persisted preference keys.
+
+### Field Console expansion
+- Replace the launcher home with the same theme-aware SoulKeys Field Console visual system used by Settings, including the phosphor signal trace, matching surfaces, typography, status and fullscreen behavior.
+- Add Keyboard, Appearance, Motion, Sound, Touch response, Profiles, Productivity and System modules, plus settings search, user-pinned shortcuts and one-tap home controls.
+- Add independent portrait/landscape height controls, an in-settings keyboard test and explicit Standard/Vim roadmap states without pretending those future layouts or engines are implemented.
+- Add key typeface, label scale, key outlines, function-key emphasis and a validated seven-color custom palette editor.
+- Add global and independent Shift/Fn/keypress/popup speed controls, reduced motion, and configurable haptic strength and duration.
+- Add local profile create/apply/overwrite/rename/duplicate/delete, plus versioned JSON settings backup and restore.
+- Add local snippets, text-template macros and a manually saved clipboard shelf. Clipboard content is never collected automatically; these entries are saved or copied only after an explicit action.
+- Add an About/licensing section, local diagnostics, privacy information, global reset and pinned-page backup support.
+
+### Settings and polish pass
+- Redesign the launcher as the same Field Console dashboard as Settings: shared hero hierarchy, signal trace, dynamic keyboard status, matching module tiles, search entry, pinned shortcuts, quick controls and feedback actions. Open launcher modules directly at their matching settings page; refresh launcher status when returning from Android input-method settings.
+- Replace the four-key appearance sample with a live six-row Terminal keyboard preview that reflects palette, key geometry, outlines, function-key tint, font and label scale while sliders move. The preview also keeps the backslash key plain and shows the question-mark hint only on forward slash.
+- Make saved snippets, text macros and clipboard-shelf entries editable in place; add copyable local diagnostics and cap settings-backup imports at 1 MiB.
+- Add adjustable keypress intensity and keep the live motion preview, keyboard renderer, saved profiles, backup/restore and reset actions synchronized with the same preference.
+- Add a one-tap haptic test that uses the currently selected strength and duration without requiring the keyboard to be enabled.
+- Make settings restore replace the complete SoulKeys-owned preference snapshot, clearing values omitted by older backups while leaving unrelated Android preferences untouched.
+- Add a direct System-to-Accessibility entry and expose reduced-motion preference alongside label legibility and contrast controls.
+- Validate pinned settings destinations and add a local prepared-layout regression test proving the backslash shifted hint is removed while the forward-slash question-mark hint remains intact.
+- Redesign the settings landing page as a SoulKeys field console with a live phosphor waveform, animated scan line, travelling key pulse, keyboard activation state and compact two-column module navigation.
+- Give Shift, Fn, keypress and character-popup motion systems independent detail pages, each with its own replayable preview and focused style choices.
+- Rework the previews to demonstrate each animation family separately, including popup entry and exit, radial Fn ripple, spring key response, multi-ring glow and pulse feedback.
+- Add restrained animated page transitions and prevent long module summaries from clipping; keep the dashboard's editor-engine status in sync with the actual preference.
+- Refresh keyboard activation state when returning from Android's input-method settings, and route unknown saved pages back to the dashboard cleanly.
+- Pause the animated field-console signal while the settings Activity is backgrounded, then resume it only when the dashboard is visible.
+- Release the detached dashboard view reference when navigating into a detail page.
+- Make popup entry, label handoff and dismissal use the selected style consistently; remove the restricted PopupWindow animation preset so all popup styles are available to the preview glyph.
+- Separate the directional Cascade transition from the center-out radial Ripple transition in the Fn layer.
+- Keep keycap motion consistent with the renderer's shared fold and tilt response; let each animation style control its labels rather than adding fake keycap transformations in the preview.
+- Match keypress preview interpolation and glow-ring opacity to the real press, hold and release animators; preserve the sustained Pulse state during the preview.
+- Use Android-equivalent bounce and overshoot curves, the same popup entry/hold/exit durations, and runtime-specific Shift/Fn stagger timing in the previews.
+- Align profile key-radius and key-gap validation ranges with their appearance controls.
+- Cancel preview animators before immediately hiding disabled or non-character key previews, preventing stale transforms from leaking into the next popup.
+- Add structured GitHub bug-report and feature-feedback forms; collect useful reproduction details and link both forms plus the issue tracker from the settings footer.
+- Remove the shifted hint from the backslash utility key; preserve the forward-slash key and its shifted question-mark hint unchanged.
+- Smooth Shift and Fn easing, replace the clamped overshooting key-release curve, and give Bounce a dedicated keypress interpolator.
+- Render synthesized notes on a high-priority background audio worker using Android's system-sonification stream; preload the selected recorded pack during IME startup.
+- Add resilience logging for AudioTrack failures and retain the custom-theme-editor placeholder.
+
+### Verification and release status
+- Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
+- Add Android 16 emulator coverage for launcher startup, all eight settings modules, all four motion detail pages, pinned shortcuts, profiles, custom palettes, snippets, clipboard shelf, sound preview and fatal-exception detection.
+- Verify the generated Fn layout, all 148 WAV assets, audio-on-key-down wiring, animation resources and Android APK packaging.
+- Source validation, host-JVM foundation tests, signed preview APK build, prepared-source checks and Android 16 emulator interaction tests must pass on the latest commit. Physical-device regression testing remains required before publishing the 0.0.5 pre-release.
+- Standard QWERTY, functional Vim editing, interactive profiles and dictionary suggestions remain planned milestones, not 0.0.5 features.
+
 ## 0.0.4 - Customization and motion (development)
 
 - Replace procedural key noises with the original Monkeytype mechanical-switch WAV recordings.

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+TEST_DIR="$ROOT/build/foundation-tests"
+
+rm -rf "$TEST_DIR"
+mkdir -p "$TEST_DIR"
+
+javac --release 8 -Xlint:-options -encoding UTF-8 \
+  -d "$TEST_DIR" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysToneGenerator.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
+
+java -cp "$TEST_DIR" org.pocketworkstation.pckeyboard.SoulKeysFoundationTest

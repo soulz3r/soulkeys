@@ -1,0 +1,181 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.content.SharedPreferences;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/** Versioned backup and restore for SoulKeys-owned settings only. */
+public final class SoulKeysSettingsBackup {
+    private static final Set<String> STRING_KEYS = new HashSet<String>(Arrays.asList(
+            "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
+            "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
+            "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
+            "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
+            "soulkeys_text_snippets", "soulkeys_text_macros", "soulkeys_clipboard_shelf",
+            "soulkeys_active_profile", "soulkeys_pinned_pages",
+            "soulkeys_preview_font", "soulkeys_preview_weight", "soulkeys_preview_text_color",
+            "soulkeys_preview_custom_text_color", "soulkeys_preview_background",
+            "soulkeys_preview_background_color", "soulkeys_preview_shape",
+            "soulkeys_preview_position", "soulkeys_preview_entry_animation",
+            "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
+            "soulkeys_hint_font", SoulKeysPreviewSettings.PROFILE_MAP_KEY,
+            SoulKeysKeymapStore.PREFERENCES_KEY, SoulKeysKeymapStore.PROFILE_MAP_KEY));
+    private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
+            "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
+            "soulkeys_key_border_width", "soulkeys_function_key_tint",
+            "soulkeys_motion_speed", "soulkeys_sound_volume",
+            "soulkeys_haptic_strength", "soulkeys_haptic_duration",
+            "soulkeys_shift_speed", "soulkeys_fn_speed", "soulkeys_press_speed",
+            "soulkeys_popup_speed", "soulkeys_press_intensity",
+            "soulkeys_preview_size", "soulkeys_preview_duration",
+            "soulkeys_preview_radius", "soulkeys_preview_padding",
+            "soulkeys_preview_border_width", "soulkeys_preview_opacity",
+            "soulkeys_preview_width", "soulkeys_preview_height",
+            "soulkeys_preview_offset_x", "soulkeys_preview_offset_y",
+            "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
+            "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
+            "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
+            "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"));
+    private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
+            "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion",
+            "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible"));
+
+    private SoulKeysSettingsBackup() {
+    }
+
+    public static String exportJson(SharedPreferences preferences) throws JSONException {
+        JSONObject root = new JSONObject();
+        JSONObject values = new JSONObject();
+        Map<String, ?> all = preferences.getAll();
+        for (String key : STRING_KEYS) {
+            Object value = all.get(key);
+            if (value instanceof String) values.put(key, value);
+        }
+        for (String key : INTEGER_KEYS) {
+            Object value = all.get(key);
+            if (value instanceof Integer) values.put(key, value);
+        }
+        for (String key : BOOLEAN_KEYS) {
+            Object value = all.get(key);
+            if (value instanceof Boolean) values.put(key, value);
+        }
+        root.put("format", "soulkeys-settings");
+        root.put("version", 1);
+        root.put("preferences", values);
+        return root.toString(2);
+    }
+
+    public static int importJson(SharedPreferences preferences, String encoded)
+            throws JSONException {
+        JSONObject root = new JSONObject(encoded);
+        if (!"soulkeys-settings".equals(root.optString("format"))
+                || root.optInt("version", -1) != 1) {
+            throw new JSONException("Unsupported SoulKeys settings backup");
+        }
+        JSONObject values = root.optJSONObject("preferences");
+        if (values == null) throw new JSONException("Backup has no preferences object");
+
+        for (String key : STRING_KEYS) {
+            if (values.has(key) && !values.isNull(key)
+                    && !(values.opt(key) instanceof String)) {
+                throw new JSONException("Invalid string preference: " + key);
+            }
+        }
+        for (String key : INTEGER_KEYS) {
+            if (values.has(key) && !values.isNull(key)
+                    && !(values.opt(key) instanceof Number)) {
+                throw new JSONException("Invalid numeric preference: " + key);
+            }
+        }
+        for (String key : BOOLEAN_KEYS) {
+            if (values.has(key) && !values.isNull(key)
+                    && !(values.opt(key) instanceof Boolean)) {
+                throw new JSONException("Invalid boolean preference: " + key);
+            }
+        }
+
+        SharedPreferences.Editor editor = preferences.edit();
+        // Restore is a snapshot operation: values absent from an older backup
+        // return to defaults instead of leaking settings from the current device.
+        for (String key : STRING_KEYS) editor.remove(key);
+        for (String key : INTEGER_KEYS) editor.remove(key);
+        for (String key : BOOLEAN_KEYS) editor.remove(key);
+        int imported = 0;
+        for (String key : STRING_KEYS) {
+            if (values.has(key) && !values.isNull(key)) {
+                String value = values.optString(key, null);
+                if (value != null) {
+                    editor.putString(key, value);
+                    imported++;
+                }
+            }
+        }
+        for (String key : INTEGER_KEYS) {
+            if (values.has(key) && !values.isNull(key)) {
+                Object value = values.opt(key);
+                if (value instanceof Number) {
+                    int number = ((Number) value).intValue();
+                    if ("soulkeys_key_radius".equals(key)) number = clamp(number, 4, 16);
+                    else if ("soulkeys_key_gap".equals(key)) number = clamp(number, 0, 6);
+                    else if ("soulkeys_key_label_scale".equals(key)) number = clamp(number, 80, 120);
+                    else if ("soulkeys_key_border_width".equals(key)) number = clamp(number, 0, 3);
+                    else if ("soulkeys_function_key_tint".equals(key)) number = clamp(number, 0, 100);
+                    else if ("soulkeys_motion_speed".equals(key)) number = clamp(number, 50, 150);
+                    else if ("soulkeys_shift_speed".equals(key)
+                            || "soulkeys_fn_speed".equals(key)
+                            || "soulkeys_press_speed".equals(key)
+                            || "soulkeys_popup_speed".equals(key)
+                            || "soulkeys_press_intensity".equals(key)) number = clamp(number, 50, 150);
+                    else if ("soulkeys_sound_volume".equals(key)) number = clamp(number, 0, 100);
+                    else if ("soulkeys_haptic_strength".equals(key)) number = clamp(number, 10, 100);
+                    else if ("soulkeys_haptic_duration".equals(key)) number = clamp(number, 8, 50);
+                    else if ("soulkeys_preview_size".equals(key)) number = clamp(number, 20, 34);
+                    else if ("soulkeys_preview_duration".equals(key)) number = clamp(number, 120, 360);
+                    else if ("soulkeys_preview_radius".equals(key)) number = clamp(number, 0, 24);
+                    else if ("soulkeys_preview_padding".equals(key)) number = clamp(number, 0, 16);
+                    else if ("soulkeys_preview_border_width".equals(key)) number = clamp(number, 0, 3);
+                    else if ("soulkeys_preview_opacity".equals(key)) number = clamp(number, 20, 100);
+                    else if ("soulkeys_preview_width".equals(key)) number = clamp(number, 0, 96);
+                    else if ("soulkeys_preview_height".equals(key)) number = clamp(number, 32, 72);
+                    else if ("soulkeys_preview_offset_x".equals(key)
+                            || "soulkeys_preview_offset_y".equals(key)) number = clamp(number, -48, 48);
+                    else if ("soulkeys_preview_max_duration".equals(key)) number = clamp(number, 200, 2000);
+                    else if ("soulkeys_preview_hide_delay".equals(key)) number = clamp(number, 0, 300);
+                    else if ("soulkeys_preview_entry_duration".equals(key)
+                            || "soulkeys_preview_exit_duration".equals(key)) number = clamp(number, 60, 400);
+                    else if ("soulkeys_preview_shadow".equals(key)) number = clamp(number, 0, 12);
+                    else if ("soulkeys_hint_scale".equals(key)) number = clamp(number, 60, 140);
+                    else if ("soulkeys_hint_opacity".equals(key)) number = clamp(number, 10, 100);
+                    else if ("soulkeys_hint_offset_x".equals(key)
+                            || "soulkeys_hint_offset_y".equals(key)) number = clamp(number, -12, 12);
+                    editor.putInt(key, number);
+                    imported++;
+                }
+            }
+        }
+        for (String key : BOOLEAN_KEYS) {
+            if (values.has(key) && !values.isNull(key)) {
+                Object value = values.opt(key);
+                if (value instanceof Boolean) {
+                    editor.putBoolean(key, (Boolean) value);
+                    imported++;
+                }
+            }
+        }
+        editor.apply();
+        SoulKeysPreviewSettings.sanitizePreferences(preferences);
+        SoulKeysKeymapStore.sanitizePreferences(preferences);
+        SoulKeysPreferences.migrate(preferences);
+        return imported;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}
