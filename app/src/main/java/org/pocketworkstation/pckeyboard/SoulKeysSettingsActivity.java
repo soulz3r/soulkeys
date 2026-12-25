@@ -1,0 +1,203 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.preference.PreferenceManager;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Switch;
+
+/** SoulKeys-owned appearance and interaction settings. */
+public final class SoulKeysSettingsActivity extends Activity {
+    private static final int BG = Color.rgb(21, 24, 34);
+    private static final int PANEL = Color.rgb(27, 31, 42);
+    private static final int ACCENT = Color.rgb(184, 228, 155);
+    private static final int TEXT = Color.rgb(198, 202, 216);
+    private static final int MUTED = Color.rgb(119, 125, 153);
+    private SharedPreferences prefs;
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable surface(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        return d;
+    }
+
+    private TextView text(String value, int size, int color) {
+        TextView v = new TextView(this);
+        v.setText(value);
+        v.setTextSize(size);
+        v.setTextColor(color);
+        return v;
+    }
+
+    private LinearLayout section(LinearLayout parent, String heading, String description) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        card.setBackground(surface(PANEL, 16));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cp.topMargin = dp(14);
+        parent.addView(card, cp);
+        TextView title = text(heading, 18, TEXT);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        card.addView(title);
+        TextView detail = text(description, 13, MUTED);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dp.topMargin = dp(5);
+        card.addView(detail, dp);
+        return card;
+    }
+
+    private void chooseTheme(LinearLayout parent, final String value, String label) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setText(label + (value.equals(prefs.getString("soulkeys_theme", "phosphor"))
+                ? "  ✓" : ""));
+        b.setTextColor(value.equals(prefs.getString("soulkeys_theme", "phosphor")) ? BG : TEXT);
+        b.setBackground(surface(value.equals(prefs.getString("soulkeys_theme", "phosphor"))
+                ? ACCENT : Color.rgb(34, 40, 58), 12));
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                prefs.edit().putString("soulkeys_theme", value).apply();
+                recreate();
+            }
+        });
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.topMargin = dp(8);
+        parent.addView(b, p);
+    }
+
+    private void addSlider(LinearLayout parent, String title, String key,
+            int min, int max, int fallback, String suffix) {
+        TextView label = text(title, 14, TEXT);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(14);
+        parent.addView(label, lp);
+        final TextView value = text("", 13, ACCENT);
+        parent.addView(value);
+        SeekBar slider = new SeekBar(this);
+        slider.setMax(max - min);
+        int initial = Math.max(min, Math.min(max, prefs.getInt(key, fallback)));
+        slider.setProgress(initial - min);
+        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        parent.addView(slider);
+        value.setText(initial + suffix);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                value.setText((progress + min) + suffix);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                prefs.edit().putInt(key, bar.getProgress() + min).apply();
+            }
+        });
+    }
+
+    private void addToggle(LinearLayout parent, String title, String detail,
+            final String key, boolean fallback) {
+        Switch toggle = new Switch(this);
+        toggle.setText(title);
+        toggle.setTextColor(TEXT);
+        toggle.setTextSize(15);
+        toggle.setPadding(0, dp(12), 0, dp(8));
+        toggle.setChecked(prefs.getBoolean(key, fallback));
+        toggle.setOnCheckedChangeListener((button, checked) ->
+                prefs.edit().putBoolean(key, checked).apply());
+        parent.addView(toggle);
+        TextView help = text(detail, 12, MUTED);
+        parent.addView(help);
+    }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(22), dp(24), dp(22), dp(28));
+        root.setBackgroundColor(BG);
+
+        TextView title = text("Appearance & motion", 27, ACCENT);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        root.addView(title);
+        TextView subtitle = text(
+                "Changes are saved immediately and picked up by the keyboard renderer.",
+                13, MUTED);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = dp(6);
+        root.addView(subtitle, sp);
+
+        LinearLayout themes = section(root, "Color palette",
+                "Choose the keyboard label palette. MinMax Phosphor remains the default.");
+        chooseTheme(themes, "phosphor", "MinMax Phosphor");
+        chooseTheme(themes, "amber", "Terminal Amber");
+        chooseTheme(themes, "mono", "Monochrome");
+
+        LinearLayout geometry = section(root, "Key shape & spacing",
+                "Adjust the visible keycap shape without shrinking touch targets.");
+        addSlider(geometry, "Corner radius", "soulkeys_key_radius", 6, 16, 10, " dp");
+        addSlider(geometry, "Key separation", "soulkeys_key_gap", 0, 4, 2, " dp");
+
+        LinearLayout motion = section(root, "Motion & feedback",
+                "Keep interactions subtle. Disable scale feedback if you prefer a static surface.");
+        addToggle(motion, "Pressed-key scale", "A small scale response while a key is held.",
+                "soulkeys_press_scale", true);
+        addToggle(motion, "Animated character preview", "Show the existing character preview animation.",
+                "soulkeys_preview_enabled", true);
+
+        Button back = new Button(this);
+        back.setText("Back");
+        back.setAllCaps(false);
+        back.setTextColor(BG);
+        back.setBackground(surface(ACCENT, 12));
+        back.setOnClickListener(v -> finish());
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = dp(18);
+        root.addView(back, bp);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
+        scroll.addView(root);
+        setContentView(scroll);
+        enterImmersive();
+    }
+
+    private void enterImmersive() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterImmersive();
+    }
+}
