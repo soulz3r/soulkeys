@@ -48,6 +48,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     private SharedPreferences prefs;
     private SoulKeysSoundManager previewSounds;
     private MotionDemoView motionPreview;
+    private ControlDeckView homeSignalView;
     private String currentPage = PAGE_HOME;
     private String appearanceFilter = "All";
     private String soundFilter = "System";
@@ -733,11 +734,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         subtitleParams.topMargin = dp(5);
         hero.addView(subtitle, subtitleParams);
 
-        ControlDeckView signal = new ControlDeckView(this);
+        homeSignalView = new ControlDeckView(this);
         LinearLayout.LayoutParams signalParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(154));
         signalParams.topMargin = dp(15);
-        hero.addView(signal, signalParams);
+        hero.addView(homeSignalView, signalParams);
 
         TextView palette = text("PALETTE  /  " + currentThemeLabel().toUpperCase()
                 + "        ENGINE  /  " + currentEditorLabel(), 9, accentColor());
@@ -1205,7 +1206,15 @@ public final class SoulKeysSettingsActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         refreshKeyboardStatus();
-        if (PAGE_HOME.equals(currentPage)) updateHomeSummaries();
+        if (PAGE_HOME.equals(currentPage)) {
+            if (homeSignalView != null) homeSignalView.setActive(true);
+            updateHomeSummaries();
+        }
+    }
+
+    @Override protected void onPause() {
+        if (homeSignalView != null) homeSignalView.setActive(false);
+        super.onPause();
     }
 
     @Override public void onBackPressed() {
@@ -1238,14 +1247,21 @@ public final class SoulKeysSettingsActivity extends Activity {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private ValueAnimator animator;
         private float phase;
+        private boolean active = true;
 
         ControlDeckView(android.content.Context context) {
             super(context);
             setContentDescription("Animated phosphor signal trace and keyboard preview.");
         }
 
+        void setActive(boolean enabled) {
+            active = enabled;
+            if (active) startAnimation();
+            else stopAnimation();
+        }
+
         private void startAnimation() {
-            if (animator != null || !isAttachedToWindow()) return;
+            if (!active || animator != null || !isAttachedToWindow()) return;
             animator = ValueAnimator.ofFloat(0.0f, 1.0f);
             animator.setDuration(5200L);
             animator.setRepeatCount(ValueAnimator.INFINITE);
