@@ -55,6 +55,12 @@ public final class SoulKeysSoundManager {
     private SoundPool soundPool;
     private String selectedSound = "gboard";
     private float volume = 0.65f;
+    private boolean soundCharacters = true;
+    private boolean soundSpace = true;
+    private boolean soundDelete = true;
+    private boolean soundEnter = true;
+    private boolean soundModifiers = true;
+    private boolean soundFunction = true;
     private boolean released;
     private int pendingPreview = NO_PENDING_PREVIEW;
 
@@ -124,6 +130,12 @@ public final class SoulKeysSoundManager {
                 preferences.getString("soulkeys_sound_pack", "gboard"));
         int percent = preferences.getInt("soulkeys_sound_volume", 65);
         volume = Math.max(0, Math.min(100, percent)) / 100.0f;
+        soundCharacters = SoulKeysKeyboardSettings.bool(preferences, "soulkeys_sound_characters");
+        soundSpace = SoulKeysKeyboardSettings.bool(preferences, "soulkeys_sound_space");
+        soundDelete = SoulKeysKeyboardSettings.bool(preferences, "soulkeys_sound_delete");
+        soundEnter = SoulKeysKeyboardSettings.bool(preferences, "soulkeys_sound_enter");
+        soundModifiers = SoulKeysKeyboardSettings.bool(preferences, "soulkeys_sound_modifiers");
+        soundFunction = SoulKeysKeyboardSettings.bool(preferences, "soulkeys_sound_function");
         if (!"gboard".equals(selectedSound) && !isTone(selectedSound)) {
             // Warm the selected pack during IME startup/settings refresh so
             // the first real keypress is not lost to WAV extraction and decode.
@@ -132,7 +144,7 @@ public final class SoulKeysSoundManager {
     }
 
     public synchronized void play(int primaryCode) {
-        if (released || volume <= 0.0f) return;
+        if (released || volume <= 0.0f || !isSoundEventEnabled(primaryCode)) return;
         if ("gboard".equals(selectedSound)) {
             playSystemClick(primaryCode);
             return;
@@ -182,6 +194,25 @@ public final class SoulKeysSoundManager {
             }
             soundPool = null;
         }
+    }
+
+    private boolean isSoundEventEnabled(int primaryCode) {
+        if (primaryCode == 32) return soundSpace;
+        if (primaryCode == 10 || primaryCode == 13) return soundEnter;
+        if (primaryCode == Keyboard.KEYCODE_DELETE) return soundDelete;
+        if (primaryCode == Keyboard.KEYCODE_SHIFT
+                || primaryCode == Keyboard.KEYCODE_MODE_CHANGE
+                || primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT
+                || primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT
+                || primaryCode == LatinKeyboardView.KEYCODE_META_LEFT
+                || primaryCode == LatinKeyboardView.KEYCODE_FN) {
+            return soundModifiers;
+        }
+        if (primaryCode > 0 && Character.isValidCodePoint(primaryCode)
+                && !Character.isISOControl(primaryCode)) {
+            return soundCharacters;
+        }
+        return soundFunction;
     }
 
     private void playSystemClick(int primaryCode) {
