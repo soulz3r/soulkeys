@@ -104,6 +104,8 @@ public final class SoulKeysFoundationTest {
                 "backward word scanning recognizes supplementary Unicode letters");
         check(SoulKeysReadline.previousWordLength("go \uD801\uDC00x") == 3,
                 "backward word length preserves supplementary code points");
+        check(SoulKeysReadline.previousWordStart("e\u0301 ") == 0,
+                "word scanning keeps combining marks attached to their base letter");
         check(SoulKeysReadline.charsToKillLine("\nnext") == 1,
                 "kill-line includes the newline when already at end of line");
         check(SoulKeysReadline.charsToKillLine("line\nnext") == 4,
@@ -170,6 +172,17 @@ public final class SoulKeysFoundationTest {
                 "transpose words preserves separators and punctuation");
         check(SoulKeysReadline.transposeWords("onet", "wo") == null,
                 "transpose words does not split a single unseparated word");
+        transposeWords = SoulKeysReadline.transposeWords("fo", "o bar");
+        check(transposeWords != null && transposeWords.deleteBefore == 2
+                        && transposeWords.deleteAfter == 5
+                        && "bar foo".equals(transposeWords.replacement),
+                "transpose words swaps a word split at the cursor with its successor");
+        transposeWords = SoulKeysReadline.transposeWords("one, two", "");
+        check(transposeWords != null && "two, one".equals(transposeWords.replacement),
+                "transpose words preserves punctuation when moving backward at buffer end");
+        transposeWords = SoulKeysReadline.transposeWords("", "one, two");
+        check(transposeWords != null && "two, one".equals(transposeWords.replacement),
+                "transpose words preserves punctuation when moving forward at buffer start");
         check(SoulKeysReadline.findMatch("\uD801\uDC28", "\uD801\uDC00", 0, false) == 0,
                 "incremental search folds supplementary Unicode letters");
         check(SoulKeysReadline.findMatch("\uD801\uDC28", "\uDC28", 0, false) == -1,
