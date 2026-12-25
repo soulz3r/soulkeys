@@ -290,11 +290,11 @@ kill_word_branch = ime_source.find('if ("kill-word".equals(command))')
 if kill_word_branch < 0 or "SoulKeysReadline.nextWordEnd(after)" not in ime_source[kill_word_branch:kill_word_branch + 220]:
     sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
 
-unresolved_command_branch = ime_source.find(
-    "if (command == null || SoulKeysKeymap.DISABLED.equals(command))")
-if unresolved_command_branch < 0 or "return candidate.indexOf(' ') >= 0;" not in ime_source[
-        unresolved_command_branch:unresolved_command_branch + 180]:
-    sys.exit("Unbound and disabled multi-key suffixes must not leak into editor text.")
+disabled_command_branch = ime_source.find(
+    "if (SoulKeysKeymap.DISABLED.equals(command)) return true;")
+unbound_command_branch = ime_source.find("if (command == null) return candidate.indexOf(' ') >= 0;")
+if disabled_command_branch < 0 or unbound_command_branch < disabled_command_branch:
+    sys.exit("Explicitly disabled bindings must be consumed separately from unbound shortcuts.")
 
 handler_start = ime_source.find("private boolean handleSoulKeysEditorCommand")
 editor_policy_guard = ime_source.find(
