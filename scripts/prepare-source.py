@@ -864,6 +864,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private int mSoulKeysKillRingIndex = -1;
     private int mSoulKeysLastYankLength;
     private boolean mSoulKeysCanRotateYank;
+    private boolean mSoulKeysSearchActive;
+    private boolean mSoulKeysSearchBackward;
+    private String mSoulKeysSearchQuery = "";
+    private int mSoulKeysSearchOriginStart = -1;
+    private int mSoulKeysSearchOriginEnd = -1;
+    private int mSoulKeysSearchMatchStart = -1;
+    private boolean mSoulKeysSearchNoMatchShown;
 '''
     if text.count(field_anchor) != 1:
         fail("Could not locate LatinIME preference field anchor")
@@ -881,6 +888,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysKillRingIndex = -1;
         mSoulKeysLastYankLength = 0;
         mSoulKeysCanRotateYank = false;
+        mSoulKeysSearchActive = false;
+        mSoulKeysSearchBackward = false;
+        mSoulKeysSearchQuery = "";
+        mSoulKeysSearchOriginStart = -1;
+        mSoulKeysSearchOriginEnd = -1;
+        mSoulKeysSearchMatchStart = -1;
+        mSoulKeysSearchNoMatchShown = false;
         sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
         fail("Could not locate LatinIME input-view start anchor")
@@ -918,14 +932,153 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysKillBuffer = value;
     }
 
+    private android.view.inputmethod.ExtractedText getSoulKeysCompleteExtractedText(
+            InputConnection ic) {
+        if (ic == null || !SoulKeysEditorCapabilities.allowsSurroundingText(
+                false, isSoulKeysSensitiveEditor())) return null;
+        android.view.inputmethod.ExtractedTextRequest request =
+                new android.view.inputmethod.ExtractedTextRequest();
+        request.hintMaxChars = 65536;
+        request.hintMaxLines = 10000;
+        android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+        boolean complete = extracted != null && extracted.text != null
+                && extracted.startOffset == 0
+                && extracted.partialStartOffset == -1
+                && extracted.partialEndOffset == -1
+                && extracted.text.length() <= 65536;
+        return SoulKeysEditorCapabilities.supportsIncrementalSearch(
+                false, false, complete) ? extracted : null;
+    }
+
+    private void clearSoulKeysSearch(InputConnection ic, boolean restoreOrigin) {
+        if (ic != null && mSoulKeysSearchActive) {
+            if (restoreOrigin && mSoulKeysSearchOriginStart >= 0
+                    && mSoulKeysSearchOriginEnd >= 0) {
+                ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
+            } else if (mSoulKeysSearchMatchStart >= 0) {
+                ic.setSelection(mSoulKeysSearchMatchStart, mSoulKeysSearchMatchStart);
+            } else if (restoreOrigin && mSoulKeysSearchOriginStart >= 0) {
+                ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginStart);
+            }
+        }
+        mSoulKeysSearchActive = false;
+        mSoulKeysSearchBackward = false;
+        mSoulKeysSearchQuery = "";
+        mSoulKeysSearchOriginStart = -1;
+        mSoulKeysSearchOriginEnd = -1;
+        mSoulKeysSearchMatchStart = -1;
+        mSoulKeysSearchNoMatchShown = false;
+    }
+
+    private boolean beginSoulKeysSearch(InputConnection ic, boolean backwards) {
+        android.view.inputmethod.ExtractedText extracted =
+                getSoulKeysCompleteExtractedText(ic);
+        if (extracted == null) return false;
+        int start = extracted.selectionStart;
+        int end = extracted.selectionEnd;
+        if (start < 0 || end < 0 || start > extracted.text.length()
+                || end > extracted.text.length()) return false;
+        mSoulKeysSearchActive = true;
+        mSoulKeysSearchBackward = backwards;
+        mSoulKeysSearchQuery = "";
+        mSoulKeysSearchOriginStart = start;
+        mSoulKeysSearchOriginEnd = end;
+        mSoulKeysSearchMatchStart = -1;
+        mSoulKeysSearchNoMatchShown = false;
+        return true;
+    }
+
+    private boolean updateSoulKeysSearch(InputConnection ic, boolean advance) {
+        android.view.inputmethod.ExtractedText extracted =
+                getSoulKeysCompleteExtractedText(ic);
+        if (extracted == null) {
+            clearSoulKeysSearch(ic, true);
+            return false;
+        }
+        if (mSoulKeysSearchQuery.isEmpty()) {
+            ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
+            mSoulKeysSearchMatchStart = -1;
+            mSoulKeysSearchNoMatchShown = false;
+            return true;
+        }
+        int from;
+        if (advance && mSoulKeysSearchMatchStart >= 0) {
+            from = mSoulKeysSearchBackward
+                    ? mSoulKeysSearchMatchStart
+                    : mSoulKeysSearchMatchStart + mSoulKeysSearchQuery.length();
+        } else {
+            from = mSoulKeysSearchBackward
+                    ? mSoulKeysSearchOriginStart : mSoulKeysSearchOriginEnd;
+        }
+        int match = SoulKeysReadline.findMatch(
+                extracted.text.toString(), mSoulKeysSearchQuery, from,
+                mSoulKeysSearchBackward);
+        if (match >= 0) {
+            mSoulKeysSearchMatchStart = match;
+            mSoulKeysSearchNoMatchShown = false;
+            ic.setSelection(match, match + mSoulKeysSearchQuery.length());
+        } else if (!mSoulKeysSearchNoMatchShown) {
+            android.widget.Toast.makeText(this, "No match", android.widget.Toast.LENGTH_SHORT).show();
+            mSoulKeysSearchNoMatchShown = true;
+        }
+        return true;
+    }
+
+    private boolean handleSoulKeysIncrementalSearch(int primaryCode, InputConnection ic) {
+        int key = Character.toLowerCase(primaryCode);
+        if ((mModCtrl && key == 'g') || primaryCode == 27) {
+            clearSoulKeysSearch(ic, true);
+            return true;
+        }
+        if (primaryCode == 10) {
+            clearSoulKeysSearch(ic, false);
+            return true;
+        }
+        if (mModCtrl && key == 'r') {
+            mSoulKeysSearchBackward = true;
+            updateSoulKeysSearch(ic, true);
+            return true;
+        }
+        if (mModCtrl && key == 's') {
+            mSoulKeysSearchBackward = false;
+            updateSoulKeysSearch(ic, true);
+            return true;
+        }
+        if (primaryCode == Keyboard.KEYCODE_DELETE) {
+            mSoulKeysSearchQuery = SoulKeysReadline.removeLastCodePoint(mSoulKeysSearchQuery);
+            updateSoulKeysSearch(ic, false);
+            return true;
+        }
+        if (!mModCtrl && !mModAlt && primaryCode >= 32
+                && !Character.isISOControl(primaryCode)) {
+            if (mSoulKeysSearchQuery.codePointCount(
+                    0, mSoulKeysSearchQuery.length()) >= 128) return true;
+            mSoulKeysSearchQuery += new String(Character.toChars(primaryCode));
+            updateSoulKeysSearch(ic, false);
+            return true;
+        }
+        clearSoulKeysSearch(ic, false);
+        return false;
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
         if (isSoulKeysSensitiveEditor()) {
             mSoulKeysPendingPrefix = "";
             mSoulKeysPendingPrefixAt = 0L;
+            if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
             return false;
         }
+        if (mSoulKeysSearchActive) {
+            InputConnection searchConnection = getCurrentInputConnection();
+            if (searchConnection == null) {
+                clearSoulKeysSearch(null, false);
+                return false;
+            }
+            return handleSoulKeysIncrementalSearch(primaryCode, searchConnection);
+        }
         if (!mSoulKeysPendingPrefix.isEmpty()
-                && android.os.SystemClock.uptimeMillis() - mSoulKeysPendingPrefixAt > 1500L) {
+                && android.os.SystemClock.uptimeMillis() - mSoulKeysPendingPrefixAt
+                        > SoulKeysKeymap.PREFIX_TIMEOUT_MS) {
             mSoulKeysPendingPrefix = "";
             mSoulKeysPendingPrefixAt = 0L;
         }
@@ -938,52 +1091,36 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (ic == null) return false;
 
         final int key = Character.toLowerCase(primaryCode);
-        final CharSequence beforeValue = ic.getTextBeforeCursor(2048, 0);
-        final CharSequence afterValue = ic.getTextAfterCursor(2048, 0);
-        final String before = beforeValue == null ? "" : beforeValue.toString();
-        final String after = afterValue == null ? "" : afterValue.toString();
-
-        // Raw terminal editors do not expose surrounding text through
-        // InputConnection. Send canonical Readline control/Meta bytes so the
-        // terminal's line editor handles history, kill-ring and cursor state.
-        EditorInfo editor = getCurrentInputEditorInfo();
-        if (editor != null && editor.inputType == 0) {
-            if (mModCtrl && key >= 'a' && key <= 'z') {
-                ic.commitText(Character.toString((char) (key & 0x1f)), 1);
-                return true;
-            }
-            if (mModAlt && key >= 'a' && key <= 'z') {
-                ic.commitText(Character.toString((char) 27) + (char) key, 1);
-                return true;
-            }
-            if (mModAlt && primaryCode == Keyboard.KEYCODE_DELETE) {
-                ic.commitText(Character.toString((char) 27) + (char) 127, 1);
-                return true;
-            }
-            if (mModCtrl && primaryCode == ' ') {
-                ic.commitText(Character.toString((char) 0), 1);
-                return true;
-            }
-            if (mModAlt && primaryCode == ' ') {
-                ic.commitText(Character.toString((char) 27) + " ", 1);
-                return true;
-            }
-            // Terminal applications own their own Readline/Emacs keymaps.
-            mSoulKeysPendingPrefix = "";
-            return false;
-        }
-
         String keyName;
         if (primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
         else if (primaryCode == ' ') keyName = "Space";
         else if (primaryCode == 10) keyName = "Enter";
         else if (primaryCode == 27) keyName = "Esc";
-        else if (primaryCode >= 0 && !Character.isISOControl((char) primaryCode)) {
+        else if (primaryCode >= 0 && !Character.isISOControl(primaryCode)) {
             keyName = Character.toString((char) primaryCode);
         } else {
             mSoulKeysPendingPrefix = "";
             return false;
         }
+
+        // Terminal InputConnections do not expose an editor buffer to SoulKeys.
+        // Forward bytes before requesting any surrounding or extracted text.
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (editor != null && editor.inputType == android.text.InputType.TYPE_NULL) {
+            String sequence = SoulKeysTerminalForwarder.encode(mModCtrl, mModAlt, keyName);
+            if (sequence != null) {
+                ic.commitText(sequence, 1);
+                return true;
+            }
+            mSoulKeysPendingPrefix = "";
+            mSoulKeysPendingPrefixAt = 0L;
+            return false;
+        }
+
+        final CharSequence beforeValue = ic.getTextBeforeCursor(2048, 0);
+        final CharSequence afterValue = ic.getTextAfterCursor(2048, 0);
+        final String before = beforeValue == null ? "" : beforeValue.toString();
+        final String after = afterValue == null ? "" : afterValue.toString();
         String chord = SoulKeysKeymap.chord(mModCtrl, mModAlt, keyName);
         if (chord == null) {
             mSoulKeysPendingPrefix = "";
@@ -1011,6 +1148,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysPendingPrefixAt = 0L;
         if (command == null || SoulKeysKeymap.DISABLED.equals(command)) return false;
 
+        if ("isearch-backward".equals(command)) {
+            return beginSoulKeysSearch(ic, true);
+        }
+        if ("isearch-forward".equals(command)) {
+            return beginSoulKeysSearch(ic, false);
+        }
         if ("beginning-of-line".equals(command)) {
             int chars = charsToLineBoundary(before, true);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
@@ -1048,7 +1191,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-line".equals(command)) {
-            int count = charsToLineBoundary(after, false);
+            int count = SoulKeysReadline.charsToKillLine(after);
             if (count > 0) {
                 rememberSoulKeysKill(after.substring(0, count));
                 ic.deleteSurroundingText(0, count);
@@ -1113,7 +1256,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("forward-word".equals(command)) {
-            int chars = nextWordLength(after);
+            int chars = SoulKeysReadline.nextWordEnd(after);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
                     after.codePointCount(0, chars));
             return true;
@@ -1139,10 +1282,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("transpose-words".equals(command)) {
-            int leftEnd = before.length();
-            while (leftEnd > 0 && !SoulKeysReadline.isWordCharacter(before.charAt(leftEnd - 1))) leftEnd--;
-            int leftStart = leftEnd;
-            while (leftStart > 0 && SoulKeysReadline.isWordCharacter(before.charAt(leftStart - 1))) leftStart--;
+            int leftEnd = SoulKeysReadline.previousWordEnd(before);
+            int leftStart = SoulKeysReadline.previousWordStart(before);
             int rightStart = SoulKeysReadline.nextWordStart(after);
             int rightEnd = SoulKeysReadline.nextWordEnd(after);
             if (leftStart < leftEnd && rightStart < rightEnd) {
@@ -1176,11 +1317,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)) {
-            android.view.inputmethod.ExtractedTextRequest request =
-                    new android.view.inputmethod.ExtractedTextRequest();
-            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-            if (extracted == null || extracted.text == null) return false;
-            int target = "beginning-of-buffer".equals(command) ? 0 : extracted.text.length();
+            android.view.inputmethod.ExtractedText extracted =
+                    getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null) return false;
+            int target = "beginning-of-buffer".equals(command)
+                    ? extracted.startOffset
+                    : extracted.startOffset + extracted.text.length();
             ic.setSelection(target, target);
             return true;
         }
@@ -1193,8 +1335,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     new android.view.inputmethod.ExtractedTextRequest();
             android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
             if (extracted == null) return false;
-            mSoulKeysMark = extracted.selectionEnd >= 0
+            int point = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
+            if (point < 0 || point > extracted.text.length()) return false;
+            mSoulKeysMark = extracted.startOffset + point;
             return true;
         }
         if ("exchange-point-and-mark".equals(command)) {
@@ -1202,19 +1346,22 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     new android.view.inputmethod.ExtractedTextRequest();
             android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
             if (extracted == null || mSoulKeysMark < 0) return false;
-            int point = extracted.selectionEnd >= 0
+            int offset = extracted.startOffset;
+            int relativePoint = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
+            if (relativePoint < 0 || relativePoint > extracted.text.length()) return false;
+            int point = offset + relativePoint;
             ic.setSelection(mSoulKeysMark, point);
             mSoulKeysMark = point;
             return true;
         }
         if ("select-buffer".equals(command)) {
-            android.view.inputmethod.ExtractedTextRequest request =
-                    new android.view.inputmethod.ExtractedTextRequest();
-            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-            if (extracted == null || extracted.text == null) return false;
-            mSoulKeysMark = 0;
-            ic.setSelection(0, extracted.text.length());
+            android.view.inputmethod.ExtractedText extracted =
+                    getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null) return false;
+            mSoulKeysMark = extracted.startOffset;
+            ic.setSelection(extracted.startOffset,
+                    extracted.startOffset + extracted.text.length());
             return true;
         }
         if ("copy-region".equals(command) || "kill-region".equals(command)) {
