@@ -933,7 +933,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     && mSoulKeysSearchOriginEnd >= 0) {
                 ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
             } else if (mSoulKeysSearchMatchStart >= 0) {
-                ic.setSelection(mSoulKeysSearchMatchStart, mSoulKeysSearchMatchStart);
+                int matchEnd = mSoulKeysSearchMatchStart + mSoulKeysSearchQuery.length();
+                ic.setSelection(matchEnd, matchEnd);
             } else if (restoreOrigin && mSoulKeysSearchOriginStart >= 0) {
                 ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginStart);
             }
@@ -1207,15 +1208,25 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if ("rotate-yank".equals(command)) {
             if (mSoulKeysCanRotateYank && mSoulKeysLastYankLength > 0
                     && mSoulKeysKillRingIndex >= 0) {
-                for (int i = 1; i < mSoulKeysKillRing.length; i++) {
-                    int ringCandidate = (mSoulKeysKillRingIndex + i) % mSoulKeysKillRing.length;
-                    if (mSoulKeysKillRing[ringCandidate] != null) {
-                        mSoulKeysKillRingIndex = ringCandidate;
-                        mSoulKeysKillBuffer = mSoulKeysKillRing[ringCandidate];
-                        ic.deleteSurroundingText(mSoulKeysLastYankLength, 0);
-                        ic.commitText(mSoulKeysKillBuffer, 1);
-                        mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
-                        break;
+                int availableEntries = 0;
+                for (String entry : mSoulKeysKillRing) {
+                    if (entry != null) availableEntries++;
+                }
+                if (availableEntries > 1) {
+                    for (int i = 1; i < mSoulKeysKillRing.length; i++) {
+                        int ringCandidate = (mSoulKeysKillRingIndex + i)
+                                % mSoulKeysKillRing.length;
+                        if (mSoulKeysKillRing[ringCandidate] != null) {
+                            String replacement = mSoulKeysKillRing[ringCandidate];
+                            if (!replacement.equals(mSoulKeysKillBuffer)) {
+                                mSoulKeysKillRingIndex = ringCandidate;
+                                mSoulKeysKillBuffer = replacement;
+                                ic.deleteSurroundingText(mSoulKeysLastYankLength, 0);
+                                ic.commitText(mSoulKeysKillBuffer, 1);
+                                mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
+                                break;
+                            }
+                        }
                     }
                 }
             }
