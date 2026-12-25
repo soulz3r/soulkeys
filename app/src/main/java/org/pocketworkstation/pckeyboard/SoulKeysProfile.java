@@ -22,6 +22,7 @@ public final class SoulKeysProfile {
     private final int shiftSpeed;
     private final int fnSpeed;
     private final int pressSpeed;
+    private final int pressIntensity;
     private final int popupSpeed;
     private final boolean reduceMotion;
     private final int hapticStrength;
@@ -51,7 +52,7 @@ public final class SoulKeysProfile {
                 shiftAnimation, fnAnimation, pressAnimation, previewAnimation, soundPack,
                 soundVolume, soundEnabled, hapticsEnabled, previewEnabled,
                 100, 0, 100, 100, false, 65, 18, 26, 180, "system",
-                100, 100, 100, 100);
+                100, 100, 100, 100, 100);
     }
 
     public SoulKeysProfile(
@@ -64,7 +65,8 @@ public final class SoulKeysProfile {
             boolean previewEnabled, int keyLabelScale, int keyBorderWidth,
             int functionKeyTint, int motionSpeed, boolean reduceMotion, int hapticStrength,
             int hapticDuration, int previewSize, int previewDuration, String keyFont,
-            int shiftSpeed, int fnSpeed, int pressSpeed, int popupSpeed) {
+            int shiftSpeed, int fnSpeed, int pressSpeed, int popupSpeed,
+            int pressIntensity) {
         if (id == null || !id.matches("[a-z0-9][a-z0-9._-]{0,63}")) {
             throw new IllegalArgumentException("Profile id must be a lowercase stable identifier");
         }
@@ -88,6 +90,7 @@ public final class SoulKeysProfile {
         this.shiftSpeed = clamp(shiftSpeed, 50, 150);
         this.fnSpeed = clamp(fnSpeed, 50, 150);
         this.pressSpeed = clamp(pressSpeed, 50, 150);
+        this.pressIntensity = clamp(pressIntensity, 50, 150);
         this.popupSpeed = clamp(popupSpeed, 50, 150);
         this.reduceMotion = reduceMotion;
         this.hapticStrength = clamp(hapticStrength, 10, 100);
@@ -190,7 +193,8 @@ public final class SoulKeysProfile {
                 readInt(values, "shift_speed", defaults.shiftSpeed),
                 readInt(values, "fn_speed", defaults.fnSpeed),
                 readInt(values, "press_speed", defaults.pressSpeed),
-                readInt(values, "popup_speed", defaults.popupSpeed));
+                readInt(values, "popup_speed", defaults.popupSpeed),
+                readInt(values, "press_intensity", defaults.pressIntensity));
     }
 
     public Map<String, String> toMap() {
@@ -208,6 +212,7 @@ public final class SoulKeysProfile {
         values.put("shift_speed", Integer.toString(shiftSpeed));
         values.put("fn_speed", Integer.toString(fnSpeed));
         values.put("press_speed", Integer.toString(pressSpeed));
+        values.put("press_intensity", Integer.toString(pressIntensity));
         values.put("popup_speed", Integer.toString(popupSpeed));
         values.put("key_label_scale", Integer.toString(keyLabelScale));
         values.put("key_border_width", Integer.toString(keyBorderWidth));
@@ -247,6 +252,7 @@ public final class SoulKeysProfile {
     public int getShiftSpeed() { return shiftSpeed; }
     public int getFnSpeed() { return fnSpeed; }
     public int getPressSpeed() { return pressSpeed; }
+    public int getPressIntensity() { return pressIntensity; }
     public int getPopupSpeed() { return popupSpeed; }
     public boolean isReduceMotion() { return reduceMotion; }
     public int getHapticStrength() { return hapticStrength; }
