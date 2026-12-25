@@ -168,6 +168,7 @@ public final class SoulKeysProfileStore {
         }
         preferences.edit().putString(PROFILES_KEY, array.toString()).apply();
         SoulKeysPreviewSettings.captureProfile(preferences, profile.getId());
+        SoulKeysKeyboardSettings.captureProfile(preferences, profile.getId());
         SoulKeysKeymapStore.captureProfile(preferences, profile.getId());
     }
 
@@ -195,6 +196,7 @@ public final class SoulKeysProfileStore {
         if (id.equals(activeId(preferences))) editor.remove(ACTIVE_KEY);
         editor.apply();
         SoulKeysPreviewSettings.deleteProfile(preferences, id);
+        SoulKeysKeyboardSettings.deleteProfile(preferences, id);
         SoulKeysKeymapStore.deleteProfile(preferences, id);
     }
 
@@ -239,6 +241,7 @@ public final class SoulKeysProfileStore {
                 .putString(ACTIVE_KEY, profile.getId())
                 .apply();
         SoulKeysPreviewSettings.applyProfile(preferences, profile.getId());
+        SoulKeysKeyboardSettings.applyProfile(preferences, profile.getId());
         SoulKeysKeymapStore.applyProfile(preferences, profile.getId());
     }
 }
