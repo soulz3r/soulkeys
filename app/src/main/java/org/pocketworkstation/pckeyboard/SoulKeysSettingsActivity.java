@@ -358,7 +358,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 editor.remove("soulkeys_fn_animation").remove("soulkeys_fn_speed");
             } else if (PAGE_MOTION_PRESS.equals(page)) {
                 editor.remove("soulkeys_press_scale").remove("soulkeys_press_animation")
-                        .remove("soulkeys_press_speed");
+                        .remove("soulkeys_press_speed").remove("soulkeys_press_intensity");
             } else if (PAGE_MOTION_POPUP.equals(page)) {
                 editor.remove("soulkeys_popup_animation").remove("soulkeys_popup_speed");
             } else if (PAGE_MOTION.equals(page)) {
@@ -372,6 +372,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_shift_speed")
                         .remove("soulkeys_fn_speed")
                         .remove("soulkeys_press_speed")
+                        .remove("soulkeys_press_intensity")
                         .remove("soulkeys_popup_speed");
             } else if (PAGE_SOUND.equals(page)) {
                 editor.remove("sound_on")
@@ -1284,6 +1285,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         LinearLayout timing = section(root, "TRANSITION TIMING",
                 "Adjust this motion system independently. Global Motion settings apply as an additional multiplier.");
         addSlider(timing, "System speed", speedPreference, 50, 150, 100, "%");
+        if (PAGE_MOTION_PRESS.equals(page)) {
+            addSlider(timing, "Press intensity", "soulkeys_press_intensity",
+                    50, 150, 100, "%");
+        }
         LinearLayout previewCard = section(root, "LIVE PREVIEW",
                 "Tap replay to see the selected transition again.");
         motionPreview = new MotionDemoView(this);
@@ -1907,6 +1912,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         "soulkeys_key_border_width", "soulkeys_function_key_tint",
                         "soulkeys_shift_animation", "soulkeys_fn_animation",
                         "soulkeys_press_animation", "soulkeys_press_scale",
+                        "soulkeys_press_intensity",
                         "soulkeys_popup_animation", "soulkeys_motion_speed", "soulkeys_reduce_motion",
                         "soulkeys_shift_speed", "soulkeys_fn_speed",
                         "soulkeys_press_speed", "soulkeys_popup_speed",
@@ -2944,23 +2950,25 @@ public final class SoulKeysSettingsActivity extends Activity {
             float scaleX = 1.0f;
             float scaleY = 1.0f;
             float rotation = 0.0f;
-            float strength = "off".equals(style) ? 0.0f
+            float intensity = Math.max(50, Math.min(150,
+                    prefs.getInt("soulkeys_press_intensity", 100))) / 100.0f;
+            float strength = ("off".equals(style) ? 0.0f
                     : ("impact".equals(style) ? 0.075f
                     : ("bounce".equals(style) ? 0.085f
                     : ("glow".equals(style) ? 0.025f
                     : ("pulse".equals(style) ? 0.06f
                     : ("squish".equals(style) ? 0.09f
                     : ("tilt".equals(style) ? 0.035f
-                    : ("soft".equals(style) ? 0.032f : 0.055f)))))));
+                    : ("soft".equals(style) ? 0.032f : 0.055f)))))))) * intensity;
             scaleX = 1.0f - press * strength;
             scaleY = scaleX;
             if ("squish".equals(style)) {
-                scaleX = 1.0f + 0.025f * press;
-                scaleY = 1.0f - 0.09f * press;
+                scaleX = 1.0f + 0.025f * press * intensity;
+                scaleY = 1.0f - 0.09f * press * intensity;
             } else if ("tilt".equals(style)) {
-                scaleX = 1.0f - 0.02f * press;
+                scaleX = 1.0f - 0.02f * press * intensity;
                 scaleY = scaleX;
-                rotation = -1.35f * press;
+                rotation = -1.35f * press * intensity;
             }
             keycap(canvas, centerX, centerY, keyWidth, keyHeight,
                     blend(key, pressed, press), dp(12), scaleX, scaleY, rotation);
