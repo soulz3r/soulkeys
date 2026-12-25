@@ -73,6 +73,18 @@ def overlay_project_resources(res_dir: Path) -> None:
             shutil.copy2(source, destination)
 
 
+def overlay_project_java(java_dir: Path) -> None:
+    """Copy SoulKeys-owned Java sources into the disposable build tree."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_java = project_root / "app/src/main/java"
+    if not source_java.is_dir():
+        fail(f"SoulKeys-owned Java sources are missing: {source_java}")
+    for source in sorted(source_java.rglob("*.java")):
+        destination = java_dir / source.relative_to(source_java)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
 def android_attr(name: str) -> str:
     return f"{{{ANDROID_NS}}}{name}"
 
@@ -117,6 +129,10 @@ def prepare_manifest(path: Path, application_id: str) -> None:
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="{UPSTREAM_PACKAGE}.SoulKeysSettingsActivity"
+            android:exported="false"
+            android:label="SoulKeys settings" />
     </application>
 </manifest>
 """
@@ -672,6 +688,15 @@ public final class Main extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         subtitleParams.topMargin = dp(8);
         root.addView(subtitle, subtitleParams);
+
+        LinearLayout.LayoutParams settingsButtonParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        settingsButtonParams.topMargin = dp(16);
+        root.addView(action("Customize appearance & motion", false, new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                startActivity(new Intent(Main.this, SoulKeysSettingsActivity.class));
+            }
+        }), settingsButtonParams);
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -1609,6 +1634,7 @@ def main() -> None:
     copy_required(upstream / "LICENSE", notices / "HACKERS-KEYBOARD-LICENSE.txt")
 
     overlay_project_resources(work / "res")
+    overlay_project_java(work / "java")
     prepare_manifest(work / "AndroidManifest.xml", application_id)
     prepare_strings(work / "res")
     prepare_keyboard_defaults(work / "java", work / "res")
