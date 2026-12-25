@@ -392,7 +392,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove(SoulKeysPreferences.EDITOR_ENGINE)
                         .remove(SoulKeysPreferences.LEGACY_EDITOR_MODE);
             } else if (PAGE_ACCESSIBILITY.equals(page)) {
-                editor.remove("soulkeys_key_label_scale");
+                editor.remove("soulkeys_key_label_scale").remove("soulkeys_reduce_motion");
             }
             editor.apply();
             renderPage(currentPage);
@@ -1941,6 +1941,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         contrast.addView(action("Open appearance palettes", false,
                 view -> renderPage(PAGE_APPEARANCE)),
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        LinearLayout motion = section(root, "MOTION SENSITIVITY",
+                "Reduce decorative movement while preserving essential key-state feedback.");
+        addToggle(motion, "Reduce motion",
+                "Use near-instant transitions across keyboard animation systems.",
+                "soulkeys_reduce_motion", false);
         addResetButton(root, PAGE_ACCESSIBILITY);
     }
 
@@ -1995,6 +2000,12 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "SoulKeys does not require an account or send typing data to a server. Clipboard entries are saved only when you explicitly tap Save.");
         privacy.addView(text("Read the project privacy and licensing notes in the repository.",
                 12, mutedColor()));
+
+        LinearLayout accessibility = section(root, "ACCESSIBILITY",
+                "Key legibility, contrast and reduced-motion preferences.");
+        accessibility.addView(action("Open accessibility settings", false,
+                view -> renderPage(PAGE_ACCESSIBILITY)),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
 
         LinearLayout about = section(root, "ABOUT SOULKEYS",
                 "A local-first Android keyboard for everyday typing, terminal work and deliberate input.");
