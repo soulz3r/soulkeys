@@ -16,8 +16,8 @@ public final class SoulKeysReadline {
         return count;
     }
 
-    private static boolean isWordCharacter(char value) {
-        return !Character.isWhitespace(value);
+    public static boolean isWordCharacter(char value) {
+        return Character.isLetterOrDigit(value) || value == '_' || value == '$';
     }
 
     public static int previousWordLength(String value) {
@@ -28,10 +28,24 @@ public final class SoulKeysReadline {
         return value.length() - 1 - i;
     }
 
-    public static int nextWordLength(String value) {
+    public static int nextWordStart(String value) {
         if (value == null || value.isEmpty()) return 0;
         int i = 0;
+        while (i < value.length() && !isWordCharacter(value.charAt(i))) i++;
+        return i;
+    }
+
+    public static int nextWordEnd(String value) {
+        if (value == null || value.isEmpty()) return 0;
+        int i = nextWordStart(value);
         while (i < value.length() && isWordCharacter(value.charAt(i))) i++;
+        return i;
+    }
+
+    /** UTF-16 length through the next word and its trailing separators. */
+    public static int nextWordLength(String value) {
+        if (value == null || value.isEmpty()) return 0;
+        int i = nextWordEnd(value);
         while (i < value.length() && !isWordCharacter(value.charAt(i))) i++;
         return i;
     }

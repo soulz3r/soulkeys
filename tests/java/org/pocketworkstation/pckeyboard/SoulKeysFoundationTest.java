@@ -41,6 +41,55 @@ public final class SoulKeysFoundationTest {
                 "delete must remove a full supplementary code point");
         check(SoulKeysReadline.codePointLengthBeforeEnd("a") == 1, "single BMP code point");
         check(SoulKeysReadline.codePointLengthAtStart("") == 0, "empty forward deletion");
+        check(SoulKeysReadline.nextWordStart("  alpha beta") == 2,
+                "forward word movement skips leading separators");
+        check(SoulKeysReadline.nextWordEnd("  alpha beta") == 7,
+                "forward word boundary finds the end of the first word");
+        check(SoulKeysReadline.nextWordLength("  alpha beta") == 8,
+                "forward word movement includes following separators");
+        check(SoulKeysReadline.isWordCharacter('_') && SoulKeysReadline.isWordCharacter('7')
+                        && !SoulKeysReadline.isWordCharacter('-'),
+                "word classification handles identifiers and punctuation");
+
+        check("C-M-k".equals(SoulKeysKeymap.normalizeShortcut("M-C-K")),
+                "keymap shortcuts normalize modifier order and case");
+        check("M-Backspace".equals(SoulKeysKeymap.normalizeShortcut("Alt-Backspace")),
+                "Alt and Meta aliases normalize consistently");
+        check(SoulKeysKeymap.normalizeShortcut("C-x C-s") != null,
+                "multi-chord key sequences are accepted");
+        check("C-x h".equals(SoulKeysKeymap.normalizeShortcut("C-X h")),
+                "unmodified suffix keys are allowed after a prefix");
+        check(SoulKeysKeymap.normalizeShortcut("C-x C-s C-q C-r") == null,
+                "key sequences are limited to three chords");
+        check(SoulKeysKeymap.normalizeShortcut("Ctrl-") == null,
+                "modifier-only shortcuts are rejected");
+        check("beginning-of-line".equals(
+                SoulKeysKeymap.resolve(true, null, "C-A")),
+                "default Readline bindings resolve case-insensitively");
+        check("exchange-point-and-mark".equals(
+                SoulKeysKeymap.resolve(true, null, "C-x C-x")),
+                "prefix key sequences resolve to complete commands");
+        check(SoulKeysKeymap.isPrefix(true, null, "C-x"),
+                "prefix resolver recognizes incomplete built-in sequences");
+        check("rotate-yank".equals(
+                SoulKeysKeymap.resolve(true, null, "M-y")),
+                "kill-ring rotation has a default binding");
+        java.util.Map<String, String> customBindings =
+                new java.util.LinkedHashMap<String, String>();
+        customBindings.put("C-b", "end-of-line");
+        customBindings.put("M-q", "disabled");
+        check("end-of-line".equals(SoulKeysKeymap.resolve(true, customBindings, "C-b")),
+                "custom bindings override preset commands");
+        check("disabled".equals(SoulKeysKeymap.resolve(true, customBindings, "M-q")),
+                "custom bindings can explicitly disable a preset");
+        check("forward-word".equals(
+                SoulKeysKeymap.resolve(false,
+                        java.util.Collections.singletonMap("M-f", "forward-word"), "M-f")),
+                "custom bindings also work with standard editing mode");
+        check(SoulKeysKeymap.resolve(false, null, "C-a") == null,
+                "standard editing does not silently enable Emacs defaults");
+        check(!SoulKeysKeymap.isValidBinding("C-x C-s", "save-file"),
+                "unknown editing actions cannot enter a keymap");
 
         SoulKeysProfile defaults = SoulKeysProfile.terminalDefault();
         check(defaults.getLayout() == SoulKeysModes.KeyboardLayout.TERMINAL,

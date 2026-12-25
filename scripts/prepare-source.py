@@ -829,6 +829,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
+    private String mSoulKeysPendingPrefix = "";
+    private int mSoulKeysMark = -1;
+    private final String[] mSoulKeysKillRing = new String[16];
+    private int mSoulKeysKillRingIndex = -1;
+    private int mSoulKeysLastYankLength;
+    private boolean mSoulKeysCanRotateYank;
 '''
     if text.count(field_anchor) != 1:
         fail("Could not locate LatinIME preference field anchor")
@@ -839,6 +845,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         SoulKeysPreferences.migrate(soulKeysPreferences);
         mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         mSoulKeysKillBuffer = "";
+        mSoulKeysPendingPrefix = "";
+        mSoulKeysMark = -1;
+        java.util.Arrays.fill(mSoulKeysKillRing, null);
+        mSoulKeysKillRingIndex = -1;
+        mSoulKeysLastYankLength = 0;
+        mSoulKeysCanRotateYank = false;
         sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
         fail("Could not locate LatinIME input-view start anchor")
@@ -867,9 +879,23 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 && variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD;
     }
 
+    private void rememberSoulKeysKill(String value) {
+        if (value == null || value.isEmpty()) return;
+        mSoulKeysCanRotateYank = false;
+        mSoulKeysLastYankLength = 0;
+        mSoulKeysKillRingIndex = (mSoulKeysKillRingIndex + 1) % mSoulKeysKillRing.length;
+        mSoulKeysKillRing[mSoulKeysKillRingIndex] = value;
+        mSoulKeysKillBuffer = value;
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
-        if (!"emacs".equals(mSoulKeysEditorMode) || (!mModCtrl && !mModAlt)
-                || isSoulKeysSensitiveEditor()) {
+        if (isSoulKeysSensitiveEditor()) {
+            mSoulKeysPendingPrefix = "";
+            return false;
+        }
+        if (!mModCtrl && !mModAlt && mSoulKeysPendingPrefix.isEmpty()) {
+            mSoulKeysCanRotateYank = false;
+            mSoulKeysLastYankLength = 0;
             return false;
         }
         final InputConnection ic = getCurrentInputConnection();
@@ -898,85 +924,264 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 ic.commitText(Character.toString((char) 27) + (char) 127, 1);
                 return true;
             }
+            if (mModCtrl && primaryCode == ' ') {
+                ic.commitText(Character.toString((char) 0), 1);
+                return true;
+            }
+            if (mModAlt && primaryCode == ' ') {
+                ic.commitText(Character.toString((char) 27) + " ", 1);
+                return true;
+            }
+            // Terminal applications own their own Readline/Emacs keymaps.
+            mSoulKeysPendingPrefix = "";
+            return false;
         }
 
-        if (mModCtrl) {
-            switch (key) {
-            case 'a':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, charsToLineBoundary(before, true));
-                return true;
-            case 'e':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, charsToLineBoundary(after, false));
-                return true;
-            case 'b':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
-                return true;
-            case 'f':
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, 1);
-                return true;
-            case 'd':
-                ic.deleteSurroundingText(0, SoulKeysReadline.codePointLengthAtStart(after));
-                return true;
-            case 'h':
-                ic.deleteSurroundingText(SoulKeysReadline.codePointLengthBeforeEnd(before), 0);
-                return true;
-            case 'k': {
-                int count = charsToLineBoundary(after, false);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = after.substring(0, count);
-                    ic.deleteSurroundingText(0, count);
-                }
-                return true;
-            }
-            case 'u': {
-                int count = charsToLineBoundary(before, true);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = before.substring(before.length() - count);
-                    ic.deleteSurroundingText(count, 0);
-                }
-                return true;
-            }
-            case 'w': {
-                int count = previousWordLength(before);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = before.substring(before.length() - count);
-                    ic.deleteSurroundingText(count, 0);
-                }
-                return true;
-            }
-            case 'y':
-                if (!mSoulKeysKillBuffer.isEmpty()) ic.commitText(mSoulKeysKillBuffer, 1);
-                return true;
-            default:
-                return false;
-            }
+        String keyName;
+        if (primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
+        else if (primaryCode == ' ') keyName = "Space";
+        else if (primaryCode == 10) keyName = "Enter";
+        else if (primaryCode == 27) keyName = "Esc";
+        else if (primaryCode >= 0 && !Character.isISOControl((char) primaryCode)) {
+            keyName = Character.toString((char) primaryCode);
+        } else {
+            mSoulKeysPendingPrefix = "";
+            return false;
         }
+        String chord = SoulKeysKeymap.chord(mModCtrl, mModAlt, keyName);
+        if (chord == null) {
+            mSoulKeysPendingPrefix = "";
+            return false;
+        }
+        if (mModCtrl && "g".equalsIgnoreCase(keyName)) {
+            mSoulKeysPendingPrefix = "";
+            return true;
+        }
+        String candidate = mSoulKeysPendingPrefix.isEmpty()
+                ? chord : mSoulKeysPendingPrefix + " " + chord;
+        SharedPreferences keymapPreferences =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        boolean emacsEnabled = "emacs".equals(mSoulKeysEditorMode);
+        String command = SoulKeysKeymapStore.resolve(
+                keymapPreferences, emacsEnabled, candidate);
+        if (command == null && SoulKeysKeymapStore.isPrefix(
+                keymapPreferences, emacsEnabled, candidate)) {
+            mSoulKeysPendingPrefix = candidate;
+            return true;
+        }
+        mSoulKeysPendingPrefix = "";
+        if (command == null || SoulKeysKeymap.DISABLED.equals(command)) return false;
 
-        if (mModAlt) {
-            if (key == 'b') {
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, previousWordLength(before));
-                return true;
+        if ("beginning-of-line".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, charsToLineBoundary(before, true));
+            return true;
+        }
+        if ("end-of-line".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, charsToLineBoundary(after, false));
+            return true;
+        }
+        if ("backward-char".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
+            return true;
+        }
+        if ("forward-char".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, 1);
+            return true;
+        }
+        if ("previous-line".equals(command)) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_UP);
+            return true;
+        }
+        if ("next-line".equals(command)) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DPAD_DOWN);
+            return true;
+        }
+        if ("delete-char".equals(command)) {
+            ic.deleteSurroundingText(0, SoulKeysReadline.codePointLengthAtStart(after));
+            return true;
+        }
+        if ("backward-delete-char".equals(command)) {
+            ic.deleteSurroundingText(SoulKeysReadline.codePointLengthBeforeEnd(before), 0);
+            return true;
+        }
+        if ("kill-line".equals(command)) {
+            int count = charsToLineBoundary(after, false);
+            if (count > 0) {
+                rememberSoulKeysKill(after.substring(0, count));
+                ic.deleteSurroundingText(0, count);
             }
-            if (key == 'f') {
-                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, nextWordLength(after));
-                return true;
+            return true;
+        }
+        if ("backward-kill-line".equals(command)) {
+            int count = charsToLineBoundary(before, true);
+            if (count > 0) {
+                rememberSoulKeysKill(before.substring(before.length() - count));
+                ic.deleteSurroundingText(count, 0);
             }
-            if (key == 'd') {
-                int count = nextWordLength(after);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = after.substring(0, count);
-                    ic.deleteSurroundingText(0, count);
+            return true;
+        }
+        if ("backward-kill-word".equals(command)) {
+            int count = previousWordLength(before);
+            if (count > 0) {
+                rememberSoulKeysKill(before.substring(before.length() - count));
+                ic.deleteSurroundingText(count, 0);
+            }
+            return true;
+        }
+        if ("kill-word".equals(command)) {
+            int count = nextWordLength(after);
+            if (count > 0) {
+                rememberSoulKeysKill(after.substring(0, count));
+                ic.deleteSurroundingText(0, count);
+            }
+            return true;
+        }
+        if ("yank".equals(command)) {
+            if (!mSoulKeysKillBuffer.isEmpty()) {
+                ic.commitText(mSoulKeysKillBuffer, 1);
+                mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
+                mSoulKeysCanRotateYank = true;
+            }
+            return true;
+        }
+        if ("rotate-yank".equals(command)) {
+            if (mSoulKeysCanRotateYank && mSoulKeysLastYankLength > 0
+                    && mSoulKeysKillRingIndex >= 0) {
+                for (int i = 1; i < mSoulKeysKillRing.length; i++) {
+                    int candidate = (mSoulKeysKillRingIndex + i) % mSoulKeysKillRing.length;
+                    if (mSoulKeysKillRing[candidate] != null) {
+                        mSoulKeysKillRingIndex = candidate;
+                        mSoulKeysKillBuffer = mSoulKeysKillRing[candidate];
+                        ic.deleteSurroundingText(mSoulKeysLastYankLength, 0);
+                        ic.commitText(mSoulKeysKillBuffer, 1);
+                        mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
+                        break;
+                    }
                 }
-                return true;
             }
-            if (primaryCode == Keyboard.KEYCODE_DELETE) {
-                int count = previousWordLength(before);
-                if (count > 0) {
-                    mSoulKeysKillBuffer = before.substring(before.length() - count);
-                    ic.deleteSurroundingText(count, 0);
+            return true;
+        }
+        mSoulKeysCanRotateYank = false;
+        mSoulKeysLastYankLength = 0;
+        if ("backward-word".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, previousWordLength(before));
+            return true;
+        }
+        if ("forward-word".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, nextWordLength(after));
+            return true;
+        }
+        if ("transpose-chars".equals(command)) {
+            int leftLength = SoulKeysReadline.codePointLengthBeforeEnd(before);
+            int rightLength = SoulKeysReadline.codePointLengthAtStart(after);
+            if (leftLength > 0 && rightLength > 0) {
+                String left = before.substring(before.length() - leftLength);
+                String right = after.substring(0, rightLength);
+                ic.deleteSurroundingText(leftLength, rightLength);
+                ic.commitText(right + left, 1);
+            } else if (leftLength > 0) {
+                String remaining = before.substring(0, before.length() - leftLength);
+                int previousLength = SoulKeysReadline.codePointLengthBeforeEnd(remaining);
+                if (previousLength > 0) {
+                    String left = remaining.substring(remaining.length() - previousLength);
+                    String right = before.substring(before.length() - leftLength);
+                    ic.deleteSurroundingText(leftLength + previousLength, 0);
+                    ic.commitText(right + left, 1);
                 }
-                return true;
             }
+            return true;
+        }
+        if ("transpose-words".equals(command)) {
+            int leftEnd = before.length();
+            while (leftEnd > 0 && !SoulKeysReadline.isWordCharacter(before.charAt(leftEnd - 1))) leftEnd--;
+            int leftStart = leftEnd;
+            while (leftStart > 0 && SoulKeysReadline.isWordCharacter(before.charAt(leftStart - 1))) leftStart--;
+            int rightStart = SoulKeysReadline.nextWordStart(after);
+            int rightEnd = SoulKeysReadline.nextWordEnd(after);
+            if (leftStart < leftEnd && rightStart < rightEnd) {
+                String left = before.substring(leftStart, leftEnd);
+                String right = after.substring(rightStart, rightEnd);
+                String separator = before.substring(leftEnd) + after.substring(0, rightStart);
+                ic.deleteSurroundingText(before.length() - leftStart, rightEnd);
+                ic.commitText(right + separator + left, 1);
+            }
+            return true;
+        }
+        if ("upcase-word".equals(command) || "downcase-word".equals(command)
+                || "capitalize-word".equals(command)) {
+            int wordStart = SoulKeysReadline.nextWordStart(after);
+            int wordEnd = SoulKeysReadline.nextWordEnd(after);
+            if (wordStart < wordEnd) {
+                String word = after.substring(wordStart, wordEnd);
+                String converted;
+                if ("upcase-word".equals(command)) {
+                    converted = word.toUpperCase(java.util.Locale.ROOT);
+                } else if ("downcase-word".equals(command)) {
+                    converted = word.toLowerCase(java.util.Locale.ROOT);
+                } else {
+                    int firstLength = Character.charCount(word.codePointAt(0));
+                    converted = word.substring(0, firstLength).toUpperCase(java.util.Locale.ROOT)
+                            + word.substring(firstLength).toLowerCase(java.util.Locale.ROOT);
+                }
+                ic.deleteSurroundingText(0, wordEnd);
+                ic.commitText(after.substring(0, wordStart) + converted, 1);
+            }
+            return true;
+        }
+        if ("beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || extracted.text == null) return false;
+            int target = "beginning-of-buffer".equals(command) ? 0 : extracted.text.length();
+            ic.setSelection(target, target);
+            return true;
+        }
+        if ("keyboard-quit".equals(command)) {
+            mSoulKeysPendingPrefix = "";
+            return true;
+        }
+        if ("set-mark".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null) return false;
+            mSoulKeysMark = extracted.selectionEnd >= 0
+                    ? extracted.selectionEnd : extracted.selectionStart;
+            return true;
+        }
+        if ("exchange-point-and-mark".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || mSoulKeysMark < 0) return false;
+            int point = extracted.selectionEnd >= 0
+                    ? extracted.selectionEnd : extracted.selectionStart;
+            ic.setSelection(mSoulKeysMark, point);
+            mSoulKeysMark = point;
+            return true;
+        }
+        if ("select-buffer".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || extracted.text == null) return false;
+            mSoulKeysMark = 0;
+            ic.setSelection(0, extracted.text.length());
+            return true;
+        }
+        if ("copy-region".equals(command) || "kill-region".equals(command)) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
+            if (extracted == null || extracted.text == null) return false;
+            int start = Math.min(extracted.selectionStart, extracted.selectionEnd);
+            int end = Math.max(extracted.selectionStart, extracted.selectionEnd);
+            if (start >= 0 && end <= extracted.text.length() && start < end) {
+                rememberSoulKeysKill(extracted.text.subSequence(start, end).toString());
+                if ("kill-region".equals(command)) ic.commitText("", 1);
+            }
+            return true;
         }
         return false;
     }

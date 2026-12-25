@@ -61,4 +61,29 @@ profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/Soul
 if not profile_helper.is_file():
     sys.exit("Missing validated preview preference/profile helper.")
 
-print("Prepared layout and customization renderer passed.")
+keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
+if not keymap_path.is_file() or not keymap_store_path.is_file():
+    sys.exit("Missing the validated keymap resolver or Android preference adapter.")
+
+ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+if not ime_path.is_file():
+    sys.exit("Missing prepared input-method command adapter.")
+ime_source = ime_path.read_text(encoding="utf-8")
+for marker in (
+    "handleSoulKeysEditorCommand",
+    "SoulKeysKeymapStore.resolve",
+    "mSoulKeysPendingPrefix",
+    "rotate-yank",
+    "transpose-chars",
+    "exchange-point-and-mark",
+    "isSoulKeysSensitiveEditor",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
+
+for marker in ("KEYBINDINGS", "addKeybindingEditor", "promptForKeyBinding"):
+    if marker not in activity:
+        sys.exit(f"Settings UI is missing custom keybinding support: {marker}")
+
+print("Prepared layout, customization renderer and keybinding engine passed.")

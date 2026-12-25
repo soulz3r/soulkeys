@@ -1728,6 +1728,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         vim.setAlpha(0.52f);
         engine.addView(vim);
 
+        addKeybindingEditor(root);
+
         LinearLayout size = section(root, "KEYBOARD HEIGHT",
                 "Portrait and landscape values are independent and saved separately.");
         addTextHeightSlider(size, "Portrait height", "settings_height_portrait");
@@ -1762,6 +1764,104 @@ public final class SoulKeysSettingsActivity extends Activity {
         repeat.addView(repeatValue);
         addResetButton(root, PAGE_KEYBOARD);
     }
+
+    private void addKeybindingEditor(LinearLayout root) {
+        LinearLayout bindings = section(root, "KEYBINDINGS",
+                "Emacs / Readline defaults are built in. Custom bindings override them and are saved with each profile.");
+        TextView presetSummary = text(
+                "C-A / C-E  line bounds    ·    C-B / C-F  character movement\n"
+                + "M-B / M-F  word movement  ·    C-K / C-U  line kills\n"
+                + "C-X C-X  exchange mark    ·    M-W  copy region",
+                12, mutedColor());
+        presetSummary.setPadding(dp(2), dp(4), dp(2), dp(10));
+        bindings.addView(presetSummary);
+
+        java.util.Map<String, String> custom =
+                SoulKeysKeymapStore.customBindings(prefs);
+        if (custom.isEmpty()) {
+            TextView empty = text("No custom overrides. The selected editing engine uses its built-in bindings.",
+                    13, mutedColor());
+            bindings.addView(empty);
+        } else {
+            for (java.util.Map.Entry<String, String> entry : custom.entrySet()) {
+                LinearLayout row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(10), dp(3), dp(5), dp(3));
+                row.setBackground(surface(panelColor(), 10));
+                TextView mapping = text(entry.getKey() + "  →  " + entry.getValue(),
+                        13, textColor());
+                mapping.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+                row.addView(mapping, new LinearLayout.LayoutParams(0, dp(42), 1.0f));
+                Button remove = action("Remove", false, view -> {
+                    SoulKeysKeymapStore.removeBinding(prefs, entry.getKey());
+                    renderPage(PAGE_KEYBOARD);
+                });
+                row.addView(remove, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, dp(38)));
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.topMargin = dp(6);
+                bindings.addView(row, rowParams);
+            }
+        }
+
+        Button add = action("＋  Add or change binding", true,
+                view -> promptForKeyBinding());
+        LinearLayout.LayoutParams addParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        addParams.topMargin = dp(10);
+        bindings.addView(add, addParams);
+        Button reset = action("Reset custom bindings", false, view -> {
+            SoulKeysKeymapStore.reset(prefs);
+            renderPage(PAGE_KEYBOARD);
+        });
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        resetParams.topMargin = dp(6);
+        bindings.addView(reset, resetParams);
+    }
+
+    private void promptForKeyBinding() {
+        EditText shortcut = new EditText(this);
+        shortcut.setSingleLine(true);
+        shortcut.setHint("C-b, M-f, or C-x C-x");
+        shortcut.setTextColor(textColor());
+        shortcut.setHintTextColor(mutedColor());
+        shortcut.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        LinearLayout form = column();
+        form.setPadding(dp(4), dp(6), dp(4), dp(2));
+        form.addView(shortcut);
+        new AlertDialog.Builder(this)
+                .setTitle("Choose a shortcut")
+                .setMessage("Use C- for Ctrl, M- for Alt/Meta, and separate prefix chords with spaces. Up to three chords are supported.")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Choose command", (dialog, which) -> {
+                    String normalized = SoulKeysKeymap.normalizeShortcut(
+                            shortcut.getText().toString());
+                    if (normalized == null) {
+                        Toast.makeText(this, "Use a shortcut such as C-b or C-x C-x.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    String[] commands = SoulKeysKeymap.commands().toArray(new String[0]);
+                    new AlertDialog.Builder(this)
+                            .setTitle(normalized + "  →")
+                            .setItems(commands, (choice, selected) -> {
+                                String command = commands[selected];
+                                if (!SoulKeysKeymapStore.setBinding(prefs, normalized, command)) {
+                                    Toast.makeText(this, "That shortcut or command is not valid.",
+                                            Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                renderPage(PAGE_KEYBOARD);
+                            })
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                })
+                .show();
+    }
+
 
     private void promptForProfile() {
         LinearLayout form = column();

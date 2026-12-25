@@ -24,7 +24,8 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_background_color", "soulkeys_preview_shape",
             "soulkeys_preview_position", "soulkeys_preview_entry_animation",
             "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
-            "soulkeys_hint_font", SoulKeysPreviewSettings.PROFILE_MAP_KEY));
+            "soulkeys_hint_font", SoulKeysPreviewSettings.PROFILE_MAP_KEY,
+            SoulKeysKeymapStore.PREFERENCES_KEY, SoulKeysKeymapStore.PROFILE_MAP_KEY));
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
             "soulkeys_key_border_width", "soulkeys_function_key_tint",
@@ -169,6 +170,7 @@ public final class SoulKeysSettingsBackup {
         }
         editor.apply();
         SoulKeysPreviewSettings.sanitizePreferences(preferences);
+        SoulKeysKeymapStore.sanitizePreferences(preferences);
         SoulKeysPreferences.migrate(preferences);
         return imported;
     }
