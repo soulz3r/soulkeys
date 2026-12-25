@@ -252,6 +252,23 @@ public final class SoulKeysFoundationTest {
                         && SoulKeysEditorCapabilities.supportsUndoRedo(true),
                 "undo and redo require an explicit safe host capability");
 
+        SoulKeysReadline.Region region =
+                SoulKeysReadline.resolveRegion(0, 20, 5, 10, 10);
+        check(region != null && region.start == 5 && region.end == 10,
+                "copy and kill region use the stored mark after cursor movement collapses selection");
+        region = SoulKeysReadline.resolveRegion(100, 20, 115, 10, 10);
+        check(region != null && region.start == 10 && region.end == 15,
+                "region offsets account for extracted-text start offsets");
+        region = SoulKeysReadline.resolveRegion(0, 20, -1, 10, 5);
+        check(region != null && region.start == 5 && region.end == 10,
+                "region resolution handles reversed Android selections");
+        region = SoulKeysReadline.resolveRegion(0, 20, -1, 7, 7);
+        check(region == null,
+                "a collapsed selection without a stored mark is not a region");
+        region = SoulKeysReadline.resolveRegion(0, 20, 25, 7, 7);
+        check(region == null,
+                "stale marks outside the extracted buffer are rejected");
+
         check("C-M-k".equals(SoulKeysKeymap.normalizeShortcut("M-C-K")),
                 "keymap shortcuts normalize modifier order and case");
         check("M-Backspace".equals(SoulKeysKeymap.normalizeShortcut("Alt-Backspace")),
