@@ -34,8 +34,10 @@ All notable SoulKeys changes are documented here.
 
 ### Settings experience
 - Replace the numbered preference hub with a keyboard-focused dashboard containing a live palette preview, keyboard activation status, quick controls and concise setting summaries.
-- Keep the settings Activity on Android's stable immersive system-UI flags across supported API levels; the launcher retains its own modern system-bar handling.
-- Use one consistent 16dp outer content gutter with fixed vertical padding, avoiding custom inset calculations in the settings Activity.
+- Use one shared fullscreen controller for the launcher and settings Activity: configure edge-to-edge after content installation, hide Android system bars through the WindowInsets controller on API 30+, and retain the legacy immersive fallback on older Android versions.
+- Match Termux Launcher's transient system-bar behavior: bars appear temporarily on swipe and Android hides them again without focus-change callbacks or repeated flag writes.
+- Use transparent system-bar surfaces, disable Android's automatic bar-contrast scrims, and apply system-bar insets only; gesture regions do not shrink the content.
+- Use one consistent 16dp outer content gutter with system-bar inset padding, avoiding custom gesture-inset calculations.
 - Navigate Appearance, Motion, Sound and Feedback inside one settings Activity instead of launching nested copies; preserve the current page across recreation and return to the dashboard with Back.
 - Make keyboard activation status detection resilient when Android restricts secure-settings reads.
 - Replace the long palette button list with a filtered two-column swatch browser covering all 44 palettes and immediate preview updates.
@@ -53,7 +55,7 @@ All notable SoulKeys changes are documented here.
 
 ### Verification and release status
 - Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
-- Add Android 16 emulator smoke coverage for launcher startup, settings launch, all four sections and fatal-exception detection.
+- Add Android 16 emulator coverage for the shared fullscreen controller, launcher startup, settings launch, all four sections and fatal-exception detection.
 - Verify the generated Fn layout, all 148 WAV assets, audio-on-key-down wiring, animation resources and Android APK packaging.
 - CI and the signed preview APK build pass. Physical-device regression testing remains required before publishing the 0.0.5 pre-release.
 - Standard QWERTY, functional Vim editing, interactive profiles and dictionary suggestions remain planned milestones, not 0.0.5 features.
