@@ -82,7 +82,10 @@ public final class SoulKeysFoundationTest {
                 && SoulKeysTheme.isValid("phosphor-high-contrast")
                 && SoulKeysTheme.isValid("kanagawa-dragon")
                 && SoulKeysTheme.isValid("solarized-light")
-                && SoulKeysTheme.isValid("github-dark"),
+                && SoulKeysTheme.isValid("github-dark")
+                && SoulKeysTheme.isValid("dracula-alucard")
+                && SoulKeysTheme.isValid("ayu-mirage")
+                && SoulKeysTheme.isValid("material-ocean"),
                 "named theme families and variants must be recognized");
         check(!SoulKeysTheme.isValid("made-up-theme"),
                 "unknown theme identifiers must be rejected");
