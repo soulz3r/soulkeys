@@ -16,10 +16,10 @@ mode_line_keys = [key for key in keys if key.get(ns + "codes") == mode_line_code
 if len(mode_line_keys) != 1:
     sys.exit(f"Expected one main-layer mode-line key, found {len(mode_line_keys)}")
 mode_line_key = mode_line_keys[0]
-if mode_line_key.get(ns + "keyLabel") != "EMACS":
-    sys.exit("Main-layer mode line must have a readable initial EMACS label.")
-if mode_line_key.get(ns + "isModifier") != "true" or mode_line_key.get(ns + "isCursor") != "true":
-    sys.exit("Mode-line key must be display-only and use the accent label treatment.")
+if mode_line_key.get(ns + "keyLabel") is not None:
+    sys.exit("Mode-line slot must not fall back to a large text key label.")
+if mode_line_key.get(ns + "isModifier") != "true" or mode_line_key.get(ns + "isCursor") is not None:
+    sys.exit("Mode-line slot must be a display-only surface, not a cursor key.")
 if mode_line_key.get(ns + "keyWidth") != "29.96363636%p":
     sys.exit(f"Mode-line key must inherit the four arrow-key width, found {mode_line_key.get(ns + 'keyWidth')}")
 arrow_codes = {
@@ -210,6 +210,26 @@ for marker in (
 profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 if not profile_helper.is_file():
     sys.exit("Missing validated preview preference/profile helper.")
+
+renderer_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+if not renderer_path.is_file():
+    sys.exit("Missing prepared keyboard mode-line renderer.")
+renderer_source = renderer_path.read_text(encoding="utf-8")
+for marker in (
+    "drawSoulKeysModeLine",
+    "fitSoulKeysModeLineText",
+    'canvas.drawText(">_"',
+    "SoulKeysTheme.functionBackground(theme)",
+    "SoulKeysModes.KEYCODE_MODE_LINE",
+    "key.hint",
+    "key.altHint",
+):
+    if marker not in renderer_source:
+        sys.exit(f"Prepared mode-line renderer is missing: {marker}")
+mode_line_dispatch = renderer_source.find("drawSoulKeysModeLine(canvas")
+ordinary_key_render = renderer_source.find("boolean shouldDrawIcon = true;")
+if mode_line_dispatch < 0 or ordinary_key_render < mode_line_dispatch:
+    sys.exit("Mode-line rendering must bypass the ordinary large key-label renderer.")
 
 keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"

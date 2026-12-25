@@ -28,10 +28,11 @@ All notable SoulKeys changes are documented here.
 - Keep unsupported multi-key undo/redo commands from leaking their final chord into the text field.
 
 ### On-keyboard editor mode line
-- Replace the four dedicated arrows on the main layer with a non-input mode-line display; keep all four arrows on the Fn layer.
-- Show the active editor engine plus live state for pending key prefixes, prefix timeout/cancellation, incremental search, mark state, Ctrl/Alt modifiers, terminal-owned input and protected fields.
-- Use one shared display model for Readline/Emacs and future Vim modal states; explicitly identify Vim as unavailable until its editing engine is implemented.
-- Refresh the mode line from the actual IME key-sequence and editor state, and ignore taps on the display-only keycode.
+- Replace the four dedicated arrows on the main layer with a flat, theme-aware status strip; keep all four arrows on the Fn layer.
+- Use the fixed SoulKeys terminal prompt mark (`>_`) as the left brand segment, followed by a small engine label and a live status segment instead of a large EMACS key label.
+- Show pending prefixes, incremental-search direction/query, mark state, Ctrl/Alt modifiers, terminal ownership and protected-field status.
+- Render the mode line independently from ordinary key labels and ignore taps on its display-only keycode.
+- Keep one shared display model for Readline/Emacs and future Vim modal states; identify Vim as unavailable until the Vim editing engine is implemented.
 
 ### Verification
 - Expand host-JVM coverage for command resolution, prefix composition/timeout/cancellation, Unicode search and editing, transpose boundaries, terminal control bytes and editor capability policy.

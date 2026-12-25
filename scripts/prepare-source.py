@@ -575,9 +575,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         bottom_row.remove(key)
     mode_line_key = ET.Element("Key", {
         keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
-        keyboard_attr("keyLabel"): "EMACS",
         keyboard_attr("keyWidth"): f"{mode_line_width:.8f}%p",
-        keyboard_attr("isCursor"): "true",
         keyboard_attr("isModifier"): "true",
     })
     bottom_row.append(mode_line_key)
@@ -2657,6 +2655,164 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     path.write_text(source, encoding="utf-8")
 
+
+def prepare_mode_line_renderer(java_dir: Path) -> None:
+    """Draw the SoulKeys terminal mark and compact editor status as a real mode line."""
+    path = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+    source = path.read_text(encoding="utf-8")
+
+    draw_anchor = "    private void onBufferDraw(Canvas canvas) {"
+    if source.count(draw_anchor) != 1:
+        fail("Could not locate the keyboard renderer for the mode-line surface")
+
+    helper = r'''
+    private String fitSoulKeysModeLineText(String value, Paint paint, float maximumWidth) {
+        if (value == null || value.length() == 0 || maximumWidth <= 0.0f) return "";
+        if (paint.measureText(value) <= maximumWidth) return value;
+        int end = value.length();
+        while (end > 0) {
+            int points = value.codePointCount(0, end);
+            if (points <= 1) return "";
+            end = value.offsetByCodePoints(0, points - 1);
+            String candidate = value.substring(0, end) + "\u2026";
+            if (paint.measureText(candidate) <= maximumWidth) return candidate;
+        }
+        return "";
+    }
+
+    private void drawSoulKeysModeLine(
+            Canvas canvas, Key key, int paddingLeft, int paddingTop,
+            int accentColor, int hintColor, float density, String theme) {
+        final float unit = Math.max(1.0f, density);
+        final float insetX = 2.0f * unit;
+        final float insetY = 4.5f * unit;
+        final float radius = 6.0f * unit;
+        final float centerY = key.height * 0.5f;
+
+        canvas.save();
+        canvas.translate(key.x + paddingLeft, key.y + paddingTop);
+
+        RectF panel = new RectF(
+                insetX, insetY,
+                Math.max(insetX, key.width - insetX),
+                Math.max(insetY, key.height - insetY));
+
+        Paint panelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        panelPaint.setColor(SoulKeysTheme.functionBackground(theme));
+        canvas.drawRoundRect(panel, radius, radius, panelPaint);
+
+        Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        edgePaint.setStyle(Paint.Style.STROKE);
+        edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
+        edgePaint.setColor(Color.argb(
+                105, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
+        canvas.drawRoundRect(panel, radius, radius, edgePaint);
+
+        Paint accentWash = new Paint(Paint.ANTI_ALIAS_FLAG);
+        accentWash.setColor(Color.argb(
+                34, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
+
+        final float logoSize = Math.min(22.0f * unit,
+                Math.max(16.0f * unit, key.height - 13.0f * unit));
+        RectF logo = new RectF(
+                panel.left + 5.0f * unit,
+                centerY - logoSize * 0.5f,
+                panel.left + 5.0f * unit + logoSize,
+                centerY + logoSize * 0.5f);
+        canvas.drawRoundRect(logo, 4.0f * unit, 4.0f * unit, accentWash);
+
+        Paint logoEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        logoEdge.setStyle(Paint.Style.STROKE);
+        logoEdge.setStrokeWidth(Math.max(1.0f, 0.65f * unit));
+        logoEdge.setColor(Color.argb(
+                155, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
+        canvas.drawRoundRect(logo, 4.0f * unit, 4.0f * unit, logoEdge);
+
+        Paint logoPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        logoPaint.setColor(accentColor);
+        logoPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        logoPaint.setTextSize(9.0f * unit);
+        logoPaint.setTextAlign(Paint.Align.CENTER);
+        float logoBaseline = centerY - (logoPaint.ascent() + logoPaint.descent()) * 0.5f;
+        canvas.drawText(">_", logo.centerX(), logoBaseline, logoPaint);
+
+        final float dividerX = logo.right + 6.0f * unit;
+        Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        dividerPaint.setColor(Color.argb(
+                92, Color.red(hintColor), Color.green(hintColor), Color.blue(hintColor)));
+        dividerPaint.setStrokeWidth(Math.max(1.0f, 0.65f * unit));
+        canvas.drawLine(dividerX, panel.top + 6.0f * unit,
+                dividerX, panel.bottom - 6.0f * unit, dividerPaint);
+
+        final float textX = dividerX + 7.0f * unit;
+        final float availableWidth = Math.max(0.0f, panel.right - textX - 6.0f * unit);
+
+        Paint modePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        modePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        modePaint.setTextSize(7.0f * unit);
+        modePaint.setColor(hintColor);
+        modePaint.setAlpha(225);
+        modePaint.setTextAlign(Paint.Align.LEFT);
+
+        Paint statePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        statePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        statePaint.setTextSize(9.0f * unit);
+        statePaint.setColor(accentColor);
+        statePaint.setTextAlign(Paint.Align.LEFT);
+
+        Paint detailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        detailPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        detailPaint.setTextSize(8.0f * unit);
+        detailPaint.setColor(hintColor);
+        detailPaint.setAlpha(238);
+        detailPaint.setTextAlign(Paint.Align.LEFT);
+
+        String mode = key.label == null ? "SOULKEYS" : key.label.toString().trim();
+        String state = key.hint == null ? "READY" : key.hint.trim();
+        String detail = key.altHint == null ? "" : key.altHint.trim();
+
+        mode = fitSoulKeysModeLineText(mode, modePaint, availableWidth);
+        state = fitSoulKeysModeLineText(state, statePaint,
+                detail.isEmpty() ? availableWidth : availableWidth * 0.58f);
+
+        final float modeBaseline = centerY - 1.0f * unit;
+        final float stateBaseline = centerY + 10.0f * unit;
+        if (!mode.isEmpty()) canvas.drawText(mode, textX, modeBaseline, modePaint);
+        if (!state.isEmpty()) {
+            canvas.drawText(state, textX, stateBaseline, statePaint);
+            float stateEnd = textX + statePaint.measureText(state);
+            if (!detail.isEmpty() && stateEnd < panel.right - 14.0f * unit) {
+                float separatorX = stateEnd + 4.0f * unit;
+                canvas.drawCircle(separatorX, stateBaseline - 3.0f * unit,
+                        1.0f * unit, dividerPaint);
+                float detailX = separatorX + 4.0f * unit;
+                float detailWidth = Math.max(0.0f, panel.right - detailX - 6.0f * unit);
+                String fittedDetail = fitSoulKeysModeLineText(detail, detailPaint, detailWidth);
+                if (!fittedDetail.isEmpty()) {
+                    canvas.drawText(fittedDetail, detailX, stateBaseline, detailPaint);
+                }
+            }
+        }
+        canvas.restore();
+    }
+
+'''
+    source = source.replace(draw_anchor, helper + draw_anchor)
+
+    color_anchor = "            paint.setAlpha(soulKeyLabelOpacity * 255 / 100);"
+    if source.count(color_anchor) != 1:
+        fail("Could not locate the renderer key-label setup for the mode-line branch")
+    mode_line_branch = r'''
+            if (key.codes != null && key.codes.length > 0
+                    && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
+                drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
+                        soulAccentColor, soulHintColor, soulDensity, soulTheme);
+                continue;
+            }'''
+    source = source.replace(color_anchor, color_anchor + "\n" + mode_line_branch)
+    path.write_text(source, encoding="utf-8")
+
+
 def prepare_haptics(java_dir: Path) -> None:
     """Apply configurable duration and amplitude to initial keypress haptics."""
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
@@ -2946,6 +3102,7 @@ def main() -> None:
     prepare_keyboard_view(work / "java")
     prepare_motion(work / "java")
     prepare_keyboard_appearance(work / "java")
+    prepare_mode_line_renderer(work / "java")
     prepare_sound(work / "java")
     prepare_haptics(work / "java")
     prepare_ime_navigation_bar(work / "java")
