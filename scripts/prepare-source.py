@@ -776,7 +776,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
 
 
 def prepare_main_activity(java_dir: Path) -> None:
-    """Create the fullscreen SoulKeys setup screen and keyboard-height controls."""
+    """Create the fullscreen SoulKeys Field Console launcher."""
     path = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
     source = r'''/*
  * SoulKeys launcher and IME setup screen.
@@ -1102,8 +1102,22 @@ public final class Main extends Activity {
         SoulKeysPreferences.migrate(keyboardPrefs);
         String editor = SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
         String engine = "emacs".equals(editor) ? "READLINE"
-                : ("vim".equals(editor) ? "VIM" : "STANDARD");
-        String theme = themeId().startsWith("custom:") ? "CUSTOM PALETTE" : themeId().toUpperCase();
+                : ("vim".equals(editor) ? "VIM  /  NOT ACTIVE" : "STANDARD");
+        String theme = themeId().startsWith("custom:") ? "CUSTOM PALETTE"
+                : themeId().replace('-', ' ').toUpperCase();
+        String motion = keyboardPrefs.getString("soulkeys_press_animation", "spring") + " · "
+                + keyboardPrefs.getString("soulkeys_fn_animation", "morph") + " · "
+                + keyboardPrefs.getString("soulkeys_shift_animation", "morph") + " · "
+                + keyboardPrefs.getString("soulkeys_popup_animation", "bounce");
+        String soundPack = keyboardPrefs.getString("soulkeys_sound_pack", "gboard");
+        int soundVolume = Math.max(0, Math.min(100,
+                keyboardPrefs.getInt("soulkeys_sound_volume", 65)));
+        String sound = (keyboardPrefs.getBoolean("sound_on", false) ? "Enabled" : "Muted")
+                + " · " + soundPack + " · " + soundVolume + "%";
+        String feedback = (keyboardPrefs.getBoolean("vibrate_on", false)
+                ? "Haptics on" : "Haptics off")
+                + " · " + (keyboardPrefs.getBoolean("soulkeys_preview_enabled", true)
+                        ? "Character preview on" : "Character preview off");
         TextView summary = label("PALETTE  /  " + theme + "        ENGINE  /  " + engine,
                 9, accent());
         summary.setTypeface(Typeface.create("monospace", Typeface.BOLD));
@@ -1140,13 +1154,11 @@ public final class Main extends Activity {
         content.addView(modules, modulesParams);
 
         String[][] moduleData = {
-            {"01", "Keyboard", "Layout, editing engine and screen height.", "TERMINAL", "keyboard"},
+            {"01", "Keyboard", "Layout, editing engine and screen height.", engine, "keyboard"},
             {"02", "Appearance", "Palette, shape, borders and label size.", theme, "appearance"},
-            {"03", "Motion lab", "Four independent animation systems.", "MOTION", "motion"},
-            {"04", "Sound library", "Packs, samples and output level.",
-                    keyboardPrefs.getString("soulkeys_sound_pack", "gboard").toUpperCase(), "sound"},
-            {"05", "Touch response", "Haptics and character-preview tuning.",
-                    keyboardPrefs.getBoolean("vibrate_on", false) ? "HAPTICS ON" : "HAPTICS OFF", "feedback"},
+            {"03", "Motion lab", "Four independent animation systems.", motion, "motion"},
+            {"04", "Sound library", "Packs, samples and output level.", sound, "sound"},
+            {"05", "Touch response", "Haptics and character-preview tuning.", feedback, "feedback"},
             {"06", "Profiles", "Save and switch named configurations.",
                     Integer.toString(SoulKeysProfileStore.list(keyboardPrefs).size()) + " SAVED", "profiles"},
             {"07", "Productivity", "Snippets, text macros and clipboard shelf.",
