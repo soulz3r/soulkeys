@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -38,12 +40,17 @@ public final class SoulKeysKeymapStore {
     private static Map<String, String> parseBindings(String raw) {
         JSONObject object = readObject(raw);
         LinkedHashMap<String, String> result = new LinkedHashMap<String, String>();
-        Iterator<String> keys = object.keys();
-        while (keys.hasNext() && result.size() < MAX_CUSTOM_BINDINGS) {
-            String key = keys.next();
+        ArrayList<String> keys = new ArrayList<String>();
+        Iterator<String> iterator = object.keys();
+        while (iterator.hasNext()) keys.add(iterator.next());
+        Collections.sort(keys);
+        for (String key : keys) {
+            if (result.size() >= MAX_CUSTOM_BINDINGS) break;
             String shortcut = SoulKeysKeymap.normalizeShortcut(key);
             String command = SoulKeysKeymap.normalizeCommand(object.optString(key, null));
-            if (shortcut != null && command != null) result.put(shortcut, command);
+            if (shortcut == null || command == null || result.containsKey(shortcut)) continue;
+            if (SoulKeysKeymap.bindingConflict(result, shortcut) != null) continue;
+            result.put(shortcut, command);
         }
         return result;
     }
@@ -95,7 +102,9 @@ public final class SoulKeysKeymapStore {
         Map<String, String> bindings = customBindings(preferences);
         String key = SoulKeysKeymap.normalizeShortcut(shortcut);
         String value = SoulKeysKeymap.normalizeCommand(command);
+        if (key == null || value == null) return false;
         if (!bindings.containsKey(key) && bindings.size() >= MAX_CUSTOM_BINDINGS) return false;
+        if (SoulKeysKeymap.bindingConflict(bindings, key) != null) return false;
         bindings.put(key, value);
         preferences.edit().putString(PREFERENCES_KEY, encodeBindings(bindings)).apply();
         return true;
@@ -110,8 +119,14 @@ public final class SoulKeysKeymapStore {
         preferences.edit().putString(PREFERENCES_KEY, encodeBindings(bindings)).apply();
     }
 
-    public static void reset(SharedPreferences preferences) {
+    /** Restore the built-in Readline keymap by removing all user overrides. */
+    public static void resetToPreset(SharedPreferences preferences) {
         if (preferences != null) preferences.edit().remove(PREFERENCES_KEY).apply();
+    }
+
+    /** Backwards-compatible alias for older settings screens and backups. */
+    public static void reset(SharedPreferences preferences) {
+        resetToPreset(preferences);
     }
 
     public static void sanitizePreferences(SharedPreferences preferences) {
