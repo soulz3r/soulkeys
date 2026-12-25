@@ -11,10 +11,6 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.util.Log;
-import android.os.Build;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
@@ -29,7 +25,6 @@ import android.widget.TextView;
 
 /** SoulKeys settings hub with focused appearance, motion, sound and feedback screens. */
 public final class SoulKeysSettingsActivity extends Activity {
-    private static final String TAG = "SoulKeysSettings";
     private static final String PAGE_EXTRA = "soulkeys.settings.page";
     private static final String PAGE_HOME = "home";
     private static final String PAGE_APPEARANCE = "appearance";
@@ -44,7 +39,6 @@ public final class SoulKeysSettingsActivity extends Activity {
     private SoulKeysSoundManager previewSounds;
     private MotionDemoView motionPreview;
     private String currentPage = PAGE_HOME;
-    private boolean hasResumed;
     private String appearanceFilter = "All";
     private String soundFilter = "System";
     private String motionDemoKind = "soulkeys_press_animation";
@@ -185,9 +179,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void openPage(String page) {
-        Intent intent = new Intent(this, SoulKeysSettingsActivity.class);
-        intent.putExtra(PAGE_EXTRA, page);
-        startActivity(intent);
+        renderPage(page);
     }
 
     private void chooseSoundPack(LinearLayout parent, final String value, String label) {
@@ -811,6 +803,15 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void renderPage(String page) {
+        boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
+        if (enteringSound) {
+            soundFilter = soundCategoryForPack(
+                    prefs.getString("soulkeys_sound_pack", "gboard"));
+        }
+        if (PAGE_SOUND.equals(page) && previewSounds == null) {
+            previewSounds = new SoulKeysSoundManager(this);
+            previewSounds.configure(prefs);
+        }
         currentPage = page;
         if (motionPreview != null) {
             motionPreview.stop();
@@ -836,7 +837,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             back.setBackground(surface(panelColor(), 14));
             back.setMinHeight(dp(48));
             back.setMinimumHeight(dp(48));
-            back.setOnClickListener(view -> finish());
+            back.setOnClickListener(view -> renderPage(PAGE_HOME));
             LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(48));
             top.addView(back, backParams);
         }
@@ -873,25 +874,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         scroll.setBackgroundColor(pageBackground());
         scroll.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-            int left = 0;
-            int topInset = 0;
-            int right = 0;
-            if (Build.VERSION.SDK_INT >= 28) {
-                // DisplayCutout is sufficient for horizontal safe areas. Keep
-                // gesture regions out of the width calculation so edge swipes
-                // remain native and the content does not become unnecessarily narrow.
-                android.view.DisplayCutout cutout = insets.getDisplayCutout();
-                if (cutout != null) {
-                    left = cutout.getSafeInsetLeft();
-                    topInset = cutout.getSafeInsetTop();
-                    right = cutout.getSafeInsetRight();
-                }
-            }
-            scroll.setPadding(dp(16) + left, dp(12) + topInset,
-                    dp(16) + right, dp(18));
-            return insets;
-        });
+        scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
         setContentView(scroll);
 
         getWindow().setStatusBarColor(pageBackground());
@@ -909,23 +892,28 @@ public final class SoulKeysSettingsActivity extends Activity {
                 && !prefs.getBoolean("soulkeys_press_scale", true)) {
             prefs.edit().putString("soulkeys_press_animation", "off").apply();
         }
-        String page = getIntent().getStringExtra(PAGE_EXTRA);
+        String page = state != null ? state.getString("soulkeys.settings.current_page")
+                : getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
-        if (PAGE_SOUND.equals(page)) {
-            soundFilter = soundCategoryForPack(prefs.getString("soulkeys_sound_pack", "gboard"));
-            previewSounds = new SoulKeysSoundManager(this);
-            previewSounds.configure(prefs);
-        }
         renderPage(page);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString("soulkeys.settings.current_page", currentPage);
+        super.onSaveInstanceState(state);
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (hasResumed) {
-            // Refresh the hub summaries after returning from a detail page.
-            renderPage(currentPage);
+        if (PAGE_HOME.equals(currentPage)) updateHomeSummaries();
+    }
+
+    @Override public void onBackPressed() {
+        if (!PAGE_HOME.equals(currentPage)) {
+            renderPage(PAGE_HOME);
+            return;
         }
-        hasResumed = true;
+        super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
@@ -942,32 +930,8 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void enterImmersive() {
-        try {
-            if (Build.VERSION.SDK_INT >= 28) {
-                android.view.WindowManager.LayoutParams attributes = getWindow().getAttributes();
-                attributes.layoutInDisplayCutoutMode =
-                        android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                getWindow().setAttributes(attributes);
-            }
-            if (Build.VERSION.SDK_INT >= 30) {
-                getWindow().setDecorFitsSystemWindows(false);
-                WindowInsetsController controller = getWindow().getInsetsController();
-                if (controller != null) {
-                    controller.setSystemBarsBehavior(
-                            WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                    controller.hide(WindowInsets.Type.statusBars()
-                            | WindowInsets.Type.navigationBars());
-                }
-            } else {
-                applyLegacyImmersiveFlags();
-            }
-        } catch (RuntimeException error) {
-            Log.w(TAG, "Modern immersive mode failed; using legacy system UI flags", error);
-            applyLegacyImmersiveFlags();
-        }
-    }
-
-    private void applyLegacyImmersiveFlags() {
+        // The app targets API 28 and supports API 21+. Keep this screen on
+        // the same stable framework fullscreen path across all supported OSes.
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
