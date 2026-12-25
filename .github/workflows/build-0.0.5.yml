@@ -182,6 +182,7 @@ jobs:
             app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java \
             app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java \
             app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java \
+            app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysToneGenerator.java \\
             tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java
           java -cp build/foundation-tests org.pocketworkstation.pckeyboard.SoulKeysFoundationTest
 
