@@ -77,16 +77,18 @@ public final class SoulKeysTheme {
         return new int[]{background,function,pressed,text,hint,accent,cursor};
     }
     public static int background(String id) { return palette(id)[0]; }
+    /** Keyboard deck color. Keycap colors must remain visibly distinct from this surface. */
     public static int keyboardBackground(String id) {
-        int[] colors = palette(id);
-        int color = colors[1];
+        int color = palette(id)[0];
         int red = (color >>> 16) & 0xff;
         int green = (color >>> 8) & 0xff;
         int blue = color & 0xff;
         int luminance = (red * 299 + green * 587 + blue * 114) / 1000;
-        if (luminance > 150) return colors[2];
-        return 0xff000000 | ((red * 78 / 100) << 16)
-                | ((green * 78 / 100) << 8) | (blue * 78 / 100);
+        float scale = luminance > 150 ? 0.88f : 0.56f;
+        return 0xff000000
+                | (Math.round(red * scale) << 16)
+                | (Math.round(green * scale) << 8)
+                | Math.round(blue * scale);
     }
     public static int functionBackground(String id) { return palette(id)[1]; }
     public static int pressedBackground(String id) { return palette(id)[2]; }
