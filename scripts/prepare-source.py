@@ -1245,8 +1245,12 @@ public final class Main extends Activity {
         createHome();
     }
 
+    private boolean resumedOnce;
+
     @Override protected void onResume() {
         super.onResume();
+        if (resumedOnce) rebuild();
+        else resumedOnce = true;
         if (signalView != null) signalView.start();
     }
 
