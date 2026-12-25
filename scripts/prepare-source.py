@@ -452,7 +452,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     for key in compact_root.iter("Key"):
         main_label = resolve_key_label(key.get(keyboard_attr("keyLabel")))
         shift_label = resolve_key_label(key.get(keyboard_attr("shiftLabel")))
-        if main_label == "/" and shift_label == "\\\\":
+        if main_label == "/" and shift_label == "\\":
             slash_hint_keys.append(key)
     if len(slash_hint_keys) != 1:
         fail(f"Expected one slash key with a backslash shift hint, found {len(slash_hint_keys)}")
