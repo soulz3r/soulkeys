@@ -120,6 +120,56 @@ public final class SoulKeysFoundationTest {
                 "incremental search finds the previous case-insensitive match");
         check(SoulKeysReadline.findMatch("one Two", "missing", 0, false) == -1,
                 "incremental search reports a missing match");
+
+        SoulKeysReadline.Edit transposeChars =
+                SoulKeysReadline.transposeCharacters("a", "b");
+        check(transposeChars != null && transposeChars.deleteBefore == 1
+                        && transposeChars.deleteAfter == 1
+                        && "ba".equals(transposeChars.replacement),
+                "transpose characters swaps the pair around the cursor");
+        transposeChars = SoulKeysReadline.transposeCharacters("ab", "");
+        check(transposeChars != null && transposeChars.deleteBefore == 2
+                        && transposeChars.deleteAfter == 0
+                        && "ba".equals(transposeChars.replacement),
+                "transpose characters works at end of buffer");
+        transposeChars = SoulKeysReadline.transposeCharacters("", "ab");
+        check(transposeChars != null && transposeChars.deleteBefore == 0
+                        && transposeChars.deleteAfter == 2
+                        && "ba".equals(transposeChars.replacement),
+                "transpose characters works at start of buffer");
+        transposeChars = SoulKeysReadline.transposeCharacters("\\uD83D\\uDE00", "x");
+        check(transposeChars != null && transposeChars.deleteBefore == 2
+                        && transposeChars.deleteAfter == 1
+                        && "x\\uD83D\\uDE00".equals(transposeChars.replacement),
+                "transpose characters preserves supplementary code points");
+        check(SoulKeysReadline.transposeCharacters("a", "") == null,
+                "transpose characters is a no-op with fewer than two code points");
+
+        SoulKeysReadline.Edit transposeWords = SoulKeysReadline.transposeWords("one ", "two");
+        check(transposeWords != null && transposeWords.deleteBefore == 4
+                        && transposeWords.deleteAfter == 3
+                        && "two one".equals(transposeWords.replacement),
+                "transpose words swaps adjacent words across the cursor");
+        transposeWords = SoulKeysReadline.transposeWords("one two", "");
+        check(transposeWords != null && transposeWords.deleteBefore == 7
+                        && transposeWords.deleteAfter == 0
+                        && "two one".equals(transposeWords.replacement),
+                "transpose words works at end of buffer");
+        transposeWords = SoulKeysReadline.transposeWords("", "one two");
+        check(transposeWords != null && transposeWords.deleteBefore == 0
+                        && transposeWords.deleteAfter == 7
+                        && "two one".equals(transposeWords.replacement),
+                "transpose words works at start of buffer");
+        transposeWords = SoulKeysReadline.transposeWords("one t", "wo three");
+        check(transposeWords != null && transposeWords.deleteBefore == 5
+                        && transposeWords.deleteAfter == 2
+                        && "two one".equals(transposeWords.replacement),
+                "transpose words handles a cursor inside a word");
+        transposeWords = SoulKeysReadline.transposeWords("one, ", "two!");
+        check(transposeWords != null && "two one, ".equals(transposeWords.replacement),
+                "transpose words preserves separators and punctuation");
+        check(SoulKeysReadline.transposeWords("onet", "wo") == null,
+                "transpose words does not split a single unseparated word");
         check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uD801\\uDC00", 0, false) == 0,
                 "incremental search folds supplementary Unicode letters");
         check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uDC28", 0, false) == -1,
