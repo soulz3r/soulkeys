@@ -404,7 +404,13 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private boolean isPinnablePage(String page) {
-        return page != null && !PAGE_HOME.equals(page) && !PAGE_SEARCH.equals(page);
+        return PAGE_KEYBOARD.equals(page) || PAGE_APPEARANCE.equals(page)
+                || PAGE_MOTION.equals(page) || PAGE_MOTION_SHIFT.equals(page)
+                || PAGE_MOTION_FN.equals(page) || PAGE_MOTION_PRESS.equals(page)
+                || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
+                || PAGE_FEEDBACK.equals(page) || PAGE_PROFILES.equals(page)
+                || PAGE_PRODUCTIVITY.equals(page) || PAGE_SYSTEM.equals(page)
+                || PAGE_ACCESSIBILITY.equals(page);
     }
 
     private List<String> pinnedPages() {
