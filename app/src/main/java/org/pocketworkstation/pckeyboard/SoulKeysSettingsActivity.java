@@ -1073,10 +1073,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         root.setPadding(0, dp(6), 0, dp(20));
         root.setBackgroundColor(pageBackground());
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setMinimumHeight(dp(48));
         if (!PAGE_HOME.equals(page)) {
+            LinearLayout top = new LinearLayout(this);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.setMinimumHeight(dp(48));
+
             Button back = new Button(this);
             back.setText("‹");
             back.setTextSize(27);
@@ -1091,20 +1092,19 @@ public final class SoulKeysSettingsActivity extends Activity {
                     ? PAGE_MOTION : PAGE_HOME));
             LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(48));
             top.addView(back, backParams);
+
+            TextView brand = text("soulkeys", 16, accentColor());
+            brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+            brandParams.leftMargin = dp(10);
+            top.addView(brand, brandParams);
+
+            TextView tag = text("SETTINGS", 10, mutedColor());
+            tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            top.addView(tag);
+            root.addView(top);
         }
-
-        TextView brand = text("soulkeys", 16, accentColor());
-        brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-        brandParams.leftMargin = PAGE_HOME.equals(page) ? 0 : dp(10);
-        top.addView(brand, brandParams);
-
-        TextView tag = text(PAGE_HOME.equals(page) ? "CONTROL CENTER" : "SETTINGS",
-                10, mutedColor());
-        tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        top.addView(tag);
-        root.addView(top);
 
         if (PAGE_APPEARANCE.equals(page)) {
             buildAppearance(root);
