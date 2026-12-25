@@ -1235,7 +1235,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
-        + "        final boolean soulPressScale = soulPrefs.getBoolean(\"soulkeys_press_scale\", true);\n"
+        + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
         + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
         + "        final int soulTextColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : mKeyTextColor);\n"
         + "        final int soulHintColor = \"amber\".equals(soulTheme) ? Color.rgb(168, 136, 96) : (\"mono\".equals(soulTheme) ? Color.rgb(145, 145, 145) : mKeyHintColor);\n"
