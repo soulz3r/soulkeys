@@ -1529,6 +1529,15 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                             ? blendSoulMotionColor(SoulKeysTheme.background(soulTheme),
                                     SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint)
                             : SoulKeysTheme.background(soulTheme));
+            if ("accent".equals(soulKeyFillMode)) {
+                soulKeyRestColor = soulAccentColor;
+            } else if ("function".equals(soulKeyFillMode)) {
+                soulKeyRestColor = SoulKeysTheme.functionBackground(soulTheme);
+            } else if ("custom".equals(soulKeyFillMode)) {
+                try {
+                    soulKeyRestColor = Color.parseColor(soulKeyFillCustomColor);
+                } catch (IllegalArgumentException ignored) { }
+            }
             int soulKeyBackgroundColor = blendSoulMotionColor(
                     soulKeyRestColor, SoulKeysTheme.pressedBackground(soulTheme), soulPressVisual);
             if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
@@ -1948,6 +1957,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         '        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n',
         '''        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);
         final String soulKeyShape = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_shape");
+        final String soulKeyFillMode = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_fill");
+        final String soulKeyFillCustomColor = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_fill_custom_color");
         final int soulKeyShadow = SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_shadow");
         final String soulKeyLabelWeight = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_weight");
         final String soulKeyLabelColorMode = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_color");
