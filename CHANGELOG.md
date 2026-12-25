@@ -16,18 +16,21 @@ All notable SoulKeys changes are documented here.
 
 ### Fn layer and presentation
 - Make the Fn transition default to Morph, folding matching keycaps while their labels transform between layers.
-- Retain Cascade, Crossfade, Slide, Vertical Flip and Off as selectable Fn transition styles.
+- Add Morph, Cascade, Crossfade, Slide, Vertical Flip, Ripple, Zoom, Dissolve and Off as selectable Fn transition styles; implement distinct Slide and Ripple label transitions.
 - Replace the desktop-heavy Fn layer with a phone-focused terminal/Neovim layout: Esc, F1-F12, Tab, Ctrl, Alt, Shift, compact arrows, Home/End, Page Up/Down, forward Delete and programming symbols.
 - Remove Break, SysRq, Scroll Lock, Num Lock, Insert, Meta, duplicate cursor-select, .com, :-) and the legacy settings key from the Fn layer.
-- Retain configurable Shift-label morphing, keypress animation and animated character previews, with a stronger Bounce preview option.
+- Add configurable Shift Hint Morph, Vertical Flip, Cascade, Slide, Ripple, Zoom and Off transitions, plus Spring, Soft, Impact, Bounce, Glow, Pulse, Tilt, Squish and Off keypress animations.
+- Add 44 palettes spanning all Catppuccin flavours, Dracula and Alucard, Tokyo Night variants, Everforest, Gruvbox, Nord, Rosé Pine, Kanagawa, One Dark, Solarized, Monokai Pro, GitHub, Ayu, Material Ocean and expanded MinMax Phosphor colours.
+- Apply the selected palette to the keyboard surface, keycaps, labels, hints and accents. Keep a disabled Custom Theme Editor placeholder for a future milestone.
+- Add selectable key-preview animation, adjustable preview character size and minimum display duration.
 
 ### Sound library
 - Add ten classic Monkeytype sound packs alongside the ten mechanical-switch packs: Click, Beep, Pop, NK Creams, Typewriter, osu!, Hitmarker, Fist Fight, Rubber Keys and Fart.
 - Bundle 148 original Monkeytype WAV recordings across 20 packs and retain their separate GPL-3.0 license and attribution.
 - Add a Gboard-style Android system-click option as the default selected sound pack.
-- Isolate individual WAV/cache failures so one broken recording does not abort the rest of a pack, and retry a failed SoundPool decode once.
-- Add six synthesized sound options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone.
-- Keep sound selection, master enable, volume and preview controls in the SoulKeys settings screen. The master sound toggle is off for a fresh installation.
+- Track SoundPool decode completion per recording, isolate individual WAV/cache failures, retry failed decodes and allow packs with no usable samples to retry on demand.
+- Add six synthesized sound options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone. Render them on a dedicated background audio worker, handle partial AudioTrack writes and map keys to stable musical notes.
+- Keep sound selection, master enable, absolute 0–100 per-key output gain and preview controls in the SoulKeys settings screen. The master sound toggle is off for a fresh installation.
 
 ### Verification and release status
 - Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
