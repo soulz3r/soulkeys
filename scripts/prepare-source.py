@@ -10,6 +10,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from soulkeys_motion import prepare_motion
+
 UPSTREAM_PACKAGE = "org.pocketworkstation.pckeyboard"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
 KEYBOARD_NS = "http://schemas.android.com/apk/res-auto"
@@ -1711,6 +1713,7 @@ def main() -> None:
     prepare_main_activity(work / "java")
     prepare_editor_modes(work / "java")
     prepare_keyboard_view(work / "java")
+    prepare_motion(work / "java")
     prepare_ime_navigation_bar(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
@@ -1723,6 +1726,8 @@ def main() -> None:
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
+    print("[INFO] Shift transitions: configurable morph, flip and cascade animations")
+    print("[INFO] Key presses: configurable spring and soft press/release animation")
     print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")
     print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
 
