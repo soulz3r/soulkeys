@@ -37,7 +37,8 @@ public final class SoulKeysEditorAdapter {
     }
 
     public boolean mayReadText() {
-        return connection != null && !isTerminalOwned() && !isSensitive();
+        return connection != null && SoulKeysEditorCapabilities.allowsSurroundingText(
+                isTerminalOwned(), isSensitive());
     }
 
     public String textBeforeCursor(int maximumCharacters) {
@@ -59,14 +60,13 @@ public final class SoulKeysEditorAdapter {
         request.hintMaxChars = maximumCharacters;
         request.hintMaxLines = 10000;
         ExtractedText extracted = connection.getExtractedText(request, 0);
-        if (extracted == null || extracted.text == null
-                || extracted.startOffset != 0
-                || extracted.partialStartOffset != -1
-                || extracted.partialEndOffset != -1
-                || extracted.text.length() > maximumCharacters) {
-            return null;
-        }
-        return extracted;
+        boolean complete = extracted != null && extracted.text != null
+                && extracted.startOffset == 0
+                && extracted.partialStartOffset == -1
+                && extracted.partialEndOffset == -1
+                && extracted.text.length() <= maximumCharacters;
+        return SoulKeysEditorCapabilities.supportsIncrementalSearch(
+                isTerminalOwned(), isSensitive(), complete) ? extracted : null;
     }
 
     /** Forwards only supported Ctrl/Meta sequences to a terminal-owned line editor. */
