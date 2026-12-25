@@ -1300,6 +1300,12 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 canvas.scale(pressScale, pressScale,
                         key.width * 0.5f, key.height * 0.5f);
             }
+            float soulLayerProgress = getSoulLayerFrameProgress(key);
+            if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
+                float layerScale = 0.985f + 0.015f * soulLayerProgress;
+                canvas.scale(layerScale, layerScale,
+                        key.width * 0.5f, key.height * 0.5f);
+            }
             keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
@@ -1307,6 +1313,12 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     : (soulKeyFunction ? Color.rgb(34, 40, 58) : Color.rgb(27, 31, 42));
             int soulKeyBackgroundColor = blendSoulMotionColor(
                     soulKeyRestColor, Color.rgb(58, 64, 87), soulPressVisual);
+            if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
+                float transitionPulse = 0.11f
+                        * (float) Math.sin(Math.PI * soulLayerProgress);
+                soulKeyBackgroundColor = blendSoulMotionColor(
+                        soulKeyBackgroundColor, soulAccentColor, transitionPulse);
+            }
             if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
                 soulKeyPulseBounds.set(keyContentBounds);
                 soulKeyPulseBounds.inset(-soulDensity, -soulDensity);
