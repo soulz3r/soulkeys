@@ -967,6 +967,16 @@ public final class Main extends Activity {
         parent.addView(toggle, params);
     }
 
+    private boolean isKnownSettingsPage(String page) {
+        return "keyboard".equals(page) || "appearance".equals(page)
+                || "motion".equals(page) || "motion_shift".equals(page)
+                || "motion_fn".equals(page) || "motion_press".equals(page)
+                || "motion_popup".equals(page) || "sound".equals(page)
+                || "feedback".equals(page) || "profiles".equals(page)
+                || "productivity".equals(page) || "system".equals(page)
+                || "accessibility".equals(page);
+    }
+
     private String moduleName(String page) {
         if ("keyboard".equals(page)) return "Keyboard";
         if ("appearance".equals(page)) return "Appearance";
@@ -1183,8 +1193,9 @@ public final class Main extends Activity {
         if (pinned != null && !pinned.trim().isEmpty()) {
             LinearLayout shortcuts = section(content, "PINNED SETTINGS",
                     "Your starred settings, available without opening the full console.");
+            java.util.HashSet<String> seenPinned = new java.util.HashSet<String>();
             for (String page : pinned.split(",")) {
-                if (page.trim().isEmpty() || "home".equals(page) || "search".equals(page)) continue;
+                if (!isKnownSettingsPage(page) || !seenPinned.add(page)) continue;
                 Button shortcut = action(moduleName(page) + "  ↗", false,
                         view -> openSettingsPage(page));
                 LinearLayout.LayoutParams shortcutParams = new LinearLayout.LayoutParams(
