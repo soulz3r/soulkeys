@@ -1,7 +1,5 @@
 package org.pocketworkstation.pckeyboard;
 
-import android.graphics.Color;
-
 /** Named keyboard palettes. IDs are stable profile data, labels may change. */
 public final class SoulKeysTheme {
     private SoulKeysTheme() {}
