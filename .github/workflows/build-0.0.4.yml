@@ -313,7 +313,6 @@ jobs:
           assert "isVibrateAndSoundFeedbackRequired()" in on_press
           assert on_press.index("vibrate();") < on_press.index("playKeyClick(primaryCode)")
           assert "playKeyClick(primaryCode)" not in on_key
-          # PointerTracker still repeats character dispatch through onKey.
           assert "onKeyRepeat" not in ime
           PY
           grep -Fq 'Mechanical switch recordings' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
