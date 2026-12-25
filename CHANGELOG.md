@@ -7,7 +7,7 @@ All notable SoulKeys changes are documented here.
 - Add a dedicated SoulKeys appearance settings screen, separate from upstream Hacker's Keyboard preferences.
 - Add persistent MinMax Phosphor, Terminal Amber and Monochrome label palettes.
 - Add persistent keycap corner-radius and key-separation controls; these change drawing geometry without changing touch hitboxes.
-- Add an optional pressed-key scale response and a setting to disable the animated character preview.
+- Add an optional pressed-key scale response, haptic feedback and key-sound controls, plus a setting to disable the animated character preview.
 - Apply visual preferences in the keyboard renderer from the shared preference store; read preferences once per redraw rather than once per key.
 - Keep the default palette and geometry aligned with MinMax Phosphor.
 - Keep GPU shaders, glow, blur and additional motion presets out of this development build until they can be measured on supported Android devices. No shader toggle is exposed until the effect is implemented and performance-tested.
