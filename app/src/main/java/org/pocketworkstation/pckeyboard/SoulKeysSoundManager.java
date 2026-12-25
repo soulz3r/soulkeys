@@ -143,6 +143,8 @@ public final class SoulKeysSoundManager {
         int sampleId = pickReadySample(pack);
         if (sampleId > 0 && soundPool != null) {
             soundPool.play(sampleId, volume, volume, 1, 0, 1.0f);
+        } else {
+            ensureSamplesLoading(pack);
         }
     }
 
