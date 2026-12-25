@@ -857,8 +857,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
-    private String mSoulKeysPendingPrefix = "";
-    private long mSoulKeysPendingPrefixAt;
+    private final SoulKeysKeySequence mSoulKeysKeySequence = new SoulKeysKeySequence();
     private int mSoulKeysMark = -1;
     private final String[] mSoulKeysKillRing = new String[16];
     private int mSoulKeysKillRingIndex = -1;
@@ -881,8 +880,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         SoulKeysPreferences.migrate(soulKeysPreferences);
         mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         mSoulKeysKillBuffer = "";
-        mSoulKeysPendingPrefix = "";
-        mSoulKeysPendingPrefixAt = 0L;
+        mSoulKeysKeySequence.clear();
         mSoulKeysMark = -1;
         java.util.Arrays.fill(mSoulKeysKillRing, null);
         mSoulKeysKillRingIndex = -1;
@@ -1040,8 +1038,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         boolean terminalOwned = editorAdapter.isTerminalOwned();
         if (editorAdapter.isSensitive() && !terminalOwned) {
-            mSoulKeysPendingPrefix = "";
-            mSoulKeysPendingPrefixAt = 0L;
+            mSoulKeysKeySequence.clear();
+            
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
             return false;
         }
@@ -1053,13 +1051,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             }
             return handleSoulKeysIncrementalSearch(primaryCode, searchConnection);
         }
-        if (!mSoulKeysPendingPrefix.isEmpty()
-                && android.os.SystemClock.uptimeMillis() - mSoulKeysPendingPrefixAt
-                        > SoulKeysKeymap.PREFIX_TIMEOUT_MS) {
-            mSoulKeysPendingPrefix = "";
-            mSoulKeysPendingPrefixAt = 0L;
-        }
-        if (!mModCtrl && !mModAlt && mSoulKeysPendingPrefix.isEmpty()) {
+        long sequenceNow = android.os.SystemClock.uptimeMillis();
+        mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);
+        if (!mModCtrl && !mModAlt && !mSoulKeysKeySequence.hasPending()) {
             mSoulKeysCanRotateYank = false;
             mSoulKeysLastYankLength = 0;
             return false;
@@ -1074,7 +1068,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         else if (primaryCode >= 0 && !Character.isISOControl(primaryCode)) {
             keyName = Character.toString((char) primaryCode);
         } else {
-            mSoulKeysPendingPrefix = "";
+            mSoulKeysKeySequence.clear();
             return false;
         }
 
@@ -1082,8 +1076,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // Forward bytes before requesting any surrounding or extracted text.
         if (terminalOwned) {
             if (editorAdapter.forwardTerminalChord(mModCtrl, mModAlt, keyName)) return true;
-            mSoulKeysPendingPrefix = "";
-            mSoulKeysPendingPrefixAt = 0L;
+            mSoulKeysKeySequence.clear();
+            
             return false;
         }
 
@@ -1091,16 +1085,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final String after = editorAdapter.textAfterCursor(2048);
         String chord = SoulKeysKeymap.chord(mModCtrl, mModAlt, keyName);
         if (chord == null) {
-            mSoulKeysPendingPrefix = "";
+            mSoulKeysKeySequence.clear();
             return false;
         }
         if (mModCtrl && "g".equalsIgnoreCase(keyName)) {
-            mSoulKeysPendingPrefix = "";
-            mSoulKeysPendingPrefixAt = 0L;
+            mSoulKeysKeySequence.clear();
+            
             return true;
         }
-        String candidate = mSoulKeysPendingPrefix.isEmpty()
-                ? chord : mSoulKeysPendingPrefix + " " + chord;
+        String candidate = mSoulKeysKeySequence.candidate(chord);
         SharedPreferences keymapPreferences =
                 PreferenceManager.getDefaultSharedPreferences(this);
         boolean emacsEnabled = "emacs".equals(mSoulKeysEditorMode);
@@ -1108,12 +1101,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 keymapPreferences, emacsEnabled, candidate);
         if (command == null && SoulKeysKeymapStore.isPrefix(
                 keymapPreferences, emacsEnabled, candidate)) {
-            mSoulKeysPendingPrefix = candidate;
-            mSoulKeysPendingPrefixAt = android.os.SystemClock.uptimeMillis();
+            mSoulKeysKeySequence.begin(candidate, sequenceNow);
             return true;
         }
-        mSoulKeysPendingPrefix = "";
-        mSoulKeysPendingPrefixAt = 0L;
+        mSoulKeysKeySequence.clear();
+        
         if (command == null || SoulKeysKeymap.DISABLED.equals(command)) return false;
 
         if ("isearch-backward".equals(command)) {
@@ -1305,7 +1297,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("keyboard-quit".equals(command)) {
-            mSoulKeysPendingPrefix = "";
+            mSoulKeysKeySequence.clear();
             return true;
         }
         if ("set-mark".equals(command)) {
