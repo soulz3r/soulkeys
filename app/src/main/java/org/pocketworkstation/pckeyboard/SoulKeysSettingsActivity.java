@@ -164,6 +164,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Keep interactions subtle. Disable scale feedback if you prefer a static surface.");
         addToggle(motion, "Pressed-key scale", "A small scale response while a key is held.",
                 "soulkeys_press_scale", true);
+        addToggle(motion, "Haptic feedback", "Use Android vibration feedback for key presses.",
+                "vibrate_on", false);
+        addToggle(motion, "Key sounds", "Play the configured keyboard click sound.",
+                "sound_on", false);
         addToggle(motion, "Animated character preview", "Show the existing character preview animation.",
                 "soulkeys_preview_enabled", true);
 
