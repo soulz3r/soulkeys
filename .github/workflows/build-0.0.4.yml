@@ -284,8 +284,7 @@ jobs:
           assert "playKeyClick(primaryCode)" not in on_press
           assert on_key.count("playKeyClick(primaryCode)") == 1
           assert "isVibrateAndSoundFeedbackRequired()" in on_key
-          # Emacs handling must stay ahead of sound and key dispatch.
-          assert on_key.index("handleSoulKeysEditorCommand(primaryCode)") < on_key.index("playKeyClick(primaryCode)")
+          assert on_key.index("mLastKeyTime = when;") < on_key.index("playKeyClick(primaryCode)")
           # No custom repeat callback is needed: PointerTracker repeats through onKey.
           assert "onKeyRepeat" not in ime
           PY

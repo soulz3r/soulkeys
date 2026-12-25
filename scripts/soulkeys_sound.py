@@ -135,15 +135,13 @@ def prepare_sound(java_dir: Path) -> None:
     if start < 0 or end < 0:
         fail("Could not locate LatinIME.onKey method for sound dispatch")
     on_key_text = text[start:end]
-    on_key_anchor = """        final boolean distinctMultiTouch = mKeyboardSwitcher
-                .hasDistinctMultitouch();"""
-    on_key_replacement = """        // Sound follows the actual key dispatch, including every auto-repeat.
+    on_key_anchor = "        mLastKeyTime = when;"
+    on_key_replacement = """        mLastKeyTime = when;
+        // Sound follows the actual key dispatch, including every auto-repeat.
         // The sliding-input guard avoids clicks while the pointer glides.
         if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             playKeyClick(primaryCode);
-        }
-        final boolean distinctMultiTouch = mKeyboardSwitcher
-                .hasDistinctMultitouch();"""
+        }"""
     on_key_text = replace_once(on_key_text, on_key_anchor, on_key_replacement,
                                "Could not play key sounds for each repeat dispatch")
     text = text[:start] + on_key_text + text[end]
