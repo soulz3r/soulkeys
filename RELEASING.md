@@ -24,13 +24,14 @@ Install the latest 0.0.7 preview APK and check:
 - Exercise status transitions: ready, pending prefix, search/reverse search, mark, terminal-owned and protected-field states. Verify long queries and details truncate without overlapping.
 - Verify tapping the status display does not insert text, trigger a command or steal focus.
 - Verify the Space key retains its normal pressed feedback, sound and haptic behavior while displaying the compact status line.
-- Test Emacs/Readline movement and editing: Ctrl+A/E, Ctrl+B/F, Meta+B/F, Ctrl+K, Ctrl+Y, Ctrl+W, word/line deletion, transpose and case commands.
+- Test Emacs/Readline movement and editing: Ctrl+A/E, Ctrl+B/F, Meta+B/F, Ctrl+K, Ctrl+Y, Meta+Y kill-ring rotation, Ctrl+W, word/line deletion, transpose and case commands.
+- Customize an Emacs keymap, create a conflicting mapping and verify the conflict is reported. Reset to the preset and verify the mapping is restored.
 - Test C-x, C-c and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G.
 - Test incremental search, mark and region behavior in supported host editors.
 - In terminal fields, verify canonical Ctrl/Meta sequences are forwarded to the terminal before any text read. Verify terminal history remains terminal-owned.
 - Test password and private fields. Custom commands must not inspect surrounding text or alter protected content.
 - Verify undo/redo is available only when the host explicitly advertises support.
-- Save and apply a profile containing each mode-line layout. Export and restore a settings backup and verify the selected layout persists.
+- Save and apply a profile containing each mode-line layout and a customized keymap. Export and restore a settings backup and verify both the selected layout and keymap persist.
 - Open and dismiss the keyboard repeatedly in multiple apps and text fields. Switch apps, rotate the phone and reopen the IME without stale state or unexpected dismissal.
 - Change repeat start delay and repeat interval. Hold printable keys and verify the selected repeat behavior.
 - Test event-specific sounds for characters, Space, Delete, Enter and modifiers. Check master mute, sound selection and volume.
