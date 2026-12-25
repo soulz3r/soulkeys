@@ -429,9 +429,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     key_scale_anchor = """            if (soulKeyPressed && soulPressScale) {
                 canvas.scale(0.97f, 0.97f, key.width * 0.5f, key.height * 0.5f);
             }"""
-    key_scale_replacement = """            String soulPressAnimation = soulPrefs.getString("soulkeys_press_animation",
-                    soulPrefs.getBoolean("soulkeys_press_scale", true) ? "spring" : "off");
-            float soulPressStrength = "soft".equals(soulPressAnimation) ? 0.035f : 0.065f;
+    key_scale_replacement = """            float soulPressStrength = "soft".equals(soulPressAnimation) ? 0.035f : 0.065f;
             float soulPressProgress = getSoulPressProgress(key);
             if (!"off".equals(soulPressAnimation) && soulPressProgress != 0.0f) {
                 float pressScale = 1.0f - soulPressProgress * soulPressStrength;
