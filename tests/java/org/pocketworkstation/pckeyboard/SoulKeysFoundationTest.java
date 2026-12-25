@@ -64,6 +64,42 @@ public final class SoulKeysFoundationTest {
                 "Vim setting must be recognized");
         check(SoulKeysModes.EditorEngine.fromStorage("unknown") == SoulKeysModes.EditorEngine.STANDARD,
                 "unknown editor engine must fall back safely");
+
+        SoulKeysModeLine.Display modeLine = SoulKeysModeLine.describe(
+                "emacs", false, false, "", false, false, "", false, false, false);
+        check("EMACS".equals(modeLine.label) && "READY".equals(modeLine.hint)
+                        && modeLine.detail.isEmpty(),
+                "Emacs mode line starts in a clear ready state");
+        modeLine = SoulKeysModeLine.describe(
+                "emacs", false, false, "C-x", false, false, "", false, false, false);
+        check("EMACS".equals(modeLine.label) && "NEXT".equals(modeLine.hint)
+                        && "C-x".equals(modeLine.detail),
+                "mode line explains that a prefix is waiting for its next chord");
+        modeLine = SoulKeysModeLine.describe(
+                "emacs", false, false, "", true, true, "find", false, false, false);
+        check("REVERSE".equals(modeLine.hint) && "find".equals(modeLine.detail),
+                "mode line shows reverse incremental-search state and query");
+        modeLine = SoulKeysModeLine.describe(
+                "emacs", false, true, "", false, false, "", false, false, false);
+        check("PRIVATE".equals(modeLine.hint) && "PROTECTED".equals(modeLine.detail),
+                "mode line communicates that private fields are protected");
+        modeLine = SoulKeysModeLine.describe(
+                "emacs", true, false, "", false, false, "", false, false, false);
+        check("HOST".equals(modeLine.hint) && "TERMINAL".equals(modeLine.detail),
+                "mode line makes terminal-owned editing visible without claiming its state");
+        modeLine = SoulKeysModeLine.describe(
+                "emacs", false, false, "", false, false, "", true, false, false);
+        check("MARK".equals(modeLine.hint) && "SET".equals(modeLine.detail),
+                "mode line shows when a mark is active");
+        modeLine = SoulKeysModeLine.vim("VISUAL", "");
+        check("VIM".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
+                "shared mode-line model supports Vim modal states");
+        modeLine = SoulKeysModeLine.describe(
+                "vim", false, false, "", false, false, "", false, false, false);
+        check("VIM".equals(modeLine.label) && "NOT READY".equals(modeLine.hint),
+                "mode line never implies the not-yet-implemented Vim engine is active");
+        check(SoulKeysModes.KEYCODE_MODE_LINE == -29001,
+                "mode-line display key uses its reserved non-text keycode");
         check(SoulKeysModes.KeyboardLayout.fromStorage("standard") == SoulKeysModes.KeyboardLayout.STANDARD,
                 "Standard layout identifier must be recognized");
         check(SoulKeysModes.KeyboardLayout.fromStorage("unknown") == SoulKeysModes.KeyboardLayout.TERMINAL,

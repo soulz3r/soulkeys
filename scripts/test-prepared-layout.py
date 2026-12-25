@@ -11,6 +11,31 @@ if not root.is_file():
 layout = ET.parse(root).getroot()
 ns = "{http://schemas.android.com/apk/res-auto}"
 keys = list(layout.iter("Key"))
+mode_line_code = "@integer/soulkeys_keycode_mode_line"
+mode_line_keys = [key for key in keys if key.get(ns + "codes") == mode_line_code]
+if len(mode_line_keys) != 1:
+    sys.exit(f"Expected one main-layer mode-line key, found {len(mode_line_keys)}")
+mode_line_key = mode_line_keys[0]
+if mode_line_key.get(ns + "keyLabel") != "EMACS":
+    sys.exit("Main-layer mode line must have a readable initial EMACS label.")
+if mode_line_key.get(ns + "isModifier") != "true" or mode_line_key.get(ns + "isCursor") != "true":
+    sys.exit("Mode-line key must be display-only and use the accent label treatment.")
+if mode_line_key.get(ns + "keyWidth") != "29.96363636%p":
+    sys.exit(f"Mode-line key must inherit the four arrow-key width, found {mode_line_key.get(ns + 'keyWidth')}")
+arrow_codes = {
+    "@integer/key_dpad_left", "@integer/key_dpad_down",
+    "@integer/key_dpad_up", "@integer/key_dpad_right",
+}
+if any(key.get(ns + "codes") in arrow_codes for key in keys):
+    sys.exit("Main keyboard still contains dedicated arrow keys beside the mode line.")
+fn_layout_path = base / "build/work/res/xml/kbd_compact_fn.xml"
+if not fn_layout_path.is_file():
+    sys.exit("Missing prepared Fn layout.")
+fn_layout = ET.parse(fn_layout_path).getroot()
+fn_arrows = [key for key in fn_layout.iter("Key") if key.get(ns + "codes") in arrow_codes]
+if {key.get(ns + "codes") for key in fn_arrows} != arrow_codes or len(fn_arrows) != 4:
+    sys.exit("Fn layer must retain all four navigation arrows.")
+
 backslash_label = chr(92) * 2
 backslashes = [
     key for key in keys
@@ -198,6 +223,10 @@ ime_source = ime_path.read_text(encoding="utf-8")
 for marker in (
     "handleSoulKeysEditorCommand",
     "SoulKeysKeymapStore.resolve",
+    "SoulKeysModeLine.describe",
+    "updateSoulKeysModeLine",
+    "scheduleSoulKeysPrefixExpiry",
+    "KEYCODE_MODE_LINE",
     '"capitalize-word".equals(command)',
     '"copy-region".equals(command) || "kill-region".equals(command)',
     '"beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)',

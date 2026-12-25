@@ -27,6 +27,12 @@ All notable SoulKeys changes are documented here.
 - Add undo/redo commands only for editors that explicitly advertise the relevant capability in `EditorInfo.extras`. Default undo bindings are C-/, C-_ and C-x u; redo can be assigned with a custom binding.
 - Keep unsupported multi-key undo/redo commands from leaking their final chord into the text field.
 
+### On-keyboard editor mode line
+- Replace the four dedicated arrows on the main layer with a non-input mode-line display; keep all four arrows on the Fn layer.
+- Show the active editor engine plus live state for pending key prefixes, prefix timeout/cancellation, incremental search, mark state, Ctrl/Alt modifiers, terminal-owned input and protected fields.
+- Use one shared display model for Readline/Emacs and future Vim modal states; explicitly identify Vim as unavailable until its editing engine is implemented.
+- Refresh the mode line from the actual IME key-sequence and editor state, and ignore taps on the display-only keycode.
+
 ### Verification
 - Expand host-JVM coverage for command resolution, prefix composition/timeout/cancellation, Unicode search and editing, transpose boundaries, terminal control bytes and editor capability policy.
 - Extend prepared-source checks to verify the Android editor adapter, terminal-before-text-read ordering, keymap profile/backup hooks, prefix cancellation and forward-word behavior.

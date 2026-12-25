@@ -551,13 +551,43 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     if abs(utility_total - 100.0) > 0.001:
         fail(f"Utility-row key widths must total 100%, found {utility_total:.4f}%")
 
-    # With Tab moved, divide its former width equally between Ctrl and Alt.
-    # Space stays the same size. The bottom row still totals exactly 100%.
+    # Replace the four main-layer cursor arrows with a display-only editor mode line.
+    cursor_codes = {
+        "@integer/key_dpad_left", "@integer/key_dpad_down",
+        "@integer/key_dpad_up", "@integer/key_dpad_right",
+    }
+    cursor_keys = [
+        key for key in bottom_row.findall("Key")
+        if key.get(keyboard_attr("codes")) in cursor_codes
+    ]
+    if {key.get(keyboard_attr("codes")) for key in cursor_keys} != cursor_codes:
+        fail("The main keyboard must contain exactly four cursor arrow keys")
+    if len(cursor_keys) != 4:
+        fail("The main keyboard has duplicate cursor arrow keys")
+    try:
+        mode_line_width = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in cursor_keys
+        )
+    except (AttributeError, TypeError, ValueError):
+        fail("Main-layer cursor key widths must be explicit percentages")
+    for key in cursor_keys:
+        bottom_row.remove(key)
+    mode_line_key = ET.Element("Key", {
+        keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
+        keyboard_attr("keyLabel"): "EMACS",
+        keyboard_attr("keyWidth"): f"{mode_line_width:.8f}%p",
+        keyboard_attr("isCursor"): "true",
+        keyboard_attr("isModifier"): "true",
+    })
+    bottom_row.append(mode_line_key)
+
     bottom_row_keys = list(bottom_row.findall("Key"))
     bottom_row_widths = {
         "Ctrl": "13.43636364%p",
         "Alt": "13.43636364%p",
         "Space": "34.87272727%p",
+        "ModeLine": f"{mode_line_width:.8f}%p",
     }
     found_bottom_keys = set()
     for key in bottom_row_keys:
@@ -569,12 +599,26 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         elif codes == "@integer/key_space":
             key.set(keyboard_attr("keyWidth"), bottom_row_widths["Space"])
             found_bottom_keys.add("Space")
+        elif codes == "@integer/soulkeys_keycode_mode_line":
+            key.set(keyboard_attr("keyWidth"), bottom_row_widths["ModeLine"])
+            found_bottom_keys.add("ModeLine")
         elif codes == "@integer/key_tab":
             fail("Tab must be removed from the bottom row")
-    if found_bottom_keys != {"Ctrl", "Alt", "Space"}:
-        fail("Could not find exactly one Ctrl, Alt and Space key in the bottom row")
-    if len(bottom_row_keys) != 8:
-        fail(f"Expected 8 bottom-row keys after moving Tab, found {len(bottom_row_keys)}")
+        elif codes in cursor_codes:
+            fail("Main-layer cursor arrows must be replaced by the mode line")
+    if found_bottom_keys != {"Ctrl", "Alt", "Space", "ModeLine"}:
+        fail("Could not find exactly one Ctrl, Alt, Space and mode-line key")
+    if len(bottom_row_keys) != 5:
+        fail(f"Expected 5 bottom-row keys after mode-line replacement, found {len(bottom_row_keys)}")
+    try:
+        bottom_row_total = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in bottom_row_keys
+        )
+    except (AttributeError, TypeError, ValueError):
+        fail("Bottom-row key widths must all be explicit percentage values")
+    if abs(bottom_row_total - 100.0) > 0.001:
+        fail(f"Bottom-row key widths must total 100%, found {bottom_row_total:.4f}%")
     try:
         bottom_row_total = sum(
             float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
@@ -1396,6 +1440,50 @@ def prepare_editor_modes(java_dir: Path) -> None:
         for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(keyCode);
     }
 
+    private void updateSoulKeysModeLine() {
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null) return;
+        Keyboard keyboard = view.getKeyboard();
+        if (keyboard == null) return;
+
+        SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
+                getCurrentInputConnection(), getCurrentInputEditorInfo());
+        boolean terminalOwned = adapter.isTerminalOwned();
+        boolean restricted = adapter.isSensitive()
+                || (!terminalOwned && !adapter.mayReadText());
+        SoulKeysModeLine.Display display = SoulKeysModeLine.describe(
+                mSoulKeysEditorMode, terminalOwned, restricted,
+                mSoulKeysKeySequence.pending(), mSoulKeysSearchActive,
+                mSoulKeysSearchBackward, mSoulKeysSearchQuery,
+                mSoulKeysMark >= 0, mModCtrl, mModAlt);
+
+        for (Keyboard.Key key : keyboard.getKeys()) {
+            if (key.codes != null && key.codes.length > 0
+                    && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
+                key.label = display.label;
+                key.hint = display.hint;
+                key.altHint = display.detail;
+                view.invalidateKey(key);
+                return;
+            }
+        }
+    }
+
+    private void scheduleSoulKeysPrefixExpiry(final String prefix) {
+        final LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null || prefix == null || prefix.isEmpty()) return;
+        view.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (prefix.equals(mSoulKeysKeySequence.pending())
+                        && mSoulKeysKeySequence.expire(
+                                SystemClock.uptimeMillis(), SoulKeysKeymap.PREFIX_TIMEOUT_MS)) {
+                    updateSoulKeysModeLine();
+                }
+            }
+        }, SoulKeysKeymap.PREFIX_TIMEOUT_MS + 25L);
+    }
+
 '''
     onkey_anchor = '    public void onKey(int primaryCode, int[] keyCodes, int x, int y) {'
     if text.count(onkey_anchor) != 1:
@@ -1405,10 +1493,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
+        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+            updateSoulKeysModeLine();
+            return;
+        }
         if (handleSoulKeysEditorCommand(primaryCode)) {
             // Match the normal modified-key path: release one-shot modifiers
             // so a consumed Emacs command cannot leave Ctrl/Alt latched.
             handleModifierKeysUp(false, false);
+            updateSoulKeysModeLine();
             mKeyboardSwitcher.onKey(primaryCode);
             mEnteredText = null;
             return;
@@ -1418,6 +1511,57 @@ def prepare_editor_modes(java_dir: Path) -> None:
     if text.count(onkey_body_anchor) != 1:
         fail("Could not hook SoulKeys editor commands into LatinIME.onKey")
     text = text.replace(onkey_body_anchor, onkey_body_new)
+    on_press_anchor = """    public void onPress(int primaryCode) {
+        InputConnection ic = getCurrentInputConnection();"""
+    if text.count(on_press_anchor) != 1:
+        fail("Could not locate generated LatinIME.onPress for mode-line display key")
+    text = text.replace(on_press_anchor, """    public void onPress(int primaryCode) {
+        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) return;
+        InputConnection ic = getCurrentInputConnection();""")
+
+    ctrl_anchor = """        mKeyboardSwitcher.setCtrlIndicator(val);
+        mModCtrl = val;
+    }"""
+    if text.count(ctrl_anchor) != 1:
+        fail("Could not locate generated Ctrl modifier state")
+    text = text.replace(ctrl_anchor, """        mKeyboardSwitcher.setCtrlIndicator(val);
+        mModCtrl = val;
+        updateSoulKeysModeLine();
+    }""")
+
+    alt_anchor = """        mKeyboardSwitcher.setAltIndicator(val);
+        mModAlt = val;
+    }"""
+    if text.count(alt_anchor) != 1:
+        fail("Could not locate generated Alt modifier state")
+    text = text.replace(alt_anchor, """        mKeyboardSwitcher.setAltIndicator(val);
+        mModAlt = val;
+        updateSoulKeysModeLine();
+    }""")
+
+    keyboard_ready_anchor = """        mKeyboardSwitcher.makeKeyboards(false);"""
+    if text.count(keyboard_ready_anchor) != 1:
+        fail("Could not locate generated input-view keyboard initialization")
+    text = text.replace(keyboard_ready_anchor, """        mKeyboardSwitcher.makeKeyboards(false);
+        updateSoulKeysModeLine();""")
+
+    expiry_anchor = "        mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);"
+    if text.count(expiry_anchor) != 1:
+        fail("Could not locate generated Readline prefix expiry")
+    text = text.replace(
+        expiry_anchor,
+        "        if (mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS)) {\n"
+        "            updateSoulKeysModeLine();\n"
+        "        }",
+    )
+
+    prefix_anchor = "            mSoulKeysKeySequence.begin(candidate, sequenceNow);"
+    if text.count(prefix_anchor) != 1:
+        fail("Could not locate generated Readline prefix begin")
+    text = text.replace(
+        prefix_anchor,
+        prefix_anchor + "\n            scheduleSoulKeysPrefixExpiry(candidate);",
+    )
     ime.write_text(text, encoding="utf-8")
 
 
