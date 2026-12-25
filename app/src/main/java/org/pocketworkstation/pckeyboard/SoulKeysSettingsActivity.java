@@ -15,6 +15,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
 import java.util.HashMap;
+import java.util.ArrayList;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.SharedPreferences;
@@ -389,10 +390,77 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+    private boolean isPinnablePage(String page) {
+        return page != null && !PAGE_HOME.equals(page) && !PAGE_SEARCH.equals(page);
+    }
+
+    private List<String> pinnedPages() {
+        ArrayList<String> result = new ArrayList<String>();
+        String stored = prefs.getString("soulkeys_pinned_pages", "");
+        if (stored == null || stored.trim().isEmpty()) return result;
+        for (String page : stored.split(",")) {
+            if (isPinnablePage(page) && !result.contains(page)) result.add(page);
+        }
+        return result;
+    }
+
+    private boolean isPinnedPage(String page) {
+        return pinnedPages().contains(page);
+    }
+
+    private String pageDisplayName(String page) {
+        if (PAGE_KEYBOARD.equals(page)) return "Keyboard";
+        if (PAGE_APPEARANCE.equals(page)) return "Appearance";
+        if (PAGE_MOTION.equals(page)) return "Motion lab";
+        if (PAGE_MOTION_SHIFT.equals(page)) return "Shift transition";
+        if (PAGE_MOTION_FN.equals(page)) return "Fn transition";
+        if (PAGE_MOTION_PRESS.equals(page)) return "Keypress response";
+        if (PAGE_MOTION_POPUP.equals(page)) return "Character popup";
+        if (PAGE_SOUND.equals(page)) return "Sound library";
+        if (PAGE_FEEDBACK.equals(page)) return "Touch response";
+        if (PAGE_PROFILES.equals(page)) return "Profiles";
+        if (PAGE_PRODUCTIVITY.equals(page)) return "Productivity";
+        if (PAGE_ACCESSIBILITY.equals(page)) return "Accessibility";
+        return "System";
+    }
+
+    private void togglePinnedPage(String page) {
+        ArrayList<String> pages = new ArrayList<String>(pinnedPages());
+        if (pages.contains(page)) pages.remove(page);
+        else if (pages.size() < 8) pages.add(page);
+        else {
+            Toast.makeText(this, "You can pin up to eight settings shortcuts.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        StringBuilder encoded = new StringBuilder();
+        for (String value : pages) {
+            if (encoded.length() > 0) encoded.append(',');
+            encoded.append(value);
+        }
+        prefs.edit().putString("soulkeys_pinned_pages", encoded.toString()).apply();
+    }
+
     private void addPageHeader(LinearLayout root, String title, String subtitle) {
+        LinearLayout headingRow = new LinearLayout(this);
+        headingRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView heading = text(title, 27, textColor());
         heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        root.addView(heading);
+        headingRow.addView(heading, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+        if (isPinnablePage(currentPage)) {
+            boolean pinned = isPinnedPage(currentPage);
+            Button pin = action(pinned ? "★ Pinned" : "☆ Pin", pinned, view -> {
+                String page = currentPage;
+                togglePinnedPage(page);
+                renderPage(page);
+            });
+            pin.setTextSize(11);
+            pin.setPadding(dp(8), 0, dp(8), 0);
+            headingRow.addView(pin, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)));
+        }
+        root.addView(headingRow);
 
         TextView details = text(subtitle, 13, mutedColor());
         details.setLineSpacing(dp(2), 1.0f);
@@ -861,6 +929,18 @@ public final class SoulKeysSettingsActivity extends Activity {
         addDeckTile(fourthRow, "08", "System", "Accessibility, backup and diagnostics.",
                 "DEVICE  /  CONFIG", PAGE_SYSTEM);
         root.addView(fourthRow, fourthRowParams);
+
+        LinearLayout pinned = section(root, "PINNED SETTINGS",
+                "Pin any settings page with the star button in its header for quick access here.");
+        List<String> savedPins = pinnedPages();
+        if (savedPins.isEmpty()) {
+            pinned.addView(text("No pinned settings yet.", 12, mutedColor()));
+        } else {
+            for (String page : savedPins) {
+                addPageCard(pinned, "★", pageDisplayName(page),
+                        "Pinned shortcut to this settings page.", page, "PINNED  /  QUICK ACCESS");
+            }
+        }
 
         LinearLayout quick = section(root, "QUICK CONTROLS",
                 "One-tap switches for the settings you change most often.");
