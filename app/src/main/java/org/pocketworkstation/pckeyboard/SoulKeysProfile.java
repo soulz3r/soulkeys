@@ -45,8 +45,8 @@ public final class SoulKeysProfile {
         this.keyboardHeightPortraitPercent = clamp(keyboardHeightPortraitPercent, 20, 45);
         this.keyboardHeightLandscapePercent = clamp(keyboardHeightLandscapePercent, 20, 45);
         this.theme = SoulKeysTheme.isValid(theme) ? theme : "phosphor";
-        this.keyRadius = clamp(keyRadius, 6, 10);
-        this.keyGap = clamp(keyGap, 0, 4);
+        this.keyRadius = clamp(keyRadius, 4, 16);
+        this.keyGap = clamp(keyGap, 0, 6);
         this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "slide", "ripple", "zoom", "off");
         this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "ripple", "zoom", "dissolve", "off");
         this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "bounce", "glow", "pulse", "tilt", "squish", "off");
