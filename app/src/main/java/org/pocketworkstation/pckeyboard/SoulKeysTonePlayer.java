@@ -3,6 +3,7 @@ package org.pocketworkstation.pckeyboard;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
+import android.os.Process;
 
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -10,12 +11,12 @@ import java.util.concurrent.TimeUnit;
 /** Low-latency synthesized key sounds, rendered off the IME input thread. */
 final class SoulKeysTonePlayer {
     private static final int SAMPLE_RATE = 22050;
-    private static final int DURATION_MS = 54;
+    private static final int DURATION_MS = 48;
     private static final int SAMPLE_COUNT = SAMPLE_RATE * DURATION_MS / 1000;
     private static final int QUEUE_CAPACITY = 4;
 
-    private final ArrayBlockingQueue<short[]> queue =
-            new ArrayBlockingQueue<short[]>(QUEUE_CAPACITY);
+    private final ArrayBlockingQueue<ToneRequest> queue =
+            new ArrayBlockingQueue<ToneRequest>(QUEUE_CAPACITY);
     private Thread worker;
     private volatile boolean released;
 
@@ -24,56 +25,64 @@ final class SoulKeysTonePlayer {
 
     synchronized void play(String mode, int primaryCode, float volume) {
         if (released || volume <= 0.0f) return;
+        ToneRequest request = new ToneRequest(mode, primaryCode, volume);
+        if (!queue.offer(request)) {
+            queue.poll();
+            queue.offer(request);
+        }
         if (worker == null) {
             worker = new Thread(this::runAudioLoop, "SoulKeys-Tone-Output");
             worker.setDaemon(true);
             worker.start();
         }
-        short[] pcm = synthesize(mode, primaryCode, volume);
-        if (!queue.offer(pcm)) {
-            queue.poll();
-            queue.offer(pcm);
-        }
-    }
-
-    private static short[] synthesize(String mode, int primaryCode, float volume) {
-        return SoulKeysToneGenerator.synthesize(mode, primaryCode, volume,
-                SAMPLE_RATE, SAMPLE_COUNT);
     }
 
     private void runAudioLoop() {
         AudioTrack track = null;
         try {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
             int minimum = AudioTrack.getMinBufferSize(
                     SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO,
                     AudioFormat.ENCODING_PCM_16BIT);
-            int bufferBytes = Math.max(SAMPLE_COUNT * 4,
-                    minimum > 0 ? minimum : SAMPLE_COUNT * 2);
-            track = new AudioTrack(AudioManager.STREAM_MUSIC, SAMPLE_RATE,
+            if (minimum <= 0) {
+                throw new IllegalStateException("AudioTrack returned an invalid buffer size");
+            }
+            int bufferBytes = Math.max(SAMPLE_COUNT * 4, minimum);
+            track = new AudioTrack(AudioManager.STREAM_SYSTEM, SAMPLE_RATE,
                     AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
                     bufferBytes, AudioTrack.MODE_STREAM);
-            if (track.getState() != AudioTrack.STATE_INITIALIZED) return;
+            if (track.getState() != AudioTrack.STATE_INITIALIZED) {
+                throw new IllegalStateException("AudioTrack initialization failed");
+            }
             track.play();
 
             while (!released && !Thread.currentThread().isInterrupted()) {
-                short[] pcm;
+                ToneRequest request;
                 try {
-                    pcm = queue.poll(200, TimeUnit.MILLISECONDS);
+                    request = queue.poll(200, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     break;
                 }
-                if (pcm == null) continue;
+                if (request == null) continue;
 
+                short[] pcm = SoulKeysToneGenerator.synthesize(
+                        request.mode, request.primaryCode, request.volume,
+                        SAMPLE_RATE, SAMPLE_COUNT);
                 int offset = 0;
                 while (offset < pcm.length && !released) {
                     int written = track.write(pcm, offset, pcm.length - offset);
-                    if (written <= 0) break;
+                    if (written < 0) {
+                        throw new IllegalStateException("AudioTrack write failed: " + written);
+                    }
+                    if (written == 0) break;
                     offset += written;
                 }
             }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         } catch (RuntimeException ignored) {
-            // Audio output must never interrupt a keypress or settings preview.
+            // Audio output must never interrupt a keypress or IME lifecycle.
         } finally {
             if (track != null) {
                 try {
@@ -81,7 +90,7 @@ final class SoulKeysTonePlayer {
                         track.stop();
                     }
                 } catch (RuntimeException ignored) {
-                    // Track may already have been stopped by the audio service.
+                    // The audio service may already have stopped this track.
                 }
                 try {
                     track.release();
@@ -90,7 +99,10 @@ final class SoulKeysTonePlayer {
                 }
             }
             synchronized (this) {
-                if (!released && worker == Thread.currentThread()) worker = null;
+                if (worker == Thread.currentThread()) {
+                    worker = null;
+                    if (!released) queue.clear();
+                }
             }
         }
     }
@@ -100,5 +112,17 @@ final class SoulKeysTonePlayer {
         released = true;
         queue.clear();
         if (worker != null) worker.interrupt();
+    }
+
+    private static final class ToneRequest {
+        final String mode;
+        final int primaryCode;
+        final float volume;
+
+        ToneRequest(String mode, int primaryCode, float volume) {
+            this.mode = mode;
+            this.primaryCode = primaryCode;
+            this.volume = Math.max(0.0f, Math.min(1.0f, volume));
+        }
     }
 }
