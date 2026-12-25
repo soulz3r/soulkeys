@@ -2,7 +2,7 @@ name: Android APK build
 
 on:
   push:
-    branches: [main]
+    branches: [main, '0.0.6']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -44,7 +44,8 @@ jobs:
         id: version
         run: |
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
-          python3 -m py_compile scripts/prepare-source.py
+          python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py
+          bash scripts/test-foundation.sh
           VERSION_NAME="$(scripts/version.sh --name)"
           test "$VERSION_NAME" = "$(cat VERSION)"
           test "$(scripts/version.sh --tag)" = "v$VERSION_NAME"
@@ -55,6 +56,9 @@ jobs:
 
       - name: Build APK
         run: ./build.sh --no-serve
+
+      - name: Verify prepared keyboard and 0.0.6 controls
+        run: python3 scripts/test-prepared-layout.py
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
