@@ -47,6 +47,11 @@ public final class SoulKeysFoundationTest {
                         false, true) == SoulKeysShiftState.SHIFT_CAPS_LOCKED,
                 "typing must preserve Caps Lock");
         check(SoulKeysShiftState.afterEditorUpdate(
+                        SoulKeysShiftState.SHIFT_CAPS_LOCKED, true,
+                        SoulKeysShiftState.SHIFT_CAPS_LOCKED, false, true)
+                        == SoulKeysShiftState.SHIFT_CAPS,
+                "Shift chords must preserve Caps Lock's letter-only state");
+        check(SoulKeysShiftState.afterEditorUpdate(
                         SoulKeysShiftState.SHIFT_OFF, false, SoulKeysShiftState.SHIFT_OFF,
                         true, true) == SoulKeysShiftState.SHIFT_CAPS,
                 "Android cursor capitalization must remain temporary, not locked");
