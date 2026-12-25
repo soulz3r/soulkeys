@@ -461,6 +461,8 @@ jobs:
           grep -Fq 'sound_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Reset section to defaults' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SOULKEYS  /  FIELD CONSOLE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'currentEditorLabel()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'scroll.animate().alpha(1.0f).translationY(0.0f)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Appearance' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Motion & animation' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Sound library' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
