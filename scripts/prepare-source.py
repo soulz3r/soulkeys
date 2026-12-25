@@ -1247,7 +1247,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("forward-word".equals(command)) {
-            int chars = SoulKeysReadline.nextWordEnd(after);
+            int chars = SoulKeysReadline.nextWordLength(after);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
                     after.codePointCount(0, chars));
             return true;
