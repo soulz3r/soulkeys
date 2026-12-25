@@ -1598,7 +1598,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                                     : ("pulse".equals(soulPressAnimation) ? 132 : 60));
                     soulKeyPulsePaint.setAlpha(Math.max(0, Math.min(255,
                             Math.round(pulseAlpha * Math.min(1.0f, soulPressVisual)
-                                    * (mBackgroundAlpha / 255.0f))));
+                                    * (mBackgroundAlpha / 255.0f)))));
                     float stroke = "impact".equals(soulPressAnimation) ? 1.1f
                             : ("glow".equals(soulPressAnimation) ? 1.5f - glowPass * 0.3f
                                     : ("pulse".equals(soulPressAnimation) ? 1.35f : 0.75f));
