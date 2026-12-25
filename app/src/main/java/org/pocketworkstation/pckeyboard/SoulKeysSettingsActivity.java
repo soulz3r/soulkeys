@@ -1425,6 +1425,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     String id = SoulKeysProfileStore.createId(profileName, prefs);
                     SoulKeysProfile profile = SoulKeysProfileStore.capture(prefs, id, profileName);
                     SoulKeysProfileStore.save(prefs, profile);
+                    SoulKeysProfileStore.apply(prefs, profile);
                     renderPage(PAGE_PROFILES);
                 })
                 .show();
@@ -1541,6 +1542,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                             SoulKeysProfile updated = SoulKeysProfileStore.capture(
                                     prefs, profile.getId(), profile.getName());
                             SoulKeysProfileStore.save(prefs, updated);
+                            SoulKeysProfileStore.apply(prefs, updated);
                             renderPage(PAGE_PROFILES);
                         }).show();
             });
@@ -1750,7 +1752,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         "soulkeys_press_animation", "soulkeys_popup_animation",
                         "soulkeys_motion_speed", "soulkeys_reduce_motion",
                         "soulkeys_sound_pack", "soulkeys_sound_volume", "sound_on",
-                        "vibrate_on", "soulkeys_haptic_strength", "soulkeys_haptic_duration",
+                        "soulkeys_active_profile", "vibrate_on", "soulkeys_haptic_strength", "soulkeys_haptic_duration",
                         "soulkeys_preview_enabled", "soulkeys_preview_size",
                         "soulkeys_preview_duration"
                     };
