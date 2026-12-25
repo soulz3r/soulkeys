@@ -36,6 +36,9 @@ All notable SoulKeys changes are documented here.
 - Replace the numbered preference hub with a keyboard-focused dashboard containing a live palette preview, keyboard activation status, quick controls and concise setting summaries.
 - Redesign the settings Activity around a shared full-screen shell; use Android's modern system-bar insets controller on API 30+ with a legacy immersive fallback on older devices, while keeping transient system gestures available.
 - Respect display-cutout and system-gesture safe insets so controls remain reachable on edge-to-edge displays.
+- Apply modern immersive fullscreen behavior to both the launcher/setup screen and customization Activity by default, with transient system bars revealed by swipe and a legacy fallback on older Android versions.
+- Expand the usable settings width by removing nested horizontal padding; use one consistent 16dp outer gutter plus display-cutout insets instead of compounding 18dp and 12dp margins.
+- Keep horizontal gesture regions from reducing content width; reserve gesture-safe spacing at the bottom only.
 - Replace the long palette button list with a filtered two-column swatch browser covering all 44 palettes and immediate preview updates.
 - Replace per-option animation Demo buttons with compact choice tiles, a shared preview panel and one replay action.
 - Categorize sound packs into System, Classic, Mechanical and Synthesized groups instead of presenting one long list.
