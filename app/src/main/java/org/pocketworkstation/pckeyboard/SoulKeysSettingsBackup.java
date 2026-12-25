@@ -66,6 +66,11 @@ public final class SoulKeysSettingsBackup {
         if (values == null) throw new JSONException("Backup has no preferences object");
 
         SharedPreferences.Editor editor = preferences.edit();
+        // Restore is a snapshot operation: values absent from an older backup
+        // return to defaults instead of leaking settings from the current device.
+        for (String key : STRING_KEYS) editor.remove(key);
+        for (String key : INTEGER_KEYS) editor.remove(key);
+        for (String key : BOOLEAN_KEYS) editor.remove(key);
         int imported = 0;
         for (String key : STRING_KEYS) {
             if (values.has(key) && !values.isNull(key)) {
