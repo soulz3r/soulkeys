@@ -63,7 +63,9 @@ The 0.0.7 editing engine is deliberately split into pure logic and Android integ
 
 Terminal handling is checked before any editor text read. A `TYPE_NULL` terminal receives the supported control/Meta sequence through its `InputConnection`; SoulKeys does not inspect, select, delete or rewrite the terminal's command buffer. In ordinary Android text fields, SoulKeys uses text APIs only after a command has resolved and only when the field is not password/private.
 
-Incremental search and buffer/region operations require a complete extracted-text snapshot no larger than 65,536 UTF-16 code units. Partial or oversized host buffers are not treated as complete documents. Search is unavailable in terminal and sensitive contexts.
+Incremental search and buffer/region operations require a complete extracted-text snapshot no larger than 65,536 UTF-16 code units. Partial or oversized host buffers are not treated as complete documents. Search is unavailable in terminal and sensitive contexts. Line- and word-based operations use smaller 2,048-character surrounding-text windows; when the required boundary is not visible, the command is consumed without making a partial edit.
+
+The mark is stored as an absolute buffer offset for the lifetime of the current input session. Region commands resolve it against the current active selection endpoint, so copy/kill-region continue to work after cursor movement collapses Android's visual selection. Exchange-point-and-mark swaps the active endpoint with the saved mark; a successful kill-region clears the now-stale mark. The mark and kill ring are reset when a new input session starts.
 
 Undo and redo are not assumed to exist on every Android editor. A host may opt in through `EditorInfo.extras` using `SoulKeysEditorAdapter.EXTRA_SUPPORTS_UNDO` and/or `SoulKeysEditorAdapter.EXTRA_SUPPORTS_REDO`. SoulKeys sends Ctrl+Z or Ctrl+Shift+Z only when the matching flag is true. Without that declaration, a one-chord undo/redo key follows the normal host key-event path. There is no generic text-field history API; terminal history remains owned by the terminal line editor.
 
