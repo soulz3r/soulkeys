@@ -53,7 +53,8 @@ public final class SoulKeysShiftState {
         boolean locked = currentState == SHIFT_CAPS_LOCKED
                 || currentState == SHIFT_LOCKED;
         if (shiftIsChording) {
-            return savedState == SHIFT_LOCKED ? SHIFT_CAPS : SHIFT_ON;
+            return savedState == SHIFT_LOCKED || savedState == SHIFT_CAPS_LOCKED
+                    ? SHIFT_CAPS : SHIFT_ON;
         }
         if (locked || cursorNeedsCaps) {
             return locked ? lockedState(capsLockEnabled) : SHIFT_CAPS;
