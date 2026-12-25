@@ -172,6 +172,8 @@ for marker in (
     "hideSoulKeysImeNavigationBar",
     "Build.VERSION.SDK_INT < 30",
     "WindowInsets.Type.captionBar()",
+    "WindowInsets.Type.navigationBars()",
+    "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE",
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared IME is missing Android navigation-bar handling: {marker}")
