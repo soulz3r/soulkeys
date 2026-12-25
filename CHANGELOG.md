@@ -2,6 +2,35 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.7 - GNU Readline and Emacs editing engine
+
+### Editing engine boundaries
+- Separate command registration, pure keymap resolution, multi-key sequence state, Android editor capabilities and terminal-owned control-sequence forwarding.
+- Keep terminal input terminal-owned: forward canonical Ctrl/Meta bytes before any surrounding-text or extracted-text request.
+- Keep custom command text access disabled in password, visible-password, web-password, numeric-password and no-personalized-learning fields.
+- Defer surrounding-text reads until a supported command has been resolved.
+
+### Readline and Emacs operations
+- Implement line and buffer movement, character and word navigation, forward/backward deletion, line and word kills, yank and kill-ring rotation.
+- Add mark, exchange-point-and-mark, select-buffer, copy-region and kill-region operations, guarded by complete host text snapshots.
+- Add incremental forward/reverse search with repeat, cancellation and acceptance. It is available only when a non-sensitive editor supplies the complete text buffer within the 65,536-character cap.
+- Add case conversion and Unicode-aware character/word transposition, including cursor-at-buffer-boundary and cursor-inside-word handling.
+- Use code-point-safe scanning for supplementary Unicode characters and combining marks; handle LF and CRLF line endings.
+- Keep terminal history in the terminal: Ctrl/Meta control sequences are forwarded, while ordinary text editors retain their own Up/Down behavior.
+
+### Keymaps and safety
+- Add C-x, C-c and C-h multi-key prefix support with a 1.5-second timeout and C-g cancellation.
+- Support up to three chords per shortcut, a bounded custom map, deterministic import normalization, and prefix/direct-binding conflict detection.
+- Add a keybinding editor, preset reset, custom overrides and explicit disabled bindings.
+- Include user keymaps in profile capture/apply/delete and the versioned settings-backup allowlist.
+- Add undo/redo commands only for editors that explicitly advertise the relevant capability in `EditorInfo.extras`. Default undo bindings are C-/, C-_ and C-x u; redo can be assigned with a custom binding.
+- Keep unsupported multi-key undo/redo commands from leaking their final chord into the text field.
+
+### Verification
+- Expand host-JVM coverage for command resolution, prefix composition/timeout/cancellation, Unicode search and editing, transpose boundaries, terminal control bytes and editor capability policy.
+- Extend prepared-source checks to verify the Android editor adapter, terminal-before-text-read ordering, keymap profile/backup hooks, prefix cancellation and forward-word behavior.
+- Android build and source-bootstrap CI run on branch 0.0.7. Physical-device validation remains required before any 0.0.7 release tag.
+
 ## 0.0.6 - Independent customization and keyboard interaction
 
 ### Keyboard appearance
