@@ -496,6 +496,9 @@ jobs:
           assert "class ControlDeckView extends View" in source
           assert "class MotionDemoView extends View" in source
           assert "drawTransition(canvas, theme, width, height, fn, shift)" in source
+          assert "scaleX = fn ? 0.84f + 0.16f * fold" in source
+          assert "float tint = fn ? 0.18f : 0.13f" in source
+          assert 'float labelOffset = "crossfade".equals(style) ? dp(1) : 0.0f' in source
           assert "drawPress(canvas, theme, width, height)" in source
           assert "drawPopup(canvas, theme, width, height)" in source
           assert "if (exiting)" in source
