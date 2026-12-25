@@ -49,7 +49,7 @@ public final class SoulKeysProfile {
         this.keyGap = clamp(keyGap, 0, 4);
         this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "slide", "ripple", "zoom", "off");
         this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "ripple", "zoom", "dissolve", "off");
-        this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "bounce", "glow", "pulse", "off");
+        this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "bounce", "glow", "pulse", "tilt", "squish", "off");
         this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "elastic", "fade", "slide", "off");
         this.soundPack = choose(soundPack, "gboard",
                 "gboard", "click", "beep", "pop", "nk-creams", "typewriter",
