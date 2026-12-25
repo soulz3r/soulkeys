@@ -1944,6 +1944,14 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         if (imeWindow == null) {
             return;
         }
+        final View imeDecor = imeWindow.getDecorView();
+        // Keep the legacy immersive request as an OEM compatibility fallback.
+        final int navigationFlags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        imeDecor.setSystemUiVisibility(navigationFlags);
+
         final WindowInsetsController controller = imeWindow.getInsetsController();
         if (controller != null) {
             controller.setSystemBarsBehavior(
@@ -1952,7 +1960,8 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
                     | WindowInsets.Type.captionBar());
         }
         // Apply again after attachment because the IME decor may receive its insets later.
-        imeWindow.getDecorView().post(() -> {
+        imeDecor.post(() -> {
+            imeDecor.setSystemUiVisibility(navigationFlags);
             final WindowInsetsController retryController = imeWindow.getInsetsController();
             if (retryController != null) {
                 retryController.setSystemBarsBehavior(
