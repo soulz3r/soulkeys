@@ -48,6 +48,8 @@ public final class SoulKeysSoundManager {
     private final int[] lastVariant = new int[PACK_IDS.length];
     private final boolean[] loadingPacks = new boolean[PACK_IDS.length];
     private final boolean[] loadedPacks = new boolean[PACK_IDS.length];
+    private final int[] pendingSamples = new int[PACK_IDS.length];
+    private final int[] readySamples = new int[PACK_IDS.length];
     private final Map<Integer, SampleInfo> sampleInfo = new HashMap<Integer, SampleInfo>();
 
     private SoundPool soundPool;
@@ -76,12 +78,15 @@ public final class SoulKeysSoundManager {
                     if (info != null) {
                         if (status == 0) {
                             info.ready = true;
+                            readySamples[info.pack]++;
+                            finishSampleLoad(info.pack);
                         } else {
                             Log.w(TAG, "SoundPool decode failed for "
                                     + PACK_IDS[info.pack] + "/" + (info.variant + 1)
                                     + ".wav (status " + status + ")");
                             sampleInfo.remove(sampleId);
                             sampleIds[info.pack][info.variant] = 0;
+                            boolean retryQueued = false;
                             if (!released && info.attempt < MAX_LOAD_RETRIES
                                     && soundPool != null) {
                                 try {
@@ -91,6 +96,7 @@ public final class SoulKeysSoundManager {
                                         sampleInfo.put(retryId, new SampleInfo(
                                                 info.pack, info.variant, info.path,
                                                 info.attempt + 1));
+                                        retryQueued = true;
                                     } else {
                                         Log.w(TAG, "SoundPool retry could not queue "
                                                 + PACK_IDS[info.pack] + "/" + (info.variant + 1));
@@ -101,6 +107,7 @@ public final class SoulKeysSoundManager {
                                             error);
                                 }
                             }
+                            if (!retryQueued) finishSampleLoad(info.pack);
                         }
                     }
                     tryPendingPreview();
@@ -193,8 +200,10 @@ public final class SoulKeysSoundManager {
     private synchronized void ensureSamplesLoading(final int pack) {
         if (released || soundPool == null || pack < 0
                 || pack >= PACK_IDS.length || loadedPacks[pack]
-                || loadingPacks[pack]) return;
+                || loadingPacks[pack] || pendingSamples[pack] > 0) return;
         loadingPacks[pack] = true;
+        pendingSamples[pack] = 0;
+        readySamples[pack] = 0;
         Thread loader = new Thread(() -> loadSamples(pack),
                 "SoulKeys-Monkeytype-" + PACK_IDS[pack]);
         loader.setDaemon(true);
@@ -232,6 +241,7 @@ public final class SoulKeysSoundManager {
                             sampleIds[pack][variant] = sampleId;
                             sampleInfo.put(sampleId, new SampleInfo(
                                     pack, variant, wave.getAbsolutePath(), 0));
+                            pendingSamples[pack]++;
                             queued++;
                         } else {
                             Log.w(TAG, "SoundPool could not queue " + PACK_IDS[pack]
@@ -246,12 +256,25 @@ public final class SoulKeysSoundManager {
         } finally {
             synchronized (this) {
                 loadingPacks[pack] = false;
-                loadedPacks[pack] = queued > 0;
+                if (pendingSamples[pack] == 0) {
+                    loadedPacks[pack] = readySamples[pack] > 0;
+                }
                 if (queued == 0 && !released) {
                     Log.w(TAG, "No samples queued for sound pack " + PACK_IDS[pack]
                             + "; a later preview or settings change can retry it");
                 }
                 tryPendingPreview();
+            }
+        }
+    }
+
+    private synchronized void finishSampleLoad(int pack) {
+        if (pendingSamples[pack] > 0) pendingSamples[pack]--;
+        if (pendingSamples[pack] == 0 && !loadingPacks[pack]) {
+            loadedPacks[pack] = readySamples[pack] > 0;
+            if (!loadedPacks[pack] && !released) {
+                Log.w(TAG, "Sound pack " + PACK_IDS[pack]
+                        + " has no decoded samples; it will be retried on next use");
             }
         }
     }
