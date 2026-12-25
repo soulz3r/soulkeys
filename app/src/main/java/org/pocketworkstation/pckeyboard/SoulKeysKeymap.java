@@ -3,7 +3,6 @@ package org.pocketworkstation.pckeyboard;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -14,42 +13,16 @@ import java.util.Set;
 public final class SoulKeysKeymap {
     public static final String DISABLED = "disabled";
 
-    private static final LinkedHashMap<String, String> COMMANDS =
-            new LinkedHashMap<String, String>();
     private static final LinkedHashMap<String, String> READLINE_DEFAULTS =
             new LinkedHashMap<String, String>();
+    private static final Set<String> PREFIX_ROOTS;
 
     static {
-        registerCommand("beginning-of-line");
-        registerCommand("end-of-line");
-        registerCommand("backward-char");
-        registerCommand("forward-char");
-        registerCommand("previous-line");
-        registerCommand("next-line");
-        registerCommand("delete-char");
-        registerCommand("backward-delete-char");
-        registerCommand("kill-line");
-        registerCommand("backward-kill-line");
-        registerCommand("kill-word");
-        registerCommand("backward-kill-word");
-        registerCommand("yank");
-        registerCommand("rotate-yank");
-        registerCommand("backward-word");
-        registerCommand("forward-word");
-        registerCommand("transpose-chars");
-        registerCommand("transpose-words");
-        registerCommand("upcase-word");
-        registerCommand("downcase-word");
-        registerCommand("capitalize-word");
-        registerCommand("keyboard-quit");
-        registerCommand("set-mark");
-        registerCommand("exchange-point-and-mark");
-        registerCommand("select-buffer");
-        registerCommand("copy-region");
-        registerCommand("kill-region");
-        registerCommand("beginning-of-buffer");
-        registerCommand("end-of-buffer");
-        registerCommand(DISABLED);
+        LinkedHashSet<String> roots = new LinkedHashSet<String>();
+        roots.add("C-x");
+        roots.add("C-c");
+        roots.add("C-h");
+        PREFIX_ROOTS = Collections.unmodifiableSet(roots);
 
         bind("C-a", "beginning-of-line");
         bind("C-e", "end-of-line");
@@ -58,7 +31,7 @@ public final class SoulKeysKeymap {
         bind("C-p", "previous-line");
         bind("C-n", "next-line");
         bind("C-d", "delete-char");
-        bind("C-h", "backward-delete-char");
+        bind("C-Backspace", "backward-delete-char");
         bind("C-k", "kill-line");
         bind("C-u", "backward-kill-line");
         bind("C-w", "backward-kill-word");
@@ -66,6 +39,8 @@ public final class SoulKeysKeymap {
         bind("M-y", "rotate-yank");
         bind("C-t", "transpose-chars");
         bind("C-g", "keyboard-quit");
+        bind("C-r", "isearch-backward");
+        bind("C-s", "isearch-forward");
         bind("C-Space", "set-mark");
         bind("C-x C-x", "exchange-point-and-mark");
         bind("C-x h", "select-buffer");
@@ -86,16 +61,12 @@ public final class SoulKeysKeymap {
     private SoulKeysKeymap() {
     }
 
-    private static void registerCommand(String command) {
-        COMMANDS.put(command, command);
-    }
-
     private static void bind(String shortcut, String command) {
         READLINE_DEFAULTS.put(shortcut, command);
     }
 
     public static Set<String> commands() {
-        return Collections.unmodifiableSet(new LinkedHashSet<String>(COMMANDS.keySet()));
+        return SoulKeysEditorCommands.all();
     }
 
     public static Map<String, String> defaultBindings() {
@@ -103,9 +74,7 @@ public final class SoulKeysKeymap {
     }
 
     public static String normalizeCommand(String command) {
-        if (command == null) return null;
-        String value = command.trim().toLowerCase(Locale.ROOT);
-        return COMMANDS.containsKey(value) ? value : null;
+        return SoulKeysEditorCommands.normalize(command);
     }
 
     public static String normalizeShortcut(String shortcut) {
@@ -131,17 +100,23 @@ public final class SoulKeysKeymap {
         boolean meta = false;
         while (true) {
             if (rest.regionMatches(true, 0, "Ctrl-", 0, 5)) {
+                if (control) return null;
                 control = true;
                 rest = rest.substring(5);
             } else if (rest.regionMatches(true, 0, "Meta-", 0, 5)
                     || rest.regionMatches(true, 0, "Alt-", 0, 4)) {
+                if (meta) return null;
                 meta = true;
                 rest = rest.substring(rest.regionMatches(true, 0, "Meta-", 0, 5) ? 5 : 4);
             } else if (rest.length() > 2 && rest.charAt(1) == '-') {
                 char modifier = Character.toUpperCase(rest.charAt(0));
-                if (modifier == 'C') control = true;
-                else if (modifier == 'M' || modifier == 'A') meta = true;
-                else return null;
+                if (modifier == 'C') {
+                    if (control) return null;
+                    control = true;
+                } else if (modifier == 'M' || modifier == 'A') {
+                    if (meta) return null;
+                    meta = true;
+                } else return null;
                 rest = rest.substring(2);
             } else {
                 break;
@@ -170,7 +145,9 @@ public final class SoulKeysKeymap {
         if ("right".equalsIgnoreCase(raw)) return "Right";
         if ("up".equalsIgnoreCase(raw)) return "Up";
         if ("down".equalsIgnoreCase(raw)) return "Down";
-        if (raw.length() == 1 && !Character.isISOControl(raw.charAt(0))) {
+        if (raw.length() == 1 && !Character.isISOControl(raw.charAt(0))
+                && !Character.isWhitespace(raw.charAt(0))
+                && !Character.isSurrogate(raw.charAt(0))) {
             return String.valueOf(Character.toLowerCase(raw.charAt(0)));
         }
         return null;
@@ -222,7 +199,45 @@ public final class SoulKeysKeymap {
         return false;
     }
 
+    /**
+     * Returns a conflict description when a binding shadows or is shadowed by a prefix.
+     * Exact matches are allowed so users can intentionally override preset commands.
+     */
+    public static String bindingConflict(Map<String, String> customBindings, String shortcut) {
+        String normalized = normalizeShortcut(shortcut);
+        if (normalized == null) return "Invalid shortcut";
+        if (PREFIX_ROOTS.contains(normalized)) {
+            return normalized + " is a prefix key and cannot also be a command";
+        }
+        for (String existing : READLINE_DEFAULTS.keySet()) {
+            String conflict = prefixConflict(normalized, existing);
+            if (conflict != null) return conflict;
+        }
+        if (customBindings != null) {
+            for (String raw : customBindings.keySet()) {
+                String existing = normalizeShortcut(raw);
+                if (existing == null || existing.equals(normalized)) continue;
+                String conflict = prefixConflict(normalized, existing);
+                if (conflict != null) return conflict;
+            }
+        }
+        return null;
+    }
+
+    private static String prefixConflict(String candidate, String existing) {
+        if (candidate.equals(existing)) return null;
+        if (candidate.startsWith(existing + " ")) {
+            return existing + " is already a complete binding and cannot be used as a prefix";
+        }
+        if (existing.startsWith(candidate + " ")) {
+            return candidate + " is already a prefix and cannot be assigned directly";
+        }
+        return null;
+    }
+
     public static boolean isValidBinding(String shortcut, String command) {
-        return normalizeShortcut(shortcut) != null && normalizeCommand(command) != null;
+        String normalized = normalizeShortcut(shortcut);
+        return normalized != null && normalizeCommand(command) != null
+                && bindingConflict(null, normalized) == null;
     }
 }
