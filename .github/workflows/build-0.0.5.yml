@@ -47,6 +47,7 @@ jobs:
 
       - name: Validate source, version and visual resources
         run: |
+          test -x build.sh
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
           test "$(scripts/version.sh --name)" = "0.0.5"
