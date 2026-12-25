@@ -1239,36 +1239,18 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("transpose-chars".equals(command)) {
-            int leftLength = SoulKeysReadline.codePointLengthBeforeEnd(before);
-            int rightLength = SoulKeysReadline.codePointLengthAtStart(after);
-            if (leftLength > 0 && rightLength > 0) {
-                String left = before.substring(before.length() - leftLength);
-                String right = after.substring(0, rightLength);
-                ic.deleteSurroundingText(leftLength, rightLength);
-                ic.commitText(right + left, 1);
-            } else if (leftLength > 0) {
-                String remaining = before.substring(0, before.length() - leftLength);
-                int previousLength = SoulKeysReadline.codePointLengthBeforeEnd(remaining);
-                if (previousLength > 0) {
-                    String left = remaining.substring(remaining.length() - previousLength);
-                    String right = before.substring(before.length() - leftLength);
-                    ic.deleteSurroundingText(leftLength + previousLength, 0);
-                    ic.commitText(right + left, 1);
-                }
+            SoulKeysReadline.Edit edit = SoulKeysReadline.transposeCharacters(before, after);
+            if (edit != null) {
+                ic.deleteSurroundingText(edit.deleteBefore, edit.deleteAfter);
+                ic.commitText(edit.replacement, 1);
             }
             return true;
         }
         if ("transpose-words".equals(command)) {
-            int leftEnd = SoulKeysReadline.previousWordEnd(before);
-            int leftStart = SoulKeysReadline.previousWordStart(before);
-            int rightStart = SoulKeysReadline.nextWordStart(after);
-            int rightEnd = SoulKeysReadline.nextWordEnd(after);
-            if (leftStart < leftEnd && rightStart < rightEnd) {
-                String left = before.substring(leftStart, leftEnd);
-                String right = after.substring(rightStart, rightEnd);
-                String separator = before.substring(leftEnd) + after.substring(0, rightStart);
-                ic.deleteSurroundingText(before.length() - leftStart, rightEnd);
-                ic.commitText(right + separator + left, 1);
+            SoulKeysReadline.Edit edit = SoulKeysReadline.transposeWords(before, after);
+            if (edit != null) {
+                ic.deleteSurroundingText(edit.deleteBefore, edit.deleteAfter);
+                ic.commitText(edit.replacement, 1);
             }
             return true;
         }
