@@ -52,6 +52,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     private String appearanceFilter = "All";
     private String soundFilter = "System";
     private String motionDemoKind = "soulkeys_press_animation";
+    private boolean keyboardEnabled;
+    private boolean keyboardSelected;
 
     private String currentTheme() {
         return prefs.getString("soulkeys_theme", "phosphor");
@@ -622,7 +624,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         row.addView(tile, tileParams);
     }
 
-    private void addDeckStatus(LinearLayout root) {
+    private void refreshKeyboardStatus() {
         String defaultIme = null;
         String enabledImes = null;
         try {
@@ -631,23 +633,34 @@ public final class SoulKeysSettingsActivity extends Activity {
             enabledImes = android.provider.Settings.Secure.getString(
                     getContentResolver(), android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
         } catch (SecurityException error) {
-            Log.w(TAG, "Could not read enabled input-method state", error);
+            Log.w(TAG, "Could not refresh enabled input-method state", error);
         }
-        boolean selected = defaultIme != null && defaultIme.contains(getPackageName());
-        boolean enabled = enabledImes != null && enabledImes.contains(getPackageName());
-        String status = selected ? "ACTIVE  /  CURRENT INPUT"
-                : (enabled ? "READY  /  NOT SELECTED" : "SETUP REQUIRED");
-        String detail = selected ? "SoulKeys is handling your text input."
-                : (enabled ? "Enable SoulKeys from Android's keyboard switcher."
+        keyboardSelected = defaultIme != null && defaultIme.contains(getPackageName());
+        keyboardEnabled = enabledImes != null && enabledImes.contains(getPackageName());
+    }
+
+    private String keyboardStatusTitle() {
+        return keyboardSelected ? "ACTIVE  /  CURRENT INPUT"
+                : (keyboardEnabled ? "READY  /  NOT SELECTED" : "SETUP REQUIRED");
+    }
+
+    private String keyboardStatusDetail() {
+        return keyboardSelected ? "SoulKeys is handling your text input."
+                : (keyboardEnabled ? "Choose SoulKeys from Android's keyboard switcher."
                         : "Enable SoulKeys before using it to type.");
+    }
+
+    private void addDeckStatus(LinearLayout root) {
+        refreshKeyboardStatus();
 
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(14), dp(12), dp(12), dp(12));
         card.setBackground(surface(panelColor(), 17));
 
-        TextView indicator = text(selected ? "●" : "○", 19,
-                selected ? accentColor() : mutedColor());
+        TextView indicator = text(keyboardSelected ? "●" : "○", 19,
+                keyboardSelected ? accentColor() : mutedColor());
+        indicator.setTag("deck:indicator");
         card.addView(indicator, new LinearLayout.LayoutParams(dp(30),
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -658,10 +671,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         labelParams.rightMargin = dp(8);
         card.addView(labels, labelParams);
 
-        TextView state = text(status, 10, selected ? accentColor() : textColor());
+        TextView state = text(keyboardStatusTitle(), 10,
+                keyboardSelected ? accentColor() : textColor());
+        state.setTag("deck:status");
         state.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         labels.addView(state);
-        TextView explanation = text(detail, 11, mutedColor());
+        TextView explanation = text(keyboardStatusDetail(), 11, mutedColor());
+        explanation.setTag("deck:detail");
         LinearLayout.LayoutParams explanationParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         explanationParams.topMargin = dp(3);
@@ -681,7 +697,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         cardParams.topMargin = dp(12);
         root.addView(card, cardParams);
     }
-
     private void buildHome(LinearLayout root) {
         LinearLayout hero = column();
         hero.setPadding(dp(18), dp(17), dp(18), dp(15));
@@ -858,6 +873,19 @@ public final class SoulKeysSettingsActivity extends Activity {
         TextView feedback = decor.findViewWithTag("summary:" + PAGE_FEEDBACK);
         if (sound != null) sound.setText(soundSummary());
         if (feedback != null) feedback.setText(feedbackSummary());
+
+        TextView deckStatus = decor.findViewWithTag("deck:status");
+        TextView deckDetail = decor.findViewWithTag("deck:detail");
+        TextView deckIndicator = decor.findViewWithTag("deck:indicator");
+        if (deckStatus != null) {
+            deckStatus.setText(keyboardStatusTitle());
+            deckStatus.setTextColor(keyboardSelected ? accentColor() : textColor());
+        }
+        if (deckDetail != null) deckDetail.setText(keyboardStatusDetail());
+        if (deckIndicator != null) {
+            deckIndicator.setText(keyboardSelected ? "●" : "○");
+            deckIndicator.setTextColor(keyboardSelected ? accentColor() : mutedColor());
+        }
     }
 
 
@@ -1052,6 +1080,13 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void renderPage(String page) {
+        boolean knownPage = PAGE_HOME.equals(page) || PAGE_APPEARANCE.equals(page)
+                || PAGE_MOTION.equals(page) || PAGE_MOTION_SHIFT.equals(page)
+                || PAGE_MOTION_FN.equals(page) || PAGE_MOTION_PRESS.equals(page)
+                || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
+                || PAGE_FEEDBACK.equals(page);
+        if (!knownPage) page = PAGE_HOME;
+
         boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
         if (enteringSound) {
             soundFilter = soundCategoryForPack(
@@ -1169,6 +1204,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        refreshKeyboardStatus();
         if (PAGE_HOME.equals(currentPage)) updateHomeSummaries();
     }
 
