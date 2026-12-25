@@ -1362,6 +1362,26 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+    private void testHapticFeedback() {
+        android.os.Vibrator vibrator = (android.os.Vibrator)
+                getSystemService(android.content.Context.VIBRATOR_SERVICE);
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            Toast.makeText(this, "This device does not provide vibration feedback.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int strength = Math.max(10, Math.min(100,
+                prefs.getInt("soulkeys_haptic_strength", 65)));
+        long duration = Math.max(8L, Math.min(50L,
+                prefs.getInt("soulkeys_haptic_duration", 18)));
+        if (Build.VERSION.SDK_INT >= 26) {
+            int amplitude = Math.max(1, Math.min(255, Math.round(strength * 2.55f)));
+            vibrator.vibrate(android.os.VibrationEffect.createOneShot(duration, amplitude));
+        } else {
+            vibrator.vibrate(duration);
+        }
+    }
+
     private void buildFeedback(LinearLayout root) {
         addPageHeader(root, "Touch response",
                 "Tune the physical feedback that accompanies a key press.");
@@ -1387,6 +1407,12 @@ public final class SoulKeysSettingsActivity extends Activity {
                 10, 100, 65, "%");
         addSlider(hapticTune, "Haptic duration", "soulkeys_haptic_duration",
                 8, 50, 18, " ms");
+        Button testHaptic = action("Test haptic feedback", false,
+                view -> testHapticFeedback());
+        LinearLayout.LayoutParams testHapticParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        testHapticParams.topMargin = dp(10);
+        hapticTune.addView(testHaptic, testHapticParams);
 
         addResetButton(root, PAGE_FEEDBACK);
     }
