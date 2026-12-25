@@ -1,0 +1,57 @@
+package org.pocketworkstation.pckeyboard;
+
+/** Stable identifiers for keyboard layouts and text-editing engines. */
+public final class SoulKeysModes {
+    private SoulKeysModes() {
+    }
+
+    public enum KeyboardLayout {
+        STANDARD("standard"),
+        TERMINAL("terminal");
+
+        private final String storageValue;
+
+        KeyboardLayout(String storageValue) {
+            this.storageValue = storageValue;
+        }
+
+        public String storageValue() {
+            return storageValue;
+        }
+
+        public static KeyboardLayout fromStorage(String value) {
+            if (STANDARD.storageValue.equalsIgnoreCase(value)) return STANDARD;
+            return TERMINAL;
+        }
+    }
+
+    public enum EditorEngine {
+        STANDARD("standard", "default"),
+        READLINE("readline", "emacs"),
+        VIM("vim", "vim");
+
+        private final String storageValue;
+        private final String legacyPreferenceValue;
+
+        EditorEngine(String storageValue, String legacyPreferenceValue) {
+            this.storageValue = storageValue;
+            this.legacyPreferenceValue = legacyPreferenceValue;
+        }
+
+        public String storageValue() {
+            return storageValue;
+        }
+
+        public String legacyPreferenceValue() {
+            return legacyPreferenceValue;
+        }
+
+        public static EditorEngine fromStorage(String value) {
+            if ("readline".equalsIgnoreCase(value) || "emacs".equalsIgnoreCase(value)) {
+                return READLINE;
+            }
+            if ("vim".equalsIgnoreCase(value)) return VIM;
+            return STANDARD;
+        }
+    }
+}

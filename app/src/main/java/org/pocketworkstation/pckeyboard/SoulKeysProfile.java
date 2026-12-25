@@ -1,0 +1,173 @@
+package org.pocketworkstation.pckeyboard;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Immutable, serialization-ready snapshot of a complete keyboard profile. */
+public final class SoulKeysProfile {
+    private final String id;
+    private final String name;
+    private final SoulKeysModes.KeyboardLayout layout;
+    private final SoulKeysModes.EditorEngine editorEngine;
+    private final int keyboardHeightPortraitPercent;
+    private final int keyboardHeightLandscapePercent;
+    private final String theme;
+    private final int keyRadius;
+    private final int keyGap;
+    private final String shiftAnimation;
+    private final String fnAnimation;
+    private final String pressAnimation;
+    private final String previewAnimation;
+    private final String soundPack;
+    private final int soundVolume;
+    private final boolean soundEnabled;
+    private final boolean hapticsEnabled;
+    private final boolean previewEnabled;
+
+    public SoulKeysProfile(
+            String id, String name, SoulKeysModes.KeyboardLayout layout,
+            SoulKeysModes.EditorEngine editorEngine, int keyboardHeightPortraitPercent,
+            int keyboardHeightLandscapePercent, String theme, int keyRadius, int keyGap,
+            String shiftAnimation, String fnAnimation,
+            String pressAnimation, String previewAnimation, String soundPack,
+            int soundVolume, boolean soundEnabled, boolean hapticsEnabled,
+            boolean previewEnabled) {
+        if (id == null || !id.matches("[a-z0-9][a-z0-9._-]{0,63}")) {
+            throw new IllegalArgumentException("Profile id must be a lowercase stable identifier");
+        }
+        if (name == null || name.trim().isEmpty() || name.trim().length() > 48) {
+            throw new IllegalArgumentException("Profile name must contain 1 to 48 characters");
+        }
+        this.id = id;
+        this.name = name.trim();
+        this.layout = layout == null ? SoulKeysModes.KeyboardLayout.TERMINAL : layout;
+        this.editorEngine = editorEngine == null ? SoulKeysModes.EditorEngine.STANDARD : editorEngine;
+        this.keyboardHeightPortraitPercent = clamp(keyboardHeightPortraitPercent, 20, 45);
+        this.keyboardHeightLandscapePercent = clamp(keyboardHeightLandscapePercent, 20, 45);
+        this.theme = choose(theme, "phosphor", "phosphor", "amber", "mono");
+        this.keyRadius = clamp(keyRadius, 6, 10);
+        this.keyGap = clamp(keyGap, 0, 4);
+        this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "off");
+        this.fnAnimation = choose(fnAnimation, "cascade", "cascade", "crossfade", "slide", "flip", "off");
+        this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "off");
+        this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "off");
+        this.soundPack = choose(soundPack, "akko-lavenders",
+                "akko-lavenders", "cherrymx-black-abs", "cherrymx-black-pbt",
+                "cherrymx-blue-abs", "cherrymx-blue-pbt", "cherrymx-brown-pbt",
+                "kailh-box-white", "razer-green", "tealios-v2", "trust-gxt-865");
+        this.soundVolume = clamp(soundVolume, 0, 100);
+        this.soundEnabled = soundEnabled;
+        this.hapticsEnabled = hapticsEnabled;
+        this.previewEnabled = previewEnabled;
+    }
+
+    public static SoulKeysProfile terminalDefault() {
+        return new SoulKeysProfile("terminal", "Terminal",
+                SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 30, 30,
+                "phosphor", 10, 2, "morph", "cascade", "spring", "bounce",
+                "akko-lavenders", 65, false, false, true);
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static String choose(String value, String fallback, String... allowed) {
+        if (value != null) {
+            for (String candidate : allowed) {
+                if (candidate.equals(value)) return candidate;
+            }
+        }
+        return fallback;
+    }
+
+    private static String read(Map<String, String> values, String key, String fallback) {
+        if (values == null) return fallback;
+        String value = values.get(key);
+        return value == null ? fallback : value;
+    }
+
+    private static int readInt(Map<String, String> values, String key, int fallback) {
+        try {
+            return Integer.parseInt(read(values, key, Integer.toString(fallback)));
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean readBoolean(Map<String, String> values, String key, boolean fallback) {
+        String value = read(values, key, Boolean.toString(fallback));
+        if ("true".equalsIgnoreCase(value)) return true;
+        if ("false".equalsIgnoreCase(value)) return false;
+        return fallback;
+    }
+
+    public static SoulKeysProfile fromMap(Map<String, String> values) {
+        SoulKeysProfile defaults = terminalDefault();
+        String id = read(values, "id", defaults.id);
+        String name = read(values, "name", defaults.name);
+        if (id == null || !id.matches("[a-z0-9][a-z0-9._-]{0,63}")) id = defaults.id;
+        if (name == null || name.trim().isEmpty() || name.trim().length() > 48) name = defaults.name;
+        return new SoulKeysProfile(
+                id, name,
+                SoulKeysModes.KeyboardLayout.fromStorage(read(values, "layout", defaults.layout.storageValue())),
+                SoulKeysModes.EditorEngine.fromStorage(read(values, "editor_engine", defaults.editorEngine.storageValue())),
+                readInt(values, "height_portrait", defaults.keyboardHeightPortraitPercent),
+                readInt(values, "height_landscape", defaults.keyboardHeightLandscapePercent),
+                read(values, "theme", defaults.theme),
+                readInt(values, "key_radius", defaults.keyRadius),
+                readInt(values, "key_gap", defaults.keyGap),
+                read(values, "shift_animation", defaults.shiftAnimation),
+                read(values, "fn_animation", defaults.fnAnimation),
+                read(values, "press_animation", defaults.pressAnimation),
+                read(values, "preview_animation", defaults.previewAnimation),
+                read(values, "sound_pack", defaults.soundPack),
+                readInt(values, "sound_volume", defaults.soundVolume),
+                readBoolean(values, "sound_enabled", defaults.soundEnabled),
+                readBoolean(values, "haptics_enabled", defaults.hapticsEnabled),
+                readBoolean(values, "preview_enabled", defaults.previewEnabled));
+    }
+
+    public Map<String, String> toMap() {
+        Map<String, String> values = new LinkedHashMap<String, String>();
+        values.put("id", id);
+        values.put("name", name);
+        values.put("layout", layout.storageValue());
+        values.put("editor_engine", editorEngine.storageValue());
+        values.put("height_portrait", Integer.toString(keyboardHeightPortraitPercent));
+        values.put("height_landscape", Integer.toString(keyboardHeightLandscapePercent));
+        values.put("theme", theme);
+        values.put("key_radius", Integer.toString(keyRadius));
+        values.put("key_gap", Integer.toString(keyGap));
+        values.put("shift_animation", shiftAnimation);
+        values.put("fn_animation", fnAnimation);
+        values.put("press_animation", pressAnimation);
+        values.put("preview_animation", previewAnimation);
+        values.put("sound_pack", soundPack);
+        values.put("sound_volume", Integer.toString(soundVolume));
+        values.put("sound_enabled", Boolean.toString(soundEnabled));
+        values.put("haptics_enabled", Boolean.toString(hapticsEnabled));
+        values.put("preview_enabled", Boolean.toString(previewEnabled));
+        return values;
+    }
+
+    public String getId() { return id; }
+    public String getName() { return name; }
+    public SoulKeysModes.KeyboardLayout getLayout() { return layout; }
+    public SoulKeysModes.EditorEngine getEditorEngine() { return editorEngine; }
+    public int getKeyboardHeightPortraitPercent() { return keyboardHeightPortraitPercent; }
+    public int getKeyboardHeightLandscapePercent() { return keyboardHeightLandscapePercent; }
+    public String getTheme() { return theme; }
+    public int getKeyRadius() { return keyRadius; }
+    public int getKeyGap() { return keyGap; }
+    public String getShiftAnimation() { return shiftAnimation; }
+    public String getFnAnimation() { return fnAnimation; }
+    public String getPressAnimation() { return pressAnimation; }
+    public String getPreviewAnimation() { return previewAnimation; }
+    public String getSoundPack() { return soundPack; }
+    public int getSoundVolume() { return soundVolume; }
+    public boolean isSoundEnabled() { return soundEnabled; }
+    public boolean isHapticsEnabled() { return hapticsEnabled; }
+    public boolean isPreviewEnabled() { return previewEnabled; }
+}

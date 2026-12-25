@@ -2,6 +2,18 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.5 - Architecture foundation (development)
+
+- Add independent, stable keyboard-layout and editing-engine identifiers.
+- Add safe migration from the legacy Default/Emacs preference to the new Standard/Readline identifiers while retaining a compatibility value for the current IME adapter.
+- Add an immutable, validated keyboard-profile snapshot covering layout, editing engine, portrait and landscape keyboard height, appearance, motion, sound and haptic settings.
+- Extract Readline line and word boundary calculations into a pure Java component with host-JVM regression tests.
+- Prevent SoulKeys Readline editing shortcuts from running in text, visible-text, web and numeric password fields.
+- Make Ctrl+Backspace and Ctrl+Delete remove complete Unicode code points instead of splitting UTF-16 surrogate pairs.
+- Clear the in-memory Readline kill buffer when a new input view starts, preventing text from one field from being yanked into another.
+- Preserve the existing Terminal layout, Android IME integration, touch renderer and key-repeat behavior while establishing the next architecture boundaries.
+
+
 ## 0.0.4 - Customization and motion (development)
 
 - Replace procedural key noises with the original Monkeytype mechanical-switch WAV recordings.

@@ -19,7 +19,7 @@ We do **not** retain the upstream product UI. The build removes the theme choose
 
 ## Versioning
 
-The current development version is **0.0.4**. The canonical version is stored in the root `VERSION` file.
+The current development version is **0.0.5**. The canonical version is stored in the root `VERSION` file.
 
 SoulKeys follows the Neovim Android release convention:
 
@@ -32,6 +32,8 @@ SoulKeys follows the Neovim Android release convention:
 Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
 
 See [RELEASING.md](RELEASING.md) for device-validation, signing-key setup, and GitHub release commands.
+
+Project documentation: [ROADMAP.md](ROADMAP.md) tracks the milestones through 0.1.0; [ARCHITECTURE.md](ARCHITECTURE.md) describes the technical boundaries and build model.
 
 ## Source management
 
@@ -69,7 +71,7 @@ The default paths match the Neovim Android build environment. `ANDROID_HOME`, `A
 
 The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
 
-## 0.0.4 customization and motion (development)
+## 0.0.4 customization and motion
 
 The 0.0.4 branch adds a SoulKeys-owned appearance and motion screen. It keeps the MinMax Phosphor, Terminal Amber and Monochrome palettes, adjustable keycap geometry, and independent haptic/sound controls.
 
@@ -81,9 +83,9 @@ Motion can be tuned independently:
 
 Animations are interrupted and cleaned up when the layout or IME view changes. Touch hitboxes remain independent of the drawn keycap motion. Shader-based glow and blur remain out until frame time, battery use and thermal behavior can be measured on supported Android devices.
 
-This is development work, not a release claim. CI source/build checks and physical-device testing are required before 0.0.4 is promoted.
+These features shipped in 0.0.4. The 0.0.5 architecture work must preserve this behavior, with continued CI and physical-device regression testing.
 
-## Mechanical-switch recordings (0.0.4 development)
+## Mechanical-switch recordings (0.0.4)
 
 SoulKeys bundles the original Monkeytype WAV recordings, not synthesized imitations. The ten selectable packs are Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865. Each pack contains ten recorded variants.
 
@@ -168,3 +170,16 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 SoulKeys application source files remain MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0, with its license and copyright notices retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`.
 
 The bundled Monkeytype mechanical-switch WAV recordings are a separate third-party asset collection distributed under the Monkeytype repository's GPL-3.0 license. Their original audio bytes are preserved unchanged, and their attribution and complete license text are retained in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`. The app's own MIT license does not replace the separate terms for those audio assets.
+
+
+## 0.0.5 architecture foundation (development)
+
+Version 0.0.5 establishes explicit, independent identifiers for keyboard layouts and editing engines. The current runtime remains on the existing Terminal layout and Standard/Readline editing behavior; the new Standard layout and Vim engine identifiers are reserved for their planned milestones and are not presented as implemented features.
+
+- Centralize layout/editor identifiers and safely migrate the existing `soulkeys_editor_mode` preference without losing Default or Emacs/Readline selections.
+- Introduce an immutable, validated profile snapshot that captures layout, editing engine, appearance, animation, sound and haptic preferences.
+- Extract pure Readline line/word boundary calculations from the Android IME adapter so they can be tested without an Android runtime.
+- Prevent custom Readline editing shortcuts from handling password fields.
+- Delete complete Unicode code points for Ctrl+H and Ctrl+D instead of risking a split surrogate pair.
+- Clear the in-memory kill buffer whenever a new input view starts.
+- Preserve the pinned Hacker's Keyboard touch, key-repeat and rendering pipeline while its ownership boundary remains explicit.

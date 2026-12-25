@@ -942,7 +942,8 @@ public final class Main extends Activity {
         modeDetailsParams.topMargin = dp(6);
         root.addView(modeDetails, modeDetailsParams);
 
-        String selectedMode = keyboardPrefs.getString("soulkeys_editor_mode", "default");
+        SoulKeysPreferences.migrate(keyboardPrefs);
+        String selectedMode = SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
         LinearLayout modes = new LinearLayout(this);
         modes.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams modesParams = new LinearLayout.LayoutParams(
@@ -953,7 +954,7 @@ public final class Main extends Activity {
         Button defaultMode = action("Default · standard keyboard", "default".equals(selectedMode),
                 new View.OnClickListener() {
             @Override public void onClick(View view) {
-                keyboardPrefs.edit().putString("soulkeys_editor_mode", "default").apply();
+                SoulKeysPreferences.setEditorEngine(keyboardPrefs, SoulKeysModes.EditorEngine.STANDARD);
                 recreate();
             }
         });
@@ -965,7 +966,7 @@ public final class Main extends Activity {
         Button emacsMode = action("Emacs · Readline editing", "emacs".equals(selectedMode),
                 new View.OnClickListener() {
             @Override public void onClick(View view) {
-                keyboardPrefs.edit().putString("soulkeys_editor_mode", "emacs").apply();
+                SoulKeysPreferences.setEditorEngine(keyboardPrefs, SoulKeysModes.EditorEngine.READLINE);
                 recreate();
             }
         });
@@ -1011,8 +1012,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     """Add persistent editor-mode selection and SoulKeys-owned Emacs commands."""
     main = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
     main_text = main.read_text(encoding="utf-8")
-    if 'getString("soulkeys_editor_mode", "default")' not in main_text:
-        fail("SoulKeys editor mode selector was not generated")
+    if 'SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs)' not in main_text:
+        fail("SoulKeys editor engine selector was not generated")
     main.write_text(main_text, encoding="utf-8")
 
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
@@ -1020,7 +1021,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     field_anchor = '    private static final String PREF_VOICE_MODE = "voice_mode";'
     field_add = field_anchor + '''
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
-    private static final String PREF_SOULKEYS_EDITOR_MODE = "soulkeys_editor_mode";
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
 '''
@@ -1029,8 +1029,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
     text = text.replace(field_anchor, field_add)
 
     start_anchor = '        sKeyboardSettings.editorPackageName = attribute.packageName;'
-    start_add = '''        mSoulKeysEditorMode = PreferenceManager.getDefaultSharedPreferences(this)
-                .getString(PREF_SOULKEYS_EDITOR_MODE, "default");
+    start_add = '''        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysPreferences.migrate(soulKeysPreferences);
+        mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
+        mSoulKeysKillBuffer = "";
         sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
         fail("Could not locate LatinIME input-view start anchor")
@@ -1042,8 +1044,26 @@ def prepare_editor_modes(java_dir: Path) -> None:
      * use InputConnection cursor/deletion APIs instead of forwarding Alt/Ctrl
      * combinations, which Android widgets may reinterpret as selection actions.
      */
+    private boolean isSoulKeysSensitiveEditor() {
+        EditorInfo editor = getCurrentInputEditorInfo();
+        if (editor == null) return false;
+        if ((editor.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
+            return true;
+        }
+        int inputClass = editor.inputType & android.text.InputType.TYPE_MASK_CLASS;
+        int variation = editor.inputType & android.text.InputType.TYPE_MASK_VARIATION;
+        if (inputClass == android.text.InputType.TYPE_CLASS_TEXT) {
+            return variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || variation == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+        }
+        return inputClass == android.text.InputType.TYPE_CLASS_NUMBER
+                && variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
-        if (!"emacs".equals(mSoulKeysEditorMode) || (!mModCtrl && !mModAlt)) {
+        if (!"emacs".equals(mSoulKeysEditorMode) || (!mModCtrl && !mModAlt)
+                || isSoulKeysSensitiveEditor()) {
             return false;
         }
         final InputConnection ic = getCurrentInputConnection();
@@ -1089,10 +1109,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, 1);
                 return true;
             case 'd':
-                ic.deleteSurroundingText(0, 1);
+                ic.deleteSurroundingText(0, SoulKeysReadline.codePointLengthAtStart(after));
                 return true;
             case 'h':
-                ic.deleteSurroundingText(1, 0);
+                ic.deleteSurroundingText(SoulKeysReadline.codePointLengthBeforeEnd(before), 0);
                 return true;
             case 'k': {
                 int count = charsToLineBoundary(after, false);
@@ -1156,33 +1176,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }
 
     private int charsToLineBoundary(String value, boolean backwards) {
-        int count = 0;
-        if (backwards) {
-            for (int i = value.length() - 1; i >= 0 && value.charAt(i) != '\n'; i--) count++;
-        } else {
-            for (int i = 0; i < value.length() && value.charAt(i) != '\n'; i++) count++;
-        }
-        return count;
-    }
-
-    private boolean isSoulKeysWordCharacter(char value) {
-        // Readline treats whitespace as the word separator, so punctuation
-        // such as hyphens and slashes remains part of the word.
-        return !Character.isWhitespace(value);
+        return SoulKeysReadline.charsToLineBoundary(value, backwards);
     }
 
     private int previousWordLength(String value) {
-        int i = value.length() - 1;
-        while (i >= 0 && !isSoulKeysWordCharacter(value.charAt(i))) i--;
-        while (i >= 0 && isSoulKeysWordCharacter(value.charAt(i))) i--;
-        return value.length() - 1 - i;
+        return SoulKeysReadline.previousWordLength(value);
     }
 
     private int nextWordLength(String value) {
-        int i = 0;
-        while (i < value.length() && isSoulKeysWordCharacter(value.charAt(i))) i++;
-        while (i < value.length() && !isSoulKeysWordCharacter(value.charAt(i))) i++;
-        return i;
+        return SoulKeysReadline.nextWordLength(value);
     }
 
     private void moveSoulKeysCursor(int keyCode, int count) {

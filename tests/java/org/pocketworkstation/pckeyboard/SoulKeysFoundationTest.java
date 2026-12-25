@@ -1,0 +1,110 @@
+package org.pocketworkstation.pckeyboard;
+
+import java.util.Map;
+
+public final class SoulKeysFoundationTest {
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    public static void main(String[] args) {
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.READLINE,
+                "legacy Emacs setting must map to Readline");
+        check(SoulKeysModes.EditorEngine.fromStorage("readline") == SoulKeysModes.EditorEngine.READLINE,
+                "Readline setting must round-trip");
+        check(SoulKeysModes.EditorEngine.fromStorage("vim") == SoulKeysModes.EditorEngine.VIM,
+                "Vim setting must be recognized");
+        check(SoulKeysModes.EditorEngine.fromStorage("unknown") == SoulKeysModes.EditorEngine.STANDARD,
+                "unknown editor engine must fall back safely");
+        check(SoulKeysModes.KeyboardLayout.fromStorage("standard") == SoulKeysModes.KeyboardLayout.STANDARD,
+                "Standard layout identifier must be recognized");
+        check(SoulKeysModes.KeyboardLayout.fromStorage("unknown") == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "unknown layout must preserve the current Terminal default");
+
+        check(SoulKeysReadline.charsToLineBoundary("alpha\nbeta", true) == 4,
+                "backward line boundary");
+        check(SoulKeysReadline.charsToLineBoundary("alpha\nbeta", false) == 5,
+                "forward line boundary");
+        check(SoulKeysReadline.charsToLineBoundary(null, true) == 0,
+                "null line input");
+        check(SoulKeysReadline.previousWordLength("hello world") == 5,
+                "previous word length");
+        check(SoulKeysReadline.previousWordLength("hello ") == 6,
+                "previous word includes separating whitespace");
+        check(SoulKeysReadline.nextWordLength("world hello") == 6,
+                "next word includes separating whitespace");
+        check(SoulKeysReadline.previousWordLength("") == 0, "empty previous word");
+        check(SoulKeysReadline.nextWordLength(null) == 0, "null next word");
+        check(SoulKeysReadline.codePointLengthBeforeEnd("a\uD83D\uDE00") == 2,
+                "backspace must delete a full supplementary code point");
+        check(SoulKeysReadline.codePointLengthAtStart("\uD83D\uDE00a") == 2,
+                "delete must remove a full supplementary code point");
+        check(SoulKeysReadline.codePointLengthBeforeEnd("a") == 1, "single BMP code point");
+        check(SoulKeysReadline.codePointLengthAtStart("") == 0, "empty forward deletion");
+
+        SoulKeysProfile defaults = SoulKeysProfile.terminalDefault();
+        check(defaults.getLayout() == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "Terminal default layout");
+        check(defaults.getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
+                "Terminal profile must default to Readline");
+        check(defaults.getKeyRadius() == 10 && defaults.getKeyGap() == 2,
+                "current geometry defaults");
+        check(!defaults.isSoundEnabled() && defaults.isPreviewEnabled(),
+                "current sound and preview defaults");
+
+        SoulKeysProfile custom = new SoulKeysProfile(
+                "developer", "  Developer  ", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 99, 15, "amber", 99, -3, "flip", "slide",
+                "impact", "soft", "razer-green", 140, true, true, false);
+        check("Developer".equals(custom.getName()), "profile name trimming");
+        check(custom.getKeyboardHeightPortraitPercent() == 45
+                && custom.getKeyboardHeightLandscapePercent() == 20,
+                "profile keyboard height bounds");
+        check(custom.getKeyRadius() == 10 && custom.getKeyGap() == 0
+                && custom.getSoundVolume() == 100, "profile numeric bounds");
+        Map<String, String> saved = custom.toMap();
+        SoulKeysProfile restored = SoulKeysProfile.fromMap(saved);
+        check(restored.getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
+                "profile editor engine round-trip");
+        check(restored.getKeyboardHeightPortraitPercent() == 45
+                && restored.getKeyboardHeightLandscapePercent() == 20,
+                "profile keyboard height round-trip");
+        check("razer-green".equals(restored.getSoundPack()), "profile sound pack round-trip");
+        check(restored.isHapticsEnabled() && !restored.isPreviewEnabled(),
+                "profile boolean round-trip");
+        check("phosphor".equals(SoulKeysProfile.fromMap(null).getTheme()),
+                "missing profile data must use safe defaults");
+
+        Map<String, String> malformed = new java.util.HashMap<String, String>();
+        malformed.put("id", "Invalid Profile ID");
+        malformed.put("name", "   ");
+        malformed.put("theme", "unknown-theme");
+        malformed.put("key_radius", "not-a-number");
+        malformed.put("sound_volume", "999999999999999999999");
+        malformed.put("sound_pack", "unknown-pack");
+        malformed.put("haptics_enabled", "not-a-boolean");
+        SoulKeysProfile sanitized = SoulKeysProfile.fromMap(malformed);
+        check("terminal".equals(sanitized.getId()) && "Terminal".equals(sanitized.getName()),
+                "malformed profile identity must use defaults");
+        check("phosphor".equals(sanitized.getTheme())
+                && sanitized.getKeyRadius() == 10 && sanitized.getSoundVolume() == 65
+                && sanitized.getKeyboardHeightPortraitPercent() == 30,
+                "malformed profile options must use defaults");
+        check("akko-lavenders".equals(sanitized.getSoundPack())
+                && !sanitized.isHapticsEnabled(),
+                "malformed sound and haptic options must use defaults");
+
+        boolean rejected = false;
+        try {
+            new SoulKeysProfile("Not A Stable ID", "Broken",
+                    SoulKeysModes.KeyboardLayout.TERMINAL,
+                    SoulKeysModes.EditorEngine.STANDARD, 30, 30, "phosphor", 10, 2,
+                    "morph", "cascade", "spring", "bounce", "akko-lavenders",
+                    65, false, false, true);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "invalid profile IDs must be rejected");
+        System.out.println("SoulKeys foundation tests passed.");
+    }
+}
