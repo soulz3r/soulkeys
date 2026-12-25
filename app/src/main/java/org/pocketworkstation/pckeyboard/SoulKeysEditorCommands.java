@@ -20,7 +20,7 @@ public final class SoulKeysEditorCommands {
                 "transpose-chars", "transpose-words",
                 "upcase-word", "downcase-word", "capitalize-word",
                 "isearch-backward", "isearch-forward",
-                "keyboard-quit", "set-mark", "exchange-point-and-mark",
+                "undo", "redo", "keyboard-quit", "set-mark", "exchange-point-and-mark",
                 "select-buffer", "copy-region", "kill-region",
                 "beginning-of-buffer", "end-of-buffer",
                 SoulKeysKeymap.DISABLED);
