@@ -319,17 +319,6 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     switcher = java_dir / "org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
     text = switcher.read_text(encoding="utf-8")
 
-    # KeyboardSwitcher posts a deferred setInputView() after recreating the
-    # keyboard. Route that reattachment through LatinIME so a view is detached
-    # from any previous wrapper before a new wrapper is attached.
-    set_input_anchor = "                    mInputMethodService.setInputView(mInputView);"
-    if text.count(set_input_anchor) != 1:
-        fail("Could not locate KeyboardSwitcher input-view attachment")
-    text = text.replace(
-        set_input_anchor,
-        "                    mInputMethodService.setSoulKeysInputView(mInputView);",
-    )
-
     theme_pattern = re.compile(
         r"    private static final int\[\] THEMES = new int\[\] \{.*?\n    \};",
         re.DOTALL,
@@ -1838,117 +1827,23 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
 
 def prepare_ime_navigation_bar(java_dir: Path) -> None:
-    """Hide Android's IME navigation bar and supply a switcher only when requested."""
+    """Hide Android 16's system IME navigation bar without adding replacement UI."""
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
     text = ime.read_text(encoding="utf-8")
 
-    window_import = "import android.view.Window;\n"
+    window_import = "import android.view.Window;\\n"
     if text.count(window_import) != 1:
         fail("Could not locate the LatinIME Window import")
     text = text.replace(
         window_import,
         window_import
-        + "import android.view.WindowInsets;\n"
-        + "import android.view.WindowInsetsController;\n",
-    )
-
-    field_anchor = "    private static final int NOTIFICATION_ONGOING_ID = 1001;\n"
-    if text.count(field_anchor) != 1:
-        fail("Could not locate LatinIME service fields for the IME switcher")
-    text = text.replace(
-        field_anchor,
-        field_anchor
-        + "    private boolean mSoulKeysSwitcherButtonRequestedVisible;\n"
-        + "    private android.widget.FrameLayout mSoulKeysSwitcherBar;\n",
+        + "import android.view.WindowInsets;\\n"
+        + "import android.view.WindowInsetsController;\\n",
     )
 
     input_view_anchor = """    @Override
     public View onCreateInputView() {"""
-    input_view_code = """    private int soulKeysDp(float value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    private View createSoulKeysInputRoot(LatinKeyboardView keyboardView) {
-        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-
-        android.widget.FrameLayout switcherBar = new android.widget.FrameLayout(this);
-        switcherBar.setBackgroundColor(getResources().getColor(R.color.soulkeys_keyboard_bg));
-
-        android.widget.TextView switcherButton = new android.widget.TextView(this);
-        switcherButton.setText("\\u2328");
-        switcherButton.setTextSize(20.0f);
-        switcherButton.setTextColor(getResources().getColor(R.color.soulkeys_key_accent));
-        switcherButton.setGravity(android.view.Gravity.CENTER);
-        switcherButton.setContentDescription("Switch input method");
-        switcherButton.setFocusable(true);
-        switcherButton.setClickable(true);
-
-        android.graphics.drawable.GradientDrawable buttonBackground =
-                new android.graphics.drawable.GradientDrawable();
-        buttonBackground.setColor(getResources().getColor(R.color.soulkeys_key_function_bg));
-        buttonBackground.setCornerRadius(soulKeysDp(10.0f));
-        switcherButton.setBackground(buttonBackground);
-        switcherButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                showInputMethodPicker();
-            }
-        });
-
-        android.widget.FrameLayout.LayoutParams buttonParams =
-                new android.widget.FrameLayout.LayoutParams(
-                        soulKeysDp(40.0f), soulKeysDp(40.0f),
-                        android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL);
-        buttonParams.rightMargin = soulKeysDp(4.0f);
-        switcherBar.addView(switcherButton, buttonParams);
-        switcherBar.setVisibility(
-                mSoulKeysSwitcherButtonRequestedVisible ? View.VISIBLE : View.GONE);
-
-        root.addView(switcherBar, new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, soulKeysDp(44.0f)));
-        root.addView(keyboardView, new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        mSoulKeysSwitcherBar = switcherBar;
-        return root;
-    }
-
-    public void setSoulKeysInputView(LatinKeyboardView keyboardView) {
-        if (keyboardView == null) {
-            return;
-        }
-        android.view.ViewParent parent = keyboardView.getParent();
-        if (parent instanceof android.view.ViewGroup) {
-            ((android.view.ViewGroup) parent).removeView(keyboardView);
-        }
-        setInputView(createSoulKeysInputRoot(keyboardView));
-    }
-
-    private void updateSoulKeysSwitcherButtonVisibility(boolean visible) {
-        mSoulKeysSwitcherButtonRequestedVisible = visible;
-        if (mSoulKeysSwitcherBar != null) {
-            mSoulKeysSwitcherBar.setVisibility(visible ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    @Override
-    public void onCustomImeSwitcherButtonRequestedVisible(final boolean visible) {
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            updateSoulKeysSwitcherButtonVisibility(visible);
-        } else {
-            mHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    updateSoulKeysSwitcherButtonVisibility(visible);
-                }
-            });
-        }
-    }
-
-    private void hideSoulKeysImeNavigationBar() {
-        // Android 16 exposes the matching custom-switcher callback.
+    input_view_code = """    private void hideSoulKeysImeNavigationBar() {
         if (Build.VERSION.SDK_INT < 36) {
             return;
         }
@@ -1974,34 +1869,15 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         fail("Could not locate LatinIME.onCreateInputView")
     text = text.replace(input_view_anchor, input_view_code)
 
-    old_return = "        return mKeyboardSwitcher.getInputView();"
-    if text.count(old_return) != 1:
-        fail("Could not wrap the SoulKeys keyboard input view")
-    text = text.replace(
-        old_return,
-        "        return createSoulKeysInputRoot(mKeyboardSwitcher.getInputView());",
-    )
-
-    # The suggestion-strip transition can reattach the raw keyboard view.
-    # Re-wrap it so the optional input-method switcher remains available.
-    old_set_input_view = "                    setInputView(mKeyboardSwitcher.getInputView());"
-    if text.count(old_set_input_view) != 1:
-        fail("Could not preserve the SoulKeys input root when restoring the keyboard")
-    text = text.replace(
-        old_set_input_view,
-        "                    setInputView(createSoulKeysInputRoot(mKeyboardSwitcher.getInputView()));",
-    )
-
-    start_input_anchor = "    public void onStartInputView(EditorInfo attribute, boolean restarting) {\n"
+    start_input_anchor = "    public void onStartInputView(EditorInfo attribute, boolean restarting) {\\n"
     if text.count(start_input_anchor) != 1:
         fail("Could not locate LatinIME.onStartInputView")
     text = text.replace(
         start_input_anchor,
-        start_input_anchor + "        hideSoulKeysImeNavigationBar();\n",
+        start_input_anchor + "        hideSoulKeysImeNavigationBar();\\n",
     )
 
     ime.write_text(text, encoding="utf-8")
-
 
 
 def prepare_haptics(java_dir: Path) -> None:

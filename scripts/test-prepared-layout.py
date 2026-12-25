@@ -88,8 +88,38 @@ for marker in (
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
 
+for marker in (
+    "hideSoulKeysImeNavigationBar",
+    "Build.VERSION.SDK_INT < 36",
+    "WindowInsets.Type.captionBar()",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared IME is missing Android navigation-bar handling: {marker}")
+
+for marker in (
+    "createSoulKeysInputRoot",
+    "mSoulKeysSwitcherButtonRequestedVisible",
+    "switcherBar",
+    "onCustomImeSwitcherButtonRequestedVisible",
+    "setSoulKeysInputView",
+):
+    if marker in ime_source:
+        sys.exit(f"Prepared IME unexpectedly recreates a navigation control: {marker}")
+
+if ime_source.count("hideSoulKeysImeNavigationBar();") < 2:
+    sys.exit("Prepared IME does not reapply navigation-bar hiding when shown.")
+
+switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+if not switcher_path.is_file():
+    sys.exit("Missing prepared keyboard switcher.")
+switcher_source = switcher_path.read_text(encoding="utf-8")
+if "setSoulKeysInputView" in switcher_source:
+    sys.exit("KeyboardSwitcher references a removed SoulKeys input-view wrapper.")
+if "mInputMethodService.setInputView(mInputView);" not in switcher_source:
+    sys.exit("KeyboardSwitcher does not attach its input view directly.")
+
 for marker in ("KEYBINDINGS", "addKeybindingEditor", "promptForKeyBinding"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing custom keybinding support: {marker}")
 
-print("Prepared layout, customization renderer and keybinding engine passed.")
+print("Prepared layout, customization renderer, keybinding engine and IME navigation cleanup passed.")
