@@ -34,12 +34,9 @@ All notable SoulKeys changes are documented here.
 
 ### Settings experience
 - Replace the numbered preference hub with a keyboard-focused dashboard containing a live palette preview, keyboard activation status, quick controls and concise setting summaries.
-- Redesign the settings Activity around a shared full-screen shell; use Android's modern system-bar insets controller on API 30+ with a legacy immersive fallback on older devices, while keeping transient system gestures available.
-- Respect display-cutout and system-gesture safe insets so controls remain reachable on edge-to-edge displays.
-- Apply modern immersive fullscreen behavior to both the launcher/setup screen and customization Activity by default, with transient system bars revealed by swipe and a legacy fallback on older Android versions.
-- Expand the usable settings width by removing nested horizontal padding; use one consistent 16dp outer gutter plus display-cutout insets instead of compounding 18dp and 12dp margins.
-- Keep horizontal gesture regions from reducing content width; reserve gesture-safe spacing at the bottom only.
-- Harden the settings launch path with a legacy fullscreen fallback if modern system-bar handling fails, and avoid using gesture insets to resize the page.
+- Keep the settings Activity on Android's stable immersive system-UI flags across supported API levels; the launcher retains its own modern system-bar handling.
+- Use one consistent 16dp outer content gutter with fixed vertical padding, avoiding custom inset calculations in the settings Activity.
+- Navigate Appearance, Motion, Sound and Feedback inside one settings Activity instead of launching nested copies; preserve the current page across recreation and return to the dashboard with Back.
 - Make keyboard activation status detection resilient when Android restricts secure-settings reads.
 - Replace the long palette button list with a filtered two-column swatch browser covering all 44 palettes and immediate preview updates.
 - Replace per-option animation Demo buttons with compact choice tiles, a shared preview panel and one replay action.
@@ -56,6 +53,7 @@ All notable SoulKeys changes are documented here.
 
 ### Verification and release status
 - Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
+- Add Android 16 emulator smoke coverage for launcher startup, settings launch, all four sections and fatal-exception detection.
 - Verify the generated Fn layout, all 148 WAV assets, audio-on-key-down wiring, animation resources and Android APK packaging.
 - CI and the signed preview APK build pass. Physical-device regression testing remains required before publishing the 0.0.5 pre-release.
 - Standard QWERTY, functional Vim editing, interactive profiles and dictionary suggestions remain planned milestones, not 0.0.5 features.
