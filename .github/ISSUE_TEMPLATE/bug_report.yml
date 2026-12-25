@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a reproducible problem with SoulKeys.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve SoulKeys. Please avoid sharing private text, passwords, or personal data in screenshots and logs.
+  - type: input
+    id: version
+    attributes:
+      label: SoulKeys version
+      description: The version shown in the app.
+      placeholder: 0.0.5
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Device model · Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: A short, clear description of the problem.
+      placeholder: Describe the unexpected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: List the steps so the issue can be reproduced.
+      placeholder: |
+        1. Open SoulKeys
+        2. Open Settings
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Optional. Remove personal information before attaching logs or screenshots.
+      render: text
+    validations:
+      required: false
