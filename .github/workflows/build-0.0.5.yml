@@ -475,7 +475,19 @@ jobs:
           grep -Fq 'soulLabelScale' scripts/prepare-source.py
           grep -Fq 'soulKeyBorderWidth' scripts/prepare-source.py
           grep -Fq 'def prepare_haptics' scripts/prepare-source.py
+          grep -Fq 'soulKeyFont' scripts/prepare-source.py
+          grep -Fq 'soulFunctionKeyTint' scripts/prepare-source.py
           grep -Fq 'soulMotionDuration' scripts/soulkeys_motion.py
+          grep -Fq 'PINNED SETTINGS' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'togglePinnedPage(currentPage)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'soulkeys_pinned_pages' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+          grep -Fq 'soulkeys_function_key_tint' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'soulkeys_key_font' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'renameProfile' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Duplicate' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          test -s app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java
+          test -s app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTextLibrary.java
+          test -s app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java
 
           grep -Fq 'currentEditorLabel()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'scroll.animate().alpha(1.0f).translationY(0.0f)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
