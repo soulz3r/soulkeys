@@ -924,17 +924,48 @@ public final class SoulKeysSettingsActivity extends Activity {
                 rounded(canvas, -keyWidth * 0.5f, -keyHeight * 0.5f,
                         keyWidth * 0.5f, keyHeight * 0.5f, keyColor, dp(10));
                 String currentLabel = letters[i];
-                if (fn && !"off".equals(style) && progress > 0.5f) {
-                    currentLabel = fnLabels[i];
-                } else if (shift && !"off".equals(style) && progress > 0.5f) {
-                    currentLabel = shiftLabels[i];
-                }
-                if ((fn || shift) && i == 2 && "crossfade".equals(style)) {
-                    drawLabel(canvas, letters[i], 0, dp(5), dp(17), label,
-                            1.0f - progress, 1.0f, 1.0f);
-                    drawLabel(canvas, currentLabel, 0, dp(5), dp(17), label,
-                            progress, 1.0f, 1.0f);
+                String targetLabel = fn ? fnLabels[i] : shiftLabels[i];
+                if ((fn || shift) && i == 2 && !"off".equals(style)) {
+                    float oldAlpha = 1.0f - p;
+                    float newAlpha = p;
+                    float oldScaleX = 1.0f;
+                    float oldScaleY = 1.0f;
+                    float newScaleX = 1.0f;
+                    float newScaleY = 1.0f;
+                    float oldX = 0.0f;
+                    float newX = 0.0f;
+                    float oldY = dp(5);
+                    float newY = dp(5);
+                    if ("flip".equals(style)) {
+                        oldScaleY = Math.max(0.06f, 1.0f - 2.0f * p);
+                        newScaleY = Math.max(0.06f, 2.0f * p - 1.0f);
+                    } else if ("slide".equals(style)) {
+                        oldX = -dp(12) * p;
+                        newX = dp(12) * (1.0f - p);
+                    } else if ("ripple".equals(style) || "morph".equals(style)) {
+                        oldScaleX = 1.0f - 0.18f * p;
+                        oldScaleY = oldScaleX;
+                        newScaleX = 0.82f + 0.18f * p;
+                        newScaleY = newScaleX;
+                    } else if ("zoom".equals(style)) {
+                        oldScaleX = 1.0f - 0.75f * p;
+                        oldScaleY = oldScaleX;
+                        newScaleX = 0.25f + 0.75f * p;
+                        newScaleY = newScaleX;
+                    } else if ("dissolve".equals(style)) {
+                        oldAlpha = p < 0.5f ? 1.0f - p * 2.0f : 0.0f;
+                        newAlpha = p < 0.5f ? 0.0f : (p - 0.5f) * 2.0f;
+                    }
+                    drawLabel(canvas, letters[i], oldX, oldY, dp(17), label,
+                            oldAlpha, oldScaleX, oldScaleY);
+                    drawLabel(canvas, targetLabel, newX, newY, dp(17), label,
+                            newAlpha, newScaleX, newScaleY);
                 } else {
+                    if (fn && !"off".equals(style) && progress > 0.5f) {
+                        currentLabel = fnLabels[i];
+                    } else if (shift && !"off".equals(style) && progress > 0.5f) {
+                        currentLabel = shiftLabels[i];
+                    }
                     drawLabel(canvas, currentLabel, 0, dp(5), dp(17), label,
                             alpha, 1.0f, 1.0f);
                 }
