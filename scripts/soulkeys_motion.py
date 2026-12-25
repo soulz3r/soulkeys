@@ -259,8 +259,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         if (hintMovesToCenter || hintMovesToCorner) {
             int hintSize = Math.max(1, (int) (mKeyTextSize * 0.6f * mLabelScale));
+            paintHint.setTextSize(hintSize);
             int hintHeight = getLabelHeight(paintHint, hintSize);
-            float hintRight = key.width - padding.right;
+            float hintRight = key.width - padding.right
+                    - Math.round(10.0f * getResources().getDisplayMetrics().density);
             float hintCenter = hintRight - paintHint.measureText(shiftHint) * 0.5f;
             float hintBaseline = padding.top + hintHeight * 1.2f;
 
@@ -368,10 +370,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         mSoulPressTargets.clear();
     }
 """
-    source = replace_once(source, field_anchor, fields, "keyboard view motion fields")
-    source = replace_once(source, set_keyboard_anchor, set_keyboard_anchor
-                          + "        cancelSoulMotionAnimations();\n",
-                          "keyboard replacement hook")
     source = replace_once(source, old_shift_method, new_shift_method,
                           "shift-state redraw method")
 
