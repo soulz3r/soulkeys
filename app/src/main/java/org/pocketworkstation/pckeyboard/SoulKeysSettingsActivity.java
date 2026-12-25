@@ -926,6 +926,18 @@ public final class SoulKeysSettingsActivity extends Activity {
                 String currentLabel = letters[i];
                 String targetLabel = fn ? fnLabels[i] : shiftLabels[i];
                 if ((fn || shift) && i == 2 && !"off".equals(style)) {
+                    if (shift && "morph".equals(style)) {
+                        float hintX = keyWidth * 0.27f * (1.0f - p);
+                        float hintY = -keyHeight * 0.5f + dp(14)
+                                + (dp(5) - (-keyHeight * 0.5f + dp(14))) * p;
+                        float hintSize = dp(10) + dp(7) * p;
+                        drawLabel(canvas, letters[i], 0,
+                                dp(5) + dp(2) * p, dp(17), label,
+                                1.0f - p, 1.0f, 1.0f);
+                        drawLabel(canvas, targetLabel, hintX, hintY, hintSize, accent,
+                                1.0f, 1.0f, 1.0f);
+                        continue;
+                    }
                     float oldAlpha = 1.0f - p;
                     float newAlpha = p;
                     float oldScaleX = 1.0f;
