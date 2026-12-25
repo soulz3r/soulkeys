@@ -871,7 +871,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     } else if ("soft".equals(style)) {
                         scaleX = 1.0f - 0.035f * wave;
                         scaleY = scaleX;
-                    } else {
+                    } else if (!"off".equals(style)) {
                         scaleX = 1.0f - 0.055f * wave;
                         scaleY = scaleX;
                         keyLift = -dp(2) * wave;
@@ -889,7 +889,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         scaleY = scaleX;
                     } else if ("dissolve".equals(style)) {
                         alpha = Math.abs(1.0f - 2.0f * p);
-                    } else {
+                    } else if (!"off".equals(style)) {
                         scaleX = 0.9f + 0.1f * Math.abs(1.0f - 2.0f * p);
                     }
                     rotation = ("morph".equals(style) || "cascade".equals(style))
@@ -906,8 +906,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                 rounded(canvas, -keyWidth * 0.5f, -keyHeight * 0.5f,
                         keyWidth * 0.5f, keyHeight * 0.5f, keyColor, dp(10));
                 String currentLabel = letters[i];
-                if (fn) currentLabel = fnLabels[i];
-                else if (shift && progress > 0.5f) currentLabel = shiftLabels[i];
+                if (fn && !"off".equals(style) && progress > 0.5f) {
+                    currentLabel = fnLabels[i];
+                } else if (shift && !"off".equals(style) && progress > 0.5f) {
+                    currentLabel = shiftLabels[i];
+                }
                 if ((fn || shift) && i == 2 && "crossfade".equals(style)) {
                     drawLabel(canvas, letters[i], 0, dp(5), dp(17), label,
                             1.0f - progress, 1.0f, 1.0f);
@@ -937,17 +940,22 @@ public final class SoulKeysSettingsActivity extends Activity {
                 float previewHeight = dp(42);
                 float centerX = width * 0.5f;
                 float top = height * 0.03f;
-                float popupScale = "bounce".equals(style) || "elastic".equals(style)
-                        ? 0.65f + 0.35f * progress : 0.8f + 0.2f * progress;
+                float popupScale = "off".equals(style) ? 1.0f
+                        : ("bounce".equals(style) || "elastic".equals(style)
+                                ? 0.65f + 0.35f * progress : 0.8f + 0.2f * progress);
                 float popupAlpha = "fade".equals(style) ? progress
                         : ("off".equals(style) ? 1.0f : 0.35f + 0.65f * progress);
                 float popupX = "slide".equals(style) ? (1.0f - progress) * dp(22) : 0.0f;
                 canvas.save();
                 canvas.translate(centerX + popupX, top + previewHeight * 0.5f);
                 canvas.scale(popupScale, popupScale);
-                paint.setAlpha(Math.max(0, Math.min(255, Math.round(255 * popupAlpha))));
                 rounded(canvas, -previewWidth * 0.5f, -previewHeight * 0.5f,
                         previewWidth * 0.5f, previewHeight * 0.5f, accent, dp(10));
+                paint.setAlpha(Math.max(0, Math.min(255, Math.round(255 * popupAlpha))));
+                canvas.drawRoundRect(-previewWidth * 0.5f, -previewHeight * 0.5f,
+                        previewWidth * 0.5f, previewHeight * 0.5f,
+                        dp(10), dp(10), paint);
+                paint.setAlpha(255);
                 drawLabel(canvas, "A", 0, dp(7), dp(24), deck, popupAlpha, 1.0f, 1.0f);
                 paint.setAlpha(255);
                 canvas.restore();
