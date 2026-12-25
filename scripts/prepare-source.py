@@ -430,33 +430,15 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail(f"Cannot parse {compact}: {exc}")
     compact_root = compact_tree.getroot()
 
-    # The slash key has no useful alternate state in SoulKeys: remove the
-    # decorative backslash hint while keeping the printable slash key intact.
-    string_values = {}
-    for values_file in res_dir.glob("values*/strings.xml"):
-        try:
-            values_tree = ET.parse(values_file)
-        except ET.ParseError as exc:
-            fail(f"Cannot parse {values_file}: {exc}")
-        for item in values_tree.getroot().findall("string"):
-            name = item.get("name")
-            if name:
-                string_values[name] = "".join(item.itertext()).strip()
-
-    def resolve_key_label(value: str | None) -> str | None:
-        if value and value.startswith("@string/"):
-            return string_values.get(value.split("/", 1)[1])
-        return value
-
-    slash_hint_keys = []
-    for key in compact_root.iter("Key"):
-        main_label = resolve_key_label(key.get(keyboard_attr("keyLabel")))
-        shift_label = resolve_key_label(key.get(keyboard_attr("shiftLabel")))
-        if main_label == "/" and shift_label == "\\":
-            slash_hint_keys.append(key)
-    if len(slash_hint_keys) != 1:
-        fail(f"Expected one slash key with a backslash shift hint, found {len(slash_hint_keys)}")
-    slash_hint_keys[0].attrib.pop(keyboard_attr("shiftLabel"), None)
+    # The slash key has no useful alternate state in SoulKeys. Remove its
+    # faded shift hint (the key's printable slash and popup behavior stay intact).
+    slash_keys = [
+        key for key in compact_root.iter("Key")
+        if key.get(keyboard_attr("keyLabel")) == "/"
+    ]
+    if len(slash_keys) != 1:
+        fail(f"Expected exactly one slash key in the compact layout, found {len(slash_keys)}")
+    slash_keys[0].attrib.pop(keyboard_attr("shiftLabel"), None)
 
     compact_rows = [node for node in compact_root if node.tag == "Row"]
     extension_rows = [
