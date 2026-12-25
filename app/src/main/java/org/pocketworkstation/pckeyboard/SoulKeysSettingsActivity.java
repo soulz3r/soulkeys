@@ -484,6 +484,15 @@ public final class SoulKeysSettingsActivity extends Activity {
         customParams.topMargin = dp(8);
         themes.addView(customTheme, customParams);
 
+        Button customTheme = action(
+                "Custom theme editor  ·  Coming soon", false, view -> { });
+        customTheme.setEnabled(false);
+        customTheme.setTextColor(mutedColor());
+        LinearLayout.LayoutParams customParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        customParams.topMargin = dp(10);
+        themes.addView(customTheme, customParams);
+
         LinearLayout geometry = section(root, "Keycap shape",
                 "Change visible corners and separation without shrinking touch targets.");
         addSlider(geometry, "Corner radius", "soulkeys_key_radius", 6, 14, 10, " dp");
