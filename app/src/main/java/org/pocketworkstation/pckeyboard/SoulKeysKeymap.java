@@ -136,6 +136,7 @@ public final class SoulKeysKeymap {
     }
 
     private static String normalizeKeyName(String raw) {
+        if (raw == null || raw.isEmpty()) return null;
         if ("backspace".equalsIgnoreCase(raw) || "bs".equalsIgnoreCase(raw)) return "Backspace";
         if ("delete".equalsIgnoreCase(raw) || "del".equalsIgnoreCase(raw)) return "Delete";
         if ("space".equalsIgnoreCase(raw)) return "Space";
@@ -146,10 +147,13 @@ public final class SoulKeysKeymap {
         if ("right".equalsIgnoreCase(raw)) return "Right";
         if ("up".equalsIgnoreCase(raw)) return "Up";
         if ("down".equalsIgnoreCase(raw)) return "Down";
-        if (raw.length() == 1 && !Character.isISOControl(raw.charAt(0))
-                && !Character.isWhitespace(raw.charAt(0))
-                && !Character.isSurrogate(raw.charAt(0))) {
-            return String.valueOf(Character.toLowerCase(raw.charAt(0)));
+        int codePoint = raw.codePointAt(0);
+        if (Character.charCount(codePoint) == raw.length()
+                && !Character.isISOControl(codePoint)
+                && !Character.isWhitespace(codePoint)
+                && (codePoint < Character.MIN_SURROGATE
+                        || codePoint > Character.MAX_SURROGATE)) {
+            return new String(Character.toChars(Character.toLowerCase(codePoint)));
         }
         return null;
     }
