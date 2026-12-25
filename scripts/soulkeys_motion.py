@@ -179,7 +179,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         mSoulShiftProgress = 0.0f;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-        animator.setDuration(soulMotionDuration("cascade".equals(style) ? 410L
+        animator.setDuration(soulMotionDuration("soulkeys_shift_speed", "cascade".equals(style) ? 410L
                 : ("flip".equals(style) ? 270L : 330L)));
         animator.setInterpolator(new AccelerateDecelerateInterpolator());
         animator.addUpdateListener(value -> {
@@ -225,12 +225,15 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         return progress;
     }
 
-    private long soulMotionDuration(long duration) {
+    private long soulMotionDuration(String speedPreference, long duration) {
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
         if (prefs.getBoolean("soulkeys_reduce_motion", false)) return 1L;
-        int speed = Math.max(50, Math.min(150,
+        int globalSpeed = Math.max(50, Math.min(150,
                 prefs.getInt("soulkeys_motion_speed", 100)));
+        int localSpeed = Math.max(50, Math.min(150,
+                prefs.getInt(speedPreference, 100)));
+        int speed = Math.max(25, Math.min(225, globalSpeed * localSpeed / 100));
         return Math.max(1L, duration * 100L / speed);
     }
 
@@ -470,7 +473,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         mSoulLayerProgress = 0.0f;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-        animator.setDuration(soulMotionDuration("morph".equals(style) ? 360L
+        animator.setDuration(soulMotionDuration("soulkeys_fn_speed", "morph".equals(style) ? 360L
                 : ("cascade".equals(style) ? 420L
                         : ("flip".equals(style) ? 270L : 300L))));
         animator.setInterpolator(new AccelerateDecelerateInterpolator());
@@ -710,7 +713,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         android.view.ViewPropertyAnimator animation = mPreviewText.animate()
                 .alpha(1.0f).scaleX(1.0f).scaleY(1.0f).translationY(0.0f)
-                .setDuration(soulMotionDuration(duration));
+                .setDuration(soulMotionDuration("soulkeys_popup_speed", duration));
         if ("soft".equals(style) || "fade".equals(style) || "slide".equals(style)) {
             animation.setInterpolator(new DecelerateInterpolator(1.8f));
         } else if ("bounce".equals(style)) {
@@ -741,7 +744,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         float density = getResources().getDisplayMetrics().density;
         android.view.ViewPropertyAnimator animation = mPreviewText.animate()
-                .alpha(0.0f).setDuration(soulMotionDuration("soft".equals(style) ? 105L : 145L))
+                .alpha(0.0f).setDuration(soulMotionDuration("soulkeys_popup_speed", "soft".equals(style) ? 105L : 145L))
                 .setInterpolator(new AccelerateDecelerateInterpolator())
                 .setListener(new AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(Animator animator) {
@@ -828,10 +831,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             animator = ValueAnimator.ofFloat(start, settledProgress);
         }
         if ("spring".equals(style)) {
-            animator.setDuration(soulMotionDuration(pressed ? 245L : 215L));
+            animator.setDuration(soulMotionDuration("soulkeys_press_speed", pressed ? 245L : 215L));
             animator.setInterpolator(new AccelerateDecelerateInterpolator());
         } else {
-            animator.setDuration(soulMotionDuration(pressed
+            animator.setDuration(soulMotionDuration("soulkeys_press_speed", pressed
                     ? ("impact".equals(style) ? 68L : ("soft".equals(style) ? 112L
                             : ("pulse".equals(style) ? 235L : 96L)))
                     : ("impact".equals(style) ? 150L : ("soft".equals(style) ? 150L
