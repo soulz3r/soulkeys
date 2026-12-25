@@ -166,6 +166,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         content.addView(body, bodyParams);
 
         TextView current = text(summary, 11, accentColor());
+        current.setTag("summary:" + page);
         LinearLayout.LayoutParams currentParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         currentParams.topMargin = dp(6);
@@ -288,8 +289,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         toggle.setThumbTintList(tint);
         toggle.setTrackTintList(tint);
         toggle.setContentDescription(title);
-        toggle.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean(key, checked).apply());
+        toggle.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean(key, checked).apply();
+            if (PAGE_HOME.equals(currentPage)) updateHomeSummaries();
+        });
         row.addView(toggle);
         parent.addView(row);
 
@@ -507,6 +510,19 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
     }
 
+    private String soundCategoryForPack(String pack) {
+        if ("gboard".equals(pack)) return "System";
+        if ("sine".equals(pack) || "sawtooth".equals(pack) || "square".equals(pack)
+                || "triangle".equals(pack) || "pentatonic".equals(pack)
+                || "wholetone".equals(pack)) return "Synthesized";
+        if ("akko-lavenders".equals(pack) || pack.startsWith("cherrymx-")
+                || "kailh-box-white".equals(pack) || "razer-green".equals(pack)
+                || "tealios-v2".equals(pack) || "trust-gxt-865".equals(pack)) {
+            return "Mechanical";
+        }
+        return "Classic";
+    }
+
     private String selectedMotionStyle() {
         if ("soulkeys_shift_animation".equals(motionDemoKind)
                 || "soulkeys_fn_animation".equals(motionDemoKind)) {
@@ -602,6 +618,14 @@ public final class SoulKeysSettingsActivity extends Activity {
         return (prefs.getBoolean("vibrate_on", false) ? "Haptics on" : "Haptics off")
                 + " · " + (prefs.getBoolean("soulkeys_preview_enabled", true)
                         ? "Character preview on" : "Character preview off");
+    }
+
+    private void updateHomeSummaries() {
+        View decor = getWindow().getDecorView();
+        TextView sound = decor.findViewWithTag("summary:" + PAGE_SOUND);
+        TextView feedback = decor.findViewWithTag("summary:" + PAGE_FEEDBACK);
+        if (sound != null) sound.setText(soundSummary());
+        if (feedback != null) feedback.setText(feedbackSummary());
     }
 
 
@@ -882,6 +906,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         String page = getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
         if (PAGE_SOUND.equals(page)) {
+            soundFilter = soundCategoryForPack(prefs.getString("soulkeys_sound_pack", "gboard"));
             previewSounds = new SoulKeysSoundManager(this);
             previewSounds.configure(prefs);
         }
@@ -911,6 +936,12 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void enterImmersive() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode =
+                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attributes);
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             WindowInsetsController controller = getWindow().getInsetsController();
