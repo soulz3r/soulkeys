@@ -2445,7 +2445,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     private final class ThemePreviewView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final String[][] KEY_ROWS = {
-            {"Esc", "`", "~", "!", "@", "#", "$", "%", "Tab"},
+            {"Esc", "`", "~", "!", "@", "#", "$", "%", "\\", "/", "Tab"},
             {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
             {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
             {"A", "S", "D", "F", "G", "H", "J", "K", "L"},
@@ -2453,7 +2453,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             {"Fn", "Ctrl", "Alt", "Space", "←", "↓", "↑", "→"}
         };
         private final float[][] KEY_WEIGHTS = {
-            {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
+            {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
             {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
             {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
             {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
@@ -2554,6 +2554,12 @@ public final class SoulKeysSettingsActivity extends Activity {
                     float baseline = y + keyHeight * 0.5f
                             - (metrics.ascent + metrics.descent) * 0.5f;
                     canvas.drawText(labels[index], x + keyWidth * 0.5f, baseline, paint);
+                    if (row == 0 && "/".equals(labels[index])) {
+                        paint.setTextAlign(Paint.Align.RIGHT);
+                        paint.setTextSize(dp(5));
+                        paint.setColor(accent);
+                        canvas.drawText("?", x + keyWidth - dp(2), y + dp(5), paint);
+                    }
                     x += keyWidth + gap;
                 }
             }
