@@ -54,7 +54,7 @@ jobs:
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
           test "$(scripts/version.sh --name)" = "0.0.4"
-          test "$(scripts/version.sh --code)" = "3"
+          test "$(scripts/version.sh --code)" = "4"
           test "$(scripts/version.sh --tag)" = "v0.0.4"
           test "$GITHUB_REF_NAME" = "$(scripts/version.sh --tag)"
           grep -Fq "## 0.0.4" CHANGELOG.md
