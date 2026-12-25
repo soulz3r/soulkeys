@@ -14,6 +14,7 @@ All notable SoulKeys changes are documented here.
 - Add a staggered keycap arrival response during Fn changes: a subtle scale settle and brief theme-accent surface tint accompany the label transition.
 - Refine enlarged key previews with Bounce, Soft and Off entrance/exit styles plus animated character handoffs while a pointer moves between keys.
 - Cancel and clean up motion animators on layout replacement and view detach; avoid starting no-op release animations for keys that were never pressed.
+- Coordinate modifier transitions so a Shift-state update triggered during Fn switching does not compete with the active Fn label handoff.
 - Keep motion settings independent from haptics, key sounds and the animated character preview.
 - Apply visual preferences in the keyboard renderer from the shared preference store; read preferences once per redraw rather than once per key.
 - Keep the default palette and geometry aligned with MinMax Phosphor.
