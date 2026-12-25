@@ -460,13 +460,13 @@ jobs:
           grep -Fq 'vibrate_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'sound_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Reset section to defaults' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Your keyboard. Your way.' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SOULKEYS  /  FIELD CONSOLE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Appearance' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Motion & animation' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Sound library' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Touch feedback' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Animation preview' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Replay selected animation' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'LIVE PREVIEW' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Replay animation' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new MotionDemoView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SoulKeysWindow.applyFullscreen(this);' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SoulKeysWindow.systemBarInsets(insets)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
@@ -474,18 +474,29 @@ jobs:
           ! grep -Fq 'WindowInsetsController' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           ! grep -Fq 'onWindowFocusChanged' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           ! grep -Fq 'startActivity(new Intent(this, SoulKeysSettingsActivity.class))' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'addKeyboardStatus(root)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'addDeckStatus(root)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"}' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new String[] {"System", "Classic", "Mechanical", "Synthesized"}' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           ! grep -Fq 'demo.setText("Demo")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new ThemePreviewView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           python3 - <<'PY'
           from pathlib import Path
+
           source = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text()
-          hint = source.index('drawLabel(canvas, targetLabel, hintX, hintY, hintSize, accent')
-          restore = source.index('canvas.restore();', hint)
-          skip = source.index('continue;', hint)
-          assert hint < restore < skip
+          motion = Path("scripts/soulkeys_motion.py").read_text()
+          renderer = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java").read_text()
+
+          assert "class ControlDeckView extends View" in source
+          assert "class MotionDemoView extends View" in source
+          assert "drawTransition(canvas, theme, width, height, fn, shift)" in source
+          assert "drawPress(canvas, theme, width, height)" in source
+          assert "drawPopup(canvas, theme, width, height)" in source
+          assert "animateSoulPreviewEntry(soulPreviewLabel)" in renderer
+          assert "dismissSoulPreview()" in renderer
+          assert "mPreviewPopup.setAnimationStyle(0)" in renderer
+          assert 'delay = 0.30f * Math.min(1.0f, distance / 0.7072f)' in motion
+          assert "ValueAnimator.ofFloat(start, 1.0f, 0.91f, 1.0f)" in motion
+          assert "ValueAnimator.ofFloat(start, 1.0f, settledProgress)" in motion
           PY
           grep -Fq 'previewSounds = new SoulKeysSoundManager(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'if (PAGE_SOUND.equals(page))' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
@@ -506,7 +517,7 @@ jobs:
           grep -Fq 'drawSoulLayerLabel' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'drawSoulMorphText' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulShiftProgress = getSoulShiftFrameProgress(key)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq 'SoulKeysKeyPreviewBounceAnimation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'mPreviewPopup.setAnimationStyle(0)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulkeys_fn_animation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'fnTransitionOwnsLabels' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'canvas.drawColor(SoulKeysTheme.keyboardBackground(soulTheme))' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
