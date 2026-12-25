@@ -148,6 +148,9 @@ for page in "Keyboard" "Appearance" "Motion lab" "Sound library" "Touch response
     if [[ "$page" == "System" ]]; then
         tap_text "Copy diagnostics"
         assert_active "$SETTINGS"
+    elif [[ "$page" == "Touch response" ]]; then
+        tap_text "Test haptic feedback"
+        assert_active "$SETTINGS"
     fi
     tap_text "‹"
     assert_active "$SETTINGS"
