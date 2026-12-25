@@ -1708,6 +1708,69 @@ def prepare_platform_notifications(java_dir: Path) -> None:
     ime.write_text(text, encoding="utf-8")
 
 
+
+
+def validate_java_braces(path: Path) -> None:
+    """Reject generated Java with unbalanced braces before invoking javac."""
+    source = path.read_text(encoding="utf-8")
+    stack: list[int] = []
+    state = "code"
+    escaped = False
+    line = 1
+    i = 0
+
+    while i < len(source):
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+
+        if state == "line_comment":
+            if ch == "\n":
+                state = "code"
+                line += 1
+        elif state == "block_comment":
+            if ch == "*" and nxt == "/":
+                state = "code"
+                i += 1
+            elif ch == "\n":
+                line += 1
+        elif state in ("string", "char"):
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif state == "string" and ch == '"':
+                state = "code"
+            elif state == "char" and ch == "'":
+                state = "code"
+            elif ch == "\n":
+                line += 1
+        else:
+            if ch == "/" and nxt == "/":
+                state = "line_comment"
+                i += 1
+            elif ch == "/" and nxt == "*":
+                state = "block_comment"
+                i += 1
+            elif ch == '"':
+                state = "string"
+            elif ch == "'":
+                state = "char"
+            elif ch == "{":
+                stack.append(line)
+            elif ch == "}":
+                if not stack:
+                    fail(f"Generated Java has an unexpected closing brace at {path}:{line}")
+                stack.pop()
+            elif ch == "\n":
+                line += 1
+        i += 1
+
+    if stack:
+        locations = ", ".join(str(value) for value in stack[-8:])
+        fail(f"Generated Java has unclosed block(s) in {path}; opening line(s): {locations}")
+    if state == "block_comment":
+        fail(f"Generated Java has an unterminated block comment: {path}")
+
 def main() -> None:
     if len(sys.argv) != 4:
         fail("Usage: prepare-source.py UPSTREAM_DIR WORK_DIR APPLICATION_ID")
@@ -1751,6 +1814,7 @@ def main() -> None:
     prepare_ime_navigation_bar(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
+    validate_java_braces(work / "java/org/pocketworkstation/pckeyboard/LatinIME.java")
 
     print("[OK] Prepared SoulKeys application sources.")
     print("[INFO] Package: " + application_id)
