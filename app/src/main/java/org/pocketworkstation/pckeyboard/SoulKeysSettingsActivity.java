@@ -1730,7 +1730,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                             : ("pulse".equals(style)
                                     ? (1.0f - press) * 2.5f : 0.0f);
                     float outset = dp(1.0f + spread);
-                    float alphaFactor = "glow".equals(style")
+                    float alphaFactor = "glow".equals(style)
                             ? (76.0f - i * 18.0f) / 255.0f
                             : ("impact".equals(style) ? 82.0f / 255.0f
                                     : 132.0f / 255.0f);
