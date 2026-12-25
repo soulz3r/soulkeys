@@ -35,34 +35,8 @@ final class SoulKeysTonePlayer {
     }
 
     private static short[] synthesize(String mode, int primaryCode, float volume) {
-        short[] pcm = new short[SAMPLE_COUNT];
-        double frequency = frequency(mode, primaryCode);
-        double phaseStep = 2.0 * Math.PI * frequency / SAMPLE_RATE;
-        double phase = 0.0;
-        double gain = Math.max(0.0, Math.min(1.0, volume));
-        for (int i = 0; i < pcm.length; i++) {
-            double cycle = phase / (2.0 * Math.PI);
-            cycle -= Math.floor(cycle);
-            double wave;
-            if ("sawtooth".equals(mode)) {
-                wave = 2.0 * cycle - 1.0;
-            } else if ("square".equals(mode)) {
-                wave = cycle < 0.5 ? 1.0 : -1.0;
-            } else if ("triangle".equals(mode)) {
-                wave = 1.0 - 4.0 * Math.abs(cycle - 0.5);
-            } else {
-                wave = Math.sin(phase);
-            }
-
-            double attack = Math.min(1.0, i / (SAMPLE_RATE * 0.0035));
-            double release = Math.max(0.0, 1.0 - (double) i / pcm.length);
-            double envelope = attack * release * release;
-            double amplitude = wave * envelope * gain * 0.18;
-            pcm[i] = (short) Math.round(amplitude * Short.MAX_VALUE);
-            phase += phaseStep;
-            if (phase >= Math.PI * 2.0) phase -= Math.PI * 2.0;
-        }
-        return pcm;
+        return SoulKeysToneGenerator.synthesize(mode, primaryCode, volume,
+                SAMPLE_RATE, SAMPLE_COUNT);
     }
 
     private void runAudioLoop() {
