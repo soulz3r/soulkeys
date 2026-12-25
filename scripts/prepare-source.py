@@ -2026,8 +2026,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         "primary label alignment",
     )
     replace_once(
-        "final float baseline = centerY\\n                        + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR;",
-        "final float baseline = centerY + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR\\n"
+        "final float baseline = centerY\n                        + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR;",
+        "final float baseline = centerY + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR\n"
         "                        + Math.round(soulKeyLabelOffsetY * soulDensity);",
         "primary label vertical offset",
     )
@@ -2043,7 +2043,7 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     replace_once(
         "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
-        "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\\n"
+        "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
         "        final Paint soulKeyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
         "key shadow paint",
     )
@@ -2081,13 +2081,13 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         "keycap fill radius",
     )
     replace_once(
-        "Math.max(0.0f, keyCapRadius - borderInset),\\n                        Math.max(0.0f, keyCapRadius - borderInset), soulKeyBorderPaint);",
-        "Math.max(0.0f, soulKeyDrawRadius - borderInset),\\n                        Math.max(0.0f, soulKeyDrawRadius - borderInset), soulKeyBorderPaint);",
+        "Math.max(0.0f, keyCapRadius - borderInset),\n                        Math.max(0.0f, keyCapRadius - borderInset), soulKeyBorderPaint);",
+        "Math.max(0.0f, soulKeyDrawRadius - borderInset),\n                        Math.max(0.0f, soulKeyDrawRadius - borderInset), soulKeyBorderPaint);",
         "keycap border radius",
     )
     replace_once(
-        "keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\\n                    keyCapRadius, Path.Direction.CW);",
-        "keyContentClip.addRoundRect(keyContentBounds, soulKeyDrawRadius,\\n"
+        "keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\n                    keyCapRadius, Path.Direction.CW);",
+        "keyContentClip.addRoundRect(keyContentBounds, soulKeyDrawRadius,\n"
         "                    soulKeyDrawRadius, Path.Direction.CW);",
         "keycap clip radius",
     )
