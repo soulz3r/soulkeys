@@ -1087,6 +1087,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
                 || PAGE_FEEDBACK.equals(page);
         if (!knownPage) page = PAGE_HOME;
+        if (!PAGE_HOME.equals(page) && homeSignalView != null) {
+            homeSignalView.setActive(false);
+            homeSignalView = null;
+        }
 
         boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
         if (enteringSound) {
