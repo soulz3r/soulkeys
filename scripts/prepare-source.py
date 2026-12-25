@@ -1482,10 +1482,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysSearchBackward, mSoulKeysSearchQuery,
                 mSoulKeysMark >= 0, mModCtrl, mModAlt);
 
+        boolean compactModeLine = "space".equals(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getString("soulkeys_mode_line_layout", "space"));
         for (Keyboard.Key key : keyboard.getKeys()) {
             if (key.codes == null || key.codes.length == 0) continue;
             int code = key.codes[0];
-            if (code == SoulKeysModes.KEYCODE_MODE_LINE || code == ' ') {
+            if ((compactModeLine && code == ' ')
+                    || (!compactModeLine && code == SoulKeysModes.KEYCODE_MODE_LINE)) {
                 key.label = display.label;
                 key.hint = display.hint;
                 key.altHint = display.detail;

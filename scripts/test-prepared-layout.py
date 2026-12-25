@@ -303,6 +303,8 @@ for marker in (
     "SoulKeysModeLine.describe",
     "updateSoulKeysModeLine",
     "public void updateSoulKeysModeLine()",
+    "boolean compactModeLine",
+    "compactModeLine && code == ' '",
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
     '"capitalize-word".equals(command)',
