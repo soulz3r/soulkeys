@@ -447,7 +447,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         if (PAGE_MOTION_SHIFT.equals(page)) return "Shift transition";
         if (PAGE_MOTION_FN.equals(page)) return "Fn transition";
         if (PAGE_MOTION_PRESS.equals(page)) return "Keypress response";
-        if (PAGE_MOTION_POPUP.equals(page)) return "Character popup";
+        if (PAGE_MOTION_POPUP.equals(page)) return "Character preview";
         if (PAGE_SOUND.equals(page)) return "Sound library";
         if (PAGE_FEEDBACK.equals(page)) return "Touch response";
         if (PAGE_PROFILES.equals(page)) return "Profiles";
@@ -1253,8 +1253,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         addPageCard(root, "●", "Keypress response",
                 "The feel of a key going down and returning.",
                 PAGE_MOTION_PRESS, prefs.getString("soulkeys_press_animation", "spring"));
-        addPageCard(root, "Aa", "Character popup",
-                "How the enlarged character enters and leaves.",
+        addPageCard(root, "Aa", "Character preview",
+                "Entry, exit, direction, scale and movement controls.",
                 PAGE_MOTION_POPUP, prefs.getString("soulkeys_preview_entry_animation",
                         prefs.getString("soulkeys_popup_animation", "bounce")));
 
@@ -1297,8 +1297,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             preference = "soulkeys_popup_animation";
             speedPreference = "soulkeys_popup_speed";
             fallback = "bounce";
-            title = "Character popup";
-            description = "Control how the enlarged character preview appears and disappears.";
+            title = "Character preview";
+            description = "Tune the character popup, including independent entry and exit motion.";
             values = new String[] {"bounce","soft","elastic","fade","slide","off"};
             labels = new String[] {"Bounce","Soft","Elastic","Fade","Slide","Off"};
         }
@@ -1321,6 +1321,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                     new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
             addSlider(entry, "Entry duration", "soulkeys_preview_entry_duration",
                     60, 400, 210, " ms");
+            addOptionTiles(entry, "soulkeys_preview_entry_direction", "up",
+                    new String[] {"up", "down", "left", "right", "center"},
+                    new String[] {"Up", "Down", "Left", "Right", "Center"});
 
             LinearLayout exit = section(root, "EXIT ANIMATION",
                     "Exit motion is independent from the entry animation.");
@@ -1329,9 +1332,20 @@ public final class SoulKeysSettingsActivity extends Activity {
                     new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
             addSlider(exit, "Exit duration", "soulkeys_preview_exit_duration",
                     60, 400, 130, " ms");
+            addOptionTiles(exit, "soulkeys_preview_exit_direction", "down",
+                    new String[] {"up", "down", "left", "right", "center"},
+                    new String[] {"Up", "Down", "Left", "Right", "Center"});
             addOptionTiles(exit, "soulkeys_preview_easing", "system",
                     new String[] {"system", "decelerate", "accelerate", "bounce", "overshoot", "linear"},
                     new String[] {"System", "Decelerate", "Accelerate", "Bounce", "Overshoot", "Linear"});
+            LinearLayout intensity = section(root, "MOTION INTENSITY",
+                    "Adjust travel distance and scale independently from timing.");
+            addSlider(intensity, "Movement intensity", "soulkeys_preview_movement_intensity",
+                    0, 200, 100, "%");
+            addSlider(intensity, "Scale intensity", "soulkeys_preview_scale_intensity",
+                    0, 150, 100, "%");
+            section(root, "INTERRUPTION BEHAVIOUR",
+                    "A new key press continues from the preview current visual state instead of snapping back to its start.");
         }
         if (PAGE_MOTION_PRESS.equals(page)) {
             addSlider(timing, "Press intensity", "soulkeys_press_intensity",

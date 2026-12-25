@@ -665,57 +665,75 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 prefs.getString("soulkeys_popup_animation", "bounce"));
         mPreviewText.animate().setListener(null);
         mPreviewText.animate().cancel();
-        mPreviewText.setAlpha(1.0f);
-        mPreviewText.setScaleX(1.0f);
-        mPreviewText.setScaleY(1.0f);
-        mPreviewText.setTranslationY(0.0f);
-        if ("off".equals(style)) return;
+        if ("off".equals(style)) {
+            mPreviewText.setAlpha(1.0f);
+            mPreviewText.setScaleX(1.0f);
+            mPreviewText.setScaleY(1.0f);
+            mPreviewText.setTranslationX(0.0f);
+            mPreviewText.setTranslationY(0.0f);
+            return;
+        }
 
         float density = getResources().getDisplayMetrics().density;
         float startAlpha = 0.72f;
         float startScale = 0.78f;
-        float startY = 6.0f * density;
+        float movement = 6.0f * density;
         long duration = 210L;
         if ("soft".equals(style)) {
             startAlpha = 0.90f;
             startScale = 0.96f;
-            startY = 2.0f * density;
+            movement = 2.0f * density;
             duration = 145L;
         } else if ("fade".equals(style)) {
             startAlpha = 0.0f;
             startScale = 1.0f;
-            startY = 0.0f;
+            movement = 0.0f;
             duration = 155L;
         } else if ("slide".equals(style)) {
             startAlpha = 1.0f;
             startScale = 1.0f;
-            startY = 14.0f * density;
+            movement = 14.0f * density;
             duration = 175L;
         } else if ("elastic".equals(style)) {
             startAlpha = 0.78f;
             startScale = 0.58f;
-            startY = 5.0f * density;
+            movement = 5.0f * density;
             duration = 300L;
         } else if ("bounce".equals(style)) {
             startAlpha = 0.84f;
             startScale = 0.70f;
-            startY = 7.0f * density;
+            movement = 7.0f * density;
             duration = 330L;
         }
 
         duration = Math.max(60L, Math.min(400L,
                 prefs.getInt("soulkeys_preview_entry_duration", (int) duration)));
-        if (!entering) {
-            startY *= 0.65f;
-            startScale = 1.0f - (1.0f - startScale) * 0.65f;
+        float movementIntensity = Math.max(0.0f, Math.min(200.0f,
+                prefs.getInt("soulkeys_preview_movement_intensity", 100))) / 100.0f;
+        float scaleIntensity = Math.max(0.0f, Math.min(150.0f,
+                prefs.getInt("soulkeys_preview_scale_intensity", 100))) / 100.0f;
+        startScale = 1.0f + (startScale - 1.0f) * scaleIntensity;
+        movement *= movementIntensity;
+
+        String direction = prefs.getString("soulkeys_preview_entry_direction", "up");
+        float startX = 0.0f;
+        float startY = 0.0f;
+        if ("up".equals(direction)) startY = movement;
+        else if ("down".equals(direction)) startY = -movement;
+        else if ("left".equals(direction)) startX = movement;
+        else if ("right".equals(direction)) startX = -movement;
+
+        if (entering) {
+            mPreviewText.setAlpha(startAlpha);
+            mPreviewText.setScaleX(startScale);
+            mPreviewText.setScaleY(startScale);
+            mPreviewText.setTranslationX(startX);
+            mPreviewText.setTranslationY(startY);
         }
-        mPreviewText.setAlpha(startAlpha);
-        mPreviewText.setScaleX(startScale);
-        mPreviewText.setScaleY(startScale);
-        mPreviewText.setTranslationY(startY);
 
         android.view.ViewPropertyAnimator animation = mPreviewText.animate()
-                .alpha(1.0f).scaleX(1.0f).scaleY(1.0f).translationY(0.0f)
+                .alpha(1.0f).scaleX(1.0f).scaleY(1.0f)
+                .translationX(0.0f).translationY(0.0f)
                 .setDuration(soulMotionDuration("soulkeys_popup_speed", duration));
         if ("soft".equals(style) || "fade".equals(style) || "slide".equals(style)) {
             animation.setInterpolator(new DecelerateInterpolator(1.8f));
@@ -758,6 +776,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         }
 
         float density = getResources().getDisplayMetrics().density;
+        float movementIntensity = Math.max(0.0f, Math.min(200.0f,
+                prefs.getInt("soulkeys_preview_movement_intensity", 100))) / 100.0f;
+        float scaleIntensity = Math.max(0.0f, Math.min(150.0f,
+                prefs.getInt("soulkeys_preview_scale_intensity", 100))) / 100.0f;
         long exitDuration = Math.max(60L, Math.min(400L,
                 prefs.getInt("soulkeys_preview_exit_duration",
                         "soft".equals(style) ? 105 : 145)));
@@ -772,13 +794,22 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                         }
                     }
                 });
-        if ("slide".equals(style)) {
-            animation.translationY(12.0f * density);
-        } else if ("elastic".equals(style) || "bounce".equals(style)) {
-            animation.scaleX(0.78f).scaleY(0.78f);
-        } else if ("soft".equals(style)) {
-            animation.scaleX(0.96f).scaleY(0.96f);
-        }
+        String direction = prefs.getString("soulkeys_preview_exit_direction", "down");
+        float distance = ("slide".equals(style) ? 14.0f
+                : ("soft".equals(style) ? 2.0f : 6.0f)) * density * movementIntensity;
+        float targetX = 0.0f;
+        float targetY = 0.0f;
+        if ("up".equals(direction)) targetY = -distance;
+        else if ("down".equals(direction)) targetY = distance;
+        else if ("left".equals(direction)) targetX = -distance;
+        else if ("right".equals(direction)) targetX = distance;
+        animation.translationX(targetX).translationY(targetY);
+
+        float targetScale = "soft".equals(style) ? 0.96f
+                : (("elastic".equals(style) || "bounce".equals(style)) ? 0.78f : 1.0f);
+        targetScale = 1.0f + (targetScale - 1.0f) * scaleIntensity;
+        animation.scaleX(targetScale).scaleY(targetScale);
+
         String easing = prefs.getString("soulkeys_preview_easing", "system");
         if ("linear".equals(easing)) {
             animation.setInterpolator(new android.view.animation.LinearInterpolator());
@@ -810,6 +841,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         mPreviewText.setAlpha(1.0f);
         mPreviewText.setScaleX(1.0f);
         mPreviewText.setScaleY(1.0f);
+        mPreviewText.setTranslationX(0.0f);
         mPreviewText.setTranslationY(0.0f);
     }
 

@@ -14,6 +14,7 @@ public final class SoulKeysPreviewSettings {
         "soulkeys_preview_background_color", "soulkeys_preview_shape",
         "soulkeys_preview_position", "soulkeys_preview_entry_animation",
         "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
+        "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
         "soulkeys_hint_font"
     };
     public static final String[] INTEGER_KEYS = {
@@ -22,6 +23,7 @@ public final class SoulKeysPreviewSettings {
         "soulkeys_preview_offset_x", "soulkeys_preview_offset_y",
         "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
         "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
+        "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
         "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
         "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"
     };
@@ -51,6 +53,8 @@ public final class SoulKeysPreviewSettings {
             return readString(p, "soulkeys_popup_animation", "bounce");
         if ("soulkeys_preview_exit_animation".equals(key)) return "fade";
         if ("soulkeys_preview_easing".equals(key)) return "system";
+        if ("soulkeys_preview_entry_direction".equals(key)) return "up";
+        if ("soulkeys_preview_exit_direction".equals(key)) return "down";
         return "";
     }
 
@@ -85,6 +89,8 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_max_duration".equals(key)) return 900;
         if ("soulkeys_preview_entry_duration".equals(key)) return 210;
         if ("soulkeys_preview_exit_duration".equals(key)) return 130;
+        if ("soulkeys_preview_movement_intensity".equals(key)) return 100;
+        if ("soulkeys_preview_scale_intensity".equals(key)) return 100;
         if ("soulkeys_preview_shadow".equals(key)) return 0;
         if ("soulkeys_hint_scale".equals(key)) return 100;
         if ("soulkeys_hint_opacity".equals(key)) return 75;
@@ -125,6 +131,9 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_easing".equals(key))
             return oneOf(value, "system", "system", "decelerate", "accelerate",
                     "bounce", "overshoot", "linear");
+        if ("soulkeys_preview_entry_direction".equals(key)
+                || "soulkeys_preview_exit_direction".equals(key))
+            return oneOf(value, "up", "up", "down", "left", "right", "center");
         return defaultString(key, p);
     }
 
@@ -145,6 +154,8 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_hide_delay".equals(key)) return clamp(value, 0, 300);
         if ("soulkeys_preview_entry_duration".equals(key)
                 || "soulkeys_preview_exit_duration".equals(key)) return clamp(value, 60, 400);
+        if ("soulkeys_preview_movement_intensity".equals(key)) return clamp(value, 0, 200);
+        if ("soulkeys_preview_scale_intensity".equals(key)) return clamp(value, 0, 150);
         if ("soulkeys_preview_shadow".equals(key)) return clamp(value, 0, 12);
         if ("soulkeys_hint_scale".equals(key)) return clamp(value, 60, 140);
         if ("soulkeys_hint_opacity".equals(key)) return clamp(value, 10, 100);
@@ -216,7 +227,11 @@ public final class SoulKeysPreviewSettings {
                 .remove("soulkeys_preview_exit_animation")
                 .remove("soulkeys_preview_easing")
                 .remove("soulkeys_preview_entry_duration")
-                .remove("soulkeys_preview_exit_duration");
+                .remove("soulkeys_preview_exit_duration")
+                .remove("soulkeys_preview_entry_direction")
+                .remove("soulkeys_preview_exit_direction")
+                .remove("soulkeys_preview_movement_intensity")
+                .remove("soulkeys_preview_scale_intensity");
     }
 
     public static void reset(SharedPreferences.Editor editor) {

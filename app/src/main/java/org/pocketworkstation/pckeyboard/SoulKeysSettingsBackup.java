@@ -24,6 +24,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_background_color", "soulkeys_preview_shape",
             "soulkeys_preview_position", "soulkeys_preview_entry_animation",
             "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
+            "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
             "soulkeys_hint_font", SoulKeysPreviewSettings.PROFILE_MAP_KEY,
             SoulKeysKeymapStore.PREFERENCES_KEY, SoulKeysKeymapStore.PROFILE_MAP_KEY));
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
@@ -40,6 +41,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_offset_x", "soulkeys_preview_offset_y",
             "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
+            "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
             "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
             "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"));
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
@@ -149,6 +151,8 @@ public final class SoulKeysSettingsBackup {
                     else if ("soulkeys_preview_hide_delay".equals(key)) number = clamp(number, 0, 300);
                     else if ("soulkeys_preview_entry_duration".equals(key)
                             || "soulkeys_preview_exit_duration".equals(key)) number = clamp(number, 60, 400);
+                    else if ("soulkeys_preview_movement_intensity".equals(key)) number = clamp(number, 0, 200);
+                    else if ("soulkeys_preview_scale_intensity".equals(key)) number = clamp(number, 0, 150);
                     else if ("soulkeys_preview_shadow".equals(key)) number = clamp(number, 0, 12);
                     else if ("soulkeys_hint_scale".equals(key)) number = clamp(number, 60, 140);
                     else if ("soulkeys_hint_opacity".equals(key)) number = clamp(number, 10, 100);
