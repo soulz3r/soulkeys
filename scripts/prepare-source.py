@@ -1290,10 +1290,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("set-mark".equals(command)) {
-            android.view.inputmethod.ExtractedTextRequest request =
-                    new android.view.inputmethod.ExtractedTextRequest();
-            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-            if (extracted == null || extracted.text == null) return false;
+            android.view.inputmethod.ExtractedText extracted =
+                    getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null) return false;
             int point = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
             if (point < 0 || point > extracted.text.length()) return false;
@@ -1301,15 +1300,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("exchange-point-and-mark".equals(command)) {
-            android.view.inputmethod.ExtractedTextRequest request =
-                    new android.view.inputmethod.ExtractedTextRequest();
-            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-            if (extracted == null || extracted.text == null || mSoulKeysMark < 0) return false;
-            int offset = extracted.startOffset;
+            android.view.inputmethod.ExtractedText extracted =
+                    getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null || mSoulKeysMark < 0) return false;
             int relativePoint = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
             if (relativePoint < 0 || relativePoint > extracted.text.length()) return false;
-            int point = offset + relativePoint;
+            int point = extracted.startOffset + relativePoint;
+            if (mSoulKeysMark > extracted.startOffset + extracted.text.length()) return false;
             ic.setSelection(mSoulKeysMark, point);
             mSoulKeysMark = point;
             return true;
@@ -1324,10 +1322,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("copy-region".equals(command) || "kill-region".equals(command)) {
-            android.view.inputmethod.ExtractedTextRequest request =
-                    new android.view.inputmethod.ExtractedTextRequest();
-            android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-            if (extracted == null || extracted.text == null) return false;
+            android.view.inputmethod.ExtractedText extracted =
+                    getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null) return false;
             int start = Math.min(extracted.selectionStart, extracted.selectionEnd);
             int end = Math.max(extracted.selectionStart, extracted.selectionEnd);
             if (start >= 0 && end <= extracted.text.length() && start < end) {
