@@ -14,3 +14,4 @@ Vim logo
 - The original SVG source is included unchanged. The Android VectorDrawable preserves the source path geometry and colors.
 
 These logos identify their respective editor projects. Their inclusion does not imply endorsement by GNU Emacs or Vim.
+The full GNU GPL version 3 license text is bundled in MONKEYTYPE-GPL-3.0.txt. The Vim license is bundled in VIM-LICENSE.txt alongside this notice.

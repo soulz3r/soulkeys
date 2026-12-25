@@ -232,6 +232,11 @@ for logo in ("soulkeys_editor_emacs.xml", "soulkeys_editor_vim.xml"):
     if not source_logo.is_file() or not generated_logo.is_file():
         sys.exit(f"Missing bundled editor logo drawable: {logo}")
 
+third_party_assets = base / "app/src/main/assets/third-party"
+for license_file in ("EDITOR-LOGOS-NOTICE.txt", "MONKEYTYPE-GPL-3.0.txt", "VIM-LICENSE.txt"):
+    if not (third_party_assets / license_file).is_file():
+        sys.exit(f"Missing bundled editor logo license material: {license_file}")
+
 keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 backup_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
 if "soulkeys_mode_line_layout" not in keyboard_settings.read_text(encoding="utf-8"):
