@@ -1143,12 +1143,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final String before = editorAdapter.textBeforeCursor(2048);
         final String after = editorAdapter.textAfterCursor(2048);
         if ("beginning-of-line".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
             int chars = charsToLineBoundary(before, true);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
                     before.codePointCount(before.length() - chars, before.length()));
             return true;
         }
         if ("end-of-line".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
             int chars = charsToLineBoundary(after, false);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
                     after.codePointCount(0, chars));
@@ -1179,6 +1181,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-line".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
             int count = SoulKeysReadline.charsToKillLine(after);
             if (count > 0) {
                 rememberSoulKeysKill(after.substring(0, count));
@@ -1187,6 +1190,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("backward-kill-line".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
             int count = charsToLineBoundary(before, true);
             if (count > 0) {
                 rememberSoulKeysKill(before.substring(before.length() - count));
@@ -1195,6 +1199,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("backward-kill-word".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordBefore(before, 2048)) return true;
             int count = previousWordLength(before);
             if (count > 0) {
                 rememberSoulKeysKill(before.substring(before.length() - count));
@@ -1203,6 +1208,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-word".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return true;
             int count = SoulKeysReadline.nextWordEnd(after);
             if (count > 0) {
                 rememberSoulKeysKill(after.substring(0, count));
@@ -1248,12 +1254,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
         if ("backward-word".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordBefore(before, 2048)) return true;
             int chars = previousWordLength(before);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
                     before.codePointCount(before.length() - chars, before.length()));
             return true;
         }
         if ("forward-word".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return true;
             int chars = SoulKeysReadline.nextWordEnd(after);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
                     after.codePointCount(0, chars));
@@ -1268,6 +1276,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("transpose-words".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordBefore(before, 2048)
+                    || !SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return true;
             SoulKeysReadline.Edit edit = SoulKeysReadline.transposeWords(before, after);
             if (edit != null) {
                 ic.deleteSurroundingText(edit.deleteBefore, edit.deleteAfter);
@@ -1277,6 +1287,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if ("upcase-word".equals(command) || "downcase-word".equals(command)
                 || "capitalize-word".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return true;
             int wordStart = SoulKeysReadline.nextWordStart(after);
             int wordEnd = SoulKeysReadline.nextWordEnd(after);
             if (wordStart < wordEnd) {
