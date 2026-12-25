@@ -44,13 +44,13 @@ public final class SoulKeysProfile {
         this.editorEngine = editorEngine == null ? SoulKeysModes.EditorEngine.STANDARD : editorEngine;
         this.keyboardHeightPortraitPercent = clamp(keyboardHeightPortraitPercent, 20, 45);
         this.keyboardHeightLandscapePercent = clamp(keyboardHeightLandscapePercent, 20, 45);
-        this.theme = choose(theme, "phosphor", "phosphor", "amber", "mono");
+        this.theme = SoulKeysTheme.isValid(theme) ? theme : "phosphor";
         this.keyRadius = clamp(keyRadius, 6, 10);
         this.keyGap = clamp(keyGap, 0, 4);
-        this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "off");
-        this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "off");
-        this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "off");
-        this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "off");
+        this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "slide", "ripple", "zoom", "off");
+        this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "ripple", "zoom", "dissolve", "off");
+        this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "bounce", "glow", "pulse", "off");
+        this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "elastic", "fade", "slide", "off");
         this.soundPack = choose(soundPack, "gboard",
                 "gboard", "click", "beep", "pop", "nk-creams", "typewriter",
                 "osu", "hitmarker", "fist-fight", "rubber-keys", "fart",
