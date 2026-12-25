@@ -24,7 +24,8 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_key_border_width", "soulkeys_function_key_tint",
             "soulkeys_motion_speed", "soulkeys_sound_volume",
             "soulkeys_haptic_strength", "soulkeys_haptic_duration",
-            "soulkeys_preview_size", "soulkeys_preview_duration"));
+            "soulkeys_shift_speed", "soulkeys_fn_speed", "soulkeys_press_speed",
+            "soulkeys_popup_speed", "soulkeys_preview_size", "soulkeys_preview_duration"));
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
             "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion"));
 
@@ -85,6 +86,10 @@ public final class SoulKeysSettingsBackup {
                     else if ("soulkeys_key_border_width".equals(key)) number = clamp(number, 0, 3);
                     else if ("soulkeys_function_key_tint".equals(key)) number = clamp(number, 0, 100);
                     else if ("soulkeys_motion_speed".equals(key)) number = clamp(number, 50, 150);
+                    else if ("soulkeys_shift_speed".equals(key)
+                            || "soulkeys_fn_speed".equals(key)
+                            || "soulkeys_press_speed".equals(key)
+                            || "soulkeys_popup_speed".equals(key)) number = clamp(number, 50, 150);
                     else if ("soulkeys_sound_volume".equals(key)) number = clamp(number, 0, 100);
                     else if ("soulkeys_haptic_strength".equals(key)) number = clamp(number, 10, 100);
                     else if ("soulkeys_haptic_duration".equals(key)) number = clamp(number, 8, 50);
