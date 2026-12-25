@@ -57,7 +57,7 @@ All notable SoulKeys changes are documented here.
 
 ### Settings and polish pass
 - Redesign the launcher as the same Field Console dashboard as Settings: shared hero hierarchy, signal trace, dynamic keyboard status, matching module tiles, search entry, pinned shortcuts, quick controls and feedback actions. Open launcher modules directly at their matching settings page; refresh launcher status when returning from Android input-method settings.
-- Replace the four-key appearance sample with a live six-row Terminal keyboard preview that reflects palette, key geometry, outlines, function-key tint, font and label scale while sliders move.
+- Replace the four-key appearance sample with a live six-row Terminal keyboard preview that reflects palette, key geometry, outlines, function-key tint, font and label scale while sliders move. The preview also keeps the backslash key plain and shows the question-mark hint only on forward slash.
 - Make saved snippets, text macros and clipboard-shelf entries editable in place; add copyable local diagnostics and cap settings-backup imports at 1 MiB.
 - Add adjustable keypress intensity and keep the live motion preview, keyboard renderer, saved profiles, backup/restore and reset actions synchronized with the same preference.
 - Add a one-tap haptic test that uses the currently selected strength and duration without requiring the keyboard to be enabled.
