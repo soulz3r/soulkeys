@@ -136,7 +136,8 @@ public final class SoulKeysProfileStore {
                 preferences.getInt("soulkeys_haptic_strength", 65),
                 preferences.getInt("soulkeys_haptic_duration", 18),
                 preferences.getInt("soulkeys_preview_size", 26),
-                preferences.getInt("soulkeys_preview_duration", 180));
+                preferences.getInt("soulkeys_preview_duration", 180),
+                preferences.getString("soulkeys_key_font", "system"));
     }
 
     public static void save(SharedPreferences preferences, SoulKeysProfile profile) {
@@ -209,6 +210,7 @@ public final class SoulKeysProfileStore {
                 .putInt("soulkeys_haptic_duration", profile.getHapticDuration())
                 .putInt("soulkeys_preview_size", profile.getPreviewSize())
                 .putInt("soulkeys_preview_duration", profile.getPreviewDuration())
+                .putString("soulkeys_key_font", profile.getKeyFont())
                 .putString("soulkeys_shift_animation", profile.getShiftAnimation())
                 .putString("soulkeys_fn_animation", profile.getFnAnimation())
                 .putString("soulkeys_press_animation", profile.getPressAnimation())
