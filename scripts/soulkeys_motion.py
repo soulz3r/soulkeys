@@ -661,7 +661,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        String style = prefs.getString("soulkeys_popup_animation", "bounce");
+        String style = prefs.getString("soulkeys_preview_entry_animation",
+                prefs.getString("soulkeys_popup_animation", "bounce"));
         mPreviewText.animate().setListener(null);
         mPreviewText.animate().cancel();
         mPreviewText.setAlpha(1.0f);
@@ -702,6 +703,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             duration = 330L;
         }
 
+        duration = Math.max(60L, Math.min(400L,
+                prefs.getInt("soulkeys_preview_entry_duration", (int) duration)));
         if (!entering) {
             startY *= 0.65f;
             startScale = 1.0f - (1.0f - startScale) * 0.65f;
@@ -722,6 +725,18 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             animation.setInterpolator(new OvershootInterpolator(
                     "elastic".equals(style) ? 1.65f : 1.28f));
         }
+        String easing = prefs.getString("soulkeys_preview_easing", "system");
+        if ("linear".equals(easing)) {
+            animation.setInterpolator(new android.view.animation.LinearInterpolator());
+        } else if ("decelerate".equals(easing)) {
+            animation.setInterpolator(new DecelerateInterpolator(1.8f));
+        } else if ("accelerate".equals(easing)) {
+            animation.setInterpolator(new android.view.animation.AccelerateInterpolator(1.5f));
+        } else if ("bounce".equals(easing)) {
+            animation.setInterpolator(new BounceInterpolator());
+        } else if ("overshoot".equals(easing)) {
+            animation.setInterpolator(new OvershootInterpolator(1.4f));
+        }
         animation.start();
     }
 
@@ -733,7 +748,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         }
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        String style = prefs.getString("soulkeys_popup_animation", "bounce");
+        String style = prefs.getString("soulkeys_preview_exit_animation", "fade");
         mPreviewText.animate().setListener(null);
         mPreviewText.animate().cancel();
         if ("off".equals(style)) {
@@ -743,8 +758,11 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         }
 
         float density = getResources().getDisplayMetrics().density;
+        long exitDuration = Math.max(60L, Math.min(400L,
+                prefs.getInt("soulkeys_preview_exit_duration",
+                        "soft".equals(style) ? 105 : 145)));
         android.view.ViewPropertyAnimator animation = mPreviewText.animate()
-                .alpha(0.0f).setDuration(soulMotionDuration("soulkeys_popup_speed", "soft".equals(style) ? 105L : 145L))
+                .alpha(0.0f).setDuration(soulMotionDuration("soulkeys_popup_speed", exitDuration))
                 .setInterpolator(new AccelerateDecelerateInterpolator())
                 .setListener(new AnimatorListenerAdapter() {
                     @Override public void onAnimationEnd(Animator animator) {
@@ -760,6 +778,18 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             animation.scaleX(0.78f).scaleY(0.78f);
         } else if ("soft".equals(style)) {
             animation.scaleX(0.96f).scaleY(0.96f);
+        }
+        String easing = prefs.getString("soulkeys_preview_easing", "system");
+        if ("linear".equals(easing)) {
+            animation.setInterpolator(new android.view.animation.LinearInterpolator());
+        } else if ("decelerate".equals(easing)) {
+            animation.setInterpolator(new DecelerateInterpolator(1.8f));
+        } else if ("accelerate".equals(easing)) {
+            animation.setInterpolator(new android.view.animation.AccelerateInterpolator(1.5f));
+        } else if ("bounce".equals(easing)) {
+            animation.setInterpolator(new BounceInterpolator());
+        } else if ("overshoot".equals(easing)) {
+            animation.setInterpolator(new OvershootInterpolator(1.4f));
         }
         animation.start();
     }
@@ -975,6 +1005,14 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             animateSoulPreviewSwap(soulPreviewLabel);
         } else {
             animateSoulPreviewEntry(soulPreviewLabel);
+        }
+        SharedPreferences previewPrefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        long elapsed = android.os.SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
+        long maximumVisible = Math.max(200L, Math.min(2000L,
+                previewPrefs.getInt("soulkeys_preview_max_duration", 900)));
+        if (!previewPrefs.getBoolean("soulkeys_preview_hold_visible", true)) {
+            mHandler.scheduleMaximumPreviewDismiss(Math.max(0L, maximumVisible - elapsed));
         }
     }""",
                           "preview content handoff animation")

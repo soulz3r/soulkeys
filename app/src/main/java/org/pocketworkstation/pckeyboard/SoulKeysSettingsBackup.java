@@ -18,7 +18,13 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
             "soulkeys_text_snippets", "soulkeys_text_macros", "soulkeys_clipboard_shelf",
-            "soulkeys_active_profile", "soulkeys_pinned_pages"));
+            "soulkeys_active_profile", "soulkeys_pinned_pages",
+            "soulkeys_preview_font", "soulkeys_preview_weight", "soulkeys_preview_text_color",
+            "soulkeys_preview_custom_text_color", "soulkeys_preview_background",
+            "soulkeys_preview_background_color", "soulkeys_preview_shape",
+            "soulkeys_preview_position", "soulkeys_preview_entry_animation",
+            "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
+            "soulkeys_hint_font", SoulKeysPreviewSettings.PROFILE_MAP_KEY));
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
             "soulkeys_key_border_width", "soulkeys_function_key_tint",
@@ -26,9 +32,18 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_haptic_strength", "soulkeys_haptic_duration",
             "soulkeys_shift_speed", "soulkeys_fn_speed", "soulkeys_press_speed",
             "soulkeys_popup_speed", "soulkeys_press_intensity",
-            "soulkeys_preview_size", "soulkeys_preview_duration"));
+            "soulkeys_preview_size", "soulkeys_preview_duration",
+            "soulkeys_preview_radius", "soulkeys_preview_padding",
+            "soulkeys_preview_border_width", "soulkeys_preview_opacity",
+            "soulkeys_preview_width", "soulkeys_preview_height",
+            "soulkeys_preview_offset_x", "soulkeys_preview_offset_y",
+            "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
+            "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
+            "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
+            "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"));
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
-            "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion"));
+            "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion",
+            "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible"));
 
     private SoulKeysSettingsBackup() {
     }
@@ -121,6 +136,23 @@ public final class SoulKeysSettingsBackup {
                     else if ("soulkeys_haptic_duration".equals(key)) number = clamp(number, 8, 50);
                     else if ("soulkeys_preview_size".equals(key)) number = clamp(number, 20, 34);
                     else if ("soulkeys_preview_duration".equals(key)) number = clamp(number, 120, 360);
+                    else if ("soulkeys_preview_radius".equals(key)) number = clamp(number, 0, 24);
+                    else if ("soulkeys_preview_padding".equals(key)) number = clamp(number, 0, 16);
+                    else if ("soulkeys_preview_border_width".equals(key)) number = clamp(number, 0, 3);
+                    else if ("soulkeys_preview_opacity".equals(key)) number = clamp(number, 20, 100);
+                    else if ("soulkeys_preview_width".equals(key)) number = clamp(number, 0, 96);
+                    else if ("soulkeys_preview_height".equals(key)) number = clamp(number, 32, 72);
+                    else if ("soulkeys_preview_offset_x".equals(key)
+                            || "soulkeys_preview_offset_y".equals(key)) number = clamp(number, -48, 48);
+                    else if ("soulkeys_preview_max_duration".equals(key)) number = clamp(number, 200, 2000);
+                    else if ("soulkeys_preview_hide_delay".equals(key)) number = clamp(number, 0, 300);
+                    else if ("soulkeys_preview_entry_duration".equals(key)
+                            || "soulkeys_preview_exit_duration".equals(key)) number = clamp(number, 60, 400);
+                    else if ("soulkeys_preview_shadow".equals(key)) number = clamp(number, 0, 12);
+                    else if ("soulkeys_hint_scale".equals(key)) number = clamp(number, 60, 140);
+                    else if ("soulkeys_hint_opacity".equals(key)) number = clamp(number, 10, 100);
+                    else if ("soulkeys_hint_offset_x".equals(key)
+                            || "soulkeys_hint_offset_y".equals(key)) number = clamp(number, -12, 12);
                     editor.putInt(key, number);
                     imported++;
                 }
@@ -136,6 +168,7 @@ public final class SoulKeysSettingsBackup {
             }
         }
         editor.apply();
+        SoulKeysPreviewSettings.sanitizePreferences(preferences);
         SoulKeysPreferences.migrate(preferences);
         return imported;
     }

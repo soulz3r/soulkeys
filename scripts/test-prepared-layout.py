@@ -16,7 +16,6 @@ backslashes = [
     key for key in keys
     if key.get(ns + "keyLabel") == backslash_label
 ]
-slashes = [key for key in keys if key.get(ns + "keyLabel") == "\\"]
 slashes = [key for key in keys if key.get(ns + "keyLabel") == "/"]
 
 if len(backslashes) != 1:
@@ -28,4 +27,38 @@ if len(slashes) != 1:
 if not slashes[0].get(ns + "shiftLabel"):
     sys.exit("Forward slash must retain its shifted question-mark hint")
 
-print("Prepared layout passed: backslash hint removed; forward slash and shifted hint preserved.")
+base = Path(__file__).resolve().parents[1]
+view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+if not view_path.is_file():
+    sys.exit("Missing prepared keyboard renderer.")
+view_source = view_path.read_text(encoding="utf-8")
+for marker in (
+    'soulkeys_preview_font',
+    'soulkeys_preview_text_color',
+    'soulkeys_preview_background',
+    'soulkeys_preview_position',
+    'soulkeys_preview_hold_visible',
+    'soulkeys_preview_max_duration',
+    'soulkeys_preview_offset_x',
+    'scheduleMaximumPreviewDismiss',
+    'soulPreviewShadow',
+    'soulkeys_hint_scale',
+    'soulkeys_hint_opacity',
+    'soulkeys_hint_offset_y',
+):
+    if marker not in view_source:
+        sys.exit(f"Prepared renderer is missing preview/hint support: {marker}")
+
+activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+activity = activity_path.read_text(encoding="utf-8")
+for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
+               "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
+               "SHIFT & ALTERNATE HINTS"):
+    if marker not in activity:
+        sys.exit(f"Settings UI is missing a planned customization section: {marker}")
+
+profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
+if not profile_helper.is_file():
+    sys.exit("Missing validated preview preference/profile helper.")
+
+print("Prepared layout and customization renderer passed.")

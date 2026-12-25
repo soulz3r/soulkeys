@@ -291,6 +291,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                         && themePreviewView != null) {
                     prefs.edit().putInt(key, selected).apply();
                     themePreviewView.invalidate();
+                } else if (fromUser && PAGE_FEEDBACK.equals(currentPage)) {
+                    prefs.edit().putInt(key, selected).apply();
+                    View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
+                    if (demo instanceof TextView) stylePreviewDemo((TextView) demo);
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
@@ -351,7 +355,12 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_key_label_scale")
                         .remove("soulkeys_key_border_width")
                         .remove("soulkeys_function_key_tint")
-                        .remove("soulkeys_key_font");
+                        .remove("soulkeys_key_font")
+                        .remove("soulkeys_hint_font")
+                        .remove("soulkeys_hint_scale")
+                        .remove("soulkeys_hint_opacity")
+                        .remove("soulkeys_hint_offset_x")
+                        .remove("soulkeys_hint_offset_y");
             } else if (PAGE_MOTION_SHIFT.equals(page)) {
                 editor.remove("soulkeys_shift_animation").remove("soulkeys_shift_speed");
             } else if (PAGE_MOTION_FN.equals(page)) {
@@ -361,7 +370,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_press_speed").remove("soulkeys_press_intensity");
             } else if (PAGE_MOTION_POPUP.equals(page)) {
                 editor.remove("soulkeys_popup_animation").remove("soulkeys_popup_speed");
+                SoulKeysPreviewSettings.resetMotion(editor);
             } else if (PAGE_MOTION.equals(page)) {
+                SoulKeysPreviewSettings.resetMotion(editor);
                 editor.remove("soulkeys_press_scale")
                         .remove("soulkeys_press_animation")
                         .remove("soulkeys_shift_animation")
@@ -379,6 +390,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_sound_pack")
                         .remove("soulkeys_sound_volume");
             } else if (PAGE_FEEDBACK.equals(page)) {
+                SoulKeysPreviewSettings.resetAppearanceAndBehavior(editor);
                 editor.remove("soulkeys_preview_enabled")
                         .remove("soulkeys_preview_size")
                         .remove("soulkeys_preview_duration")
@@ -1206,6 +1218,16 @@ public final class SoulKeysSettingsActivity extends Activity {
                 new String[] {"system", "sans", "serif", "monospace"},
                 new String[] {"System", "Sans", "Serif", "Monospace"});
 
+        LinearLayout hints = section(root, "SHIFT & ALTERNATE HINTS",
+                "Tune the small corner labels independently from the main key typography.");
+        addOptionTiles(hints, "soulkeys_hint_font", "system",
+                new String[] {"system", "sans", "serif", "monospace"},
+                new String[] {"System", "Sans", "Serif", "Monospace"});
+        addSlider(hints, "Hint size", "soulkeys_hint_scale", 60, 140, 100, "%");
+        addSlider(hints, "Hint opacity", "soulkeys_hint_opacity", 10, 100, 75, "%");
+        addSlider(hints, "Horizontal position", "soulkeys_hint_offset_x", -12, 12, 0, " dp");
+        addSlider(hints, "Vertical position", "soulkeys_hint_offset_y", -12, 12, 0, " dp");
+
         addResetButton(root, PAGE_APPEARANCE);
     }
 
@@ -1233,7 +1255,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 PAGE_MOTION_PRESS, prefs.getString("soulkeys_press_animation", "spring"));
         addPageCard(root, "Aa", "Character popup",
                 "How the enlarged character enters and leaves.",
-                PAGE_MOTION_POPUP, prefs.getString("soulkeys_popup_animation", "bounce"));
+                PAGE_MOTION_POPUP, prefs.getString("soulkeys_preview_entry_animation",
+                        prefs.getString("soulkeys_popup_animation", "bounce")));
 
         addResetButton(root, PAGE_MOTION);
     }
@@ -1280,11 +1303,36 @@ public final class SoulKeysSettingsActivity extends Activity {
             labels = new String[] {"Bounce","Soft","Elastic","Fade","Slide","Off"};
         }
 
-        motionDemoKind = preference;
+        String demoPreference = PAGE_MOTION_POPUP.equals(page)
+                ? "soulkeys_preview_entry_animation" : preference;
+        String demoFallback = PAGE_MOTION_POPUP.equals(page)
+                ? prefs.getString("soulkeys_popup_animation", "bounce") : fallback;
+        motionDemoKind = demoPreference;
         addPageHeader(root, title, description);
         LinearLayout timing = section(root, "TRANSITION TIMING",
                 "Adjust this motion system independently. Global Motion settings apply as an additional multiplier.");
         addSlider(timing, "System speed", speedPreference, 50, 150, 100, "%");
+        if (PAGE_MOTION_POPUP.equals(page)) {
+            LinearLayout entry = section(root, "ENTRY ANIMATION",
+                    "Choose how the enlarged character enters and updates while moving across keys.");
+            addOptionTiles(entry, "soulkeys_preview_entry_animation",
+                    prefs.getString("soulkeys_popup_animation", "bounce"),
+                    new String[] {"bounce", "soft", "elastic", "fade", "slide", "off"},
+                    new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
+            addSlider(entry, "Entry duration", "soulkeys_preview_entry_duration",
+                    60, 400, 210, " ms");
+
+            LinearLayout exit = section(root, "EXIT ANIMATION",
+                    "Exit motion is independent from the entry animation.");
+            addOptionTiles(exit, "soulkeys_preview_exit_animation", "fade",
+                    new String[] {"bounce", "soft", "elastic", "fade", "slide", "off"},
+                    new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
+            addSlider(exit, "Exit duration", "soulkeys_preview_exit_duration",
+                    60, 400, 130, " ms");
+            addOptionTiles(exit, "soulkeys_preview_easing", "system",
+                    new String[] {"system", "decelerate", "accelerate", "bounce", "overshoot", "linear"},
+                    new String[] {"System", "Decelerate", "Accelerate", "Bounce", "Overshoot", "Linear"});
+        }
         if (PAGE_MOTION_PRESS.equals(page)) {
             addSlider(timing, "Press intensity", "soulkeys_press_intensity",
                     50, 150, 100, "%");
@@ -1295,16 +1343,19 @@ public final class SoulKeysSettingsActivity extends Activity {
         previewCard.addView(motionPreview, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(156)));
         Button replay = action("Replay animation  ↻", true,
-                view -> motionPreview.play(preference, prefs.getString(preference, fallback)));
+                view -> motionPreview.play(demoPreference,
+                        prefs.getString(demoPreference, demoFallback)));
         LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         replayParams.topMargin = dp(10);
         previewCard.addView(replay, replayParams);
-        motionPreview.play(preference, prefs.getString(preference, fallback));
+        motionPreview.play(demoPreference, prefs.getString(demoPreference, demoFallback));
 
-        LinearLayout choices = section(root, "CHOOSE A STYLE",
-                "Changes are saved immediately and apply to the keyboard.");
-        addOptionTiles(choices, preference, fallback, values, labels);
+        if (!PAGE_MOTION_POPUP.equals(page)) {
+            LinearLayout choices = section(root, "CHOOSE A STYLE",
+                    "Changes are saved immediately and apply to the keyboard.");
+            addOptionTiles(choices, preference, fallback, values, labels);
+        }
         addResetButton(root, page);
     }
 
@@ -1419,7 +1470,175 @@ public final class SoulKeysSettingsActivity extends Activity {
         testHapticParams.topMargin = dp(10);
         hapticTune.addView(testHaptic, testHapticParams);
 
+        LinearLayout previewAppearance = section(root, "PREVIEW APPEARANCE",
+                "Customize the popup independently from key labels and keycap appearance.");
+        TextView previewDemo = text("a", 28, accentColor());
+        previewDemo.setTag("soulkeys-preview-demo");
+        previewDemo.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams demoParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(72));
+        demoParams.topMargin = dp(10);
+        previewAppearance.addView(previewDemo, demoParams);
+        stylePreviewDemo(previewDemo);
+
+        addOptionTiles(previewAppearance, "soulkeys_preview_font", "system",
+                new String[] {"system", "sans", "serif", "monospace"},
+                new String[] {"System", "Sans", "Serif", "Monospace"});
+        addOptionTiles(previewAppearance, "soulkeys_preview_weight", "medium",
+                new String[] {"regular", "medium", "bold"},
+                new String[] {"Regular", "Medium", "Bold"});
+        addOptionTiles(previewAppearance, "soulkeys_preview_text_color", "accent",
+                new String[] {"accent", "key", "custom"},
+                new String[] {"Theme accent", "Key text", "Custom"});
+        Button customColor = action("Set custom text color", false,
+                view -> promptPreviewTextColor());
+        LinearLayout.LayoutParams customColorParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        customColorParams.topMargin = dp(8);
+        previewAppearance.addView(customColor, customColorParams);
+        addOptionTiles(previewAppearance, "soulkeys_preview_background", "none",
+                new String[] {"none", "solid", "translucent"},
+                new String[] {"None", "Solid", "Translucent"});
+        addOptionTiles(previewAppearance, "soulkeys_preview_background_color", "surface",
+                new String[] {"surface", "key", "accent"},
+                new String[] {"Surface", "Key", "Accent"});
+        addOptionTiles(previewAppearance, "soulkeys_preview_shape", "rounded",
+                new String[] {"rounded", "pill", "square", "keycap"},
+                new String[] {"Rounded", "Pill", "Square", "Keycap"});
+        addSlider(previewAppearance, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
+        addSlider(previewAppearance, "Inner padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
+        addSlider(previewAppearance, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
+        addSlider(previewAppearance, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
+        addSlider(previewAppearance, "Shadow depth", "soulkeys_preview_shadow",
+                0, 12, 0, " dp");
+
+        LinearLayout previewPosition = section(root, "PREVIEW POSITION & SIZE",
+                "Positioning only moves the popup surface. It never changes key hitboxes.");
+        addOptionTiles(previewPosition, "soulkeys_preview_position", "above_key",
+                new String[] {"above_key", "centered"},
+                new String[] {"Above pressed key", "Centered above keyboard"});
+        addSlider(previewPosition, "Minimum width (0 = automatic)", "soulkeys_preview_width",
+                0, 96, 0, " dp");
+        addSlider(previewPosition, "Popup height", "soulkeys_preview_height", 32, 72, 44, " dp");
+        addSlider(previewPosition, "Horizontal offset", "soulkeys_preview_offset_x",
+                -48, 48, 0, " dp");
+        addSlider(previewPosition, "Vertical offset", "soulkeys_preview_offset_y",
+                -48, 48, 0, " dp");
+
+        LinearLayout previewBehavior = section(root, "PREVIEW BEHAVIOUR",
+                "Control special-key previews and how long the popup stays visible.");
+        addToggle(previewBehavior, "Preview special keys",
+                "Allow short text labels such as Tab and Esc. Modifier-only keys stay excluded.",
+                "soulkeys_preview_special_keys", false);
+        addToggle(previewBehavior, "Keep preview visible while holding",
+                "Keep the preview open during a long press; maximum visibility starts after release.",
+                "soulkeys_preview_hold_visible", true);
+        addSlider(previewBehavior, "Maximum visibility", "soulkeys_preview_max_duration",
+                200, 2000, 900, " ms");
+        addSlider(previewBehavior, "Hide delay", "soulkeys_preview_hide_delay",
+                0, 300, 0, " ms");
+
         addResetButton(root, PAGE_FEEDBACK);
+    }
+
+    private void stylePreviewDemo(TextView demo) {
+        if (demo == null) return;
+        String font = prefs.getString("soulkeys_preview_font", "system");
+        String family = "monospace".equals(font) ? "monospace"
+                : ("serif".equals(font) ? "serif" : "sans-serif");
+        String weight = prefs.getString("soulkeys_preview_weight", "medium");
+        int style = "regular".equals(weight) ? Typeface.NORMAL : Typeface.BOLD;
+        demo.setTypeface(Typeface.create(family, style));
+        demo.setTextSize(Math.max(20, Math.min(34, prefs.getInt("soulkeys_preview_size", 26))));
+        String textChoice = prefs.getString("soulkeys_preview_text_color", "accent");
+        int foreground = accentColor();
+        if ("key".equals(textChoice)) foreground = textColor();
+        else if ("custom".equals(textChoice)) {
+            try {
+                foreground = Color.parseColor(
+                        prefs.getString("soulkeys_preview_custom_text_color", "#B8E49B"));
+            } catch (IllegalArgumentException ignored) {
+                foreground = accentColor();
+            }
+        }
+        demo.setTextColor(foreground);
+        int opacity = Math.max(20, Math.min(100,
+                prefs.getInt("soulkeys_preview_opacity", 100)));
+        demo.setAlpha(opacity / 100.0f);
+        int demoWidth = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_width");
+        int demoHeight = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_height");
+        LinearLayout.LayoutParams demoParams = (LinearLayout.LayoutParams) demo.getLayoutParams();
+        if (demoParams != null) {
+            demoParams.width = demoWidth > 0 ? dp(demoWidth) : LinearLayout.LayoutParams.WRAP_CONTENT;
+            demoParams.height = dp(demoHeight);
+            demoParams.gravity = Gravity.CENTER;
+            demoParams.leftMargin = dp(Math.max(-48, Math.min(48,
+                    prefs.getInt("soulkeys_preview_offset_x", 0))));
+            demoParams.topMargin = dp(Math.max(-48, Math.min(48,
+                    prefs.getInt("soulkeys_preview_offset_y", 0))));
+            demo.setLayoutParams(demoParams);
+        }
+        demo.setMinWidth(dp(44));
+        if (Build.VERSION.SDK_INT >= 21) {
+            demo.setElevation(dp(SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_shadow")));
+        }
+        int padding = dp(Math.max(0, Math.min(16,
+                prefs.getInt("soulkeys_preview_padding", 5))));
+        demo.setPadding(padding, padding, padding, padding);
+        String background = prefs.getString("soulkeys_preview_background", "none");
+        if ("none".equals(background)) {
+            demo.setBackground(null);
+            return;
+        }
+        String colorChoice = prefs.getString("soulkeys_preview_background_color", "surface");
+        int fill = "accent".equals(colorChoice) ? accentColor()
+                : ("key".equals(colorChoice) ? pageBackground() : panelColor());
+        if ("translucent".equals(background)) fill = (fill & 0x00ffffff) | 0x99000000;
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        String kind = prefs.getString("soulkeys_preview_shape", "rounded");
+        float radius = dp(Math.max(0, Math.min(24,
+                prefs.getInt("soulkeys_preview_radius", 8))));
+        if ("pill".equals(kind)) radius = dp(36);
+        else if ("square".equals(kind)) radius = 0;
+        else if ("keycap".equals(kind)) radius = dp(5);
+        shape.setCornerRadius(radius);
+        int border = Math.max(0, Math.min(3,
+                prefs.getInt("soulkeys_preview_border_width", 0)));
+        if (border > 0) shape.setStroke(dp(border), accentColor());
+        demo.setBackground(shape);
+    }
+
+    private void promptPreviewTextColor() {
+        EditText value = new EditText(this);
+        value.setSingleLine(true);
+        value.setHint("#B8E49B");
+        value.setText(prefs.getString("soulkeys_preview_custom_text_color", "#B8E49B"));
+        value.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        new AlertDialog.Builder(this)
+                .setTitle("Custom preview text color")
+                .setMessage("Enter a six- or eight-digit hexadecimal color, for example #B8E49B.")
+                .setView(value)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply", (dialog, which) -> {
+                    String color = value.getText().toString().trim();
+                    try {
+                        Color.parseColor(color);
+                        if (!color.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) {
+                            throw new IllegalArgumentException("Expected hexadecimal RGB or ARGB.");
+                        }
+                        prefs.edit().putString("soulkeys_preview_custom_text_color",
+                                color.toUpperCase(java.util.Locale.ROOT))
+                                .putString("soulkeys_preview_text_color", "custom").apply();
+                        renderPage(PAGE_FEEDBACK);
+                    } catch (IllegalArgumentException error) {
+                        Toast.makeText(this, "Use #RRGGBB or #AARRGGBB.",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
     }
 
 
@@ -2057,8 +2276,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 PAGE_MOTION, "animation motion shift fn keypress popup global speed timing"},
             {"S", "Sound library", "Sound packs, sample previews, output level and mute.",
                 PAGE_SOUND, "sound audio volume pack click typewriter mechanical"},
-            {"T", "Touch response", "Haptics, vibration and character preview.",
-                PAGE_FEEDBACK, "haptic vibration character preview size duration"},
+            {"T", "Touch response", "Haptics, vibration and full character-preview tuning.",
+                PAGE_FEEDBACK, "haptic vibration character preview size font color position background radius padding opacity special keys duration"},
             {"P", "Profiles", "Save, apply, overwrite or delete local configurations.",
                 PAGE_PROFILES, "profile save switch configuration"},
             {"W", "Productivity", "Snippets, text macros and manually saved clipboard entries.",

@@ -167,6 +167,7 @@ public final class SoulKeysProfileStore {
             }
         }
         preferences.edit().putString(PROFILES_KEY, array.toString()).apply();
+        SoulKeysPreviewSettings.captureProfile(preferences, profile.getId());
     }
 
     public static void delete(SharedPreferences preferences, String id) {
@@ -192,6 +193,7 @@ public final class SoulKeysProfileStore {
                 .putString(PROFILES_KEY, array.toString());
         if (id.equals(activeId(preferences))) editor.remove(ACTIVE_KEY);
         editor.apply();
+        SoulKeysPreviewSettings.deleteProfile(preferences, id);
     }
 
     public static void apply(SharedPreferences preferences, SoulKeysProfile profile) {
@@ -234,5 +236,6 @@ public final class SoulKeysProfileStore {
                 .putBoolean("soulkeys_preview_enabled", profile.isPreviewEnabled())
                 .putString(ACTIVE_KEY, profile.getId())
                 .apply();
+        SoulKeysPreviewSettings.applyProfile(preferences, profile.getId());
     }
 }
