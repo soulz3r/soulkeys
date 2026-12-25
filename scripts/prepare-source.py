@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from soulkeys_motion import prepare_motion
+from soulkeys_sound import prepare_sound
 
 UPSTREAM_PACKAGE = "org.pocketworkstation.pckeyboard"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -1746,6 +1747,7 @@ def main() -> None:
     prepare_editor_modes(work / "java")
     prepare_keyboard_view(work / "java")
     prepare_motion(work / "java")
+    prepare_sound(work / "java")
     prepare_ime_navigation_bar(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")

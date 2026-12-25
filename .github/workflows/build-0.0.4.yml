@@ -48,7 +48,7 @@ jobs:
       - name: Validate source, version and visual resources
         run: |
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
-          python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py
+          python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
           test "$(scripts/version.sh --name)" = "0.0.4"
           test "$(scripts/version.sh --code)" = "4"
           test "$(scripts/version.sh --tag)" = "v0.0.4"
@@ -259,6 +259,23 @@ jobs:
           PY
           grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'new SoundPool.Builder()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq '.setMaxStreams(12)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'SAMPLE_RATE = 22050' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'private static final int VARIANTS = 4' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'writeAscii(output, "RIFF")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'writeAscii(output, "WAVE")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'soulkeys_sound_pack' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'soulkeys_sound_volume' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'mSoulKeysSoundManager.play(primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'mSoulKeysSoundManager.configure(sharedPreferences)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'mSoulKeysSoundManager.release()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Keyboard sound packs' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Distinct Space sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Distinct Enter sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Distinct Backspace sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'previewSounds.preview(value, ' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SoulKeysSettingsActivity' "$WORK/AndroidManifest.xml"
           grep -Fq 'Customize appearance & motion' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'MinMax Phosphor' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"

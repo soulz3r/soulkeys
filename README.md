@@ -83,6 +83,19 @@ Animations are interrupted and cleaned up when the layout or IME view changes. T
 
 This is development work, not a release claim. CI source/build checks and physical-device testing are required before 0.0.4 is promoted.
 
+## Keyboard sound packs (0.0.4 development)
+
+SoulKeys has an app-owned sound engine built around Android `SoundPool`. It preloads short samples and plays them without decoding audio or reading preferences during a keypress. The sound packs are original locally synthesized recordings, with four variations per key category:
+
+- **Soft Pop** for a rounded, restrained click.
+- **Mechanical** for a brighter switch-like tap.
+- **Low Thock** for a deeper, muted keycap sound.
+- **Typewriter** for a sharper, double-transient character.
+
+The sound screen includes pack previews, independent volume, a master sound toggle, and optional distinct Space, Enter and Backspace sounds. Repeated keys rotate through sample variations to reduce the machine-gun effect. Sound playback is separate from haptics, drawing and touch hit-testing.
+
+Monkeytype's mechanical recordings are not bundled yet. Their individual redistribution permissions have not been established, so SoulKeys uses original sounds until the recording authors or maintainers confirm a compatible licence.
+
 ## 0.0.3 visual priorities
 
 The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:

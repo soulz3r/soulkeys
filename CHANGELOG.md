@@ -4,6 +4,14 @@ All notable SoulKeys changes are documented here.
 
 ## 0.0.4 - Customization and motion (development)
 
+- Add an app-owned low-latency keyboard sound-pack manager using preloaded Android SoundPool samples.
+- Add four original sound packs: Soft Pop, Mechanical, Low Thock and Typewriter, each with four variants per key category.
+- Add sound preview controls, independent volume, and optional distinct Space, Enter and Backspace sounds.
+- Cache generated WAV samples outside the keypress path; use a system-effect fallback during preload or when a sample cannot load.
+- Keep sound playback independent from haptics, key rendering, touch hit-testing and printable-key hold-to-repeat.
+- Leave Monkeytype recordings out until their individual redistribution permissions are verified.
+
+
 - Add a dedicated SoulKeys appearance settings screen, separate from upstream Hacker's Keyboard preferences.
 - Add persistent MinMax Phosphor, Terminal Amber and Monochrome label palettes.
 - Add persistent keycap corner-radius and key-separation controls; these change drawing geometry without changing touch hitboxes.

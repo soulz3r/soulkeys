@@ -24,6 +24,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     private static final int TEXT = Color.rgb(198, 202, 216);
     private static final int MUTED = Color.rgb(119, 125, 153);
     private SharedPreferences prefs;
+    private SoulKeysSoundManager previewSounds;
 
     private int dp(float value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
@@ -102,6 +103,48 @@ public final class SoulKeysSettingsActivity extends Activity {
         parent.addView(button, params);
     }
 
+    private void chooseSoundPack(LinearLayout parent,
+            final String value, String label) {
+        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "soft"));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        Button select = new Button(this);
+        select.setAllCaps(false);
+        select.setText(label + (selected ? "  ✓" : ""));
+        select.setTextColor(selected ? BG : TEXT);
+        select.setBackground(surface(selected ? ACCENT : Color.rgb(34, 40, 58), 12));
+        select.setOnClickListener(view -> {
+            prefs.edit().putString("soulkeys_sound_pack", value).apply();
+            recreate();
+        });
+        LinearLayout.LayoutParams selectParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        row.addView(select, selectParams);
+
+        Button preview = new Button(this);
+        preview.setAllCaps(false);
+        preview.setText("Preview");
+        preview.setTextColor(TEXT);
+        preview.setBackground(surface(Color.rgb(48, 56, 79), 12));
+        preview.setOnClickListener(view -> {
+            if (previewSounds != null) {
+                previewSounds.configure(prefs);
+                previewSounds.preview(value, 'a');
+            }
+        });
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        previewParams.leftMargin = dp(8);
+        row.addView(preview, previewParams);
+
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(8);
+        parent.addView(row, rowParams);
+    }
+
     private void addSlider(LinearLayout parent, String title, String key,
             int min, int max, int fallback, String suffix) {
         TextView label = text(title, 14, TEXT);
@@ -148,6 +191,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        previewSounds = new SoulKeysSoundManager(this);
+        previewSounds.configure(prefs);
         // Preserve a previous explicit "pressed-key scale off" choice when the
         // old boolean setting is replaced by the richer motion preset selector.
         if (!prefs.contains("soulkeys_press_animation")
@@ -213,12 +258,26 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "soft", "Soft");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "off", "Off");
 
+        LinearLayout sounds = section(root, "Keyboard sound packs",
+                "Choose a sound, preview it, and tune its volume. Four varied samples are used per key type.");
+        addToggle(sounds, "Key sounds", "Play the selected sound pack while typing.",
+                "sound_on", false);
+        addSlider(sounds, "Sound volume", "soulkeys_sound_volume", 0, 100, 65, "%");
+        chooseSoundPack(sounds, "soft", "Soft Pop");
+        chooseSoundPack(sounds, "mechanical", "Mechanical");
+        chooseSoundPack(sounds, "thock", "Low Thock");
+        chooseSoundPack(sounds, "typewriter", "Typewriter");
+        addToggle(sounds, "Distinct Space sound", "Use a dedicated, longer Space sound.",
+                "soulkeys_sound_space", true);
+        addToggle(sounds, "Distinct Enter sound", "Use a dedicated Enter sound.",
+                "soulkeys_sound_enter", true);
+        addToggle(sounds, "Distinct Backspace sound", "Use a dedicated Backspace sound.",
+                "soulkeys_sound_backspace", true);
+
         LinearLayout feedback = section(root, "Feedback",
-                "Control touch feedback independently from the key animations.");
+                "Control touch feedback independently from sound and key animations.");
         addToggle(feedback, "Haptic feedback", "Use Android vibration feedback for key presses.",
                 "vibrate_on", false);
-        addToggle(feedback, "Key sounds", "Play the configured keyboard click sound.",
-                "sound_on", false);
         addToggle(feedback, "Animated character preview", "Show the existing character preview animation.",
                 "soulkeys_preview_enabled", true);
 
@@ -240,6 +299,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                     .remove("soulkeys_preview_enabled")
                     .remove("vibrate_on")
                     .remove("sound_on")
+                    .remove("soulkeys_sound_pack")
+                    .remove("soulkeys_sound_volume")
+                    .remove("soulkeys_sound_space")
+                    .remove("soulkeys_sound_enter")
+                    .remove("soulkeys_sound_backspace")
                     .apply();
             recreate();
         });
@@ -266,6 +330,14 @@ public final class SoulKeysSettingsActivity extends Activity {
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         setContentView(scroll);
         enterImmersive();
+    }
+
+    @Override protected void onDestroy() {
+        if (previewSounds != null) {
+            previewSounds.release();
+            previewSounds = null;
+        }
+        super.onDestroy();
     }
 
     private void enterImmersive() {
