@@ -1021,6 +1021,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if (!mModCtrl && !mModAlt && primaryCode >= 32
+                && Character.isValidCodePoint(primaryCode)
+                && !(primaryCode <= Character.MAX_VALUE
+                        && Character.isSurrogate((char) primaryCode))
                 && !Character.isISOControl(primaryCode)) {
             if (mSoulKeysSearchQuery.codePointCount(
                     0, mSoulKeysSearchQuery.length()) >= 128) return true;
@@ -1065,8 +1068,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
         else if (primaryCode == ' ') keyName = "Space";
         else if (primaryCode == 10) keyName = "Enter";
         else if (primaryCode == 27) keyName = "Esc";
-        else if (primaryCode >= 0 && !Character.isISOControl(primaryCode)) {
-            keyName = Character.toString((char) primaryCode);
+        else if (primaryCode >= 0 && Character.isValidCodePoint(primaryCode)
+                && !(primaryCode <= Character.MAX_VALUE
+                        && Character.isSurrogate((char) primaryCode))
+                && !Character.isISOControl(primaryCode)) {
+            keyName = new String(Character.toChars(primaryCode));
         } else {
             mSoulKeysKeySequence.clear();
             return false;
