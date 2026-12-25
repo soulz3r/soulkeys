@@ -2732,7 +2732,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 Math.max(insetX, key.width - insetX),
                 Math.max(insetY, key.height - insetY));
         Paint panelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        panelPaint.setColor(SoulKeysTheme.functionBackground(theme));
+        panelPaint.setColor(compact && key.pressed
+                ? SoulKeysTheme.pressedBackground(theme)
+                : SoulKeysTheme.functionBackground(theme));
         canvas.drawRoundRect(panel, radius, radius, panelPaint);
 
         Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);

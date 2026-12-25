@@ -254,6 +254,8 @@ for marker in (
     "drawSoulKeysModeLine",
     "fitSoulKeysModeLineText",
     "SoulKeysTheme.functionBackground(theme)",
+    "SoulKeysTheme.pressedBackground(theme)",
+    "key.pressed",
     "SoulKeysModes.KEYCODE_MODE_LINE",
     "soulkeys_editor_emacs",
     "soulkeys_editor_vim",
