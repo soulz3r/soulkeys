@@ -1290,9 +1290,17 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Configure the active layout, editing engine and independent screen heights.");
 
         LinearLayout layout = section(root, "KEYBOARD LAYOUT",
-                "The Terminal layout is the supported layout in this milestone.");
-        addPageCard(layout, "⌨", "Terminal", "Six-row compact layout with Fn controls.",
-                PAGE_KEYBOARD, "ACTIVE  /  CURRENT LAYOUT");
+                "Terminal is the active six-row layout in 0.0.5. Standard QWERTY arrives in 0.0.7.");
+        LinearLayout activeLayout = new LinearLayout(this);
+        activeLayout.setGravity(Gravity.CENTER_VERTICAL);
+        TextView terminal = text("⌨   TERMINAL", 15, textColor());
+        terminal.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        activeLayout.addView(terminal, new LinearLayout.LayoutParams(
+                0, dp(46), 1.0f));
+        TextView active = text("ACTIVE", 10, accentColor());
+        active.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        activeLayout.addView(active);
+        layout.addView(activeLayout);
         Button standard = action("Standard QWERTY  ·  planned for 0.0.7", false, null);
         standard.setEnabled(false);
         standard.setAlpha(0.52f);
@@ -1300,7 +1308,6 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         standardParams.topMargin = dp(7);
         layout.addView(standard, standardParams);
-        SoulKeysPreferences.setKeyboardLayout(prefs, SoulKeysModes.KeyboardLayout.TERMINAL);
 
         LinearLayout engine = section(root, "EDITING ENGINE",
                 "Choose the command model used for cursor movement and text editing.");
