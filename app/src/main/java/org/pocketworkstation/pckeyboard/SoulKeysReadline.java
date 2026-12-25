@@ -53,7 +53,7 @@ public final class SoulKeysReadline {
     public static boolean hasCompleteLineBefore(String value, int maximumCharacters) {
         if (value == null || maximumCharacters <= 0) return false;
         return value.length() < maximumCharacters
-                || value.indexOf('\\n') >= 0 || value.indexOf('\\r') >= 0;
+                || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0;
     }
 
     /** True when the requested after-cursor window contains the full current line. */
