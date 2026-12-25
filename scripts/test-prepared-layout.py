@@ -217,6 +217,35 @@ for marker in (
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
 
+readline_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
+if not readline_path.is_file():
+    sys.exit("Missing prepared Unicode-safe Readline operations.")
+readline_source = readline_path.read_text(encoding="utf-8")
+for marker in (
+    "hasCompleteLineBefore",
+    "hasCompleteLineAfter",
+    "hasCompleteWordBefore",
+    "hasCompleteWordAfter",
+):
+    if marker not in readline_source:
+        sys.exit(f"Readline text-window guard is missing: {marker}")
+
+window_guards = (
+    ('if ("beginning-of-line".equals(command))', "hasCompleteLineBefore(before, 2048)"),
+    ('if ("end-of-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
+    ('if ("kill-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
+    ('if ("backward-kill-line".equals(command))', "hasCompleteLineBefore(before, 2048)"),
+    ('if ("backward-kill-word".equals(command))', "hasCompleteWordBefore(before, 2048)"),
+    ('if ("kill-word".equals(command))', "hasCompleteWordAfter(after, 2048)"),
+    ('if ("backward-word".equals(command))', "hasCompleteWordBefore(before, 2048)"),
+    ('if ("forward-word".equals(command))', "hasCompleteWordAfter(after, 2048)"),
+    ('if ("transpose-words".equals(command))', "hasCompleteWordBefore(before, 2048)"),
+)
+for command_marker, guard_marker in window_guards:
+    branch = ime_source.find(command_marker)
+    if branch < 0 or guard_marker not in ime_source[branch:branch + 320]:
+        sys.exit(f"Surrounding-text truncation guard is missing for {command_marker}")
+
 editor_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
 if not editor_adapter_path.is_file():
     sys.exit("Missing the Android host editor adapter.")
