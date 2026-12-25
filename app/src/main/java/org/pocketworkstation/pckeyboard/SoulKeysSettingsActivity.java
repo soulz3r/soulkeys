@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -18,6 +19,7 @@ import android.preference.PreferenceManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -574,81 +576,242 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+    private void addDeckTile(LinearLayout row, String index, String title,
+            String detail, String summary, String destination) {
+        LinearLayout tile = column();
+        tile.setPadding(dp(14), dp(13), dp(14), dp(13));
+        tile.setBackground(surface(panelColor(), 18));
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setContentDescription(title + ". " + detail + ". " + summary);
+
+        TextView code = text(index + "  /  MODULE", 9, accentColor());
+        code.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        tile.addView(code);
+
+        TextView name = text(title, 17, textColor());
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        nameParams.topMargin = dp(8);
+        tile.addView(name, nameParams);
+
+        TextView description = text(detail, 11, mutedColor());
+        description.setMaxLines(2);
+        description.setLineSpacing(dp(1), 1.0f);
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailParams.topMargin = dp(3);
+        tile.addView(description, detailParams);
+
+        TextView state = text(summary, 10, accentColor());
+        state.setSingleLine(true);
+        state.setTag("summary:" + destination);
+        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        stateParams.topMargin = dp(8);
+        tile.addView(state, stateParams);
+
+        tile.setOnClickListener(view -> openPage(destination));
+        LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                0, dp(128), 1.0f);
+        tileParams.rightMargin = dp(4);
+        tileParams.leftMargin = dp(4);
+        row.addView(tile, tileParams);
+    }
+
+    private void addDeckStatus(LinearLayout root) {
+        String defaultIme = null;
+        String enabledImes = null;
+        try {
+            defaultIme = android.provider.Settings.Secure.getString(
+                    getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+            enabledImes = android.provider.Settings.Secure.getString(
+                    getContentResolver(), android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
+        } catch (SecurityException error) {
+            Log.w(TAG, "Could not read enabled input-method state", error);
+        }
+        boolean selected = defaultIme != null && defaultIme.contains(getPackageName());
+        boolean enabled = enabledImes != null && enabledImes.contains(getPackageName());
+        String status = selected ? "ACTIVE  /  CURRENT INPUT"
+                : (enabled ? "READY  /  NOT SELECTED" : "SETUP REQUIRED");
+        String detail = selected ? "SoulKeys is handling your text input."
+                : (enabled ? "Enable SoulKeys from Android's keyboard switcher."
+                        : "Enable SoulKeys before using it to type.");
+
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(12), dp(12));
+        card.setBackground(surface(panelColor(), 17));
+
+        TextView indicator = text(selected ? "●" : "○", 19,
+                selected ? accentColor() : mutedColor());
+        card.addView(indicator, new LinearLayout.LayoutParams(dp(30),
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout labels = column();
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        labelParams.leftMargin = dp(7);
+        labelParams.rightMargin = dp(8);
+        card.addView(labels, labelParams);
+
+        TextView state = text(status, 10, selected ? accentColor() : textColor());
+        state.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        labels.addView(state);
+        TextView explanation = text(detail, 11, mutedColor());
+        LinearLayout.LayoutParams explanationParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        explanationParams.topMargin = dp(3);
+        labels.addView(explanation, explanationParams);
+
+        Button manage = action("Manage", false, view -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS));
+            } catch (android.content.ActivityNotFoundException ignored) {
+                startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+            }
+        });
+        card.addView(manage, new LinearLayout.LayoutParams(dp(92), dp(44)));
+
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardParams.topMargin = dp(12);
+        root.addView(card, cardParams);
+    }
+
     private void buildHome(LinearLayout root) {
-        LinearLayout hero = section(root, "SOULKEYS  /  CONTROL DECK",
-                "A keyboard is an instrument. Tune the parts that matter.");
-        TextView headline = text("Make every keystroke\nfeel deliberate.", 28, textColor());
+        LinearLayout hero = column();
+        hero.setPadding(dp(18), dp(17), dp(18), dp(15));
+        GradientDrawable heroSurface = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] {panelColor(), pageBackground(), panelColor()});
+        heroSurface.setCornerRadius(dp(23));
+        hero.setBackground(heroSurface);
+
+        LinearLayout identity = new LinearLayout(this);
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand = text("SOULKEYS  /  FIELD CONSOLE", 10, accentColor());
+        brand.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        identity.addView(brand, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+        TextView version = text("0.0.5", 10, mutedColor());
+        version.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        identity.addView(version);
+        hero.addView(identity);
+
+        TextView headline = text("Input, with\\nintention.", 31, textColor());
         headline.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         headline.setLineSpacing(dp(1), 1.0f);
         LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        headlineParams.topMargin = dp(12);
+        headlineParams.topMargin = dp(14);
         hero.addView(headline, headlineParams);
 
-        ThemePreviewView preview = new ThemePreviewView(this);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(84));
-        previewParams.topMargin = dp(15);
-        hero.addView(preview, previewParams);
-
-        TextView signature = text("ACTIVE PALETTE  /  " + currentThemeLabel().toUpperCase(),
-                10, accentColor());
-        signature.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        LinearLayout.LayoutParams signatureParams = new LinearLayout.LayoutParams(
+        TextView subtitle = text("A keyboard is an instrument. This is where you tune it.",
+                12, mutedColor());
+        subtitle.setLineSpacing(dp(2), 1.0f);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        signatureParams.topMargin = dp(12);
-        hero.addView(signature, signatureParams);
+        subtitleParams.topMargin = dp(5);
+        hero.addView(subtitle, subtitleParams);
 
-        addKeyboardStatus(root);
+        ControlDeckView signal = new ControlDeckView(this);
+        LinearLayout.LayoutParams signalParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(154));
+        signalParams.topMargin = dp(15);
+        hero.addView(signal, signalParams);
 
-        TextView sectionLabel = text("CONFIGURE YOUR DECK", 11, mutedColor());
-        sectionLabel.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(
+        TextView palette = text("PALETTE  /  " + currentThemeLabel().toUpperCase()
+                + "        ENGINE  /  READLINE", 9, accentColor());
+        palette.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams paletteParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        paletteParams.topMargin = dp(11);
+        hero.addView(palette, paletteParams);
+
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        root.addView(hero, heroParams);
+
+        addDeckStatus(root);
+
+        TextView modules = text("THE INSTRUMENT  /  FOUR MODULES", 10, mutedColor());
+        modules.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams modulesParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(28));
-        sectionParams.topMargin = dp(20);
-        root.addView(sectionLabel, sectionParams);
+        modulesParams.topMargin = dp(22);
+        root.addView(modules, modulesParams);
 
-        addPageCard(root, "01", "Appearance", "Color, keycap geometry and spacing.",
-                PAGE_APPEARANCE, currentThemeLabel());
-        addPageCard(root, "02", "Motion lab",
-                "Four independent animation systems. Each with its own preview.",
-                PAGE_MOTION, motionSummary());
-        addPageCard(root, "03", "Sound library",
-                "Switches, classic samples and synthesized tones.",
-                PAGE_SOUND, soundSummary());
-        addPageCard(root, "04", "Touch response",
-                "Haptics and the character popup.",
-                PAGE_FEEDBACK, feedbackSummary());
+        LinearLayout firstRow = new LinearLayout(this);
+        firstRow.setOrientation(LinearLayout.HORIZONTAL);
+        addDeckTile(firstRow, "01", "Appearance", "Palette, shape and spacing.",
+                currentThemeLabel(), PAGE_APPEARANCE);
+        addDeckTile(firstRow, "02", "Motion lab", "Four motion systems, each tuned separately.",
+                motionSummary(), PAGE_MOTION);
+        root.addView(firstRow);
 
-        LinearLayout footer = section(root, "FEEDBACK  /  OPEN SOURCE",
-                "Found a rough edge? Report it with enough detail to reproduce it.");
+        LinearLayout secondRow = new LinearLayout(this);
+        secondRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams secondRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        secondRowParams.topMargin = dp(8);
+        addDeckTile(secondRow, "03", "Sound library", "Switches, samples and synthesized tones.",
+                soundSummary(), PAGE_SOUND);
+        addDeckTile(secondRow, "04", "Touch response", "Haptics and character-preview tuning.",
+                feedbackSummary(), PAGE_FEEDBACK);
+        root.addView(secondRow, secondRowParams);
+
+        LinearLayout footer = column();
+        footer.setPadding(dp(16), dp(15), dp(16), dp(15));
+        footer.setBackground(surface(panelColor(), 18));
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        footerParams.topMargin = dp(18);
+        root.addView(footer, footerParams);
+
+        TextView footerTitle = text("FIELD NOTES  /  FEEDBACK", 10, accentColor());
+        footerTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        footer.addView(footerTitle);
+        TextView footerDescription = text(
+                "Found a fault or have a sharp idea? Send it straight to the project.",
+                12, mutedColor());
+        LinearLayout.LayoutParams footerDescriptionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        footerDescriptionParams.topMargin = dp(5);
+        footer.addView(footerDescription, footerDescriptionParams);
+
         Button report = action("Report a bug  ↗", true, view ->
                 openExternal("https://github.com/soulz3r/soulkeys/issues/new?template=bug_report.yml&title=%5BBug%5D%20"));
         LinearLayout.LayoutParams reportParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
         reportParams.topMargin = dp(12);
         footer.addView(report, reportParams);
-        Button feedback = action("Share feedback or an idea  ↗", false, view ->
+
+        Button feedback = action("Share an idea or feedback  ↗", false, view ->
                 openExternal("https://github.com/soulz3r/soulkeys/issues/new?template=feature_request.yml&title=%5BFeedback%5D%20"));
         LinearLayout.LayoutParams feedbackParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        feedbackParams.topMargin = dp(8);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        feedbackParams.topMargin = dp(7);
         footer.addView(feedback, feedbackParams);
-        Button issues = action("Browse open issues  ↗", false, view ->
-                openExternal("https://github.com/soulz3r/soulkeys/issues"));
-        LinearLayout.LayoutParams issuesParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        issuesParams.topMargin = dp(8);
-        footer.addView(issues, issuesParams);
 
-        TextView about = text("SOULKEYS 0.0.5  ·  BUILT FOR PEOPLE WHO CARE ABOUT INPUT",
-                9, mutedColor());
-        about.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        about.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams aboutParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
-        aboutParams.topMargin = dp(12);
-        root.addView(about, aboutParams);
+        TextView issueLink = text("BROWSE OPEN ISSUES  ↗", 10, mutedColor());
+        issueLink.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        issueLink.setGravity(Gravity.CENTER);
+        issueLink.setPadding(0, dp(13), 0, dp(2));
+        issueLink.setFocusable(true);
+        issueLink.setClickable(true);
+        issueLink.setOnClickListener(view ->
+                openExternal("https://github.com/soulz3r/soulkeys/issues"));
+        footer.addView(issueLink);
+
+        TextView signature = text("MADE FOR PEOPLE WHO CARE ABOUT INPUT.", 9, mutedColor());
+        signature.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        signature.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams signatureParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
+        signatureParams.topMargin = dp(12);
+        root.addView(signature, signatureParams);
     }
 
     private void openExternal(String address) {
@@ -859,21 +1022,16 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void buildFeedback(LinearLayout root) {
-        addPageHeader(root, "Touch feedback",
-                "Tune the small details that make typing feel responsive.");
+        addPageHeader(root, "Touch response",
+                "Tune the physical feedback that accompanies a key press.");
 
-        LinearLayout haptics = section(root, "Haptics",
-                "Use Android vibration independently from sound effects.");
-        addToggle(haptics, "Haptic feedback", "Vibrate on a fresh key press.",
+        LinearLayout haptics = section(root, "HAPTIC FEEDBACK",
+                "Vibration is independent from sound and visual animation.");
+        addToggle(haptics, "Haptic feedback", "Vibrate on the initial key press.",
                 "vibrate_on", false);
 
-        LinearLayout preview = section(root, "Character preview",
-                "A preview appears above printable keys, not modifiers or icons.");
-        motionPreview = new MotionDemoView(this);
-        motionPreview.play("soulkeys_popup_animation",
-                prefs.getString("soulkeys_popup_animation", "bounce"));
-        preview.addView(motionPreview, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(112)));
+        LinearLayout preview = section(root, "CHARACTER PREVIEW",
+                "The enlarged glyph appears above printable keys only.");
         addToggle(preview, "Show character preview",
                 "Display the enlarged character while a key is pressed.",
                 "soulkeys_preview_enabled", true);
@@ -1076,16 +1234,17 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         MotionDemoView(android.content.Context context) {
             super(context);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
         void play(String nextKind, String nextStyle) {
             kind = nextKind;
-            style = nextStyle;
-            if (animator != null) animator.cancel();
-            animator = ValueAnimator.ofFloat(0.0f, 1.0f, 0.0f);
-            animator.setDuration(760L);
-            animator.setInterpolator(new AccelerateDecelerateInterpolator());
+            style = nextStyle == null ? "off" : nextStyle;
+            stop();
+            progress = 0.0f;
+            invalidate();
+            animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+            animator.setDuration("soulkeys_press_animation".equals(kind) ? 760L : 860L);
+            animator.setInterpolator(new LinearInterpolator());
             animator.addUpdateListener(value -> {
                 progress = (Float) value.getAnimatedValue();
                 invalidate();
@@ -1100,222 +1259,380 @@ public final class SoulKeysSettingsActivity extends Activity {
             }
         }
 
+        private float clamp(float value) {
+            return Math.max(0.0f, Math.min(1.0f, value));
+        }
+
+        private float ease(float value) {
+            float p = clamp(value);
+            return 1.0f - (1.0f - p) * (1.0f - p) * (1.0f - p);
+        }
+
+        private float bounceOut(float value) {
+            float p = clamp(value);
+            if (p < 1.0f / 2.75f) {
+                return 7.5625f * p * p;
+            } else if (p < 2.0f / 2.75f) {
+                p -= 1.5f / 2.75f;
+                return 7.5625f * p * p + 0.75f;
+            } else if (p < 2.5f / 2.75f) {
+                p -= 2.25f / 2.75f;
+                return 7.5625f * p * p + 0.9375f;
+            }
+            p -= 2.625f / 2.75f;
+            return 7.5625f * p * p + 0.984375f;
+        }
+
+        private float elasticOut(float value) {
+            float p = clamp(value);
+            if (p <= 0.0f || p >= 1.0f) return p;
+            return (float) (Math.pow(2.0, -10.0 * p)
+                    * Math.sin((p * 10.0f - 0.75f) * (2.0f * Math.PI / 3.0f)) + 1.0f);
+        }
+
+        private int blend(int from, int to, float amount) {
+            float p = clamp(amount);
+            int red = Math.round(Color.red(from)
+                    + (Color.red(to) - Color.red(from)) * p);
+            int green = Math.round(Color.green(from)
+                    + (Color.green(to) - Color.green(from)) * p);
+            int blue = Math.round(Color.blue(from)
+                    + (Color.blue(to) - Color.blue(from)) * p);
+            return Color.rgb(red, green, blue);
+        }
+
         private void rounded(Canvas canvas, float left, float top, float right,
                 float bottom, int color, float radius) {
+            paint.setStyle(Paint.Style.FILL);
             paint.setColor(color);
+            paint.setAlpha(255);
             canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
         }
 
-        private void drawLabel(Canvas canvas, String label, float x, float baseline,
+        private void label(Canvas canvas, String value, float x, float baseline,
                 float size, int color, float alpha, float scaleX, float scaleY) {
+            if (value == null) return;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(size);
             paint.setColor(color);
             paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
-            paint.setTextSize(size);
-            paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             canvas.save();
             canvas.translate(x, baseline);
-            canvas.scale(Math.max(0.05f, scaleX), Math.max(0.05f, scaleY));
-            canvas.drawText(label, 0.0f, 0.0f, paint);
+            canvas.scale(Math.max(0.04f, scaleX), Math.max(0.04f, scaleY));
+            canvas.drawText(value, 0.0f, 0.0f, paint);
             canvas.restore();
             paint.setAlpha(255);
+        }
+
+        private void keycap(Canvas canvas, float centerX, float centerY,
+                float width, float height, int color, float radius,
+                float scaleX, float scaleY, float rotation) {
+            canvas.save();
+            canvas.translate(centerX, centerY);
+            canvas.rotate(rotation);
+            canvas.scale(scaleX, scaleY);
+            rounded(canvas, -width * 0.5f, -height * 0.5f,
+                    width * 0.5f, height * 0.5f, color, radius);
+            canvas.restore();
+        }
+
+        private void caption(Canvas canvas, String value, float x, float y, int color) {
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(dp(9));
+            paint.setColor(color);
+            paint.setAlpha(220);
+            canvas.drawText(value, x, y, paint);
+            paint.setAlpha(255);
+        }
+
+        private float localProgress(int index, float center, boolean cascade, boolean ripple) {
+            float delay = 0.0f;
+            if (cascade) {
+                delay = 0.23f * index / 4.0f;
+            } else if (ripple) {
+                float distance = Math.abs(index - 2) / 2.0f;
+                delay = 0.28f * distance;
+            }
+            return clamp((center - delay) / (1.0f - delay));
+        }
+
+        private void drawTransition(Canvas canvas, String theme, float width, float height,
+                boolean fn, boolean shift) {
+            String[] before = {"a", "s", "d", "f", "g"};
+            String[] after = fn
+                    ? new String[] {"Esc", "F1", "F2", "F3", "F4"}
+                    : new String[] {"A", "S", "D", "F", "G"};
+            float gap = dp(7);
+            float keyWidth = (width - gap * 6.0f) / 5.0f;
+            float keyHeight = height * 0.38f;
+            float centerY = height * 0.65f;
+            int deck = SoulKeysTheme.keyboardBackground(theme);
+            int keyColor = SoulKeysTheme.background(theme);
+            int pressed = SoulKeysTheme.pressedBackground(theme);
+            int accent = SoulKeysTheme.accent(theme);
+            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+
+            for (int i = 0; i < before.length; i++) {
+                float centerX = gap + keyWidth * 0.5f + i * (keyWidth + gap);
+                boolean cascade = "cascade".equals(style);
+                boolean ripple = "ripple".equals(style);
+                float p = localProgress(i, progress, cascade, ripple);
+                if ("off".equals(style)) p = 1.0f;
+
+                float wave = (float) Math.sin(Math.PI * p);
+                float lift = 0.0f;
+                float scaleX = 1.0f;
+                float scaleY = 1.0f;
+                float rotation = 0.0f;
+                if ("slide".equals(style)) {
+                    lift = -dp(5) * wave;
+                } else if ("flip".equals(style)) {
+                    scaleY = Math.max(0.06f, Math.abs(1.0f - 2.0f * p));
+                } else if ("zoom".equals(style)) {
+                    scaleX = 0.12f + 0.88f * Math.abs(1.0f - 2.0f * p);
+                    scaleY = scaleX;
+                } else if ("ripple".equals(style)) {
+                    scaleX = 0.84f + 0.16f * Math.abs(1.0f - 2.0f * p);
+                    scaleY = 0.92f + 0.08f * Math.abs(1.0f - 2.0f * p);
+                } else if ("morph".equals(style)) {
+                    rotation = wave * 1.2f;
+                }
+                int keySurface = blend(keyColor, pressed, 0.15f * wave);
+                keycap(canvas, centerX, centerY + lift, keyWidth, keyHeight,
+                        keySurface, dp(10), scaleX, scaleY, rotation);
+
+                if ("off".equals(style)) {
+                    label(canvas, after[i], centerX, centerY + dp(6),
+                            dp(15), foreground, 1.0f, 1.0f, 1.0f);
+                } else if (shift && "morph".equals(style)) {
+                    label(canvas, before[i], centerX, centerY + dp(6),
+                            dp(17), foreground, 1.0f - p, 1.0f, 1.0f);
+                    float hintX = centerX + keyWidth * 0.27f * (1.0f - p);
+                    float hintY = centerY - keyHeight * 0.5f + dp(12)
+                            + (dp(6) - (-keyHeight * 0.5f + dp(12))) * p;
+                    label(canvas, after[i], hintX, hintY,
+                            dp(10) + dp(7) * p, accent, 1.0f, 1.0f, 1.0f);
+                } else if (fn && "morph".equals(style)) {
+                    if (p < 0.43f) {
+                        float phase = clamp(p / 0.43f);
+                        float shrink = (float) Math.sin(phase * Math.PI * 0.5f);
+                        label(canvas, before[i], centerX, centerY + dp(6) - dp(5) * shrink,
+                                dp(17), foreground, 1.0f - shrink,
+                                1.0f - 0.92f * shrink, 1.0f + 0.05f * shrink);
+                    } else {
+                        float phase = clamp((p - 0.43f) / 0.57f);
+                        float grow = 1.0f - (float) Math.pow(1.0f - phase, 3.0);
+                        label(canvas, after[i], centerX,
+                                centerY + dp(6) + dp(5) * (1.0f - grow),
+                                dp(17), foreground, grow,
+                                0.08f + 0.92f * grow, 0.88f + 0.12f * grow);
+                    }
+                } else if ("flip".equals(style)) {
+                    if (p < 0.5f) {
+                        float phase = p * 2.0f;
+                        label(canvas, before[i], centerX, centerY + dp(6),
+                                dp(17), foreground, 1.0f - phase, 1.0f, 1.0f - phase);
+                    } else {
+                        float phase = (p - 0.5f) * 2.0f;
+                        label(canvas, after[i], centerX, centerY + dp(6),
+                                dp(17), foreground, phase, 1.0f, phase);
+                    }
+                } else if ("slide".equals(style)) {
+                    label(canvas, before[i], centerX - dp(12) * p, centerY + dp(6),
+                            dp(17), foreground, 1.0f - p, 1.0f, 1.0f);
+                    label(canvas, after[i], centerX + dp(12) * (1.0f - p), centerY + dp(6),
+                            dp(17), foreground, p, 1.0f, 1.0f);
+                } else if ("zoom".equals(style)) {
+                    float phase = p < 0.5f ? p * 2.0f : (p - 0.5f) * 2.0f;
+                    boolean incoming = p >= 0.5f;
+                    float alpha = incoming ? phase : 1.0f - phase;
+                    float scale = incoming ? 0.1f + 0.9f * phase : 1.0f - 0.9f * phase;
+                    label(canvas, incoming ? after[i] : before[i], centerX, centerY + dp(6),
+                            dp(17), foreground, alpha, scale, scale);
+                } else if ("dissolve".equals(style) || "crossfade".equals(style)
+                        || "ripple".equals(style)) {
+                    label(canvas, before[i], centerX, centerY + dp(6) - dp(1) * p,
+                            dp(17), foreground, 1.0f - p,
+                            1.0f - (ripple ? 0.18f * p : 0.0f), 1.0f);
+                    label(canvas, after[i], centerX, centerY + dp(6) + dp(1) * (1.0f - p),
+                            dp(17), foreground, p,
+                            ripple ? 0.82f + 0.18f * p : 1.0f, 1.0f);
+                } else {
+                    label(canvas, before[i], centerX, centerY + dp(6) - dp(4) * p,
+                            dp(17), foreground, 1.0f - p, 1.0f, 1.0f);
+                    label(canvas, after[i], centerX, centerY + dp(6) + dp(4) * (1.0f - p),
+                            dp(17), foreground, p, 1.0f, 1.0f);
+                }
+            }
+            caption(canvas, shift ? "SHIFT STATE  /  HINT TO GLYPH"
+                    : "LAYER HANDOFF  /  KEY MAP", dp(8), dp(14), accent);
+            caption(canvas, style.toUpperCase(), dp(8), height - dp(7), deck);
+        }
+
+        private void drawPress(Canvas canvas, String theme, float width, float height) {
+            int deck = SoulKeysTheme.keyboardBackground(theme);
+            int key = SoulKeysTheme.background(theme);
+            int pressed = SoulKeysTheme.pressedBackground(theme);
+            int accent = SoulKeysTheme.accent(theme);
+            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            float phase = progress < 0.48f ? progress / 0.48f : (1.0f - progress) / 0.52f;
+            phase = clamp(phase);
+            float press = phase;
+            if ("spring".equals(style)) {
+                press = clamp(phase + 0.12f * (float) Math.sin(phase * Math.PI * 2.0f)
+                        * (1.0f - phase));
+            } else if ("impact".equals(style)) {
+                press = clamp(1.0f - (1.0f - phase) * (1.0f - phase) * (1.0f - phase));
+            } else if ("bounce".equals(style)) {
+                press = bounceOut(phase);
+            } else if ("soft".equals(style)) {
+                press = phase * phase * (3.0f - 2.0f * phase);
+            } else if ("pulse".equals(style)) {
+                press = 0.55f * ease(phase);
+            } else if ("glow".equals(style)) {
+                press = 0.75f * ease(phase);
+            }
+
+            float centerX = width * 0.5f;
+            float centerY = height * 0.62f;
+            float keyWidth = Math.min(dp(104), width * 0.30f);
+            float keyHeight = height * 0.37f;
+            float scaleX = 1.0f;
+            float scaleY = 1.0f;
+            float rotation = 0.0f;
+            float strength = "impact".equals(style) ? 0.075f
+                    : ("bounce".equals(style) ? 0.085f
+                    : ("glow".equals(style) ? 0.025f
+                    : ("pulse".equals(style) ? 0.06f
+                    : ("squish".equals(style) ? 0.09f
+                    : ("tilt".equals(style) ? 0.035f
+                    : ("soft".equals(style) ? 0.032f : 0.055f))))));
+            scaleX = 1.0f - press * strength;
+            scaleY = scaleX;
+            if ("squish".equals(style)) {
+                scaleX = 1.0f + 0.025f * press;
+                scaleY = 1.0f - 0.09f * press;
+            } else if ("tilt".equals(style)) {
+                scaleX = 1.0f - 0.02f * press;
+                scaleY = scaleX;
+                rotation = -1.35f * press;
+            }
+            keycap(canvas, centerX, centerY, keyWidth, keyHeight,
+                    blend(key, pressed, press), dp(12), scaleX, scaleY, rotation);
+
+            if ("glow".equals(style) || "pulse".equals(style)
+                    || "impact".equals(style)) {
+                int rings = "glow".equals(style) ? 3 : 1;
+                for (int i = 0; i < rings; i++) {
+                    float outset = "glow".equals(style) ? dp(3 + i * 2) : dp(2);
+                    float alpha = "glow".equals(style) ? press * (0.62f - i * 0.14f)
+                            : press * ("impact".equals(style) ? 0.68f : 0.72f);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(dp("glow".equals(style) ? 1.5f - i * 0.25f : 1.3f));
+                    paint.setColor(accent);
+                    paint.setAlpha(Math.max(0, Math.min(255, Math.round(255.0f * alpha))));
+                    canvas.drawRoundRect(centerX - keyWidth * 0.5f - outset,
+                            centerY - keyHeight * 0.5f - outset,
+                            centerX + keyWidth * 0.5f + outset,
+                            centerY + keyHeight * 0.5f + outset,
+                            dp(14) + outset, dp(14) + outset, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                }
+            }
+            label(canvas, "S", centerX, centerY + dp(7), dp(27), foreground,
+                    1.0f, 1.0f, 1.0f);
+            caption(canvas, "KEY DOWN  /  KEY UP", dp(8), dp(14), accent);
+            caption(canvas, style.toUpperCase(), dp(8), height - dp(7), deck);
+        }
+
+        private void drawPopup(Canvas canvas, String theme, float width, float height) {
+            int deck = SoulKeysTheme.keyboardBackground(theme);
+            int key = SoulKeysTheme.background(theme);
+            int accent = SoulKeysTheme.accent(theme);
+            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            float p = "off".equals(style) ? 1.0f : progress;
+            float scale = 1.0f;
+            float alpha = 1.0f;
+            float offsetY = 0.0f;
+            if ("bounce".equals(style)) {
+                scale = 0.70f + 0.30f * bounceOut(p);
+                offsetY = dp(7) * (1.0f - bounceOut(p));
+            } else if ("elastic".equals(style)) {
+                scale = 0.58f + 0.42f * clamp(elasticOut(p));
+                offsetY = dp(5) * (1.0f - p);
+            } else if ("soft".equals(style)) {
+                float eased = ease(p);
+                scale = 0.96f + 0.04f * eased;
+                alpha = 0.90f + 0.10f * eased;
+                offsetY = dp(2) * (1.0f - eased);
+            } else if ("fade".equals(style)) {
+                alpha = p;
+            } else if ("slide".equals(style)) {
+                offsetY = dp(14) * (1.0f - ease(p));
+            }
+
+            float centerX = width * 0.5f;
+            float popupWidth = Math.min(dp(66), width * 0.25f);
+            float popupHeight = dp(48);
+            float top = dp(22) + offsetY;
+            canvas.save();
+            canvas.translate(centerX, top + popupHeight * 0.5f);
+            canvas.scale(scale, scale);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(accent);
+            paint.setAlpha(Math.max(0, Math.min(255, Math.round(255.0f * alpha))));
+            canvas.drawRoundRect(-popupWidth * 0.5f, -popupHeight * 0.5f,
+                    popupWidth * 0.5f, popupHeight * 0.5f,
+                    dp(11), dp(11), paint);
+            paint.setAlpha(255);
+            label(canvas, "A", 0.0f, dp(8), dp(27), deck, alpha, 1.0f, 1.0f);
+            canvas.restore();
+
+            float keyWidth = Math.min(dp(98), width * 0.28f);
+            float keyHeight = height * 0.32f;
+            float centerY = height * 0.73f;
+            keycap(canvas, centerX, centerY, keyWidth, keyHeight,
+                    key, dp(11), 1.0f, 1.0f, 0.0f);
+            label(canvas, "a", centerX, centerY + dp(6), dp(21),
+                    foreground, 1.0f, 1.0f, 1.0f);
+            caption(canvas, "CHARACTER PREVIEW  /  ENTRY", dp(8), dp(14), accent);
+            caption(canvas, style.toUpperCase(), dp(8), height - dp(7), deck);
         }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             String theme = currentTheme();
-            int deck = SoulKeysTheme.keyboardBackground(theme);
-            int key = SoulKeysTheme.background(theme);
-            int function = SoulKeysTheme.functionBackground(theme);
-            int pressed = SoulKeysTheme.pressedBackground(theme);
-            int label = SoulKeysTheme.text(theme, FALLBACK_TEXT);
-            int accent = SoulKeysTheme.accent(theme);
             float width = getWidth();
             float height = getHeight();
+            int deck = SoulKeysTheme.keyboardBackground(theme);
             canvas.drawColor(deck);
 
-            float gap = dp(8);
-            float keyWidth = (width - gap * 6.0f) / 5.0f;
-            float keyHeight = height * 0.43f;
-            float keyTop = height * 0.49f;
-            float centerY = keyTop + keyHeight * 0.5f;
-            String[] letters = {"a", "s", "d", "f", "g"};
-            String[] fnLabels = {"Esc", "F1", "F2", "F3", "F4"};
-            String[] shiftLabels = {"A", "S", "D", "F", "G"};
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(0.6f));
+            paint.setColor(SoulKeysTheme.hint(theme, FALLBACK_MUTED));
+            paint.setAlpha(22);
+            for (int i = 1; i < 5; i++) {
+                float x = width * i / 5.0f;
+                canvas.drawLine(x, dp(22), x, height - dp(17), paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setAlpha(255);
+
             boolean popup = "soulkeys_popup_animation".equals(kind);
             boolean fn = "soulkeys_fn_animation".equals(kind);
             boolean shift = "soulkeys_shift_animation".equals(kind);
             boolean press = "soulkeys_press_animation".equals(kind);
-
-            float wave = (float) Math.sin(Math.PI * progress);
-            float targetProgress = progress;
-            if ("cascade".equals(style)) targetProgress = Math.max(0.0f, Math.min(1.0f,
-                    (progress - 0.12f) / 0.88f));
-            for (int i = 0; i < 5; i++) {
-                float delay = ("cascade".equals(style) || "dissolve".equals(style))
-                        ? i * 0.07f : 0.0f;
-                float p = Math.max(0.0f, Math.min(1.0f, targetProgress - delay));
-                float left = gap + i * (keyWidth + gap);
-                float scaleX = 1.0f;
-                float scaleY = 1.0f;
-                float rotation = 0.0f;
-                float alpha = 1.0f;
-                float keyLift = 0.0f;
-
-                if (press && i == 2) {
-                    if ("squish".equals(style)) {
-                        scaleX = 1.0f + 0.03f * wave;
-                        scaleY = 1.0f - 0.13f * wave;
-                    } else if ("tilt".equals(style)) {
-                        rotation = -3.0f * wave;
-                        scaleX = 1.0f - 0.025f * wave;
-                    } else if ("impact".equals(style)) {
-                        scaleX = 1.0f - 0.11f * progress;
-                        scaleY = 1.0f - 0.11f * progress;
-                        keyLift = -dp(2) * wave;
-                    } else if ("glow".equals(style) || "pulse".equals(style)) {
-                        scaleX = 1.0f - 0.025f * wave;
-                        scaleY = scaleX;
-                    } else if ("bounce".equals(style)) {
-                        scaleX = 1.0f - 0.065f * wave;
-                        scaleY = 1.0f - 0.065f * wave;
-                        keyLift = -dp(3) * wave;
-                    } else if ("soft".equals(style)) {
-                        scaleX = 1.0f - 0.035f * wave;
-                        scaleY = scaleX;
-                    } else if (!"off".equals(style)) {
-                        scaleX = 1.0f - 0.055f * wave;
-                        scaleY = scaleX;
-                        keyLift = -dp(2) * wave;
-                    }
-                } else if ((fn || shift) && i == 2) {
-                    if ("flip".equals(style)) {
-                        scaleY = Math.abs(1.0f - 2.0f * p);
-                    } else if ("slide".equals(style)) {
-                        keyLift = -dp(8) * wave;
-                    } else if ("ripple".equals(style)) {
-                        scaleX = 0.82f + 0.18f * Math.abs(1.0f - 2.0f * p);
-                        scaleY = 0.92f + 0.08f * Math.abs(1.0f - 2.0f * p);
-                    } else if ("zoom".equals(style)) {
-                        scaleX = 0.72f + 0.28f * Math.abs(1.0f - 2.0f * p);
-                        scaleY = scaleX;
-                    } else if ("dissolve".equals(style)) {
-                        alpha = Math.abs(1.0f - 2.0f * p);
-                    } else if (!"off".equals(style)) {
-                        scaleX = 0.9f + 0.1f * Math.abs(1.0f - 2.0f * p);
-                    }
-                    rotation = ("morph".equals(style) || "cascade".equals(style))
-                            ? wave * 1.8f : 0.0f;
-                }
-
-                float cx = left + keyWidth * 0.5f;
-                canvas.save();
-                canvas.translate(cx, centerY + keyLift);
-                canvas.rotate(rotation);
-                canvas.scale(scaleX, scaleY);
-                boolean transitionColor = press || ((fn || shift) && !"off".equals(style));
-                int keyColor = i == 2 && transitionColor && progress > 0.0f
-                        ? pressed : (i == 0 || i == 4 ? function : key);
-                rounded(canvas, -keyWidth * 0.5f, -keyHeight * 0.5f,
-                        keyWidth * 0.5f, keyHeight * 0.5f, keyColor, dp(10));
-                String currentLabel = letters[i];
-                String targetLabel = fn ? fnLabels[i] : shiftLabels[i];
-                if ((fn || shift) && !"off".equals(style)) {
-                    if (shift && i == 2 && "morph".equals(style)) {
-                        float hintX = keyWidth * 0.27f * (1.0f - p);
-                        float hintY = -keyHeight * 0.5f + dp(14)
-                                + (dp(5) - (-keyHeight * 0.5f + dp(14))) * p;
-                        float hintSize = dp(10) + dp(7) * p;
-                        drawLabel(canvas, letters[i], 0,
-                                dp(5) + dp(2) * p, dp(17), label,
-                                1.0f - p, 1.0f, 1.0f);
-                        drawLabel(canvas, targetLabel, hintX, hintY, hintSize, accent,
-                                1.0f, 1.0f, 1.0f);
-                        canvas.restore();
-                        continue;
-                    }
-                    float oldAlpha = 1.0f - p;
-                    float newAlpha = p;
-                    float oldScaleX = 1.0f;
-                    float oldScaleY = 1.0f;
-                    float newScaleX = 1.0f;
-                    float newScaleY = 1.0f;
-                    float oldX = 0.0f;
-                    float newX = 0.0f;
-                    float oldY = dp(5);
-                    float newY = dp(5);
-                    if ("flip".equals(style)) {
-                        oldScaleY = Math.max(0.06f, 1.0f - 2.0f * p);
-                        newScaleY = Math.max(0.06f, 2.0f * p - 1.0f);
-                    } else if ("slide".equals(style)) {
-                        oldX = -dp(12) * p;
-                        newX = dp(12) * (1.0f - p);
-                    } else if ("ripple".equals(style) || "morph".equals(style)) {
-                        oldScaleX = 1.0f - 0.18f * p;
-                        oldScaleY = oldScaleX;
-                        newScaleX = 0.82f + 0.18f * p;
-                        newScaleY = newScaleX;
-                    } else if ("zoom".equals(style)) {
-                        oldScaleX = 1.0f - 0.75f * p;
-                        oldScaleY = oldScaleX;
-                        newScaleX = 0.25f + 0.75f * p;
-                        newScaleY = newScaleX;
-                    } else if ("dissolve".equals(style)) {
-                        oldAlpha = p < 0.5f ? 1.0f - p * 2.0f : 0.0f;
-                        newAlpha = p < 0.5f ? 0.0f : (p - 0.5f) * 2.0f;
-                    }
-                    drawLabel(canvas, letters[i], oldX, oldY, dp(17), label,
-                            oldAlpha, oldScaleX, oldScaleY);
-                    drawLabel(canvas, targetLabel, newX, newY, dp(17), label,
-                            newAlpha, newScaleX, newScaleY);
-                } else {
-                    if (fn && !"off".equals(style) && progress > 0.5f) {
-                        currentLabel = fnLabels[i];
-                    } else if (shift && !"off".equals(style) && progress > 0.5f) {
-                        currentLabel = shiftLabels[i];
-                    }
-                    drawLabel(canvas, currentLabel, 0, dp(5), dp(17), label,
-                            alpha, 1.0f, 1.0f);
-                }
-                if (press && i == 2 && ("glow".equals(style) || "pulse".equals(style))) {
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(dp(1.5f));
-                    paint.setColor(accent);
-                    paint.setAlpha(Math.round(180.0f * wave));
-                    canvas.drawRoundRect(-keyWidth * 0.5f - dp(2),
-                            -keyHeight * 0.5f - dp(2),
-                            keyWidth * 0.5f + dp(2), keyHeight * 0.5f + dp(2),
-                            dp(12), dp(12), paint);
-                    paint.setStyle(Paint.Style.FILL);
-                    paint.setAlpha(255);
-                }
-                canvas.restore();
-            }
-
             if (popup) {
-                float previewWidth = dp(54);
-                float previewHeight = dp(42);
-                float centerX = width * 0.5f;
-                float top = height * 0.03f;
-                float popupScale = "off".equals(style) ? 1.0f
-                        : ("bounce".equals(style) || "elastic".equals(style)
-                                ? 0.65f + 0.35f * progress : 0.8f + 0.2f * progress);
-                float popupAlpha = "fade".equals(style) ? progress
-                        : ("off".equals(style) ? 1.0f : 0.35f + 0.65f * progress);
-                float popupX = "slide".equals(style) ? (1.0f - progress) * dp(22) : 0.0f;
-                canvas.save();
-                canvas.translate(centerX + popupX, top + previewHeight * 0.5f);
-                canvas.scale(popupScale, popupScale);
-                paint.setColor(accent);
-                paint.setAlpha(Math.max(0, Math.min(255, Math.round(255 * popupAlpha))));
-                canvas.drawRoundRect(-previewWidth * 0.5f, -previewHeight * 0.5f,
-                        previewWidth * 0.5f, previewHeight * 0.5f,
-                        dp(10), dp(10), paint);
-                paint.setAlpha(255);
-                drawLabel(canvas, "A", 0, dp(7), dp(24), deck, popupAlpha, 1.0f, 1.0f);
-                paint.setAlpha(255);
-                canvas.restore();
+                drawPopup(canvas, theme, width, height);
+            } else if (press) {
+                drawPress(canvas, theme, width, height);
+            } else {
+                drawTransition(canvas, theme, width, height, fn, shift);
             }
         }
     }
+
 }
