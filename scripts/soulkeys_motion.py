@@ -216,19 +216,20 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         int oldColor = paint.getColor();
         int oldAlpha = paint.getAlpha();
         float oldSize = paint.getTextSize();
+        Paint.Align oldAlign = paint.getTextAlign();
+        paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(color);
         paint.setAlpha(Math.max(0, Math.min(255, Math.round(255.0f * alpha))));
         paint.setTextSize(Math.max(1.0f, textSize));
         canvas.save();
         canvas.translate(centerX, baseline);
         canvas.scale(1.0f, Math.max(0.06f, scaleY));
-        // mPaint is Paint.Align.CENTER. Left-aligning by half the width made
-        // the animated glyph jump when the normal renderer resumed.
         canvas.drawText(value, 0.0f, 0.0f, paint);
         canvas.restore();
         paint.setColor(oldColor);
         paint.setAlpha(oldAlpha);
         paint.setTextSize(oldSize);
+        paint.setTextAlign(oldAlign);
     }
 
     private boolean drawSoulShiftLabel(Canvas canvas, Key key, String newLabel,
@@ -285,7 +286,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 float size = hintSize + (labelSize - hintSize) * progress;
                 int color = blendSoulMotionColor(paintHint.getColor(),
                         paint.getColor(), progress);
-                drawSoulMotionText(canvas, shiftHint, paint, x, y,
+                drawSoulMotionText(canvas, shiftHint, paintHint, x, y,
                         size, 1.0f, color, 0.82f + progress * 0.18f);
             } else {
                 drawSoulMotionText(canvas, newLabel, paint, centerX,
@@ -296,7 +297,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 float size = labelSize + (hintSize - labelSize) * progress;
                 int color = blendSoulMotionColor(paint.getColor(),
                         paintHint.getColor(), progress);
-                drawSoulMotionText(canvas, shiftHint, paint, x, y,
+                drawSoulMotionText(canvas, shiftHint, paintHint, x, y,
                         size, 1.0f, color, 1.0f - progress * 0.12f);
             }
             return true;
