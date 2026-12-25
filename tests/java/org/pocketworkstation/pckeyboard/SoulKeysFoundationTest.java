@@ -98,7 +98,7 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysReadline.nextWordLength("  alpha beta") == 8,
                 "kill-word boundary can include the following separator");
         check(SoulKeysReadline.nextWordLength("world hello") == 6,
-                "kill-word consumes the word and its following separator");
+                "next-word length helper includes the following separator");
         check(SoulKeysReadline.isWordCharacter('_') && SoulKeysReadline.isWordCharacter('7')
                         && !SoulKeysReadline.isWordCharacter('-'),
                 "word classification handles identifiers and punctuation");
