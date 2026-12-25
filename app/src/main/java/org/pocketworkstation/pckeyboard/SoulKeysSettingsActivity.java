@@ -2475,7 +2475,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
 
         private boolean isFunctionKey(int row, int index) {
-            return row == 0 && (index == 0 || index == 8)
+            return row == 0 && (index == 0 || index == 10)
                     || row == 4 && (index == 0 || index == 8)
                     || row == 5 && index != 3;
         }
