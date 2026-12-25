@@ -183,6 +183,9 @@ jobs:
       - name: Build signed preview APK
         run: ./build.sh --no-serve
 
+      - name: Verify slash and backslash layout regression
+        run: python3 scripts/test-prepared-layout.py
+
       - name: Verify prepared keyboard resources and runtime wiring
         run: |
           set -euxo pipefail
