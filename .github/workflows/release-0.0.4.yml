@@ -80,10 +80,10 @@ jobs:
       - name: Verify APK and create checksum
         run: |
           set -euo pipefail
-          apk="build/$(scripts/version.sh --apk)"
+          apk="build/soulkeys-0.0.4.apk"
           test -s "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
-          (cd build && sha256sum "$(scripts/version.sh --apk)" > SHA256SUMS)
+          (cd build && sha256sum soulkeys-0.0.4.apk > SHA256SUMS)
           cat build/SHA256SUMS
           rm -f "$ANDROID_HOME/keystores/soulkeys-debug.jks"
 
