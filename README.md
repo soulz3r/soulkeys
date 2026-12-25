@@ -67,7 +67,7 @@ Use `./build.sh --no-serve` to build without starting the HTTP server. The outpu
 - Android Build Tools 36.0.0 (or an explicit `ANDROID_BUILD_TOOLS` path).
 - Android NDK r27c (27.2.12479018).
 
-The default paths match the Neovim Android build environment. `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_BUILD_TOOLS`, `LINUX_BASH`, `SERVER_PORT`, and signing password variables may be overridden. On FreeBSD, NDK Linux-host tools and Android Build Tools run through Linuxulator.
+The default paths match the Neovim Android build environment. `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_BUILD_TOOLS`, `LINUX_BASH`, `SERVER_PORT`, `SOULKEYS_KEYSTORE`, `SOULKEYS_KEY_ALIAS`, and signing password variables may be overridden. On FreeBSD, NDK Linux-host tools and Android Build Tools run through Linuxulator.
 
 The default signing key for local builds is a debug key stored outside the repository at $ANDROID_HOME/keystores/soulkeys-debug.jks; it is generated automatically on first build. The build also accepts SOULKEYS_KEYSTORE and SOULKEYS_KEY_ALIAS overrides. The tag-triggered release workflow imports the persistent release keystore from GitHub Actions secrets and uses that signing identity for the published APK. Never publish an APK signed with the automatically generated debug key.
 

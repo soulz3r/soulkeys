@@ -56,6 +56,20 @@ On FreeBSD, use the Android Build Tools path configured for your Linuxulator env
 
 A local build uses the local debug keystore unless you configure a persistent signing key. Do not publish an APK signed with the automatically generated debug key.
 
+When the persistent release keystore is available on this PC, use it for the phone's upgrade test so the installed preview and the eventual release have the same certificate:
+
+    export SOULKEYS_KEYSTORE="$HOME/Android/keystores/soulkeys-release.jks"
+    printf 'Keystore password: '
+    read -rs SOULKEYS_KEYSTORE_PASSWORD
+    printf '\nKey password: '
+    read -rs SOULKEYS_KEY_PASSWORD
+    printf '\n'
+    export SOULKEYS_KEYSTORE_PASSWORD SOULKEYS_KEY_PASSWORD
+    ./build.sh --no-serve
+    unset SOULKEYS_KEYSTORE_PASSWORD SOULKEYS_KEY_PASSWORD
+
+Only use this when that file is the same persistent keystore stored in the repository secrets. If you do not have the release keystore locally, test the preview with the debug key and expect to uninstall that debug-signed build before installing the differently signed published APK.
+
 ## 3. Configure the persistent release signing key
 
 The tag workflow requires these repository Actions secrets:
