@@ -48,7 +48,7 @@ jobs:
       - name: Validate source, version and visual resources
         run: |
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
-          python3 -m py_compile scripts/prepare-source.py
+          python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py
           test "$(scripts/version.sh --name)" = "0.0.4"
           test "$(scripts/version.sh --code)" = "4"
           test "$(scripts/version.sh --tag)" = "v0.0.4"
@@ -256,7 +256,18 @@ jobs:
           grep -Fq 'vibrate_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'sound_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Reset appearance & feedback' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'canvas.scale(0.97f, 0.97f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'float soulPressStrength = "soft".equals(soulPressAnimation) ? 0.035f : 0.065f;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'mSoulShiftAnimator' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'drawSoulShiftLabel' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'getCaseLabelForShiftState' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'soulkeys_shift_animation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulkeys_press_animation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'OvershootInterpolator' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'Hint morph' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Vertical flip' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Cascade' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Spring' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java'
+          grep -Fq 'Soft' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java'
           grep -Fq 'canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'boolean soulKeyFunction = false' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
