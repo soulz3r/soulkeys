@@ -1334,14 +1334,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if ("exchange-point-and-mark".equals(command)) {
             android.view.inputmethod.ExtractedText extracted =
                     getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null || mSoulKeysMark < 0) return false;
+            if (extracted == null || mSoulKeysMark < extracted.startOffset
+                    || mSoulKeysMark > extracted.startOffset + extracted.text.length()) {
+                return false;
+            }
             int relativePoint = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
             if (relativePoint < 0 || relativePoint > extracted.text.length()) return false;
             int point = extracted.startOffset + relativePoint;
-            if (mSoulKeysMark > extracted.startOffset + extracted.text.length()) return false;
-            ic.setSelection(mSoulKeysMark, point);
-            mSoulKeysMark = point;
+            if (ic.setSelection(point, mSoulKeysMark)) {
+                mSoulKeysMark = point;
+            }
             return true;
         }
         if ("select-buffer".equals(command)) {
@@ -1357,11 +1360,20 @@ def prepare_editor_modes(java_dir: Path) -> None:
             android.view.inputmethod.ExtractedText extracted =
                     getSoulKeysCompleteExtractedText(ic);
             if (extracted == null) return false;
-            int start = Math.min(extracted.selectionStart, extracted.selectionEnd);
-            int end = Math.max(extracted.selectionStart, extracted.selectionEnd);
-            if (start >= 0 && end <= extracted.text.length() && start < end) {
-                rememberSoulKeysKill(extracted.text.subSequence(start, end).toString());
-                if ("kill-region".equals(command)) ic.commitText("", 1);
+            SoulKeysReadline.Region region = SoulKeysReadline.resolveRegion(
+                    extracted.startOffset, extracted.text.length(), mSoulKeysMark,
+                    extracted.selectionStart, extracted.selectionEnd);
+            if (region != null) {
+                rememberSoulKeysKill(
+                        extracted.text.subSequence(region.start, region.end).toString());
+                if ("kill-region".equals(command)) {
+                    int absoluteStart = extracted.startOffset + region.start;
+                    int absoluteEnd = extracted.startOffset + region.end;
+                    if (ic.setSelection(absoluteStart, absoluteEnd)) {
+                        ic.commitText("", 1);
+                        mSoulKeysMark = -1;
+                    }
+                }
             }
             return true;
         }
