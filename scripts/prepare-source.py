@@ -1124,14 +1124,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             fail("Could not locate both shift-hint baseline positions")
         base_text = base_text.replace(old_baseline, new_baseline)
 
-    hint_size_anchor = "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);"
-    if base_text.count(hint_size_anchor) != 2:
-        fail("Expected both shift and alternate hint text sizes")
-    base_text = base_text.replace(
-        hint_size_anchor,
-        "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulHintScale);",
-    )
-
     draw_anchor = "        final int keyCount = keys.length;\n"
     if base_text.count(draw_anchor) != 1:
         fail("Could not locate the key drawing loop for content clipping")
@@ -1343,7 +1335,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
          "labelSize = (int)(mKeyTextSize * mLabelScale * soulLabelScale);", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
-         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale);", 2),
+         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale);", 2),
     )
     for old_label, new_label, expected_count in label_scales:
         if base_text.count(old_label) != expected_count:
