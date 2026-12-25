@@ -368,20 +368,20 @@ public final class SoulKeysSettingsActivity extends Activity {
             chip.setText(value);
             chip.setAllCaps(false);
             chip.setTextSize(12);
-            chip.setMinHeight(dp(38));
-            chip.setMinimumHeight(dp(38));
+            chip.setMinHeight(dp(48));
+            chip.setMinimumHeight(dp(48));
             chip.setPadding(dp(14), 0, dp(14), 0);
             chip.setTextColor(active ? pageBackground() : textColor());
             chip.setBackground(surface(active ? accentColor() : panelColor(), 20));
             chip.setOnClickListener(view -> action.choose(value));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(38));
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
             params.rightMargin = dp(7);
             chips.addView(chip, params);
         }
         scroll.addView(chips);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
         scrollParams.topMargin = dp(10);
         parent.addView(scroll, scrollParams);
     }
@@ -553,7 +553,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             }
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         params.topMargin = dp(12);
         card.addView(manage, params);
     }
@@ -683,7 +683,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         Button replay = action("Replay selected animation", true,
                 view -> motionPreview.play(motionDemoKind, selectedMotionStyle()));
         LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         replayParams.topMargin = dp(9);
         demoCard.addView(replay, replayParams);
         motionPreview.play(motionDemoKind, selectedMotionStyle());
@@ -824,10 +824,10 @@ public final class SoulKeysSettingsActivity extends Activity {
             back.setAllCaps(false);
             back.setTextColor(textColor());
             back.setBackground(surface(panelColor(), 14));
-            back.setMinHeight(dp(44));
-            back.setMinimumHeight(dp(44));
+            back.setMinHeight(dp(48));
+            back.setMinimumHeight(dp(48));
             back.setOnClickListener(view -> finish());
-            LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(44));
+            LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(48));
             top.addView(back, backParams);
         }
 
