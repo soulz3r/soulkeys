@@ -120,7 +120,7 @@ jobs:
           assert "SoulKeysKeyPreviewSoftAnimation" in styles
           soft_style = styles["SoulKeysKeyPreviewSoftAnimation"]
           soft_items = {
-              item.get("{http://schemas.android.com/apk/res/android}name"): (item.text or "").strip()
+              item.get("name"): (item.text or "").strip()
               for item in soft_style
           }
           assert soft_items["android:windowEnterAnimation"] == "@anim/soulkeys_key_preview_soft_in"
