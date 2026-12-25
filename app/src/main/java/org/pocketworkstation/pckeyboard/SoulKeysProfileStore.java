@@ -142,7 +142,8 @@ public final class SoulKeysProfileStore {
                 preferences.getInt("soulkeys_shift_speed", 100),
                 preferences.getInt("soulkeys_fn_speed", 100),
                 preferences.getInt("soulkeys_press_speed", 100),
-                preferences.getInt("soulkeys_popup_speed", 100));
+                preferences.getInt("soulkeys_popup_speed", 100),
+                preferences.getInt("soulkeys_press_intensity", 100));
     }
 
     public static void save(SharedPreferences preferences, SoulKeysProfile profile) {
@@ -220,6 +221,7 @@ public final class SoulKeysProfileStore {
                 .putInt("soulkeys_shift_speed", profile.getShiftSpeed())
                 .putInt("soulkeys_fn_speed", profile.getFnSpeed())
                 .putInt("soulkeys_press_speed", profile.getPressSpeed())
+                .putInt("soulkeys_press_intensity", profile.getPressIntensity())
                 .putInt("soulkeys_popup_speed", profile.getPopupSpeed())
                 .putString("soulkeys_shift_animation", profile.getShiftAnimation())
                 .putString("soulkeys_fn_animation", profile.getFnAnimation())
