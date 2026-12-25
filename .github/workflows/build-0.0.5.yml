@@ -239,10 +239,12 @@ jobs:
           from pathlib import Path
           main = Path("build/work/java/org/pocketworkstation/pckeyboard/Main.java").read_text()
           choose = main.index('action("2. Choose SoulKeys"')
-          tester = main.index('TextView testHeading = label("Keyboard test"')
-          height = main.index('LinearLayout heightPanel = new LinearLayout(this)')
+          tester = main.index('section(content, "Keyboard test"')
+          height = main.index('section(content, "Keyboard height"')
           assert choose < tester < height
-          assert 'panel.addView(keyboardTest, keyboardTestParams);' in main
+          assert 'keyboardTest.addView(test, testParams);' in main
+          assert 'addHeightControl(height, "Portrait", "settings_height_portrait")' in main
+          assert 'addHeightControl(height, "Landscape", "settings_height_landscape")' in main
           PY
           grep -Fq 'new SeekBar(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'MIN_HEIGHT_PERCENT = 20' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
@@ -264,7 +266,7 @@ jobs:
           main = Path("build/work/java/org/pocketworkstation/pckeyboard/Main.java").read_text()
           settings = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text()
 
-          assert "root.setPadding(0, dp(4), 0, dp(16));" in main
+          assert "content.setPadding(0, dp(6), 0, dp(20));" in main
           assert "scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1]," in main
           assert "root.setPadding(0, dp(6), 0, dp(20));" in settings
           assert "scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1]," in settings
@@ -439,7 +441,7 @@ jobs:
           grep -Fq 'Sound packs' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'previewSounds.preview(value, ' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SoulKeysSettingsActivity' "$WORK/AndroidManifest.xml"
-          grep -Fq 'Settings & customization' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Open Field Console  ↗' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'Phosphor High Contrast' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Terminal Amber' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'soulkeys_key_radius' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
