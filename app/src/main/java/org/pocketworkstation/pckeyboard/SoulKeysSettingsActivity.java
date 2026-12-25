@@ -1832,7 +1832,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         "soulkeys_press_animation", "soulkeys_popup_animation",
                         "soulkeys_motion_speed", "soulkeys_reduce_motion",
                         "soulkeys_sound_pack", "soulkeys_sound_volume", "sound_on",
-                        "soulkeys_active_profile", "vibrate_on", "soulkeys_haptic_strength", "soulkeys_haptic_duration",
+                        "soulkeys_active_profile", "soulkeys_pinned_pages", "vibrate_on", "soulkeys_haptic_strength", "soulkeys_haptic_duration",
                         "soulkeys_preview_enabled", "soulkeys_preview_size",
                         "soulkeys_preview_duration"
                     };
