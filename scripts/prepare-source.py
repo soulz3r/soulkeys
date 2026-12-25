@@ -1198,7 +1198,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-word".equals(command)) {
-            int count = nextWordLength(after);
+            int count = SoulKeysReadline.nextWordEnd(after);
             if (count > 0) {
                 rememberSoulKeysKill(after.substring(0, count));
                 ic.deleteSurroundingText(0, count);
@@ -1249,7 +1249,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("forward-word".equals(command)) {
-            int chars = SoulKeysReadline.nextWordLength(after);
+            int chars = SoulKeysReadline.nextWordEnd(after);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
                     after.codePointCount(0, chars));
             return true;
