@@ -42,6 +42,9 @@ public final class SoulKeysKeymap {
         bind("C-g", "keyboard-quit");
         bind("C-r", "isearch-backward");
         bind("C-s", "isearch-forward");
+        bind("C-/", "undo");
+        bind("C-_", "undo");
+        bind("C-x u", "undo");
         bind("C-Space", "set-mark");
         bind("C-x C-x", "exchange-point-and-mark");
         bind("C-x h", "select-buffer");
