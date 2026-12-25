@@ -262,21 +262,39 @@ jobs:
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'new SoundPool.Builder()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq '.setMaxStreams(12)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
-          grep -Fq 'SAMPLE_RATE = 22050' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
-          python3 - <<'PY'
-          from pathlib import Path
-          sound = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java").read_text()
-          assert "float transientNoise =" in sound
-          assert "float transient =" not in sound
-          PY
-          grep -Fq 'private static final int VARIANTS = 4' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
-          grep -Fq 'writeAscii(output, "RIFF")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
-          grep -Fq 'writeAscii(output, "WAVE")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'soulkeys_sound_pack' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'soulkeys_sound_volume' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'mSoulKeysSoundManager.play(primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.configure(sharedPreferences)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.release()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'private static final int VARIANTS = 10' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'soulkeys/monkeytype-sounds' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'Akko Lavenders' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Razer Green' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Trust GXT 865' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'MONKEYTYPE-GPL-3.0.txt' "$WORK/assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          import wave
+
+          root = Path("build/work/assets/soulkeys/monkeytype-sounds")
+          packs = (
+              "akko-lavenders", "cherrymx-black-abs", "cherrymx-black-pbt",
+              "cherrymx-blue-abs", "cherrymx-blue-pbt", "cherrymx-brown-pbt",
+              "kailh-box-white", "razer-green", "tealios-v2", "trust-gxt-865",
+          )
+          for pack in packs:
+              files = sorted((root / pack).glob("*.wav"))
+              assert len(files) == 10, (pack, len(files))
+              for number, path in enumerate(files, 1):
+                  assert path.name == f"{number}.wav"
+                  data = path.read_bytes()
+                  assert data[:4] == b"RIFF" and data[8:12] == b"WAVE"
+                  with wave.open(str(path), "rb") as audio:
+                      assert audio.getnframes() > 0
+                      assert audio.getnchannels() in (1, 2)
+          assert (Path("build/work/assets/third-party") / "MONKEYTYPE-GPL-3.0.txt").is_file()
+          PY
           grep -Fq 'public void onRelease(int primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'static int getHeight(SharedPreferences prefs' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'Sound follows the actual key dispatch, including every auto-repeat.' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
@@ -296,10 +314,7 @@ jobs:
           # No custom repeat callback is needed: PointerTracker repeats through onKey.
           assert "onKeyRepeat" not in ime
           PY
-          grep -Fq 'Keyboard sound packs' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Distinct Space sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Distinct Enter sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Distinct Backspace sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Mechanical switch recordings' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'previewSounds.preview(value, ' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SoulKeysSettingsActivity' "$WORK/AndroidManifest.xml"
           grep -Fq 'Customize appearance & motion' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"

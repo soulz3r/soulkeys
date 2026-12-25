@@ -105,7 +105,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void chooseSoundPack(LinearLayout parent,
             final String value, String label) {
-        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "soft"));
+        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -258,21 +258,21 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "soft", "Soft");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "off", "Off");
 
-        LinearLayout sounds = section(root, "Keyboard sound packs",
-                "Choose a sound, preview it, and tune its volume. Four varied samples are used per key type.");
+        LinearLayout sounds = section(root, "Mechanical switch recordings",
+                "Original Monkeytype WAV recordings. Each pack includes ten sound variations.");
         addToggle(sounds, "Key sounds", "Play the selected sound pack while typing.",
                 "sound_on", false);
         addSlider(sounds, "Sound volume", "soulkeys_sound_volume", 0, 100, 65, "%");
-        chooseSoundPack(sounds, "soft", "Soft Pop");
-        chooseSoundPack(sounds, "mechanical", "Mechanical");
-        chooseSoundPack(sounds, "thock", "Low Thock");
-        chooseSoundPack(sounds, "typewriter", "Typewriter");
-        addToggle(sounds, "Distinct Space sound", "Use a dedicated, longer Space sound.",
-                "soulkeys_sound_space", true);
-        addToggle(sounds, "Distinct Enter sound", "Use a dedicated Enter sound.",
-                "soulkeys_sound_enter", true);
-        addToggle(sounds, "Distinct Backspace sound", "Use a dedicated Backspace sound.",
-                "soulkeys_sound_backspace", true);
+        chooseSoundPack(sounds, "akko-lavenders", "Akko Lavenders");
+        chooseSoundPack(sounds, "cherrymx-black-abs", "Cherry MX Black ABS");
+        chooseSoundPack(sounds, "cherrymx-black-pbt", "Cherry MX Black PBT");
+        chooseSoundPack(sounds, "cherrymx-blue-abs", "Cherry MX Blue ABS");
+        chooseSoundPack(sounds, "cherrymx-blue-pbt", "Cherry MX Blue PBT");
+        chooseSoundPack(sounds, "cherrymx-brown-pbt", "Cherry MX Brown PBT");
+        chooseSoundPack(sounds, "kailh-box-white", "Kailh Box White");
+        chooseSoundPack(sounds, "razer-green", "Razer Green");
+        chooseSoundPack(sounds, "tealios-v2", "Tealios V2");
+        chooseSoundPack(sounds, "trust-gxt-865", "Trust GXT 865");
 
         LinearLayout feedback = section(root, "Feedback",
                 "Control touch feedback independently from sound and key animations.");

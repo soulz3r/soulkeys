@@ -83,19 +83,13 @@ Animations are interrupted and cleaned up when the layout or IME view changes. T
 
 This is development work, not a release claim. CI source/build checks and physical-device testing are required before 0.0.4 is promoted.
 
-## Keyboard sound packs (0.0.4 development)
+## Mechanical-switch recordings (0.0.4 development)
 
-SoulKeys has an app-owned sound engine built around Android `SoundPool`. It preloads short samples and plays them without decoding audio or reading preferences during a keypress. The sound packs are original locally synthesized recordings, with four variations per key category:
+SoulKeys bundles the original Monkeytype WAV recordings, not synthesized imitations. The ten selectable packs are Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865. Each pack contains ten recorded variants.
 
-- **Soft Pop** for a rounded, restrained click.
-- **Mechanical** for a brighter switch-like tap.
-- **Low Thock** for a deeper, muted keycap sound.
-- **Typewriter** for a sharper, double-transient character.
+The WAV bytes are preserved unchanged in the source bundles and reconstructed byte-for-byte during build preparation. SoulKeys preloads the clips with Android `SoundPool` on a background thread. Keypress playback performs no file I/O, audio decoding or preference reads. A sample is selected from the active pack for every key, with immediate repeats avoided. No synthetic tones or Android system-click substitutes are used.
 
-The sound screen includes pack previews, independent volume, a master sound toggle, and optional distinct Space, Enter and Backspace sounds. Repeated keys rotate through sample variations to reduce the machine-gun effect. Sound playback is separate from haptics, drawing and touch hit-testing.
-
-Monkeytype's mechanical recordings are not bundled yet. Their individual redistribution permissions have not been established, so SoulKeys uses original sounds until the recording authors or maintainers confirm a compatible licence.
-
+These recordings were contributed to Monkeytype in [PR #7764](https://github.com/monkeytypegame/monkeytype/pull/7764). Their source, attribution and separate GPL-3.0 license are included in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`.
 ## 0.0.3 visual priorities
 
 The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
@@ -171,4 +165,6 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 
 ## Licensing
 
-SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. Termux Launcher embeds a separate GPL-3.0 port of Unexpected Keyboard; SoulKeys takes visual inspiration from its key preview but does not copy that implementation. See [UPSTREAM.md](UPSTREAM.md).
+SoulKeys application source files remain MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0, with its license and copyright notices retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`.
+
+The bundled Monkeytype mechanical-switch WAV recordings are a separate third-party asset collection distributed under the Monkeytype repository's GPL-3.0 license. Their original audio bytes are preserved unchanged, and their attribution and complete license text are retained in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`. The app's own MIT license does not replace the separate terms for those audio assets.

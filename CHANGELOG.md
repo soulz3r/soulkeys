@@ -4,13 +4,12 @@ All notable SoulKeys changes are documented here.
 
 ## 0.0.4 - Customization and motion (development)
 
-- Add an app-owned low-latency keyboard sound-pack manager using preloaded Android SoundPool samples.
-- Add four original sound packs: Soft Pop, Mechanical, Low Thock and Typewriter, each with four variants per key category.
-- Add sound preview controls, independent volume, and optional distinct Space, Enter and Backspace sounds.
-- Cache generated WAV samples outside the keypress path; use a system-effect fallback during preload or when a sample cannot load.
-- Load sound samples lazily only when keyboard sounds are enabled or a settings preview is requested.
+- Replace procedural key noises with the original Monkeytype mechanical-switch WAV recordings.
+- Add ten switch packs: Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865.
+- Preserve ten original WAV variants per pack byte-for-byte and include the source attribution and separate GPL-3.0 license in the APK.
+- Decode the source bundles during build preparation, then preload the recordings through Android SoundPool on a background thread.
+- Select varied samples while avoiding immediate repeats; remain silent rather than substitute unrelated system click effects if a sample cannot load.
 - Keep sound playback independent from haptics, key rendering, touch hit-testing and printable-key hold-to-repeat.
-- Leave Monkeytype recordings out until their individual redistribution permissions are verified.
 
 
 - Add a dedicated SoulKeys appearance settings screen, separate from upstream Hacker's Keyboard preferences.

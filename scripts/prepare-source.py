@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import copy
+import json
 import re
 import shutil
 import sys
@@ -75,6 +78,74 @@ def overlay_project_resources(res_dir: Path) -> None:
         else:
             shutil.copy2(source, destination)
 
+
+
+
+def overlay_project_assets(assets_dir: Path) -> None:
+    """Copy SoulKeys-owned packaged assets into the disposable Android tree."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_assets = project_root / "app/src/main/assets"
+    if not source_assets.is_dir():
+        return
+    for source in sorted(source_assets.rglob("*")):
+        if not source.is_file():
+            continue
+        destination = assets_dir / source.relative_to(source_assets)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
+def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
+    """Decode the original base64 WAV bundles into byte-identical APK assets."""
+    project_root = Path(__file__).resolve().parents[1]
+    bundle_root = project_root / "third_party/monkeytype-sounds/packs"
+    pack_map = {
+        "akko-lavenders": "click17",
+        "cherrymx-black-abs": "click18",
+        "cherrymx-black-pbt": "click19",
+        "cherrymx-blue-abs": "click20",
+        "cherrymx-blue-pbt": "click21",
+        "cherrymx-brown-pbt": "click22",
+        "kailh-box-white": "click23",
+        "razer-green": "click24",
+        "tealios-v2": "click25",
+        "trust-gxt-865": "click26",
+    }
+    written = 0
+    for pack, upstream_directory in pack_map.items():
+        bundle_path = bundle_root / (pack + ".json")
+        if not bundle_path.is_file():
+            fail(f"Missing Monkeytype sound bundle: {bundle_path}")
+        try:
+            bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            fail(f"Cannot read Monkeytype sound bundle {bundle_path}: {exc}")
+        if (bundle.get("format") != "soulkeys-monkeytype-wav-pack-v1"
+                or bundle.get("upstream_directory") != upstream_directory):
+            fail(f"Unexpected Monkeytype bundle metadata: {bundle_path}")
+        files = bundle.get("files")
+        expected_names = {f"{index}.wav" for index in range(1, 11)}
+        if not isinstance(files, dict) or set(files) != expected_names:
+            fail(f"Monkeytype pack {pack} must contain exactly ten WAV variants")
+
+        output_dir = assets_dir / "soulkeys/monkeytype-sounds" / pack
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for name in sorted(expected_names, key=lambda value: int(value.split(".")[0])):
+            encoded = files[name]
+            if not isinstance(encoded, str):
+                fail(f"Invalid encoded WAV in {bundle_path}: {name}")
+            try:
+                data = base64.b64decode(encoded, validate=True)
+            except (ValueError, binascii.Error) as exc:
+                fail(f"Invalid base64 WAV in {bundle_path}: {name}: {exc}")
+            if len(data) < 44 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+                fail(f"Invalid RIFF/WAVE data in {bundle_path}: {name}")
+            (output_dir / name).write_bytes(data)
+            written += 1
+
+    if written != 100:
+        fail(f"Expected 100 original Monkeytype WAVs, generated {written}")
+    print("[INFO] Prepared 10 Monkeytype sound packs (100 original WAV recordings).")
 
 def overlay_project_java(java_dir: Path) -> None:
     """Copy SoulKeys-owned Java sources into the disposable build tree."""
@@ -1833,6 +1904,8 @@ def main() -> None:
 
     overlay_project_resources(work / "res")
     overlay_project_java(work / "java")
+    overlay_project_assets(work / "assets")
+    prepare_monkeytype_sound_assets(work / "assets")
     prepare_manifest(work / "AndroidManifest.xml", application_id)
     prepare_strings(work / "res")
     prepare_keyboard_defaults(work / "java", work / "res")
