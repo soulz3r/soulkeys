@@ -1,0 +1,201 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.content.SharedPreferences;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Typed defaults, validation and per-profile storage for keyboard presentation and timing. */
+public final class SoulKeysKeyboardSettings {
+    public static final String PROFILE_MAP_KEY = "soulkeys_keyboard_profiles";
+
+    public static final String[] STRING_KEYS = {
+        "soulkeys_key_shape", "soulkeys_key_label_weight",
+        "soulkeys_key_label_color", "soulkeys_key_label_alignment",
+        "soulkeys_key_label_custom_color", "soulkeys_hint_weight",
+        "soulkeys_hint_color", "soulkeys_hint_alignment"
+    };
+
+    public static final String[] INTEGER_KEYS = {
+        "soulkeys_key_shadow", "soulkeys_key_label_opacity",
+        "soulkeys_key_label_offset_y", "soulkeys_repeat_start_delay",
+        "soulkeys_repeat_interval"
+    };
+
+    public static final String[] BOOLEAN_KEYS = {
+        "soulkeys_sound_characters", "soulkeys_sound_space",
+        "soulkeys_sound_delete", "soulkeys_sound_enter",
+        "soulkeys_sound_modifiers", "soulkeys_sound_function"
+    };
+
+    private SoulKeysKeyboardSettings() { }
+
+    private static String defaultString(String key) {
+        if ("soulkeys_key_shape".equals(key)) return "rounded";
+        if ("soulkeys_key_label_weight".equals(key)) return "medium";
+        if ("soulkeys_key_label_color".equals(key)) return "theme";
+        if ("soulkeys_key_label_alignment".equals(key)) return "center";
+        if ("soulkeys_key_label_custom_color".equals(key)) return "#C6CAD8";
+        if ("soulkeys_hint_weight".equals(key)) return "regular";
+        if ("soulkeys_hint_color".equals(key)) return "theme";
+        if ("soulkeys_hint_alignment".equals(key)) return "right";
+        return "";
+    }
+
+    private static int defaultInt(String key) {
+        if ("soulkeys_key_label_opacity".equals(key)) return 100;
+        if ("soulkeys_repeat_start_delay".equals(key)) return 400;
+        if ("soulkeys_repeat_interval".equals(key)) return 50;
+        return 0;
+    }
+
+    private static boolean defaultBoolean(String key) {
+        return true;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    public static String normalizeString(String key, String value) {
+        if ("soulkeys_key_shape".equals(key))
+            return oneOf(value, "rounded", "rounded", "square", "pill");
+        if ("soulkeys_key_label_weight".equals(key)
+                || "soulkeys_hint_weight".equals(key))
+            return oneOf(value, "medium", "regular", "medium", "bold");
+        if ("soulkeys_key_label_color".equals(key)
+                || "soulkeys_hint_color".equals(key))
+            return oneOf(value, "theme", "theme", "accent", "muted", "custom");
+        if ("soulkeys_key_label_alignment".equals(key))
+            return oneOf(value, "center", "center", "left", "right");
+        if ("soulkeys_hint_alignment".equals(key))
+            return oneOf(value, "right", "right", "left");
+        if ("soulkeys_key_label_custom_color".equals(key))
+            return validColor(value) ? value.toUpperCase(java.util.Locale.ROOT) : "#C6CAD8";
+        return defaultString(key);
+    }
+
+    private static String oneOf(String value, String fallback, String... choices) {
+        if (value != null) {
+            for (String choice : choices) if (choice.equals(value)) return choice;
+        }
+        return fallback;
+    }
+
+    private static boolean validColor(String value) {
+        return value != null && value.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?");
+    }
+
+    public static int normalizeInt(String key, int value) {
+        if ("soulkeys_key_shadow".equals(key)) return clamp(value, 0, 8);
+        if ("soulkeys_key_label_opacity".equals(key)) return clamp(value, 10, 100);
+        if ("soulkeys_key_label_offset_y".equals(key)) return clamp(value, -10, 10);
+        if ("soulkeys_repeat_start_delay".equals(key)) return clamp(value, 200, 800);
+        if ("soulkeys_repeat_interval".equals(key)) return clamp(value, 25, 120);
+        return defaultInt(key);
+    }
+
+    public static String string(SharedPreferences preferences, String key) {
+        String value = defaultString(key);
+        if (preferences != null) {
+            try { value = preferences.getString(key, value); }
+            catch (RuntimeException ignored) { }
+        }
+        return normalizeString(key, value);
+    }
+
+    public static int integer(SharedPreferences preferences, String key) {
+        int value = defaultInt(key);
+        if (preferences != null) {
+            try { value = preferences.getInt(key, value); }
+            catch (RuntimeException ignored) { }
+        }
+        return normalizeInt(key, value);
+    }
+
+    public static boolean bool(SharedPreferences preferences, String key) {
+        if (preferences == null) return defaultBoolean(key);
+        try { return preferences.getBoolean(key, defaultBoolean(key)); }
+        catch (RuntimeException ignored) { return defaultBoolean(key); }
+    }
+
+    private static JSONObject readProfiles(SharedPreferences preferences) {
+        try {
+            return new JSONObject(preferences == null ? "{}"
+                    : preferences.getString(PROFILE_MAP_KEY, "{}"));
+        } catch (RuntimeException | JSONException ignored) {
+            return new JSONObject();
+        }
+    }
+
+    private static JSONObject capture(SharedPreferences preferences) {
+        JSONObject result = new JSONObject();
+        for (String key : STRING_KEYS) {
+            try { result.put(key, string(preferences, key)); }
+            catch (JSONException ignored) { }
+        }
+        for (String key : INTEGER_KEYS) {
+            try { result.put(key, integer(preferences, key)); }
+            catch (JSONException ignored) { }
+        }
+        for (String key : BOOLEAN_KEYS) {
+            try { result.put(key, bool(preferences, key)); }
+            catch (JSONException ignored) { }
+        }
+        return result;
+    }
+
+    private static void apply(SharedPreferences preferences, JSONObject values) {
+        if (preferences == null) return;
+        SharedPreferences.Editor editor = preferences.edit();
+        for (String key : STRING_KEYS) {
+            editor.putString(key, normalizeString(key,
+                    values == null ? null : values.optString(key, null)));
+        }
+        for (String key : INTEGER_KEYS) {
+            Object raw = values == null ? null : values.opt(key);
+            int value = raw instanceof Number
+                    ? ((Number) raw).intValue() : defaultInt(key);
+            editor.putInt(key, normalizeInt(key, value));
+        }
+        for (String key : BOOLEAN_KEYS) {
+            Object raw = values == null ? null : values.opt(key);
+            editor.putBoolean(key, raw instanceof Boolean
+                    ? (Boolean) raw : defaultBoolean(key));
+        }
+        editor.apply();
+    }
+
+    public static void sanitizePreferences(SharedPreferences preferences) {
+        if (preferences != null) apply(preferences, capture(preferences));
+    }
+
+    public static void captureProfile(SharedPreferences preferences, String id) {
+        if (preferences == null || id == null || id.isEmpty()) return;
+        JSONObject profiles = readProfiles(preferences);
+        try {
+            profiles.put(id, capture(preferences));
+            preferences.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
+        } catch (JSONException ignored) { }
+    }
+
+    public static void applyProfile(SharedPreferences preferences, String id) {
+        if (preferences == null || id == null) return;
+        JSONObject profiles = readProfiles(preferences);
+        apply(preferences, profiles.optJSONObject(id));
+    }
+
+    public static void deleteProfile(SharedPreferences preferences, String id) {
+        if (preferences == null || id == null) return;
+        JSONObject profiles = readProfiles(preferences);
+        profiles.remove(id);
+        preferences.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
+    }
+
+    public static void reset(SharedPreferences.Editor editor) {
+        if (editor == null) return;
+        for (String key : STRING_KEYS) editor.remove(key);
+        for (String key : INTEGER_KEYS) editor.remove(key);
+        for (String key : BOOLEAN_KEYS) editor.remove(key);
+    }
+}
