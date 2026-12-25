@@ -16,7 +16,7 @@ jobs:
   build:
     name: Compile and verify 0.0.5 APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -48,7 +48,7 @@ jobs:
       - name: Validate source, version and visual resources
         run: |
           test -x build.sh
-          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
+          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
           python3 - <<'PY'
           from pathlib import Path
@@ -265,7 +265,6 @@ jobs:
           grep -Fq 'WindowInsets.Type.navigationBars()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'WindowInsets.Type.displayCutout()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'WindowInsets.Type.systemGestures()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           python3 - <<'PY'
           from pathlib import Path
 
@@ -275,8 +274,13 @@ jobs:
           assert "root.setPadding(0, dp(4), 0, dp(16));" in main
           assert "scroll.setPadding(dp(16) + left, dp(12) + top," in main
           assert "root.setPadding(0, dp(6), 0, dp(20));" in settings
-          assert "scroll.setPadding(dp(16) + left, dp(12) + topInset," in settings
-          assert "WindowInsets.Type.displayCutout() | WindowInsets.Type.systemGestures()" not in settings
+          assert "scroll.setPadding(dp(16), dp(12), dp(16), dp(18));" in settings
+          assert "setOnApplyWindowInsetsListener" not in settings
+          assert "private void openPage(String page) {\n        renderPage(page);" in settings
+          assert "onBackPressed()" in settings
+          assert "startActivity(new Intent(this, SoulKeysSettingsActivity.class))" not in settings
+          assert "hasResumed" not in settings
+          assert "WindowInsets" not in settings
           assert "android.graphics.Insets gestures" in main
           assert "bottom = gestures.bottom;" in main
           PY
@@ -458,13 +462,10 @@ jobs:
           grep -Fq 'Animation preview' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Replay selected animation' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new MotionDemoView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'WindowInsets.Type.statusBars()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'WindowInsets.Type.navigationBars()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'insets.getDisplayCutout()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'applyLegacyImmersiveFlags()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Log.w(TAG, "Modern immersive mode failed' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          ! grep -Fq 'WindowInsets.Type.systemGestures()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SYSTEM_UI_FLAG_IMMERSIVE_STICKY' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'renderPage(PAGE_HOME)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          ! grep -Fq 'WindowInsets' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          ! grep -Fq 'startActivity(new Intent(this, SoulKeysSettingsActivity.class))' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'addKeyboardStatus(root)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"}' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new String[] {"System", "Classic", "Mechanical", "Synthesized"}' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
@@ -549,3 +550,14 @@ jobs:
           path: build/soulkeys-0.0.5.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Launch settings on Android 16 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
+          disable-animations: true
+          script: bash scripts/smoke-settings-emulator.sh
