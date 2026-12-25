@@ -65,6 +65,25 @@ public final class SoulKeysSettingsBackup {
         JSONObject values = root.optJSONObject("preferences");
         if (values == null) throw new JSONException("Backup has no preferences object");
 
+        for (String key : STRING_KEYS) {
+            if (values.has(key) && !values.isNull(key)
+                    && !(values.opt(key) instanceof String)) {
+                throw new JSONException("Invalid string preference: " + key);
+            }
+        }
+        for (String key : INTEGER_KEYS) {
+            if (values.has(key) && !values.isNull(key)
+                    && !(values.opt(key) instanceof Number)) {
+                throw new JSONException("Invalid numeric preference: " + key);
+            }
+        }
+        for (String key : BOOLEAN_KEYS) {
+            if (values.has(key) && !values.isNull(key)
+                    && !(values.opt(key) instanceof Boolean)) {
+                throw new JSONException("Invalid boolean preference: " + key);
+            }
+        }
+
         SharedPreferences.Editor editor = preferences.edit();
         // Restore is a snapshot operation: values absent from an older backup
         // return to defaults instead of leaking settings from the current device.
