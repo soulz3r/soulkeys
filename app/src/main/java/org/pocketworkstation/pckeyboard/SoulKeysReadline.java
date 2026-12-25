@@ -15,6 +15,46 @@ public final class SoulKeysReadline {
         }
     }
 
+    /** A selected region represented as offsets relative to an extracted text snapshot. */
+    public static final class Region {
+        public final int start;
+        public final int end;
+
+        private Region(int start, int end) {
+            this.start = start;
+            this.end = end;
+        }
+    }
+
+    /**
+     * Resolve a region from the persistent mark and active selection endpoint.
+     * Falls back to an existing Android selection when no valid mark is stored.
+     */
+    public static Region resolveRegion(
+            int bufferStart, int textLength, int mark, int selectionStart, int selectionEnd) {
+        if (bufferStart < 0 || textLength < 0) return null;
+        long bufferEndLong = (long) bufferStart + textLength;
+        if (bufferEndLong > Integer.MAX_VALUE) return null;
+        int bufferEnd = (int) bufferEndLong;
+
+        int anchor;
+        int point;
+        if (mark >= bufferStart && mark <= bufferEnd
+                && selectionEnd >= 0 && selectionEnd <= textLength) {
+            anchor = mark;
+            point = bufferStart + selectionEnd;
+        } else {
+            if (selectionStart < 0 || selectionStart > textLength
+                    || selectionEnd < 0 || selectionEnd > textLength) return null;
+            anchor = bufferStart + selectionStart;
+            point = bufferStart + selectionEnd;
+        }
+
+        int start = Math.min(anchor, point) - bufferStart;
+        int end = Math.max(anchor, point) - bufferStart;
+        return start < end ? new Region(start, end) : null;
+    }
+
     private SoulKeysReadline() {
     }
 
