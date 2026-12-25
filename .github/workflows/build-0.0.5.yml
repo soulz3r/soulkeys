@@ -489,6 +489,9 @@ jobs:
           renderer = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java").read_text()
 
           assert "currentEditorLabel()" in source
+          assert "refreshKeyboardStatus()" in source
+          assert 'deckStatus.setText(keyboardStatusTitle())' in source
+          assert 'if (!knownPage) page = PAGE_HOME;' in source
           assert "scroll.animate().alpha(1.0f).translationY(0.0f)" in source
           assert "setEllipsize(android.text.TextUtils.TruncateAt.END)" in source
           assert "startAnimation()" in source
