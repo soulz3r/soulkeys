@@ -51,8 +51,9 @@ The working tree must be clean before tagging. Run the local build and verify th
     java -cp build/foundation-tests org.pocketworkstation.pckeyboard.SoulKeysFoundationTest
     ./build.sh --no-serve
     APK="build/$(scripts/version.sh --apk)"
+    BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
     test -s "$APK"
-    "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+    "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
 
 On FreeBSD, use the Android Build Tools path configured for your Linuxulator environment if it is not $ANDROID_HOME/build-tools/36.0.0; the build script supports ANDROID_BUILD_TOOLS.
 
