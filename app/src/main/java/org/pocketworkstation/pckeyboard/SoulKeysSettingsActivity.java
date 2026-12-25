@@ -700,7 +700,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         identity.addView(version);
         hero.addView(identity);
 
-        TextView headline = text("Input, with\\nintention.", 31, textColor());
+        TextView headline = text("Input, with\nintention.", 31, textColor());
         headline.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         headline.setLineSpacing(dp(1), 1.0f);
         LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(
@@ -1223,6 +1223,14 @@ public final class SoulKeysSettingsActivity extends Activity {
         @Override protected void onDetachedFromWindow() {
             stopAnimation();
             super.onDetachedFromWindow();
+        }
+
+        private int blend(int from, int to, float amount) {
+            float p = Math.max(0.0f, Math.min(1.0f, amount));
+            int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
+            int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
+            int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
+            return Color.rgb(red, green, blue);
         }
 
         private void drawText(Canvas canvas, String value, float x, float baseline,
