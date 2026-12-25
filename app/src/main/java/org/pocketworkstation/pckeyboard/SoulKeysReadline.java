@@ -11,13 +11,15 @@ public final class SoulKeysReadline {
         if (backwards) {
             int i = value.length();
             while (i > 0 && value.charAt(i - 1) != '\n') {
-                i -= codePointLengthBeforeEnd(value.substring(0, i));
+                int codePoint = value.codePointBefore(i);
+                i -= Character.charCount(codePoint);
             }
             return value.length() - i;
         }
         int i = 0;
         while (i < value.length() && value.charAt(i) != '\n') {
-            i += codePointLengthAtStart(value.substring(i));
+            int codePoint = value.codePointAt(i);
+            i += Character.charCount(codePoint);
         }
         return i;
     }
