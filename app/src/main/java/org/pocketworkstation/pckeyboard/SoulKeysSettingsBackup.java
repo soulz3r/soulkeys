@@ -22,6 +22,7 @@ public final class SoulKeysSettingsBackup {
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
             "soulkeys_key_border_width", "soulkeys_motion_speed", "soulkeys_sound_volume",
+            "soulkeys_haptic_strength", "soulkeys_haptic_duration",
             "soulkeys_preview_size", "soulkeys_preview_duration"));
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
             "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion"));
@@ -83,6 +84,8 @@ public final class SoulKeysSettingsBackup {
                     else if ("soulkeys_key_border_width".equals(key)) number = clamp(number, 0, 3);
                     else if ("soulkeys_motion_speed".equals(key)) number = clamp(number, 50, 150);
                     else if ("soulkeys_sound_volume".equals(key)) number = clamp(number, 0, 100);
+                    else if ("soulkeys_haptic_strength".equals(key)) number = clamp(number, 10, 100);
+                    else if ("soulkeys_haptic_duration".equals(key)) number = clamp(number, 8, 50);
                     else if ("soulkeys_preview_size".equals(key)) number = clamp(number, 20, 34);
                     else if ("soulkeys_preview_duration".equals(key)) number = clamp(number, 120, 360);
                     editor.putInt(key, number);
