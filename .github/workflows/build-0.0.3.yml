@@ -253,6 +253,9 @@ jobs:
           grep -Fq 'soulkeys_theme' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulkeys_press_scale' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'soulkeys_preview_enabled' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'vibrate_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'sound_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Reset appearance & feedback' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'canvas.scale(0.97f, 0.97f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'def overlay_project_java' scripts/prepare-source.py
 
