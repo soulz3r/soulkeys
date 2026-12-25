@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest an improvement or share an idea for SoulKeys.
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        SoulKeys is shaped by thoughtful feedback. Describe the problem or opportunity, not just the feature you want.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to improve?
+      description: What feels awkward, missing, or unnecessarily difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Describe your idea
+      description: Explain the behavior you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Mention any workaround or alternative you have tried.
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Extra context
+      description: Optional screenshots, examples, or device details.
+    validations:
+      required: false
