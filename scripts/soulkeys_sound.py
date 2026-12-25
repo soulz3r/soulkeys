@@ -121,33 +121,16 @@ def prepare_sound(java_dir: Path) -> None:
         }"""
     press_new = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
+            // Sound is tied to the initial key-down only. onKey() also
+            // receives auto-repeat dispatches, so it deliberately stays silent.
+            playKeyClick(primaryCode);
         }"""
     text = replace_once(text, press_old, press_new,
                         "Could not move key sounds out of the touch-down callback")
 
-    # Sound is tied to key dispatch, not onPress. PointerTracker calls onKey
-    # once for the initial character and once per auto-repeat tick; onPress is
-    # intentionally retained only for one-shot haptic and modifier handling.
-    on_key_start_anchor = "    public void onKey(int primaryCode, int[] keyCodes, int x, int y) {"
-    on_key_end_anchor = "    public void onRelease(int primaryCode) {"
-    start = text.find(on_key_start_anchor)
-    end = text.find(on_key_end_anchor, start + len(on_key_start_anchor))
-    if start < 0 or end < 0:
-        fail("Could not locate LatinIME.onKey method for sound dispatch")
-    on_key_text = text[start:end]
-    on_key_anchor = "        mLastKeyTime = when;"
-    on_key_replacement = """        mLastKeyTime = when;
-        // Sound follows the actual key dispatch, including every auto-repeat.
-        // The sliding-input guard avoids clicks while the pointer glides.
-        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
-            playKeyClick(primaryCode);
-        }"""
-    on_key_text = replace_once(on_key_text, on_key_anchor, on_key_replacement,
-                               "Could not play key sounds for each repeat dispatch")
-    # Preserve the entire source tail, including onRelease() and all methods
-    # that follow it. Using text[end] here would append one character only
-    # and silently truncate LatinIME.java.
-    text = text[:start] + on_key_text + text[end:]
-    if on_key_end_anchor not in text or "static int getHeight(" not in text:
-        fail("Key-sound injection truncated the LatinIME source after onKey")
+    # onPress() is called once when a key first goes down. PointerTracker
+    # dispatches the initial character and every auto-repeat through onKey().
+    # Keep onKey untouched: held characters still repeat without replaying
+    # the switch recording on each repeat tick.
+
     ime.write_text(text, encoding="utf-8")

@@ -300,7 +300,7 @@ jobs:
           PY
           grep -Fq 'public void onRelease(int primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'static int getHeight(SharedPreferences prefs' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
-          grep -Fq 'Sound follows the actual key dispatch, including every auto-repeat.' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Sound is tied to the initial key-down only.' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           python3 - <<'PY'
           from pathlib import Path
           ime = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text()
@@ -310,11 +310,11 @@ jobs:
           key_start = ime.index("public void onKey(int primaryCode")
           key_end = ime.index("public void onRelease(int primaryCode)", key_start)
           on_key = ime[key_start:key_end]
-          assert "playKeyClick(primaryCode)" not in on_press
-          assert on_key.count("playKeyClick(primaryCode)") == 1
-          assert "isVibrateAndSoundFeedbackRequired()" in on_key
-          assert on_key.index("mLastKeyTime = when;") < on_key.index("playKeyClick(primaryCode)")
-          # No custom repeat callback is needed: PointerTracker repeats through onKey.
+          assert on_press.count("playKeyClick(primaryCode)") == 1
+          assert "isVibrateAndSoundFeedbackRequired()" in on_press
+          assert on_press.index("vibrate();") < on_press.index("playKeyClick(primaryCode)")
+          assert "playKeyClick(primaryCode)" not in on_key
+          # PointerTracker still repeats character dispatch through onKey.
           assert "onKeyRepeat" not in ime
           PY
           grep -Fq 'Mechanical switch recordings' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"

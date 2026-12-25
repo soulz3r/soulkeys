@@ -9,7 +9,7 @@ All notable SoulKeys changes are documented here.
 - Preserve ten original WAV variants per pack byte-for-byte and include the source attribution and separate GPL-3.0 license in the APK.
 - Decode the source bundles during build preparation, then preload the recordings through Android SoundPool on a background thread.
 - Select varied samples while avoiding immediate repeats; remain silent rather than substitute unrelated system click effects if a sample cannot load.
-- Keep sound playback independent from haptics, key rendering, touch hit-testing and printable-key hold-to-repeat.
+- Play one mechanical-switch recording on the initial key-down only; printable-key hold-to-repeat continues entering characters silently without replaying the sound on every repeat tick.
 
 
 - Add a dedicated SoulKeys appearance settings screen, separate from upstream Hacker's Keyboard preferences.
