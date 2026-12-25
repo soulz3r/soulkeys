@@ -888,7 +888,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         brand.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         identity.addView(brand, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-        TextView version = text("0.0.5", 10, mutedColor());
+        TextView version = text("0.0.6", 10, mutedColor());
         version.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
         identity.addView(version);
         hero.addView(identity);
@@ -2439,6 +2439,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     };
                     SharedPreferences.Editor editor = prefs.edit();
                     for (String key : keys) editor.remove(key);
+                    SoulKeysPreviewSettings.reset(editor);
                     SoulKeysKeyboardSettings.reset(editor);
                     editor.apply();
                     SoulKeysPreferences.migrate(prefs);
