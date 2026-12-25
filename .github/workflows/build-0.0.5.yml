@@ -479,7 +479,7 @@ jobs:
           grep -Fq 'new AccelerateDecelerateInterpolator()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'OvershootInterpolator' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
           grep -Fq 'Hint Morph' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'Vertical flip' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Vertical Flip' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Cascade' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Spring' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Soft' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
