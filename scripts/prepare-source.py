@@ -1616,6 +1616,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        // Read visual preferences once per redraw, never once per key.\n"
         + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
+        + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, soulPrefs.getInt(\"soulkeys_key_label_scale\", 100) / 100.0f));\n"
+        + "        final int soulKeyBorderWidth = Math.max(0, Math.min(3, soulPrefs.getInt(\"soulkeys_key_border_width\", 0)));\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
         + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
@@ -1627,6 +1629,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
         + "        paintHint.setColor(soulHintColor);\n"
         + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        final Paint soulKeyBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        soulKeyBorderPaint.setStyle(Paint.Style.STROKE);\n"
         + "        final Paint soulKeyPulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
         + "        soulKeyPulsePaint.setStyle(Paint.Style.STROKE);\n"
         + "        final Path keyContentClip = new Path();\n"
@@ -1779,6 +1783,16 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
             canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
                     soulKeyBackgroundPaint);
+            if (soulKeyBorderWidth > 0) {
+                soulKeyBorderPaint.setColor(SoulKeysTheme.functionBackground(soulTheme));
+                soulKeyBorderPaint.setAlpha(Math.max(0, Math.min(255, mBackgroundAlpha)));
+                soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyBorderWidth);
+                float borderInset = soulDensity * soulKeyBorderWidth * 0.5f;
+                RectF borderBounds = new RectF(keyContentBounds);
+                borderBounds.inset(borderInset, borderInset);
+                canvas.drawRoundRect(borderBounds, Math.max(0.0f, keyCapRadius - borderInset),
+                        Math.max(0.0f, keyCapRadius - borderInset), soulKeyBorderPaint);
+            }
             keyContentClip.reset();
             keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,
                     keyCapRadius, Path.Direction.CW);
@@ -1786,6 +1800,21 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     if base_text.count(background_draw_anchor) != 1:
         fail("Could not locate the upstream key-background drawing block")
     base_text = base_text.replace(background_draw_anchor, background_draw_replacement)
+
+
+    # Scale primary labels and corner hints from SoulKeys appearance preferences.
+    label_scales = (
+        ("labelSize = (int)(mLabelTextSize * mLabelScale);",
+         "labelSize = (int)(mLabelTextSize * mLabelScale * soulLabelScale);", 1),
+        ("labelSize = (int)(mKeyTextSize * mLabelScale);",
+         "labelSize = (int)(mKeyTextSize * mLabelScale * soulLabelScale);", 1),
+        ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
+         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale);", 2),
+    )
+    for old_label, new_label, expected_count in label_scales:
+        if base_text.count(old_label) != expected_count:
+            fail("Could not locate all upstream key-label size calculations")
+        base_text = base_text.replace(old_label, new_label)
 
     key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\n"
     if base_text.count(key_restore_anchor) != 1:
@@ -2046,6 +2075,48 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
 
 
 
+def prepare_haptics(java_dir: Path) -> None:
+    """Apply configurable duration and amplitude to initial keypress haptics."""
+    ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
+    source = ime.read_text(encoding="utf-8")
+    vibrator_import = "import android.os.Vibrator;\n"
+    if source.count(vibrator_import) != 1:
+        fail("Could not locate the LatinIME Vibrator import")
+    source = source.replace(
+        vibrator_import,
+        vibrator_import + "import android.os.VibrationEffect;\n",
+    )
+    old = """    private void vibrate() {
+        if (!mVibrateOn) {
+            return;
+        }
+        vibrate(mVibrateLen);
+    }"""
+    new = """    private void vibrate() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        if (!prefs.getBoolean("vibrate_on", mVibrateOn)) return;
+        int duration = Math.max(8, Math.min(50,
+                prefs.getInt("soulkeys_haptic_duration", 18)));
+        int strength = Math.max(10, Math.min(100,
+                prefs.getInt("soulkeys_haptic_strength", 65)));
+        Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && vibrator != null) {
+            int amplitude = Math.max(1, Math.min(255, Math.round(strength * 2.55f)));
+            if (vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude));
+            } else {
+                vibrator.vibrate(duration);
+            }
+            return;
+        }
+        vibrate(duration);
+    }"""
+    if source.count(old) != 1:
+        fail("Could not locate the LatinIME haptic feedback method")
+    source = source.replace(old, new)
+    ime.write_text(source, encoding="utf-8")
+
+
 def prepare_notification_receiver(java_dir: Path) -> None:
     """Keep notification actions inside the SoulKeys application."""
     path = java_dir / "org/pocketworkstation/pckeyboard/NotificationReceiver.java"
@@ -2291,6 +2362,7 @@ def main() -> None:
     prepare_keyboard_view(work / "java")
     prepare_motion(work / "java")
     prepare_sound(work / "java")
+    prepare_haptics(work / "java")
     prepare_ime_navigation_bar(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
