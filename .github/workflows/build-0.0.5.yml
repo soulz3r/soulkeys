@@ -541,7 +541,8 @@ jobs:
           grep -Fq 'Open accessibility settings' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Reduce motion' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Open accessibility settings' scripts/smoke-settings-emulator.sh
-          grep -Fq 'if (resumedOnce) rebuild();' scripts/prepare-source.py
+          grep -Fq 'refreshKeyboardStatus();' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'updateHomeSummaries();' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'tap_text "Appearance"' scripts/smoke-settings-emulator.sh
           grep -Fq 'SmokeMacro_Edited' scripts/smoke-settings-emulator.sh
           python3 - <<'PY'
