@@ -36,7 +36,8 @@ public final class SoulKeysShiftState {
 
     /** Temporary state while the Shift key is held down. */
     public static int stateWhilePressed(int savedState) {
-        return savedState == SHIFT_LOCKED ? SHIFT_CAPS : SHIFT_ON;
+        return savedState == SHIFT_LOCKED || savedState == SHIFT_CAPS_LOCKED
+                ? SHIFT_CAPS : SHIFT_ON;
     }
 
     /**
