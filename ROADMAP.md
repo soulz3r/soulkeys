@@ -200,22 +200,26 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 
 **Goal:** provide a dependable, configurable editing-command engine without pretending an Android IME is a full Emacs editor.
 
-- Separate keymap resolution, command registration, editor adapters and host-application forwarding.
-- Support Emacs/Readline movement, word and line navigation, deletion, kill/yank, mark and region operations.
-- Add kill-ring rotation, incremental search where the host editor supports it, transpose and case commands.
-- Support history commands only where the host exposes history or in terminal contexts where control sequences can be forwarded.
-- Add undo/redo only when the target editor exposes a safe operation.
-- Support multi-key prefixes such as C-x, C-c and C-h, plus cancellation with C-g.
-- Keep terminal behavior terminal-owned: forward control and Meta sequences rather than inspecting or rewriting shell input.
-- Add customizable keymaps, conflict detection, reset-to-preset and profile/backup persistence.
-- Keep sensitive-field guards: custom commands must not inspect surrounding text in password or private fields.
+**Implementation status:** completed on branch `0.0.7`. Host-JVM tests, prepared-source checks and Android CI are the automated acceptance gate. Real-device IME and terminal regression checks remain required before creating a release tag.
 
-**Acceptance criteria**
-- Supported commands are deterministic in compatible Android text fields.
-- Terminal applications receive canonical control/Meta sequences without SoulKeys stealing terminal-owned commands.
-- Prefix sequences time out or cancel safely and never leave modifiers stuck.
-- Keymap presets and user mappings survive profile and backup round-trips.
-- JVM tests cover command resolution, prefix handling, cancellation, editor capabilities and sensitive-field guards.
+- [x] Separate keymap resolution, command registration, editor adapters and host-application forwarding.
+- [x] Support Emacs/Readline movement, word and line navigation, deletion, kill/yank, mark and region operations.
+- [x] Add kill-ring rotation, incremental search where the host editor supports it, transpose and case commands.
+- [x] Keep history terminal-owned and forward canonical control sequences instead of simulating shell history in Android text fields.
+- [x] Add undo/redo only when the target editor explicitly advertises support through `EditorInfo.extras`.
+- [x] Support multi-key prefixes C-x, C-c and C-h, with a 1.5-second timeout and cancellation with C-g.
+- [x] Keep terminal behavior terminal-owned: forward control and Meta sequences before reading editor text.
+- [x] Add customizable keymaps, conflict detection, reset-to-preset and profile/backup persistence.
+- [x] Keep sensitive-field guards: custom commands do not inspect surrounding text in password or private fields.
+- [x] Add JVM coverage for command resolution, key-sequence timeout/cancellation, Unicode editing/search, terminal bytes and editor-capability policy.
+- [ ] Complete physical-device regression for terminal forwarding, incremental search, selection/region operations and host-specific undo/redo opt-in.
+
+**Automated acceptance criteria**
+- [x] Command resolution and supported pure editing operations are deterministic in the host-JVM suite.
+- [x] Terminal forwarding is ordered before any text reads and tested with canonical Ctrl/Meta sequences.
+- [x] Prefix sequences time out or cancel safely; the state machine does not retain expired or cancelled prefixes.
+- [x] User mappings are wired into profile capture/apply/delete and the settings-backup allowlist.
+- [x] Sensitive and terminal contexts are excluded from surrounding-text and complete-buffer reads.
 
 ## 0.0.8 — Vim modal editing engine
 
