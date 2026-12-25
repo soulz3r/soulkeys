@@ -142,6 +142,22 @@ public final class SoulKeysFoundationTest {
                 "keyboard deck must differ from normal keycaps across default, light and dark themes");
         check(!SoulKeysTheme.isValid("made-up-theme"),
                 "unknown theme identifiers must be rejected");
+        String customPalette = "custom:#151822,#1B1F2A,#22283A,#3A4057,"
+                + "#C6CAD8,#777D99,#B8E49B";
+        check(SoulKeysTheme.isValid(customPalette),
+                "seven-color custom palettes must be accepted");
+        check(SoulKeysTheme.background(customPalette) == 0xff151822
+                        && SoulKeysTheme.functionBackground(customPalette) == 0xff1b1f2a
+                        && SoulKeysTheme.pressedBackground(customPalette) == 0xff22283a
+                        && SoulKeysTheme.text(customPalette, 0) == 0xff3a4057
+                        && SoulKeysTheme.hint(customPalette, 0) == 0xffc6cad8
+                        && SoulKeysTheme.accent(customPalette) == 0xff777d99
+                        && SoulKeysTheme.cursor(customPalette, 0) == 0xffb8e49b,
+                "custom palette colors must map to stable keyboard roles");
+        check(!SoulKeysTheme.isValid("custom:#000000,#000000")
+                        && !SoulKeysTheme.isValid("custom:#GGGGGG,#000000,#000000,#000000,#000000,#000000,#000000"),
+                "malformed custom palettes must be rejected");
+
 
         String[] toneModes = {
             "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone"
