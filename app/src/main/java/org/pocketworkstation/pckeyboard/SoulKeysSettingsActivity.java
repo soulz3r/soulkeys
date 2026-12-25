@@ -84,6 +84,24 @@ public final class SoulKeysSettingsActivity extends Activity {
         parent.addView(b, p);
     }
 
+    private void chooseOption(LinearLayout parent, final String preference,
+            final String defaultValue, final String value, String label) {
+        boolean selected = value.equals(prefs.getString(preference, defaultValue));
+        Button button = new Button(this);
+        button.setAllCaps(false);
+        button.setText(label + (selected ? "  ✓" : ""));
+        button.setTextColor(selected ? BG : TEXT);
+        button.setBackground(surface(selected ? ACCENT : Color.rgb(34, 40, 58), 12));
+        button.setOnClickListener(view -> {
+            prefs.edit().putString(preference, value).apply();
+            recreate();
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(8);
+        parent.addView(button, params);
+    }
+
     private void addSlider(LinearLayout parent, String title, String key,
             int min, int max, int fallback, String suffix) {
         TextView label = text(title, 14, TEXT);
@@ -160,15 +178,26 @@ public final class SoulKeysSettingsActivity extends Activity {
         addSlider(geometry, "Corner radius", "soulkeys_key_radius", 6, 10, 10, " dp");
         addSlider(geometry, "Extra key separation", "soulkeys_key_gap", 0, 4, 2, " dp");
 
-        LinearLayout motion = section(root, "Motion & feedback",
-                "Keep interactions subtle. Disable scale feedback if you prefer a static surface.");
-        addToggle(motion, "Pressed-key scale", "A small scale response while a key is held.",
-                "soulkeys_press_scale", true);
-        addToggle(motion, "Haptic feedback", "Use Android vibration feedback for key presses.",
+        LinearLayout shiftMotion = section(root, "Shift transition",
+                "Choose how faded alternate symbols move into the main key labels.");
+        chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "morph", "Hint morph");
+        chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "flip", "Vertical flip");
+        chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "cascade", "Cascade");
+        chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "off", "Off");
+
+        LinearLayout pressMotion = section(root, "Key press animation",
+                "Tune the press-in response and the release bounce.");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "spring", "Spring");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "soft", "Soft");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "off", "Off");
+
+        LinearLayout feedback = section(root, "Feedback",
+                "Control touch feedback independently from the key animations.");
+        addToggle(feedback, "Haptic feedback", "Use Android vibration feedback for key presses.",
                 "vibrate_on", false);
-        addToggle(motion, "Key sounds", "Play the configured keyboard click sound.",
+        addToggle(feedback, "Key sounds", "Play the configured keyboard click sound.",
                 "sound_on", false);
-        addToggle(motion, "Animated character preview", "Show the existing character preview animation.",
+        addToggle(feedback, "Animated character preview", "Show the existing character preview animation.",
                 "soulkeys_preview_enabled", true);
 
         Button reset = new Button(this);
@@ -182,6 +211,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                     .remove("soulkeys_key_radius")
                     .remove("soulkeys_key_gap")
                     .remove("soulkeys_press_scale")
+                    .remove("soulkeys_press_animation")
+                    .remove("soulkeys_shift_animation")
                     .remove("soulkeys_preview_enabled")
                     .remove("vibrate_on")
                     .remove("sound_on")
