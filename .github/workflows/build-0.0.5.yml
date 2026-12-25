@@ -48,7 +48,7 @@ jobs:
       - name: Validate source, version and visual resources
         run: |
           test -x build.sh
-          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh
+          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
           python3 - <<'PY'
           from pathlib import Path
@@ -174,17 +174,7 @@ jobs:
           PY
 
       - name: Run architecture foundation tests
-        run: |
-          set -euo pipefail
-          mkdir -p build/foundation-tests
-          javac --release 8 -encoding UTF-8 -d build/foundation-tests \
-            app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java \
-            app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java \
-            app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java \
-            app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java \
-            app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysToneGenerator.java \
-            tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java
-          java -cp build/foundation-tests org.pocketworkstation.pckeyboard.SoulKeysFoundationTest
+        run: bash scripts/test-foundation.sh
 
       - name: Build signed preview APK
         run: ./build.sh --no-serve
@@ -523,7 +513,7 @@ jobs:
           assert "if (exiting)" in source
           assert 'offsetY = dp(12) * exitEased' in source
           assert "overshootOut(p, 1.65f)" in source
-          assert "popupEntryDuration(selectedStyle) + 180L + popupExitDuration(selectedStyle)" in source
+          assert "popupEntryDuration(style) + 180L + popupExitDuration(style)" in source
           assert "animateSoulPreviewEntry(soulPreviewLabel)" in renderer
           assert "dismissSoulPreview()" in renderer
           assert renderer.count("resetSoulPreviewAnimation();") >= 2
