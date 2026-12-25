@@ -154,7 +154,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 PreferenceManager.getDefaultSharedPreferences(getContext());
         String style = prefs.getString("soulkeys_shift_animation", "morph");
         if (!"morph".equals(style) && !"flip".equals(style)
-                && !"cascade".equals(style)) {
+                && !"cascade".equals(style) && !"slide".equals(style)
+                && !"ripple".equals(style) && !"zoom".equals(style)) {
             style = "morph";
         }
 
@@ -258,6 +259,15 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return false;
         }
 
+        if ("zoom".equals(mSoulShiftStyle)) {
+            float phase = progress < 0.5f ? progress * 2.0f : (progress - 0.5f) * 2.0f;
+            String value = progress < 0.5f ? oldLabel : newLabel;
+            float alpha = progress < 0.5f ? 1.0f - phase : phase;
+            float scale = progress < 0.5f ? 1.0f - phase * 0.85f : 0.15f + phase * 0.85f;
+            drawSoulMotionText(canvas, value, paint, centerX, baseline,
+                    labelSize, alpha, paint.getColor(), scale);
+            return true;
+        }
         if ("flip".equals(mSoulShiftStyle)) {
             if (progress < 0.5f) {
                 float phase = progress * 2.0f;
@@ -373,7 +383,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         String style = prefs.getString("soulkeys_fn_animation", "morph");
         if (!"morph".equals(style) && !"cascade".equals(style)
                 && !"crossfade".equals(style) && !"slide".equals(style)
-                && !"flip".equals(style)) {
+                && !"flip".equals(style) && !"ripple".equals(style)
+                && !"zoom".equals(style) && !"dissolve".equals(style)) {
             style = "morph";
         }
         if ("off".equals(prefs.getString("soulkeys_fn_animation", "morph"))
@@ -447,7 +458,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     private float getSoulLayerFrameProgress(Key key) {
         if (mSoulLayerAnimator == null || mSoulLayerProgress >= 1.0f) return 1.0f;
         float progress = mSoulLayerProgress;
-        if ("cascade".equals(mSoulLayerStyle) || "morph".equals(mSoulLayerStyle)) {
+        if ("cascade".equals(mSoulLayerStyle) || "morph".equals(mSoulLayerStyle)
+                || "ripple".equals(mSoulLayerStyle)) {
             float width = Math.max(1.0f, mKeyboard.getMinWidth());
             float height = Math.max(1.0f, mKeyboard.getHeight());
             float x = (key.x + key.width * 0.5f) / width;
@@ -515,6 +527,22 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return true;
         }
 
+        if ("zoom".equals(mSoulLayerStyle) || "ripple".equals(mSoulLayerStyle)) {
+            float phase = progress < 0.5f ? progress * 2.0f : (progress - 0.5f) * 2.0f;
+            String value = progress < 0.5f ? oldLabel : newLabel;
+            float alpha = progress < 0.5f ? 1.0f - phase : phase;
+            float scale = progress < 0.5f ? 1.0f - phase * 0.9f : 0.1f + phase * 0.9f;
+            drawSoulMorphText(canvas, value, paint, centerX, baseline,
+                    labelSize, alpha, paint.getColor(), scale, scale);
+            return true;
+        }
+        if ("dissolve".equals(mSoulLayerStyle)) {
+            drawSoulMotionText(canvas, oldLabel, paint, centerX, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(), 1.0f);
+            drawSoulMotionText(canvas, newLabel, paint, centerX, baseline,
+                    labelSize, progress, paint.getColor(), 1.0f);
+            return true;
+        }
         if ("flip".equals(mSoulLayerStyle)) {
             if (progress < 0.5f) {
                 float phase = progress * 2.0f;
@@ -561,16 +589,19 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return;
         }
         boolean soft = "soft".equals(style);
-        mPreviewText.setAlpha(soft ? 0.92f : 0.68f);
-        mPreviewText.setScaleX(soft ? 0.97f : 0.82f);
-        mPreviewText.setScaleY(soft ? 0.97f : 0.82f);
-        mPreviewText.setTranslationY(soft ? getResources().getDisplayMetrics().density * 2.0f
-                : getResources().getDisplayMetrics().density * 7.0f);
+        boolean fade = "fade".equals(style);
+        boolean slide = "slide".equals(style);
+        mPreviewText.setAlpha(fade ? 0.0f : (soft ? 0.92f : 0.68f));
+        mPreviewText.setScaleX(soft || fade ? 1.0f : 0.82f);
+        mPreviewText.setScaleY(soft || fade ? 1.0f : 0.82f);
+        mPreviewText.setTranslationY(slide ? getResources().getDisplayMetrics().density * 10.0f
+                : (soft ? getResources().getDisplayMetrics().density * 2.0f
+                        : getResources().getDisplayMetrics().density * 7.0f));
         mPreviewText.animate()
                 .alpha(1.0f).scaleX(1.0f).scaleY(1.0f).translationY(0.0f)
-                .setDuration(soft ? 125L : 190L)
-                .setInterpolator(soft ? new DecelerateInterpolator(1.8f)
-                        : new OvershootInterpolator(1.28f))
+                .setDuration(soft ? 125L : (fade || slide ? 150L : ("elastic".equals(style) ? 260L : 190L)))
+                .setInterpolator(soft || fade || slide ? new DecelerateInterpolator(1.8f)
+                        : new OvershootInterpolator("elastic".equals(style) ? 1.65f : 1.28f))
                 .start();
     }
 
@@ -621,7 +652,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             mSoulPressTargets.put(key, pressed);
             return;
         }
-        if (!"soft".equals(style) && !"impact".equals(style)) style = "spring";
+        if (!"soft".equals(style) && !"impact".equals(style) && !"bounce".equals(style)
+                && !"glow".equals(style) && !"pulse".equals(style)) style = "spring";
         mSoulPressTargets.put(key, pressed);
 
         ValueAnimator previous = mSoulPressAnimators.remove(key);
