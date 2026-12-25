@@ -66,6 +66,7 @@ for marker in (
     "soulkeys_hint_alignment",
     "soulKeyDrawRadius",
     "soulKeyFillMode",
+    "soulKeyBaseFillColor",
     "soulKeyShadowPaint",
     "displayHeight - popupHeight - mWindowY",
     "getWidth() - popupWidth",
