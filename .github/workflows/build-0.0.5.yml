@@ -498,6 +498,7 @@ jobs:
           assert "onDetachedFromWindow()" in source
           assert "void setActive(boolean enabled)" in source
           assert "homeSignalView.setActive(false)" in source
+          assert "homeSignalView = null;" in source
           assert "homeSignalView.setActive(true)" in source
           assert "class ControlDeckView extends View" in source
           assert "class MotionDemoView extends View" in source
