@@ -723,7 +723,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         hero.addView(signal, signalParams);
 
         TextView palette = text("PALETTE  /  " + currentThemeLabel().toUpperCase()
-                + "        ENGINE  /  READLINE", 9, accentColor());
+                + "        ENGINE  /  " + currentEditorLabel(), 9, accentColor());
         palette.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         LinearLayout.LayoutParams paletteParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -824,6 +824,11 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private String currentThemeLabel() {
         return currentTheme().replace('-', ' ');
+    }
+
+    private String currentEditorLabel() {
+        String mode = SoulKeysPreferences.getLegacyEditorMode(prefs);
+        return "emacs".equals(mode) ? "READLINE" : "STANDARD";
     }
 
     private String motionSummary() {
@@ -1502,13 +1507,16 @@ public final class SoulKeysSettingsActivity extends Activity {
             paint.setAlpha(255);
         }
 
-        private float localProgress(int index, float center, boolean cascade, boolean ripple) {
+        private float localProgress(int index, float center, boolean cascade,
+                boolean ripple, boolean fnMorph) {
             float delay = 0.0f;
             if (cascade) {
-                delay = 0.23f * index / 4.0f;
+                delay = 0.28f * 0.7f * index / 4.0f;
             } else if (ripple) {
                 float distance = Math.abs(index - 2) / 2.0f;
-                delay = 0.28f * distance;
+                delay = 0.30f * distance;
+            } else if (fnMorph) {
+                delay = 0.08f * index / 4.0f;
             }
             return clamp((center - delay) / (1.0f - delay));
         }
@@ -1533,7 +1541,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 float centerX = gap + keyWidth * 0.5f + i * (keyWidth + gap);
                 boolean cascade = "cascade".equals(style);
                 boolean ripple = "ripple".equals(style);
-                float p = localProgress(i, progress, cascade, ripple);
+                float p = localProgress(i, progress, cascade, ripple,
+                        fn && "morph".equals(style));
                 if ("off".equals(style)) p = 1.0f;
 
                 float wave = (float) Math.sin(Math.PI * p);
@@ -1633,7 +1642,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             int accent = SoulKeysTheme.accent(theme);
             int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
             float phase = progress < 0.48f ? progress / 0.48f : (1.0f - progress) / 0.52f;
-            phase = clamp(phase);
+            phase = "off".equals(style) ? 0.0f : clamp(phase);
             float press = phase;
             if ("spring".equals(style)) {
                 press = clamp(phase + 0.12f * (float) Math.sin(phase * Math.PI * 2.0f)
@@ -1707,7 +1716,10 @@ public final class SoulKeysSettingsActivity extends Activity {
             int key = SoulKeysTheme.background(theme);
             int accent = SoulKeysTheme.accent(theme);
             int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
-            float p = "off".equals(style) ? 1.0f : progress;
+            boolean exiting = progress > 0.62f;
+            float p = "off".equals(style) ? 1.0f
+                    : (exiting ? (1.0f - progress) / 0.38f : progress / 0.62f);
+            p = clamp(p);
             float scale = 1.0f;
             float alpha = 1.0f;
             float offsetY = 0.0f;
@@ -1752,7 +1764,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                     key, dp(11), 1.0f, 1.0f, 0.0f);
             label(canvas, "a", centerX, centerY + dp(6), dp(21),
                     foreground, 1.0f, 1.0f, 1.0f);
-            caption(canvas, "CHARACTER PREVIEW  /  ENTRY", dp(8), dp(14), accent);
+            caption(canvas, exiting ? "CHARACTER PREVIEW  /  EXIT"
+                    : "CHARACTER PREVIEW  /  ENTRY", dp(8), dp(14), accent);
             caption(canvas, style.toUpperCase(), dp(8), height - dp(7), deck);
         }
 
