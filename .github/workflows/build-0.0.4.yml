@@ -1,0 +1,268 @@
+name: Build SoulKeys 0.0.4
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '0.0.4'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compile and verify 0.0.4 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install native build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - name: Install pinned Android SDK components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Validate source, version and visual resources
+        run: |
+          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
+          python3 -m py_compile scripts/prepare-source.py
+          test "$(scripts/version.sh --name)" = "0.0.4"
+          test "$(scripts/version.sh --code)" = "4"
+          test "$(scripts/version.sh --tag)" = "v0.0.4"
+          test -s RELEASING.md
+          grep -Fq 'tags:' .github/workflows/release-0.0.3.yml
+          grep -Fq 'v0.0.3' .github/workflows/release-0.0.3.yml
+          grep -Fq 'SOULKEYS_RELEASE_KEYSTORE_BASE64' .github/workflows/release-0.0.3.yml
+          grep -Fq 'gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64' RELEASING.md
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          root = Path("app/src/main/res")
+          for name in (
+              "values/dimens.xml",
+              "values/config.xml",
+              "values/colors.xml",
+              "layout/input_gingerbread.xml",
+              "layout/key_preview.xml",
+              "drawable/soulkeys_keyboard_background.xml",
+              "drawable/soulkeys_key_background.xml",
+              "drawable/soulkeys_key_normal.xml",
+              "drawable/soulkeys_key_function.xml",
+              "drawable/soulkeys_key_pressed.xml",
+              "drawable/soulkeys_key_checked.xml",
+              "anim/key_preview_fadein.xml",
+              "anim/key_preview_fadeout.xml",
+          ):
+              ET.parse(root / name)
+
+          dims = {
+              node.get("name"): (node.text or "").strip()
+              for node in ET.parse(root / "values/dimens.xml").getroot()
+          }
+          assert dims["key_height"] == "0px"
+          assert dims["key_vertical_pad"] == "0.000in"
+          assert dims["keyboard_bottom_padding"] == "0.000in"
+          assert dims["key_preview_height"] == "38dp"
+          assert dims["key_preview_text_size_large"] == "26sp"
+
+          colors = {
+              node.get("name"): (node.text or "").strip()
+              for node in ET.parse(root / "values/colors.xml").getroot()
+          }
+          assert colors["soulkeys_keyboard_bg"] == "#151822"
+          assert colors["soulkeys_key_bg"] == "#1B1F2A"
+          assert colors["soulkeys_key_function_bg"] == "#22283A"
+          assert colors["soulkeys_key_pressed_bg"] == "#3A4057"
+          assert colors["soulkeys_key_accent"] == "#B8E49B"
+          assert "soulkeys_key_border" not in colors
+          assert "soulkeys_key_checked_border" not in colors
+          assert colors["soulkeys_key_text"] == "#C6CAD8"
+          assert colors["soulkeys_key_hint"] == "#777D99"
+          assert colors["soulkeys_preview_text"] == "#B8E49B"
+
+          config = {
+              node.get("name"): (node.text or "").strip()
+              for node in ET.parse(root / "values/config.xml").getroot()
+          }
+          assert config["config_preview_fadein_anim_time"] == "130"
+          assert config["config_preview_fadeout_anim_time"] == "140"
+
+          latin_ns = "{http://schemas.android.com/apk/res-auto}"
+          keyboard = ET.parse(root / "layout/input_gingerbread.xml").getroot()
+          assert keyboard.get(latin_ns + "keyBackground") == "@drawable/soulkeys_key_background"
+          assert keyboard.get(latin_ns + "keyTextColor") == "@color/soulkeys_key_text"
+          assert keyboard.get(latin_ns + "keyPreviewLayout") == "@layout/key_preview"
+          assert keyboard.get("{http://schemas.android.com/apk/res/android}layout_width") == "match_parent"
+          caps = ET.parse(root / "drawable/soulkeys_key_background.xml").getroot()
+          assert caps.tag == "inset"
+          assert caps.get("{http://schemas.android.com/apk/res/android}insetLeft") == "0.75dp"
+          assert caps.find("selector") is not None
+          for name in ("soulkeys_key_normal.xml", "soulkeys_key_function.xml",
+                       "soulkeys_key_pressed.xml", "soulkeys_key_checked.xml"):
+              shape = ET.parse(root / "drawable" / name).getroot()
+              corners = shape.find("corners")
+              assert corners is not None
+              assert corners.get("{http://schemas.android.com/apk/res/android}radius") == "10dp"
+              assert shape.find("stroke") is None
+          preview = ET.parse(root / "layout/key_preview.xml").getroot()
+          assert preview.get("{http://schemas.android.com/apk/res/android}layout_height") == "38dp"
+          assert preview.get("{http://schemas.android.com/apk/res/android}background") is None
+          PY
+
+      - name: Build signed preview APK
+        run: ./build.sh --no-serve
+
+      - name: Verify prepared keyboard resources and runtime wiring
+        run: |
+          set -euxo pipefail
+          WORK=build/work
+          test -s "$WORK/res/layout/input_gingerbread.xml"
+          test ! -e "$WORK/res/layout/input_material_dark.xml"
+          grep -Fq 'R.layout.input_gingerbread' "$WORK/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+          grep -Fq '<string name="default_popup_content">768</string>' "$WORK/res/values/strings.xml"
+          grep -Fq 'previewLayout = R.layout.key_preview;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'mPopupLayout = 0;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'mMiniKeyboardParent = this;' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
+          grep -Fq 'mPreviewText.setBackgroundDrawable(null);' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'SOULKEYS_PREVIEW_MIN_VISIBLE_MS = 180L' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'Math.max(delay, remaining)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'Typeface.create("sans-serif-medium", Typeface.NORMAL)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'key.modifier || key.icon != null || key.codes == null' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'keyContentClip.addRoundRect(' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'canvas.clipPath(keyContentClip);' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'canvas.save();' scripts/prepare-source.py
+          grep -Fq 'canvas.restore();' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'final float keyCapInset' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'final int hintEdgeInset = Math.round(10.0f * getResources().getDisplayMetrics().density)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'controller.hide(WindowInsets.Type.captionBar())' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'public void onWindowShown()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'public void onCustomImeSwitcherButtonRequestedVisible(final boolean visible)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'mSoulKeysSwitcherBar.setVisibility(visible ? View.VISIBLE : View.GONE)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'mInputMethodService.setSoulKeysInputView(mInputView)' "$WORK/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+          grep -Fq 'public void setSoulKeysInputView(LatinKeyboardView keyboardView)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq '((android.view.ViewGroup) parent).removeView(keyboardView)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Build.VERSION.SDK_INT < 36' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'createSoulKeysInputRoot(mKeyboardSwitcher.getInputView())' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Build.VERSION.SDK_INT < 36' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Switch input method' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'showInputMethodPicker();' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'mHandler.post(new Runnable()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          ! grep -Fq 'runOnUiThread(new Runnable()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'WindowInsetsController controller = imeWindow.getInsetsController()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          test "$(grep -Fc 'key.width - padding.right - hintEdgeInset' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java")" -eq 2
+          grep -Fq 'key.codes.length == 0 || key.codes[0] <= 0' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'Character.isWhitespace(key.label.charAt(0))' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'mPreviewPopup.dismiss();' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq '@drawable/soulkeys_key_background' "$WORK/res/layout/input_gingerbread.xml"
+          ! grep -Fq 'mSoulKeysPreviewAnimation' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          ! grep -Fq 'android.view.animation.AnimationUtils' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq '<bool name="default_popup_preview">true</bool>' "$WORK/res/values/bools.xml"
+          grep -Fq '<dimen name="key_height">0px</dimen>' "$WORK/res/values/dimens.xml"
+          grep -Fq '<string name="default_height_portrait">30%</string>' "$WORK/res/values/size-defaults.xml"
+          grep -Fq '<string name="default_height_landscape">30%</string>' "$WORK/res/values/size-defaults.xml"
+          grep -Fq 'mKeyboardHeight / mLayoutRows' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'candidate.height = targetLastRowHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'mTotalHeight = mKeyboardHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+          grep -Fq 'new EditText(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Be yourself; everyone else is already taken.' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          main = Path("build/work/java/org/pocketworkstation/pckeyboard/Main.java").read_text()
+          choose = main.index('action("2. Choose SoulKeys"')
+          tester = main.index('TextView testHeading = label("Keyboard test"')
+          height = main.index('LinearLayout heightPanel = new LinearLayout(this)')
+          assert choose < tester < height
+          assert 'panel.addView(keyboardTest, keyboardTestParams);' in main
+          PY
+          grep -Fq 'new SeekBar(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'MIN_HEIGHT_PERCENT = 20' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'MAX_HEIGHT_PERCENT = 45' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'settings_height_portrait' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'settings_height_landscape' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'SYSTEM_UI_FLAG_IMMERSIVE_STICKY' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("build/work/res/xml/kbd_compact.xml")
+          root = ET.parse(path).getroot()
+          ns = "{http://schemas.android.com/apk/res-auto}"
+          rows = [node for node in root if node.tag == "Row"]
+          assert len(rows) == 6
+          assert all(row.get(ns + "extension") != "true" for row in rows)
+          utility_keys = rows[0].findall("Key")
+          assert len(utility_keys) == 9
+          utility_labels = {key.get(ns + "keyLabel"): key for key in utility_keys}
+          assert "Esc" in utility_labels
+          assert "Tab" in utility_labels
+          assert len(utility_labels) == 9
+          assert utility_labels["Esc"].get(ns + "keyWidth") == "18.635%p"
+          assert utility_labels["Tab"].get(ns + "keyWidth") == "18.635%p"
+          assert not any(key.get(ns + "keyLabel") in {"Home", "End", "Del", "&"} for key in utility_keys)
+          utility_widths = [
+              float(key.get(ns + "keyWidth").removesuffix("%p"))
+              for key in utility_keys
+          ]
+          assert abs(sum(utility_widths) - 100.0) < 0.001
+
+          bottom_keys = rows[-1].findall("Key")
+          bottom_labels = {key.get(ns + "keyLabel"): key for key in bottom_keys}
+          assert len(bottom_keys) == 8
+          assert bottom_labels["Ctrl"].get(ns + "keyWidth") == "13.43636364%p"
+          assert bottom_labels["Alt"].get(ns + "keyWidth") == "13.43636364%p"
+          space_key = next(key for key in bottom_keys if key.get(ns + "codes") == "@integer/key_space")
+          assert space_key.get(ns + "keyWidth") == "34.87272727%p"
+          assert not any(key.get(ns + "codes") == "@integer/key_tab" for key in bottom_keys)
+          bottom_widths = [
+              float(key.get(ns + "keyWidth").removesuffix("%p"))
+              for key in bottom_keys
+          ]
+          assert abs(sum(bottom_widths) - 100.0) < 0.001
+          PY
+          grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
+          test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SoulKeysSettingsActivity' "$WORK/AndroidManifest.xml"
+          grep -Fq 'Customize appearance & motion' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'MinMax Phosphor' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Terminal Amber' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'soulkeys_key_radius' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'soulkeys_key_gap' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulkeys_theme' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulkeys_press_scale' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'soulkeys_preview_enabled' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'vibrate_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'sound_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Reset appearance & feedback' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'canvas.scale(0.97f, 0.97f' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+          grep -Fq 'def overlay_project_java' scripts/prepare-source.py
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulkeys-0.0.4-preview
+          path: build/soulkeys-0.0.4.apk
+          if-no-files-found: error
+          retention-days: 14
