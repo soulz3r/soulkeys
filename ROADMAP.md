@@ -40,7 +40,14 @@ Keep Android framework integration in Java or Kotlin. Consider a native C core o
 - [x] Introduce independent keyboard-layout and editing-engine identifiers.
 - [x] Migrate legacy Default/Emacs preferences safely and retain backwards-compatible values.
 - [x] Add a validated, immutable keyboard-profile data model.
+- [x] Persist named local profiles with create, apply, overwrite, rename, duplicate and delete operations.
 - [x] Include independent portrait and landscape keyboard heights in profile snapshots.
+- [x] Build a theme-aware SoulKeys Field Console in the launcher and a matching eight-module settings experience.
+- [x] Add settings search, pinned shortcuts, home quick controls, keyboard test and independent portrait/landscape height controls.
+- [x] Add built-in and user-defined palettes, key typography, key-label scale, borders and function-key emphasis.
+- [x] Add global and per-system motion speeds, reduced motion, and configurable haptic strength and duration.
+- [x] Add versioned JSON settings backup and restore with an explicit SoulKeys preference allowlist.
+- [x] Add local snippets, text-template macros and an explicitly manual clipboard shelf; no automatic clipboard collection.
 - [x] Extract Readline line/word boundary calculations into a host-JVM-testable component.
 - [x] Prevent custom Readline commands from inspecting password or no-personalized-learning fields.
 - [x] Make Ctrl+H and Ctrl+D delete complete Unicode code points.
@@ -55,7 +62,7 @@ Keep Android framework integration in Java or Kotlin. Consider a native C core o
 - Existing Default and Emacs preference values migrate without losing the selected mode.
 - Custom Readline editing does not access surrounding text in sensitive fields.
 - Foundation JVM tests and the complete Android preview build pass.
-- Documentation does not claim that Standard layout, Vim or interactive profiles are already implemented.
+- Documentation does not claim that Standard QWERTY or functional Vim editing are already implemented.
 
 ## 0.0.6 — Terminal, editing engines and keyboard-state core
 
