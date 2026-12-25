@@ -1453,6 +1453,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
         + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
         + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
+        + "        canvas.drawColor(SoulKeysTheme.keyboardBackground(soulTheme));\n"
         + "        final int soulTextColor = SoulKeysTheme.text(soulTheme, mKeyTextColor);\n"
         + "        final int soulHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);\n"
         + "        final int soulAccentColor = SoulKeysTheme.accent(soulTheme);\n"
