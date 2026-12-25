@@ -2,6 +2,18 @@ package org.pocketworkstation.pckeyboard;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Build;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.List;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.SharedPreferences;
@@ -33,6 +45,14 @@ public final class SoulKeysSettingsActivity extends Activity {
     private static final String TAG = "SoulKeysSettings";
     private static final String PAGE_EXTRA = "soulkeys.settings.page";
     private static final String PAGE_HOME = "home";
+    private static final String PAGE_KEYBOARD = "keyboard";
+    private static final String PAGE_PROFILES = "profiles";
+    private static final String PAGE_PRODUCTIVITY = "productivity";
+    private static final String PAGE_SYSTEM = "system";
+    private static final String PAGE_ACCESSIBILITY = "accessibility";
+    private static final String PAGE_SEARCH = "search";
+    private static final int REQUEST_EXPORT_SETTINGS = 7301;
+    private static final int REQUEST_IMPORT_SETTINGS = 7302;
     private static final String PAGE_APPEARANCE = "appearance";
     private static final String PAGE_MOTION = "motion";
     private static final String PAGE_SOUND = "sound";
@@ -1079,6 +1099,549 @@ public final class SoulKeysSettingsActivity extends Activity {
         addResetButton(root, PAGE_FEEDBACK);
     }
 
+
+
+    private void addTextHeightSlider(LinearLayout parent, String title, String key) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = text(title, 14, textColor());
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+        int initial;
+        try {
+            initial = Integer.parseInt(prefs.getString(key, "30").replace("%", "").trim());
+        } catch (RuntimeException ignored) {
+            initial = 30;
+        }
+        initial = Math.max(20, Math.min(45, initial));
+        TextView value = text(initial + "%", 14, accentColor());
+        row.addView(value);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(12);
+        parent.addView(row, rowParams);
+
+        SeekBar slider = new SeekBar(this);
+        slider.setMax(25);
+        slider.setProgress(initial - 20);
+        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(accentColor()));
+        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(accentColor()));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                value.setText((progress + 20) + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                prefs.edit().putString(key, Integer.toString(bar.getProgress() + 20)).apply();
+            }
+        });
+        parent.addView(slider);
+    }
+
+    private Button modeChoice(String label, boolean selected, View.OnClickListener listener) {
+        Button choice = action(label + (selected ? "  ✓" : ""), selected, listener);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        params.topMargin = dp(7);
+        return choice;
+    }
+
+    private void buildKeyboard(LinearLayout root) {
+        addPageHeader(root, "Keyboard",
+                "Configure the active layout, editing engine and independent screen heights.");
+
+        LinearLayout layout = section(root, "KEYBOARD LAYOUT",
+                "The Terminal layout is the supported layout in this milestone.");
+        addPageCard(layout, "⌨", "Terminal", "Six-row compact layout with Fn controls.",
+                PAGE_KEYBOARD, "ACTIVE  /  CURRENT LAYOUT");
+        Button standard = action("Standard QWERTY  ·  planned for 0.0.7", false, null);
+        standard.setEnabled(false);
+        standard.setAlpha(0.52f);
+        LinearLayout.LayoutParams standardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        standardParams.topMargin = dp(7);
+        layout.addView(standard, standardParams);
+        SoulKeysPreferences.setKeyboardLayout(prefs, SoulKeysModes.KeyboardLayout.TERMINAL);
+
+        LinearLayout engine = section(root, "EDITING ENGINE",
+                "Choose the command model used for cursor movement and text editing.");
+        String selected = SoulKeysPreferences.getLegacyEditorMode(prefs);
+        engine.addView(modeChoice("Standard editing", "default".equals(selected), view -> {
+            SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.STANDARD);
+            renderPage(PAGE_KEYBOARD);
+        }));
+        engine.addView(modeChoice("Emacs / GNU Readline", "emacs".equals(selected), view -> {
+            SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.READLINE);
+            renderPage(PAGE_KEYBOARD);
+        }));
+        Button vim = modeChoice("Vim modal editing  ·  planned for 0.0.6", false, null);
+        vim.setEnabled(false);
+        vim.setAlpha(0.52f);
+        engine.addView(vim);
+
+        LinearLayout size = section(root, "KEYBOARD HEIGHT",
+                "Portrait and landscape values are independent and saved separately.");
+        addTextHeightSlider(size, "Portrait height", "settings_height_portrait");
+        addTextHeightSlider(size, "Landscape height", "settings_height_landscape");
+
+        LinearLayout testCard = section(root, "INPUT TEST",
+                "Try the current layout and editing engine without leaving the settings console.");
+        EditText test = new EditText(this);
+        test.setText("Type here. Try Ctrl+A, Ctrl+E, Alt+B and Alt+F.");
+        test.setTextColor(textColor());
+        test.setHintTextColor(mutedColor());
+        test.setTextSize(15);
+        test.setMinLines(3);
+        test.setMaxLines(4);
+        test.setGravity(Gravity.TOP | Gravity.START);
+        test.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        test.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        test.setPadding(dp(14), dp(12), dp(14), dp(12));
+        test.setBackground(surface(SoulKeysTheme.functionBackground(currentTheme()), 14));
+        LinearLayout.LayoutParams testParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testParams.topMargin = dp(10);
+        testCard.addView(test, testParams);
+
+        LinearLayout repeat = section(root, "KEY REPEAT",
+                "Printable keys repeat while held. Modifier keys do not repeat, and sounds play only on initial key-down.");
+        TextView repeatValue = text("400 ms initial delay  ·  50 ms repeat interval",
+                13, accentColor());
+        repeat.addView(repeatValue);
+        addResetButton(root, PAGE_KEYBOARD);
+    }
+
+    private void promptForProfile() {
+        LinearLayout form = column();
+        form.setPadding(dp(4), dp(6), dp(4), dp(2));
+        EditText name = new EditText(this);
+        name.setSingleLine(true);
+        name.setHint("Profile name");
+        name.setTextColor(textColor());
+        name.setHintTextColor(mutedColor());
+        form.addView(name);
+        new AlertDialog.Builder(this)
+                .setTitle("Save current configuration")
+                .setMessage("Create a local profile with the current keyboard, appearance, motion and feedback settings.")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String profileName = name.getText().toString().trim();
+                    if (profileName.isEmpty()) {
+                        Toast.makeText(this, "Enter a profile name.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String id = SoulKeysProfileStore.createId(profileName, prefs);
+                    SoulKeysProfile profile = SoulKeysProfileStore.capture(prefs, id, profileName);
+                    SoulKeysProfileStore.save(prefs, profile);
+                    renderPage(PAGE_PROFILES);
+                })
+                .show();
+    }
+
+    private void confirmDeleteProfile(SoulKeysProfile profile) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete " + profile.getName() + "?")
+                .setMessage("This removes the saved profile. Your current keyboard settings will not change.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    SoulKeysProfileStore.delete(prefs, profile.getId());
+                    renderPage(PAGE_PROFILES);
+                })
+                .show();
+    }
+
+    private void buildProfiles(LinearLayout root) {
+        addPageHeader(root, "Profiles",
+                "Save complete local configurations and switch between them without rebuilding every setting.");
+        LinearLayout create = section(root, "YOUR CONFIGURATIONS",
+                "A profile captures layout, editing engine, portrait and landscape height, appearance, motion, sound and haptics.");
+        Button save = action("＋  Save current configuration", true,
+                view -> promptForProfile());
+        create.addView(save, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+
+        List<SoulKeysProfile> profiles = SoulKeysProfileStore.list(prefs);
+        String active = SoulKeysProfileStore.activeId(prefs);
+        if (profiles.isEmpty()) {
+            LinearLayout empty = section(root, "NO SAVED PROFILES",
+                    "Create a profile to keep a named snapshot of your current setup.");
+            empty.addView(text("Profiles stay on this device. Nothing is uploaded.",
+                    12, mutedColor()));
+        }
+        for (SoulKeysProfile profile : profiles) {
+            LinearLayout card = section(root, profile.getName(),
+                    profile.getLayout().storageValue().toUpperCase() + "  ·  "
+                    + profile.getEditorEngine().storageValue().toUpperCase()
+                    + "  ·  " + profile.getTheme()
+                    + "  ·  " + profile.getKeyboardHeightPortraitPercent() + "% / "
+                    + profile.getKeyboardHeightLandscapePercent() + "%");
+            if (profile.getId().equals(active)) {
+                TextView badge = text("ACTIVE PROFILE", 10, accentColor());
+                badge.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                card.addView(badge);
+            }
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            Button apply = action("Use profile", true, view -> {
+                SoulKeysProfileStore.apply(prefs, profile);
+                renderPage(PAGE_PROFILES);
+            });
+            actions.addView(apply, new LinearLayout.LayoutParams(
+                    0, dp(46), 1.0f));
+            Button update = action("Overwrite", false, view -> {
+                new AlertDialog.Builder(this)
+                        .setTitle("Overwrite " + profile.getName() + "?")
+                        .setMessage("Replace this saved snapshot with the current settings.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Overwrite", (dialog, which) -> {
+                            SoulKeysProfile updated = SoulKeysProfileStore.capture(
+                                    prefs, profile.getId(), profile.getName());
+                            SoulKeysProfileStore.save(prefs, updated);
+                            renderPage(PAGE_PROFILES);
+                        }).show();
+            });
+            LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(
+                    0, dp(46), 1.0f);
+            updateParams.leftMargin = dp(7);
+            actions.addView(update, updateParams);
+            Button delete = action("Delete", false,
+                    view -> confirmDeleteProfile(profile));
+            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
+                    0, dp(46), 0.75f);
+            deleteParams.leftMargin = dp(7);
+            actions.addView(delete, deleteParams);
+            LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+            actionsParams.topMargin = dp(10);
+            card.addView(actions, actionsParams);
+        }
+    }
+
+    private void copyText(String label, String value) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            Toast.makeText(this, "Clipboard is unavailable.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, value));
+        Toast.makeText(this, "Copied to clipboard.", Toast.LENGTH_SHORT).show();
+    }
+
+    private void showTextEntryDialog(String kind, String title) {
+        LinearLayout form = column();
+        form.setPadding(dp(4), dp(6), dp(4), dp(2));
+        EditText name = new EditText(this);
+        name.setSingleLine(true);
+        name.setHint("Name");
+        name.setTextColor(textColor());
+        name.setHintTextColor(mutedColor());
+        form.addView(name);
+        EditText body = new EditText(this);
+        body.setHint("Text or reusable command");
+        body.setTextColor(textColor());
+        body.setHintTextColor(mutedColor());
+        body.setMinLines(4);
+        body.setGravity(Gravity.TOP | Gravity.START);
+        form.addView(body);
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String value = body.getText().toString();
+                    String entryName = name.getText().toString().trim();
+                    if (entryName.isEmpty() || value.trim().isEmpty()) {
+                        Toast.makeText(this, "A name and some text are required.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String id = kind + "-" + System.currentTimeMillis();
+                    SoulKeysTextLibrary.save(prefs, kind, id, entryName, value);
+                    renderPage(PAGE_PRODUCTIVITY);
+                }).show();
+    }
+
+    private void addTextLibraryEntries(LinearLayout parent, String kind, String emptyMessage) {
+        List<SoulKeysTextLibrary.Entry> entries = SoulKeysTextLibrary.list(prefs, kind);
+        if (entries.isEmpty()) {
+            parent.addView(text(emptyMessage, 12, mutedColor()));
+            return;
+        }
+        for (SoulKeysTextLibrary.Entry entry : entries) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout info = column();
+            TextView title = text(entry.name, 14, textColor());
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            info.addView(title);
+            String preview = entry.text.replace('\n', ' ');
+            if (preview.length() > 74) preview = preview.substring(0, 71) + "…";
+            TextView detail = text(preview, 11, mutedColor());
+            detail.setMaxLines(2);
+            LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+            row.addView(info, infoParams);
+            info.addView(detail);
+            Button copy = action("Copy", false, view -> copyText(entry.name, entry.text));
+            row.addView(copy, new LinearLayout.LayoutParams(dp(72), dp(42)));
+            Button delete = action("×", false, view -> {
+                SoulKeysTextLibrary.delete(prefs, kind, entry.id);
+                renderPage(PAGE_PRODUCTIVITY);
+            });
+            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(dp(44), dp(42));
+            deleteParams.leftMargin = dp(6);
+            row.addView(delete, deleteParams);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowParams.topMargin = dp(8);
+            parent.addView(row, rowParams);
+        }
+    }
+
+    private void saveClipboardEntry() {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null || !clipboard.hasPrimaryClip()
+                || clipboard.getPrimaryClip() == null
+                || clipboard.getPrimaryClip().getItemCount() == 0) {
+            Toast.makeText(this, "There is no clipboard text to save.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        CharSequence value = clipboard.getPrimaryClip().getItemAt(0).coerceToText(this);
+        if (value == null || value.toString().trim().isEmpty()) {
+            Toast.makeText(this, "The clipboard does not contain text.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String id = "clip-" + System.currentTimeMillis();
+        String name = "Saved " + java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(new java.util.Date());
+        SoulKeysTextLibrary.save(prefs, SoulKeysTextLibrary.CLIPS, id, name, value.toString());
+        renderPage(PAGE_PRODUCTIVITY);
+    }
+
+    private void buildProductivity(LinearLayout root) {
+        addPageHeader(root, "Productivity",
+                "Small local tools for reusable text. Clipboard capture is manual and never runs in the background.");
+        LinearLayout snippets = section(root, "SNIPPETS",
+                "Keep reusable text and copy it into the current editor.");
+        snippets.addView(action("＋  New snippet", true, view ->
+                showTextEntryDialog(SoulKeysTextLibrary.SNIPPETS, "New snippet")),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        addTextLibraryEntries(snippets, SoulKeysTextLibrary.SNIPPETS, "No snippets saved yet.");
+
+        LinearLayout macros = section(root, "TEXT MACROS",
+                "Store longer text templates or command fragments. Copy them when needed.");
+        macros.addView(action("＋  New text macro", true, view ->
+                showTextEntryDialog(SoulKeysTextLibrary.MACROS, "New text macro")),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        addTextLibraryEntries(macros, SoulKeysTextLibrary.MACROS, "No text macros saved yet.");
+
+        LinearLayout clips = section(root, "LOCAL CLIPBOARD SHELF",
+                "Nothing is collected automatically. Save an item explicitly from the current system clipboard.");
+        clips.addView(action("＋  Save current clipboard text", false,
+                view -> saveClipboardEntry()),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        addTextLibraryEntries(clips, SoulKeysTextLibrary.CLIPS, "No clipboard entries saved.");
+    }
+
+    private void launchSettingsExport() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-0.0.5.json");
+        startActivityForResult(intent, REQUEST_EXPORT_SETTINGS);
+    }
+
+    private void launchSettingsImport() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        startActivityForResult(intent, REQUEST_IMPORT_SETTINGS);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            if (requestCode == REQUEST_EXPORT_SETTINGS) {
+                try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new java.io.IOException("Cannot open destination");
+                    output.write(SoulKeysSettingsBackup.exportJson(prefs).getBytes("UTF-8"));
+                    output.flush();
+                }
+                Toast.makeText(this, "Settings backup exported.", Toast.LENGTH_SHORT).show();
+            } else if (requestCode == REQUEST_IMPORT_SETTINGS) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    if (input == null) throw new java.io.IOException("Cannot open backup");
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                }
+                int imported = SoulKeysSettingsBackup.importJson(
+                        prefs, new String(bytes.toByteArray(), "UTF-8"));
+                Toast.makeText(this, "Restored " + imported + " settings values.",
+                        Toast.LENGTH_LONG).show();
+                renderPage(PAGE_SYSTEM);
+            }
+        } catch (Exception error) {
+            Log.w(TAG, "Settings backup operation failed", error);
+            Toast.makeText(this, "Settings backup failed: " + error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void resetAllSoulKeysSettings() {
+        new AlertDialog.Builder(this)
+                .setTitle("Reset SoulKeys settings?")
+                .setMessage("All appearance, keyboard, motion and feedback preferences will return to defaults. Saved profiles, snippets, macros and the clipboard shelf will be kept.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Reset", (dialog, which) -> {
+                    String[] keys = {
+                        SoulKeysPreferences.KEYBOARD_LAYOUT,
+                        SoulKeysPreferences.EDITOR_ENGINE,
+                        SoulKeysPreferences.LEGACY_EDITOR_MODE,
+                        "settings_height_portrait", "settings_height_landscape",
+                        "soulkeys_theme", "soulkeys_key_radius", "soulkeys_key_gap",
+                        "soulkeys_key_label_scale", "soulkeys_key_border_width",
+                        "soulkeys_shift_animation", "soulkeys_fn_animation",
+                        "soulkeys_press_animation", "soulkeys_popup_animation",
+                        "soulkeys_motion_speed", "soulkeys_reduce_motion",
+                        "soulkeys_sound_pack", "soulkeys_sound_volume", "sound_on",
+                        "vibrate_on", "soulkeys_haptic_strength", "soulkeys_haptic_duration",
+                        "soulkeys_preview_enabled", "soulkeys_preview_size",
+                        "soulkeys_preview_duration"
+                    };
+                    SharedPreferences.Editor editor = prefs.edit();
+                    for (String key : keys) editor.remove(key);
+                    editor.apply();
+                    SoulKeysPreferences.migrate(prefs);
+                    renderPage(PAGE_SYSTEM);
+                }).show();
+    }
+
+    private void buildAccessibility(LinearLayout root) {
+        addPageHeader(root, "Accessibility",
+                "Reduce movement and make key labels easier to read.");
+        LinearLayout motion = section(root, "REDUCED MOTION",
+                "Shortens or removes keyboard animations while preserving key feedback and input behavior.");
+        addToggle(motion, "Reduce motion", "Use near-instant transitions on the keyboard.",
+                "soulkeys_reduce_motion", false);
+        addSlider(motion, "Animation speed", "soulkeys_motion_speed",
+                50, 150, 100, "%");
+        LinearLayout labels = section(root, "KEY LEGIBILITY",
+                "Adjust the size of key labels independently from the preview popup.");
+        addSlider(labels, "Key label scale", "soulkeys_key_label_scale",
+                80, 120, 100, "%");
+        addResetButton(root, PAGE_ACCESSIBILITY);
+    }
+
+    private void buildSystem(LinearLayout root) {
+        addPageHeader(root, "System",
+                "Backup, restore, inspect and reset SoulKeys configuration.");
+        LinearLayout backup = section(root, "BACKUP & RESTORE",
+                "Export your SoulKeys preferences and saved local data to a JSON file.");
+        backup.addView(action("Export settings backup", true,
+                view -> launchSettingsExport()),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        Button importButton = action("Import settings backup", false,
+                view -> launchSettingsImport());
+        LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        importParams.topMargin = dp(8);
+        backup.addView(importButton, importParams);
+
+        LinearLayout diagnostics = section(root, "DIAGNOSTICS",
+                "Useful local information for bug reports. No diagnostic data is uploaded.");
+        refreshKeyboardStatus();
+        String model = Build.MANUFACTURER + " " + Build.MODEL;
+        diagnostics.addView(text("Version  ·  0.0.5", 13, textColor()));
+        diagnostics.addView(text("Android  ·  " + Build.VERSION.RELEASE
+                + "  /  API " + Build.VERSION.SDK_INT, 13, mutedColor()));
+        diagnostics.addView(text("Device  ·  " + model, 13, mutedColor()));
+        diagnostics.addView(text("Package  ·  " + getPackageName(), 12, mutedColor()));
+        diagnostics.addView(text("Keyboard  ·  "
+                + (keyboardSelected ? "Selected" : (keyboardEnabled ? "Enabled" : "Not enabled")),
+                13, accentColor()));
+        diagnostics.addView(text("Profiles  ·  " + SoulKeysProfileStore.list(prefs).size(),
+                13, mutedColor()));
+
+        LinearLayout privacy = section(root, "PRIVACY",
+                "SoulKeys does not require an account or send typing data to a server. Clipboard entries are saved only when you explicitly tap Save.");
+        privacy.addView(text("Read the project privacy and licensing notes in the repository.",
+                12, mutedColor()));
+
+        LinearLayout reset = section(root, "RESET",
+                "Reset active settings without deleting saved profiles, snippets or manually saved clipboard entries.");
+        reset.addView(action("Reset all SoulKeys settings", false,
+                view -> resetAllSoulKeysSettings()),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+    }
+
+    private void buildSearch(LinearLayout root) {
+        addPageHeader(root, "Search settings", "Find a setting by name or behavior.");
+        EditText query = new EditText(this);
+        query.setSingleLine(true);
+        query.setHint("Search keyboard, motion, theme, sound…");
+        query.setTextColor(textColor());
+        query.setHintTextColor(mutedColor());
+        query.setPadding(dp(14), dp(10), dp(14), dp(10));
+        query.setBackground(surface(panelColor(), 14));
+        root.addView(query, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+
+        LinearLayout results = column();
+        LinearLayout.LayoutParams resultsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        resultsParams.topMargin = dp(12);
+        root.addView(results, resultsParams);
+        String[][] entries = {
+            {"K", "Keyboard", "Layout, editing engine, repeat and portrait or landscape height.",
+                PAGE_KEYBOARD, "layout qwerty terminal editor height repeat"},
+            {"A", "Appearance", "Palettes, key radius, spacing, borders and label scale.",
+                PAGE_APPEARANCE, "theme color palette radius gap border font label"},
+            {"M", "Motion lab", "Shift, Fn, keypress, popup and global motion speed.",
+                PAGE_MOTION, "animation motion shift fn keypress popup speed"},
+            {"S", "Sound library", "Sound packs, sample previews, output level and mute.",
+                PAGE_SOUND, "sound audio volume pack click typewriter mechanical"},
+            {"T", "Touch response", "Haptics, vibration and character preview.",
+                PAGE_FEEDBACK, "haptic vibration character preview size duration"},
+            {"P", "Profiles", "Save, apply, overwrite or delete local configurations.",
+                PAGE_PROFILES, "profile save switch configuration"},
+            {"W", "Productivity", "Snippets, text macros and manually saved clipboard entries.",
+                PAGE_PRODUCTIVITY, "snippet macro clipboard template"},
+            {"D", "System", "Diagnostics, privacy, backup, restore and reset.",
+                PAGE_SYSTEM, "diagnostics privacy export import backup restore reset"},
+            {"A11Y", "Accessibility", "Reduced motion and key-label legibility.",
+                PAGE_ACCESSIBILITY, "accessibility reduced motion legibility"}
+        };
+        Runnable[] update = new Runnable[] {() -> { }};
+        query.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                results.removeAllViews();
+                String term = s.toString().trim().toLowerCase(java.util.Locale.ROOT);
+                int found = 0;
+                for (String[] entry : entries) {
+                    String searchable = (entry[1] + " " + entry[2] + " " + entry[4])
+                            .toLowerCase(java.util.Locale.ROOT);
+                    if (term.isEmpty() || searchable.contains(term)) {
+                        addPageCard(results, entry[0], entry[1], entry[2],
+                                entry[3], "OPEN  /  SETTINGS");
+                        found++;
+                    }
+                }
+                if (found == 0) results.addView(text("No matching settings found.",
+                        13, mutedColor()));
+            }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+        query.setText("");
+    }
 
     private void renderPage(String requestedPage) {
         boolean knownPage = PAGE_HOME.equals(requestedPage) || PAGE_APPEARANCE.equals(requestedPage)
