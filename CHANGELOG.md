@@ -11,6 +11,7 @@ All notable SoulKeys changes are documented here.
 - Correct centered-label positioning in the animation renderer so the moving character settles on the exact static label baseline and center.
 - Animate Fn layout changes by matching old/new key positions and transitioning changed labels with Cascade, Crossfade, Slide or Vertical Flip.
 - Add Spring, Soft, Impact and Off keypress motion. The keycap scales, shifts its surface color and receives a restrained theme-accent pulse.
+- Add a staggered keycap arrival response during Fn changes: a subtle scale settle and brief theme-accent surface tint accompany the label transition.
 - Refine enlarged key previews with Bounce, Soft and Off entrance/exit styles plus animated character handoffs while a pointer moves between keys.
 - Cancel and clean up motion animators on layout replacement and view detach; avoid starting no-op release animations for keys that were never pressed.
 - Keep motion settings independent from haptics, key sounds and the animated character preview.
