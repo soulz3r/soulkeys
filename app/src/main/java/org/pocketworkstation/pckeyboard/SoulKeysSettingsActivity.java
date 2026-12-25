@@ -1224,8 +1224,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         String description;
         String[] values;
         String[] labels;
+        String speedPreference;
         if (PAGE_MOTION_SHIFT.equals(page)) {
             preference = "soulkeys_shift_animation";
+            speedPreference = "soulkeys_shift_speed";
             fallback = "morph";
             title = "Shift transition";
             description = "The small corner hint becomes the main character as Shift changes state.";
@@ -1233,6 +1235,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             labels = new String[] {"Hint Morph","Vertical Flip","Cascade","Slide","Ripple","Zoom","Off"};
         } else if (PAGE_MOTION_FN.equals(page)) {
             preference = "soulkeys_fn_animation";
+            speedPreference = "soulkeys_fn_speed";
             fallback = "morph";
             title = "Fn layer transition";
             description = "Watch the key labels transform between the typing layer and terminal layer.";
@@ -1240,6 +1243,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             labels = new String[] {"Morph","Cascade","Crossfade","Slide","Vertical Flip","Ripple","Zoom","Dissolve","Off"};
         } else if (PAGE_MOTION_PRESS.equals(page)) {
             preference = "soulkeys_press_animation";
+            speedPreference = "soulkeys_press_speed";
             fallback = "spring";
             title = "Keypress response";
             description = "The keycap compresses, reacts and settles. Pick the amount of character it has.";
@@ -1247,6 +1251,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             labels = new String[] {"Spring","Soft","Impact","Bounce","Glow","Pulse","Tilt","Squish","Off"};
         } else {
             preference = "soulkeys_popup_animation";
+            speedPreference = "soulkeys_popup_speed";
             fallback = "bounce";
             title = "Character popup";
             description = "Control how the enlarged character preview appears and disappears.";
@@ -1256,6 +1261,9 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         motionDemoKind = preference;
         addPageHeader(root, title, description);
+        LinearLayout timing = section(root, "TRANSITION TIMING",
+                "Adjust this motion system independently. Global Motion settings apply as an additional multiplier.");
+        addSlider(timing, "System speed", speedPreference, 50, 150, 100, "%");
         LinearLayout previewCard = section(root, "LIVE PREVIEW",
                 "Tap replay to see the selected transition again.");
         motionPreview = new MotionDemoView(this);
@@ -2416,10 +2424,16 @@ public final class SoulKeysSettingsActivity extends Activity {
             return "soft".equals(selectedStyle) ? 105L : 145L;
         }
 
-        private long scaledMotionDuration(long duration) {
+        private long scaledMotionDuration(String nextKind, long duration) {
             if (prefs.getBoolean("soulkeys_reduce_motion", false)) return 1L;
-            int speed = Math.max(50, Math.min(150,
+            int globalSpeed = Math.max(50, Math.min(150,
                     prefs.getInt("soulkeys_motion_speed", 100)));
+            String speedKey = "soulkeys_popup_speed";
+            if ("soulkeys_shift_animation".equals(nextKind)) speedKey = "soulkeys_shift_speed";
+            else if ("soulkeys_fn_animation".equals(nextKind)) speedKey = "soulkeys_fn_speed";
+            else if ("soulkeys_press_animation".equals(nextKind)) speedKey = "soulkeys_press_speed";
+            int localSpeed = Math.max(50, Math.min(150, prefs.getInt(speedKey, 100)));
+            int speed = Math.max(25, Math.min(225, globalSpeed * localSpeed / 100));
             return Math.max(1L, duration * 100L / speed);
         }
 
@@ -2451,7 +2465,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             progress = 0.0f;
             invalidate();
             animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-            animator.setDuration(scaledMotionDuration(
+            animator.setDuration(scaledMotionDuration(kind,
                     Math.max(1L, demoDuration(kind, style))));
             animator.setInterpolator(new LinearInterpolator());
             animator.addUpdateListener(value -> {
