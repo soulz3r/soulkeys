@@ -1435,6 +1435,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             return 1.0f - (1.0f - p) * (1.0f - p) * (1.0f - p);
         }
 
+        private float decelerate(float value, float factor) {
+            float p = clamp(value);
+            return 1.0f - (float) Math.pow(1.0f - p, 2.0f * factor);
+        }
+
         private float bounceOut(float value) {
             float p = clamp(value);
             if (p < 1.0f / 2.75f) {
@@ -1617,11 +1622,13 @@ public final class SoulKeysSettingsActivity extends Activity {
                     label(canvas, before[i], centerX,
                             centerY + dp(6) - labelOffset * p,
                             dp(17), foreground, 1.0f - p,
-                            1.0f - (ripple ? 0.18f * p : 0.0f), 1.0f);
+                            1.0f - (ripple ? 0.18f * p : 0.0f),
+                            1.0f - (ripple ? 0.18f * p : 0.0f));
                     label(canvas, after[i], centerX,
                             centerY + dp(6) + labelOffset * (1.0f - p),
                             dp(17), foreground, p,
-                            ripple ? 0.82f + 0.18f * p : 1.0f, 1.0f);
+                            ripple ? 0.82f + 0.18f * p : 1.0f,
+                            ripple ? 0.82f + 0.18f * p : 1.0f);
                 } else {
                     label(canvas, before[i], centerX, centerY + dp(6) - dp(4) * p,
                             dp(17), foreground, 1.0f - p, 1.0f, 1.0f);
@@ -1640,24 +1647,53 @@ public final class SoulKeysSettingsActivity extends Activity {
             int pressed = SoulKeysTheme.pressedBackground(theme);
             int accent = SoulKeysTheme.accent(theme);
             int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
-            float phase = progress < 0.48f ? progress / 0.48f : (1.0f - progress) / 0.52f;
-            phase = "off".equals(style) ? 0.0f : clamp(phase);
-            float press = phase;
-            if ("spring".equals(style)) {
-                press = clamp(phase + 0.12f * (float) Math.sin(phase * Math.PI * 2.0f)
-                        * (1.0f - phase));
-            } else if ("impact".equals(style)) {
-                press = clamp(1.0f - (1.0f - phase) * (1.0f - phase) * (1.0f - phase));
-            } else if ("bounce".equals(style)) {
-                press = bounceOut(phase);
-            } else if ("soft".equals(style)) {
-                press = phase * phase * (3.0f - 2.0f * phase);
-            } else if ("pulse".equals(style)) {
-                press = 0.55f * ease(phase);
-            } else if ("glow".equals(style)) {
-                press = 0.75f * ease(phase);
+
+            boolean releasing = progress >= 0.48f;
+            float stage = releasing
+                    ? (progress - 0.48f) / 0.52f : progress / 0.48f;
+            stage = clamp(stage);
+            float press = 0.0f;
+
+            if (!"off".equals(style)) {
+                if ("spring".equals(style)) {
+                    float eased = releasing
+                            ? decelerate(stage, 2.1f) : decelerate(stage, 1.9f);
+                    if (releasing) {
+                        if (eased < 1.0f / 3.0f) {
+                            press = 1.0f - eased * 3.0f;
+                        } else if (eased < 2.0f / 3.0f) {
+                            press = 0.08f * (eased - 1.0f / 3.0f) * 3.0f;
+                        } else {
+                            press = 0.08f * (1.0f - (eased - 2.0f / 3.0f) * 3.0f);
+                        }
+                    } else if (eased < 1.0f / 3.0f) {
+                        press = eased * 3.0f;
+                    } else if (eased < 2.0f / 3.0f) {
+                        press = 1.0f - 0.09f * (eased - 1.0f / 3.0f) * 3.0f;
+                    } else {
+                        press = 0.91f + 0.09f * (eased - 2.0f / 3.0f) * 3.0f;
+                    }
+                } else if ("pulse".equals(style)) {
+                    if (releasing) {
+                        press = 0.58f * (1.0f - decelerate(stage, 2.1f));
+                    } else {
+                        float eased = decelerate(stage, 1.9f);
+                        press = eased < 0.5f
+                                ? eased * 2.0f
+                                : 1.0f - 0.42f * (eased - 0.5f) * 2.0f;
+                    }
+                } else if (releasing) {
+                    press = 1.0f - decelerate(stage, 2.1f);
+                } else if ("impact".equals(style)) {
+                    press = decelerate(stage, 2.8f);
+                } else if ("bounce".equals(style)) {
+                    press = bounceOut(stage);
+                } else {
+                    press = decelerate(stage, 1.9f);
+                }
             }
 
+            press = clamp(press);
             float centerX = width * 0.5f;
             float centerY = height * 0.62f;
             float keyWidth = Math.min(dp(104), width * 0.30f);
@@ -1689,13 +1725,21 @@ public final class SoulKeysSettingsActivity extends Activity {
                     || "impact".equals(style)) {
                 int rings = "glow".equals(style) ? 3 : 1;
                 for (int i = 0; i < rings; i++) {
-                    float outset = "glow".equals(style) ? dp(3 + i * 2) : dp(2);
-                    float alpha = "glow".equals(style) ? press * (0.62f - i * 0.14f)
-                            : press * ("impact".equals(style) ? 0.68f : 0.72f);
+                    float spread = "glow".equals(style)
+                            ? 0.8f + i * 1.7f
+                            : ("pulse".equals(style)
+                                    ? (1.0f - press) * 2.5f : 0.0f);
+                    float outset = dp(1.0f + spread);
+                    float alphaFactor = "glow".equals(style) ? 0.62f - i * 0.14f
+                            : ("impact".equals(style) ? 82.0f / 255.0f
+                                    : 132.0f / 255.0f);
+                    float stroke = "glow".equals(style) ? 1.5f - i * 0.3f
+                            : ("impact".equals(style) ? 1.1f : 1.35f);
                     paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(dp("glow".equals(style) ? 1.5f - i * 0.25f : 1.3f));
+                    paint.setStrokeWidth(dp(stroke));
                     paint.setColor(accent);
-                    paint.setAlpha(Math.max(0, Math.min(255, Math.round(255.0f * alpha))));
+                    paint.setAlpha(Math.max(0, Math.min(255,
+                            Math.round(255.0f * press * alphaFactor))));
                     canvas.drawRoundRect(centerX - keyWidth * 0.5f - outset,
                             centerY - keyHeight * 0.5f - outset,
                             centerX + keyWidth * 0.5f + outset,
