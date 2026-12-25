@@ -137,10 +137,10 @@ public final class SoulKeysFoundationTest {
                         && transposeChars.deleteAfter == 2
                         && "ba".equals(transposeChars.replacement),
                 "transpose characters works at start of buffer");
-        transposeChars = SoulKeysReadline.transposeCharacters("\\uD83D\\uDE00", "x");
+        transposeChars = SoulKeysReadline.transposeCharacters("\uD83D\uDE00", "x");
         check(transposeChars != null && transposeChars.deleteBefore == 2
                         && transposeChars.deleteAfter == 1
-                        && "x\\uD83D\\uDE00".equals(transposeChars.replacement),
+                        && "x\uD83D\uDE00".equals(transposeChars.replacement),
                 "transpose characters preserves supplementary code points");
         check(SoulKeysReadline.transposeCharacters("a", "") == null,
                 "transpose characters is a no-op with fewer than two code points");
@@ -166,15 +166,15 @@ public final class SoulKeysFoundationTest {
                         && "two one".equals(transposeWords.replacement),
                 "transpose words handles a cursor inside a word");
         transposeWords = SoulKeysReadline.transposeWords("one, ", "two!");
-        check(transposeWords != null && "two one, ".equals(transposeWords.replacement),
+        check(transposeWords != null && "two, one".equals(transposeWords.replacement),
                 "transpose words preserves separators and punctuation");
         check(SoulKeysReadline.transposeWords("onet", "wo") == null,
                 "transpose words does not split a single unseparated word");
-        check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uD801\\uDC00", 0, false) == 0,
+        check(SoulKeysReadline.findMatch("\uD801\uDC28", "\uD801\uDC00", 0, false) == 0,
                 "incremental search folds supplementary Unicode letters");
-        check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uDC28", 0, false) == -1,
+        check(SoulKeysReadline.findMatch("\uD801\uDC28", "\uDC28", 0, false) == -1,
                 "incremental search never starts inside a surrogate pair");
-        check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uD801\\uDC00", 2, true) == 0,
+        check(SoulKeysReadline.findMatch("\uD801\uDC28", "\uD801\uDC00", 2, true) == 0,
                 "reverse search compares supplementary code points");
 
         check("\u0001".equals(SoulKeysTerminalForwarder.encode(true, false, "a")),
@@ -243,10 +243,10 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysKeymap.normalizeShortcut("C-C-x") == null
                         && SoulKeysKeymap.normalizeShortcut("M-M-x") == null,
                 "duplicate modifiers are rejected");
-        check("M-\\uD801\\uDC28".equals(
-                        SoulKeysKeymap.normalizeShortcut("Meta-\\uD801\\uDC28")),
+        check("M-\uD801\uDC28".equals(
+                        SoulKeysKeymap.normalizeShortcut("Meta-\uD801\uDC28")),
                 "custom keymaps preserve supplementary Unicode key names");
-        check(SoulKeysKeymap.chord(false, true, "\\uD801\\uDC28") != null
+        check(SoulKeysKeymap.chord(false, true, "\uD801\uDC28") != null
                         && SoulKeysKeymap.chord(true, false, null) == null,
                 "key chord normalization handles Unicode and null input safely");
         check(SoulKeysKeymap.normalizeCommand("ISearch-Backward") != null
