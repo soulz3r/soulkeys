@@ -1093,7 +1093,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return false;
         }
         if (mModCtrl && "g".equalsIgnoreCase(keyName)) {
-            mSoulKeysKeySequence.clear();
+            mSoulKeysKeySequence.cancel();
             
             return true;
         }
