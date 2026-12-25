@@ -533,6 +533,10 @@ jobs:
           grep -Fq 'getPressIntensity()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java"
           grep -Fq 'soulkeys_press_intensity' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
           grep -Fq 'Settings backup exceeds the 1 MiB limit' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'for (String key : STRING_KEYS) editor.remove(key);' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+          grep -Fq 'Open accessibility settings' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Reduce motion' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Open accessibility settings' scripts/smoke-settings-emulator.sh
           grep -Fq 'if (resumedOnce) rebuild();' scripts/prepare-source.py
           grep -Fq 'tap_text "Appearance"' scripts/smoke-settings-emulator.sh
           grep -Fq 'SmokeMacro_Edited' scripts/smoke-settings-emulator.sh
