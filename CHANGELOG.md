@@ -46,9 +46,13 @@ All notable SoulKeys changes are documented here.
 - Refresh page hierarchy, section surfaces, touch targets, switch colors, reset actions and quick-control summaries without changing persisted preference keys.
 
 ### Settings and polish pass
-- Redesign the settings landing page as a SoulKeys control deck with a keyboard preview, active palette signature, keyboard status and compact numbered destinations.
-- Give Shift, Fn, keypress and character-popup motion systems independent detail pages, each with its own live preview, replay control and focused style choices.
-- Add structured GitHub bug-report and feature-feedback forms; collect useful reproduction details without requiring users to invent an issue format, and link both forms plus the issue tracker from the settings footer.
+- Redesign the settings landing page as a SoulKeys field console with a live phosphor waveform, animated scan line, travelling key pulse, keyboard activation state and compact two-column module navigation.
+- Give Shift, Fn, keypress and character-popup motion systems independent detail pages, each with its own replayable preview and focused style choices.
+- Rework the previews to demonstrate each animation family separately, including popup entry and exit, radial Fn ripple, spring key response, multi-ring glow and pulse feedback.
+- Make popup entry, label handoff and dismissal use the selected style consistently; remove the restricted PopupWindow animation preset so all popup styles are available to the preview glyph.
+- Separate the directional Cascade transition from the center-out radial Ripple transition in the Fn layer.
+- Align profile key-radius and key-gap validation ranges with their appearance controls.
+- Add structured GitHub bug-report and feature-feedback forms; collect useful reproduction details and link both forms plus the issue tracker from the settings footer.
 - Remove the unused backslash shift hint from the slash key while preserving the slash key itself.
 - Smooth Shift and Fn easing, replace the clamped overshooting key-release curve, and give Bounce a dedicated keypress interpolator.
 - Render synthesized notes on a high-priority background audio worker using Android's system-sonification stream; preload the selected recorded pack during IME startup.
