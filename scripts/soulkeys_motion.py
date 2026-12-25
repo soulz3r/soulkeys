@@ -650,7 +650,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     canvas.drawText(label, centerX, baseline, paint);
                 }"""
     main_label_replacement = """                boolean soulShiftLabelDrawn = drawSoulShiftLabel(canvas, key,
-                        label, centerX, baseline, labelSize, paint, paintHint, padding);
+                        label, centerX, baseline, labelSize, paint, paintHint, padding)
+                        || drawSoulLayerLabel(canvas, key, label,
+                                centerX, baseline, labelSize, paint);
                 if (!soulShiftLabelDrawn) {
                     if (key.isDeadKey()) {
                         drawDeadKeyLabel(canvas, label, centerX, baseline, paint);
@@ -660,19 +662,6 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 }"""
     source = replace_once(source, main_label_anchor, main_label_replacement,
                           "main key-label drawing block")
-
-    key_scale_anchor = """            if (soulKeyPressed && soulPressScale) {
-                canvas.scale(0.97f, 0.97f, key.width * 0.5f, key.height * 0.5f);
-            }"""
-    key_scale_replacement = """            float soulPressStrength = "soft".equals(soulPressAnimation) ? 0.035f : 0.065f;
-            float soulPressProgress = getSoulPressProgress(key);
-            if (!"off".equals(soulPressAnimation) && soulPressProgress != 0.0f) {
-                float pressScale = 1.0f - soulPressProgress * soulPressStrength;
-                canvas.scale(pressScale, pressScale,
-                        key.width * 0.5f, key.height * 0.5f);
-            }"""
-    source = replace_once(source, key_scale_anchor, key_scale_replacement,
-                          "pressed-key scale behavior")
 
     on_buffer_anchor = """        if (/*mBuffer == null ||*/ mKeyboardChanged) {
             mKeyboard.setKeyboardWidth(mViewWidth);"""
