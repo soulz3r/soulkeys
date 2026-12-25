@@ -1437,12 +1437,10 @@ def prepare_shift_behavior(java_dir: Path) -> None:
     )
 
     replace_once(
-        """    public void onStartInputView(EditorInfo attribute, boolean restarting) {
-        sKeyboardSettings.editorPackageName = attribute.packageName;""",
-        """    public void onStartInputView(EditorInfo attribute, boolean restarting) {
-        mSoulKeysLastShiftTapTime = 0L;
-        mSoulKeysShiftPressTime = 0L;
-        sKeyboardSettings.editorPackageName = attribute.packageName;""",
+        "        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);",
+        "        mSoulKeysLastShiftTapTime = 0L;\\n"
+        "        mSoulKeysShiftPressTime = 0L;\\n"
+        "        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);",
         "Shift double-tap lifecycle reset",
     )
 
