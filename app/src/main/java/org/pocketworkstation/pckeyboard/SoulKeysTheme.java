@@ -9,12 +9,12 @@ public final class SoulKeysTheme {
         "phosphor-violet", "phosphor-rose", "phosphor-cyan", "phosphor-mint",
         "phosphor-red", "phosphor-high-contrast", "amber", "mono",
         "catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha",
-        "dracula", "dracula-soft", "tokyo-night", "tokyo-storm", "tokyo-moon", "tokyo-day",
+        "dracula", "dracula-soft", "dracula-alucard", "tokyo-night", "tokyo-storm", "tokyo-moon", "tokyo-day",
         "everforest-dark", "everforest-medium", "everforest-light",
         "gruvbox-dark", "gruvbox-light", "nord", "rose-pine", "rose-pine-moon",
         "kanagawa-wave", "kanagawa-dragon", "kanagawa-lotus",
         "one-dark", "solarized-dark", "solarized-light", "monokai-pro",
-        "github-dark", "github-light"
+        "github-dark", "github-light", "ayu-dark", "ayu-mirage", "ayu-light", "material-ocean"
     };
 
     public static boolean isValid(String id) {
@@ -42,6 +42,7 @@ public final class SoulKeysTheme {
             case "catppuccin-mocha": return colors(0xff1e1e2e,0xff181825,0xff313244,0xffcdd6f4,0xffa6adc8,0xffcba6f7,0xffb4befe);
             case "dracula": return colors(0xff282a36,0xff21222c,0xff343746,0xfff8f8f2,0xffaeb0c0,0xffbd93f9,0xffff79c6);
             case "dracula-soft": return colors(0xff292d3e,0xff222638,0xff383e54,0xffd9e0ee,0xffa6accd,0xffc792ea,0xff89ddff);
+            case "dracula-alucard": return colors(0xfff8f8f2,0xffeeeeea,0xffe3e3dc,0xff282a36,0xff777777,0xff644ac9,0xffa3144d);
             case "tokyo-night": return colors(0xff1a1b26,0xff16161e,0xff24283b,0xffc0caf5,0xff7982a9,0xff7aa2f7,0xffbb9af7);
             case "tokyo-storm": return colors(0xff24283b,0xff1f2335,0xff343b58,0xffc0caf5,0xff8b95b8,0xff7aa2f7,0xffbb9af7);
             case "tokyo-moon": return colors(0xff222436,0xff1b1d2b,0xff2f334d,0xffc8d3f5,0xff828bb8,0xff82aaff,0xffc099ff);
@@ -63,6 +64,10 @@ public final class SoulKeysTheme {
             case "monokai-pro": return colors(0xff2d2a2e,0xff221f22,0xff403c41,0xfffcfcfa,0xff939293,0xffffd866,0xff78dce8);
             case "github-dark": return colors(0xff0d1117,0xff161b22,0xff30363d,0xffe6edf3,0xff8b949e,0xff2f81f7,0xff3fb950);
             case "github-light": return colors(0xffffffff,0xfff6f8fa,0xffeaeef2,0xff1f2328,0xff656d76,0xff0969da,0xff1a7f37);
+            case "ayu-dark": return colors(0xff0b0e14,0xff11151c,0xff1b202b,0xffbfbdb6,0xff565b66,0xffe6b450,0xffe6b450);
+            case "ayu-mirage": return colors(0xff1f2430,0xff242936,0xff343f4c,0xffcbccc6,0xff707a8c,0xffffcc66,0xffd4bfff);
+            case "ayu-light": return colors(0xfffafafa,0xfff0f0f0,0xffe6e6e6,0xff5c6166,0xff8a9199,0xfff29718,0xff399ee6);
+            case "material-ocean": return colors(0xff0f111a,0xff171c2b,0xff292d3e,0xff8f93a2,0xff676e95,0xff82aaff,0xffc792ea);
             default: return colors(0xff151822,0xff1b1f2a,0xff222b36,0xffc6cad8,0xff8991a6,0xffb8e49b,0xffb8e49b);
         }
     }
