@@ -247,6 +247,8 @@ jobs:
           grep -Fq 'addQuickToggle(quickFirst, "Key sounds", "sound_on", false);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'Settings.Secure.DEFAULT_INPUT_METHOD' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'intent.putExtra("soulkeys.settings.page", page);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'isKnownSettingsPage(page)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'new java.util.HashSet<String>()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           python3 - <<'PY'
           from pathlib import Path
           main = Path("build/work/java/org/pocketworkstation/pckeyboard/Main.java").read_text()
@@ -521,6 +523,8 @@ jobs:
           ! grep -Fq 'demo.setText("Demo")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new ThemePreviewView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'private final String[][] KEY_ROWS' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq '"\\", "/"' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'canvas.drawText("?", x + keyWidth - dp(2), y + dp(5), paint);' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'themePreviewView.invalidate();' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'showTextEntryDialog(kind, "Edit " + entry.name, entry)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Copy diagnostics' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
