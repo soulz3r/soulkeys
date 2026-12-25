@@ -8,6 +8,7 @@ All notable SoulKeys changes are documented here.
 - Add four original sound packs: Soft Pop, Mechanical, Low Thock and Typewriter, each with four variants per key category.
 - Add sound preview controls, independent volume, and optional distinct Space, Enter and Backspace sounds.
 - Cache generated WAV samples outside the keypress path; use a system-effect fallback during preload or when a sample cannot load.
+- Load sound samples lazily only when keyboard sounds are enabled or a settings preview is requested.
 - Keep sound playback independent from haptics, key rendering, touch hit-testing and printable-key hold-to-repeat.
 - Leave Monkeytype recordings out until their individual redistribution permissions are verified.
 

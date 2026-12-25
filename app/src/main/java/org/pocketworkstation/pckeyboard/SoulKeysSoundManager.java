@@ -54,6 +54,7 @@ public final class SoulKeysSoundManager {
     private boolean separateEnter = true;
     private boolean separateBackspace = true;
     private boolean released;
+    private boolean loadingStarted;
     private String pendingPreviewPack;
     private int pendingPreviewCode = NO_PENDING_PREVIEW;
 
@@ -93,11 +94,6 @@ public final class SoulKeysSoundManager {
         }
 
         audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        if (soundPool != null) {
-            Thread loader = new Thread(this::loadSamples, "SoulKeys-SoundLoader");
-            loader.setDaemon(true);
-            loader.start();
-        }
     }
 
     public synchronized void configure(SharedPreferences preferences) {
@@ -108,6 +104,9 @@ public final class SoulKeysSoundManager {
         separateSpace = preferences.getBoolean("soulkeys_sound_space", true);
         separateEnter = preferences.getBoolean("soulkeys_sound_enter", true);
         separateBackspace = preferences.getBoolean("soulkeys_sound_backspace", true);
+        if (preferences.getBoolean("sound_on", false)) {
+            ensureSamplesLoading();
+        }
     }
 
     public synchronized void play(int primaryCode) {
@@ -143,6 +142,7 @@ public final class SoulKeysSoundManager {
         if (released) return;
         pendingPreviewPack = normalizePack(pack);
         pendingPreviewCode = primaryCode;
+        ensureSamplesLoading();
         tryPendingPreview();
     }
 
@@ -161,6 +161,14 @@ public final class SoulKeysSoundManager {
             }
             soundPool = null;
         }
+    }
+
+    private synchronized void ensureSamplesLoading() {
+        if (released || soundPool == null || loadingStarted) return;
+        loadingStarted = true;
+        Thread loader = new Thread(this::loadSamples, "SoulKeys-SoundLoader");
+        loader.setDaemon(true);
+        loader.start();
     }
 
     private void loadSamples() {
