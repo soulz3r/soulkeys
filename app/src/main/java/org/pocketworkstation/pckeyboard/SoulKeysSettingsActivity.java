@@ -201,7 +201,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "soulkeys_preview_enabled", true);
 
         Button reset = new Button(this);
-        reset.setText("Reset appearance & feedback");
+        reset.setText("Reset appearance, motion & feedback");
         reset.setAllCaps(false);
         reset.setTextColor(TEXT);
         reset.setBackground(surface(Color.rgb(48, 56, 79), 12));
