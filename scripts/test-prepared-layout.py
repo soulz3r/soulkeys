@@ -259,6 +259,8 @@ for marker in (
     "SoulKeysModes.KEYCODE_MODE_LINE",
     "soulkeys_editor_emacs",
     "soulkeys_editor_vim",
+    "mSoulKeysEmacsLogo",
+    "mSoulKeysVimLogo",
     "soulkeys_mode_line_layout",
     "key.hint",
     "key.altHint",

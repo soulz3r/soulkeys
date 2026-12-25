@@ -2702,6 +2702,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         fail("Could not locate the keyboard renderer for the mode-line surface")
 
     helper = r'''
+    private android.graphics.drawable.Drawable mSoulKeysEmacsLogo;
+    private android.graphics.drawable.Drawable mSoulKeysVimLogo;
+
     private String fitSoulKeysModeLineText(String value, Paint paint, float maximumWidth) {
         if (value == null || value.length() == 0 || maximumWidth <= 0.0f) return "";
         if (paint.measureText(value) <= maximumWidth) return value;
@@ -2758,9 +2761,17 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         String engine = key.label == null ? "STANDARD" : key.label.toString().trim();
         android.graphics.drawable.Drawable logo = null;
         if ("EMACS".equals(engine)) {
-            logo = getResources().getDrawable(R.drawable.soulkeys_editor_emacs);
+            if (mSoulKeysEmacsLogo == null) {
+                mSoulKeysEmacsLogo = getResources()
+                        .getDrawable(R.drawable.soulkeys_editor_emacs).mutate();
+            }
+            logo = mSoulKeysEmacsLogo;
         } else if ("VIM".equals(engine)) {
-            logo = getResources().getDrawable(R.drawable.soulkeys_editor_vim);
+            if (mSoulKeysVimLogo == null) {
+                mSoulKeysVimLogo = getResources()
+                        .getDrawable(R.drawable.soulkeys_editor_vim).mutate();
+            }
+            logo = mSoulKeysVimLogo;
         }
         if (logo != null) {
             float logoInset = Math.max(2.0f, blockSize * 0.10f);
