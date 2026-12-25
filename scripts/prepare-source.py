@@ -1534,9 +1534,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             } else if ("function".equals(soulKeyFillMode)) {
                 soulKeyRestColor = SoulKeysTheme.functionBackground(soulTheme);
             } else if ("custom".equals(soulKeyFillMode)) {
-                try {
-                    soulKeyRestColor = Color.parseColor(soulKeyFillCustomColor);
-                } catch (IllegalArgumentException ignored) { }
+                soulKeyRestColor = soulConfiguredKeyFillColor;
             }
             int soulKeyBackgroundColor = blendSoulMotionColor(
                     soulKeyRestColor, SoulKeysTheme.pressedBackground(soulTheme), soulPressVisual);
@@ -1967,6 +1965,12 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         final String soulKeyShape = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_shape");
         final String soulKeyFillMode = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_fill");
         final String soulKeyFillCustomColor = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_fill_custom_color");
+        int soulConfiguredKeyFillColor = SoulKeysTheme.background(soulTheme);
+        if ("custom".equals(soulKeyFillMode)) {
+            try {
+                soulConfiguredKeyFillColor = Color.parseColor(soulKeyFillCustomColor);
+            } catch (IllegalArgumentException ignored) { }
+        }
         final int soulKeyShadow = SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_shadow");
         final String soulKeyLabelWeight = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_weight");
         final String soulKeyLabelColorMode = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_color");
@@ -2009,7 +2013,11 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         if ("medium".equals(soulHintWeight) && !"system".equals(soulHintFont)) {
             soulHintTypefaceStyle = Typeface.BOLD;
         }
-        paintHint.setTypeface(Typeface.create(soulHintFamily, soulHintTypefaceStyle));
+        Typeface soulHintTypeface = Typeface.create(soulHintFamily, soulHintTypefaceStyle);
+        if ("medium".equals(soulHintWeight) && "system".equals(soulHintFont)) {
+            soulHintTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        }
+        paintHint.setTypeface(soulHintTypeface);
         paintHint.setTextAlign("left".equals(soulHintAlignment) ? Paint.Align.LEFT : Paint.Align.RIGHT);''',
         "hint font weight and alignment",
     )
@@ -2029,7 +2037,12 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
                 if ("medium".equals(soulKeyLabelWeight) && !"system".equals(soulKeyFont)) {
                     soulLabelTypefaceStyle = Typeface.BOLD;
                 }
-                paint.setTypeface(Typeface.create(paint.getTypeface(), soulLabelTypefaceStyle));
+                Typeface soulLabelTypeface = Typeface.create(
+                        paint.getTypeface(), soulLabelTypefaceStyle);
+                if ("medium".equals(soulKeyLabelWeight) && "system".equals(soulKeyFont)) {
+                    soulLabelTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+                }
+                paint.setTypeface(soulLabelTypeface);
                 paint.setFakeBoldText(key.isCursor);
 ''',
         "primary label font weight",
