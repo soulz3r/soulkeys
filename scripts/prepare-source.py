@@ -1617,6 +1617,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
         + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, soulPrefs.getInt(\"soulkeys_key_label_scale\", 100) / 100.0f));\n"
+        + "        final String soulKeyFont = soulPrefs.getString(\"soulkeys_key_font\", \"system\");\n"
         + "        final int soulKeyBorderWidth = Math.max(0, Math.min(3, soulPrefs.getInt(\"soulkeys_key_border_width\", 0)));\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
@@ -1815,6 +1816,19 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         if base_text.count(old_label) != expected_count:
             fail("Could not locate all upstream key-label size calculations")
         base_text = base_text.replace(old_label, new_label)
+
+    font_anchor = "                paint.setFakeBoldText(key.isCursor);\n"
+    if base_text.count(font_anchor) != 1:
+        fail("Could not locate the key label typeface assignment")
+    font_replacement = """                if ("monospace".equals(soulKeyFont)) {
+                    paint.setTypeface(Typeface.MONOSPACE);
+                } else if ("sans".equals(soulKeyFont)) {
+                    paint.setTypeface(Typeface.SANS_SERIF);
+                } else if ("serif".equals(soulKeyFont)) {
+                    paint.setTypeface(Typeface.SERIF);
+                }
+    """ + font_anchor
+    base_text = base_text.replace(font_anchor, font_replacement)
 
     key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\n"
     if base_text.count(key_restore_anchor) != 1:
