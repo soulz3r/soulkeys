@@ -1844,7 +1844,7 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
     input_view_anchor = """    @Override
     public View onCreateInputView() {"""
     input_view_code = """    private void hideSoulKeysImeNavigationBar() {
-        if (Build.VERSION.SDK_INT < 36) {
+        if (Build.VERSION.SDK_INT < 30) {
             return;
         }
         final Window imeWindow = getWindow() != null ? getWindow().getWindow() : null;
