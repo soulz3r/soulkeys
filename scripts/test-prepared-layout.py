@@ -55,6 +55,8 @@ for marker in (
 
 for marker in (
     "soulkeys_key_shape",
+    "soulkeys_key_fill",
+    "soulkeys_key_fill_custom_color",
     "soulkeys_key_shadow",
     "soulkeys_key_label_weight",
     "soulkeys_key_label_alignment",
@@ -63,6 +65,7 @@ for marker in (
     "soulkeys_hint_color",
     "soulkeys_hint_alignment",
     "soulKeyDrawRadius",
+    "soulKeyFillMode",
     "soulKeyShadowPaint",
     "soulConfiguredLabelColor",
     "soulConfiguredHintColor",
@@ -113,6 +116,22 @@ for marker in ("isSoundEventEnabled", "soundCharacters", "soundSpace",
                "soundDelete", "soundEnter", "soundModifiers", "soundFunction"):
     if marker not in sound_manager:
         sys.exit(f"Sound engine is missing per-event control: {marker}")
+
+for marker in (
+    "PER-KEY SOUND EVENTS",
+    "soulkeys_sound_characters",
+    "soulkeys_sound_space",
+    "soulkeys_sound_delete",
+    "soulkeys_sound_enter",
+    "soulkeys_sound_modifiers",
+    "soulkeys_sound_function",
+    "Initial repeat delay",
+    "Repeat interval",
+    "QUICK APPEARANCE PRESETS",
+    "Terminal contrast",
+):
+    if marker not in activity:
+        sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
 
 profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 if not profile_helper.is_file():
