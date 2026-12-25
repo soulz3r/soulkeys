@@ -331,6 +331,7 @@ jobs:
               "@integer/key_dpad_up", "@integer/key_dpad_right",
           ))
           assert bottom["@integer/key_tab"].get(ns + "keyLabel") == "Tab"
+          PY
           grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
