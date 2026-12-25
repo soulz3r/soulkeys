@@ -524,6 +524,8 @@ jobs:
           grep -Fq 'themePreviewView.invalidate();' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'showTextEntryDialog(kind, "Edit " + entry.name, entry)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Copy diagnostics' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Test haptic feedback' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'VibrationEffect.createOneShot(duration, amplitude)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Settings backup exceeds the 1 MiB limit' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'if (resumedOnce) rebuild();' scripts/prepare-source.py
           grep -Fq 'tap_text "Appearance"' scripts/smoke-settings-emulator.sh
