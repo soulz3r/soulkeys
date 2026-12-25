@@ -201,6 +201,8 @@ for marker in (
     "mSoulKeysKeySequence",
     "beginSoulKeysSearch",
     "updateSoulKeysSearch",
+    "performUndo",
+    "performRedo",
     "rotate-yank",
     "transpose-chars",
     "transpose-words",
@@ -223,6 +225,13 @@ for marker in (
     "textAfterCursor",
     "completeText",
     "forwardTerminalChord",
+    "EXTRA_SUPPORTS_UNDO",
+    "EXTRA_SUPPORTS_REDO",
+    "supportsUndo",
+    "supportsRedo",
+    "performUndo",
+    "performRedo",
+    "sendControlKey",
     "SoulKeysTerminalForwarder.encode",
 ):
     if marker not in editor_adapter:
