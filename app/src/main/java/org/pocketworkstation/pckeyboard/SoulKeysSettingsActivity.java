@@ -346,13 +346,14 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_function_key_tint")
                         .remove("soulkeys_key_font");
             } else if (PAGE_MOTION_SHIFT.equals(page)) {
-                editor.remove("soulkeys_shift_animation");
+                editor.remove("soulkeys_shift_animation").remove("soulkeys_shift_speed");
             } else if (PAGE_MOTION_FN.equals(page)) {
-                editor.remove("soulkeys_fn_animation");
+                editor.remove("soulkeys_fn_animation").remove("soulkeys_fn_speed");
             } else if (PAGE_MOTION_PRESS.equals(page)) {
-                editor.remove("soulkeys_press_scale").remove("soulkeys_press_animation");
+                editor.remove("soulkeys_press_scale").remove("soulkeys_press_animation")
+                        .remove("soulkeys_press_speed");
             } else if (PAGE_MOTION_POPUP.equals(page)) {
-                editor.remove("soulkeys_popup_animation");
+                editor.remove("soulkeys_popup_animation").remove("soulkeys_popup_speed");
             } else if (PAGE_MOTION.equals(page)) {
                 editor.remove("soulkeys_press_scale")
                         .remove("soulkeys_press_animation")
@@ -360,7 +361,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_fn_animation")
                         .remove("soulkeys_popup_animation")
                         .remove("soulkeys_motion_speed")
-                        .remove("soulkeys_reduce_motion");
+                        .remove("soulkeys_reduce_motion")
+                        .remove("soulkeys_shift_speed")
+                        .remove("soulkeys_fn_speed")
+                        .remove("soulkeys_press_speed")
+                        .remove("soulkeys_popup_speed");
             } else if (PAGE_SOUND.equals(page)) {
                 editor.remove("sound_on")
                         .remove("soulkeys_sound_pack")
@@ -1842,6 +1847,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                         "soulkeys_shift_animation", "soulkeys_fn_animation",
                         "soulkeys_press_animation", "soulkeys_press_scale",
                         "soulkeys_popup_animation", "soulkeys_motion_speed", "soulkeys_reduce_motion",
+                        "soulkeys_shift_speed", "soulkeys_fn_speed",
+                        "soulkeys_press_speed", "soulkeys_popup_speed",
                         "soulkeys_sound_pack", "soulkeys_sound_volume", "sound_on",
                         "soulkeys_active_profile", "soulkeys_pinned_pages", "vibrate_on", "soulkeys_haptic_strength", "soulkeys_haptic_duration",
                         "soulkeys_preview_enabled", "soulkeys_preview_size",
@@ -1952,7 +1959,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             {"A", "Appearance", "Palettes, key radius, spacing, borders and label scale.",
                 PAGE_APPEARANCE, "theme color palette radius gap border font label"},
             {"M", "Motion lab", "Shift, Fn, keypress, popup and global motion speed.",
-                PAGE_MOTION, "animation motion shift fn keypress popup speed"},
+                PAGE_MOTION, "animation motion shift fn keypress popup global speed timing"},
             {"S", "Sound library", "Sound packs, sample previews, output level and mute.",
                 PAGE_SOUND, "sound audio volume pack click typewriter mechanical"},
             {"T", "Touch response", "Haptics, vibration and character preview.",
