@@ -129,7 +129,19 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         if (mKeyboard != null) {
             int previousShiftState = mKeyboard.getShiftState();
             if (mKeyboard.setShiftState(shiftState)) {
-                startSoulShiftAnimation(previousShiftState, shiftState);
+                SharedPreferences prefs =
+                        PreferenceManager.getDefaultSharedPreferences(getContext());
+                boolean fnTransitionOwnsLabels =
+                        (mSoulLayerPending && !"off".equals(
+                                prefs.getString("soulkeys_fn_animation", "cascade")))
+                        || mSoulLayerAnimator != null;
+                if (fnTransitionOwnsLabels) {
+                    // The Fn handoff already animates the displayed labels. Do
+                    // not run a second Shift transition over the same glyphs.
+                    cancelSoulShiftAnimation();
+                } else {
+                    startSoulShiftAnimation(previousShiftState, shiftState);
+                }
                 invalidateAllKeys();
                 return true;
             }
