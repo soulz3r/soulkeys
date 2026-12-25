@@ -714,7 +714,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         animator.setDuration(pressed
                 ? ("impact".equals(style) ? 68L : ("soft".equals(style) ? 112L : 96L))
                 : ("impact".equals(style) ? 150L : ("soft".equals(style) ? 150L
-                        : ("bounce".equals(style) ? 205L : 185L)));
+                        : ("bounce".equals(style) ? 205L : 185L))));
         if (pressed && "bounce".equals(style)) {
             animator.setInterpolator(new BounceInterpolator());
         } else if (pressed) {
