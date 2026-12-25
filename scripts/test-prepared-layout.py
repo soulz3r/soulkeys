@@ -246,6 +246,17 @@ for command_marker, guard_marker in window_guards:
     if branch < 0 or guard_marker not in ime_source[branch:branch + 320]:
         sys.exit(f"Surrounding-text truncation guard is missing for {command_marker}")
 
+region_branch = ime_source.find('if ("copy-region".equals(command) || "kill-region".equals(command))')
+if region_branch < 0 or "SoulKeysReadline.resolveRegion(" not in ime_source[
+        region_branch:region_branch + 700]:
+    sys.exit("Copy/kill-region must resolve ranges from the stored mark and active point.")
+exchange_branch = ime_source.find('if ("exchange-point-and-mark".equals(command))')
+if exchange_branch < 0 or "ic.setSelection(point, mSoulKeysMark)" not in ime_source[
+        exchange_branch:exchange_branch + 650]:
+    sys.exit("Exchange-point-and-mark must swap the active point and stored mark.")
+if "mSoulKeysMark = -1;" not in ime_source[region_branch:region_branch + 900]:
+    sys.exit("Kill-region must clear its stale stored mark after deletion.")
+
 editor_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
 if not editor_adapter_path.is_file():
     sys.exit("Missing the Android host editor adapter.")
