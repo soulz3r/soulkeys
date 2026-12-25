@@ -1118,8 +1118,20 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if ("isearch-forward".equals(command)) {
             return beginSoulKeysSearch(ic, false);
         }
-        if ("undo".equals(command)) return editorAdapter.performUndo();
-        if ("redo".equals(command)) return editorAdapter.performRedo();
+        if ("undo".equals(command)) {
+            if (editorAdapter.supportsUndo()) {
+                editorAdapter.performUndo();
+                return true;
+            }
+            return candidate.indexOf(' ') >= 0;
+        }
+        if ("redo".equals(command)) {
+            if (editorAdapter.supportsRedo()) {
+                editorAdapter.performRedo();
+                return true;
+            }
+            return candidate.indexOf(' ') >= 0;
+        }
 
         final String before = editorAdapter.textBeforeCursor(2048);
         final String after = editorAdapter.textAfterCursor(2048);
