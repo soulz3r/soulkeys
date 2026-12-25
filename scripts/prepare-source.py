@@ -434,7 +434,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     # Keep the forward-slash key and its shifted question-mark hint unchanged.
     backslash_keys = [
         key for key in compact_root.iter("Key")
-        if key.get(keyboard_attr("keyLabel")) == "\\"
+        if key.get(keyboard_attr("keyLabel")) == "\\\\"
     ]
     if len(backslash_keys) != 1:
         fail(f"Expected exactly one backslash key in the compact layout, found {len(backslash_keys)}")
