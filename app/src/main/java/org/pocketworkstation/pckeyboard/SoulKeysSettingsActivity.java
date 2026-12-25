@@ -1257,7 +1257,25 @@ public final class SoulKeysSettingsActivity extends Activity {
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
         addSlider(geometry, "Key shadow depth", "soulkeys_key_shadow", 0, 8, 0, " dp");
 
-        LinearLayout typography = section(root, "KEY TYPOGRAPHY",
+        LinearLayout advanced = new LinearLayout(this);
+        advanced.setOrientation(LinearLayout.VERTICAL);
+        advanced.setVisibility(View.GONE);
+        final Button[] advancedToggleRef = new Button[1];
+        advancedToggleRef[0] = action("Show advanced typography and hints", false, view -> {
+            boolean expanded = advanced.getVisibility() != View.VISIBLE;
+            advanced.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            advancedToggleRef[0].setText(expanded
+                    ? "Hide advanced typography and hints"
+                    : "Show advanced typography and hints");
+        });
+        LinearLayout.LayoutParams advancedToggleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        advancedToggleParams.topMargin = dp(10);
+        root.addView(advancedToggleRef[0], advancedToggleParams);
+        root.addView(advanced, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout typography = section(advanced, "KEY TYPOGRAPHY",
                 "Choose the typeface used for key labels. The system default preserves platform symbol fallback.");
         addOptionTiles(typography, "soulkeys_key_font", "system",
                 new String[] {"system", "sans", "serif", "monospace"},
@@ -1281,7 +1299,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         addSlider(typography, "Vertical label position", "soulkeys_key_label_offset_y",
                 -10, 10, 0, " dp");
 
-        LinearLayout hints = section(root, "SHIFT & ALTERNATE HINTS",
+        LinearLayout hints = section(advanced, "SHIFT & ALTERNATE HINTS",
                 "Tune the small corner labels independently from the main key typography.");
         addOptionTiles(hints, "soulkeys_hint_font", "system",
                 new String[] {"system", "sans", "serif", "monospace"},
