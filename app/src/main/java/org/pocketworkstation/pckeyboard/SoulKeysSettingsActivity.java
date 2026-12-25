@@ -622,7 +622,10 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void renderPage(String page) {
         currentPage = page;
-        if (!PAGE_MOTION.equals(page)) motionPreview = null;
+        if (motionPreview != null) {
+            motionPreview.stop();
+            motionPreview = null;
+        }
         LinearLayout root = column();
         root.setGravity(Gravity.TOP);
         root.setPadding(dp(20), dp(24), dp(20), dp(30));
@@ -679,8 +682,6 @@ public final class SoulKeysSettingsActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        previewSounds = new SoulKeysSoundManager(this);
-        previewSounds.configure(prefs);
 
         if (!prefs.contains("soulkeys_press_animation")
                 && prefs.contains("soulkeys_press_scale")
@@ -689,6 +690,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
         String page = getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
+        if (PAGE_SOUND.equals(page)) {
+            previewSounds = new SoulKeysSoundManager(this);
+            previewSounds.configure(prefs);
+        }
         renderPage(page);
     }
 
