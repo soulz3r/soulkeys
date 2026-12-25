@@ -7,12 +7,16 @@ All notable SoulKeys changes are documented here.
 - Add a dedicated SoulKeys appearance settings screen, separate from upstream Hacker's Keyboard preferences.
 - Add persistent MinMax Phosphor, Terminal Amber and Monochrome label palettes.
 - Add persistent keycap corner-radius and key-separation controls; these change drawing geometry without changing touch hitboxes.
-- Add animated Shift-label transitions: the faded alternate symbol morphs into the active key label, with selectable morph, vertical-flip and staggered-cascade styles.
-- Add distinct key press and release motion presets: spring with a restrained release bounce, soft press, or no animation.
+- Add animated Shift-label transitions: Hint Morph, Vertical Flip and Cascade, with the faded alternate symbol moving between its corner hint and the main label position.
+- Correct centered-label positioning in the animation renderer so the moving character settles on the exact static label baseline and center.
+- Animate Fn layout changes by matching old/new key positions and transitioning changed labels with Cascade, Crossfade, Slide or Vertical Flip.
+- Add Spring, Soft, Impact and Off keypress motion. The keycap scales, shifts its surface color and receives a restrained theme-accent pulse.
+- Refine enlarged key previews with Bounce, Soft and Off entrance/exit styles plus animated character handoffs while a pointer moves between keys.
+- Cancel and clean up motion animators on layout replacement and view detach; avoid starting no-op release animations for keys that were never pressed.
 - Keep motion settings independent from haptics, key sounds and the animated character preview.
 - Apply visual preferences in the keyboard renderer from the shared preference store; read preferences once per redraw rather than once per key.
 - Keep the default palette and geometry aligned with MinMax Phosphor.
-- Keep GPU shaders, glow and blur out until frame time, battery use and thermal behavior can be measured on physical Android devices. These effects are not exposed as nonfunctional settings.
+- Keep GPU shaders, glow and blur out until frame time, battery use and thermal behavior can be measured on physical Android devices.
 - Physical-device validation, lifecycle testing, accessibility checks and performance profiling are required before release.
 
 
