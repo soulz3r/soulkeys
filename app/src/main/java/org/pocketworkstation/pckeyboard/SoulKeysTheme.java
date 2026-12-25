@@ -77,7 +77,17 @@ public final class SoulKeysTheme {
         return new int[]{background,function,pressed,text,hint,accent,cursor};
     }
     public static int background(String id) { return palette(id)[0]; }
-    public static int keyboardBackground(String id) { return palette(id)[1]; }
+    public static int keyboardBackground(String id) {
+        int[] colors = palette(id);
+        int color = colors[1];
+        int red = (color >>> 16) & 0xff;
+        int green = (color >>> 8) & 0xff;
+        int blue = color & 0xff;
+        int luminance = (red * 299 + green * 587 + blue * 114) / 1000;
+        if (luminance > 150) return colors[2];
+        return 0xff000000 | ((red * 78 / 100) << 16)
+                | ((green * 78 / 100) << 8) | (blue * 78 / 100);
+    }
     public static int functionBackground(String id) { return palette(id)[1]; }
     public static int pressedBackground(String id) { return palette(id)[2]; }
     public static int text(String id, int fallback) { return isValid(id) ? palette(id)[3] : fallback; }
