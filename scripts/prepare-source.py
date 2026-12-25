@@ -1309,7 +1309,7 @@ public final class Main extends Activity {
         }
     }
 }
-''''''
+'''
     path.write_text(source, encoding="utf-8")
 
 
