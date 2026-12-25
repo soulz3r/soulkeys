@@ -16,6 +16,7 @@ import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -875,12 +876,15 @@ public final class SoulKeysSettingsActivity extends Activity {
         scroll.setBackgroundColor(pageBackground());
         scroll.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            int[] bars = SoulKeysWindow.systemBarInsets(insets);
+            scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1],
+                    dp(16) + bars[2], dp(18) + bars[3]);
+            return insets;
+        });
         scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
         setContentView(scroll);
-
-        getWindow().setStatusBarColor(pageBackground());
-        getWindow().setNavigationBarColor(pageBackground());
-        enterImmersive();
+        scroll.requestApplyInsets();
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -896,6 +900,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 : getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
         renderPage(page);
+        SoulKeysWindow.applyFullscreen(this);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -928,23 +933,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         super.onDestroy();
     }
 
-
-    private void enterImmersive() {
-        // The app targets API 28 and supports API 21+. Keep this screen on
-        // the same stable framework fullscreen path across all supported OSes.
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-    }
-
-    @Override public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enterImmersive();
-    }
 
     private final class ThemePreviewView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
