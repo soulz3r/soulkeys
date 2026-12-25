@@ -71,6 +71,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     private SoulKeysSoundManager previewSounds;
     private MotionDemoView motionPreview;
     private ControlDeckView homeSignalView;
+    private ThemePreviewView themePreviewView;
     private String currentPage = PAGE_HOME;
     private String appearanceFilter = "All";
     private String soundFilter = "System";
@@ -284,7 +285,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         value.setText(initial + suffix);
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                value.setText((progress + min) + suffix);
+                int selected = progress + min;
+                value.setText(selected + suffix);
+                if (fromUser && PAGE_APPEARANCE.equals(currentPage)
+                        && themePreviewView != null) {
+                    prefs.edit().putInt(key, selected).apply();
+                    themePreviewView.invalidate();
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) {
@@ -1145,9 +1152,11 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout previewCard = section(root, "Live preview",
                 "Your selected palette is reflected on the keyboard itself.");
-        ThemePreviewView preview = new ThemePreviewView(this);
-        previewCard.addView(preview, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(120)));
+        themePreviewView = new ThemePreviewView(this);
+        themePreviewView.setContentDescription(
+                "Live six-row terminal keyboard preview using the selected palette and key geometry.");
+        previewCard.addView(themePreviewView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(158)));
 
         LinearLayout themes = section(root, "Color palettes",
                 "Browse all 44 palettes. Changes apply immediately.");
@@ -2037,6 +2046,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_SYSTEM.equals(requestedPage) || PAGE_ACCESSIBILITY.equals(requestedPage)
                 || PAGE_SEARCH.equals(requestedPage);
         final String page = knownPage ? requestedPage : PAGE_HOME;
+        if (!PAGE_APPEARANCE.equals(page)) themePreviewView = null;
         if (!PAGE_HOME.equals(page) && homeSignalView != null) {
             homeSignalView.setActive(false);
             homeSignalView = null;
@@ -2378,10 +2388,32 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private final class ThemePreviewView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private static final String[][] KEY_ROWS = {
+            {"Esc", "`", "~", "!", "@", "#", "$", "%", "Tab"},
+            {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
+            {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
+            {"A", "S", "D", "F", "G", "H", "J", "K", "L"},
+            {"⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫"},
+            {"Fn", "Ctrl", "Alt", "Space", "←", "↓", "↑", "→"}
+        };
+        private static final float[][] KEY_WEIGHTS = {
+            {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
+            {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
+            {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
+            {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
+            {1.45f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.45f},
+            {1.05f, 1.05f, 1.05f, 2.7f, 1f, 1f, 1f, 1f}
+        };
 
         ThemePreviewView(android.content.Context context) {
             super(context);
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        private boolean isFunctionKey(int row, int index) {
+            return row == 0 && (index == 0 || index == 8)
+                    || row == 4 && (index == 0 || index == 8)
+                    || row == 5 && index != 3;
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -2390,29 +2422,85 @@ public final class SoulKeysSettingsActivity extends Activity {
             float width = getWidth();
             float height = getHeight();
             canvas.drawColor(SoulKeysTheme.keyboardBackground(theme));
-            int[] colors = {
-                SoulKeysTheme.background(theme),
-                SoulKeysTheme.functionBackground(theme),
-                SoulKeysTheme.pressedBackground(theme)
-            };
-            String[] labels = {"a", "S", "⌘"};
-            float gap = dp(9);
-            float keyWidth = (width - gap * 5.0f) / 4.0f;
-            float keyHeight = height * 0.54f;
-            float top = (height - keyHeight) * 0.5f;
-            for (int i = 0; i < 4; i++) {
-                float left = gap + i * (keyWidth + gap);
-                paint.setColor(colors[i == 3 ? 2 : i == 1 ? 1 : 0]);
-                canvas.drawRoundRect(left, top, left + keyWidth, top + keyHeight,
-                        dp(11), dp(11), paint);
-                paint.setColor(SoulKeysTheme.text(theme, FALLBACK_TEXT));
-                paint.setTextSize(dp(18));
-                paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-                paint.setTextAlign(Paint.Align.CENTER);
-                String label = i == 3 ? "↵" : labels[i % labels.length];
-                canvas.drawText(label, left + keyWidth * 0.5f,
-                        top + keyHeight * 0.62f, paint);
+
+            int keyColor = SoulKeysTheme.background(theme);
+            int functionColor = SoulKeysTheme.functionBackground(theme);
+            int pressedColor = SoulKeysTheme.pressedBackground(theme);
+            int labelColor = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int accent = SoulKeysTheme.accent(theme);
+            int outlineWidth = Math.max(0, Math.min(3,
+                    prefs.getInt("soulkeys_key_border_width", 0)));
+            int radius = Math.max(4, Math.min(16,
+                    prefs.getInt("soulkeys_key_radius", 10)));
+            int separation = Math.max(0, Math.min(6,
+                    prefs.getInt("soulkeys_key_gap", 2)));
+            int labelScale = Math.max(80, Math.min(120,
+                    prefs.getInt("soulkeys_key_label_scale", 100)));
+            int functionTint = Math.max(0, Math.min(100,
+                    prefs.getInt("soulkeys_function_key_tint", 100)));
+            float gap = dp(2.0f + separation * 0.55f);
+            float rowGap = dp(3);
+            float horizontalInset = dp(5);
+            float verticalInset = dp(3);
+            float keyHeight = (height - verticalInset * 2.0f
+                    - rowGap * (KEY_ROWS.length - 1)) / KEY_ROWS.length;
+            String font = prefs.getString("soulkeys_key_font", "system");
+            Typeface typeface = "monospace".equals(font)
+                    ? Typeface.create("monospace", Typeface.NORMAL)
+                    : ("serif".equals(font) ? Typeface.create("serif", Typeface.NORMAL)
+                            : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            float textSize = dp(7.4f * labelScale / 100.0f);
+
+            for (int row = 0; row < KEY_ROWS.length; row++) {
+                String[] labels = KEY_ROWS[row];
+                float[] weights = KEY_WEIGHTS[row];
+                float totalWeight = 0.0f;
+                for (float weight : weights) totalWeight += weight;
+                float usableWidth = width - horizontalInset * 2.0f
+                        - gap * (labels.length - 1);
+                float x = horizontalInset;
+                float y = verticalInset + row * (keyHeight + rowGap);
+                for (int index = 0; index < labels.length; index++) {
+                    float keyWidth = usableWidth * weights[index] / totalWeight;
+                    boolean function = isFunctionKey(row, index);
+                    int surface = function
+                            ? blend(keyColor, functionColor, functionTint / 100.0f)
+                            : keyColor;
+                    if (row == 5 && index == 3) {
+                        surface = blend(surface, pressedColor, 0.38f);
+                    }
+                    RectF key = new RectF(x, y, x + keyWidth, y + keyHeight);
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(surface);
+                    canvas.drawRoundRect(key, dp(radius), dp(radius), paint);
+                    if (outlineWidth > 0) {
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth(dp(outlineWidth));
+                        paint.setColor(blend(surface, accent, 0.42f));
+                        canvas.drawRoundRect(key, dp(radius), dp(radius), paint);
+                    }
+
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setTypeface(typeface);
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    paint.setTextSize(labels[index].length() > 3
+                            ? textSize * 0.82f : textSize);
+                    paint.setColor(labelColor);
+                    Paint.FontMetrics metrics = paint.getFontMetrics();
+                    float baseline = y + keyHeight * 0.5f
+                            - (metrics.ascent + metrics.descent) * 0.5f;
+                    canvas.drawText(labels[index], x + keyWidth * 0.5f, baseline, paint);
+                    x += keyWidth + gap;
+                }
             }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(0.7f));
+            paint.setColor(SoulKeysTheme.hint(theme, FALLBACK_MUTED));
+            paint.setAlpha(110);
+            canvas.drawRoundRect(dp(1), dp(1), width - dp(1), height - dp(1),
+                    dp(8), dp(8), paint);
+            paint.setAlpha(255);
+            paint.setStyle(Paint.Style.FILL);
         }
     }
 
