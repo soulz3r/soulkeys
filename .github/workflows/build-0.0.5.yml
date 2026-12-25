@@ -500,6 +500,11 @@ jobs:
           assert "float tint = fn ? 0.18f : 0.13f" in source
           assert 'float labelOffset = "crossfade".equals(style) ? dp(1) : 0.0f' in source
           assert "drawPress(canvas, theme, width, height)" in source
+          assert "boolean releasing = progress >= 0.62f" in source
+          assert "press = 0.91f + 0.09f" in source
+          assert "0.08f * (1.0f - (eased - 2.0f / 3.0f) * 3.0f)" in source
+          assert '(76.0f - i * 18.0f) / 255.0f' in source
+          assert "1.0f - (ripple ? 0.18f * p : 0.0f)" in source
           assert "drawPopup(canvas, theme, width, height)" in source
           assert "if (exiting)" in source
           assert 'offsetY = exiting ? dp(12) * (1.0f - p)' in source
