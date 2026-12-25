@@ -221,9 +221,44 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout themes = section(root, "Color palette",
                 "Choose the keyboard label palette. MinMax Phosphor remains the default.");
-        chooseTheme(themes, "phosphor", "MinMax Phosphor");
+        themes.addView(text("MinMax Phosphor", 13, ACCENT));
+        chooseTheme(themes, "phosphor", "Phosphor");
+        chooseTheme(themes, "phosphor-dim", "Phosphor Dim");
+        chooseTheme(themes, "phosphor-amber", "Phosphor Amber");
+        chooseTheme(themes, "phosphor-ice", "Phosphor Ice");
+        chooseTheme(themes, "phosphor-violet", "Phosphor Violet");
+        chooseTheme(themes, "phosphor-rose", "Phosphor Rose");
+        themes.addView(text("Catppuccin", 13, ACCENT));
+        chooseTheme(themes, "catppuccin-latte", "Latte");
+        chooseTheme(themes, "catppuccin-frappe", "Frappé");
+        chooseTheme(themes, "catppuccin-macchiato", "Macchiato");
+        chooseTheme(themes, "catppuccin-mocha", "Mocha");
+        themes.addView(text("Dracula", 13, ACCENT));
+        chooseTheme(themes, "dracula", "Dracula");
+        chooseTheme(themes, "dracula-soft", "Dracula Soft");
+        themes.addView(text("Tokyo Night", 13, ACCENT));
+        chooseTheme(themes, "tokyo-night", "Tokyo Night");
+        chooseTheme(themes, "tokyo-storm", "Tokyo Storm");
+        chooseTheme(themes, "tokyo-moon", "Tokyo Moon");
+        chooseTheme(themes, "tokyo-day", "Tokyo Day");
+        themes.addView(text("Other palettes", 13, ACCENT));
+        chooseTheme(themes, "everforest-dark", "Everforest Dark");
+        chooseTheme(themes, "everforest-medium", "Everforest Medium");
+        chooseTheme(themes, "everforest-light", "Everforest Light");
+        chooseTheme(themes, "gruvbox-dark", "Gruvbox Dark");
+        chooseTheme(themes, "gruvbox-light", "Gruvbox Light");
+        chooseTheme(themes, "nord", "Nord");
+        chooseTheme(themes, "rose-pine", "Rosé Pine");
+        chooseTheme(themes, "rose-pine-moon", "Rosé Pine Moon");
         chooseTheme(themes, "amber", "Terminal Amber");
         chooseTheme(themes, "mono", "Monochrome");
+        Button customTheme = new Button(this);
+        customTheme.setAllCaps(false);
+        customTheme.setText("Custom theme  ·  Coming soon");
+        customTheme.setEnabled(false);
+        customTheme.setTextColor(MUTED);
+        customTheme.setBackground(surface(Color.rgb(34, 40, 58), 12));
+        themes.addView(customTheme);
 
         LinearLayout geometry = section(root, "Key shape & spacing",
                 "Adjust the visible keycap shape without shrinking touch targets.");
@@ -235,6 +270,9 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "morph", "Hint morph");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "flip", "Vertical flip");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "cascade", "Cascade");
+        chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "slide", "Slide");
+        chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "ripple", "Ripple");
+        chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "zoom", "Zoom");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "off", "Off");
 
         LinearLayout fnMotion = section(root, "Fn key morph",
@@ -244,6 +282,9 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "crossfade", "Crossfade");
         chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "slide", "Slide");
         chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "flip", "Vertical flip");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "ripple", "Ripple");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "zoom", "Zoom");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "dissolve", "Dissolve");
         chooseOption(fnMotion, "soulkeys_fn_animation", "morph", "off", "Off");
 
         LinearLayout pressMotion = section(root, "Key press animation",
@@ -251,19 +292,25 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "spring", "Spring");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "soft", "Soft");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "impact", "Impact");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "bounce", "Bounce");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "glow", "Glow");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "pulse", "Pulse");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "off", "Off");
 
         LinearLayout popupMotion = section(root, "Key preview popup",
                 "Choose how the enlarged character preview appears and changes while typing.");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "bounce", "Bounce");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "soft", "Soft");
+        chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "elastic", "Elastic");
+        chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "fade", "Fade");
+        chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "slide", "Slide");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "off", "Off");
 
         LinearLayout sounds = section(root, "Monkeytype sound library",
                 "Gboard-style system clicks, all Monkeytype recordings and its synthesized tones.");
         addToggle(sounds, "Key sounds", "Play the selected sound while typing.",
                 "sound_on", false);
-        addSlider(sounds, "Sound volume", "soulkeys_sound_volume", 0, 100, 65, "%");
+        addSlider(sounds, "Absolute key sound volume", "soulkeys_sound_volume", 0, 100, 65, "%");
 
         sounds.addView(text("Default", 13, ACCENT));
         chooseSoundPack(sounds, "gboard", "Gboard sound");
