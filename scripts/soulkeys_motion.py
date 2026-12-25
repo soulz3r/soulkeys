@@ -202,12 +202,21 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return 1.0f;
         }
         float progress = mSoulShiftProgress;
-        if ("cascade".equals(mSoulShiftStyle) && mKeyboard != null) {
-            float x = mKeyboard.getMinWidth() > 0
-                    ? key.x / (float) mKeyboard.getMinWidth() : 0.0f;
-            float y = mKeyboard.getHeight() > 0
-                    ? key.y / (float) mKeyboard.getHeight() : 0.0f;
-            float delay = 0.24f * (0.7f * x + 0.3f * y);
+        if (("cascade".equals(mSoulShiftStyle) || "ripple".equals(mSoulShiftStyle))
+                && mKeyboard != null) {
+            float width = Math.max(1.0f, mKeyboard.getMinWidth());
+            float height = Math.max(1.0f, mKeyboard.getHeight());
+            float x = (key.x + key.width * 0.5f) / width;
+            float y = (key.y + key.height * 0.5f) / height;
+            float delay;
+            if ("ripple".equals(mSoulShiftStyle)) {
+                float dx = x - 0.5f;
+                float dy = y - 0.5f;
+                delay = 0.25f * Math.min(1.0f,
+                        (float) Math.sqrt(dx * dx + dy * dy) / 0.7072f);
+            } else {
+                delay = 0.24f * (0.7f * x + 0.3f * y);
+            }
             progress = Math.max(0.0f, Math.min(1.0f,
                     (progress - delay) / (1.0f - delay)));
         }
@@ -259,6 +268,25 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return false;
         }
 
+        if ("slide".equals(mSoulShiftStyle)) {
+            float distance = 12.0f * getResources().getDisplayMetrics().density;
+            drawSoulMotionText(canvas, oldLabel, paint,
+                    centerX - distance * progress, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(), 1.0f);
+            drawSoulMotionText(canvas, newLabel, paint,
+                    centerX + distance * (1.0f - progress), baseline,
+                    labelSize, progress, paint.getColor(), 1.0f);
+            return true;
+        }
+        if ("ripple".equals(mSoulShiftStyle)) {
+            drawSoulMotionText(canvas, oldLabel, paint, centerX, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(),
+                    1.0f - 0.18f * progress);
+            drawSoulMotionText(canvas, newLabel, paint, centerX, baseline,
+                    labelSize, progress, paint.getColor(),
+                    0.82f + 0.18f * progress);
+            return true;
+        }
         if ("zoom".equals(mSoulShiftStyle)) {
             float phase = progress < 0.5f ? progress * 2.0f : (progress - 0.5f) * 2.0f;
             String value = progress < 0.5f ? oldLabel : newLabel;
@@ -527,7 +555,26 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             return true;
         }
 
-        if ("zoom".equals(mSoulLayerStyle) || "ripple".equals(mSoulLayerStyle)) {
+        if ("slide".equals(mSoulLayerStyle)) {
+            float distance = 12.0f * getResources().getDisplayMetrics().density;
+            drawSoulMorphText(canvas, oldLabel, paint,
+                    centerX - distance * progress, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(), 1.0f, 1.0f);
+            drawSoulMorphText(canvas, newLabel, paint,
+                    centerX + distance * (1.0f - progress), baseline,
+                    labelSize, progress, paint.getColor(), 1.0f, 1.0f);
+            return true;
+        }
+        if ("ripple".equals(mSoulLayerStyle)) {
+            drawSoulMorphText(canvas, oldLabel, paint, centerX, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(),
+                    1.0f - 0.18f * progress, 1.0f - 0.18f * progress);
+            drawSoulMorphText(canvas, newLabel, paint, centerX, baseline,
+                    labelSize, progress, paint.getColor(),
+                    0.82f + 0.18f * progress, 0.82f + 0.18f * progress);
+            return true;
+        }
+        if ("zoom".equals(mSoulLayerStyle)) {
             float phase = progress < 0.5f ? progress * 2.0f : (progress - 0.5f) * 2.0f;
             String value = progress < 0.5f ? oldLabel : newLabel;
             float alpha = progress < 0.5f ? 1.0f - phase : phase;
