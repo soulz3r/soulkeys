@@ -336,8 +336,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             SharedPreferences.Editor editor = prefs.edit();
             if (PAGE_APPEARANCE.equals(page)) {
                 editor.remove("soulkeys_theme")
+                        .remove("soulkeys_custom_palette")
                         .remove("soulkeys_key_radius")
-                        .remove("soulkeys_key_gap");
+                        .remove("soulkeys_key_gap")
+                        .remove("soulkeys_key_label_scale")
+                        .remove("soulkeys_key_border_width");
             } else if (PAGE_MOTION_SHIFT.equals(page)) {
                 editor.remove("soulkeys_shift_animation");
             } else if (PAGE_MOTION_FN.equals(page)) {
@@ -370,9 +373,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove(SoulKeysPreferences.EDITOR_ENGINE)
                         .remove(SoulKeysPreferences.LEGACY_EDITOR_MODE);
             } else if (PAGE_ACCESSIBILITY.equals(page)) {
-                editor.remove("soulkeys_reduce_motion")
-                        .remove("soulkeys_motion_speed")
-                        .remove("soulkeys_key_label_scale");
+                editor.remove("soulkeys_key_label_scale");
             }
             editor.apply();
             renderPage(currentPage);
@@ -902,7 +903,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private String currentThemeLabel() {
-        return currentTheme().replace('-', ' ');
+        return currentTheme().startsWith("custom:") ? "Custom palette"
+                : currentTheme().replace('-', ' ');
     }
 
     private String currentEditorLabel() {
@@ -954,6 +956,65 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+    private void showCustomPaletteDialog() {
+        String[] labels = {"Keyboard background", "Normal key", "Function key",
+                "Pressed key", "Foreground", "Hint text", "Accent"};
+        int[] defaults = {
+            SoulKeysTheme.background("phosphor"), SoulKeysTheme.background("phosphor"),
+            SoulKeysTheme.functionBackground("phosphor"),
+            SoulKeysTheme.pressedBackground("phosphor"),
+            SoulKeysTheme.text("phosphor", FALLBACK_TEXT),
+            SoulKeysTheme.hint("phosphor", FALLBACK_MUTED),
+            SoulKeysTheme.accent("phosphor")
+        };
+        LinearLayout form = column();
+        form.setPadding(dp(4), dp(6), dp(4), dp(2));
+        EditText[] fields = new EditText[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            TextView title = text(labels[i], 12, mutedColor());
+            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            titleParams.topMargin = dp(i == 0 ? 0 : 8);
+            form.addView(title, titleParams);
+            EditText field = new EditText(this);
+            field.setSingleLine(true);
+            field.setHint("#RRGGBB");
+            field.setText(String.format(java.util.Locale.ROOT, "#%06X", defaults[i] & 0xffffff));
+            field.setTextColor(textColor());
+            field.setHintTextColor(mutedColor());
+            form.addView(field, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+            fields[i] = field;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Custom keyboard palette")
+                .setMessage("Enter seven hexadecimal colors. The palette is stored locally in your settings.")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply palette", (dialog, which) -> {
+                    StringBuilder encoded = new StringBuilder("custom:");
+                    try {
+                        for (int i = 0; i < fields.length; i++) {
+                            int color = Color.parseColor(fields[i].getText().toString().trim());
+                            if (i > 0) encoded.append(',');
+                            encoded.append(String.format(java.util.Locale.ROOT,
+                                    "#%06X", color & 0xffffff));
+                        }
+                    } catch (IllegalArgumentException error) {
+                        Toast.makeText(this, "Use valid #RRGGBB colors for every field.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (!SoulKeysTheme.isValid(encoded.toString())) {
+                        Toast.makeText(this, "The custom palette is invalid.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    prefs.edit().putString("soulkeys_theme", encoded.toString()).apply();
+                    renderPage(PAGE_APPEARANCE);
+                }).show();
+    }
+
     private void buildAppearance(LinearLayout root) {
         addPageHeader(root, "Appearance", "Shape the keyboard's visual identity.");
 
@@ -973,12 +1034,28 @@ public final class SoulKeysSettingsActivity extends Activity {
                 });
         addPaletteGrid(themes);
 
+        LinearLayout custom = section(root, "Custom palette",
+                "Create a local seven-color palette for the keyboard deck, keycaps and labels.");
+        custom.addView(action("Edit custom palette", true,
+                view -> showCustomPaletteDialog()),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        Button resetCustom = action("Return to Phosphor", false, view -> {
+            prefs.edit().putString("soulkeys_theme", "phosphor").apply();
+            renderPage(PAGE_APPEARANCE);
+        });
+        LinearLayout.LayoutParams resetCustomParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        resetCustomParams.topMargin = dp(7);
+        custom.addView(resetCustom, resetCustomParams);
+
         LinearLayout geometry = section(root, "Keycap geometry",
                 "Adjust the shape and separation of individual keycaps.");
         addSlider(geometry, "Corner radius", "soulkeys_key_radius",
                 4, 16, 10, " dp");
         addSlider(geometry, "Key separation", "soulkeys_key_gap",
                 0, 6, 2, " dp");
+        addSlider(geometry, "Key outline width", "soulkeys_key_border_width",
+                0, 3, 0, " dp");
 
         addResetButton(root, PAGE_APPEARANCE);
     }
@@ -987,6 +1064,14 @@ public final class SoulKeysSettingsActivity extends Activity {
     private void buildMotion(LinearLayout root) {
         addPageHeader(root, "Motion lab",
                 "Four independent systems. Open one to tune it and see exactly what it does.");
+
+        LinearLayout globalMotion = section(root, "GLOBAL MOTION",
+                "Set the overall animation pace or reduce movement across the keyboard.");
+        addSlider(globalMotion, "Animation speed", "soulkeys_motion_speed",
+                50, 150, 100, "%");
+        addToggle(globalMotion, "Reduce motion",
+                "Use near-instant keyboard transitions while keeping key state feedback.",
+                "soulkeys_reduce_motion", false);
 
         addPageCard(root, "⇧", "Shift transition",
                 "How case changes and corner hints move.",
@@ -1139,6 +1224,13 @@ public final class SoulKeysSettingsActivity extends Activity {
                 20, 34, 26, " sp");
         addSlider(preview, "Minimum visibility", "soulkeys_preview_duration",
                 120, 360, 180, " ms");
+
+        LinearLayout hapticTune = section(root, "HAPTIC TUNING",
+                "Adjust the duration and amplitude of each initial keypress vibration.");
+        addSlider(hapticTune, "Haptic strength", "soulkeys_haptic_strength",
+                10, 100, 65, "%");
+        addSlider(hapticTune, "Haptic duration", "soulkeys_haptic_duration",
+                8, 50, 18, " ms");
 
         addResetButton(root, PAGE_FEEDBACK);
     }
@@ -1570,17 +1662,16 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void buildAccessibility(LinearLayout root) {
         addPageHeader(root, "Accessibility",
-                "Reduce movement and make key labels easier to read.");
-        LinearLayout motion = section(root, "REDUCED MOTION",
-                "Shortens or removes keyboard animations while preserving key feedback and input behavior.");
-        addToggle(motion, "Reduce motion", "Use near-instant transitions on the keyboard.",
-                "soulkeys_reduce_motion", false);
-        addSlider(motion, "Animation speed", "soulkeys_motion_speed",
-                50, 150, 100, "%");
+                "Improve readability and reduce visual strain.");
         LinearLayout labels = section(root, "KEY LEGIBILITY",
-                "Adjust the size of key labels independently from the preview popup.");
+                "Adjust key labels independently from the enlarged character preview.");
         addSlider(labels, "Key label scale", "soulkeys_key_label_scale",
                 80, 120, 100, "%");
+        LinearLayout contrast = section(root, "CONTRAST",
+                "For stronger separation, choose Phosphor High Contrast or another high-contrast palette in Appearance.");
+        contrast.addView(action("Open appearance palettes", false,
+                view -> renderPage(PAGE_APPEARANCE)),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
         addResetButton(root, PAGE_ACCESSIBILITY);
     }
 
