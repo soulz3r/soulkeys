@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-\${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SOULKEYS_KEYSTORE_PASSWORD: \${{ secrets.SOULKEYS_KEYSTORE_PASSWORD }}
-      SOULKEYS_KEY_PASSWORD: \${{ secrets.SOULKEYS_KEY_PASSWORD }}
+      SOULKEYS_KEYSTORE_PASSWORD: ${{ secrets.SOULKEYS_KEYSTORE_PASSWORD }}
+      SOULKEYS_KEY_PASSWORD: ${{ secrets.SOULKEYS_KEY_PASSWORD }}
     steps:
       - name: Check out the tagged source
         uses: actions/checkout@v4
@@ -64,12 +64,12 @@ jobs:
 
       - name: Import persistent release signing key
         env:
-          SOULKEYS_RELEASE_KEYSTORE_BASE64: \${{ secrets.SOULKEYS_RELEASE_KEYSTORE_BASE64 }}
+          SOULKEYS_RELEASE_KEYSTORE_BASE64: ${{ secrets.SOULKEYS_RELEASE_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          : "\${SOULKEYS_RELEASE_KEYSTORE_BASE64:?Set the SOULKEYS_RELEASE_KEYSTORE_BASE64 repository secret}"
-          : "\${SOULKEYS_KEYSTORE_PASSWORD:?Set the SOULKEYS_KEYSTORE_PASSWORD repository secret}"
-          : "\${SOULKEYS_KEY_PASSWORD:?Set the SOULKEYS_KEY_PASSWORD repository secret}"
+          : "${SOULKEYS_RELEASE_KEYSTORE_BASE64:?Set the SOULKEYS_RELEASE_KEYSTORE_BASE64 repository secret}"
+          : "${SOULKEYS_KEYSTORE_PASSWORD:?Set the SOULKEYS_KEYSTORE_PASSWORD repository secret}"
+          : "${SOULKEYS_KEY_PASSWORD:?Set the SOULKEYS_KEY_PASSWORD repository secret}"
           key_store="$ANDROID_HOME/keystores/soulkeys-release.jks"
           mkdir -p "$(dirname "$key_store")"
           printf '%s' "$SOULKEYS_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key_store"
@@ -133,4 +133,4 @@ jobs:
             build/soulkeys-0.0.5.apk
             build/SHA256SUMS
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
