@@ -1887,7 +1887,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
 
 def prepare_ime_navigation_bar(java_dir: Path) -> None:
-    """Hide Android 16's system IME navigation bar without adding replacement UI."""
+    """Hide the system IME caption bar without drawing replacement navigation controls."""
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
     text = ime.read_text(encoding="utf-8")
 
@@ -1907,7 +1907,8 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         if (Build.VERSION.SDK_INT < 30) {
             return;
         }
-        final Window imeWindow = getWindow() != null ? getWindow().getWindow() : null;
+        final android.app.Dialog imeDialog = getWindow();
+        final Window imeWindow = imeDialog != null ? imeDialog.getWindow() : null;
         if (imeWindow == null) {
             return;
         }
@@ -1915,6 +1916,13 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         if (controller != null) {
             controller.hide(WindowInsets.Type.captionBar());
         }
+        // The IME window controller can still be settling during the first show callback.
+        imeWindow.getDecorView().post(() -> {
+            final WindowInsetsController retryController = imeWindow.getInsetsController();
+            if (retryController != null) {
+                retryController.hide(WindowInsets.Type.captionBar());
+            }
+        });
     }
 
     @Override
