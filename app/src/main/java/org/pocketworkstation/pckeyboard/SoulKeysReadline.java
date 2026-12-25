@@ -2,6 +2,19 @@ package org.pocketworkstation.pckeyboard;
 
 /** Pure Unicode-aware text operations shared by the Readline editing adapter. */
 public final class SoulKeysReadline {
+    /** A replacement edit expressed in UTF-16 offsets for InputConnection. */
+    public static final class Edit {
+        public final int deleteBefore;
+        public final int deleteAfter;
+        public final String replacement;
+
+        private Edit(int deleteBefore, int deleteAfter, String replacement) {
+            this.deleteBefore = deleteBefore;
+            this.deleteAfter = deleteAfter;
+            this.replacement = replacement;
+        }
+    }
+
     private SoulKeysReadline() {
     }
 
@@ -127,6 +140,117 @@ public final class SoulKeysReadline {
     public static String removeLastCodePoint(String value) {
         if (value == null || value.isEmpty()) return "";
         return value.substring(0, value.length() - codePointLengthBeforeEnd(value));
+    }
+
+    /** Transposes adjacent Unicode code points, including at either buffer boundary. */
+    public static Edit transposeCharacters(String before, String after) {
+        String leftSide = before == null ? "" : before;
+        String rightSide = after == null ? "" : after;
+        int leftLength = codePointLengthBeforeEnd(leftSide);
+        int rightLength = codePointLengthAtStart(rightSide);
+
+        if (leftLength > 0 && rightLength > 0) {
+            String left = leftSide.substring(leftSide.length() - leftLength);
+            String right = rightSide.substring(0, rightLength);
+            return new Edit(leftLength, rightLength, right + left);
+        }
+        if (leftLength > 0) {
+            String remaining = leftSide.substring(0, leftSide.length() - leftLength);
+            int previousLength = codePointLengthBeforeEnd(remaining);
+            if (previousLength > 0) {
+                String previous = remaining.substring(remaining.length() - previousLength);
+                String current = leftSide.substring(leftSide.length() - leftLength);
+                return new Edit(leftLength + previousLength, 0, current + previous);
+            }
+            return null;
+        }
+        if (rightLength > 0) {
+            String remaining = rightSide.substring(rightLength);
+            int nextLength = codePointLengthAtStart(remaining);
+            if (nextLength > 0) {
+                String current = rightSide.substring(0, rightLength);
+                String next = remaining.substring(0, nextLength);
+                return new Edit(0, rightLength + nextLength, next + current);
+            }
+        }
+        return null;
+    }
+
+    /** Transposes whole adjacent words and preserves the separator text between them. */
+    public static Edit transposeWords(String before, String after) {
+        String leftSide = before == null ? "" : before;
+        String rightSide = after == null ? "" : after;
+        boolean splitWordAtCursor = !leftSide.isEmpty() && !rightSide.isEmpty()
+                && isWordCharacter(leftSide.codePointBefore(leftSide.length()))
+                && isWordCharacter(rightSide.codePointAt(0));
+
+        if (splitWordAtCursor) {
+            int currentStart = previousWordStart(leftSide);
+            int currentSuffixEnd = nextWordEnd(rightSide);
+            String prefix = leftSide.substring(0, currentStart);
+            String currentWord = leftSide.substring(currentStart)
+                    + rightSide.substring(0, currentSuffixEnd);
+            int previousStart = previousWordStart(prefix);
+            int previousEnd = previousWordEnd(prefix);
+            if (previousStart < previousEnd) {
+                String previousWord = prefix.substring(previousStart, previousEnd);
+                String separator = prefix.substring(previousEnd);
+                return new Edit(leftSide.length() - previousStart, currentSuffixEnd,
+                        currentWord + separator + previousWord);
+            }
+
+            String remainder = rightSide.substring(currentSuffixEnd);
+            int nextStart = nextWordStart(remainder);
+            int nextEnd = nextWordEnd(remainder);
+            if (nextStart < nextEnd) {
+                String nextWord = remainder.substring(nextStart, nextEnd);
+                String separator = remainder.substring(0, nextStart);
+                return new Edit(leftSide.length() - currentStart,
+                        currentSuffixEnd + nextEnd, nextWord + separator + currentWord);
+            }
+            return null;
+        }
+
+        int leftEnd = previousWordEnd(leftSide);
+        int leftStart = previousWordStart(leftSide);
+        int rightStart = nextWordStart(rightSide);
+        int rightEnd = nextWordEnd(rightSide);
+        if (leftStart < leftEnd && rightStart < rightEnd) {
+            String leftWord = leftSide.substring(leftStart, leftEnd);
+            String rightWord = rightSide.substring(rightStart, rightEnd);
+            String separator = leftSide.substring(leftEnd) + rightSide.substring(0, rightStart);
+            return new Edit(leftSide.length() - leftStart, rightEnd,
+                    rightWord + separator + leftWord);
+        }
+
+        if (leftStart < leftEnd) {
+            String prefix = leftSide.substring(0, leftStart);
+            int previousStart = previousWordStart(prefix);
+            int previousEnd = previousWordEnd(prefix);
+            if (previousStart < previousEnd) {
+                String previousWord = prefix.substring(previousStart, previousEnd);
+                String currentWord = leftSide.substring(leftStart, leftEnd);
+                String separator = prefix.substring(previousEnd);
+                String trailing = leftSide.substring(leftEnd);
+                return new Edit(leftSide.length() - previousStart, 0,
+                        currentWord + separator + previousWord + trailing);
+            }
+        }
+
+        if (rightStart < rightEnd) {
+            String remainder = rightSide.substring(rightEnd);
+            int nextStart = nextWordStart(remainder);
+            int nextEnd = nextWordEnd(remainder);
+            if (nextStart < nextEnd) {
+                String nextWord = remainder.substring(nextStart, nextEnd);
+                String currentWord = rightSide.substring(rightStart, rightEnd);
+                String leading = rightSide.substring(0, rightStart);
+                String separator = remainder.substring(0, nextStart);
+                return new Edit(0, rightEnd + nextEnd,
+                        leading + nextWord + separator + currentWord);
+            }
+        }
+        return null;
     }
 
     /** Finds a case-insensitive Unicode match without splitting surrogate pairs. */
