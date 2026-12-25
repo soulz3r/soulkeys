@@ -174,6 +174,7 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 - [x] Separate keycap shape, radius, spacing, fill, border and shadow from key-label typography.
 - [x] Customize primary labels and shift hints independently: family, weight, scale, alignment, color, opacity and position.
 - [x] Give Fn-layer transitions and keypress feedback independent visual and motion controls.
+- [x] Keep Shift behavior predictable: one tap enables one-shot shifted labels, a second tap inside Android's double-tap timeout locks Caps Lock, another tap unlocks it, and typing consumes one-shot Shift.
 - [x] Keep sound packs, per-event sound behavior, volume and haptics independently configurable.
 - [x] Add bounded repeat timing controls and load the settings when pointer trackers and the keyboard view are created.
 - [x] Keep presentation drawing separate from the keyboard key objects and their touch hitboxes.
