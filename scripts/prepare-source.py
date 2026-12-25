@@ -908,7 +908,7 @@ public final class Main extends Activity {
         LinearLayout.LayoutParams settingsButtonParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         settingsButtonParams.topMargin = dp(16);
-        root.addView(action("Customize appearance & motion", false, new View.OnClickListener() {
+        root.addView(action("Settings & customization", false, new View.OnClickListener() {
             @Override public void onClick(View view) {
                 startActivity(new Intent(Main.this, SoulKeysSettingsActivity.class));
             }
