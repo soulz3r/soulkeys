@@ -28,6 +28,45 @@ if not slashes[0].get(ns + "shiftLabel"):
     sys.exit("Forward slash must retain its shifted question-mark hint")
 
 base = Path(__file__).resolve().parents[1]
+
+icon_source = base / "assets/icons/app_icon.png"
+if not icon_source.is_file():
+    sys.exit("Missing the canonical SoulKeys launcher icon source.")
+icon_data = icon_source.read_bytes()
+icon_res = base / "build/work/res"
+for generated_icon in (
+    icon_res / "drawable-nodpi/soulkeys_launcher.png",
+    icon_res / "mipmap-nodpi/ic_launcher.png",
+):
+    if not generated_icon.is_file():
+        sys.exit(f"Missing generated launcher icon: {generated_icon.relative_to(base)}")
+    if generated_icon.read_bytes() != icon_data:
+        sys.exit(f"Generated launcher icon differs from the canonical source: {generated_icon}")
+
+adaptive_icon_path = icon_res / "mipmap-anydpi-v26/ic_launcher.xml"
+if not adaptive_icon_path.is_file():
+    sys.exit("Missing adaptive SoulKeys launcher icon.")
+adaptive_icon = ET.parse(adaptive_icon_path).getroot()
+if adaptive_icon.tag != "adaptive-icon":
+    sys.exit("Android 8+ launcher icon must use an adaptive-icon resource.")
+adaptive_foreground = adaptive_icon.find("foreground")
+if adaptive_foreground is None or adaptive_foreground.get(
+    "{http://schemas.android.com/apk/res/android}drawable"
+) != "@drawable/soulkeys_launcher":
+    sys.exit("Adaptive launcher icon does not use the canonical SoulKeys artwork.")
+if (icon_res / "mipmap-anydpi/ic_launcher.xml").exists():
+    sys.exit("An obsolete non-adaptive launcher icon can override the canonical artwork.")
+if (icon_res / "drawable/ic_launcher_foreground.xml").exists():
+    sys.exit("The obsolete vector launcher foreground was not removed.")
+
+manifest_path = base / "build/work/AndroidManifest.xml"
+if not manifest_path.is_file():
+    sys.exit("Missing prepared Android manifest.")
+manifest = ET.parse(manifest_path).getroot()
+application = manifest.find("application")
+if application is None or application.get("{http://schemas.android.com/apk/res/android}icon") != "@mipmap/ic_launcher":
+    sys.exit("Android manifest is not using the generated SoulKeys launcher icon.")
+
 view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
 if not view_path.is_file():
     sys.exit("Missing prepared keyboard renderer.")
