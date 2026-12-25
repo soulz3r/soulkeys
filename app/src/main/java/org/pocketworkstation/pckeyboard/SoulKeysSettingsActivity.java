@@ -20,6 +20,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -606,6 +607,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         TextView state = text(summary, 10, accentColor());
         state.setSingleLine(true);
+        state.setEllipsize(android.text.TextUtils.TruncateAt.END);
         state.setTag("summary:" + destination);
         LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1134,8 +1136,14 @@ public final class SoulKeysSettingsActivity extends Activity {
             return insets;
         });
         scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
+        scroll.setAlpha(0.96f);
+        scroll.setTranslationY(dp(5));
         setContentView(scroll);
         scroll.requestApplyInsets();
+        scroll.animate().alpha(1.0f).translationY(0.0f)
+                .setDuration(190L)
+                .setInterpolator(new DecelerateInterpolator(1.5f))
+                .start();
     }
 
     @Override protected void onCreate(Bundle state) {
