@@ -496,6 +496,9 @@ jobs:
           assert "setEllipsize(android.text.TextUtils.TruncateAt.END)" in source
           assert "startAnimation()" in source
           assert "onDetachedFromWindow()" in source
+          assert "void setActive(boolean enabled)" in source
+          assert "homeSignalView.setActive(false)" in source
+          assert "homeSignalView.setActive(true)" in source
           assert "class ControlDeckView extends View" in source
           assert "class MotionDemoView extends View" in source
           assert "drawTransition(canvas, theme, width, height, fn, shift)" in source
