@@ -1946,13 +1946,19 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         }
         final WindowInsetsController controller = imeWindow.getInsetsController();
         if (controller != null) {
-            controller.hide(WindowInsets.Type.captionBar());
+            controller.setSystemBarsBehavior(
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(WindowInsets.Type.navigationBars()
+                    | WindowInsets.Type.captionBar());
         }
-        // The IME window controller can still be settling during the first show callback.
+        // Apply again after attachment because the IME decor may receive its insets later.
         imeWindow.getDecorView().post(() -> {
             final WindowInsetsController retryController = imeWindow.getInsetsController();
             if (retryController != null) {
-                retryController.hide(WindowInsets.Type.captionBar());
+                retryController.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                retryController.hide(WindowInsets.Type.navigationBars()
+                        | WindowInsets.Type.captionBar());
             }
         });
     }
