@@ -105,7 +105,8 @@ for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSetti
 
 backup_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
 backup_source = backup_path.read_text(encoding="utf-8")
-for marker in ("SoulKeysKeyboardSettings.PROFILE_MAP_KEY", "soulkeys_repeat_start_delay",
+for marker in ("SoulKeysKeyboardSettings.PROFILE_MAP_KEY", "soulkeys_key_fill",
+               "soulkeys_repeat_start_delay",
                "soulkeys_sound_characters", "soulkeys_key_shape"):
     if marker not in backup_source:
         sys.exit(f"Settings backup is missing keyboard settings support: {marker}")
@@ -129,6 +130,7 @@ for marker in (
     "Repeat interval",
     "QUICK APPEARANCE PRESETS",
     "Terminal contrast",
+    "Show advanced typography and hints",
 ):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
