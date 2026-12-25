@@ -116,6 +116,15 @@ adb shell monkey -p "$PACKAGE" 1 >/dev/null
 sleep 2
 assert_active "$MAIN"
 
+# The launcher mirrors the Field Console and its module cards deep-link correctly.
+tap_text "Appearance"
+assert_active "$SETTINGS"
+tap_text "‹"
+assert_active "$SETTINGS"
+adb shell input keyevent 4
+sleep 1
+assert_active "$MAIN"
+
 tap_text "Open Field Console  ↗"
 sleep 2
 assert_active "$SETTINGS"
@@ -136,6 +145,10 @@ assert_active "$SETTINGS"
 for page in "Keyboard" "Appearance" "Motion lab" "Sound library" "Touch response" "Profiles" "Productivity" "System" "Accessibility"; do
     tap_text "$page"
     assert_active "$SETTINGS"
+    if [[ "$page" == "System" ]]; then
+        tap_text "Copy diagnostics"
+        assert_active "$SETTINGS"
+    fi
     tap_text "‹"
     assert_active "$SETTINGS"
 done
@@ -182,6 +195,19 @@ tap_text "Productivity"
 tap_text "＋  New snippet"
 input_text "@edit:0" "SmokeSnippet"
 input_text "@edit:1" "hello_world"
+tap_text "Save"
+tap_text "Edit"
+input_text "@edit:0" "SmokeSnippet_Edited"
+input_text "@edit:1" "hello_world_edited"
+tap_text "Save"
+tap_text "Copy"
+tap_text "＋  New text macro"
+input_text "@edit:0" "SmokeMacro"
+input_text "@edit:1" "printf_smoke"
+tap_text "Save"
+tap_text "Edit"
+input_text "@edit:0" "SmokeMacro_Edited"
+input_text "@edit:1" "printf_smoke_edited"
 tap_text "Save"
 tap_text "Copy"
 tap_text "＋  Save current clipboard text"
