@@ -1513,11 +1513,25 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     : ("bounce".equals(soulPressAnimation) ? 0.085f
                     : ("glow".equals(soulPressAnimation) ? 0.025f
                     : ("pulse".equals(soulPressAnimation) ? 0.06f
-                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f))));
+                    : ("squish".equals(soulPressAnimation) ? 0.09f
+                    : ("tilt".equals(soulPressAnimation) ? 0.035f
+                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f))))));
             if (!"off".equals(soulPressAnimation)) {
-                float pressScale = 1.0f
-                        - Math.max(-0.08f, Math.min(1.0f, soulPressRaw)) * soulPressStrength;
-                canvas.scale(pressScale, pressScale,
+                float pressProgress = Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+                float pressScaleX = 1.0f - pressProgress * soulPressStrength;
+                float pressScaleY = pressScaleX;
+                if ("squish".equals(soulPressAnimation)) {
+                    pressScaleX = 1.0f + 0.025f * pressProgress;
+                    pressScaleY = 1.0f - 0.09f * pressProgress;
+                } else if ("tilt".equals(soulPressAnimation)) {
+                    float direction = key.x + key.width * 0.5f
+                            < mKeyboard.getMinWidth() * 0.5f ? 1.0f : -1.0f;
+                    canvas.rotate(direction * 1.35f * pressProgress,
+                            key.width * 0.5f, key.height * 0.5f);
+                    pressScaleX = 1.0f - 0.02f * pressProgress;
+                    pressScaleY = pressScaleX;
+                }
+                canvas.scale(pressScaleX, pressScaleY,
                         key.width * 0.5f, key.height * 0.5f);
             }
             float soulLayerProgress = getSoulLayerFrameProgress(key);
