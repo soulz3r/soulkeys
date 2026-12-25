@@ -77,6 +77,7 @@ public final class SoulKeysTheme {
         return new int[]{background,function,pressed,text,hint,accent,cursor};
     }
     public static int background(String id) { return palette(id)[0]; }
+    public static int keyboardBackground(String id) { return palette(id)[1]; }
     public static int functionBackground(String id) { return palette(id)[1]; }
     public static int pressedBackground(String id) { return palette(id)[2]; }
     public static int text(String id, int fallback) { return isValid(id) ? palette(id)[3] : fallback; }
