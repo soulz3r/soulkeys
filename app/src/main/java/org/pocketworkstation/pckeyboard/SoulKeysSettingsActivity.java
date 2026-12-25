@@ -936,6 +936,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                                 1.0f - p, 1.0f, 1.0f);
                         drawLabel(canvas, targetLabel, hintX, hintY, hintSize, accent,
                                 1.0f, 1.0f, 1.0f);
+                        canvas.restore();
                         continue;
                     }
                     float oldAlpha = 1.0f - p;
