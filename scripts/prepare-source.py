@@ -1737,6 +1737,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
         + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
+        + "        final float soulPressIntensity = Math.max(50, Math.min(150, soulPrefs.getInt(\"soulkeys_press_intensity\", 100))) / 100.0f;\n"
         + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
         + "        canvas.drawColor(SoulKeysTheme.keyboardBackground(soulTheme));\n"
         + "        final int soulTextColor = SoulKeysTheme.text(soulTheme, mKeyTextColor);\n"
@@ -1804,21 +1805,21 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     : ("pulse".equals(soulPressAnimation) ? 0.06f
                     : ("squish".equals(soulPressAnimation) ? 0.09f
                     : ("tilt".equals(soulPressAnimation) ? 0.035f
-                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f))))));
+                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f)))))) * soulPressIntensity;
             if (!"off".equals(soulPressAnimation)) {
                 float pressProgress = Math.max(0.0f,
                         Math.min(soulPressLimit, soulPressRaw));
                 float pressScaleX = 1.0f - pressProgress * soulPressStrength;
                 float pressScaleY = pressScaleX;
                 if ("squish".equals(soulPressAnimation)) {
-                    pressScaleX = 1.0f + 0.025f * pressProgress;
-                    pressScaleY = 1.0f - 0.09f * pressProgress;
+                    pressScaleX = 1.0f + 0.025f * pressProgress * soulPressIntensity;
+                    pressScaleY = 1.0f - 0.09f * pressProgress * soulPressIntensity;
                 } else if ("tilt".equals(soulPressAnimation)) {
                     float direction = key.x + key.width * 0.5f
                             < mKeyboard.getMinWidth() * 0.5f ? 1.0f : -1.0f;
-                    canvas.rotate(direction * 1.35f * pressProgress,
+                    canvas.rotate(direction * 1.35f * pressProgress * soulPressIntensity,
                             key.width * 0.5f, key.height * 0.5f);
-                    pressScaleX = 1.0f - 0.02f * pressProgress;
+                    pressScaleX = 1.0f - 0.02f * pressProgress * soulPressIntensity;
                     pressScaleY = pressScaleX;
                 }
                 canvas.scale(pressScaleX, pressScaleY,
@@ -1877,9 +1878,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 for (int glowPass = 0; glowPass < glowPasses; glowPass++) {
                     soulKeyPulseBounds.set(keyContentBounds);
                     float spread = "glow".equals(soulPressAnimation)
-                            ? (0.8f + glowPass * 1.7f) * soulDensity
+                            ? (0.8f + glowPass * 1.7f) * soulPressIntensity * soulDensity
                             : ("pulse".equals(soulPressAnimation)
-                                    ? (1.0f - Math.min(1.0f, soulPressVisual)) * 2.5f * soulDensity
+                                    ? (1.0f - Math.min(1.0f, soulPressVisual)) * 2.5f * soulPressIntensity * soulDensity
                                     : 0.0f);
                     soulKeyPulseBounds.inset(-soulDensity - spread, -soulDensity - spread);
                     int pulseAlpha = "impact".equals(soulPressAnimation) ? 82
