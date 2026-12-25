@@ -34,8 +34,10 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysShiftState.stateWhilePressed(SoulKeysShiftState.SHIFT_OFF)
                         == SoulKeysShiftState.SHIFT_ON
                         && SoulKeysShiftState.stateWhilePressed(SoulKeysShiftState.SHIFT_LOCKED)
+                                == SoulKeysShiftState.SHIFT_CAPS
+                        && SoulKeysShiftState.stateWhilePressed(SoulKeysShiftState.SHIFT_CAPS_LOCKED)
                                 == SoulKeysShiftState.SHIFT_CAPS,
-                "holding Shift must show the shifted key labels");
+                "holding Shift must show the shifted key labels in both lock styles");
         check(SoulKeysShiftState.afterEditorUpdate(
                         SoulKeysShiftState.SHIFT_ON, false, SoulKeysShiftState.SHIFT_OFF,
                         false, true) == SoulKeysShiftState.SHIFT_OFF,
