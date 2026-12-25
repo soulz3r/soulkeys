@@ -299,6 +299,13 @@ jobs:
           assert len(utility_labels) == 9
           assert utility_labels["Esc"].get(ns + "keyWidth") == "18.635%p"
           assert utility_labels["Tab"].get(ns + "keyWidth") == "18.635%p"
+          assert utility_labels["\\\\"] .get(ns + "shiftLabel") is None
+          slash_keys = [
+              key for row in rows for key in row.findall("Key")
+              if key.get(ns + "keyLabel") == "/"
+          ]
+          assert len(slash_keys) == 1
+          assert slash_keys[0].get(ns + "shiftLabel") not in (None, "")
           assert not any(key.get(ns + "keyLabel") in {"Home", "End", "Del", "&"} for key in utility_keys)
           utility_widths = [
               float(key.get(ns + "keyWidth").removesuffix("%p"))
@@ -453,6 +460,23 @@ jobs:
           grep -Fq 'sound_on' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Reset section to defaults' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SOULKEYS  /  FIELD CONSOLE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SOULKEYS  /  FIELD CONSOLE' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Open Field Console' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Settings & customization' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'PAGE_PROFILES' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'PAGE_PRODUCTIVITY' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'PAGE_SYSTEM' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'PAGE_SEARCH' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SoulKeysProfileStore.apply(prefs, profile)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SoulKeysTextLibrary.save' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'SoulKeysSettingsBackup.exportJson' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'soulkeys_reduce_motion' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'soulkeys_haptic_strength' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'soulLabelScale' scripts/prepare-source.py
+          grep -Fq 'soulKeyBorderWidth' scripts/prepare-source.py
+          grep -Fq 'def prepare_haptics' scripts/prepare-source.py
+          grep -Fq 'soulMotionDuration' scripts/soulkeys_motion.py
+
           grep -Fq 'currentEditorLabel()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'scroll.animate().alpha(1.0f).translationY(0.0f)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Appearance' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
