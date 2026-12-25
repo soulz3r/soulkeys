@@ -198,6 +198,9 @@ ime_source = ime_path.read_text(encoding="utf-8")
 for marker in (
     "handleSoulKeysEditorCommand",
     "SoulKeysKeymapStore.resolve",
+    '"capitalize-word".equals(command)',
+    '"copy-region".equals(command) || "kill-region".equals(command)',
+    '"beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)',
     "mSoulKeysKeySequence",
     "mSoulKeysKeySequence.expire",
     "mSoulKeysKeySequence.candidate",
