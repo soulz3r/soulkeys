@@ -1080,13 +1080,13 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
-    private void renderPage(String page) {
-        boolean knownPage = PAGE_HOME.equals(page) || PAGE_APPEARANCE.equals(page)
-                || PAGE_MOTION.equals(page) || PAGE_MOTION_SHIFT.equals(page)
-                || PAGE_MOTION_FN.equals(page) || PAGE_MOTION_PRESS.equals(page)
-                || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
-                || PAGE_FEEDBACK.equals(page);
-        if (!knownPage) page = PAGE_HOME;
+    private void renderPage(String requestedPage) {
+        boolean knownPage = PAGE_HOME.equals(requestedPage) || PAGE_APPEARANCE.equals(requestedPage)
+                || PAGE_MOTION.equals(requestedPage) || PAGE_MOTION_SHIFT.equals(requestedPage)
+                || PAGE_MOTION_FN.equals(requestedPage) || PAGE_MOTION_PRESS.equals(requestedPage)
+                || PAGE_MOTION_POPUP.equals(requestedPage) || PAGE_SOUND.equals(requestedPage)
+                || PAGE_FEEDBACK.equals(requestedPage);
+        final String page = knownPage ? requestedPage : PAGE_HOME;
         if (!PAGE_HOME.equals(page) && homeSignalView != null) {
             homeSignalView.setActive(false);
             homeSignalView = null;
