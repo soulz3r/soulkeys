@@ -19,7 +19,7 @@ We do **not** retain the upstream product UI. The build removes the theme choose
 
 ## Versioning
 
-The current development version is **0.0.3**. The canonical version is stored in the root `VERSION` file.
+The current development version is **0.0.4**. The canonical version is stored in the root `VERSION` file.
 
 SoulKeys follows the Neovim Android release convention:
 
@@ -71,11 +71,17 @@ The default signing key is a local debug key stored outside the repository at `$
 
 ## 0.0.4 customization and motion (development)
 
-The 0.0.4 branch introduces a SoulKeys-owned appearance settings screen with persistent palette, keycap geometry and feedback controls. The initial palettes are MinMax Phosphor, Terminal Amber and Monochrome. Key radius and separation affect the drawn keycaps only; the keyboard's touch geometry remains unchanged.
+The 0.0.4 branch adds a SoulKeys-owned appearance and motion screen. It keeps the MinMax Phosphor, Terminal Amber and Monochrome palettes, adjustable keycap geometry, and independent haptic/sound controls.
 
-The keyboard renderer reads these preferences from Android's shared preference store during redraw. Pressed-key scale feedback, haptic feedback, key sounds and the animated character preview can be controlled independently. Shader-based glow, blur and advanced motion are intentionally not exposed yet: they need device-side frame-time, battery and thermal measurements before they can be enabled safely.
+Motion can be tuned independently:
+- Shift labels: Hint Morph, Vertical Flip, Cascade or Off. The faded alternate character moves into the main label position and returns to its corner when Shift is released.
+- Fn layer changes: Cascade, Crossfade, Slide, Vertical Flip or Off. Matching key labels animate between the normal and Fn layouts.
+- Key presses: Spring, Soft, Impact or Off. The keycap scales, its surface responds, and a restrained accent pulse reinforces the press/release.
+- Character preview: Bounce, Soft or Off, with an animated handoff when the preview changes while a key is held.
 
-This is development work, not a release claim. Build validation and physical-device testing are required before 0.0.4 is promoted.
+Animations are interrupted and cleaned up when the layout or IME view changes. Touch hitboxes remain independent of the drawn keycap motion. Shader-based glow and blur remain out until frame time, battery use and thermal behavior can be measured on supported Android devices.
+
+This is development work, not a release claim. CI source/build checks and physical-device testing are required before 0.0.4 is promoted.
 
 ## 0.0.3 visual priorities
 
