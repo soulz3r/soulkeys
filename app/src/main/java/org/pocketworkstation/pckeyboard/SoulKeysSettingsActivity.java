@@ -1738,6 +1738,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 } else {
                     float eased = bounceOut(p);
                     scale = 0.70f + 0.30f * eased;
+                    alpha = 0.84f + 0.16f * eased;
                     offsetY = dp(7) * (1.0f - eased);
                 }
             } else if ("elastic".equals(style)) {
@@ -1745,8 +1746,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     scale = 0.78f + 0.22f * p;
                     alpha = p;
                 } else {
-                    scale = 0.58f + 0.42f * clamp(elasticOut(p));
-                    offsetY = dp(5) * (1.0f - p);
+                    float eased = clamp(elasticOut(p));
+                    scale = 0.58f + 0.42f * eased;
+                    alpha = 0.78f + 0.22f * eased;
+                    offsetY = dp(5) * (1.0f - eased);
                 }
             } else if ("soft".equals(style)) {
                 float eased = ease(p);
