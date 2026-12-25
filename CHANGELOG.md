@@ -53,6 +53,7 @@ All notable SoulKeys changes are documented here.
 - Make popup entry, label handoff and dismissal use the selected style consistently; remove the restricted PopupWindow animation preset so all popup styles are available to the preview glyph.
 - Separate the directional Cascade transition from the center-out radial Ripple transition in the Fn layer.
 - Keep keycap motion consistent with the renderer's shared fold and tilt response; let each animation style control its labels rather than adding fake keycap transformations in the preview.
+- Match keypress preview interpolation and glow-ring opacity to the real press, hold and release animators; preserve the sustained Pulse state during the preview.
 - Align profile key-radius and key-gap validation ranges with their appearance controls.
 - Cancel preview animators before immediately hiding disabled or non-character key previews, preventing stale transforms from leaking into the next popup.
 - Add structured GitHub bug-report and feature-feedback forms; collect useful reproduction details and link both forms plus the issue tracker from the settings footer.
