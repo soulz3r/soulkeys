@@ -50,6 +50,7 @@ All notable SoulKeys changes are documented here.
 - Give Shift, Fn, keypress and character-popup motion systems independent detail pages, each with its own replayable preview and focused style choices.
 - Rework the previews to demonstrate each animation family separately, including popup entry and exit, radial Fn ripple, spring key response, multi-ring glow and pulse feedback.
 - Add restrained animated page transitions and prevent long module summaries from clipping; keep the dashboard's editor-engine status in sync with the actual preference.
+- Refresh keyboard activation state when returning from Android's input-method settings, and route unknown saved pages back to the dashboard cleanly.
 - Make popup entry, label handoff and dismissal use the selected style consistently; remove the restricted PopupWindow animation preset so all popup styles are available to the preview glyph.
 - Separate the directional Cascade transition from the center-out radial Ripple transition in the Fn layer.
 - Keep keycap motion consistent with the renderer's shared fold and tilt response; let each animation style control its labels rather than adding fake keycap transformations in the preview.
