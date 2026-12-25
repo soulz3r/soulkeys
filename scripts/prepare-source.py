@@ -1048,10 +1048,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (mSoulKeysCanRotateYank && mSoulKeysLastYankLength > 0
                     && mSoulKeysKillRingIndex >= 0) {
                 for (int i = 1; i < mSoulKeysKillRing.length; i++) {
-                    int candidate = (mSoulKeysKillRingIndex + i) % mSoulKeysKillRing.length;
-                    if (mSoulKeysKillRing[candidate] != null) {
-                        mSoulKeysKillRingIndex = candidate;
-                        mSoulKeysKillBuffer = mSoulKeysKillRing[candidate];
+                    int ringCandidate = (mSoulKeysKillRingIndex + i) % mSoulKeysKillRing.length;
+                    if (mSoulKeysKillRing[ringCandidate] != null) {
+                        mSoulKeysKillRingIndex = ringCandidate;
+                        mSoulKeysKillBuffer = mSoulKeysKillRing[ringCandidate];
                         ic.deleteSurroundingText(mSoulKeysLastYankLength, 0);
                         ic.commitText(mSoulKeysKillBuffer, 1);
                         mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
