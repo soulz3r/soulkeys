@@ -25,7 +25,12 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_position", "soulkeys_preview_entry_animation",
             "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
             "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
-            "soulkeys_hint_font", SoulKeysPreviewSettings.PROFILE_MAP_KEY,
+            "soulkeys_hint_font", SoulKeysPreviewSettings.PROFILE_MAP_KEY, SoulKeysKeyboardSettings.PROFILE_MAP_KEY,
+            "soulkeys_key_shape", "soulkeys_key_fill", "soulkeys_key_fill_custom_color",
+            "soulkeys_key_label_weight", "soulkeys_key_label_color",
+            "soulkeys_key_label_alignment", "soulkeys_key_label_custom_color",
+            "soulkeys_hint_weight", "soulkeys_hint_color", "soulkeys_hint_alignment",
+            "soulkeys_hint_custom_color",
             SoulKeysKeymapStore.PREFERENCES_KEY, SoulKeysKeymapStore.PROFILE_MAP_KEY));
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
@@ -43,10 +48,16 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
             "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
             "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
-            "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"));
+            "soulkeys_hint_offset_x", "soulkeys_hint_offset_y",
+            "soulkeys_key_shadow", "soulkeys_key_label_opacity",
+            "soulkeys_key_label_offset_y", "soulkeys_repeat_start_delay",
+            "soulkeys_repeat_interval"));
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
             "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion",
-            "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible"));
+            "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible",
+            "soulkeys_sound_characters", "soulkeys_sound_space",
+            "soulkeys_sound_delete", "soulkeys_sound_enter",
+            "soulkeys_sound_modifiers", "soulkeys_sound_function"));
 
     private SoulKeysSettingsBackup() {
     }
@@ -174,6 +185,7 @@ public final class SoulKeysSettingsBackup {
         }
         editor.apply();
         SoulKeysPreviewSettings.sanitizePreferences(preferences);
+        SoulKeysKeyboardSettings.sanitizePreferences(preferences);
         SoulKeysKeymapStore.sanitizePreferences(preferences);
         SoulKeysPreferences.migrate(preferences);
         return imported;

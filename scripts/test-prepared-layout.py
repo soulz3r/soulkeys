@@ -28,6 +28,45 @@ if not slashes[0].get(ns + "shiftLabel"):
     sys.exit("Forward slash must retain its shifted question-mark hint")
 
 base = Path(__file__).resolve().parents[1]
+
+icon_source = base / "assets/icons/app_icon.png"
+if not icon_source.is_file():
+    sys.exit("Missing the canonical SoulKeys launcher icon source.")
+icon_data = icon_source.read_bytes()
+icon_res = base / "build/work/res"
+for generated_icon in (
+    icon_res / "drawable-nodpi/soulkeys_launcher.png",
+    icon_res / "mipmap-nodpi/ic_launcher.png",
+):
+    if not generated_icon.is_file():
+        sys.exit(f"Missing generated launcher icon: {generated_icon.relative_to(base)}")
+    if generated_icon.read_bytes() != icon_data:
+        sys.exit(f"Generated launcher icon differs from the canonical source: {generated_icon}")
+
+adaptive_icon_path = icon_res / "mipmap-anydpi-v26/ic_launcher.xml"
+if not adaptive_icon_path.is_file():
+    sys.exit("Missing adaptive SoulKeys launcher icon.")
+adaptive_icon = ET.parse(adaptive_icon_path).getroot()
+if adaptive_icon.tag != "adaptive-icon":
+    sys.exit("Android 8+ launcher icon must use an adaptive-icon resource.")
+adaptive_foreground = adaptive_icon.find("foreground")
+if adaptive_foreground is None or adaptive_foreground.get(
+    "{http://schemas.android.com/apk/res/android}drawable"
+) != "@drawable/soulkeys_launcher":
+    sys.exit("Adaptive launcher icon does not use the canonical SoulKeys artwork.")
+if (icon_res / "mipmap-anydpi/ic_launcher.xml").exists():
+    sys.exit("An obsolete non-adaptive launcher icon can override the canonical artwork.")
+if (icon_res / "drawable/ic_launcher_foreground.xml").exists():
+    sys.exit("The obsolete vector launcher foreground was not removed.")
+
+manifest_path = base / "build/work/AndroidManifest.xml"
+if not manifest_path.is_file():
+    sys.exit("Missing prepared Android manifest.")
+manifest = ET.parse(manifest_path).getroot()
+application = manifest.find("application")
+if application is None or application.get("{http://schemas.android.com/apk/res/android}icon") != "@mipmap/ic_launcher":
+    sys.exit("Android manifest is not using the generated SoulKeys launcher icon.")
+
 view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
 if not view_path.is_file():
     sys.exit("Missing prepared keyboard renderer.")
@@ -53,6 +92,39 @@ for marker in (
     if marker not in view_source:
         sys.exit(f"Prepared renderer is missing preview/hint support: {marker}")
 
+for marker in (
+    "soulkeys_key_shape",
+    "soulkeys_key_fill",
+    "soulkeys_key_fill_custom_color",
+    "soulkeys_key_shadow",
+    "soulkeys_key_label_weight",
+    "soulkeys_key_label_alignment",
+    "soulkeys_key_label_opacity",
+    "soulkeys_hint_weight",
+    "soulkeys_hint_color",
+    "soulkeys_hint_alignment",
+    "soulKeyDrawRadius",
+    "soulKeyFillMode",
+    "soulKeyBaseFillColor",
+    "soulKeyShadowPaint",
+    "displayHeight - popupHeight - mWindowY",
+    "getWidth() - popupWidth",
+    "soulConfiguredLabelColor",
+    "soulConfiguredHintColor",
+):
+    if marker not in view_source:
+        sys.exit(f"Prepared renderer is missing keyboard appearance support: {marker}")
+
+pointer_path = base / "build/work/java/org/pocketworkstation/pckeyboard/PointerTracker.java"
+if not pointer_path.is_file():
+    sys.exit("Missing prepared key repeat tracker.")
+pointer_source = pointer_path.read_text(encoding="utf-8")
+if "soulkeys_repeat_start_delay" not in pointer_source:
+    sys.exit("Initial key repeat delay is not preference-driven.")
+
+if "soulkeys_repeat_interval" not in view_source:
+    sys.exit("Key repeat interval is not preference-driven.")
+
 activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 activity = activity_path.read_text(encoding="utf-8")
 for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
@@ -62,6 +134,53 @@ for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
                "SHIFT & ALTERNATE HINTS"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned customization section: {marker}")
+
+keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+if not keyboard_settings.is_file():
+    sys.exit("Missing validated keyboard appearance, sound and repeat settings.")
+keyboard_settings_source = keyboard_settings.read_text(encoding="utf-8")
+for marker in ("soulkeys_hint_font", "soulkeys_hint_scale", "soulkeys_hint_opacity",
+               "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
+    if marker not in keyboard_settings_source:
+        sys.exit(f"Profile settings are missing hint typography persistence: {marker}")
+
+profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
+for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
+               "SoulKeysKeyboardSettings.deleteProfile"):
+    if marker not in profile_store:
+        sys.exit(f"Saved profiles are missing keyboard settings support: {marker}")
+
+backup_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+backup_source = backup_path.read_text(encoding="utf-8")
+for marker in ("SoulKeysKeyboardSettings.PROFILE_MAP_KEY", "soulkeys_key_fill",
+               "soulkeys_repeat_start_delay",
+               "soulkeys_sound_characters", "soulkeys_key_shape"):
+    if marker not in backup_source:
+        sys.exit(f"Settings backup is missing keyboard settings support: {marker}")
+
+sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+sound_manager = sound_manager_path.read_text(encoding="utf-8")
+for marker in ("isSoundEventEnabled", "soundCharacters", "soundSpace",
+               "soundDelete", "soundEnter", "soundModifiers", "soundFunction"):
+    if marker not in sound_manager:
+        sys.exit(f"Sound engine is missing per-event control: {marker}")
+
+for marker in (
+    "PER-KEY SOUND EVENTS",
+    "soulkeys_sound_characters",
+    "soulkeys_sound_space",
+    "soulkeys_sound_delete",
+    "soulkeys_sound_enter",
+    "soulkeys_sound_modifiers",
+    "soulkeys_sound_function",
+    "Initial repeat delay",
+    "Repeat interval",
+    "QUICK APPEARANCE PRESETS",
+    "Terminal contrast",
+    "Show advanced typography and hints",
+):
+    if marker not in activity:
+        sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
 
 profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 if not profile_helper.is_file():
@@ -88,8 +207,61 @@ for marker in (
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
 
+shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+if not shift_ime_path.is_file():
+    sys.exit("Missing prepared input-method Shift handler.")
+shift_ime_source = shift_ime_path.read_text(encoding="utf-8")
+for marker in (
+    "SoulKeysShiftState.afterEditorUpdate",
+    "SoulKeysShiftState.stateWhilePressed",
+    "SoulKeysShiftState.nextTapState",
+    "ViewConfiguration.getDoubleTapTimeout()",
+    "mSoulKeysLastShiftTapTime",
+    "mSoulKeysShiftPressTime",
+):
+    if marker not in shift_ime_source:
+        sys.exit(f"Prepared Shift behavior is missing: {marker}")
+if "nextShiftState(" in shift_ime_source or "getCapsOrShiftLockState()" in shift_ime_source:
+    sys.exit("Legacy un-timed Shift state cycling is still present.")
+
+for marker in (
+    "hideSoulKeysImeNavigationBar",
+    "Build.VERSION.SDK_INT < 30",
+    "WindowInsets.Type.captionBar()",
+    "WindowInsets.Type.navigationBars()",
+    "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE",
+    "View.SYSTEM_UI_FLAG_HIDE_NAVIGATION",
+    "View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY",
+    "View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION",
+    "setSystemUiVisibility(navigationFlags)",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared IME is missing Android navigation-bar handling: {marker}")
+
+for marker in (
+    "createSoulKeysInputRoot",
+    "mSoulKeysSwitcherButtonRequestedVisible",
+    "switcherBar",
+    "onCustomImeSwitcherButtonRequestedVisible",
+    "setSoulKeysInputView",
+):
+    if marker in ime_source:
+        sys.exit(f"Prepared IME unexpectedly recreates a navigation control: {marker}")
+
+if ime_source.count("hideSoulKeysImeNavigationBar();") < 2:
+    sys.exit("Prepared IME does not reapply navigation-bar hiding when shown.")
+
+switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+if not switcher_path.is_file():
+    sys.exit("Missing prepared keyboard switcher.")
+switcher_source = switcher_path.read_text(encoding="utf-8")
+if "setSoulKeysInputView" in switcher_source:
+    sys.exit("KeyboardSwitcher references a removed SoulKeys input-view wrapper.")
+if "mInputMethodService.setInputView(mInputView);" not in switcher_source:
+    sys.exit("KeyboardSwitcher does not attach its input view directly.")
+
 for marker in ("KEYBINDINGS", "addKeybindingEditor", "promptForKeyBinding"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing custom keybinding support: {marker}")
 
-print("Prepared layout, customization renderer and keybinding engine passed.")
+print("Prepared layout, customization renderer, keybinding engine and IME navigation cleanup passed.")

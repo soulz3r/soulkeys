@@ -95,6 +95,45 @@ def overlay_project_assets(assets_dir: Path) -> None:
         shutil.copy2(source, destination)
 
 
+def prepare_launcher_icon(res_dir: Path) -> None:
+    """Build legacy and adaptive launcher icons from the single repository icon asset."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_icon = project_root / "assets/icons/app_icon.png"
+    if not source_icon.is_file():
+        fail(f"SoulKeys launcher icon source is missing: {source_icon}")
+    icon_data = source_icon.read_bytes()
+    if len(icon_data) < 8 or icon_data[:8] != b"\x89PNG\r\n\x1a\n":
+        fail(f"SoulKeys launcher icon is not a valid PNG: {source_icon}")
+
+    # Remove upstream and earlier launcher resources so no density can select
+    # an obsolete icon instead of the SoulKeys source artwork.
+    for existing in list(res_dir.rglob("ic_launcher.*")):
+        if existing.is_file() and existing.parent.name.startswith("mipmap-"):
+            existing.unlink()
+
+    old_foreground = res_dir / "drawable/ic_launcher_foreground.xml"
+    if old_foreground.exists():
+        old_foreground.unlink()
+
+    foreground_dir = res_dir / "drawable-nodpi"
+    foreground_dir.mkdir(parents=True, exist_ok=True)
+    (foreground_dir / "soulkeys_launcher.png").write_bytes(icon_data)
+
+    legacy_dir = res_dir / "mipmap-nodpi"
+    legacy_dir.mkdir(parents=True, exist_ok=True)
+    (legacy_dir / "ic_launcher.png").write_bytes(icon_data)
+
+    adaptive_dir = res_dir / "mipmap-anydpi-v26"
+    adaptive_dir.mkdir(parents=True, exist_ok=True)
+    adaptive = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/soulkeys_icon_background" />
+    <foreground android:drawable="@drawable/soulkeys_launcher" />
+</adaptive-icon>
+"""
+    (adaptive_dir / "ic_launcher.xml").write_text(adaptive, encoding="utf-8")
+
+
 def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
     """Decode the original base64 WAV bundles into byte-identical APK assets."""
     project_root = Path(__file__).resolve().parents[1]
@@ -318,17 +357,6 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     """Pin the app to one compact keyboard renderer and hide legacy settings keys."""
     switcher = java_dir / "org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
     text = switcher.read_text(encoding="utf-8")
-
-    # KeyboardSwitcher posts a deferred setInputView() after recreating the
-    # keyboard. Route that reattachment through LatinIME so a view is detached
-    # from any previous wrapper before a new wrapper is attached.
-    set_input_anchor = "                    mInputMethodService.setInputView(mInputView);"
-    if text.count(set_input_anchor) != 1:
-        fail("Could not locate KeyboardSwitcher input-view attachment")
-    text = text.replace(
-        set_input_anchor,
-        "                    mInputMethodService.setSoulKeysInputView(mInputView);",
-    )
 
     theme_pattern = re.compile(
         r"    private static final int\[\] THEMES = new int\[\] \{.*?\n    \};",
@@ -1272,7 +1300,200 @@ def prepare_repeatable_character_keys(res_dir: Path) -> None:
         print(f"[INFO] Repeatable printable keys: {filename} ({changed})")
 
 
+
+def prepare_shift_behavior(java_dir: Path) -> None:
+    """Apply the explicit one-shot Shift and double-tap Caps Lock state machine."""
+    ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
+    source = ime.read_text(encoding="utf-8")
+
+    def replace_once(old: str, new: str, description: str) -> None:
+        nonlocal source
+        count = source.count(old)
+        if count != 1:
+            fail(f"Could not locate {description} in LatinIME.java (found {count})")
+        source = source.replace(old, new)
+
+    replace_once(
+        "    private ModifierKeyState mShiftKeyState = new ModifierKeyState();\n",
+        "    private long mSoulKeysLastShiftTapTime;\n"
+        "    private long mSoulKeysShiftPressTime;\n"
+        "    private ModifierKeyState mShiftKeyState = new ModifierKeyState();\n",
+        "Shift state fields",
+    )
+
+    replace_once(
+        """            int oldState = getShiftState();
+            boolean isShifted = mShiftKeyState.isChording();
+            boolean isCapsLock = (oldState == Keyboard.SHIFT_CAPS_LOCKED || oldState == Keyboard.SHIFT_LOCKED);
+            boolean isCaps = isCapsLock || getCursorCapsMode(ic, attr) != 0;
+            //Log.i(TAG, "updateShiftKeyState isShifted=" + isShifted + " isCaps=" + isCaps + " isMomentary=" + mShiftKeyState.isMomentary() + " cursorCaps=" + getCursorCapsMode(ic, attr));
+            int newState = Keyboard.SHIFT_OFF;
+            if (isShifted) {
+                newState = (mSavedShiftState == Keyboard.SHIFT_LOCKED) ? Keyboard.SHIFT_CAPS : Keyboard.SHIFT_ON;
+            } else if (isCaps) {
+                newState = isCapsLock ? getCapsOrShiftLockState() : Keyboard.SHIFT_CAPS;
+            }""",
+        """            int oldState = getShiftState();
+            boolean isShifted = mShiftKeyState.isChording();
+            int newState = SoulKeysShiftState.afterEditorUpdate(
+                    oldState, isShifted, mSavedShiftState,
+                    getCursorCapsMode(ic, attr) != 0, sKeyboardSettings.capsLock);""",
+        "editor-driven Shift state update",
+    )
+
+    replace_once(
+        """    private void startMultitouchShift() {
+        int newState = Keyboard.SHIFT_ON;
+        if (mKeyboardSwitcher.isAlphabetMode()) {
+            mSavedShiftState = getShiftState();
+            if (mSavedShiftState == Keyboard.SHIFT_LOCKED) newState = Keyboard.SHIFT_CAPS;
+        }
+        handleShiftInternal(true, newState);
+    }""",
+        """    private void startMultitouchShift() {
+        int newState = Keyboard.SHIFT_ON;
+        if (mKeyboardSwitcher.isAlphabetMode()) {
+            mSavedShiftState = getShiftState();
+            newState = SoulKeysShiftState.stateWhilePressed(mSavedShiftState);
+        }
+        handleShiftInternal(true, newState);
+    }""",
+        "Shift press preview state",
+    )
+
+    replace_once(
+        """    private void commitMultitouchShift() {
+        if (mKeyboardSwitcher.isAlphabetMode()) {
+            int newState = nextShiftState(mSavedShiftState, true);
+            handleShiftInternal(true, newState);
+        } else {
+            // do nothing, keyboard is already flipped
+        }
+    }""",
+        """    private void commitMultitouchShift() {
+        if (mKeyboardSwitcher.isAlphabetMode()) {
+            int newState = getSoulKeysNextShiftTapState(mSavedShiftState);
+            handleShiftInternal(true, newState);
+        } else {
+            // do nothing, keyboard is already flipped
+        }
+    }""",
+        "Shift tap commit",
+    )
+
+    replace_once(
+        """    private void resetMultitouchShift() {
+        int newState = Keyboard.SHIFT_OFF;""",
+        """    private void resetMultitouchShift() {
+        mSoulKeysLastShiftTapTime = 0L;
+        mSoulKeysShiftPressTime = 0L;
+        int newState = Keyboard.SHIFT_OFF;""",
+        "Shift chord cleanup",
+    )
+
+    old_shift_helpers = """    private static int getCapsOrShiftLockState() {
+        return sKeyboardSettings.capsLock ? Keyboard.SHIFT_CAPS_LOCKED : Keyboard.SHIFT_LOCKED;
+    }
+    
+    // Rotate through shift states by successively pressing and releasing the Shift key.
+    private static int nextShiftState(int prevState, boolean allowCapsLock) {
+        if (allowCapsLock) {
+            if (prevState == Keyboard.SHIFT_OFF) {
+                return Keyboard.SHIFT_ON;
+            } else if (prevState == Keyboard.SHIFT_ON) {
+                return getCapsOrShiftLockState();
+            } else {
+                return Keyboard.SHIFT_OFF;
+            }
+        } else {
+            // currently unused, see toggleShift()
+            if (prevState == Keyboard.SHIFT_OFF) {
+                return Keyboard.SHIFT_ON;
+            } else {
+                return Keyboard.SHIFT_OFF;
+            }
+        }
+    }
+"""
+    new_shift_helpers = """    private int getSoulKeysNextShiftTapState(int previousState) {
+        long tapTime = mSoulKeysShiftPressTime > 0
+                ? mSoulKeysShiftPressTime : SystemClock.uptimeMillis();
+        long elapsed = tapTime - mSoulKeysLastShiftTapTime;
+        boolean doubleTap = mSoulKeysLastShiftTapTime > 0
+                && elapsed >= 0
+                && elapsed <= android.view.ViewConfiguration.getDoubleTapTimeout();
+        mSoulKeysLastShiftTapTime = tapTime;
+        mSoulKeysShiftPressTime = 0L;
+        return SoulKeysShiftState.nextTapState(
+                previousState, sKeyboardSettings.capsLock, doubleTap);
+    }
+"""
+    replace_once(old_shift_helpers, new_shift_helpers, "legacy Shift state cycle")
+
+    replace_once(
+        "                switcher.setShiftState(nextShiftState(getShiftState(), true));",
+        "                switcher.setShiftState(getSoulKeysNextShiftTapState(getShiftState()));",
+        "single-touch Shift tap handling",
+    )
+
+    replace_once(
+        "        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);",
+        """        mSoulKeysLastShiftTapTime = 0L;
+        mSoulKeysShiftPressTime = 0L;
+        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);""",
+        "Shift double-tap lifecycle reset",
+    )
+
+    replace_once(
+        """    public void onPress(int primaryCode) {
+        InputConnection ic = getCurrentInputConnection();""",
+        """    public void onPress(int primaryCode) {
+        if (primaryCode == Keyboard.KEYCODE_SHIFT) {
+            mSoulKeysShiftPressTime = SystemClock.uptimeMillis();
+        } else {
+            mSoulKeysLastShiftTapTime = 0L;
+            mSoulKeysShiftPressTime = 0L;
+        }
+        InputConnection ic = getCurrentInputConnection();""",
+        "Shift tap timing",
+    )
+
+    ime.write_text(source, encoding="utf-8")
+
+
 def prepare_keyboard_view(java_dir: Path) -> None:
+    # Repeat timing is configurable and is loaded when each pointer tracker is created.
+    tracker = java_dir / "org/pocketworkstation/pckeyboard/PointerTracker.java"
+    tracker_text = tracker.read_text(encoding="utf-8")
+    tracker_import = "import android.content.res.Resources;\n"
+    if tracker_text.count(tracker_import) != 1:
+        fail("Could not locate PointerTracker resource imports")
+    tracker_text = tracker_text.replace(
+        tracker_import,
+        "import android.content.Context;\n"
+        "import android.content.SharedPreferences;\n"
+        "import android.preference.PreferenceManager;\n"
+        + tracker_import,
+    )
+    tracker_signature = "Resources res, boolean slideKeyHack)"
+    if tracker_text.count(tracker_signature) != 1:
+        fail("Could not locate PointerTracker constructor signature")
+    tracker_text = tracker_text.replace(
+        tracker_signature,
+        "Resources res, boolean slideKeyHack, Context context)",
+    )
+    tracker_delay = "mDelayBeforeKeyRepeatStart = res.getInteger(R.integer.config_delay_before_key_repeat_start);"
+    if tracker_text.count(tracker_delay) != 1:
+        fail("Could not locate the initial repeat delay assignment")
+    tracker_text = tracker_text.replace(
+        tracker_delay,
+        "SharedPreferences repeatPreferences = PreferenceManager.getDefaultSharedPreferences(context);\n"
+        "        mDelayBeforeKeyRepeatStart = Math.max(200, Math.min(800,\n"
+        "                repeatPreferences.getInt(\"soulkeys_repeat_start_delay\",\n"
+        "                        res.getInteger(R.integer.config_delay_before_key_repeat_start))));",
+    )
+    tracker.write_text(tracker_text, encoding="utf-8")
+
     view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
     text = view.read_text(encoding="utf-8")
     anchor = "        final Resources res = getResources();"
@@ -1311,6 +1532,25 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n"
         + "import android.content.SharedPreferences;\n"
         + "import android.preference.PreferenceManager;\n",
+    )
+
+    repeat_interval_anchor = "mKeyRepeatInterval = res.getInteger(R.integer.config_key_repeat_interval);"
+    if base_text.count(repeat_interval_anchor) != 1:
+        fail("Could not locate the repeat interval assignment")
+    base_text = base_text.replace(
+        repeat_interval_anchor,
+        "SharedPreferences repeatPreferences = PreferenceManager.getDefaultSharedPreferences(context);\n"
+        "        mKeyRepeatInterval = Math.max(25, Math.min(120,\n"
+        "                repeatPreferences.getInt(\"soulkeys_repeat_interval\",\n"
+        "                        res.getInteger(R.integer.config_key_repeat_interval))));",
+    )
+
+    tracker_call = "new PointerTracker(i, mHandler, mKeyDetector, this, getResources(), enableSlideKeyHack());"
+    if base_text.count(tracker_call) != 1:
+        fail("Could not locate PointerTracker construction")
+    base_text = base_text.replace(
+        tracker_call,
+        "new PointerTracker(i, mHandler, mKeyDetector, this, getResources(), enableSlideKeyHack(), getContext());",
     )
 
     hint_padding_anchor = "        final Rect padding = mPadding;\n"
@@ -1484,11 +1724,25 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
-            int soulKeyRestColor = soulKeyChecked ? SoulKeysTheme.pressedBackground(soulTheme)
-                    : (soulKeyFunction
-                            ? blendSoulMotionColor(SoulKeysTheme.background(soulTheme),
-                                    SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint)
-                            : SoulKeysTheme.background(soulTheme));
+            int soulKeyRestColor;
+            if (soulKeyChecked) {
+                soulKeyRestColor = SoulKeysTheme.pressedBackground(soulTheme);
+            } else {
+                int soulKeyBaseFillColor = SoulKeysTheme.background(soulTheme);
+                if ("accent".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = soulAccentColor;
+                } else if ("function".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = SoulKeysTheme.functionBackground(soulTheme);
+                } else if ("custom".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = soulConfiguredKeyFillColor;
+                }
+                if (soulKeyFunction && !"function".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = blendSoulMotionColor(
+                            soulKeyBaseFillColor,
+                            SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint);
+                }
+                soulKeyRestColor = soulKeyBaseFillColor;
+            }
             int soulKeyBackgroundColor = blendSoulMotionColor(
                     soulKeyRestColor, SoulKeysTheme.pressedBackground(soulTheme), soulPressVisual);
             if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
@@ -1525,8 +1779,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                                     : ("pulse".equals(soulPressAnimation) ? 1.35f : 0.75f));
                     soulKeyPulsePaint.setStrokeWidth(soulDensity * stroke);
                     canvas.drawRoundRect(soulKeyPulseBounds,
-                            keyCapRadius + soulDensity + spread,
-                            keyCapRadius + soulDensity + spread, soulKeyPulsePaint);
+                            soulKeyDrawRadius + soulDensity + spread,
+                            soulKeyDrawRadius + soulDensity + spread, soulKeyPulsePaint);
                 }
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
@@ -1831,6 +2085,33 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate popup window offset calculation")
     base_text = base_text.replace(popup_offset_anchor, popup_offset_replacement)
 
+    popup_fallback_anchor = """        if (popupPreviewY + mWindowY < 0) {
+            // If the key you're pressing is on the left side of the keyboard, show the popup on
+            // the right, offset by enough to see at least one key to the left/right.
+            if (key.x + key.width <= getWidth() / 2) {
+                popupPreviewX += (int) (key.width * 2.5);
+            } else {
+                popupPreviewX -= (int) (key.width * 2.5);
+            }
+            popupPreviewY += popupHeight;
+        }
+
+        if (mPreviewPopup.isShowing()) {"""
+    if base_text.count(popup_fallback_anchor) != 1:
+        fail("Could not locate popup fallback for final screen-edge clamping")
+    popup_fallback_replacement = popup_fallback_anchor.replace(
+        "        if (mPreviewPopup.isShowing()) {",
+        """        // Clamp after fallback placement so the final popup never crosses screen edges.
+        popupPreviewX = Math.max(0, Math.min(popupPreviewX,
+                Math.max(0, getWidth() - popupWidth)));
+        int displayHeight = getResources().getDisplayMetrics().heightPixels;
+        popupPreviewY = Math.max(-mWindowY, Math.min(popupPreviewY,
+                displayHeight - popupHeight - mWindowY));
+
+        if (mPreviewPopup.isShowing()) {""",
+    )
+    base_text = base_text.replace(popup_fallback_anchor, popup_fallback_replacement)
+
     # Animate the preview glyph itself so all six popup styles behave consistently.
     # The motion helpers own popup entry, label handoff and delayed exit animation.
     base_view.write_text(base_text, encoding="utf-8")
@@ -1838,7 +2119,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
 
 def prepare_ime_navigation_bar(java_dir: Path) -> None:
-    """Hide Android's IME navigation bar and supply a switcher only when requested."""
+    """Hide the system IME caption bar without drawing replacement navigation controls."""
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
     text = ime.read_text(encoding="utf-8")
 
@@ -1852,114 +2133,43 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         + "import android.view.WindowInsetsController;\n",
     )
 
-    field_anchor = "    private static final int NOTIFICATION_ONGOING_ID = 1001;\n"
-    if text.count(field_anchor) != 1:
-        fail("Could not locate LatinIME service fields for the IME switcher")
-    text = text.replace(
-        field_anchor,
-        field_anchor
-        + "    private boolean mSoulKeysSwitcherButtonRequestedVisible;\n"
-        + "    private android.widget.FrameLayout mSoulKeysSwitcherBar;\n",
-    )
-
     input_view_anchor = """    @Override
     public View onCreateInputView() {"""
-    input_view_code = """    private int soulKeysDp(float value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    private View createSoulKeysInputRoot(LatinKeyboardView keyboardView) {
-        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
-        root.setOrientation(android.widget.LinearLayout.VERTICAL);
-
-        android.widget.FrameLayout switcherBar = new android.widget.FrameLayout(this);
-        switcherBar.setBackgroundColor(getResources().getColor(R.color.soulkeys_keyboard_bg));
-
-        android.widget.TextView switcherButton = new android.widget.TextView(this);
-        switcherButton.setText("\\u2328");
-        switcherButton.setTextSize(20.0f);
-        switcherButton.setTextColor(getResources().getColor(R.color.soulkeys_key_accent));
-        switcherButton.setGravity(android.view.Gravity.CENTER);
-        switcherButton.setContentDescription("Switch input method");
-        switcherButton.setFocusable(true);
-        switcherButton.setClickable(true);
-
-        android.graphics.drawable.GradientDrawable buttonBackground =
-                new android.graphics.drawable.GradientDrawable();
-        buttonBackground.setColor(getResources().getColor(R.color.soulkeys_key_function_bg));
-        buttonBackground.setCornerRadius(soulKeysDp(10.0f));
-        switcherButton.setBackground(buttonBackground);
-        switcherButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                showInputMethodPicker();
-            }
-        });
-
-        android.widget.FrameLayout.LayoutParams buttonParams =
-                new android.widget.FrameLayout.LayoutParams(
-                        soulKeysDp(40.0f), soulKeysDp(40.0f),
-                        android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL);
-        buttonParams.rightMargin = soulKeysDp(4.0f);
-        switcherBar.addView(switcherButton, buttonParams);
-        switcherBar.setVisibility(
-                mSoulKeysSwitcherButtonRequestedVisible ? View.VISIBLE : View.GONE);
-
-        root.addView(switcherBar, new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, soulKeysDp(44.0f)));
-        root.addView(keyboardView, new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        mSoulKeysSwitcherBar = switcherBar;
-        return root;
-    }
-
-    public void setSoulKeysInputView(LatinKeyboardView keyboardView) {
-        if (keyboardView == null) {
+    input_view_code = """    private void hideSoulKeysImeNavigationBar() {
+        if (Build.VERSION.SDK_INT < 30) {
             return;
         }
-        android.view.ViewParent parent = keyboardView.getParent();
-        if (parent instanceof android.view.ViewGroup) {
-            ((android.view.ViewGroup) parent).removeView(keyboardView);
-        }
-        setInputView(createSoulKeysInputRoot(keyboardView));
-    }
-
-    private void updateSoulKeysSwitcherButtonVisibility(boolean visible) {
-        mSoulKeysSwitcherButtonRequestedVisible = visible;
-        if (mSoulKeysSwitcherBar != null) {
-            mSoulKeysSwitcherBar.setVisibility(visible ? View.VISIBLE : View.GONE);
-        }
-    }
-
-    @Override
-    public void onCustomImeSwitcherButtonRequestedVisible(final boolean visible) {
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            updateSoulKeysSwitcherButtonVisibility(visible);
-        } else {
-            mHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    updateSoulKeysSwitcherButtonVisibility(visible);
-                }
-            });
-        }
-    }
-
-    private void hideSoulKeysImeNavigationBar() {
-        // Android 16 exposes the matching custom-switcher callback.
-        if (Build.VERSION.SDK_INT < 36) {
-            return;
-        }
-        final Window imeWindow = getWindow() != null ? getWindow().getWindow() : null;
+        final android.app.Dialog imeDialog = getWindow();
+        final Window imeWindow = imeDialog != null ? imeDialog.getWindow() : null;
         if (imeWindow == null) {
             return;
         }
+        final View imeDecor = imeWindow.getDecorView();
+        // Keep the legacy immersive request as an OEM compatibility fallback.
+        final int navigationFlags = View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+        imeDecor.setSystemUiVisibility(navigationFlags);
+
         final WindowInsetsController controller = imeWindow.getInsetsController();
         if (controller != null) {
-            controller.hide(WindowInsets.Type.captionBar());
+            controller.setSystemBarsBehavior(
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(WindowInsets.Type.navigationBars()
+                    | WindowInsets.Type.captionBar());
         }
+        // Apply again after attachment because the IME decor may receive its insets later.
+        imeDecor.post(() -> {
+            imeDecor.setSystemUiVisibility(navigationFlags);
+            final WindowInsetsController retryController = imeWindow.getInsetsController();
+            if (retryController != null) {
+                retryController.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                retryController.hide(WindowInsets.Type.navigationBars()
+                        | WindowInsets.Type.captionBar());
+            }
+        });
     }
 
     @Override
@@ -1974,24 +2184,6 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         fail("Could not locate LatinIME.onCreateInputView")
     text = text.replace(input_view_anchor, input_view_code)
 
-    old_return = "        return mKeyboardSwitcher.getInputView();"
-    if text.count(old_return) != 1:
-        fail("Could not wrap the SoulKeys keyboard input view")
-    text = text.replace(
-        old_return,
-        "        return createSoulKeysInputRoot(mKeyboardSwitcher.getInputView());",
-    )
-
-    # The suggestion-strip transition can reattach the raw keyboard view.
-    # Re-wrap it so the optional input-method switcher remains available.
-    old_set_input_view = "                    setInputView(mKeyboardSwitcher.getInputView());"
-    if text.count(old_set_input_view) != 1:
-        fail("Could not preserve the SoulKeys input root when restoring the keyboard")
-    text = text.replace(
-        old_set_input_view,
-        "                    setInputView(createSoulKeysInputRoot(mKeyboardSwitcher.getInputView()));",
-    )
-
     start_input_anchor = "    public void onStartInputView(EditorInfo attribute, boolean restarting) {\n"
     if text.count(start_input_anchor) != 1:
         fail("Could not locate LatinIME.onStartInputView")
@@ -2003,6 +2195,185 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
     ime.write_text(text, encoding="utf-8")
 
 
+
+def prepare_keyboard_appearance(java_dir: Path) -> None:
+    """Apply the independent keycap, primary-label and hint preferences to the renderer."""
+    path = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+    source = path.read_text(encoding="utf-8")
+
+    def replace_once(old: str, new: str, description: str) -> None:
+        nonlocal source
+        count = source.count(old)
+        if count != 1:
+            fail(f"Could not locate {description} in the generated keyboard renderer (found {count})")
+        source = source.replace(old, new)
+
+    replace_once(
+        '        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n',
+        '''        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);
+        final String soulKeyShape = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_shape");
+        final String soulKeyFillMode = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_fill");
+        final String soulKeyFillCustomColor = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_fill_custom_color");
+        int soulConfiguredKeyFillColor = SoulKeysTheme.background(soulTheme);
+        if ("custom".equals(soulKeyFillMode)) {
+            try {
+                soulConfiguredKeyFillColor = Color.parseColor(soulKeyFillCustomColor);
+            } catch (IllegalArgumentException ignored) { }
+        }
+        final int soulKeyShadow = SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_shadow");
+        final String soulKeyLabelWeight = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_weight");
+        final String soulKeyLabelColorMode = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_color");
+        final int soulKeyLabelOpacity = SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_opacity");
+        final int soulKeyLabelOffsetY = SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_offset_y");
+        final String soulKeyLabelAlignment = SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_alignment");
+        int soulConfiguredLabelColor = soulTextColor;
+        if ("accent".equals(soulKeyLabelColorMode)) soulConfiguredLabelColor = soulAccentColor;
+        else if ("muted".equals(soulKeyLabelColorMode)) soulConfiguredLabelColor = soulHintColor;
+        else if ("custom".equals(soulKeyLabelColorMode)) {
+            try {
+                soulConfiguredLabelColor = Color.parseColor(
+                        SoulKeysKeyboardSettings.string(soulPrefs, "soulkeys_key_label_custom_color"));
+            } catch (IllegalArgumentException ignored) { }
+        }
+        final String soulHintWeight = SoulKeysKeyboardSettings.string(soulHintPrefs, "soulkeys_hint_weight");
+        final String soulHintColorMode = SoulKeysKeyboardSettings.string(soulHintPrefs, "soulkeys_hint_color");
+        final String soulHintAlignment = SoulKeysKeyboardSettings.string(soulHintPrefs, "soulkeys_hint_alignment");
+        int soulConfiguredHintColor = soulHintColor;
+        if ("accent".equals(soulHintColorMode)) soulConfiguredHintColor = soulAccentColor;
+        else if ("muted".equals(soulHintColorMode)) soulConfiguredHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);
+        else if ("custom".equals(soulHintColorMode)) {
+            try {
+                soulConfiguredHintColor = Color.parseColor(
+                        SoulKeysKeyboardSettings.string(soulHintPrefs, "soulkeys_hint_custom_color"));
+            } catch (IllegalArgumentException ignored) { }
+        }
+''',
+        "keyboard appearance preference values",
+    )
+
+    replace_once(
+        "        paintHint.setColor(soulHintColor);",
+        "        paintHint.setColor(soulConfiguredHintColor);",
+        "hint text color",
+    )
+    replace_once(
+        "        paintHint.setTypeface(Typeface.create(soulHintFamily, Typeface.NORMAL));",
+        '''        int soulHintTypefaceStyle = "bold".equals(soulHintWeight) ? Typeface.BOLD : Typeface.NORMAL;
+        if ("medium".equals(soulHintWeight) && !"system".equals(soulHintFont)) {
+            soulHintTypefaceStyle = Typeface.BOLD;
+        }
+        Typeface soulHintTypeface = Typeface.create(soulHintFamily, soulHintTypefaceStyle);
+        if ("medium".equals(soulHintWeight) && "system".equals(soulHintFont)) {
+            soulHintTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        }
+        paintHint.setTypeface(soulHintTypeface);
+        paintHint.setTextAlign("left".equals(soulHintAlignment) ? Paint.Align.LEFT : Paint.Align.RIGHT);''',
+        "hint font weight and alignment",
+    )
+
+    replace_once(
+        "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
+        '''            paint.setColor(key.isCursor ? soulCursorColor : soulConfiguredLabelColor);
+            paint.setAlpha(soulKeyLabelOpacity * 255 / 100);''',
+        "primary label color and opacity",
+    )
+
+    replace_once(
+        '''                paint.setFakeBoldText(key.isCursor);
+''',
+        '''                int soulLabelTypefaceStyle = "bold".equals(soulKeyLabelWeight)
+                        ? Typeface.BOLD : Typeface.NORMAL;
+                if ("medium".equals(soulKeyLabelWeight) && !"system".equals(soulKeyFont)) {
+                    soulLabelTypefaceStyle = Typeface.BOLD;
+                }
+                Typeface soulLabelTypeface = Typeface.create(
+                        paint.getTypeface(), soulLabelTypefaceStyle);
+                if ("medium".equals(soulKeyLabelWeight) && "system".equals(soulKeyFont)) {
+                    soulLabelTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+                }
+                paint.setTypeface(soulLabelTypeface);
+                paint.setFakeBoldText(key.isCursor);
+''',
+        "primary label font weight",
+    )
+
+    replace_once(
+        "final int centerX = (key.width + padding.left - padding.right) / 2;",
+        '''final int centerX = "left".equals(soulKeyLabelAlignment) ? padding.left
+                        : ("right".equals(soulKeyLabelAlignment) ? key.width - padding.right
+                                : (key.width + padding.left - padding.right) / 2);
+                paint.setTextAlign("left".equals(soulKeyLabelAlignment) ? Paint.Align.LEFT
+                        : ("right".equals(soulKeyLabelAlignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));''',
+        "primary label alignment",
+    )
+    replace_once(
+        "final float baseline = centerY\n                        + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR;",
+        "final float baseline = centerY + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR\n"
+        "                        + Math.round(soulKeyLabelOffsetY * soulDensity);",
+        "primary label vertical offset",
+    )
+
+    hint_x_anchor = "int x = key.width - padding.right - hintEdgeInset;"
+    if source.count(hint_x_anchor) != 2:
+        fail("Expected exactly two generated hint-label positions")
+    source = source.replace(
+        hint_x_anchor,
+        '''int x = "left".equals(soulHintAlignment)
+                            ? padding.left + hintEdgeInset : key.width - padding.right - hintEdgeInset;''',
+    )
+
+    replace_once(
+        "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
+        "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        "        final Paint soulKeyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
+        "key shadow paint",
+    )
+
+    replace_once(
+        '''            keyContentBounds.set(keyCapInset, keyCapInset,
+                    Math.max(keyCapInset, key.width - keyCapInset),
+                    Math.max(keyCapInset, key.height - keyCapInset));''',
+        '''            keyContentBounds.set(keyCapInset, keyCapInset,
+                    Math.max(keyCapInset, key.width - keyCapInset),
+                    Math.max(keyCapInset, key.height - keyCapInset));
+            float soulKeyDrawRadius = "square".equals(soulKeyShape) ? 0.0f
+                    : ("pill".equals(soulKeyShape)
+                            ? Math.min(keyContentBounds.width(), keyContentBounds.height()) * 0.5f
+                            : keyCapRadius);''',
+        "keycap shape calculation",
+    )
+
+    replace_once(
+        "            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);",
+        '''            if (soulKeyShadow > 0) {
+                RectF soulShadowBounds = new RectF(keyContentBounds);
+                float soulShadowOffset = soulKeyShadow * soulDensity * 0.35f;
+                soulShadowBounds.offset(0.0f, soulShadowOffset);
+                soulKeyShadowPaint.setColor(Color.argb(72, 0, 0, 0));
+                canvas.drawRoundRect(soulShadowBounds, soulKeyDrawRadius,
+                        soulKeyDrawRadius, soulKeyShadowPaint);
+            }
+            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);''',
+        "keycap shadow drawing",
+    )
+    replace_once(
+        "canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,",
+        "canvas.drawRoundRect(keyContentBounds, soulKeyDrawRadius, soulKeyDrawRadius,",
+        "keycap fill radius",
+    )
+    replace_once(
+        "Math.max(0.0f, keyCapRadius - borderInset),\n                        Math.max(0.0f, keyCapRadius - borderInset), soulKeyBorderPaint);",
+        "Math.max(0.0f, soulKeyDrawRadius - borderInset),\n                        Math.max(0.0f, soulKeyDrawRadius - borderInset), soulKeyBorderPaint);",
+        "keycap border radius",
+    )
+    replace_once(
+        "keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\n                    keyCapRadius, Path.Direction.CW);",
+        "keyContentClip.addRoundRect(keyContentBounds, soulKeyDrawRadius,\n"
+        "                    soulKeyDrawRadius, Path.Direction.CW);",
+        "keycap clip radius",
+    )
+
+    path.write_text(source, encoding="utf-8")
 
 def prepare_haptics(java_dir: Path) -> None:
     """Apply configurable duration and amplitude to initial keypress haptics."""
@@ -2279,6 +2650,7 @@ def main() -> None:
     copy_required(upstream / "LICENSE", notices / "HACKERS-KEYBOARD-LICENSE.txt")
 
     overlay_project_resources(work / "res")
+    prepare_launcher_icon(work / "res")
     overlay_project_java(work / "java")
     overlay_project_assets(work / "assets")
     prepare_monkeytype_sound_assets(work / "assets")
@@ -2288,8 +2660,10 @@ def main() -> None:
     prepare_repeatable_character_keys(work / "res")
     prepare_main_activity(work / "java")
     prepare_editor_modes(work / "java")
+    prepare_shift_behavior(work / "java")
     prepare_keyboard_view(work / "java")
     prepare_motion(work / "java")
+    prepare_keyboard_appearance(work / "java")
     prepare_sound(work / "java")
     prepare_haptics(work / "java")
     prepare_ime_navigation_bar(work / "java")

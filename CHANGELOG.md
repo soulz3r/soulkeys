@@ -2,6 +2,32 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.6 - Independent customization and keyboard interaction
+
+### Keyboard appearance
+- Add independent keycap controls for shape, fill, custom fill color and shadow.
+- Separate primary labels from Shift hints and customize each independently.
+- Add controls for label and hint typeface, weight, color, alignment, opacity, scale and position.
+- Add Minimal, Soft and Terminal Contrast appearance presets.
+- Store appearance settings in profiles and include them in versioned settings backup and restore.
+
+### Motion and input
+- Add independent character-preview entry and exit directions, durations, intensity and scale.
+- Add configurable key-repeat start delay and repeat interval.
+- Make Shift behavior explicit: one tap activates shifted labels for the next character, a double tap locks Caps Lock, and a subsequent tap unlocks it.
+- Keep Shift, Fn, keypress and character-preview behavior independently configurable.
+
+### Sound and haptics
+- Add per-event sound controls for character, space, delete, enter, modifiers and function/navigation keys.
+- Keep haptic strength and duration independent from sound and animation settings.
+
+### App identity
+- Add the SoulKeys launcher icon from the canonical `assets/icons/app_icon.png` source and use it for Android app icon resources.
+
+### Release scope
+- GitHub pre-release for direct APK sideloading.
+- Physical-device checks remain part of release validation; automated CI does not replace testing the IME on a real phone.
+
 ## 0.0.5 - Architecture foundation and release candidate
 
 ### Keyboard foundation and input safety

@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current milestone:** 0.0.5  
+**Current milestone:** 0.0.6 implementation (device verification pending)  
 **Target:** 0.1.0, the first complete public release
 
 SoulKeys is a customizable Android keyboard combining everyday typing, terminal productivity and modal text editing.
@@ -160,37 +160,42 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 
 **Goal:** make every visible and interactive keyboard subsystem independently configurable, while keeping the existing Terminal layout reliable.
 
-**Character preview overhaul (first implementation target)**
-- Add independent Appearance, Position, Behavior and Motion sections.
-- Appearance: font family, weight, size, text color, background mode/color, shape, corner radius, padding, border, shadow and opacity.
-- Position: above-key or keyboard-centered anchoring, offsets, dimensions and safe screen-edge clamping.
-- Behavior: minimum and maximum visibility, hide delay, held-key updates, printable/special-key policy and hold visibility.
-- Motion: independent entry/exit styles and durations, direction, movement/scale intensity, easing and interruption behavior.
-- Provide a live preview for every visual choice and preserve the current compact default.
+**Implementation status:** the feature set below has been implemented on the `0.0.6` branch. This is not a release-complete status: the Android build, automated checks and physical-device acceptance suite must still be run against the final branch head.
+
+**Character preview overhaul**
+- [x] Add independent Appearance, Position, Behavior and Motion sections.
+- [x] Appearance: font family, weight, size, text color, background mode/color, shape, corner radius, padding, border, shadow and opacity.
+- [x] Position: above-key or keyboard-centered anchoring, offsets, dimensions and final horizontal and vertical screen-edge clamping after the above-key fallback.
+- [x] Behavior: minimum and maximum visibility, hide delay, held-key updates, printable/special-key policy and hold visibility.
+- [x] Motion: independent entry/exit styles and durations, direction, movement/scale intensity, easing and interruption behavior.
+- [x] Provide a live appearance preview and preserve the compact default.
 
 **Keyboard appearance and interaction**
-- Separate keycap shape, radius, spacing, fill, border and shadow from key-label typography.
-- Customize primary labels and shift hints independently: family, weight, scale, alignment, color, opacity and position.
-- Give Fn-layer transitions and keypress feedback independent visual and motion controls.
-- Keep sound packs, per-event sound behavior, volume and haptics independently configurable.
-- Add safe repeat timing controls with clear bounds and reliable cancellation.
-- Keep layout geometry and touch hitboxes independent from presentation settings.
+- [x] Separate keycap shape, radius, spacing, fill, border and shadow from key-label typography.
+- [x] Customize primary labels and shift hints independently: family, weight, scale, alignment, color, opacity and position.
+- [x] Give Fn-layer transitions and keypress feedback independent visual and motion controls.
+- [x] Keep Shift behavior predictable: one tap enables one-shot shifted labels, a second tap inside Android's double-tap timeout locks Caps Lock, another tap unlocks it, and typing consumes one-shot Shift.
+- [x] Keep sound packs, per-event sound behavior, volume and haptics independently configurable.
+- [x] Add bounded repeat timing controls and load the settings when pointer trackers and the keyboard view are created.
+- [x] Keep presentation drawing separate from the keyboard key objects and their touch hitboxes.
 
 **Settings and persistence**
-- Use typed, validated preferences with migration-safe defaults.
-- Route every new setting through profile capture/apply, versioned JSON backup/restore and regression tests.
-- Preserve old 0.0.5 profiles and backups when new settings are absent.
-- Use presets for common configurations and progressive disclosure for advanced controls; avoid a wall of sliders.
-- Consolidate the duplicate launcher and settings dashboards into one canonical Home experience.
-- Keep the current Java UI stable; extract reusable controls as each screen is touched.
+- [x] Use typed, validated preferences with migration-safe defaults.
+- [x] Route new keyboard appearance, sound and repeat settings through profile capture/apply/delete and versioned JSON backup/restore.
+- [x] Preserve old 0.0.5 profiles and backups by applying validated defaults for settings they do not contain.
+- [x] Add common appearance presets and progressive disclosure for advanced typography and hint controls.
+- [x] Keep the launcher and IME settings entry points on the same canonical Home experience.
+- [x] Reuse shared section, slider, toggle, choice-tile and action builders as screens are extended.
 
 **Acceptance criteria**
-- Every advertised control changes the real keyboard renderer or behavior, not just a preview mockup.
-- Visual settings never change hitboxes, touch targets, key timing or input latency.
-- Character preview remains correctly positioned at screen edges and through orientation changes.
-- Existing profiles/backups migrate safely and round-trip all new settings.
-- Local tests, CI and physical-device regression tests pass.
+- [ ] Every advertised control changes real keyboard rendering or behavior; verify on a built APK.
+- [ ] Visual settings do not change hitboxes, touch targets, key timing or input latency; verify by device testing.
+- [ ] Character preview remains correctly positioned at screen edges and through orientation changes.
+- [ ] Existing profiles/backups migrate safely and round-trip all new settings in a running app.
+- [ ] Local tests and CI pass on the final branch head.
+- [ ] Physical-device regression testing passes, including the IME and system navigation-bar hiding, plus repeat/sound lifecycle.
 
+**Release gate:** do not start 0.0.7 until the final 0.0.6 branch has a successful clean build and the unchecked acceptance tests above have been completed.
 ## 0.0.7 — GNU Readline and Emacs editing engine
 
 **Goal:** provide a dependable, configurable editing-command engine without pretending an Android IME is a full Emacs editor.

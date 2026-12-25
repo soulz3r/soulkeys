@@ -360,7 +360,21 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_hint_scale")
                         .remove("soulkeys_hint_opacity")
                         .remove("soulkeys_hint_offset_x")
-                        .remove("soulkeys_hint_offset_y");
+                        .remove("soulkeys_hint_offset_y")
+                        .remove("soulkeys_key_shape")
+                        .remove("soulkeys_key_fill")
+                        .remove("soulkeys_key_fill_custom_color")
+                        .remove("soulkeys_key_shadow")
+                        .remove("soulkeys_key_label_weight")
+                        .remove("soulkeys_key_label_color")
+                        .remove("soulkeys_key_label_alignment")
+                        .remove("soulkeys_key_label_custom_color")
+                        .remove("soulkeys_key_label_opacity")
+                        .remove("soulkeys_key_label_offset_y")
+                        .remove("soulkeys_hint_weight")
+                        .remove("soulkeys_hint_color")
+                        .remove("soulkeys_hint_alignment")
+                        .remove("soulkeys_hint_custom_color");
             } else if (PAGE_MOTION_SHIFT.equals(page)) {
                 editor.remove("soulkeys_shift_animation").remove("soulkeys_shift_speed");
             } else if (PAGE_MOTION_FN.equals(page)) {
@@ -388,7 +402,13 @@ public final class SoulKeysSettingsActivity extends Activity {
             } else if (PAGE_SOUND.equals(page)) {
                 editor.remove("sound_on")
                         .remove("soulkeys_sound_pack")
-                        .remove("soulkeys_sound_volume");
+                        .remove("soulkeys_sound_volume")
+                        .remove("soulkeys_sound_characters")
+                        .remove("soulkeys_sound_space")
+                        .remove("soulkeys_sound_delete")
+                        .remove("soulkeys_sound_enter")
+                        .remove("soulkeys_sound_modifiers")
+                        .remove("soulkeys_sound_function");
             } else if (PAGE_FEEDBACK.equals(page)) {
                 SoulKeysPreviewSettings.resetAppearanceAndBehavior(editor);
                 editor.remove("soulkeys_preview_enabled")
@@ -400,6 +420,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             } else if (PAGE_KEYBOARD.equals(page)) {
                 editor.remove("settings_height_portrait")
                         .remove("settings_height_landscape")
+                        .remove("soulkeys_repeat_start_delay")
+                        .remove("soulkeys_repeat_interval")
                         .remove(SoulKeysPreferences.KEYBOARD_LAYOUT)
                         .remove(SoulKeysPreferences.EDITOR_ENGINE)
                         .remove(SoulKeysPreferences.LEGACY_EDITOR_MODE);
@@ -866,7 +888,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         brand.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         identity.addView(brand, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-        TextView version = text("0.0.5", 10, mutedColor());
+        TextView version = text("0.0.6", 10, mutedColor());
         version.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
         identity.addView(version);
         hero.addView(identity);
@@ -1187,6 +1209,18 @@ public final class SoulKeysSettingsActivity extends Activity {
                 });
         addPaletteGrid(themes);
 
+        LinearLayout presets = section(root, "QUICK APPEARANCE PRESETS",
+                "Apply a complete keyboard appearance, then fine-tune any individual setting.");
+        presets.addView(action("Minimal", false,
+                view -> applyAppearancePreset("minimal")), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+        presets.addView(action("Soft", false,
+                view -> applyAppearancePreset("soft")), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+        presets.addView(action("Terminal contrast", false,
+                view -> applyAppearancePreset("terminal")), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+
         LinearLayout custom = section(root, "Custom palette",
                 "Create a local seven-color palette for the keyboard deck, keycaps and labels.");
         custom.addView(action("Edit custom palette", true,
@@ -1211,18 +1245,77 @@ public final class SoulKeysSettingsActivity extends Activity {
                 0, 3, 0, " dp");
         addSlider(geometry, "Function key emphasis", "soulkeys_function_key_tint",
                 0, 100, 100, "%");
+        addOptionTiles(geometry, "soulkeys_key_shape", "rounded",
+                new String[] {"rounded", "square", "pill"},
+                new String[] {"Rounded", "Square", "Pill"});
+        addOptionTiles(geometry, "soulkeys_key_fill", "theme",
+                new String[] {"theme", "accent", "function", "custom"},
+                new String[] {"Theme", "Accent", "Function", "Custom"});
+        geometry.addView(action("Set custom keycap fill", false,
+                view -> promptCustomColor("Custom keycap fill", "soulkeys_key_fill_custom_color",
+                        "soulkeys_key_fill", "#202C24", PAGE_APPEARANCE)),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        addSlider(geometry, "Key shadow depth", "soulkeys_key_shadow", 0, 8, 0, " dp");
 
-        LinearLayout typography = section(root, "KEY TYPOGRAPHY",
+        LinearLayout advanced = new LinearLayout(this);
+        advanced.setOrientation(LinearLayout.VERTICAL);
+        advanced.setVisibility(View.GONE);
+        final Button[] advancedToggleRef = new Button[1];
+        advancedToggleRef[0] = action("Show advanced typography and hints", false, view -> {
+            boolean expanded = advanced.getVisibility() != View.VISIBLE;
+            advanced.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            advancedToggleRef[0].setText(expanded
+                    ? "Hide advanced typography and hints"
+                    : "Show advanced typography and hints");
+        });
+        LinearLayout.LayoutParams advancedToggleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        advancedToggleParams.topMargin = dp(10);
+        root.addView(advancedToggleRef[0], advancedToggleParams);
+        root.addView(advanced, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout typography = section(advanced, "KEY TYPOGRAPHY",
                 "Choose the typeface used for key labels. The system default preserves platform symbol fallback.");
         addOptionTiles(typography, "soulkeys_key_font", "system",
                 new String[] {"system", "sans", "serif", "monospace"},
                 new String[] {"System", "Sans", "Serif", "Monospace"});
+        addSlider(typography, "Primary label size", "soulkeys_key_label_scale",
+                80, 120, 100, "%");
+        addOptionTiles(typography, "soulkeys_key_label_weight", "medium",
+                new String[] {"regular", "medium", "bold"},
+                new String[] {"Regular", "Medium", "Bold"});
+        addOptionTiles(typography, "soulkeys_key_label_color", "theme",
+                new String[] {"theme", "accent", "muted", "custom"},
+                new String[] {"Theme", "Accent", "Muted", "Custom"});
+        typography.addView(action("Set custom key-label color", false,
+                view -> promptKeyLabelColor()), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        addOptionTiles(typography, "soulkeys_key_label_alignment", "center",
+                new String[] {"left", "center", "right"},
+                new String[] {"Left", "Center", "Right"});
+        addSlider(typography, "Label opacity", "soulkeys_key_label_opacity",
+                10, 100, 100, "%");
+        addSlider(typography, "Vertical label position", "soulkeys_key_label_offset_y",
+                -10, 10, 0, " dp");
 
-        LinearLayout hints = section(root, "SHIFT & ALTERNATE HINTS",
+        LinearLayout hints = section(advanced, "SHIFT & ALTERNATE HINTS",
                 "Tune the small corner labels independently from the main key typography.");
         addOptionTiles(hints, "soulkeys_hint_font", "system",
                 new String[] {"system", "sans", "serif", "monospace"},
                 new String[] {"System", "Sans", "Serif", "Monospace"});
+        addOptionTiles(hints, "soulkeys_hint_weight", "regular",
+                new String[] {"regular", "medium", "bold"},
+                new String[] {"Regular", "Medium", "Bold"});
+        addOptionTiles(hints, "soulkeys_hint_color", "theme",
+                new String[] {"theme", "accent", "muted", "custom"},
+                new String[] {"Theme", "Accent", "Muted", "Custom"});
+        hints.addView(action("Set custom hint color", false,
+                view -> promptHintColor()), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        addOptionTiles(hints, "soulkeys_hint_alignment", "right",
+                new String[] {"left", "right"},
+                new String[] {"Left", "Right"});
         addSlider(hints, "Hint size", "soulkeys_hint_scale", 60, 140, 100, "%");
         addSlider(hints, "Hint opacity", "soulkeys_hint_opacity", 10, 100, 75, "%");
         addSlider(hints, "Horizontal position", "soulkeys_hint_offset_x", -12, 12, 0, " dp");
@@ -1231,6 +1324,54 @@ public final class SoulKeysSettingsActivity extends Activity {
         addResetButton(root, PAGE_APPEARANCE);
     }
 
+
+
+    private void applyAppearancePreset(String preset) {
+        SharedPreferences.Editor editor = prefs.edit();
+        if ("minimal".equals(preset)) {
+            editor.putString("soulkeys_theme", "mono")
+                    .putString("soulkeys_key_shape", "square")
+                    .putInt("soulkeys_key_radius", 4)
+                    .putInt("soulkeys_key_gap", 2)
+                    .putInt("soulkeys_key_shadow", 0)
+                    .putInt("soulkeys_key_border_width", 0)
+                    .putString("soulkeys_key_font", "system")
+                    .putString("soulkeys_key_label_weight", "regular")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_weight", "regular")
+                    .putString("soulkeys_hint_color", "muted");
+        } else if ("soft".equals(preset)) {
+            editor.putString("soulkeys_theme", "catppuccin-mocha")
+                    .putString("soulkeys_key_shape", "rounded")
+                    .putInt("soulkeys_key_radius", 14)
+                    .putInt("soulkeys_key_gap", 3)
+                    .putInt("soulkeys_key_shadow", 3)
+                    .putInt("soulkeys_key_border_width", 0)
+                    .putString("soulkeys_key_font", "sans")
+                    .putString("soulkeys_key_label_weight", "medium")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_weight", "regular")
+                    .putString("soulkeys_hint_color", "muted");
+        } else {
+            editor.putString("soulkeys_theme", "phosphor-high-contrast")
+                    .putString("soulkeys_key_shape", "square")
+                    .putInt("soulkeys_key_radius", 6)
+                    .putInt("soulkeys_key_gap", 1)
+                    .putInt("soulkeys_key_shadow", 0)
+                    .putInt("soulkeys_key_border_width", 1)
+                    .putString("soulkeys_key_font", "monospace")
+                    .putString("soulkeys_key_label_weight", "bold")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_font", "monospace")
+                    .putString("soulkeys_hint_weight", "medium")
+                    .putString("soulkeys_hint_color", "accent");
+        }
+        editor.apply();
+        renderPage(PAGE_APPEARANCE);
+    }
 
     private void buildMotion(LinearLayout root) {
         addPageHeader(root, "Motion lab",
@@ -1385,6 +1526,20 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "sound_on", false);
         addSlider(output, "Output level", "soulkeys_sound_volume",
                 0, 100, 65, "%");
+        LinearLayout events = section(root, "PER-KEY SOUND EVENTS",
+                "Choose which classes of key presses make a sound. The master switch above still overrides all events.");
+        addToggle(events, "Printable characters", "Letters, numbers and punctuation.",
+                "soulkeys_sound_characters", true);
+        addToggle(events, "Space", "Play a sound when Space is pressed.",
+                "soulkeys_sound_space", true);
+        addToggle(events, "Delete", "Play a sound on Backspace or Delete.",
+                "soulkeys_sound_delete", true);
+        addToggle(events, "Enter", "Play a sound when Enter is pressed.",
+                "soulkeys_sound_enter", true);
+        addToggle(events, "Modifiers", "Shift, Ctrl, Alt and Meta keys.",
+                "soulkeys_sound_modifiers", true);
+        addToggle(events, "Function and navigation keys", "Fn, arrows and other utility keys.",
+                "soulkeys_sound_function", true);
 
         LinearLayout packs = section(root, "Sound packs",
                 "Preview a pack before selecting it. Only one pack is active at a time.");
@@ -1623,6 +1778,49 @@ public final class SoulKeysSettingsActivity extends Activity {
         demo.setBackground(shape);
     }
 
+    private void promptKeyLabelColor() {
+        promptCustomColor("Custom key-label color", "soulkeys_key_label_custom_color",
+                "soulkeys_key_label_color", "#C6CAD8", PAGE_APPEARANCE);
+    }
+
+    private void promptHintColor() {
+        promptCustomColor("Custom hint color", "soulkeys_hint_custom_color",
+                "soulkeys_hint_color", "#777D99", PAGE_APPEARANCE);
+    }
+
+    private void promptCustomColor(String title, String storageKey, String modeKey,
+            String fallback, String page) {
+        EditText value = new EditText(this);
+        value.setSingleLine(true);
+        value.setHint(fallback);
+        value.setText(prefs.getString(storageKey, fallback));
+        value.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage("Enter a six- or eight-digit hexadecimal color, for example " + fallback + ".")
+                .setView(value)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply", (dialog, which) -> {
+                    String color = value.getText().toString().trim();
+                    try {
+                        Color.parseColor(color);
+                        if (!color.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) {
+                            throw new IllegalArgumentException("Invalid hexadecimal color.");
+                        }
+                        prefs.edit().putString(storageKey,
+                                color.toUpperCase(java.util.Locale.ROOT))
+                                .putString(modeKey, "custom").apply();
+                        renderPage(page);
+                    } catch (IllegalArgumentException error) {
+                        Toast.makeText(this, "Use #RRGGBB or #AARRGGBB.",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
+    }
+
     private void promptPreviewTextColor() {
         EditText value = new EditText(this);
         value.setSingleLine(true);
@@ -1707,7 +1905,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Configure the active layout, editing engine and independent screen heights.");
 
         LinearLayout layout = section(root, "KEYBOARD LAYOUT",
-                "Terminal is the active six-row layout in 0.0.5. Standard QWERTY arrives in 0.0.7.");
+                "Terminal is the active six-row layout in 0.0.6. Standard QWERTY arrives in 0.0.9.");
         LinearLayout activeLayout = new LinearLayout(this);
         activeLayout.setGravity(Gravity.CENTER_VERTICAL);
         TextView terminal = text("⌨   TERMINAL", 15, textColor());
@@ -1718,7 +1916,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         active.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         activeLayout.addView(active);
         layout.addView(activeLayout);
-        Button standard = action("Standard QWERTY  ·  planned for 0.0.7", false, null);
+        Button standard = action("Standard QWERTY  ·  planned for 0.0.9", false, null);
         standard.setEnabled(false);
         standard.setAlpha(0.52f);
         LinearLayout.LayoutParams standardParams = new LinearLayout.LayoutParams(
@@ -1737,7 +1935,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.READLINE);
             renderPage(PAGE_KEYBOARD);
         }));
-        Button vim = modeChoice("Vim modal editing  ·  planned for 0.0.6", false, null);
+        Button vim = modeChoice("Vim modal editing  ·  planned for 0.0.8", false, null);
         vim.setEnabled(false);
         vim.setAlpha(0.52f);
         engine.addView(vim);
@@ -1773,9 +1971,12 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout repeat = section(root, "KEY REPEAT",
                 "Printable keys repeat while held. Modifier keys do not repeat, and sounds play only on initial key-down.");
-        TextView repeatValue = text("400 ms initial delay  ·  50 ms repeat interval",
-                13, accentColor());
-        repeat.addView(repeatValue);
+        addSlider(repeat, "Initial repeat delay", "soulkeys_repeat_start_delay",
+                200, 800, 400, " ms");
+        addSlider(repeat, "Repeat interval", "soulkeys_repeat_interval",
+                25, 120, 50, " ms");
+        repeat.addView(text("Timing changes apply when the keyboard is reopened.",
+                12, mutedColor()));
         addResetButton(root, PAGE_KEYBOARD);
     }
 
@@ -2178,7 +2379,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-0.0.5.json");
+        intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-0.0.6.json");
         startActivityForResult(intent, REQUEST_EXPORT_SETTINGS);
     }
 
@@ -2256,8 +2457,12 @@ public final class SoulKeysSettingsActivity extends Activity {
                     };
                     SharedPreferences.Editor editor = prefs.edit();
                     for (String key : keys) editor.remove(key);
+                    SoulKeysPreviewSettings.reset(editor);
+                    SoulKeysKeyboardSettings.reset(editor);
                     editor.apply();
                     SoulKeysPreferences.migrate(prefs);
+                    SoulKeysPreviewSettings.sanitizePreferences(prefs);
+                    SoulKeysKeyboardSettings.sanitizePreferences(prefs);
                     renderPage(PAGE_SYSTEM);
                 }).show();
     }
@@ -2301,7 +2506,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Useful local information for bug reports. No diagnostic data is uploaded.");
         refreshKeyboardStatus();
         String model = Build.MANUFACTURER + " " + Build.MODEL;
-        diagnostics.addView(text("Version  ·  0.0.5", 13, textColor()));
+        diagnostics.addView(text("Version  ·  0.0.6", 13, textColor()));
         diagnostics.addView(text("Android  ·  " + Build.VERSION.RELEASE
                 + "  /  API " + Build.VERSION.SDK_INT, 13, mutedColor()));
         diagnostics.addView(text("Device  ·  " + model, 13, mutedColor()));
@@ -2312,7 +2517,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         diagnostics.addView(text("Profiles  ·  " + SoulKeysProfileStore.list(prefs).size(),
                 13, mutedColor()));
         Button copyDiagnostics = action("Copy diagnostics", false, view -> {
-            String report = "SoulKeys 0.0.5\n"
+            String report = "SoulKeys 0.0.6\n"
                     + "Android: " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT + "\n"
                     + "Device: " + model + "\n"
                     + "Package: " + getPackageName() + "\n"
@@ -2351,7 +2556,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 view -> openExternal("https://github.com/soulz3r/soulkeys")),
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
         Button roadmap = action("Roadmap and architecture  ↗", false,
-                view -> openExternal("https://github.com/soulz3r/soulkeys/blob/0.0.5/ROADMAP.md"));
+                view -> openExternal("https://github.com/soulz3r/soulkeys/blob/0.0.6/ROADMAP.md"));
         LinearLayout.LayoutParams roadmapParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
         roadmapParams.topMargin = dp(7);
@@ -2556,6 +2761,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         super.onCreate(state);
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
         SoulKeysPreferences.migrate(prefs);
+        SoulKeysPreviewSettings.sanitizePreferences(prefs);
+        SoulKeysKeyboardSettings.sanitizePreferences(prefs);
 
         if (!prefs.contains("soulkeys_press_animation")
                 && prefs.contains("soulkeys_press_scale")
