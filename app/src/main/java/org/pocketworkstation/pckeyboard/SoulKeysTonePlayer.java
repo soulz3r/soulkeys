@@ -79,8 +79,6 @@ final class SoulKeysTonePlayer {
                     offset += written;
                 }
             }
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
         } catch (RuntimeException ignored) {
             // Audio output must never interrupt a keypress or IME lifecycle.
         } finally {
