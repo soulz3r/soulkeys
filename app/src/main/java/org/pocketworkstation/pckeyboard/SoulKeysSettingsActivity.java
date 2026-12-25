@@ -320,6 +320,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "bounce", "Bounce");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "glow", "Glow");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "pulse", "Pulse");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "tilt", "Tilt");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "squish", "Squish");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "off", "Off");
 
         LinearLayout popupMotion = section(root, "Key preview popup",
