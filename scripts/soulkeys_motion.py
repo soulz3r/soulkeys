@@ -304,7 +304,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
     private float getSoulPressProgress(Key key) {
         Float value = mSoulPressProgress.get(key);
-        return value != null ? value : (key.pressed ? 1.0f : 0.0f);
+        return value != null ? value : 0.0f;
     }
 
     private void animateSoulPressIfNeeded(final Key key) {
