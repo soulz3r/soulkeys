@@ -30,7 +30,7 @@ jobs:
       - name: Install native build utilities
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3
+          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3 python3-yaml
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -50,6 +50,21 @@ jobs:
           test -x build.sh
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          workflow = yaml.safe_load(Path(".github/workflows/release-0.0.5.yml").read_text())
+          trigger = workflow.get("on", workflow.get(True))
+          assert workflow["name"] == "Release SoulKeys 0.0.5"
+          assert trigger["push"]["tags"] == ["v0.0.5"]
+          assert workflow["permissions"]["contents"] == "write"
+          assert "release" in workflow["jobs"]
+          release_job = workflow["jobs"]["release"]
+          assert any(step.get("uses") == "softprops/action-gh-release@v2"
+                     for step in release_job["steps"])
+          assert "SOULKEYS_KEYSTORE_PASSWORD" in release_job["env"]
+          PY
           test "$(scripts/version.sh --name)" = "0.0.5"
           test "$(scripts/version.sh --code)" = "5"
           test "$(scripts/version.sh --tag)" = "v0.0.5"
