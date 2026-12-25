@@ -430,15 +430,15 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail(f"Cannot parse {compact}: {exc}")
     compact_root = compact_tree.getroot()
 
-    # The slash key has no useful alternate state in SoulKeys. Remove its
-    # faded shift hint (the key's printable slash and popup behavior stay intact).
-    slash_keys = [
+    # Backslash has no useful shifted hint in the compact utility row.
+    # Keep the forward-slash key and its shifted question-mark hint unchanged.
+    backslash_keys = [
         key for key in compact_root.iter("Key")
-        if key.get(keyboard_attr("keyLabel")) == "/"
+        if key.get(keyboard_attr("keyLabel")) == "\\"
     ]
-    if len(slash_keys) != 1:
-        fail(f"Expected exactly one slash key in the compact layout, found {len(slash_keys)}")
-    slash_keys[0].attrib.pop(keyboard_attr("shiftLabel"), None)
+    if len(backslash_keys) != 1:
+        fail(f"Expected exactly one backslash key in the compact layout, found {len(backslash_keys)}")
+    backslash_keys[0].attrib.pop(keyboard_attr("shiftLabel"), None)
 
     compact_rows = [node for node in compact_root if node.tag == "Row"]
     extension_rows = [
@@ -786,13 +786,17 @@ def prepare_main_activity(java_dir: Path) -> None:
  */
 package org.pocketworkstation.pckeyboard;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -803,28 +807,52 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.text.InputType;
+import android.view.animation.LinearInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
 public final class Main extends Activity {
-    private static final int BG = Color.rgb(21, 24, 34);
-    private static final int PANEL = Color.rgb(27, 31, 42);
-    private static final int ACCENT = Color.rgb(184, 228, 155);
-    private static final int TEXT = Color.rgb(198, 202, 216);
-    private static final int MUTED = Color.rgb(119, 125, 153);
-
     private static final int MIN_HEIGHT_PERCENT = 20;
     private static final int MAX_HEIGHT_PERCENT = 45;
     private static final String HEIGHT_MIGRATION_KEY = "soulkeys_height_30_migrated";
 
+    private SharedPreferences keyboardPrefs;
+    private SignalView signalView;
+
     private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private GradientDrawable shape(int color, int radius) {
+    private String themeId() {
+        return keyboardPrefs == null ? "phosphor"
+                : keyboardPrefs.getString("soulkeys_theme", "phosphor");
+    }
+
+    private int background() {
+        return SoulKeysTheme.keyboardBackground(themeId());
+    }
+
+    private int panelColor() {
+        return SoulKeysTheme.background(themeId());
+    }
+
+    private int accent() {
+        return SoulKeysTheme.accent(themeId());
+    }
+
+    private int foreground() {
+        return SoulKeysTheme.text(themeId(), Color.rgb(198, 202, 216));
+    }
+
+    private int muted() {
+        return SoulKeysTheme.hint(themeId(), Color.rgb(119, 125, 153));
+    }
+
+    private GradientDrawable surface(int color, int radius) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
@@ -839,36 +867,61 @@ public final class Main extends Activity {
         return view;
     }
 
+    private LinearLayout column() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        return layout;
+    }
+
+    private LinearLayout section(LinearLayout parent, String title, String detail) {
+        LinearLayout card = column();
+        card.setPadding(dp(16), dp(15), dp(16), dp(15));
+        card.setBackground(surface(panelColor(), 18));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(14);
+        parent.addView(card, params);
+
+        TextView heading = label(title, 16, foreground());
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        card.addView(heading);
+
+        TextView description = label(detail, 12, muted());
+        LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        descriptionParams.topMargin = dp(5);
+        card.addView(description, descriptionParams);
+        return card;
+    }
+
     private Button action(String title, boolean primary, View.OnClickListener listener) {
         Button button = new Button(this);
         button.setText(title);
-        button.setTextSize(15);
+        button.setTextSize(14);
         button.setAllCaps(false);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        button.setTextColor(primary ? BG : TEXT);
-        button.setPadding(dp(18), dp(12), dp(18), dp(12));
-        button.setBackground(shape(primary ? ACCENT : PANEL, 14));
+        button.setTextColor(primary ? background() : foreground());
+        button.setPadding(dp(14), dp(10), dp(14), dp(10));
+        button.setBackground(surface(primary ? accent() : panelColor(), 13));
         if (listener != null) button.setOnClickListener(listener);
         return button;
     }
 
-    private int readHeight(SharedPreferences prefs, String key) {
+    private int readHeight(String key) {
         try {
-            String stored = prefs.getString(key, "30").replace("%", "").trim();
-            return Integer.parseInt(stored);
+            String value = keyboardPrefs.getString(key, "30").replace("%", "").trim();
+            return Math.max(MIN_HEIGHT_PERCENT,
+                    Math.min(MAX_HEIGHT_PERCENT, Integer.parseInt(value)));
         } catch (RuntimeException ignored) {
             return 30;
         }
     }
 
-    private void migrateLegacyDefaultHeights(SharedPreferences prefs) {
-        if (prefs.getBoolean(HEIGHT_MIGRATION_KEY, false)) {
-            return;
-        }
-
-        SharedPreferences.Editor editor = prefs.edit();
-        String portrait = prefs.getString("settings_height_portrait", "35");
-        String landscape = prefs.getString("settings_height_landscape", "55");
+    private void migrateLegacyDefaultHeights() {
+        if (keyboardPrefs.getBoolean(HEIGHT_MIGRATION_KEY, false)) return;
+        SharedPreferences.Editor editor = keyboardPrefs.edit();
+        String portrait = keyboardPrefs.getString("settings_height_portrait", "35");
+        String landscape = keyboardPrefs.getString("settings_height_landscape", "55");
         if ("35".equals(portrait) || "35%".equals(portrait)) {
             editor.putString("settings_height_portrait", "30");
         }
@@ -878,271 +931,385 @@ public final class Main extends Activity {
         editor.putBoolean(HEIGHT_MIGRATION_KEY, true).apply();
     }
 
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-
-        final SharedPreferences keyboardPrefs =
-                PreferenceManager.getDefaultSharedPreferences(this);
-        migrateLegacyDefaultHeights(keyboardPrefs);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.TOP);
-        root.setPadding(0, dp(4), 0, dp(16));
-        root.setBackgroundColor(BG);
-
-        TextView mark = label("soulkeys", 34, ACCENT);
-        mark.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        root.addView(mark);
-
-        TextView subtitle = label("A compact keyboard for terminal users.", 15, MUTED);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+    private void addHeightControl(LinearLayout parent, String title, String key) {
+        LinearLayout valueRow = new LinearLayout(this);
+        valueRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = label(title, 13, foreground());
+        valueRow.addView(name, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+        final int initial = readHeight(key);
+        TextView value = label(initial + "%", 18, accent());
+        value.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        valueRow.addView(value);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin = dp(8);
-        root.addView(subtitle, subtitleParams);
+        rowParams.topMargin = dp(12);
+        parent.addView(valueRow, rowParams);
 
-        LinearLayout.LayoutParams settingsButtonParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        settingsButtonParams.topMargin = dp(16);
-        root.addView(action("Settings & customization", false, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                startActivity(new Intent(Main.this, SoulKeysSettingsActivity.class));
+        SeekBar slider = new SeekBar(this);
+        slider.setMax(MAX_HEIGHT_PERCENT - MIN_HEIGHT_PERCENT);
+        slider.setProgress(initial - MIN_HEIGHT_PERCENT);
+        slider.setProgressTintList(ColorStateList.valueOf(accent()));
+        slider.setThumbTintList(ColorStateList.valueOf(accent()));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                value.setText((progress + MIN_HEIGHT_PERCENT) + "%");
             }
-        }), settingsButtonParams);
-
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18), dp(18), dp(18), dp(18));
-        panel.setBackground(shape(PANEL, 18));
-        LinearLayout.LayoutParams panelParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        panelParams.topMargin = dp(24);
-        root.addView(panel, panelParams);
-
-        TextView heading = label("Get started", 20, TEXT);
-        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        panel.addView(heading);
-
-        TextView details = label(
-                "Enable SoulKeys in Android settings, then choose it as your active keyboard.",
-                14, MUTED);
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailsParams.topMargin = dp(8);
-        detailsParams.bottomMargin = dp(20);
-        panel.addView(details, detailsParams);
-
-        panel.addView(action("1. Enable SoulKeys", true, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                keyboardPrefs.edit().putString(key,
+                        Integer.toString(bar.getProgress() + MIN_HEIGHT_PERCENT)).apply();
             }
-        }));
-
-        LinearLayout.LayoutParams secondParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        secondParams.topMargin = dp(10);
-        panel.addView(action("2. Choose SoulKeys", false, new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                InputMethodManager manager = (InputMethodManager)
-                        getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (manager != null) manager.showInputMethodPicker();
-            }
-        }), secondParams);
-
-        TextView testHeading = label("Keyboard test", 18, TEXT);
-        testHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams testHeadingParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testHeadingParams.topMargin = dp(22);
-        panel.addView(testHeading, testHeadingParams);
-
-        TextView testDescription = label(
-                "Tap the text and try the Emacs/Readline shortcuts with the keyboard.",
-                13, MUTED);
-        LinearLayout.LayoutParams testDescriptionParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testDescriptionParams.topMargin = dp(6);
-        panel.addView(testDescription, testDescriptionParams);
-
-        EditText keyboardTest = new EditText(this);
-        keyboardTest.setText("Be yourself; everyone else is already taken.");
-        keyboardTest.setTextColor(TEXT);
-        keyboardTest.setHintTextColor(MUTED);
-        keyboardTest.setTextSize(15);
-        keyboardTest.setGravity(Gravity.TOP | Gravity.START);
-        keyboardTest.setSingleLine(false);
-        keyboardTest.setMinLines(3);
-        keyboardTest.setMaxLines(4);
-        keyboardTest.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        keyboardTest.setImeOptions(EditorInfo.IME_ACTION_NONE
-                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        keyboardTest.setPadding(dp(14), dp(12), dp(14), dp(12));
-        keyboardTest.setBackground(shape(Color.rgb(34, 40, 58), 14));
-        keyboardTest.setSelection(keyboardTest.getText().length());
-        LinearLayout.LayoutParams keyboardTestParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        keyboardTestParams.topMargin = dp(10);
-        panel.addView(keyboardTest, keyboardTestParams);
-
-        LinearLayout heightPanel = new LinearLayout(this);
-        heightPanel.setOrientation(LinearLayout.VERTICAL);
-        heightPanel.setPadding(dp(18), dp(16), dp(18), dp(12));
-        heightPanel.setBackground(shape(PANEL, 18));
-        LinearLayout.LayoutParams heightPanelParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        heightPanelParams.topMargin = dp(16);
-        root.addView(heightPanel, heightPanelParams);
-
-        TextView heightTitle = label("Keyboard height", 18, TEXT);
-        heightTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        heightPanel.addView(heightTitle);
-
-        TextView heightDescription = label(
-                "Total keyboard height as a percentage of the screen. Default is 30%.",
-                13, MUTED);
-        LinearLayout.LayoutParams heightDescriptionParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        heightDescriptionParams.topMargin = dp(5);
-        heightPanel.addView(heightDescription, heightDescriptionParams);
-
-        final String activeHeightKey =
-                getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                ? "settings_height_landscape" : "settings_height_portrait";
-        int initialHeight = Math.max(MIN_HEIGHT_PERCENT,
-                Math.min(MAX_HEIGHT_PERCENT, readHeight(keyboardPrefs, activeHeightKey)));
-
-        LinearLayout heightValueRow = new LinearLayout(this);
-        heightValueRow.setOrientation(LinearLayout.HORIZONTAL);
-        heightValueRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams valueRowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        valueRowParams.topMargin = dp(10);
-        heightPanel.addView(heightValueRow, valueRowParams);
-
-        TextView heightRange = label("20%  ·  45%", 12, MUTED);
-        heightValueRow.addView(heightRange);
-        View valueSpacer = new View(this);
-        heightValueRow.addView(valueSpacer, new LinearLayout.LayoutParams(0, 1, 1f));
-        final TextView heightValue = label(initialHeight + "%", 20, ACCENT);
-        heightValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        heightValueRow.addView(heightValue);
-
-        SeekBar heightSlider = new SeekBar(this);
-        heightSlider.setMax(MAX_HEIGHT_PERCENT - MIN_HEIGHT_PERCENT);
-        heightSlider.setProgress(initialHeight - MIN_HEIGHT_PERCENT);
-        heightSlider.setProgressTintList(ColorStateList.valueOf(ACCENT));
-        heightSlider.setThumbTintList(ColorStateList.valueOf(ACCENT));
-        heightSlider.setProgressBackgroundTintList(ColorStateList.valueOf(
-                Color.rgb(48, 56, 79)));
+        });
         LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         sliderParams.topMargin = dp(2);
-        heightPanel.addView(heightSlider, sliderParams);
+        parent.addView(slider, sliderParams);
+    }
 
-        heightSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                heightValue.setText((progress + MIN_HEIGHT_PERCENT) + "%");
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-                int percent = seekBar.getProgress() + MIN_HEIGHT_PERCENT;
-                String value = Integer.toString(percent);
-                keyboardPrefs.edit()
-                        .putString("settings_height_portrait", value)
-                        .putString("settings_height_landscape", value)
-                        .apply();
-            }
+    private void addModeChoice(LinearLayout parent, String title, String value,
+            String selected, SoulKeysModes.EditorEngine engine) {
+        boolean active = value.equals(selected);
+        Button choice = action(title + (active ? "  ✓" : ""), active, view -> {
+            SoulKeysPreferences.setEditorEngine(keyboardPrefs, engine);
+            rebuild();
         });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        params.topMargin = dp(7);
+        parent.addView(choice, params);
+    }
 
-        TextView modeHeading = label("Editing mode", 18, TEXT);
-        modeHeading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams modeHeadingParams = new LinearLayout.LayoutParams(
+    private void rebuild() {
+        if (signalView != null) signalView.stop();
+        createHome();
+    }
+
+    private void createHome() {
+        LinearLayout content = column();
+        content.setGravity(Gravity.TOP);
+        content.setPadding(0, dp(6), 0, dp(20));
+        content.setBackgroundColor(background());
+
+        LinearLayout hero = column();
+        hero.setPadding(dp(18), dp(17), dp(18), dp(15));
+        GradientDrawable heroSurface = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] {panelColor(), background(), panelColor()});
+        heroSurface.setCornerRadius(dp(23));
+        hero.setBackground(heroSurface);
+
+        LinearLayout identity = new LinearLayout(this);
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand = label("SOULKEYS  /  FIELD CONSOLE", 10, accent());
+        brand.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        identity.addView(brand, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+        TextView version = label("0.0.5", 10, muted());
+        version.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        identity.addView(version);
+        hero.addView(identity);
+
+        TextView headline = label("Input, with\nintention.", 31, foreground());
+        headline.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        headline.setLineSpacing(dp(1), 1.0f);
+        LinearLayout.LayoutParams headlineParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeHeadingParams.topMargin = dp(22);
-        root.addView(modeHeading, modeHeadingParams);
+        headlineParams.topMargin = dp(14);
+        hero.addView(headline, headlineParams);
 
-        TextView modeDetails = label(
-                "Choose how SoulKeys handles cursor movement and editing shortcuts.",
-                13, MUTED);
-        LinearLayout.LayoutParams modeDetailsParams = new LinearLayout.LayoutParams(
+        TextView subtitle = label(
+                "A keyboard is an instrument. This is where you tune it.",
+                12, muted());
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeDetailsParams.topMargin = dp(6);
-        root.addView(modeDetails, modeDetailsParams);
+        subtitleParams.topMargin = dp(5);
+        hero.addView(subtitle, subtitleParams);
 
+        signalView = new SignalView(this);
+        LinearLayout.LayoutParams signalParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(154));
+        signalParams.topMargin = dp(15);
+        hero.addView(signalView, signalParams);
+
+        String engine = SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
+        TextView summary = label("PALETTE  /  " + themeId().toUpperCase()
+                + "        ENGINE  /  " + ("emacs".equals(engine) ? "READLINE" : "STANDARD"),
+                9, accent());
+        summary.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        summaryParams.topMargin = dp(11);
+        hero.addView(summary, summaryParams);
+
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        content.addView(hero, heroParams);
+
+        LinearLayout status = section(content, "Keyboard status",
+                "Enable SoulKeys in Android settings, then choose it as your active keyboard.");
+        status.addView(action("1. Enable SoulKeys", true, view ->
+                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))));
+        LinearLayout.LayoutParams chooseParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        chooseParams.topMargin = dp(8);
+        status.addView(action("2. Choose SoulKeys", false, view -> {
+            InputMethodManager manager = (InputMethodManager)
+                    getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (manager != null) manager.showInputMethodPicker();
+        }), chooseParams);
+
+        Button settings = action("Open Field Console  ↗", true, view ->
+                startActivity(new Intent(Main.this, SoulKeysSettingsActivity.class)));
+        LinearLayout.LayoutParams settingsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        settingsParams.topMargin = dp(14);
+        content.addView(settings, settingsParams);
+
+        LinearLayout keyboardTest = section(content, "Keyboard test",
+                "Try typing, modifier keys and Readline shortcuts in a safe text field.");
+        EditText test = new EditText(this);
+        test.setText("Be yourself; everyone else is already taken.");
+        test.setTextColor(foreground());
+        test.setHintTextColor(muted());
+        test.setTextSize(15);
+        test.setGravity(Gravity.TOP | Gravity.START);
+        test.setSingleLine(false);
+        test.setMinLines(3);
+        test.setMaxLines(4);
+        test.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        test.setImeOptions(EditorInfo.IME_ACTION_NONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        test.setPadding(dp(14), dp(12), dp(14), dp(12));
+        test.setBackground(surface(SoulKeysTheme.functionBackground(themeId()), 14));
+        test.setSelection(test.getText().length());
+        LinearLayout.LayoutParams testParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        testParams.topMargin = dp(10);
+        keyboardTest.addView(test, testParams);
+
+        LinearLayout height = section(content, "Keyboard height",
+                "Set portrait and landscape independently. Values are saved immediately.");
+        addHeightControl(height, "Portrait", "settings_height_portrait");
+        addHeightControl(height, "Landscape", "settings_height_landscape");
+
+        LinearLayout modes = section(content, "Editing engine",
+                "Choose how SoulKeys handles cursor movement and editing shortcuts.");
         SoulKeysPreferences.migrate(keyboardPrefs);
         String selectedMode = SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
-        LinearLayout modes = new LinearLayout(this);
-        modes.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams modesParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modesParams.topMargin = dp(12);
-        root.addView(modes, modesParams);
-
-        Button defaultMode = action("Default · standard keyboard", "default".equals(selectedMode),
-                new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                SoulKeysPreferences.setEditorEngine(keyboardPrefs, SoulKeysModes.EditorEngine.STANDARD);
-                recreate();
-            }
-        });
-        modes.addView(defaultMode);
-
-        LinearLayout.LayoutParams emacsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        emacsParams.topMargin = dp(8);
-        Button emacsMode = action("Emacs · Readline editing", "emacs".equals(selectedMode),
-                new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                SoulKeysPreferences.setEditorEngine(keyboardPrefs, SoulKeysModes.EditorEngine.READLINE);
-                recreate();
-            }
-        });
-        modes.addView(emacsMode, emacsParams);
-
+        addModeChoice(modes, "Standard editing", "default", selectedMode,
+                SoulKeysModes.EditorEngine.STANDARD);
+        addModeChoice(modes, "Emacs / Readline", "emacs", selectedMode,
+                SoulKeysModes.EditorEngine.READLINE);
+        Button vim = action("Vim  ·  planned for 0.0.6", false, null);
+        vim.setEnabled(false);
+        vim.setAlpha(0.5f);
         LinearLayout.LayoutParams vimParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        vimParams.topMargin = dp(8);
-        Button vimMode = action("Vim · coming next", false, null);
-        vimMode.setEnabled(false);
-        vimMode.setAlpha(0.55f);
-        modes.addView(vimMode, vimParams);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        vimParams.topMargin = dp(7);
+        modes.addView(vim, vimParams);
 
-        TextView footer = label("Six rows · no dedicated ampersand key",
-                12, MUTED);
+        TextView footer = label("SIX ROWS  ·  TERMINAL FIRST  ·  LOCAL CONFIGURATION",
+                9, muted());
+        footer.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        footerParams.topMargin = dp(22);
-        root.addView(footer, footerParams);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
+        footerParams.topMargin = dp(14);
+        content.addView(footer, footerParams);
 
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setBackgroundColor(BG);
-        scroll.addView(root, new android.widget.ScrollView.LayoutParams(
-                android.widget.ScrollView.LayoutParams.MATCH_PARENT,
-                android.widget.ScrollView.LayoutParams.WRAP_CONTENT));
+        scroll.setBackgroundColor(background());
+        scroll.addView(content, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         scroll.setOnApplyWindowInsetsListener((view, insets) -> {
             int[] bars = SoulKeysWindow.systemBarInsets(insets);
             scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1],
                     dp(16) + bars[2], dp(18) + bars[3]);
             return insets;
         });
+        scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
         setContentView(scroll);
         scroll.requestApplyInsets();
         SoulKeysWindow.applyFullscreen(this);
+        if (signalView != null) signalView.start();
+    }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        keyboardPrefs = PreferenceManager.getDefaultSharedPreferences(this);
+        migrateLegacyDefaultHeights();
+        SoulKeysPreferences.migrate(keyboardPrefs);
+        createHome();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (signalView != null) signalView.start();
+    }
+
+    @Override protected void onPause() {
+        if (signalView != null) signalView.stop();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        if (signalView != null) signalView.stop();
+        super.onDestroy();
+    }
+
+    private final class SignalView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private ValueAnimator animator;
+        private float phase;
+
+        SignalView(Context context) {
+            super(context);
+            setContentDescription("Animated phosphor signal trace and keyboard key preview.");
+        }
+
+        void start() {
+            if (animator != null || !isAttachedToWindow()) return;
+            animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+            animator.setDuration(5200L);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(value -> {
+                phase = (Float) value.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+
+        void stop() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            stop();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            String theme = themeId();
+            float width = getWidth();
+            float height = getHeight();
+            int deck = SoulKeysTheme.keyboardBackground(theme);
+            int key = SoulKeysTheme.background(theme);
+            int function = SoulKeysTheme.functionBackground(theme);
+            int accent = SoulKeysTheme.accent(theme);
+            int foreground = SoulKeysTheme.text(theme, Color.rgb(198, 202, 216));
+            canvas.drawColor(deck);
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(0.6f));
+            paint.setColor(SoulKeysTheme.hint(theme, Color.rgb(119, 125, 153)));
+            paint.setAlpha(28);
+            for (int i = 1; i < 8; i++) {
+                float x = width * i / 8.0f;
+                canvas.drawLine(x, dp(20), x, height - dp(8), paint);
+            }
+            for (int i = 1; i < 4; i++) {
+                float y = height * i / 4.0f;
+                canvas.drawLine(dp(5), y, width - dp(5), y, paint);
+            }
+
+            Path waveform = new Path();
+            float baseline = height * 0.34f;
+            float amplitude = height * 0.095f;
+            for (int step = 0; step <= 96; step++) {
+                float x = width * step / 96.0f;
+                float normalized = step / 96.0f;
+                float oscillation = (float) Math.sin(
+                        (normalized * 4.0f + phase * 2.0f) * Math.PI * 2.0);
+                float envelope = 0.42f + 0.58f
+                        * (float) Math.pow(Math.sin(normalized * Math.PI), 2.0);
+                float y = baseline + oscillation * amplitude * envelope;
+                if (step == 0) waveform.moveTo(x, y);
+                else waveform.lineTo(x, y);
+            }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.8f));
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(accent);
+            paint.setAlpha(205);
+            canvas.drawPath(waveform, paint);
+
+            float scanX = phase * width;
+            paint.setStrokeWidth(dp(1.0f));
+            paint.setColor(accent);
+            paint.setAlpha(90);
+            canvas.drawLine(scanX, dp(10), scanX, height - dp(8), paint);
+
+            float gap = dp(7);
+            float keyHeight = height * 0.30f;
+            float keyWidth = (width - gap * 6.0f) / 5.0f;
+            float keyY = height * 0.70f;
+            String[] labels = {"Esc", "A", "S", "D", "↵"};
+            for (int i = 0; i < labels.length; i++) {
+                float centerX = gap + keyWidth * 0.5f + i * (keyWidth + gap);
+                float distance = Math.abs(phase * 4.0f - i);
+                float pulse = (float) Math.exp(-distance * distance * 2.4f);
+                float scale = 1.0f - 0.025f * pulse;
+                int surface = i == 0 || i == 4 ? function : key;
+                surface = blend(surface, SoulKeysTheme.pressedBackground(theme), pulse * 0.34f);
+                canvas.save();
+                canvas.translate(centerX, keyY);
+                canvas.scale(scale, scale);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(surface);
+                paint.setAlpha(255);
+                canvas.drawRoundRect(-keyWidth * 0.5f, -keyHeight * 0.5f,
+                        keyWidth * 0.5f, keyHeight * 0.5f, dp(8), dp(8), paint);
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                paint.setTextSize(dp(14));
+                paint.setColor(foreground);
+                canvas.drawText(labels[i], 0.0f, dp(5), paint);
+                canvas.restore();
+            }
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(accent);
+            paint.setAlpha(220);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(dp(8));
+            paint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText("SIGNAL TRACE  /  001", dp(9), dp(13), paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            paint.setColor(accent);
+            paint.setAlpha(100);
+            canvas.drawRoundRect(dp(1), dp(1), width - dp(1), height - dp(1),
+                    dp(11), dp(11), paint);
+            paint.setAlpha(255);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        private int blend(int from, int to, float amount) {
+            float p = Math.max(0.0f, Math.min(1.0f, amount));
+            int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
+            int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
+            int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
+            return Color.rgb(red, green, blue);
+        }
     }
 }
-'''
+''''''
     path.write_text(source, encoding="utf-8")
 
 
