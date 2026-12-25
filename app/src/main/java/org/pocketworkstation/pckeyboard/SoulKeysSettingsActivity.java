@@ -1929,15 +1929,15 @@ public final class SoulKeysSettingsActivity extends Activity {
         diagnostics.addView(text("Profiles  ·  " + SoulKeysProfileStore.list(prefs).size(),
                 13, mutedColor()));
         Button copyDiagnostics = action("Copy diagnostics", false, view -> {
-            String report = "SoulKeys 0.0.5\\n"
-                    + "Android: " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT + "\\n"
-                    + "Device: " + model + "\\n"
-                    + "Package: " + getPackageName() + "\\n"
+            String report = "SoulKeys 0.0.5\n"
+                    + "Android: " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT + "\n"
+                    + "Device: " + model + "\n"
+                    + "Package: " + getPackageName() + "\n"
                     + "Keyboard: " + (keyboardSelected ? "Selected"
                             : (keyboardEnabled ? "Enabled" : "Not enabled")) + "\\n"
-                    + "Layout: " + SoulKeysPreferences.getKeyboardLayout(prefs).storageValue() + "\\n"
-                    + "Editor: " + SoulKeysPreferences.getEditorEngine(prefs).storageValue() + "\\n"
-                    + "Theme: " + currentTheme() + "\\n"
+                    + "Layout: " + SoulKeysPreferences.getKeyboardLayout(prefs).storageValue() + "\n"
+                    + "Editor: " + SoulKeysPreferences.getEditorEngine(prefs).storageValue() + "\n"
+                    + "Theme: " + currentTheme() + "\n"
                     + "Profiles: " + SoulKeysProfileStore.list(prefs).size();
             copyText("SoulKeys diagnostics", report);
         });
@@ -2388,7 +2388,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private final class ThemePreviewView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private static final String[][] KEY_ROWS = {
+        private final String[][] KEY_ROWS = {
             {"Esc", "`", "~", "!", "@", "#", "$", "%", "Tab"},
             {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
             {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
@@ -2396,7 +2396,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             {"⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫"},
             {"Fn", "Ctrl", "Alt", "Space", "←", "↓", "↑", "→"}
         };
-        private static final float[][] KEY_WEIGHTS = {
+        private final float[][] KEY_WEIGHTS = {
             {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
             {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
             {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
@@ -2408,6 +2408,14 @@ public final class SoulKeysSettingsActivity extends Activity {
         ThemePreviewView(android.content.Context context) {
             super(context);
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        private int blendColors(int from, int to, float amount) {
+            float p = Math.max(0.0f, Math.min(1.0f, amount));
+            int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
+            int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
+            int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
+            return Color.rgb(red, green, blue);
         }
 
         private boolean isFunctionKey(int row, int index) {
@@ -2464,10 +2472,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     float keyWidth = usableWidth * weights[index] / totalWeight;
                     boolean function = isFunctionKey(row, index);
                     int surface = function
-                            ? blend(keyColor, functionColor, functionTint / 100.0f)
+                            ? blendColors(keyColor, functionColor, functionTint / 100.0f)
                             : keyColor;
                     if (row == 5 && index == 3) {
-                        surface = blend(surface, pressedColor, 0.38f);
+                        surface = blendColors(surface, pressedColor, 0.38f);
                     }
                     RectF key = new RectF(x, y, x + keyWidth, y + keyHeight);
                     paint.setStyle(Paint.Style.FILL);
@@ -2476,7 +2484,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     if (outlineWidth > 0) {
                         paint.setStyle(Paint.Style.STROKE);
                         paint.setStrokeWidth(dp(outlineWidth));
-                        paint.setColor(blend(surface, accent, 0.42f));
+                        paint.setColor(blendColors(surface, accent, 0.42f));
                         canvas.drawRoundRect(key, dp(radius), dp(radius), paint);
                     }
 
