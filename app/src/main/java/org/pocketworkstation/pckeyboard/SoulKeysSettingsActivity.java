@@ -187,66 +187,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         startActivity(intent);
     }
 
-    private void chooseTheme(LinearLayout parent, final String value, String label) {
-        boolean selected = value.equals(currentTheme());
-        Button button = new Button(this);
-        button.setAllCaps(false);
-        button.setText(label + (selected ? "  ✓" : ""));
-        button.setTextColor(SoulKeysTheme.text(value, FALLBACK_TEXT));
-        GradientDrawable swatch = surface(SoulKeysTheme.background(value), 13);
-        swatch.setStroke(dp(selected ? 2 : 1),
-                selected ? accentColor() : SoulKeysTheme.accent(value));
-        button.setBackground(swatch);
-        button.setOnClickListener(view -> {
-            prefs.edit().putString("soulkeys_theme", value).apply();
-            recreate();
-        });
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(7);
-        parent.addView(button, params);
-    }
-
-    private void chooseOption(LinearLayout parent, final String preference,
-            final String defaultValue, final String value, String label) {
-        boolean selected = value.equals(prefs.getString(preference, defaultValue));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-
-        Button choose = new Button(this);
-        choose.setAllCaps(false);
-        choose.setText(label + (selected ? "  ✓" : ""));
-        choose.setTextSize(13);
-        choose.setTextColor(selected ? pageBackground() : textColor());
-        choose.setBackground(surface(selected ? accentColor() : pageBackground(), 12));
-        choose.setOnClickListener(view -> {
-            prefs.edit().putString(preference, value).apply();
-            recreate();
-        });
-        row.addView(choose, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-
-        Button demo = new Button(this);
-        demo.setAllCaps(false);
-        demo.setText("Demo");
-        demo.setTextSize(12);
-        demo.setTextColor(textColor());
-        demo.setBackground(surface(panelColor(), 12));
-        demo.setOnClickListener(view -> {
-            if (motionPreview != null) motionPreview.play(preference, value);
-        });
-        LinearLayout.LayoutParams demoParams = new LinearLayout.LayoutParams(
-                dp(82), LinearLayout.LayoutParams.WRAP_CONTENT);
-        demoParams.leftMargin = dp(8);
-        row.addView(demo, demoParams);
-
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = dp(7);
-        parent.addView(row, rowParams);
-    }
-
     private void chooseSoundPack(LinearLayout parent, final String value, String label) {
         boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "gboard"));
         LinearLayout row = new LinearLayout(this);
