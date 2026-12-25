@@ -2979,9 +2979,16 @@ public final class SoulKeysSettingsActivity extends Activity {
                 return pressDownDuration(selectedStyle) + 180L
                         + pressUpDuration(selectedStyle);
             }
-            if ("soulkeys_popup_animation".equals(nextKind)) {
-                return popupEntryDuration(selectedStyle) + 180L
-                        + popupExitDuration(selectedStyle);
+            if ("soulkeys_popup_animation".equals(nextKind)
+                    || "soulkeys_preview_entry_animation".equals(nextKind)) {
+                long entry = Math.max(60L, Math.min(400L,
+                        prefs.getInt("soulkeys_preview_entry_duration",
+                                (int) popupEntryDuration(selectedStyle))));
+                String exitStyle = prefs.getString("soulkeys_preview_exit_animation", "fade");
+                long exit = Math.max(60L, Math.min(400L,
+                        prefs.getInt("soulkeys_preview_exit_duration",
+                                (int) popupExitDuration(exitStyle))));
+                return entry + 180L + exit;
             }
             return 760L;
         }
@@ -3362,9 +3369,14 @@ public final class SoulKeysSettingsActivity extends Activity {
             int key = SoulKeysTheme.background(theme);
             int accent = SoulKeysTheme.accent(theme);
             int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
-            long entryDuration = popupEntryDuration(style);
+            String exitStyle = prefs.getString("soulkeys_preview_exit_animation", "fade");
+            long entryDuration = Math.max(60L, Math.min(400L,
+                    prefs.getInt("soulkeys_preview_entry_duration",
+                            (int) popupEntryDuration(style))));
             long holdDuration = 180L;
-            long exitDuration = popupExitDuration(style);
+            long exitDuration = Math.max(60L, Math.min(400L,
+                    prefs.getInt("soulkeys_preview_exit_duration",
+                            (int) popupExitDuration(exitStyle))));
             long totalDuration = Math.max(1L, entryDuration + holdDuration + exitDuration);
             long elapsed = Math.round(progress * totalDuration);
             boolean exiting = elapsed >= entryDuration + holdDuration;
@@ -3375,12 +3387,13 @@ public final class SoulKeysSettingsActivity extends Activity {
                             / (float) exitDuration)
                     : (exiting ? 1.0f : 0.0f);
             float exitEased = accelerateDecelerate(exitProgress);
+            String activeStyle = exiting ? exitStyle : style;
             float scale = 1.0f;
             float alpha = 1.0f;
             float offsetX = 0.0f;
             float offsetY = 0.0f;
 
-            if ("bounce".equals(style)) {
+            if ("bounce".equals(activeStyle)) {
                 if (exiting) {
                     scale = 1.0f - 0.22f * exitEased;
                     alpha = 1.0f - exitEased;
@@ -3390,7 +3403,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     alpha = 0.84f + 0.16f * eased;
                     offsetY = dp(7) * (1.0f - eased);
                 }
-            } else if ("elastic".equals(style)) {
+            } else if ("elastic".equals(activeStyle)) {
                 if (exiting) {
                     scale = 1.0f - 0.22f * exitEased;
                     alpha = 1.0f - exitEased;
@@ -3400,7 +3413,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     alpha = 0.78f + 0.22f * eased;
                     offsetY = dp(5) * (1.0f - eased);
                 }
-            } else if ("soft".equals(style)) {
+            } else if ("soft".equals(activeStyle)) {
                 if (exiting) {
                     scale = 1.0f - 0.04f * exitEased;
                     alpha = 1.0f - exitEased;
@@ -3410,9 +3423,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                     alpha = 0.90f + 0.10f * eased;
                     offsetY = dp(2) * (1.0f - eased);
                 }
-            } else if ("fade".equals(style)) {
+            } else if ("fade".equals(activeStyle)) {
                 alpha = exiting ? 1.0f - exitEased : decelerate(p, 1.8f);
-            } else if ("slide".equals(style)) {
+            } else if ("slide".equals(activeStyle)) {
                 if (exiting) {
                     alpha = 1.0f - exitEased;
                     offsetY = dp(12) * exitEased;
@@ -3420,7 +3433,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     alpha = 1.0f;
                     offsetY = dp(14) * (1.0f - decelerate(p, 1.8f));
                 }
-            } else if ("off".equals(style) && exiting) {
+            } else if ("off".equals(activeStyle) && exiting) {
                 alpha = 0.0f;
             }
 
@@ -3469,7 +3482,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     foreground, 1.0f, 1.0f, 1.0f);
             caption(canvas, exiting ? "CHARACTER PREVIEW  /  EXIT"
                     : "CHARACTER PREVIEW  /  ENTRY", dp(8), dp(14), accent);
-            caption(canvas, style.toUpperCase(), dp(8), height - dp(7), deck);
+            caption(canvas, activeStyle.toUpperCase(), dp(8), height - dp(7), deck);
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -3491,7 +3504,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             paint.setStyle(Paint.Style.FILL);
             paint.setAlpha(255);
 
-            boolean popup = "soulkeys_popup_animation".equals(kind);
+            boolean popup = "soulkeys_popup_animation".equals(kind)
+                    || "soulkeys_preview_entry_animation".equals(kind);
             boolean fn = "soulkeys_fn_animation".equals(kind);
             boolean shift = "soulkeys_shift_animation".equals(kind);
             boolean press = "soulkeys_press_animation".equals(kind);
