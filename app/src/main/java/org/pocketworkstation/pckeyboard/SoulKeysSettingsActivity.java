@@ -1554,25 +1554,13 @@ public final class SoulKeysSettingsActivity extends Activity {
                 if ("off".equals(style)) p = 1.0f;
 
                 float wave = (float) Math.sin(Math.PI * p);
-                float lift = 0.0f;
-                float scaleX = 1.0f;
-                float scaleY = 1.0f;
-                float rotation = 0.0f;
-                if ("slide".equals(style)) {
-                    lift = -dp(5) * wave;
-                } else if ("flip".equals(style)) {
-                    scaleY = Math.max(0.06f, Math.abs(1.0f - 2.0f * p));
-                } else if ("zoom".equals(style)) {
-                    scaleX = 0.12f + 0.88f * Math.abs(1.0f - 2.0f * p);
-                    scaleY = scaleX;
-                } else if ("ripple".equals(style)) {
-                    scaleX = 0.84f + 0.16f * Math.abs(1.0f - 2.0f * p);
-                    scaleY = 0.92f + 0.08f * Math.abs(1.0f - 2.0f * p);
-                } else if ("morph".equals(style)) {
-                    rotation = wave * 1.2f;
-                }
-                int keySurface = blend(keyColor, pressed, 0.15f * wave);
-                keycap(canvas, centerX, centerY + lift, keyWidth, keyHeight,
+                float fold = Math.abs(1.0f - 2.0f * p);
+                float scaleX = fn ? 0.84f + 0.16f * fold : 1.0f - 0.025f * wave;
+                float scaleY = fn ? 0.94f + 0.06f * fold : scaleX;
+                float rotation = fn ? (i < 2 ? -1.0f : 1.0f) * 2.6f * wave : wave;
+                float tint = fn ? 0.18f : 0.13f;
+                int keySurface = blend(keyColor, accent, tint * wave);
+                keycap(canvas, centerX, centerY, keyWidth, keyHeight,
                         keySurface, dp(10), scaleX, scaleY, rotation);
 
                 if ("off".equals(style)) {
@@ -1625,10 +1613,13 @@ public final class SoulKeysSettingsActivity extends Activity {
                             dp(17), foreground, alpha, scale, scale);
                 } else if ("dissolve".equals(style) || "crossfade".equals(style)
                         || "ripple".equals(style)) {
-                    label(canvas, before[i], centerX, centerY + dp(6) - dp(1) * p,
+                    float labelOffset = "crossfade".equals(style) ? dp(1) : 0.0f;
+                    label(canvas, before[i], centerX,
+                            centerY + dp(6) - labelOffset * p,
                             dp(17), foreground, 1.0f - p,
                             1.0f - (ripple ? 0.18f * p : 0.0f), 1.0f);
-                    label(canvas, after[i], centerX, centerY + dp(6) + dp(1) * (1.0f - p),
+                    label(canvas, after[i], centerX,
+                            centerY + dp(6) + labelOffset * (1.0f - p),
                             dp(17), foreground, p,
                             ripple ? 0.82f + 0.18f * p : 1.0f, 1.0f);
                 } else {
