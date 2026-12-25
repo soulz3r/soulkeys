@@ -329,7 +329,7 @@ public final class SoulKeysSoundManager {
             float overtone = (float) Math.sin(
                     2.0 * Math.PI * frequency * 2.37f * time)
                     * envelope * bodyLevel * 0.13f;
-            float transient = noise * attack * noiseLevel * 0.74f;
+            float transientNoise = noise * attack * noiseLevel * 0.74f;
             float secondary = 0.0f;
 
             if (category == CATEGORY_ENTER || pack == 3) {
@@ -342,7 +342,7 @@ public final class SoulKeysSoundManager {
                 }
             }
 
-            float mixed = body + overtone + transient + secondary;
+            float mixed = body + overtone + transientNoise + secondary;
             mixed = mixed / (1.0f + Math.abs(mixed) * 0.42f);
             mixed = Math.max(-1.0f, Math.min(1.0f, mixed));
             pcm[i] = (short) (mixed * 32767.0f);
