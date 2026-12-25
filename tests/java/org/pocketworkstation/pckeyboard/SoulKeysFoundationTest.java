@@ -118,6 +118,13 @@ public final class SoulKeysFoundationTest {
             }
             check(audible, "tone must contain audible samples for " + mode);
         }
+        short[] lowerA = SoulKeysToneGenerator.synthesize("sine", 'a', 0.65f, 22050, 1190);
+        short[] upperA = SoulKeysToneGenerator.synthesize("sine", 'A', 0.65f, 22050, 1190);
+        short[] lowerB = SoulKeysToneGenerator.synthesize("sine", 'b', 0.65f, 22050, 1190);
+        check(java.util.Arrays.equals(lowerA, upperA),
+                "synthesized note must be stable across Shift state");
+        check(!java.util.Arrays.equals(lowerA, lowerB),
+                "adjacent letters must produce distinct synthesized notes");
         short[] silentTone = SoulKeysToneGenerator.synthesize("sine", 65, 0.0f, 22050, 1190);
         for (short sample : silentTone) {
             check(sample == 0, "zero tone volume must produce silence");
