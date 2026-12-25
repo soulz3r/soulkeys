@@ -1062,7 +1062,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }
 
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
-        if (isSoulKeysSensitiveEditor()) {
+        EditorInfo currentEditor = getCurrentInputEditorInfo();
+        boolean terminalOwned = currentEditor != null
+                && currentEditor.inputType == android.text.InputType.TYPE_NULL;
+        if (isSoulKeysSensitiveEditor() && !terminalOwned) {
             mSoulKeysPendingPrefix = "";
             mSoulKeysPendingPrefixAt = 0L;
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
@@ -1334,7 +1337,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             android.view.inputmethod.ExtractedTextRequest request =
                     new android.view.inputmethod.ExtractedTextRequest();
             android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-            if (extracted == null) return false;
+            if (extracted == null || extracted.text == null) return false;
             int point = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
             if (point < 0 || point > extracted.text.length()) return false;
@@ -1345,7 +1348,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             android.view.inputmethod.ExtractedTextRequest request =
                     new android.view.inputmethod.ExtractedTextRequest();
             android.view.inputmethod.ExtractedText extracted = ic.getExtractedText(request, 0);
-            if (extracted == null || mSoulKeysMark < 0) return false;
+            if (extracted == null || extracted.text == null || mSoulKeysMark < 0) return false;
             int offset = extracted.startOffset;
             int relativePoint = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
