@@ -76,12 +76,13 @@ public final class SoulKeysFoundationTest {
                 "complete", "Complete", SoulKeysModes.KeyboardLayout.TERMINAL,
                 SoulKeysModes.EditorEngine.READLINE, 32, 28, "phosphor", 12, 3,
                 "cascade", "ripple", "tilt", "elastic", "gboard",
-                72, true, true, true, 115, 2, 125, true, 90, 24, 31, 240,
+                72, true, true, true, 115, 2, 80, 125, true, 90, 24, 31, 240,
                 "monospace");
         SoulKeysProfile completeRestored = SoulKeysProfile.fromMap(complete.toMap());
         check("monospace".equals(completeRestored.getKeyFont())
                         && completeRestored.getKeyLabelScale() == 115
                         && completeRestored.getKeyBorderWidth() == 2
+                        && completeRestored.getFunctionKeyTint() == 80
                         && completeRestored.getMotionSpeed() == 125
                         && completeRestored.isReduceMotion()
                         && completeRestored.getHapticStrength() == 90
