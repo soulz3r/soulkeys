@@ -308,7 +308,7 @@ jobs:
           press_end = ime.index("public void onRelease(int primaryCode)", press_start)
           on_press = ime[press_start:press_end]
           key_start = ime.index("public void onKey(int primaryCode")
-          key_end = ime.index("public void onRelease(int primaryCode)", key_start)
+          key_end = ime.index("public void onText(CharSequence text)", key_start)
           on_key = ime[key_start:key_end]
           assert on_press.count("playKeyClick(primaryCode)") == 1
           assert "isVibrateAndSoundFeedbackRequired()" in on_press

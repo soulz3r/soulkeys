@@ -128,9 +128,8 @@ def prepare_sound(java_dir: Path) -> None:
     text = replace_once(text, press_old, press_new,
                         "Could not move key sounds out of the touch-down callback")
 
-    # onPress() is called once when a key first goes down. PointerTracker
-    # dispatches the initial character and every auto-repeat through onKey().
-    # Keep onKey untouched: held characters still repeat without replaying
-    # the switch recording on each repeat tick.
+    # onPress() is emitted once for a repeatable key. The switcher's existing
+    # feedback guard keeps sliding-key input silent. onKey() handles both the
+    # initial character and every auto-repeat, so keep that callback sound-free.
 
     ime.write_text(text, encoding="utf-8")
