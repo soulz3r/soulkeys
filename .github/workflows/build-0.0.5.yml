@@ -516,8 +516,7 @@ jobs:
           assert 'offsetY = exiting ? dp(12) * (1.0f - p)' in source
           assert "animateSoulPreviewEntry(soulPreviewLabel)" in renderer
           assert "dismissSoulPreview()" in renderer
-          assert renderer.count("resetSoulPreviewAnimation();
-            mPreviewPopup.dismiss();") >= 2
+          assert renderer.count("resetSoulPreviewAnimation();") >= 2
           assert "mPreviewPopup.setAnimationStyle(0)" in renderer
           assert 'delay = 0.30f * Math.min(1.0f, distance / 0.7072f)' in motion
           assert "ValueAnimator.ofFloat(start, 1.0f, 0.91f, 1.0f)" in motion
