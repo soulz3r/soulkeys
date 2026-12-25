@@ -8,6 +8,47 @@ public final class SoulKeysFoundationTest {
     }
 
     public static void main(String[] args) {
+        check(SoulKeysShiftState.nextTapState(
+                        SoulKeysShiftState.SHIFT_OFF, true, false)
+                        == SoulKeysShiftState.SHIFT_ON,
+                "one Shift tap must enable one-shot Shift and reveal shifted labels");
+        check(SoulKeysShiftState.nextTapState(
+                        SoulKeysShiftState.SHIFT_ON, true, true)
+                        == SoulKeysShiftState.SHIFT_CAPS_LOCKED,
+                "a double-tap must lock Caps Lock");
+        check(SoulKeysShiftState.nextTapState(
+                        SoulKeysShiftState.SHIFT_ON, true, false)
+                        == SoulKeysShiftState.SHIFT_OFF,
+                "a slow second tap must cancel one-shot Shift, not lock it");
+        check(SoulKeysShiftState.nextTapState(
+                        SoulKeysShiftState.SHIFT_CAPS_LOCKED, true, false)
+                        == SoulKeysShiftState.SHIFT_OFF,
+                "tapping locked Shift must unlock it");
+        check(SoulKeysShiftState.nextTapState(
+                        SoulKeysShiftState.SHIFT_OFF, false, false)
+                        == SoulKeysShiftState.SHIFT_ON
+                        && SoulKeysShiftState.nextTapState(
+                                SoulKeysShiftState.SHIFT_ON, false, true)
+                                == SoulKeysShiftState.SHIFT_LOCKED,
+                "double-tap must respect the configured Shift-lock style");
+        check(SoulKeysShiftState.stateWhilePressed(SoulKeysShiftState.SHIFT_OFF)
+                        == SoulKeysShiftState.SHIFT_ON
+                        && SoulKeysShiftState.stateWhilePressed(SoulKeysShiftState.SHIFT_LOCKED)
+                                == SoulKeysShiftState.SHIFT_CAPS,
+                "holding Shift must show the shifted key labels");
+        check(SoulKeysShiftState.afterEditorUpdate(
+                        SoulKeysShiftState.SHIFT_ON, false, SoulKeysShiftState.SHIFT_OFF,
+                        false, true) == SoulKeysShiftState.SHIFT_OFF,
+                "typing one character must consume one-shot Shift");
+        check(SoulKeysShiftState.afterEditorUpdate(
+                        SoulKeysShiftState.SHIFT_CAPS_LOCKED, false, SoulKeysShiftState.SHIFT_OFF,
+                        false, true) == SoulKeysShiftState.SHIFT_CAPS_LOCKED,
+                "typing must preserve Caps Lock");
+        check(SoulKeysShiftState.afterEditorUpdate(
+                        SoulKeysShiftState.SHIFT_OFF, false, SoulKeysShiftState.SHIFT_OFF,
+                        true, true) == SoulKeysShiftState.SHIFT_CAPS,
+                "Android cursor capitalization must remain temporary, not locked");
+
         check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.READLINE,
                 "legacy Emacs setting must map to Readline");
         check(SoulKeysModes.EditorEngine.fromStorage("readline") == SoulKeysModes.EditorEngine.READLINE,
