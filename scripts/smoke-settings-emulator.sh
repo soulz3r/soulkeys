@@ -73,10 +73,11 @@ target = sys.argv[1]
 root = ET.fromstring(sys.stdin.read())
 for node in root.iter("node"):
     if node.get("text") == target or node.get("content-desc") == target:
-        match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",
-                             node.get("bounds", ""))
-        if match and node.get("enabled", "true") == "true":
-            left, top, right, bottom = map(int, match.groups())
+        bounds = node.get("bounds", "")
+        if bounds.startswith("[") and bounds.endswith("]") and node.get("enabled", "true") == "true":
+            first, second = bounds[1:-1].split("][", 1)
+            left, top = map(int, first.split(","))
+            right, bottom = map(int, second.split(","))
             print((left + right) // 2, (top + bottom) // 2)
             break
 ' "$target")"
