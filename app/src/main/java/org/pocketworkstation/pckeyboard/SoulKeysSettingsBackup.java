@@ -1,0 +1,110 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.content.SharedPreferences;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/** Versioned backup and restore for SoulKeys-owned settings only. */
+public final class SoulKeysSettingsBackup {
+    private static final Set<String> STRING_KEYS = new HashSet<String>(Arrays.asList(
+            "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
+            "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
+            "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
+            "soulkeys_popup_animation", "soulkeys_sound_pack", "soulkeys_saved_profiles",
+            "soulkeys_text_snippets", "soulkeys_text_macros", "soulkeys_clipboard_shelf",
+            "soulkeys_active_profile"));
+    private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
+            "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
+            "soulkeys_key_border_width", "soulkeys_motion_speed", "soulkeys_sound_volume",
+            "soulkeys_preview_size", "soulkeys_preview_duration"));
+    private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
+            "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion"));
+
+    private SoulKeysSettingsBackup() {
+    }
+
+    public static String exportJson(SharedPreferences preferences) throws JSONException {
+        JSONObject root = new JSONObject();
+        JSONObject values = new JSONObject();
+        Map<String, ?> all = preferences.getAll();
+        for (String key : STRING_KEYS) {
+            Object value = all.get(key);
+            if (value instanceof String) values.put(key, value);
+        }
+        for (String key : INTEGER_KEYS) {
+            Object value = all.get(key);
+            if (value instanceof Integer) values.put(key, value);
+        }
+        for (String key : BOOLEAN_KEYS) {
+            Object value = all.get(key);
+            if (value instanceof Boolean) values.put(key, value);
+        }
+        root.put("format", "soulkeys-settings");
+        root.put("version", 1);
+        root.put("preferences", values);
+        return root.toString(2);
+    }
+
+    public static int importJson(SharedPreferences preferences, String encoded)
+            throws JSONException {
+        JSONObject root = new JSONObject(encoded);
+        if (!"soulkeys-settings".equals(root.optString("format"))
+                || root.optInt("version", -1) != 1) {
+            throw new JSONException("Unsupported SoulKeys settings backup");
+        }
+        JSONObject values = root.optJSONObject("preferences");
+        if (values == null) throw new JSONException("Backup has no preferences object");
+
+        SharedPreferences.Editor editor = preferences.edit();
+        int imported = 0;
+        for (String key : STRING_KEYS) {
+            if (values.has(key) && !values.isNull(key)) {
+                String value = values.optString(key, null);
+                if (value != null) {
+                    editor.putString(key, value);
+                    imported++;
+                }
+            }
+        }
+        for (String key : INTEGER_KEYS) {
+            if (values.has(key) && !values.isNull(key)) {
+                Object value = values.opt(key);
+                if (value instanceof Number) {
+                    int number = ((Number) value).intValue();
+                    if ("soulkeys_key_radius".equals(key)) number = clamp(number, 4, 16);
+                    else if ("soulkeys_key_gap".equals(key)) number = clamp(number, 0, 6);
+                    else if ("soulkeys_key_label_scale".equals(key)) number = clamp(number, 80, 120);
+                    else if ("soulkeys_key_border_width".equals(key)) number = clamp(number, 0, 3);
+                    else if ("soulkeys_motion_speed".equals(key)) number = clamp(number, 50, 150);
+                    else if ("soulkeys_sound_volume".equals(key)) number = clamp(number, 0, 100);
+                    else if ("soulkeys_preview_size".equals(key)) number = clamp(number, 20, 34);
+                    else if ("soulkeys_preview_duration".equals(key)) number = clamp(number, 120, 360);
+                    editor.putInt(key, number);
+                    imported++;
+                }
+            }
+        }
+        for (String key : BOOLEAN_KEYS) {
+            if (values.has(key) && !values.isNull(key)) {
+                Object value = values.opt(key);
+                if (value instanceof Boolean) {
+                    editor.putBoolean(key, (Boolean) value);
+                    imported++;
+                }
+            }
+        }
+        editor.apply();
+        SoulKeysPreferences.migrate(preferences);
+        return imported;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}
