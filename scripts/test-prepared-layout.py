@@ -259,6 +259,7 @@ for marker in (
     "SoulKeysModes.KEYCODE_MODE_LINE",
     "soulkeys_editor_emacs",
     "soulkeys_editor_vim",
+    "key.soulKeysModeLineEngine",
     "mSoulKeysEmacsLogo",
     "mSoulKeysVimLogo",
     "soulkeys_mode_line_layout",
@@ -293,6 +294,10 @@ for marker in (
     if marker not in switcher_source:
         sys.exit(f"Keyboard switcher is missing live mode-line layout support: {marker}")
 
+keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+if not keyboard_model_path.is_file() or "soulKeysModeLineEngine" not in keyboard_model_path.read_text(encoding="utf-8"):
+    sys.exit("Keyboard.Key must carry separate mode-line engine metadata.")
+
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
     sys.exit("Missing prepared input-method command adapter.")
@@ -306,6 +311,8 @@ for marker in (
     "boolean compactModeLine",
     "compactModeLine && code == ' '",
     "!compactModeLine && code == SoulKeysModes.KEYCODE_MODE_LINE",
+    "key.soulKeysModeLineEngine = display.label",
+    'key.label = "Editor status"',
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
     '"capitalize-word".equals(command)',

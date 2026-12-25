@@ -1490,7 +1490,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             int code = key.codes[0];
             if ((compactModeLine && code == ' ')
                     || (!compactModeLine && code == SoulKeysModes.KEYCODE_MODE_LINE)) {
-                key.label = display.label;
+                key.soulKeysModeLineEngine = display.label;
+                if (code == SoulKeysModes.KEYCODE_MODE_LINE) {
+                    key.label = "Editor status";
+                }
                 key.hint = display.hint;
                 key.altHint = display.detail;
                 view.invalidateKey(key);
@@ -2698,6 +2701,17 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
 def prepare_mode_line_renderer(java_dir: Path) -> None:
     """Draw the SoulKeys terminal mark and compact editor status as a real mode line."""
+    keyboard_path = java_dir / "org/pocketworkstation/pckeyboard/Keyboard.java"
+    keyboard_source = keyboard_path.read_text(encoding="utf-8")
+    key_class_anchor = "    public static class Key {"
+    if keyboard_source.count(key_class_anchor) != 1:
+        fail("Could not locate Keyboard.Key for mode-line engine metadata")
+    keyboard_source = keyboard_source.replace(
+        key_class_anchor,
+        key_class_anchor + "\n        public String soulKeysModeLineEngine;\n",
+    )
+    keyboard_path.write_text(keyboard_source, encoding="utf-8")
+
     path = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
     source = path.read_text(encoding="utf-8")
 
@@ -2762,7 +2776,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         identityPaint.setColor(accentColor);
         canvas.drawRoundRect(identity, 4.0f * unit, 4.0f * unit, identityPaint);
 
-        String engine = key.label == null ? "STANDARD" : key.label.toString().trim();
+        String engine = key.soulKeysModeLineEngine == null
+                ? "STANDARD" : key.soulKeysModeLineEngine.trim();
         android.graphics.drawable.Drawable logo = null;
         if ("EMACS".equals(engine)) {
             if (mSoulKeysEmacsLogo == null) {
