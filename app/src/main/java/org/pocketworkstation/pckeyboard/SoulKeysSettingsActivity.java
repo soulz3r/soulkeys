@@ -2342,7 +2342,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout about = section(root, "ABOUT SOULKEYS",
                 "A local-first Android keyboard for everyday typing, terminal work and deliberate input.");
-        about.addView(text("Version  ·  0.0.5", 13, textColor()));
+        about.addView(text("Version  ·  0.0.6", 13, textColor()));
         about.addView(text("Application  ·  " + getPackageName(), 12, mutedColor()));
         about.addView(text("App source  ·  MIT", 12, mutedColor()));
         about.addView(text("Hacker's Keyboard engine  ·  Apache-2.0", 12, mutedColor()));
