@@ -98,6 +98,11 @@ for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
 keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 if not keyboard_settings.is_file():
     sys.exit("Missing validated keyboard appearance, sound and repeat settings.")
+keyboard_settings_source = keyboard_settings.read_text(encoding="utf-8")
+for marker in ("soulkeys_hint_font", "soulkeys_hint_scale", "soulkeys_hint_opacity",
+               "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
+    if marker not in keyboard_settings_source:
+        sys.exit(f"Profile settings are missing hint typography persistence: {marker}")
 
 profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
 for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
