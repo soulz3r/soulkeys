@@ -66,6 +66,9 @@ def prepare_sound(java_dir: Path) -> None:
         if (mSoulKeysSoundManager != null) {
             mSoulKeysSoundManager.configure(sharedPreferences);
         }
+        if ("sound_on".equals(key)) {
+            mSoundOn = sharedPreferences.getBoolean("sound_on", false);
+        }
 
         // Apply globally handled shared prefs
         sKeyboardSettings.sharedPreferenceChanged(sharedPreferences, key);"""

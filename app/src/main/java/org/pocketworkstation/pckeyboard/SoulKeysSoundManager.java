@@ -24,10 +24,6 @@ public final class SoulKeysSoundManager {
     private static final String[] PACK_IDS = {
             "soft", "mechanical", "thock", "typewriter"
     };
-    private static final String[] PACK_NAMES = {
-            "Soft Pop", "Mechanical", "Low Thock", "Typewriter"
-    };
-
     private static final int SAMPLE_RATE = 22050;
     private static final int VARIANTS = 4;
     private static final int CATEGORY_KEY = 0;
@@ -126,9 +122,13 @@ public final class SoulKeysSoundManager {
         }
 
         int packIndex = indexOfPack(selectedPack);
+        if (soundPool == null) {
+            playSystemFallback(category);
+            return;
+        }
         int soundId = pickReadySample(packIndex, category);
         if (soundId == 0) {
-            playSystemFallback(primaryCode);
+            playSystemFallback(category);
             return;
         }
 
@@ -178,9 +178,7 @@ public final class SoulKeysSoundManager {
                     File wave = new File(cache, PACK_IDS[pack] + "-"
                             + category + "-" + variant + ".wav");
                     try {
-                        if (!wave.isFile() || wave.length() < 44) {
-                            writeWave(wave, synthesize(pack, category, variant));
-                        }
+                        ensureWaveFile(wave, pack, category, variant);
                     } catch (IOException error) {
                         continue;
                     }
@@ -195,8 +193,7 @@ public final class SoulKeysSoundManager {
                         }
                         if (soundId > 0) {
                             sampleIds[pack][category][variant] = soundId;
-                            sampleInfo.put(soundId,
-                                    new SampleInfo(pack, category, variant));
+                            sampleInfo.put(soundId, new SampleInfo());
                         }
                     }
                 }
@@ -231,9 +228,15 @@ public final class SoulKeysSoundManager {
     }
 
     private void tryPendingPreview() {
-        if (released || pendingPreviewCode == NO_PENDING_PREVIEW || soundPool == null) return;
-        int pack = indexOfPack(pendingPreviewPack);
+        if (released || pendingPreviewCode == NO_PENDING_PREVIEW) return;
         int category = categoryForCode(pendingPreviewCode);
+        if (soundPool == null) {
+            pendingPreviewCode = NO_PENDING_PREVIEW;
+            pendingPreviewPack = null;
+            playSystemFallback(category);
+            return;
+        }
+        int pack = indexOfPack(pendingPreviewPack);
         int soundId = pickReadySample(pack, category);
         if (soundId == 0) return;
 
@@ -244,14 +247,14 @@ public final class SoulKeysSoundManager {
         if (gain > 0.0f) soundPool.play(soundId, gain, gain, 1, 0, 1.0f);
     }
 
-    private void playSystemFallback(int primaryCode) {
-        if (audioManager == null || soundPool == null) return;
+    private void playSystemFallback(int category) {
+        if (audioManager == null) return;
         int effect = AudioManager.FX_KEYPRESS_STANDARD;
-        if (primaryCode == Keyboard.KEYCODE_DELETE) {
+        if (category == CATEGORY_BACKSPACE) {
             effect = AudioManager.FX_KEYPRESS_DELETE;
-        } else if (primaryCode == '\n') {
+        } else if (category == CATEGORY_ENTER) {
             effect = AudioManager.FX_KEYPRESS_RETURN;
-        } else if (primaryCode == ' ') {
+        } else if (category == CATEGORY_SPACE) {
             effect = AudioManager.FX_KEYPRESS_SPACEBAR;
         }
         try {
@@ -340,6 +343,49 @@ public final class SoulKeysSoundManager {
         return pcm;
     }
 
+    private static long expectedWaveLength(int category) {
+        int durationMs = category == CATEGORY_ENTER ? 88
+                : (category == CATEGORY_SPACE ? 72
+                : (category == CATEGORY_BACKSPACE ? 58 : 48));
+        return 44L + (SAMPLE_RATE * durationMs / 1000) * 2L;
+    }
+
+    /**
+     * Write to a unique temporary file and rename it into place. The IME and
+     * settings preview can own separate managers at the same time, so writing
+     * directly to a shared cache filename could expose a partially written WAV.
+     */
+    private static void ensureWaveFile(File wave, int pack, int category, int variant)
+            throws IOException {
+        long expectedLength = expectedWaveLength(category);
+        if (wave.isFile() && wave.length() == expectedLength) return;
+
+        File parent = wave.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            throw new IOException("Cannot create sound cache directory");
+        }
+
+        File temporary = File.createTempFile("soulkeys-", ".tmp", parent);
+        try {
+            writeWave(temporary, synthesize(pack, category, variant));
+            if (temporary.length() != expectedLength) {
+                throw new IOException("Generated WAV has an unexpected length");
+            }
+            if (!temporary.renameTo(wave)
+                    && (!wave.isFile() || wave.length() != expectedLength)) {
+                if (wave.exists() && !wave.delete()) {
+                    throw new IOException("Cannot replace invalid cached WAV");
+                }
+                if (!temporary.renameTo(wave)
+                        && (!wave.isFile() || wave.length() != expectedLength)) {
+                    throw new IOException("Cannot publish generated WAV");
+                }
+            }
+        } finally {
+            if (temporary.exists()) temporary.delete();
+        }
+    }
+
     private static void writeWave(File file, short[] pcm) throws IOException {
         File parent = file.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
@@ -388,16 +434,8 @@ public final class SoulKeysSoundManager {
     }
 
     private static final class SampleInfo {
-        final int pack;
-        final int category;
-        final int variant;
         boolean ready;
-        boolean failed;
 
-        SampleInfo(int pack, int category, int variant) {
-            this.pack = pack;
-            this.category = category;
-            this.variant = variant;
-        }
+        SampleInfo() { }
     }
 }
