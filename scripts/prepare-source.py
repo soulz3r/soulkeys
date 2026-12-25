@@ -136,7 +136,7 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
                 fail(f"Invalid encoded WAV in {bundle_path}: {name}")
             # GitHub's base64 file endpoint wraps long payloads with newlines.
             # Whitespace is transport formatting, not part of the original WAV.
-            encoded = re.sub(r"\\s+", "", encoded)
+            encoded = "".join(encoded.split())
             try:
                 data = base64.b64decode(encoded, validate=True)
             except (ValueError, binascii.Error) as exc:
