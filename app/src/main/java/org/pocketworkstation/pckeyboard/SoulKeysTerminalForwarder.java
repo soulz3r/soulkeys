@@ -25,6 +25,8 @@ public final class SoulKeysTerminalForwarder {
                     payload = (char) (lower & 0x1f);
                 } else if (value == ' ') {
                     payload = 0;
+                } else if (value == '@' || value == ' ') {
+                    payload = 0x00;
                 } else if (value == '[') {
                     payload = 0x1b;
                 } else if (value == '\\') {
@@ -33,13 +35,15 @@ public final class SoulKeysTerminalForwarder {
                     payload = 0x1d;
                 } else if (value == '^') {
                     payload = 0x1e;
-                } else if (value == '_' ) {
+                } else if (value == '_') {
                     payload = 0x1f;
                 } else if (value == '?') {
                     payload = 0x7f;
                 } else {
                     return null;
                 }
+            } else if ("Space".equalsIgnoreCase(key)) {
+                payload = 0x00;
             } else if ("Backspace".equalsIgnoreCase(key)) {
                 payload = 0x7f;
             } else {
