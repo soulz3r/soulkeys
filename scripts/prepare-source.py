@@ -1619,6 +1619,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, soulPrefs.getInt(\"soulkeys_key_label_scale\", 100) / 100.0f));\n"
         + "        final String soulKeyFont = soulPrefs.getString(\"soulkeys_key_font\", \"system\");\n"
         + "        final int soulKeyBorderWidth = Math.max(0, Math.min(3, soulPrefs.getInt(\"soulkeys_key_border_width\", 0)));\n"
+        + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, soulPrefs.getInt(\"soulkeys_function_key_tint\", 100))) / 100.0f;\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
         + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
@@ -1738,7 +1739,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
             int soulKeyRestColor = soulKeyChecked ? SoulKeysTheme.pressedBackground(soulTheme)
-                    : (soulKeyFunction ? SoulKeysTheme.functionBackground(soulTheme)
+                    : (soulKeyFunction
+                            ? blendSoulMotionColor(SoulKeysTheme.background(soulTheme),
+                                    SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint)
                             : SoulKeysTheme.background(soulTheme));
             int soulKeyBackgroundColor = blendSoulMotionColor(
                     soulKeyRestColor, SoulKeysTheme.pressedBackground(soulTheme), soulPressVisual);
