@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: soulkeys-0.0.5-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Compile and verify 0.0.5 APK
