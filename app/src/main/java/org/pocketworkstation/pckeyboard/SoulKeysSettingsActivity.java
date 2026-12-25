@@ -230,6 +230,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseTheme(themes, "phosphor-ice", "Phosphor Ice");
         chooseTheme(themes, "phosphor-violet", "Phosphor Violet");
         chooseTheme(themes, "phosphor-rose", "Phosphor Rose");
+        chooseTheme(themes, "phosphor-cyan", "Phosphor Cyan");
+        chooseTheme(themes, "phosphor-mint", "Phosphor Mint");
+        chooseTheme(themes, "phosphor-red", "Phosphor Red");
+        chooseTheme(themes, "phosphor-high-contrast", "Phosphor High Contrast");
         themes.addView(text("Catppuccin", 13, ACCENT));
         chooseTheme(themes, "catppuccin-latte", "Latte");
         chooseTheme(themes, "catppuccin-frappe", "Frappé");
@@ -252,13 +256,26 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseTheme(themes, "nord", "Nord");
         chooseTheme(themes, "rose-pine", "Rosé Pine");
         chooseTheme(themes, "rose-pine-moon", "Rosé Pine Moon");
+        themes.addView(text("Kanagawa", 13, ACCENT));
+        chooseTheme(themes, "kanagawa-wave", "Wave");
+        chooseTheme(themes, "kanagawa-dragon", "Dragon");
+        chooseTheme(themes, "kanagawa-lotus", "Lotus");
+        themes.addView(text("Editor classics", 13, ACCENT));
+        chooseTheme(themes, "one-dark", "One Dark");
+        chooseTheme(themes, "solarized-dark", "Solarized Dark");
+        chooseTheme(themes, "solarized-light", "Solarized Light");
+        chooseTheme(themes, "monokai-pro", "Monokai Pro");
+        chooseTheme(themes, "github-dark", "GitHub Dark");
+        chooseTheme(themes, "github-light", "GitHub Light");
         chooseTheme(themes, "amber", "Terminal Amber");
         chooseTheme(themes, "mono", "Monochrome");
         Button customTheme = new Button(this);
         customTheme.setAllCaps(false);
-        customTheme.setText("Custom theme  ·  Coming soon");
+        customTheme.setText("Custom theme editor  ·  Planned for a future update");
         customTheme.setEnabled(false);
         customTheme.setTextColor(MUTED);
+        customTheme.setContentDescription(
+                "Custom theme editor is a planned feature and is not available yet.");
         customTheme.setBackground(surface(Color.rgb(34, 40, 58), 12));
         themes.addView(customTheme);
 
