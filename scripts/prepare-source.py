@@ -1510,7 +1510,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     ? (soulKeyPressed ? 1.0f : 0.0f)
                     : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
             float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
-                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f);
+                    : ("bounce".equals(soulPressAnimation) ? 0.085f
+                    : ("glow".equals(soulPressAnimation) ? 0.025f
+                    : ("pulse".equals(soulPressAnimation) ? 0.06f
+                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f))));
             if (!"off".equals(soulPressAnimation)) {
                 float pressScale = 1.0f
                         - Math.max(-0.08f, Math.min(1.0f, soulPressRaw)) * soulPressStrength;
