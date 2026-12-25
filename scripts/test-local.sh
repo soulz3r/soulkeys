@@ -10,7 +10,7 @@ export ANDROID_HOME ANDROID_BUILD_TOOLS="$BUILD_TOOLS"
 
 printf '\n== SoulKeys 0.0.5: local verification ==\n'
 bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh \
-  scripts/smoke-settings-emulator.sh scripts/test-foundation.sh
+  scripts/smoke-settings-emulator.sh scripts/test-foundation.sh scripts/test-local.sh
 python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py \
   scripts/soulkeys_sound.py scripts/test-prepared-layout.py
 
