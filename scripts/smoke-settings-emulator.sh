@@ -101,7 +101,7 @@ tap_text "Settings & customization"
 sleep 2
 assert_active "$SETTINGS"
 
-for page in "Appearance" "Motion & animation" "Sound library" "Touch feedback"; do
+for page in "Appearance" "Motion lab" "Sound library" "Touch response"; do
     tap_text "$page"
     assert_active "$SETTINGS"
     tap_text "‹"
