@@ -486,6 +486,11 @@ jobs:
           motion = Path("scripts/soulkeys_motion.py").read_text()
           renderer = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java").read_text()
 
+          assert "currentEditorLabel()" in source
+          assert "scroll.animate().alpha(1.0f).translationY(0.0f)" in source
+          assert "setEllipsize(android.text.TextUtils.TruncateAt.END)" in source
+          assert "startAnimation()" in source
+          assert "onDetachedFromWindow()" in source
           assert "class ControlDeckView extends View" in source
           assert "class MotionDemoView extends View" in source
           assert "drawTransition(canvas, theme, width, height, fn, shift)" in source
