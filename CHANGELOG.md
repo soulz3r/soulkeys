@@ -7,7 +7,7 @@ All notable SoulKeys changes are documented here.
 ### Keyboard foundation and input safety
 - Introduce independent, stable keyboard-layout and editing-engine identifiers.
 - Migrate legacy Default/Emacs preferences to Standard/Readline identifiers while retaining backwards-compatible values.
-- Add an immutable, validated profile snapshot covering layout, editing engine, independent portrait/landscape heights, appearance, motion, sound and haptic settings. Profile management and switching are not part of this milestone.
+- Add an immutable, validated profile snapshot and local profile manager covering layout, editing engine, independent portrait/landscape heights, appearance, per-system motion speed, sound and haptic settings. Support create, apply, overwrite, rename, duplicate and delete.
 - Extract Readline line and word boundary calculations into a pure Java component with host-JVM regression tests.
 - Prevent SoulKeys Readline editing shortcuts from running in password and no-personalized-learning fields.
 - Make Ctrl+Backspace and Ctrl+Delete remove complete Unicode code points instead of splitting UTF-16 surrogate pairs.
@@ -21,7 +21,7 @@ All notable SoulKeys changes are documented here.
 - Remove Break, SysRq, Scroll Lock, Num Lock, Insert, Meta, duplicate cursor-select, .com, :-) and the legacy settings key from the Fn layer.
 - Add configurable Shift Hint Morph, Vertical Flip, Cascade, Slide, Ripple, Zoom and Off transitions, plus Spring, Soft, Impact, Bounce, Glow, Pulse, Tilt, Squish and Off keypress animations.
 - Add 44 palettes spanning all Catppuccin flavours, Dracula and Alucard, Tokyo Night variants, Everforest, Gruvbox, Nord, Rosé Pine, Kanagawa, One Dark, Solarized, Monokai Pro, GitHub, Ayu, Material Ocean and expanded MinMax Phosphor colours.
-- Apply the selected palette to the keyboard surface, keycaps, labels, hints and accents. Keep a disabled Custom Theme Editor placeholder for a future milestone.
+- Apply built-in and user-created seven-color palettes to the keyboard deck, keycaps, labels, hints, accents and cursor.
 - Add selectable key-preview animation, adjustable preview character size and minimum display duration.
 
 ### Sound library
@@ -45,6 +45,16 @@ All notable SoulKeys changes are documented here.
 - Categorize sound packs into System, Classic, Mechanical and Synthesized groups instead of presenting one long list.
 - Refresh page hierarchy, section surfaces, touch targets, switch colors, reset actions and quick-control summaries without changing persisted preference keys.
 
+### Field Console expansion
+- Replace the launcher home with the same theme-aware SoulKeys Field Console visual system used by Settings, including the phosphor signal trace, matching surfaces, typography, status and fullscreen behavior.
+- Add Keyboard, Appearance, Motion, Sound, Touch response, Profiles, Productivity and System modules, plus settings search, user-pinned shortcuts and one-tap home controls.
+- Add independent portrait/landscape height controls, an in-settings keyboard test and explicit Standard/Vim roadmap states without pretending those future layouts or engines are implemented.
+- Add key typeface, label scale, key outlines, function-key emphasis and a validated seven-color custom palette editor.
+- Add global and independent Shift/Fn/keypress/popup speed controls, reduced motion, and configurable haptic strength and duration.
+- Add local profile create/apply/overwrite/rename/duplicate/delete, plus versioned JSON settings backup and restore.
+- Add local snippets, text-template macros and a manually saved clipboard shelf. Clipboard content is never collected automatically; these entries are saved or copied only after an explicit action.
+- Add an About/licensing section, local diagnostics, privacy information, global reset and pinned-page backup support.
+
 ### Settings and polish pass
 - Redesign the settings landing page as a SoulKeys field console with a live phosphor waveform, animated scan line, travelling key pulse, keyboard activation state and compact two-column module navigation.
 - Give Shift, Fn, keypress and character-popup motion systems independent detail pages, each with its own replayable preview and focused style choices.
@@ -61,16 +71,16 @@ All notable SoulKeys changes are documented here.
 - Align profile key-radius and key-gap validation ranges with their appearance controls.
 - Cancel preview animators before immediately hiding disabled or non-character key previews, preventing stale transforms from leaking into the next popup.
 - Add structured GitHub bug-report and feature-feedback forms; collect useful reproduction details and link both forms plus the issue tracker from the settings footer.
-- Remove the unused backslash shift hint from the slash key while preserving the slash key itself.
+- Remove the shifted hint from the backslash utility key; preserve the forward-slash key and its shifted question-mark hint unchanged.
 - Smooth Shift and Fn easing, replace the clamped overshooting key-release curve, and give Bounce a dedicated keypress interpolator.
 - Render synthesized notes on a high-priority background audio worker using Android's system-sonification stream; preload the selected recorded pack during IME startup.
 - Add resilience logging for AudioTrack failures and retain the custom-theme-editor placeholder.
 
 ### Verification and release status
 - Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
-- Add Android 16 emulator coverage for the shared fullscreen controller, launcher startup, settings launch, all four sections and fatal-exception detection.
+- Add Android 16 emulator coverage for launcher startup, all eight settings modules, all four motion detail pages, pinned shortcuts, profiles, custom palettes, snippets, clipboard shelf, sound preview and fatal-exception detection.
 - Verify the generated Fn layout, all 148 WAV assets, audio-on-key-down wiring, animation resources and Android APK packaging.
-- CI and the signed preview APK build pass. Physical-device regression testing remains required before publishing the 0.0.5 pre-release.
+- Source validation, host-JVM foundation tests, signed preview APK build, prepared-source checks and Android 16 emulator interaction tests must pass on the latest commit. Physical-device regression testing remains required before publishing the 0.0.5 pre-release.
 - Standard QWERTY, functional Vim editing, interactive profiles and dictionary suggestions remain planned milestones, not 0.0.5 features.
 
 ## 0.0.4 - Customization and motion (development)
