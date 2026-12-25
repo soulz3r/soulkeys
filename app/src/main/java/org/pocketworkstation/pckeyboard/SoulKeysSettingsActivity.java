@@ -1207,6 +1207,18 @@ public final class SoulKeysSettingsActivity extends Activity {
                 });
         addPaletteGrid(themes);
 
+        LinearLayout presets = section(root, "QUICK APPEARANCE PRESETS",
+                "Apply a complete keyboard appearance, then fine-tune any individual setting.");
+        presets.addView(action("Minimal", false,
+                view -> applyAppearancePreset("minimal")), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+        presets.addView(action("Soft", false,
+                view -> applyAppearancePreset("soft")), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+        presets.addView(action("Terminal contrast", false,
+                view -> applyAppearancePreset("terminal")), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+
         LinearLayout custom = section(root, "Custom palette",
                 "Create a local seven-color palette for the keyboard deck, keycaps and labels.");
         custom.addView(action("Edit custom palette", true,
@@ -1283,6 +1295,54 @@ public final class SoulKeysSettingsActivity extends Activity {
         addResetButton(root, PAGE_APPEARANCE);
     }
 
+
+
+    private void applyAppearancePreset(String preset) {
+        SharedPreferences.Editor editor = prefs.edit();
+        if ("minimal".equals(preset)) {
+            editor.putString("soulkeys_theme", "mono")
+                    .putString("soulkeys_key_shape", "square")
+                    .putInt("soulkeys_key_radius", 4)
+                    .putInt("soulkeys_key_gap", 2)
+                    .putInt("soulkeys_key_shadow", 0)
+                    .putInt("soulkeys_key_border_width", 0)
+                    .putString("soulkeys_key_font", "system")
+                    .putString("soulkeys_key_label_weight", "regular")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_weight", "regular")
+                    .putString("soulkeys_hint_color", "muted");
+        } else if ("soft".equals(preset)) {
+            editor.putString("soulkeys_theme", "catppuccin-mocha")
+                    .putString("soulkeys_key_shape", "rounded")
+                    .putInt("soulkeys_key_radius", 14)
+                    .putInt("soulkeys_key_gap", 3)
+                    .putInt("soulkeys_key_shadow", 3)
+                    .putInt("soulkeys_key_border_width", 0)
+                    .putString("soulkeys_key_font", "sans")
+                    .putString("soulkeys_key_label_weight", "medium")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_weight", "regular")
+                    .putString("soulkeys_hint_color", "muted");
+        } else {
+            editor.putString("soulkeys_theme", "phosphor-high-contrast")
+                    .putString("soulkeys_key_shape", "square")
+                    .putInt("soulkeys_key_radius", 6)
+                    .putInt("soulkeys_key_gap", 1)
+                    .putInt("soulkeys_key_shadow", 0)
+                    .putInt("soulkeys_key_border_width", 1)
+                    .putString("soulkeys_key_font", "monospace")
+                    .putString("soulkeys_key_label_weight", "bold")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_font", "monospace")
+                    .putString("soulkeys_hint_weight", "medium")
+                    .putString("soulkeys_hint_color", "accent");
+        }
+        editor.apply();
+        renderPage(PAGE_APPEARANCE);
+    }
 
     private void buildMotion(LinearLayout root) {
         addPageHeader(root, "Motion lab",
