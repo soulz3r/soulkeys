@@ -128,7 +128,15 @@ public final class SoulKeysProfileStore {
                 preferences.getInt("soulkeys_sound_volume", 65),
                 preferences.getBoolean("sound_on", false),
                 preferences.getBoolean("vibrate_on", false),
-                preferences.getBoolean("soulkeys_preview_enabled", true));
+                preferences.getBoolean("soulkeys_preview_enabled", true),
+                preferences.getInt("soulkeys_key_label_scale", 100),
+                preferences.getInt("soulkeys_key_border_width", 0),
+                preferences.getInt("soulkeys_motion_speed", 100),
+                preferences.getBoolean("soulkeys_reduce_motion", false),
+                preferences.getInt("soulkeys_haptic_strength", 65),
+                preferences.getInt("soulkeys_haptic_duration", 18),
+                preferences.getInt("soulkeys_preview_size", 26),
+                preferences.getInt("soulkeys_preview_duration", 180));
     }
 
     public static void save(SharedPreferences preferences, SoulKeysProfile profile) {
@@ -193,6 +201,14 @@ public final class SoulKeysProfileStore {
                 .putString("soulkeys_theme", profile.getTheme())
                 .putInt("soulkeys_key_radius", profile.getKeyRadius())
                 .putInt("soulkeys_key_gap", profile.getKeyGap())
+                .putInt("soulkeys_key_label_scale", profile.getKeyLabelScale())
+                .putInt("soulkeys_key_border_width", profile.getKeyBorderWidth())
+                .putInt("soulkeys_motion_speed", profile.getMotionSpeed())
+                .putBoolean("soulkeys_reduce_motion", profile.isReduceMotion())
+                .putInt("soulkeys_haptic_strength", profile.getHapticStrength())
+                .putInt("soulkeys_haptic_duration", profile.getHapticDuration())
+                .putInt("soulkeys_preview_size", profile.getPreviewSize())
+                .putInt("soulkeys_preview_duration", profile.getPreviewDuration())
                 .putString("soulkeys_shift_animation", profile.getShiftAnimation())
                 .putString("soulkeys_fn_animation", profile.getFnAnimation())
                 .putString("soulkeys_press_animation", profile.getPressAnimation())
