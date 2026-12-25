@@ -841,34 +841,6 @@ public final class Main extends Activity {
         return button;
     }
 
-    private void enterImmersiveMode() {
-        if (android.os.Build.VERSION.SDK_INT >= 28) {
-            android.view.WindowManager.LayoutParams attributes = getWindow().getAttributes();
-            attributes.layoutInDisplayCutoutMode =
-                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            getWindow().setAttributes(attributes);
-        }
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            android.view.WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsBehavior(
-                        android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                controller.hide(android.view.WindowInsets.Type.statusBars()
-                        | android.view.WindowInsets.Type.navigationBars());
-            }
-        } else {
-            final int flags =
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-            getWindow().getDecorView().setSystemUiVisibility(flags);
-        }
-    }
-
     private int readHeight(SharedPreferences prefs, String key) {
         try {
             String stored = prefs.getString(key, "30").replace("%", "").trim();
@@ -898,9 +870,6 @@ public final class Main extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        enterImmersiveMode();
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
 
         final SharedPreferences keyboardPrefs =
                 PreferenceManager.getDefaultSharedPreferences(this);
@@ -1152,39 +1121,14 @@ public final class Main extends Activity {
                 android.widget.ScrollView.LayoutParams.MATCH_PARENT,
                 android.widget.ScrollView.LayoutParams.WRAP_CONTENT));
         scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-            int left = 0;
-            int top = 0;
-            int right = 0;
-            int bottom = 0;
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets cutout = insets.getInsets(
-                        android.view.WindowInsets.Type.displayCutout());
-                android.graphics.Insets gestures = insets.getInsets(
-                        android.view.WindowInsets.Type.systemGestures());
-                left = cutout.left;
-                top = cutout.top;
-                right = cutout.right;
-                bottom = gestures.bottom;
-            } else if (android.os.Build.VERSION.SDK_INT >= 28
-                    && insets.getDisplayCutout() != null) {
-                android.view.DisplayCutout cutout = insets.getDisplayCutout();
-                left = cutout.getSafeInsetLeft();
-                top = cutout.getSafeInsetTop();
-                right = cutout.getSafeInsetRight();
-            }
-            scroll.setPadding(dp(16) + left, dp(12) + top,
-                    dp(16) + right, dp(18) + bottom);
+            int[] bars = SoulKeysWindow.systemBarInsets(insets);
+            scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1],
+                    dp(16) + bars[2], dp(18) + bars[3]);
             return insets;
         });
         setContentView(scroll);
         scroll.requestApplyInsets();
-        enterImmersiveMode();
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enterImmersiveMode();
+        SoulKeysWindow.applyFullscreen(this);
     }
 }
 '''
