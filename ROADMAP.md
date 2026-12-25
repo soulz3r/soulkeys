@@ -165,7 +165,7 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 **Character preview overhaul**
 - [x] Add independent Appearance, Position, Behavior and Motion sections.
 - [x] Appearance: font family, weight, size, text color, background mode/color, shape, corner radius, padding, border, shadow and opacity.
-- [x] Position: above-key or keyboard-centered anchoring, offsets, dimensions and horizontal screen-edge clamping, with above-key fallback when the top edge cannot fit the preview.
+- [x] Position: above-key or keyboard-centered anchoring, offsets, dimensions and final horizontal and vertical screen-edge clamping after the above-key fallback.
 - [x] Behavior: minimum and maximum visibility, hide delay, held-key updates, printable/special-key policy and hold visibility.
 - [x] Motion: independent entry/exit styles and durations, direction, movement/scale intensity, easing and interruption behavior.
 - [x] Provide a live appearance preview and preserve the compact default.
