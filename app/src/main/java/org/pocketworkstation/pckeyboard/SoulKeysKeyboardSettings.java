@@ -13,13 +13,14 @@ public final class SoulKeysKeyboardSettings {
         "soulkeys_key_shape", "soulkeys_key_fill", "soulkeys_key_fill_custom_color",
         "soulkeys_key_label_weight",
         "soulkeys_key_label_color", "soulkeys_key_label_alignment",
-        "soulkeys_key_label_custom_color", "soulkeys_hint_weight",
+        "soulkeys_key_label_custom_color", "soulkeys_hint_font", "soulkeys_hint_weight",
         "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color"
     };
 
     public static final String[] INTEGER_KEYS = {
         "soulkeys_key_shadow", "soulkeys_key_label_opacity",
-        "soulkeys_key_label_offset_y", "soulkeys_repeat_start_delay",
+        "soulkeys_key_label_offset_y", "soulkeys_hint_scale", "soulkeys_hint_opacity",
+        "soulkeys_hint_offset_x", "soulkeys_hint_offset_y", "soulkeys_repeat_start_delay",
         "soulkeys_repeat_interval"
     };
 
@@ -39,6 +40,7 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_key_label_color".equals(key)) return "theme";
         if ("soulkeys_key_label_alignment".equals(key)) return "center";
         if ("soulkeys_key_label_custom_color".equals(key)) return "#C6CAD8";
+        if ("soulkeys_hint_font".equals(key)) return "system";
         if ("soulkeys_hint_weight".equals(key)) return "regular";
         if ("soulkeys_hint_color".equals(key)) return "theme";
         if ("soulkeys_hint_alignment".equals(key)) return "right";
@@ -47,7 +49,9 @@ public final class SoulKeysKeyboardSettings {
     }
 
     private static int defaultInt(String key) {
-        if ("soulkeys_key_label_opacity".equals(key)) return 100;
+        if ("soulkeys_key_label_opacity".equals(key)
+                || "soulkeys_hint_opacity".equals(key)) return 100;
+        if ("soulkeys_hint_scale".equals(key)) return 100;
         if ("soulkeys_repeat_start_delay".equals(key)) return 400;
         if ("soulkeys_repeat_interval".equals(key)) return 50;
         return 0;
@@ -100,6 +104,10 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_key_shadow".equals(key)) return clamp(value, 0, 8);
         if ("soulkeys_key_label_opacity".equals(key)) return clamp(value, 10, 100);
         if ("soulkeys_key_label_offset_y".equals(key)) return clamp(value, -10, 10);
+        if ("soulkeys_hint_scale".equals(key)) return clamp(value, 60, 140);
+        if ("soulkeys_hint_opacity".equals(key)) return clamp(value, 10, 100);
+        if ("soulkeys_hint_offset_x".equals(key)
+                || "soulkeys_hint_offset_y".equals(key)) return clamp(value, -12, 12);
         if ("soulkeys_repeat_start_delay".equals(key)) return clamp(value, 200, 800);
         if ("soulkeys_repeat_interval".equals(key)) return clamp(value, 25, 120);
         return defaultInt(key);
