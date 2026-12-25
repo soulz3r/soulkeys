@@ -28,7 +28,7 @@ arrow_codes = {
 }
 if any(key.get(ns + "codes") in arrow_codes for key in keys):
     sys.exit("Main keyboard still contains dedicated arrow keys beside the mode line.")
-fn_layout_path = base / "build/work/res/xml/kbd_compact_fn.xml"
+fn_layout_path = root.parent / "kbd_compact_fn.xml"
 if not fn_layout_path.is_file():
     sys.exit("Missing prepared Fn layout.")
 fn_layout = ET.parse(fn_layout_path).getroot()
