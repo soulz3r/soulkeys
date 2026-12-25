@@ -32,9 +32,11 @@ Use the same PC/build environment that successfully builds the preview APK. Requ
     git fetch --prune origin
     git switch 0.0.5
     git pull --ff-only origin 0.0.5
+    test "$(git branch --show-current)" = "0.0.5"
     test "$(scripts/version.sh --name)" = "0.0.5"
     test "$(scripts/version.sh --tag)" = "v0.0.5"
-    git status --short
+    test -z "$(git status --porcelain)"
+    ! git rev-parse -q --verify refs/tags/v0.0.5 >/dev/null
 
 The working tree must be clean before tagging. Run the local build and verify the APK:
 
@@ -107,7 +109,9 @@ The password commands prompt for their values; they do not require passwords in 
 The branch build must be green, the working tree must be clean, the physical-device checklist must pass, and the three signing secrets must be present before creating the tag.
 
     gh run list --repo soulz3r/soulkeys --workflow build-0.0.5.yml --branch 0.0.5 --limit 5
-    git status --short
+    test "$(git branch --show-current)" = "0.0.5"
+    test -z "$(git status --porcelain)"
+    ! git rev-parse -q --verify refs/tags/v0.0.5 >/dev/null
     git tag -a v0.0.5 -m "SoulKeys 0.0.5"
     git push origin v0.0.5
 
