@@ -850,7 +850,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout identity = new LinearLayout(this);
         identity.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = text("SOULKEYS  /  FIELD CONSOLE", 10, accentColor());
+        TextView brand = text("SOULKEYS  /  HOME", 10, accentColor());
         brand.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         identity.addView(brand, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
