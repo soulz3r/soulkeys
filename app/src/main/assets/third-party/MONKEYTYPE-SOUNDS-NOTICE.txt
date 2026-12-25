@@ -1,0 +1,24 @@
+Monkeytype mechanical-switch sound recordings bundled by SoulKeys
+
+The WAV recordings are preserved byte-for-byte from:
+https://github.com/monkeytypegame/monkeytype/tree/master/frontend/static/sounds
+
+They were contributed to Monkeytype by @mshareef-git in:
+https://github.com/monkeytypegame/monkeytype/pull/7764
+
+Pack mapping:
+- akko-lavenders: click17
+- cherrymx-black-abs: click18
+- cherrymx-black-pbt: click19
+- cherrymx-blue-abs: click20
+- cherrymx-blue-pbt: click21
+- cherrymx-brown-pbt: click22
+- kailh-box-white: click23
+- razer-green: click24
+- tealios-v2: click25
+- trust-gxt-865: click26
+
+Monkeytype declares GPL-3.0 for the repository. These third-party recordings
+are redistributed under those terms. The full license text is in
+MONKEYTYPE-GPL-3.0.txt. The SoulKeys application source remains separately
+MIT-licensed.

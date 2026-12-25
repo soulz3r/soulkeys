@@ -2,6 +2,34 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.4 - Customization and motion (development)
+
+- Replace procedural key noises with the original Monkeytype mechanical-switch WAV recordings.
+- Add ten switch packs: Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865.
+- Preserve ten original WAV variants per pack byte-for-byte and include the source attribution and separate GPL-3.0 license in the APK.
+- Decode the source bundles during build preparation, then preload the recordings through Android SoundPool on a background thread.
+- Select varied samples while avoiding immediate repeats; remain silent rather than substitute unrelated system click effects if a sample cannot load.
+- Play one mechanical-switch recording on the initial key-down only; printable-key hold-to-repeat continues entering characters silently without replaying the sound on every repeat tick.
+
+
+- Add a dedicated SoulKeys appearance settings screen, separate from upstream Hacker's Keyboard preferences.
+- Add persistent MinMax Phosphor, Terminal Amber and Monochrome label palettes.
+- Add persistent keycap corner-radius and key-separation controls; these change drawing geometry without changing touch hitboxes.
+- Add animated Shift-label transitions: Hint Morph, Vertical Flip and Cascade, with the faded alternate symbol moving between its corner hint and the main label position.
+- Correct centered-label positioning in the animation renderer so the moving character settles on the exact static label baseline and center.
+- Animate Fn layout changes by matching old/new key positions and transitioning changed labels with Cascade, Crossfade, Slide or Vertical Flip.
+- Add Spring, Soft, Impact and Off keypress motion. The keycap scales, shifts its surface color and receives a restrained theme-accent pulse.
+- Add a staggered keycap arrival response during Fn changes: a subtle scale settle and brief theme-accent surface tint accompany the label transition.
+- Refine enlarged key previews with Bounce, Soft and Off entrance/exit styles plus animated character handoffs while a pointer moves between keys.
+- Cancel and clean up motion animators on layout replacement and view detach; avoid starting no-op release animations for keys that were never pressed.
+- Coordinate modifier transitions so a Shift-state update triggered during Fn switching does not compete with the active Fn label handoff.
+- Keep motion settings independent from haptics, key sounds and the animated character preview.
+- Apply visual preferences in the keyboard renderer from the shared preference store; read preferences once per redraw rather than once per key.
+- Keep the default palette and geometry aligned with MinMax Phosphor.
+- Keep GPU shaders, glow and blur out until frame time, battery use and thermal behavior can be measured on physical Android devices.
+- Physical-device validation, lifecycle testing, accessibility checks and performance profiling are required before release.
+
+
 ## 0.0.3 - Compact keyboard visual refresh (GitHub pre-release)
 
 - Use dynamic screen-relative sizing, defaulting to 30% with a 20–45% in-app slider. Normalize the final row so the five-row Fn layer and six-row normal layer retain exactly the same total height.

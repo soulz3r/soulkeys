@@ -3,12 +3,18 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import copy
+import json
 import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from soulkeys_motion import prepare_motion
+from soulkeys_sound import prepare_sound
 
 UPSTREAM_PACKAGE = "org.pocketworkstation.pckeyboard"
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -73,6 +79,89 @@ def overlay_project_resources(res_dir: Path) -> None:
             shutil.copy2(source, destination)
 
 
+
+
+def overlay_project_assets(assets_dir: Path) -> None:
+    """Copy SoulKeys-owned packaged assets into the disposable Android tree."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_assets = project_root / "app/src/main/assets"
+    if not source_assets.is_dir():
+        return
+    for source in sorted(source_assets.rglob("*")):
+        if not source.is_file():
+            continue
+        destination = assets_dir / source.relative_to(source_assets)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
+def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
+    """Decode the original base64 WAV bundles into byte-identical APK assets."""
+    project_root = Path(__file__).resolve().parents[1]
+    bundle_root = project_root / "third_party/monkeytype-sounds/packs"
+    pack_map = {
+        "akko-lavenders": "click17",
+        "cherrymx-black-abs": "click18",
+        "cherrymx-black-pbt": "click19",
+        "cherrymx-blue-abs": "click20",
+        "cherrymx-blue-pbt": "click21",
+        "cherrymx-brown-pbt": "click22",
+        "kailh-box-white": "click23",
+        "razer-green": "click24",
+        "tealios-v2": "click25",
+        "trust-gxt-865": "click26",
+    }
+    written = 0
+    for pack, upstream_directory in pack_map.items():
+        bundle_path = bundle_root / (pack + ".json")
+        if not bundle_path.is_file():
+            fail(f"Missing Monkeytype sound bundle: {bundle_path}")
+        try:
+            bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            fail(f"Cannot read Monkeytype sound bundle {bundle_path}: {exc}")
+        if (bundle.get("format") != "soulkeys-monkeytype-wav-pack-v1"
+                or bundle.get("upstream_directory") != upstream_directory):
+            fail(f"Unexpected Monkeytype bundle metadata: {bundle_path}")
+        files = bundle.get("files")
+        expected_names = {f"{index}.wav" for index in range(1, 11)}
+        if not isinstance(files, dict) or set(files) != expected_names:
+            fail(f"Monkeytype pack {pack} must contain exactly ten WAV variants")
+
+        output_dir = assets_dir / "soulkeys/monkeytype-sounds" / pack
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for name in sorted(expected_names, key=lambda value: int(value.split(".")[0])):
+            encoded = files[name]
+            if not isinstance(encoded, str):
+                fail(f"Invalid encoded WAV in {bundle_path}: {name}")
+            # GitHub's base64 file endpoint wraps long payloads with newlines.
+            # Whitespace is transport formatting, not part of the original WAV.
+            encoded = "".join(encoded.split())
+            try:
+                data = base64.b64decode(encoded, validate=True)
+            except (ValueError, binascii.Error) as exc:
+                fail(f"Invalid base64 WAV in {bundle_path}: {name}: {exc}")
+            if len(data) < 44 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+                fail(f"Invalid RIFF/WAVE data in {bundle_path}: {name}")
+            (output_dir / name).write_bytes(data)
+            written += 1
+
+    if written != 100:
+        fail(f"Expected 100 original Monkeytype WAVs, generated {written}")
+    print("[INFO] Prepared 10 Monkeytype sound packs (100 original WAV recordings).")
+
+def overlay_project_java(java_dir: Path) -> None:
+    """Copy SoulKeys-owned Java sources into the disposable build tree."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_java = project_root / "app/src/main/java"
+    if not source_java.is_dir():
+        fail(f"SoulKeys-owned Java sources are missing: {source_java}")
+    for source in sorted(source_java.rglob("*.java")):
+        destination = java_dir / source.relative_to(source_java)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+
+
 def android_attr(name: str) -> str:
     return f"{{{ANDROID_NS}}}{name}"
 
@@ -117,6 +206,10 @@ def prepare_manifest(path: Path, application_id: str) -> None:
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="{UPSTREAM_PACKAGE}.SoulKeysSettingsActivity"
+            android:exported="false"
+            android:label="SoulKeys settings" />
     </application>
 </manifest>
 """
@@ -673,6 +766,15 @@ public final class Main extends Activity {
         subtitleParams.topMargin = dp(8);
         root.addView(subtitle, subtitleParams);
 
+        LinearLayout.LayoutParams settingsButtonParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        settingsButtonParams.topMargin = dp(16);
+        root.addView(action("Customize appearance & motion", false, new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                startActivity(new Intent(Main.this, SoulKeysSettingsActivity.class));
+            }
+        }), settingsButtonParams);
+
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -1171,10 +1273,12 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     base_text = base_view.read_text(encoding="utf-8")
     import_anchor = "import android.graphics.PorterDuff;\n"
     if base_text.count(import_anchor) != 1:
-        fail("Could not locate graphics imports for key-content clipping")
+        fail("Could not locate graphics imports for key settings")
     base_text = base_text.replace(
         import_anchor,
-        import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n",
+        import_anchor + "import android.graphics.Path;\nimport android.graphics.RectF;\n"
+        + "import android.content.SharedPreferences;\n"
+        + "import android.preference.PreferenceManager;\n",
     )
 
     hint_padding_anchor = "        final Rect padding = mPadding;\n"
@@ -1201,27 +1305,119 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     base_text = base_text.replace(
         draw_anchor,
         draw_anchor
-        + "        // Keep all key content inside its rounded, inset keycap.\n"
-        + "        final float keyCapInset = getResources().getDisplayMetrics().density * 0.75f;\n"
-        + "        final float keyCapRadius = getResources().getDisplayMetrics().density * 10.0f;\n"
+        + "        // Read visual preferences once per redraw, never once per key.\n"
+        + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
+        + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
+        + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
+        + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
+        + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
+        + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
+        + "        final int soulTextColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : mKeyTextColor);\n"
+        + "        final int soulHintColor = \"amber\".equals(soulTheme) ? Color.rgb(168, 136, 96) : (\"mono\".equals(soulTheme) ? Color.rgb(145, 145, 145) : mKeyHintColor);\n"
+        + "        final int soulAccentColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : Color.rgb(184, 228, 155));\n"
+        + "        paintHint.setColor(soulHintColor);\n"
+        + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        final Paint soulKeyPulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        soulKeyPulsePaint.setStyle(Paint.Style.STROKE);\n"
         + "        final Path keyContentClip = new Path();\n"
-        + "        final RectF keyContentBounds = new RectF();\n",
+        + "        final RectF keyContentBounds = new RectF();\n"
+        + "        final RectF soulKeyPulseBounds = new RectF();\n",
     )
 
-    key_translate_anchor = "            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);\n"
-    if base_text.count(key_translate_anchor) != 1:
-        fail("Could not locate the per-key canvas translation")
+    paint_color_anchor = "            paint.setColor(key.isCursor ? mKeyCursorColor : mKeyTextColor);"
+    if base_text.count(paint_color_anchor) != 1:
+        fail("Could not locate the key label color assignment")
     base_text = base_text.replace(
-        key_translate_anchor,
-        "            canvas.save();\n" + key_translate_anchor
-        + "            keyContentBounds.set(keyCapInset, keyCapInset,\n"
-        + "                    Math.max(keyCapInset, key.width - keyCapInset),\n"
-        + "                    Math.max(keyCapInset, key.height - keyCapInset));\n"
-        + "            keyContentClip.reset();\n"
-        + "            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,\n"
-        + "                    keyCapRadius, Path.Direction.CW);\n"
-        + "            canvas.clipPath(keyContentClip);\n",
+        paint_color_anchor,
+        "            paint.setColor(key.isCursor ? mKeyCursorColor : soulTextColor);",
     )
+
+    background_draw_anchor = """            float yscale = 1.0f;
+            final Rect bounds = keyBackground.getBounds();
+            if (key.width != bounds.right || key.height != bounds.bottom) {
+                int minHeight = keyBackground.getMinimumHeight();
+                if (minHeight > key.height) {
+                    yscale = (float) key.height / minHeight;
+                    keyBackground.setBounds(0, 0, key.width, minHeight);
+                } else {
+                    keyBackground.setBounds(0, 0, key.width, key.height);
+                }
+            }
+            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);
+            if (yscale != 1.0f) {
+                canvas.save();
+                canvas.scale(1.0f, yscale);
+            }
+            if (mBackgroundAlpha != 255) {
+                keyBackground.setAlpha(mBackgroundAlpha);
+            }
+            keyBackground.draw(canvas);
+            if (yscale != 1.0f)  canvas.restore();"""
+    background_draw_replacement = """            canvas.save();
+            canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);
+            boolean soulKeyPressed = false;
+            boolean soulKeyChecked = false;
+            boolean soulKeyFunction = false;
+            for (int state : drawableState) {
+                if (state == android.R.attr.state_pressed) soulKeyPressed = true;
+                else if (state == android.R.attr.state_checked) soulKeyChecked = true;
+                else if (state == android.R.attr.state_single) soulKeyFunction = true;
+            }
+            float soulPressRaw = getSoulPressProgress(key);
+            float soulPressVisual = "off".equals(soulPressAnimation)
+                    ? (soulKeyPressed ? 1.0f : 0.0f)
+                    : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+            float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
+                    : ("soft".equals(soulPressAnimation) ? 0.027f : 0.045f);
+            if (!"off".equals(soulPressAnimation)) {
+                float pressScale = 1.0f
+                        - Math.max(-0.08f, Math.min(1.0f, soulPressRaw)) * soulPressStrength;
+                canvas.scale(pressScale, pressScale,
+                        key.width * 0.5f, key.height * 0.5f);
+            }
+            float soulLayerProgress = getSoulLayerFrameProgress(key);
+            if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
+                float layerScale = 0.985f + 0.015f * soulLayerProgress;
+                canvas.scale(layerScale, layerScale,
+                        key.width * 0.5f, key.height * 0.5f);
+            }
+            keyContentBounds.set(keyCapInset, keyCapInset,
+                    Math.max(keyCapInset, key.width - keyCapInset),
+                    Math.max(keyCapInset, key.height - keyCapInset));
+            int soulKeyRestColor = soulKeyChecked ? Color.rgb(42, 47, 68)
+                    : (soulKeyFunction ? Color.rgb(34, 40, 58) : Color.rgb(27, 31, 42));
+            int soulKeyBackgroundColor = blendSoulMotionColor(
+                    soulKeyRestColor, Color.rgb(58, 64, 87), soulPressVisual);
+            if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
+                float transitionPulse = 0.11f
+                        * (float) Math.sin(Math.PI * soulLayerProgress);
+                soulKeyBackgroundColor = blendSoulMotionColor(
+                        soulKeyBackgroundColor, soulAccentColor, transitionPulse);
+            }
+            if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
+                soulKeyPulseBounds.set(keyContentBounds);
+                soulKeyPulseBounds.inset(-soulDensity, -soulDensity);
+                soulKeyPulsePaint.setColor(soulAccentColor);
+                int pulseAlpha = "impact".equals(soulPressAnimation) ? 66 : 46;
+                soulKeyPulsePaint.setAlpha(Math.round(pulseAlpha * soulPressVisual
+                        * (mBackgroundAlpha / 255.0f)));
+                soulKeyPulsePaint.setStrokeWidth(soulDensity
+                        * ("impact".equals(soulPressAnimation) ? 1.1f : 0.75f));
+                canvas.drawRoundRect(soulKeyPulseBounds,
+                        keyCapRadius + soulDensity, keyCapRadius + soulDensity,
+                        soulKeyPulsePaint);
+            }
+            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
+            soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
+            canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
+                    soulKeyBackgroundPaint);
+            keyContentClip.reset();
+            keyContentClip.addRoundRect(keyContentBounds, keyCapRadius,
+                    keyCapRadius, Path.Direction.CW);
+            canvas.clipPath(keyContentClip);"""
+    if base_text.count(background_draw_anchor) != 1:
+        fail("Could not locate the upstream key-background drawing block")
+    base_text = base_text.replace(background_draw_anchor, background_draw_replacement)
 
     key_restore_anchor = "            canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);\n"
     if base_text.count(key_restore_anchor) != 1:
@@ -1270,6 +1466,13 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         //Log.i(TAG, "showKey() for " + this);"""
     preview_key_replacement = """        if (key == null)
             return;
+        SharedPreferences soulPreviewPrefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        if (!soulPreviewPrefs.getBoolean("soulkeys_preview_enabled", true)) {
+            mPreviewPopup.dismiss();
+            mPreviewText.setVisibility(INVISIBLE);
+            return;
+        }
         // SoulKeys previews only printable single-character keys.
         if (key.modifier || key.icon != null || key.codes == null
                 || key.codes.length == 0 || key.codes[0] <= 0
@@ -1579,6 +1782,100 @@ def prepare_platform_notifications(java_dir: Path) -> None:
     ime.write_text(text, encoding="utf-8")
 
 
+
+
+def validate_java_braces(path: Path) -> None:
+    """Reject generated Java with unbalanced braces before invoking javac."""
+    source = path.read_text(encoding="utf-8")
+    stack: list[int] = []
+    state = "code"
+    escaped = False
+    line = 1
+    last_closed_opening = None
+    last_close_line = None
+    i = 0
+
+    while i < len(source):
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+
+        if state == "line_comment":
+            if ch == "\n":
+                state = "code"
+                line += 1
+        elif state == "block_comment":
+            if ch == "*" and nxt == "/":
+                state = "code"
+                i += 1
+            elif ch == "\n":
+                line += 1
+        elif state in ("string", "char"):
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif state == "string" and ch == '"':
+                state = "code"
+            elif state == "char" and ch == "'":
+                state = "code"
+            elif ch == "\n":
+                line += 1
+        else:
+            if ch == "/" and nxt == "/":
+                state = "line_comment"
+                i += 1
+            elif ch == "/" and nxt == "*":
+                state = "block_comment"
+                i += 1
+            elif ch == '"':
+                state = "string"
+            elif ch == "'":
+                state = "char"
+            elif ch == "{":
+                stack.append(line)
+            elif ch == "}":
+                if not stack:
+                    fail(f"Generated Java has an unexpected closing brace at {path}:{line}")
+                last_closed_opening = stack.pop()
+                last_close_line = line
+            elif ch == "\n":
+                line += 1
+        i += 1
+
+    if state in ("string", "char", "block_comment"):
+        fail(
+            f"Generated Java has an unterminated {state} in {path}; "
+            f"started before end of file near line {line}"
+        )
+    if stack:
+        locations = ", ".join(str(value) for value in stack[-8:])
+        lines = source.splitlines()
+        context = []
+        for opening_line in stack[-8:]:
+            first = max(1, opening_line - 2)
+            last = min(len(lines), opening_line + 3)
+            context.extend(
+                f"{number}: {lines[number - 1]}"
+                for number in range(first, last + 1)
+            )
+        detail = "\n".join(context)
+        closing_context = ""
+        if last_closed_opening is not None:
+            first = max(1, last_closed_opening - 2)
+            last = min(len(lines), last_closed_opening + 3)
+            closing_context = "\n".join(
+                f"{number}: {lines[number - 1]}"
+                for number in range(first, last + 1)
+            )
+        fail(
+            f"Generated Java has unclosed block(s) in {path}; "
+            f"opening line(s): {locations}. "
+            f"The final closing brace at line {last_close_line} "
+            f"matched the opening at line {last_closed_opening}.\n"
+            f"Unclosed context:\n{detail}\n"
+            f"Last-matched context:\n{closing_context}"
+        )
+
 def main() -> None:
     if len(sys.argv) != 4:
         fail("Usage: prepare-source.py UPSTREAM_DIR WORK_DIR APPLICATION_ID")
@@ -1609,6 +1906,9 @@ def main() -> None:
     copy_required(upstream / "LICENSE", notices / "HACKERS-KEYBOARD-LICENSE.txt")
 
     overlay_project_resources(work / "res")
+    overlay_project_java(work / "java")
+    overlay_project_assets(work / "assets")
+    prepare_monkeytype_sound_assets(work / "assets")
     prepare_manifest(work / "AndroidManifest.xml", application_id)
     prepare_strings(work / "res")
     prepare_keyboard_defaults(work / "java", work / "res")
@@ -1616,9 +1916,12 @@ def main() -> None:
     prepare_main_activity(work / "java")
     prepare_editor_modes(work / "java")
     prepare_keyboard_view(work / "java")
+    prepare_motion(work / "java")
+    prepare_sound(work / "java")
     prepare_ime_navigation_bar(work / "java")
     prepare_notification_receiver(work / "java")
     prepare_platform_notifications(work / "java")
+    validate_java_braces(work / "java/org/pocketworkstation/pckeyboard/LatinIME.java")
 
     print("[OK] Prepared SoulKeys application sources.")
     print("[INFO] Package: " + application_id)
@@ -1628,6 +1931,8 @@ def main() -> None:
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
+    print("[INFO] Shift transitions: configurable morph, flip and cascade animations")
+    print("[INFO] Key presses: configurable spring and soft press/release animation")
     print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")
     print("[INFO] Character-key hold repeat: enabled (400 ms start, 50 ms interval)")
 

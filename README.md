@@ -19,7 +19,7 @@ We do **not** retain the upstream product UI. The build removes the theme choose
 
 ## Versioning
 
-The current development version is **0.0.3**. The canonical version is stored in the root `VERSION` file.
+The current development version is **0.0.4**. The canonical version is stored in the root `VERSION` file.
 
 SoulKeys follows the Neovim Android release convention:
 
@@ -31,7 +31,7 @@ SoulKeys follows the Neovim Android release convention:
 
 Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
 
-See [RELEASING.md](RELEASING.md) for the 0.0.3 device-validation checklist, signing-key setup, and GitHub release commands.
+See [RELEASING.md](RELEASING.md) for device-validation, signing-key setup, and GitHub release commands.
 
 ## Source management
 
@@ -53,7 +53,7 @@ The build is a standalone shell script. It does not use Gradle, Android Studio, 
 
 The script fetches the pinned source, prepares the reduced SoulKeys application, compiles the existing native dictionary JNI library with the Android NDK, compiles resources with AAPT2, compiles Java and converts it with D8, packages and signs the APK, verifies the signature, prints the SHA-256 checksum, and starts a local HTTP server on port 8000.
 
-Open `http://<PC-IP>:8000/soulkeys-0.0.3.apk` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
+Open `http://<PC-IP>:8000/$(scripts/version.sh --apk)` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
 
 Use `./build.sh --no-serve` to build without starting the HTTP server. The output is written to `build/soulkeys-<version>.apk`.
 
@@ -69,6 +69,27 @@ The default paths match the Neovim Android build environment. `ANDROID_HOME`, `A
 
 The default signing key is a local debug key stored outside the repository at `$ANDROID_HOME/keystores/soulkeys-debug.jks`. It is generated automatically on first build. Do not use this debug key for a public production release.
 
+## 0.0.4 customization and motion (development)
+
+The 0.0.4 branch adds a SoulKeys-owned appearance and motion screen. It keeps the MinMax Phosphor, Terminal Amber and Monochrome palettes, adjustable keycap geometry, and independent haptic/sound controls.
+
+Motion can be tuned independently:
+- Shift labels: Hint Morph, Vertical Flip, Cascade or Off. The faded alternate character moves into the main label position and returns to its corner when Shift is released.
+- Fn layer changes: Cascade, Crossfade, Slide, Vertical Flip or Off. Matching key labels animate between the normal and Fn layouts.
+- Key presses: Spring, Soft, Impact or Off. The keycap scales, its surface responds, and a restrained accent pulse reinforces the press/release.
+- Character preview: Bounce, Soft or Off, with an animated handoff when the preview changes while a key is held.
+
+Animations are interrupted and cleaned up when the layout or IME view changes. Touch hitboxes remain independent of the drawn keycap motion. Shader-based glow and blur remain out until frame time, battery use and thermal behavior can be measured on supported Android devices.
+
+This is development work, not a release claim. CI source/build checks and physical-device testing are required before 0.0.4 is promoted.
+
+## Mechanical-switch recordings (0.0.4 development)
+
+SoulKeys bundles the original Monkeytype WAV recordings, not synthesized imitations. The ten selectable packs are Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865. Each pack contains ten recorded variants.
+
+The WAV bytes are preserved unchanged in the source bundles and reconstructed byte-for-byte during build preparation. SoulKeys preloads the clips with Android `SoundPool` on a background thread. Keypress playback performs no file I/O, audio decoding or preference reads. A sample is selected from the active pack for every key, with immediate repeats avoided. No synthetic tones or Android system-click substitutes are used.
+
+These recordings were contributed to Monkeytype in [PR #7764](https://github.com/monkeytypegame/monkeytype/pull/7764). Their source, attribution and separate GPL-3.0 license are included in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`.
 ## 0.0.3 visual priorities
 
 The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
@@ -144,4 +165,6 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 
 ## Licensing
 
-SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. Termux Launcher embeds a separate GPL-3.0 port of Unexpected Keyboard; SoulKeys takes visual inspiration from its key preview but does not copy that implementation. See [UPSTREAM.md](UPSTREAM.md).
+SoulKeys application source files remain MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0, with its license and copyright notices retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`.
+
+The bundled Monkeytype mechanical-switch WAV recordings are a separate third-party asset collection distributed under the Monkeytype repository's GPL-3.0 license. Their original audio bytes are preserved unchanged, and their attribution and complete license text are retained in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`. The app's own MIT license does not replace the separate terms for those audio assets.

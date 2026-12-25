@@ -7,13 +7,14 @@
         android:toAlpha="1.0"
         android:duration="@integer/config_preview_fadein_anim_time" />
     <scale
-        android:fromXScale="0.84"
+        android:fromXScale="0.86"
         android:toXScale="1.0"
-        android:fromYScale="0.84"
+        android:fromYScale="0.86"
         android:toYScale="1.0"
         android:pivotX="50%"
         android:pivotY="100%"
-        android:duration="@integer/config_preview_fadein_anim_time" />
+        android:duration="@integer/config_preview_fadein_anim_time"
+        android:interpolator="@android:anim/overshoot_interpolator" />
     <translate
         android:fromYDelta="8dp"
         android:toYDelta="0dp"
