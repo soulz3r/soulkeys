@@ -791,8 +791,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -804,22 +802,14 @@ import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.text.InputType;
 import android.view.animation.LinearInterpolator;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 public final class Main extends Activity {
-    private static final int MIN_HEIGHT_PERCENT = 20;
-    private static final int MAX_HEIGHT_PERCENT = 45;
-    private static final String HEIGHT_MIGRATION_KEY = "soulkeys_height_30_migrated";
-
     private SharedPreferences keyboardPrefs;
     private SignalView signalView;
 
@@ -907,79 +897,6 @@ public final class Main extends Activity {
         return button;
     }
 
-    private int readHeight(String key) {
-        try {
-            String value = keyboardPrefs.getString(key, "30").replace("%", "").trim();
-            return Math.max(MIN_HEIGHT_PERCENT,
-                    Math.min(MAX_HEIGHT_PERCENT, Integer.parseInt(value)));
-        } catch (RuntimeException ignored) {
-            return 30;
-        }
-    }
-
-    private void migrateLegacyDefaultHeights() {
-        if (keyboardPrefs.getBoolean(HEIGHT_MIGRATION_KEY, false)) return;
-        SharedPreferences.Editor editor = keyboardPrefs.edit();
-        String portrait = keyboardPrefs.getString("settings_height_portrait", "35");
-        String landscape = keyboardPrefs.getString("settings_height_landscape", "55");
-        if ("35".equals(portrait) || "35%".equals(portrait)) {
-            editor.putString("settings_height_portrait", "30");
-        }
-        if ("55".equals(landscape) || "55%".equals(landscape)) {
-            editor.putString("settings_height_landscape", "30");
-        }
-        editor.putBoolean(HEIGHT_MIGRATION_KEY, true).apply();
-    }
-
-    private void addHeightControl(LinearLayout parent, String title, String key) {
-        LinearLayout valueRow = new LinearLayout(this);
-        valueRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = label(title, 13, foreground());
-        valueRow.addView(name, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-        final int initial = readHeight(key);
-        TextView value = label(initial + "%", 18, accent());
-        value.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        valueRow.addView(value);
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = dp(12);
-        parent.addView(valueRow, rowParams);
-
-        SeekBar slider = new SeekBar(this);
-        slider.setMax(MAX_HEIGHT_PERCENT - MIN_HEIGHT_PERCENT);
-        slider.setProgress(initial - MIN_HEIGHT_PERCENT);
-        slider.setProgressTintList(ColorStateList.valueOf(accent()));
-        slider.setThumbTintList(ColorStateList.valueOf(accent()));
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                value.setText((progress + MIN_HEIGHT_PERCENT) + "%");
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) {
-                keyboardPrefs.edit().putString(key,
-                        Integer.toString(bar.getProgress() + MIN_HEIGHT_PERCENT)).apply();
-            }
-        });
-        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sliderParams.topMargin = dp(2);
-        parent.addView(slider, sliderParams);
-    }
-
-    private void addModeChoice(LinearLayout parent, String title, String value,
-            String selected, SoulKeysModes.EditorEngine engine) {
-        boolean active = value.equals(selected);
-        Button choice = action(title + (active ? "  ✓" : ""), active, view -> {
-            SoulKeysPreferences.setEditorEngine(keyboardPrefs, engine);
-            rebuild();
-        });
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        params.topMargin = dp(7);
-        parent.addView(choice, params);
-    }
-
     private void rebuild() {
         if (signalView != null) signalView.stop();
         createHome();
@@ -1054,6 +971,10 @@ public final class Main extends Activity {
         if ("keyboard".equals(page)) return "Keyboard";
         if ("appearance".equals(page)) return "Appearance";
         if ("motion".equals(page)) return "Motion lab";
+        if ("motion_shift".equals(page)) return "Shift transition";
+        if ("motion_fn".equals(page)) return "Fn transition";
+        if ("motion_press".equals(page)) return "Keypress response";
+        if ("motion_popup".equals(page)) return "Character popup";
         if ("sound".equals(page)) return "Sound library";
         if ("feedback".equals(page)) return "Touch response";
         if ("profiles".equals(page)) return "Profiles";
@@ -1320,7 +1241,6 @@ public final class Main extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         keyboardPrefs = PreferenceManager.getDefaultSharedPreferences(this);
-        migrateLegacyDefaultHeights();
         SoulKeysPreferences.migrate(keyboardPrefs);
         createHome();
     }
