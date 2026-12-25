@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
@@ -25,6 +26,7 @@ import android.widget.TextView;
 
 /** SoulKeys settings hub with focused appearance, motion, sound and feedback screens. */
 public final class SoulKeysSettingsActivity extends Activity {
+    private static final String TAG = "SoulKeysSettings";
     private static final String PAGE_EXTRA = "soulkeys.settings.page";
     private static final String PAGE_HOME = "home";
     private static final String PAGE_APPEARANCE = "appearance";
