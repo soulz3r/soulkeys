@@ -102,7 +102,7 @@ def prepare_launcher_icon(res_dir: Path) -> None:
     if not source_icon.is_file():
         fail(f"SoulKeys launcher icon source is missing: {source_icon}")
     icon_data = source_icon.read_bytes()
-    if len(icon_data) < 8 or icon_data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+    if len(icon_data) < 8 or icon_data[:8] != b"\x89PNG\r\n\x1a\n":
         fail(f"SoulKeys launcher icon is not a valid PNG: {source_icon}")
 
     # Remove upstream and earlier launcher resources so no density can select
