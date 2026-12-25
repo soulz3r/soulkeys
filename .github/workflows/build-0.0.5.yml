@@ -479,11 +479,11 @@ jobs:
           grep -Fq 'soulFunctionKeyTint' scripts/prepare-source.py
           grep -Fq 'soulMotionDuration' scripts/soulkeys_motion.py
           grep -Fq 'PINNED SETTINGS' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'togglePinnedPage(currentPage)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'togglePinnedPage(page)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'soulkeys_pinned_pages' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
           grep -Fq 'soulkeys_function_key_tint' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'soulkeys_key_font' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
-          grep -Fq 'renameProfile' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'showProfileNameDialog' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Duplicate' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           test -s app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java
           test -s app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTextLibrary.java
