@@ -246,6 +246,7 @@ jobs:
           grep -Fq 'addModuleTile(row, left[0], left[1], left[2], left[3], left[4]);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'addQuickToggle(quickFirst, "Key sounds", "sound_on", false);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'Settings.Secure.DEFAULT_INPUT_METHOD' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'backslash_label * 2' scripts/prepare-source.py
           grep -Fq 'intent.putExtra("soulkeys.settings.page", page);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'isKnownSettingsPage(page)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'new java.util.HashSet<String>()' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"

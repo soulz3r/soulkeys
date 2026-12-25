@@ -432,9 +432,10 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
 
     # Backslash has no useful shifted hint in the compact utility row.
     # Keep the forward-slash key and its shifted question-mark hint unchanged.
+    backslash_label = chr(92)
     backslash_keys = [
         key for key in compact_root.iter("Key")
-        if key.get(keyboard_attr("keyLabel")) == "\\"
+        if key.get(keyboard_attr("keyLabel")) in (backslash_label, backslash_label * 2)
     ]
     if len(backslash_keys) != 1:
         fail(f"Expected exactly one backslash key in the compact layout, found {len(backslash_keys)}")

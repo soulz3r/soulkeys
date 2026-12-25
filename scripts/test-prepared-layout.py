@@ -11,7 +11,12 @@ if not root.is_file():
 layout = ET.parse(root).getroot()
 ns = "{http://schemas.android.com/apk/res-auto}"
 keys = list(layout.iter("Key"))
-backslashes = [key for key in keys if key.get(ns + "keyLabel") == "\\"]
+backslash_label = chr(92) * 2
+backslashes = [
+    key for key in keys
+    if key.get(ns + "keyLabel") == backslash_label
+]
+slashes = [key for key in keys if key.get(ns + "keyLabel") == "\\"]
 slashes = [key for key in keys if key.get(ns + "keyLabel") == "/"]
 
 if len(backslashes) != 1:
