@@ -523,7 +523,7 @@ jobs:
           assert "if (exiting)" in source
           assert 'offsetY = dp(12) * exitProgress' in source
           assert "overshootOut(p, 1.65f)" in source
-          assert "popupEntryDuration(style) + 180L" in source
+          assert "popupEntryDuration(selectedStyle) + 180L + popupExitDuration(selectedStyle)" in source
           assert "animateSoulPreviewEntry(soulPreviewLabel)" in renderer
           assert "dismissSoulPreview()" in renderer
           assert renderer.count("resetSoulPreviewAnimation();") >= 2
