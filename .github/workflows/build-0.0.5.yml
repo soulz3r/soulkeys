@@ -520,6 +520,14 @@ jobs:
           grep -Fq 'new String[] {"System", "Classic", "Mechanical", "Synthesized"}' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           ! grep -Fq 'demo.setText("Demo")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new ThemePreviewView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'private final String[][] KEY_ROWS' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'themePreviewView.invalidate();' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'showTextEntryDialog(kind, "Edit " + entry.name, entry)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Copy diagnostics' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Settings backup exceeds the 1 MiB limit' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'if (resumedOnce) rebuild();' scripts/prepare-source.py
+          grep -Fq 'tap_text "Appearance"' scripts/smoke-settings-emulator.sh
+          grep -Fq 'SmokeMacro_Edited' scripts/smoke-settings-emulator.sh
           python3 - <<'PY'
           from pathlib import Path
 
@@ -541,6 +549,10 @@ jobs:
           assert "homeSignalView.setActive(true)" in source
           assert "class ControlDeckView extends View" in source
           assert "class MotionDemoView extends View" in source
+          assert "private final String[][] KEY_ROWS" in source
+          assert "themePreviewView.invalidate();" in source
+          assert 'showTextEntryDialog(kind, "Edit " + entry.name, entry)' in source
+          assert "Copy diagnostics" in source
           assert "drawTransition(canvas, theme, width, height, fn, shift)" in source
           assert "scaleX = fn ? 0.84f + 0.16f * fold" in source
           assert "private float accelerateDecelerate(float value)" in source
