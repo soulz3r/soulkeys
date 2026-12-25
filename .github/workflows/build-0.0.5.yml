@@ -299,7 +299,7 @@ jobs:
           assert len(utility_labels) == 9
           assert utility_labels["Esc"].get(ns + "keyWidth") == "18.635%p"
           assert utility_labels["Tab"].get(ns + "keyWidth") == "18.635%p"
-          assert utility_labels["\\"] .get(ns + "shiftLabel") is None
+          assert utility_labels["\\\\"] .get(ns + "shiftLabel") is None
           slash_keys = [
               key for row in rows for key in row.findall("Key")
               if key.get(ns + "keyLabel") == "/"
