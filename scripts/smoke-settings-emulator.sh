@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+APK="$ROOT/build/soulkeys-0.0.5.apk"
+PACKAGE="com.soulz3r.soulkeys"
+MAIN="org.pocketworkstation.pckeyboard.Main"
+SETTINGS="org.pocketworkstation.pckeyboard.SoulKeysSettingsActivity"
+BUILD_TOOLS="${ANDROID_HOME:?ANDROID_HOME is not set}/build-tools/36.0.0"
+KEYSTORE="$ANDROID_HOME/keystores/soulkeys-debug.jks"
+TEST_DIR="${RUNNER_TEMP:-$ROOT/build}/soulkeys-settings-smoke"
+
+[[ -s "$APK" ]] || { echo "[ERROR] Missing built APK: $APK" >&2; exit 1; }
+[[ -s "$KEYSTORE" ]] || { echo "[ERROR] Missing build keystore: $KEYSTORE" >&2; exit 1; }
+
+rm -rf "$TEST_DIR"
+mkdir -p "$TEST_DIR/unpacked"
+unzip -q "$APK" -d "$TEST_DIR/unpacked"
+
+# The launcher and settings screens are Java-only. Remove the ARM64 IME
+# libraries from this test copy so the UI can run on the x86_64 CI emulator.
+rm -rf "$TEST_DIR/unpacked/lib" "$TEST_DIR/unpacked/META-INF"
+(
+    cd "$TEST_DIR/unpacked"
+    zip -q -r "$TEST_DIR/soulkeys-smoke-unsigned.apk" .
+)
+
+"$BUILD_TOOLS/apksigner" sign \
+    --ks "$KEYSTORE" \
+    --ks-key-alias soulkeys \
+    --ks-pass pass:android \
+    --key-pass pass:android \
+    --out "$TEST_DIR/soulkeys-smoke.apk" \
+    "$TEST_DIR/soulkeys-smoke-unsigned.apk"
+
+adb install -r "$TEST_DIR/soulkeys-smoke.apk"
+
+assert_no_crash() {
+    local log
+    log="$(adb logcat -d -v brief -s AndroidRuntime:E || true)"
+    if grep -Fq "FATAL EXCEPTION" <<< "$log"; then
+        printf '%s\n' "$log" >&2
+        echo "[ERROR] Android reported a fatal exception." >&2
+        exit 1
+    fi
+}
+
+assert_active() {
+    local component="$1"
+    local state
+    state="$(adb shell dumpsys activity activities | tr -d '\r' |
+        grep -E 'mResumedActivity|topResumedActivity|ResumedActivity' | tail -n 3 || true)"
+    printf '%s\n' "$state"
+    if ! grep -Fq "$component" <<< "$state"; then
+        echo "[ERROR] Expected active activity: $component" >&2
+        adb logcat -d -v threadtime -s AndroidRuntime:E >&2 || true
+        exit 1
+    fi
+    assert_no_crash
+}
+
+tap_text() {
+    local target="$1"
+    adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
+    local coordinates
+    coordinates="$(adb shell cat /sdcard/soulkeys-window.xml | tr -d '\r' |
+        python3 -c '
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+target = sys.argv[1]
+root = ET.fromstring(sys.stdin.read())
+for node in root.iter("node"):
+    if node.get("text") == target or node.get("content-desc") == target:
+        match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]",
+                             node.get("bounds", ""))
+        if match and node.get("enabled", "true") == "true":
+            left, top, right, bottom = map(int, match.groups())
+            print((left + right) // 2, (top + bottom) // 2)
+            break
+' "$target")"
+    if [[ -z "$coordinates" ]]; then
+        echo "[ERROR] Could not find visible UI control: $target" >&2
+        adb shell cat /sdcard/soulkeys-window.xml >&2 || true
+        exit 1
+    fi
+    read -r x y <<< "$coordinates"
+    adb shell input tap "$x" "$y"
+    sleep 1
+}
+
+adb logcat -c
+adb shell am force-stop "$PACKAGE"
+adb shell monkey -p "$PACKAGE" 1 >/dev/null
+sleep 2
+assert_active "$MAIN"
+
+tap_text "Settings & customization"
+sleep 2
+assert_active "$SETTINGS"
+
+for page in "Appearance" "Motion & animation" "Sound library" "Touch feedback"; do
+    tap_text "$page"
+    assert_active "$SETTINGS"
+    tap_text "‹"
+    assert_active "$SETTINGS"
+done
+
+echo "[OK] Launcher, settings dashboard, and all four settings sections opened without a fatal exception."
