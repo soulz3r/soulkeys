@@ -73,7 +73,7 @@ The default signing key is a local debug key stored outside the repository at `$
 
 The 0.0.4 branch introduces a SoulKeys-owned appearance settings screen with persistent palette, keycap geometry and feedback controls. The initial palettes are MinMax Phosphor, Terminal Amber and Monochrome. Key radius and separation affect the drawn keycaps only; the keyboard's touch geometry remains unchanged.
 
-The keyboard renderer reads these preferences from Android's shared preference store during redraw. Pressed-key scale feedback and the animated character preview can be disabled independently. Shader-based glow, blur and advanced motion are intentionally not exposed yet: they need device-side frame-time, battery and thermal measurements before they can be enabled safely.
+The keyboard renderer reads these preferences from Android's shared preference store during redraw. Pressed-key scale feedback, haptic feedback, key sounds and the animated character preview can be controlled independently. Shader-based glow, blur and advanced motion are intentionally not exposed yet: they need device-side frame-time, battery and thermal measurements before they can be enabled safely.
 
 This is development work, not a release claim. Build validation and physical-device testing are required before 0.0.4 is promoted.
 
