@@ -1438,9 +1438,9 @@ def prepare_shift_behavior(java_dir: Path) -> None:
 
     replace_once(
         "        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);",
-        "        mSoulKeysLastShiftTapTime = 0L;\\n"
-        "        mSoulKeysShiftPressTime = 0L;\\n"
-        "        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);",
+        """        mSoulKeysLastShiftTapTime = 0L;
+        mSoulKeysShiftPressTime = 0L;
+        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);""",
         "Shift double-tap lifecycle reset",
     )
 
