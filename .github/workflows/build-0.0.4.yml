@@ -271,22 +271,23 @@ jobs:
           grep -Fq 'mSoulKeysSoundManager.play(primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.configure(sharedPreferences)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'mSoulKeysSoundManager.release()' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
-          grep -Fq 'void onKeyRepeat(int primaryCode);' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq 'mKeyboardActionListener.onKeyRepeat(primaryCode);' "$WORK/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-          grep -Fq 'mListener.onKeyRepeat(key.getPrimaryCode());' "$WORK/java/org/pocketworkstation/pckeyboard/PointerTracker.java"
-          grep -Fq 'repeatKey(keyIndex, false);' "$WORK/java/org/pocketworkstation/pckeyboard/PointerTracker.java"
-          grep -Fq 'repeatKey(keyIndex, true);' "$WORK/java/org/pocketworkstation/pckeyboard/PointerTracker.java"
-          grep -Fq 'public void onKeyRepeat(int primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+          grep -Fq 'Sound follows the actual key dispatch, including every auto-repeat.' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           python3 - <<'PY'
           from pathlib import Path
-          base = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java").read_text()
-          pointer = Path("build/work/java/org/pocketworkstation/pckeyboard/PointerTracker.java").read_text()
           ime = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text()
-          assert "onKeyRepeat(int primaryCode)" in base
-          assert "repeatKey(keyIndex, false);" in pointer
-          assert "mListener.onKeyRepeat(key.getPrimaryCode());" in pointer
-          assert "playKeyClick(primaryCode);" in ime[ime.index("public void onPress(int primaryCode)"):ime.index("public void onRelease(int primaryCode)", ime.index("public void onPress(int primaryCode)"))]
-          assert "playKeyClick(primaryCode);" in ime[ime.index("public void onKeyRepeat(int primaryCode)"):ime.index("public void onRelease(int primaryCode)", ime.index("public void onKeyRepeat(int primaryCode)"))]
+          press_start = ime.index("public void onPress(int primaryCode)")
+          press_end = ime.index("public void onRelease(int primaryCode)", press_start)
+          on_press = ime[press_start:press_end]
+          key_start = ime.index("public void onKey(int primaryCode")
+          key_end = ime.index("public void onRelease(int primaryCode)", key_start)
+          on_key = ime[key_start:key_end]
+          assert "playKeyClick(primaryCode)" not in on_press
+          assert on_key.count("playKeyClick(primaryCode)") == 1
+          assert "isVibrateAndSoundFeedbackRequired()" in on_key
+          # Emacs handling must stay ahead of sound and key dispatch.
+          assert on_key.index("handleSoulKeysEditorCommand(primaryCode)") < on_key.index("playKeyClick(primaryCode)")
+          # No custom repeat callback is needed: PointerTracker repeats through onKey.
+          assert "onKeyRepeat" not in ime
           PY
           grep -Fq 'Keyboard sound packs' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'Distinct Space sound' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
