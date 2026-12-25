@@ -129,7 +129,7 @@ SoulKeys exposes three editing modes in its launcher/settings screen:
 - **Emacs** handles common Emacs/Readline commands in SoulKeys. In normal text fields, cursor movement and deletion use Android's InputConnection so Android cannot reinterpret Alt+B as word selection. In raw terminal fields, SoulKeys sends the canonical Ctrl control bytes and Alt/Meta escape sequences to the terminal's Readline implementation, which owns its command-line buffer and kill ring.
 - **Vim** is reserved in the selector for the next implementation milestone. It is not enabled yet.
 
-The main keyboard offers two presentations of one adaptive, theme-aware editor mode line: a compact overlay on the Space key (the default) or a dedicated seventh row. The engine is identified by its bundled official logo (GNU Emacs or Vim); Standard mode uses the SoulKeys `>_` mark. The line shows the current editing state and relevant context such as pending prefixes, search direction/query, mark state, terminal ownership or protected-field status. The main bottom row is Ctrl, Space, Alt. The permanent Fn key and dedicated main-layer arrows are no longer exposed. The legacy Fn resource remains internal for compatibility. Vim remains unavailable until its editing engine is implemented.
+The main keyboard offers two presentations of one adaptive, theme-aware editor mode line: a compact overlay on the Space key (the default) or a dedicated seventh row. Emacs uses its official bundled logo; Standard mode uses the SoulKeys `>_` mark. The official Vim logo is bundled for the planned Vim engine. The line shows the current editing state and relevant context such as pending prefixes, search direction/query, mark state, terminal ownership or protected-field status. The main bottom row is Ctrl, Space, Alt. The permanent Fn key and dedicated main-layer arrows are no longer exposed. The legacy Fn resource remains internal for compatibility. Vim remains unavailable until its editing engine is implemented.
 
 Emacs mode currently implements:
 
@@ -152,7 +152,7 @@ The first APK established the engine-preservation baseline. Version 0.0.3 begins
 
 | Retain from Hacker's Keyboard | Remove from the product |
 |---|---|
-| Six-row compact layout, Fn layer and Gingerbread keycaps | Theme chooser and unused theme variants |
+| Six-row compact layout and Gingerbread keycaps | Theme chooser and unused theme variants |
 | Keyboard model and geometry | Upstream tutorial and settings-heavy launcher |
 | Base view drawing, animated key preview and touch processing | In-keyboard settings key |
 | Key hit-testing, pointer tracking and hold-to-repeat | User-facing layout/theme selectors |
@@ -204,6 +204,4 @@ Version 0.0.5 establishes explicit, independent identifiers for keyboard layouts
 The CI build, automated foundation tests and generated-resource checks pass. Physical-device validation is still a release gate; see RELEASING.md.
 
 
-## Editor mode line
 
-SoulKeys provides a compact Space-key status line by default, with an optional dedicated seventh row. Both use bundled editor logos, adaptive state/context and active theme colors. The main bottom row is Ctrl, Space, Alt; the permanent Fn key and dedicated main-layer arrows are removed.
