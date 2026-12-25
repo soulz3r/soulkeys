@@ -17,6 +17,7 @@ public final class SoulKeysProfile {
     private final String keyFont;
     private final int keyLabelScale;
     private final int keyBorderWidth;
+    private final int functionKeyTint;
     private final int motionSpeed;
     private final boolean reduceMotion;
     private final int hapticStrength;
@@ -45,7 +46,7 @@ public final class SoulKeysProfile {
                 keyboardHeightLandscapePercent, theme, keyRadius, keyGap,
                 shiftAnimation, fnAnimation, pressAnimation, previewAnimation, soundPack,
                 soundVolume, soundEnabled, hapticsEnabled, previewEnabled,
-                100, 0, 100, false, 65, 18, 26, 180, "system");
+                100, 0, 100, 100, false, 65, 18, 26, 180, "system");
     }
 
     public SoulKeysProfile(
@@ -56,7 +57,7 @@ public final class SoulKeysProfile {
             String pressAnimation, String previewAnimation, String soundPack,
             int soundVolume, boolean soundEnabled, boolean hapticsEnabled,
             boolean previewEnabled, int keyLabelScale, int keyBorderWidth,
-            int motionSpeed, boolean reduceMotion, int hapticStrength,
+            int functionKeyTint, int motionSpeed, boolean reduceMotion, int hapticStrength,
             int hapticDuration, int previewSize, int previewDuration, String keyFont) {
         if (id == null || !id.matches("[a-z0-9][a-z0-9._-]{0,63}")) {
             throw new IllegalArgumentException("Profile id must be a lowercase stable identifier");
@@ -76,6 +77,7 @@ public final class SoulKeysProfile {
         this.keyFont = choose(keyFont, "system", "system", "sans", "serif", "monospace");
         this.keyLabelScale = clamp(keyLabelScale, 80, 120);
         this.keyBorderWidth = clamp(keyBorderWidth, 0, 3);
+        this.functionKeyTint = clamp(functionKeyTint, 0, 100);
         this.motionSpeed = clamp(motionSpeed, 50, 150);
         this.reduceMotion = reduceMotion;
         this.hapticStrength = clamp(hapticStrength, 10, 100);
@@ -167,6 +169,7 @@ public final class SoulKeysProfile {
                 readBoolean(values, "preview_enabled", defaults.previewEnabled),
                 readInt(values, "key_label_scale", defaults.keyLabelScale),
                 readInt(values, "key_border_width", defaults.keyBorderWidth),
+                readInt(values, "function_key_tint", defaults.functionKeyTint),
                 readInt(values, "motion_speed", defaults.motionSpeed),
                 readBoolean(values, "reduce_motion", defaults.reduceMotion),
                 readInt(values, "haptic_strength", defaults.hapticStrength),
@@ -190,6 +193,7 @@ public final class SoulKeysProfile {
         values.put("key_font", keyFont);
         values.put("key_label_scale", Integer.toString(keyLabelScale));
         values.put("key_border_width", Integer.toString(keyBorderWidth));
+        values.put("function_key_tint", Integer.toString(functionKeyTint));
         values.put("motion_speed", Integer.toString(motionSpeed));
         values.put("reduce_motion", Boolean.toString(reduceMotion));
         values.put("haptic_strength", Integer.toString(hapticStrength));
@@ -220,6 +224,7 @@ public final class SoulKeysProfile {
     public String getKeyFont() { return keyFont; }
     public int getKeyLabelScale() { return keyLabelScale; }
     public int getKeyBorderWidth() { return keyBorderWidth; }
+    public int getFunctionKeyTint() { return functionKeyTint; }
     public int getMotionSpeed() { return motionSpeed; }
     public boolean isReduceMotion() { return reduceMotion; }
     public int getHapticStrength() { return hapticStrength; }
