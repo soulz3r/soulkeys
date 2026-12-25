@@ -1704,9 +1704,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("LatinKeyboardBaseView preview-background anchor changed upstream")
     base_text = base_text.replace(old_background, new_background)
 
-    # Keep preview motion on PopupWindow's native KeyPreviewAnimation style.
-    # Avoid starting a second View animation during touch dispatch: popup updates
-    # can happen for every move event and should remain side-effect free.
+    # Animate the preview glyph itself so all six popup styles behave consistently.
+    # The motion helpers own popup entry, label handoff and delayed exit animation.
     base_view.write_text(base_text, encoding="utf-8")
 
 
