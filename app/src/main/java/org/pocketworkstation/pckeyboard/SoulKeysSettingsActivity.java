@@ -735,6 +735,22 @@ public final class SoulKeysSettingsActivity extends Activity {
         cardParams.topMargin = dp(12);
         root.addView(card, cardParams);
     }
+    private void addQuickToggle(LinearLayout parent, String title,
+            String preference, boolean fallback) {
+        boolean enabled = prefs.getBoolean(preference, fallback);
+        Button toggle = action(title + "  ·  " + (enabled ? "ON" : "OFF"),
+                enabled, view -> {
+                    prefs.edit().putBoolean(preference,
+                            !prefs.getBoolean(preference, fallback)).apply();
+                    renderPage(PAGE_HOME);
+                });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, dp(44), 1.0f);
+        params.leftMargin = dp(3);
+        params.rightMargin = dp(3);
+        parent.addView(toggle, params);
+    }
+
     private void buildHome(LinearLayout root) {
         LinearLayout hero = column();
         hero.setPadding(dp(18), dp(17), dp(18), dp(15));
@@ -845,6 +861,24 @@ public final class SoulKeysSettingsActivity extends Activity {
         addDeckTile(fourthRow, "08", "System", "Accessibility, backup and diagnostics.",
                 "DEVICE  /  CONFIG", PAGE_SYSTEM);
         root.addView(fourthRow, fourthRowParams);
+
+        LinearLayout quick = section(root, "QUICK CONTROLS",
+                "One-tap switches for the settings you change most often.");
+        LinearLayout quickFirstRow = new LinearLayout(this);
+        quickFirstRow.setOrientation(LinearLayout.HORIZONTAL);
+        addQuickToggle(quickFirstRow, "Key sounds", "sound_on", false);
+        addQuickToggle(quickFirstRow, "Haptics", "vibrate_on", false);
+        quick.addView(quickFirstRow);
+        LinearLayout quickSecondRow = new LinearLayout(this);
+        quickSecondRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams quickSecondParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        quickSecondParams.topMargin = dp(7);
+        addQuickToggle(quickSecondRow, "Character preview",
+                "soulkeys_preview_enabled", true);
+        addQuickToggle(quickSecondRow, "Reduce motion",
+                "soulkeys_reduce_motion", false);
+        quick.addView(quickSecondRow, quickSecondParams);
 
         LinearLayout footer = column();
         footer.setPadding(dp(16), dp(15), dp(16), dp(15));
@@ -1776,6 +1810,23 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "SoulKeys does not require an account or send typing data to a server. Clipboard entries are saved only when you explicitly tap Save.");
         privacy.addView(text("Read the project privacy and licensing notes in the repository.",
                 12, mutedColor()));
+
+        LinearLayout about = section(root, "ABOUT SOULKEYS",
+                "A local-first Android keyboard for everyday typing, terminal work and deliberate input.");
+        about.addView(text("Version  ·  0.0.5", 13, textColor()));
+        about.addView(text("Application  ·  " + getPackageName(), 12, mutedColor()));
+        about.addView(text("App source  ·  MIT", 12, mutedColor()));
+        about.addView(text("Hacker's Keyboard engine  ·  Apache-2.0", 12, mutedColor()));
+        about.addView(text("Monkeytype WAV recordings  ·  GPL-3.0", 12, mutedColor()));
+        about.addView(action("Project repository  ↗", false,
+                view -> openExternal("https://github.com/soulz3r/soulkeys")),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        Button roadmap = action("Roadmap and architecture  ↗", false,
+                view -> openExternal("https://github.com/soulz3r/soulkeys/blob/0.0.5/ROADMAP.md"));
+        LinearLayout.LayoutParams roadmapParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        roadmapParams.topMargin = dp(7);
+        about.addView(roadmap, roadmapParams);
 
         LinearLayout reset = section(root, "RESET",
                 "Reset active settings without deleting saved profiles, snippets or manually saved clipboard entries.");
