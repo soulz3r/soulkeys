@@ -362,6 +362,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_hint_offset_x")
                         .remove("soulkeys_hint_offset_y")
                         .remove("soulkeys_key_shape")
+                        .remove("soulkeys_key_fill")
+                        .remove("soulkeys_key_fill_custom_color")
                         .remove("soulkeys_key_shadow")
                         .remove("soulkeys_key_label_weight")
                         .remove("soulkeys_key_label_color")
@@ -1246,6 +1248,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         addOptionTiles(geometry, "soulkeys_key_shape", "rounded",
                 new String[] {"rounded", "square", "pill"},
                 new String[] {"Rounded", "Square", "Pill"});
+        addOptionTiles(geometry, "soulkeys_key_fill", "theme",
+                new String[] {"theme", "accent", "function", "custom"},
+                new String[] {"Theme", "Accent", "Function", "Custom"});
+        geometry.addView(action("Set custom keycap fill", false,
+                view -> promptCustomColor("Custom keycap fill", "soulkeys_key_fill_custom_color",
+                        "soulkeys_key_fill", "#202C24", PAGE_APPEARANCE)),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
         addSlider(geometry, "Key shadow depth", "soulkeys_key_shadow", 0, 8, 0, " dp");
 
         LinearLayout typography = section(root, "KEY TYPOGRAPHY",
@@ -1253,6 +1262,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         addOptionTiles(typography, "soulkeys_key_font", "system",
                 new String[] {"system", "sans", "serif", "monospace"},
                 new String[] {"System", "Sans", "Serif", "Monospace"});
+        addSlider(typography, "Primary label size", "soulkeys_key_label_scale",
+                80, 120, 100, "%");
         addOptionTiles(typography, "soulkeys_key_label_weight", "medium",
                 new String[] {"regular", "medium", "bold"},
                 new String[] {"Regular", "Medium", "Bold"});
