@@ -16,17 +16,19 @@ final class SoulKeysTonePlayer {
 
     private final ArrayBlockingQueue<short[]> queue =
             new ArrayBlockingQueue<short[]>(QUEUE_CAPACITY);
-    private final Thread worker;
+    private Thread worker;
     private volatile boolean released;
 
     SoulKeysTonePlayer() {
-        worker = new Thread(this::runAudioLoop, "SoulKeys-Tone-Output");
-        worker.setDaemon(true);
-        worker.start();
     }
 
-    void play(String mode, int primaryCode, float volume) {
+    synchronized void play(String mode, int primaryCode, float volume) {
         if (released || volume <= 0.0f) return;
+        if (worker == null) {
+            worker = new Thread(this::runAudioLoop, "SoulKeys-Tone-Output");
+            worker.setDaemon(true);
+            worker.start();
+        }
         short[] pcm = synthesize(mode, primaryCode, volume);
         if (!queue.offer(pcm)) {
             queue.poll();
@@ -109,10 +111,10 @@ final class SoulKeysTonePlayer {
         return result < 0 ? result + divisor : result;
     }
 
-    void release() {
+    synchronized void release() {
         if (released) return;
         released = true;
         queue.clear();
-        worker.interrupt();
+        if (worker != null) worker.interrupt();
     }
 }
