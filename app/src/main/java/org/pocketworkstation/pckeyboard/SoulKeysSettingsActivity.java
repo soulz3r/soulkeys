@@ -1648,9 +1648,9 @@ public final class SoulKeysSettingsActivity extends Activity {
             int accent = SoulKeysTheme.accent(theme);
             int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
 
-            boolean releasing = progress >= 0.48f;
-            float stage = releasing
-                    ? (progress - 0.48f) / 0.52f : progress / 0.48f;
+            boolean releasing = progress >= 0.62f;
+            float stage = releasing ? (progress - 0.62f) / 0.38f
+                    : (progress >= 0.44f ? 1.0f : progress / 0.44f);
             stage = clamp(stage);
             float press = 0.0f;
 
@@ -1730,7 +1730,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                             : ("pulse".equals(style)
                                     ? (1.0f - press) * 2.5f : 0.0f);
                     float outset = dp(1.0f + spread);
-                    float alphaFactor = "glow".equals(style) ? 0.62f - i * 0.14f
+                    float alphaFactor = "glow".equals(style")
+                            ? (76.0f - i * 18.0f) / 255.0f
                             : ("impact".equals(style) ? 82.0f / 255.0f
                                     : 132.0f / 255.0f);
                     float stroke = "glow".equals(style) ? 1.5f - i * 0.3f
