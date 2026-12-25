@@ -35,7 +35,6 @@ Use `scripts/version.sh` to query validated version metadata. Do not create a re
 
 See [ROADMAP.md](ROADMAP.md) for milestone status and [ARCHITECTURE.md](ARCHITECTURE.md) for the editor-engine and Android integration boundaries.
 
-Project documentation: [ROADMAP.md](ROADMAP.md) tracks the milestones through 0.1.0; [ARCHITECTURE.md](ARCHITECTURE.md) describes the technical boundaries and build model.
 
 ## Source management
 
