@@ -11,7 +11,7 @@ We retain the upstream pieces that already solve difficult keyboard problems:
 - SoulKeys' six-row compact layout as the default in portrait and landscape, with the former swipe-up extension row permanently visible.
 - Its keyboard model, key geometry, touch tracking, hit testing, rendering pipeline, and key-repeat machinery.
 - Its Android `InputMethodService` and `InputConnection` integration.
-- The compact Fn layer and the key maps that make the layout useful for terminal work.
+- A selectable compact Space-key or dedicated seventh-row editor mode line.
 - Printable keys repeat while held instead of opening alternate-character popups.
 - Ampersand remains on Shift+7; there is no dedicated ampersand key.
 - Ctrl+A uses the Readline beginning-of-line behavior by default.
@@ -198,7 +198,7 @@ Version 0.0.5 establishes explicit, independent identifiers for keyboard layouts
 - Delete complete Unicode code points for Ctrl+H and Ctrl+D instead of risking a split surrogate pair.
 - Clear the in-memory kill buffer whenever a new input view starts.
 - Expand the Monkeytype sound selector to 20 recording packs (148 WAVs), add the Gboard-style default and six synthesized options.
-- Make Fn morph the default layer transition and remove unnecessary Fn utility keys.
+- Remove the permanent Fn key and dedicated main-layer arrows; the bottom row is Ctrl, Space, Alt.
 - Preserve the pinned Hacker's Keyboard touch, key-repeat and rendering pipeline while its ownership boundary remains explicit.
 
 The CI build, automated foundation tests and generated-resource checks pass. Physical-device validation is still a release gate; see RELEASING.md.

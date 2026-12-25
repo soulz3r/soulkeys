@@ -195,7 +195,7 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 - [ ] Local tests and CI pass on the final branch head.
 - [ ] Physical-device regression testing passes, including the IME and system navigation-bar hiding, plus repeat/sound lifecycle.
 
-**Release gate:** do not start 0.0.7 until the final 0.0.6 branch has a successful clean build and the unchecked acceptance tests above have been completed.
+**0.0.7 release gate:** complete real-device IME and terminal regression checks before creating the release tag.
 ## 0.0.7 — GNU Readline and Emacs editing engine
 
 **Goal:** provide a dependable, configurable editing-command engine without pretending an Android IME is a full Emacs editor.

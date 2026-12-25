@@ -407,6 +407,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     new_listener = """        } else if ("soulkeys_mode_line_layout".equals(key)) {
             mKeyboards.clear();
             setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+            mInputMethodService.updateSoulKeysModeLine();
         } else if (LatinIMESettings.PREF_SETTINGS_KEY.equals(key)) {
             updateSettingsKeyState(sharedPreferences);
             recreateInputView();
@@ -1464,7 +1465,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(keyCode);
     }
 
-    private void updateSoulKeysModeLine() {
+    public void updateSoulKeysModeLine() {
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return;
         Keyboard keyboard = view.getKeyboard();

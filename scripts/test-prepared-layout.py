@@ -263,6 +263,19 @@ keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/S
 if not keymap_path.is_file() or not keymap_store_path.is_file():
     sys.exit("Missing the validated keymap resolver or Android preference adapter.")
 
+switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+if not switcher_path.is_file():
+    sys.exit("Missing prepared keyboard layout switcher.")
+switcher_source = switcher_path.read_text(encoding="utf-8")
+for marker in (
+    "compactKeyboardXml()",
+    "soulkeys_mode_line_layout",
+    "R.xml.kbd_compact_seventh",
+    "mInputMethodService.updateSoulKeysModeLine()",
+):
+    if marker not in switcher_source:
+        sys.exit(f"Keyboard switcher is missing live mode-line layout support: {marker}")
+
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
     sys.exit("Missing prepared input-method command adapter.")
@@ -272,6 +285,7 @@ for marker in (
     "SoulKeysKeymapStore.resolve",
     "SoulKeysModeLine.describe",
     "updateSoulKeysModeLine",
+    "public void updateSoulKeysModeLine()",
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
     '"capitalize-word".equals(command)',
