@@ -1497,25 +1497,28 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
 
         private float bounceOut(float value) {
-            float p = clamp(value);
-            if (p < 1.0f / 2.75f) {
-                return 7.5625f * p * p;
-            } else if (p < 2.0f / 2.75f) {
-                p -= 1.5f / 2.75f;
-                return 7.5625f * p * p + 0.75f;
-            } else if (p < 2.5f / 2.75f) {
-                p -= 2.25f / 2.75f;
-                return 7.5625f * p * p + 0.9375f;
+            float p = clamp(value) * 1.1226f;
+            if (p < 0.3535f) {
+                return 8.0f * p * p;
+            } else if (p < 0.7408f) {
+                p -= 0.54719f;
+                return 8.0f * p * p + 0.7f;
+            } else if (p < 0.9644f) {
+                p -= 0.8526f;
+                return 8.0f * p * p + 0.9f;
             }
-            p -= 2.625f / 2.75f;
-            return 7.5625f * p * p + 0.984375f;
+            p -= 1.0435f;
+            return 8.0f * p * p + 0.95f;
         }
 
-        private float elasticOut(float value) {
+        private float overshootOut(float value, float tension) {
+            float p = clamp(value) - 1.0f;
+            return p * p * ((tension + 1.0f) * p + tension) + 1.0f;
+        }
+
+        private float accelerateDecelerate(float value) {
             float p = clamp(value);
-            if (p <= 0.0f || p >= 1.0f) return p;
-            return (float) (Math.pow(2.0, -10.0 * p)
-                    * Math.sin((p * 10.0f - 0.75f) * (2.0f * Math.PI / 3.0f)) + 1.0f);
+            return (float) (Math.cos((p + 1.0f) * Math.PI) * 0.5 + 0.5);
         }
 
         private int blend(int from, int to, float amount) {
@@ -1576,16 +1579,22 @@ public final class SoulKeysSettingsActivity extends Activity {
             paint.setAlpha(255);
         }
 
-        private float localProgress(int index, float center, boolean cascade,
+        private float localProgress(float centerX, float centerY, float width,
+                float height, float center, boolean fn, boolean cascade,
                 boolean ripple, boolean fnMorph) {
+            float x = centerX / Math.max(1.0f, width);
+            float y = centerY / Math.max(1.0f, height);
             float delay = 0.0f;
             if (cascade) {
-                delay = 0.28f * 0.7f * index / 4.0f;
+                delay = (fn ? 0.28f : 0.24f) * (0.7f * x + 0.3f * y);
             } else if (ripple) {
-                float distance = Math.abs(index - 2) / 2.0f;
-                delay = 0.30f * distance;
+                float dx = x - 0.5f;
+                float dy = y - 0.5f;
+                float distance = (float) Math.sqrt(dx * dx + dy * dy);
+                delay = (fn ? 0.30f : 0.25f)
+                        * Math.min(1.0f, distance / 0.7072f);
             } else if (fnMorph) {
-                delay = 0.08f * index / 4.0f;
+                delay = 0.08f * x;
             }
             return clamp((center - delay) / (1.0f - delay));
         }
@@ -1610,7 +1619,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                 float centerX = gap + keyWidth * 0.5f + i * (keyWidth + gap);
                 boolean cascade = "cascade".equals(style);
                 boolean ripple = "ripple".equals(style);
-                float p = localProgress(i, progress, cascade, ripple,
+                float layerProgress = accelerateDecelerate(progress);
+                float p = localProgress(centerX, centerY, width, height,
+                        layerProgress, fn, cascade, ripple,
                         fn && "morph".equals(style));
                 if ("off".equals(style)) p = 1.0f;
 
@@ -1710,7 +1721,9 @@ public final class SoulKeysSettingsActivity extends Activity {
             stage = clamp(stage);
             float press = 0.0f;
 
-            if (!"off".equals(style)) {
+            if ("off".equals(style)) {
+                press = releasing ? 0.0f : 1.0f;
+            } else {
                 if ("spring".equals(style)) {
                     float eased = releasing
                             ? decelerate(stage, 2.1f) : decelerate(stage, 1.9f);
@@ -1823,10 +1836,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             float scale = 1.0f;
             float alpha = 1.0f;
             float offsetY = 0.0f;
+            float exitProgress = exiting ? accelerateDecelerate(1.0f - p) : 0.0f;
             if ("bounce".equals(style)) {
                 if (exiting) {
-                    scale = 0.78f + 0.22f * p;
-                    alpha = p;
+                    scale = 1.0f - 0.22f * exitProgress;
+                    alpha = 1.0f - exitProgress;
                 } else {
                     float eased = bounceOut(p);
                     scale = 0.70f + 0.30f * eased;
@@ -1835,25 +1849,34 @@ public final class SoulKeysSettingsActivity extends Activity {
                 }
             } else if ("elastic".equals(style)) {
                 if (exiting) {
-                    scale = 0.78f + 0.22f * p;
-                    alpha = p;
+                    scale = 1.0f - 0.22f * exitProgress;
+                    alpha = 1.0f - exitProgress;
                 } else {
-                    float eased = clamp(elasticOut(p));
+                    float eased = overshootOut(p, 1.65f);
                     scale = 0.58f + 0.42f * eased;
                     alpha = 0.78f + 0.22f * eased;
                     offsetY = dp(5) * (1.0f - eased);
                 }
             } else if ("soft".equals(style)) {
-                float eased = ease(p);
-                scale = 0.96f + 0.04f * eased;
-                alpha = exiting ? p : 0.90f + 0.10f * eased;
-                offsetY = exiting ? 0.0f : dp(2) * (1.0f - eased);
+                if (exiting) {
+                    scale = 1.0f - 0.04f * exitProgress;
+                    alpha = 1.0f - exitProgress;
+                } else {
+                    float eased = decelerate(p, 1.8f);
+                    scale = 0.96f + 0.04f * eased;
+                    alpha = 0.90f + 0.10f * eased;
+                    offsetY = dp(2) * (1.0f - eased);
+                }
             } else if ("fade".equals(style)) {
-                alpha = p;
+                alpha = exiting ? 1.0f - exitProgress : decelerate(p, 1.8f);
             } else if ("slide".equals(style)) {
-                alpha = exiting ? p : 1.0f;
-                offsetY = exiting ? dp(12) * (1.0f - p)
-                        : dp(14) * (1.0f - ease(p));
+                if (exiting) {
+                    alpha = 1.0f - exitProgress;
+                    offsetY = dp(12) * exitProgress;
+                } else {
+                    alpha = 1.0f;
+                    offsetY = dp(14) * (1.0f - decelerate(p, 1.8f));
+                }
             } else if ("off".equals(style) && exiting) {
                 alpha = 0.0f;
             }
