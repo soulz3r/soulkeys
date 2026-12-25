@@ -72,6 +72,24 @@ public final class SoulKeysFoundationTest {
                 65, false, false, true);
         check("squish".equals(squishPreset.getPressAnimation()),
                 "squish press preset must be accepted");
+        SoulKeysProfile complete = new SoulKeysProfile(
+                "complete", "Complete", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 32, 28, "phosphor", 12, 3,
+                "cascade", "ripple", "tilt", "elastic", "gboard",
+                72, true, true, true, 115, 2, 125, true, 90, 24, 31, 240,
+                "monospace");
+        SoulKeysProfile completeRestored = SoulKeysProfile.fromMap(complete.toMap());
+        check("monospace".equals(completeRestored.getKeyFont())
+                        && completeRestored.getKeyLabelScale() == 115
+                        && completeRestored.getKeyBorderWidth() == 2
+                        && completeRestored.getMotionSpeed() == 125
+                        && completeRestored.isReduceMotion()
+                        && completeRestored.getHapticStrength() == 90
+                        && completeRestored.getHapticDuration() == 24
+                        && completeRestored.getPreviewSize() == 31
+                        && completeRestored.getPreviewDuration() == 240,
+                "complete profiles must round-trip every appearance, motion and feedback setting");
+
         check("Developer".equals(custom.getName()), "profile name trimming");
         check(custom.getKeyboardHeightPortraitPercent() == 45
                 && custom.getKeyboardHeightLandscapePercent() == 20,
