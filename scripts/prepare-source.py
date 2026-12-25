@@ -95,6 +95,45 @@ def overlay_project_assets(assets_dir: Path) -> None:
         shutil.copy2(source, destination)
 
 
+def prepare_launcher_icon(res_dir: Path) -> None:
+    """Build legacy and adaptive launcher icons from the single repository icon asset."""
+    project_root = Path(__file__).resolve().parents[1]
+    source_icon = project_root / "assets/icons/app_icon.png"
+    if not source_icon.is_file():
+        fail(f"SoulKeys launcher icon source is missing: {source_icon}")
+    icon_data = source_icon.read_bytes()
+    if len(icon_data) < 8 or icon_data[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+        fail(f"SoulKeys launcher icon is not a valid PNG: {source_icon}")
+
+    # Remove upstream and earlier launcher resources so no density can select
+    # an obsolete icon instead of the SoulKeys source artwork.
+    for existing in list(res_dir.rglob("ic_launcher.*")):
+        if existing.is_file() and existing.parent.name.startswith("mipmap-"):
+            existing.unlink()
+
+    old_foreground = res_dir / "drawable/ic_launcher_foreground.xml"
+    if old_foreground.exists():
+        old_foreground.unlink()
+
+    foreground_dir = res_dir / "drawable-nodpi"
+    foreground_dir.mkdir(parents=True, exist_ok=True)
+    (foreground_dir / "soulkeys_launcher.png").write_bytes(icon_data)
+
+    legacy_dir = res_dir / "mipmap-nodpi"
+    legacy_dir.mkdir(parents=True, exist_ok=True)
+    (legacy_dir / "ic_launcher.png").write_bytes(icon_data)
+
+    adaptive_dir = res_dir / "mipmap-anydpi-v26"
+    adaptive_dir.mkdir(parents=True, exist_ok=True)
+    adaptive = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/soulkeys_icon_background" />
+    <foreground android:drawable="@drawable/soulkeys_launcher" />
+</adaptive-icon>
+"""
+    (adaptive_dir / "ic_launcher.xml").write_text(adaptive, encoding="utf-8")
+
+
 def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
     """Decode the original base64 WAV bundles into byte-identical APK assets."""
     project_root = Path(__file__).resolve().parents[1]
@@ -2450,6 +2489,7 @@ def main() -> None:
     copy_required(upstream / "LICENSE", notices / "HACKERS-KEYBOARD-LICENSE.txt")
 
     overlay_project_resources(work / "res")
+    prepare_launcher_icon(work / "res")
     overlay_project_java(work / "java")
     overlay_project_assets(work / "assets")
     prepare_monkeytype_sound_assets(work / "assets")
