@@ -1767,7 +1767,20 @@ def validate_java_braces(path: Path) -> None:
 
     if stack:
         locations = ", ".join(str(value) for value in stack[-8:])
-        fail(f"Generated Java has unclosed block(s) in {path}; opening line(s): {locations}")
+        lines = source.splitlines()
+        context = []
+        for opening_line in stack[-8:]:
+            first = max(1, opening_line - 2)
+            last = min(len(lines), opening_line + 3)
+            context.extend(
+                f"{number}: {lines[number - 1]}"
+                for number in range(first, last + 1)
+            )
+        detail = "\\n".join(context)
+        fail(
+            f"Generated Java has unclosed block(s) in {path}; "
+            f"opening line(s): {locations}\\n{detail}"
+        )
     if state == "block_comment":
         fail(f"Generated Java has an unterminated block comment: {path}")
 
