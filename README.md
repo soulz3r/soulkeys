@@ -21,7 +21,7 @@ We do **not** retain the upstream product UI. The build removes the theme choose
 
 ## Versioning
 
-The current development version is **0.0.5**. The canonical version is stored in the root VERSION file. The 0.0.5 preview build and release workflow are prepared; create the v0.0.5 tag only after completing the physical-device checks in RELEASING.md.
+The current development version is **0.0.6**. The canonical version is stored in the root VERSION file. The 0.0.6 preview build and tag-triggered release workflow are prepared; create the v0.0.6 tag only after completing the physical-device checks in RELEASING.md.
 
 SoulKeys follows the Neovim Android release convention:
 
