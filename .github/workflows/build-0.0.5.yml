@@ -439,6 +439,14 @@ jobs:
           grep -Fq 'demo.setText("Demo")' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new MotionDemoView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'new ThemePreviewView(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text()
+          hint = source.index('drawLabel(canvas, targetLabel, hintX, hintY, hintSize, accent')
+          restore = source.index('canvas.restore();', hint)
+          skip = source.index('continue;', hint)
+          assert hint < restore < skip
+          PY
           grep -Fq 'previewSounds = new SoulKeysSoundManager(this)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'if (PAGE_SOUND.equals(page))' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'if (motionPreview != null)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
