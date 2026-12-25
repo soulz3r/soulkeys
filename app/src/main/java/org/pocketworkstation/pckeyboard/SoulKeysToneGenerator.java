@@ -39,19 +39,22 @@ final class SoulKeysToneGenerator {
     private static double frequency(String mode, int primaryCode) {
         final int[] pentatonic = {0, 2, 4, 7, 9};
         final int[] wholeTone = {0, 2, 4, 6, 8, 10};
+        int keyIndex = keyIndex(primaryCode);
         int offset;
         if ("pentatonic".equals(mode)) {
-            offset = pentatonic[positiveMod(primaryCode, pentatonic.length)];
+            offset = pentatonic[keyIndex % pentatonic.length];
         } else if ("wholetone".equals(mode)) {
-            offset = wholeTone[positiveMod(primaryCode, wholeTone.length)];
+            offset = wholeTone[keyIndex % wholeTone.length];
         } else {
-            offset = positiveMod(primaryCode, 24);
+            offset = keyIndex % 12;
         }
         return 261.63 * Math.pow(2.0, offset / 12.0);
     }
 
-    private static int positiveMod(int value, int divisor) {
-        int result = value % divisor;
-        return result < 0 ? result + divisor : result;
+    private static int keyIndex(int primaryCode) {
+        int value = Character.toLowerCase((char) primaryCode);
+        if (value >= 'a' && value <= 'z') return value - 'a';
+        if (value >= '0' && value <= '9') return 26 + value - '0';
+        return primaryCode < 0 ? 0 : primaryCode % 12;
     }
 }
