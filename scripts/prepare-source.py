@@ -2816,12 +2816,26 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         final float textX = dividerX + 7.0f * unit;
         final float baseline = centerY - (statePaint.ascent() + statePaint.descent()) * 0.5f;
         float available = Math.max(0.0f, panel.right - textX - 7.0f * unit);
-        state = fitSoulKeysModeLineText(state, statePaint,
-                detail.isEmpty() ? available : available * 0.52f);
-        if (!state.isEmpty()) canvas.drawText(state, textX, baseline, statePaint);
+        float stateAvailable = Math.max(0.0f,
+                (detail.isEmpty() ? available : available * 0.52f) - 10.0f * unit);
+        state = fitSoulKeysModeLineText(state, statePaint, stateAvailable);
+        if (!state.isEmpty()) {
+            float stateWidth = statePaint.measureText(state);
+            float pillHalfHeight = Math.max(4.0f * unit,
+                    Math.min(8.0f * unit, (panel.bottom - panel.top) * 0.5f - 2.0f * unit));
+            RectF statePill = new RectF(textX - 4.0f * unit,
+                    centerY - pillHalfHeight,
+                    textX + stateWidth + 4.0f * unit,
+                    centerY + pillHalfHeight);
+            Paint stateBlockPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stateBlockPaint.setColor(Color.argb(54, Color.red(accentColor),
+                    Color.green(accentColor), Color.blue(accentColor)));
+            canvas.drawRoundRect(statePill, 3.5f * unit, 3.5f * unit, stateBlockPaint);
+            canvas.drawText(state, textX, baseline, statePaint);
+        }
 
         if (!detail.isEmpty() && !state.isEmpty()) {
-            float separatorX = textX + statePaint.measureText(state) + 6.0f * unit;
+            float separatorX = textX + statePaint.measureText(state) + 10.0f * unit;
             if (separatorX < panel.right - 10.0f * unit) {
                 canvas.drawCircle(separatorX, centerY, 1.0f * unit, dividerPaint);
                 float detailX = separatorX + 6.0f * unit;

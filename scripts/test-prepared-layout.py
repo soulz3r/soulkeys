@@ -264,6 +264,8 @@ for marker in (
     "soulkeys_mode_line_layout",
     "key.hint",
     "key.altHint",
+    "stateBlockPaint",
+    "statePill",
 ):
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
