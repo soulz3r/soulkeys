@@ -76,8 +76,15 @@ public final class SoulKeysFoundationTest {
         check(custom.getKeyboardHeightPortraitPercent() == 45
                 && custom.getKeyboardHeightLandscapePercent() == 20,
                 "profile keyboard height bounds");
-        check(custom.getKeyRadius() == 10 && custom.getKeyGap() == 0
+        check(custom.getKeyRadius() == 16 && custom.getKeyGap() == 0
                 && custom.getSoundVolume() == 100, "profile numeric bounds");
+        SoulKeysProfile minimumGeometry = new SoulKeysProfile(
+                "minimum", "Minimum", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 30, 30, "phosphor", 0, 99,
+                "morph", "morph", "spring", "bounce", "gboard",
+                65, false, false, true);
+        check(minimumGeometry.getKeyRadius() == 4 && minimumGeometry.getKeyGap() == 6,
+                "minimum geometry bounds must match the appearance controls");
         Map<String, String> saved = custom.toMap();
         SoulKeysProfile restored = SoulKeysProfile.fromMap(saved);
         check(restored.getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
