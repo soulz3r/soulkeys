@@ -462,7 +462,7 @@ jobs:
           grep -Fq 'SOULKEYS  /  FIELD CONSOLE' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'SOULKEYS  /  FIELD CONSOLE' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'Open Field Console' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'Settings & customization' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+          grep -Fq 'Search settings' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'PAGE_PROFILES' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'PAGE_PRODUCTIVITY' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           grep -Fq 'PAGE_SYSTEM' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
