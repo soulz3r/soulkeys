@@ -7,10 +7,12 @@ All notable SoulKeys changes are documented here.
 - Add a dedicated SoulKeys appearance settings screen, separate from upstream Hacker's Keyboard preferences.
 - Add persistent MinMax Phosphor, Terminal Amber and Monochrome label palettes.
 - Add persistent keycap corner-radius and key-separation controls; these change drawing geometry without changing touch hitboxes.
-- Add an optional pressed-key scale response, haptic feedback and key-sound controls, plus a setting to disable the animated character preview.
+- Add animated Shift-label transitions: the faded alternate symbol morphs into the active key label, with selectable morph, vertical-flip and staggered-cascade styles.
+- Add distinct key press and release motion presets: spring with a restrained release bounce, soft press, or no animation.
+- Keep motion settings independent from haptics, key sounds and the animated character preview.
 - Apply visual preferences in the keyboard renderer from the shared preference store; read preferences once per redraw rather than once per key.
 - Keep the default palette and geometry aligned with MinMax Phosphor.
-- Keep GPU shaders, glow, blur and additional motion presets out of this development build until they can be measured on supported Android devices. No shader toggle is exposed until the effect is implemented and performance-tested.
+- Keep GPU shaders, glow and blur out until frame time, battery use and thermal behavior can be measured on physical Android devices. These effects are not exposed as nonfunctional settings.
 - Physical-device validation, lifecycle testing, accessibility checks and performance profiling are required before release.
 
 
