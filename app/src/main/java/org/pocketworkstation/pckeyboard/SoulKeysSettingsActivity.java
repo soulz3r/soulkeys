@@ -811,7 +811,9 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout root = column();
         root.setGravity(Gravity.TOP);
-        root.setPadding(dp(18), dp(18), dp(18), dp(28));
+        // Horizontal safe-area spacing lives on the outer ScrollView only.
+        // Keeping the content root edge-to-edge avoids the previous 30dp side gutters.
+        root.setPadding(0, dp(6), 0, dp(20));
         root.setBackgroundColor(pageBackground());
 
         LinearLayout top = new LinearLayout(this);
@@ -869,21 +871,25 @@ public final class SoulKeysSettingsActivity extends Activity {
             int right = 0;
             int bottom = 0;
             if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets safe = insets.getInsets(
-                        WindowInsets.Type.displayCutout() | WindowInsets.Type.systemGestures());
-                left = safe.left;
-                topInset = safe.top;
-                right = safe.right;
-                bottom = safe.bottom;
+                // Only display cutouts consume horizontal space. Gesture insets
+                // are applied at the bottom so edge swipes remain comfortable
+                // without shrinking the usable width of the settings content.
+                android.graphics.Insets cutout = insets.getInsets(
+                        WindowInsets.Type.displayCutout());
+                android.graphics.Insets gestures = insets.getInsets(
+                        WindowInsets.Type.systemGestures());
+                left = cutout.left;
+                topInset = cutout.top;
+                right = cutout.right;
+                bottom = gestures.bottom;
             } else if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
                 android.view.DisplayCutout cutout = insets.getDisplayCutout();
                 left = cutout.getSafeInsetLeft();
                 topInset = cutout.getSafeInsetTop();
                 right = cutout.getSafeInsetRight();
-                bottom = cutout.getSafeInsetBottom();
             }
-            scroll.setPadding(dp(12) + left, dp(10) + topInset,
-                    dp(12) + right, dp(18) + bottom);
+            scroll.setPadding(dp(16) + left, dp(12) + topInset,
+                    dp(16) + right, dp(18) + bottom);
             return insets;
         });
         setContentView(scroll);
