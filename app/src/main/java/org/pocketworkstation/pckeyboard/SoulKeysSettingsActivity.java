@@ -16,7 +16,6 @@ import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowInsets;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.Button;
 import android.widget.LinearLayout;
