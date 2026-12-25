@@ -51,10 +51,13 @@ public final class SoulKeysProfile {
         this.fnAnimation = choose(fnAnimation, "cascade", "cascade", "crossfade", "slide", "flip", "off");
         this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "off");
         this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "off");
-        this.soundPack = choose(soundPack, "akko-lavenders",
+        this.soundPack = choose(soundPack, "gboard",
+                "gboard", "click", "beep", "pop", "nk-creams", "typewriter",
+                "osu", "hitmarker", "fist-fight", "rubber-keys", "fart",
                 "akko-lavenders", "cherrymx-black-abs", "cherrymx-black-pbt",
                 "cherrymx-blue-abs", "cherrymx-blue-pbt", "cherrymx-brown-pbt",
-                "kailh-box-white", "razer-green", "tealios-v2", "trust-gxt-865");
+                "kailh-box-white", "razer-green", "tealios-v2", "trust-gxt-865",
+                "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone");
         this.soundVolume = clamp(soundVolume, 0, 100);
         this.soundEnabled = soundEnabled;
         this.hapticsEnabled = hapticsEnabled;
@@ -66,7 +69,7 @@ public final class SoulKeysProfile {
                 SoulKeysModes.KeyboardLayout.TERMINAL,
                 SoulKeysModes.EditorEngine.READLINE, 30, 30,
                 "phosphor", 10, 2, "morph", "cascade", "spring", "bounce",
-                "akko-lavenders", 65, false, false, true);
+                "gboard", 65, false, false, true);
     }
 
     private static int clamp(int value, int min, int max) {

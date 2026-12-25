@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.SoundPool;
 
 import java.io.File;
@@ -15,60 +16,47 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
-/**
- * Plays the original Monkeytype mechanical-switch WAV recordings.
- *
- * Samples are copied from packaged assets into the app cache and preloaded by
- * SoundPool on a background thread. No file I/O, decoding or preference reads
- * occur on the keypress path.
- *
- * The bundled recordings and their separate GPL-3.0 notice are documented in
- * assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt.
- */
+/** Plays Monkeytype recordings, tones and the Android system keyboard click. */
 public final class SoulKeysSoundManager {
     private static final String[] PACK_IDS = {
-            "akko-lavenders",
-            "cherrymx-black-abs",
-            "cherrymx-black-pbt",
-            "cherrymx-blue-abs",
-            "cherrymx-blue-pbt",
-            "cherrymx-brown-pbt",
-            "kailh-box-white",
-            "razer-green",
-            "tealios-v2",
-            "trust-gxt-865"
+            "click", "beep", "pop", "nk-creams", "typewriter", "osu",
+            "hitmarker", "fist-fight", "rubber-keys", "fart",
+            "akko-lavenders", "cherrymx-black-abs", "cherrymx-black-pbt",
+            "cherrymx-blue-abs", "cherrymx-blue-pbt", "cherrymx-brown-pbt",
+            "kailh-box-white", "razer-green", "tealios-v2", "trust-gxt-865"
     };
-    private static final String[] UPSTREAM_DIRECTORIES = {
-            "click17", "click18", "click19", "click20", "click21",
-            "click22", "click23", "click24", "click25", "click26"
+    private static final int[] VARIANT_COUNTS = {
+            3, 3, 3, 6, 6, 3, 3, 8, 5, 8,
+            10, 10, 10, 10, 10, 10, 10, 10, 10, 10
     };
-    private static final int VARIANTS = 10;
+    private static final int MAX_VARIANTS = 10;
+    private static final String[] TONE_IDS = {
+            "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone"
+    };
     private static final String ASSET_ROOT = "soulkeys/monkeytype-sounds";
-    private static final String CACHE_DIRECTORY = "soulkeys-monkeytype-gpl3-v1";
+    private static final String CACHE_DIRECTORY = "soulkeys-monkeytype-gpl3-v2";
     private static final int NO_PENDING_PREVIEW = -1;
 
     private final Context context;
+    private final AudioManager audioManager;
+    private final SoulKeysTonePlayer tonePlayer = new SoulKeysTonePlayer();
     private final Random random = new Random();
-    private final int[][] sampleIds = new int[PACK_IDS.length][VARIANTS];
+    private final int[][] sampleIds = new int[PACK_IDS.length][MAX_VARIANTS];
     private final int[] lastVariant = new int[PACK_IDS.length];
+    private final boolean[] loadingPacks = new boolean[PACK_IDS.length];
+    private final boolean[] loadedPacks = new boolean[PACK_IDS.length];
     private final Map<Integer, SampleInfo> sampleInfo = new HashMap<Integer, SampleInfo>();
 
     private SoundPool soundPool;
-    private String selectedPack = PACK_IDS[0];
+    private String selectedSound = "gboard";
     private float volume = 0.65f;
     private boolean released;
-    private boolean loadingStarted;
-    private Thread loaderThread;
     private int pendingPreview = NO_PENDING_PREVIEW;
 
     public SoulKeysSoundManager(Context sourceContext) {
         context = sourceContext.getApplicationContext();
-        for (int pack = 0; pack < PACK_IDS.length; pack++) {
-            lastVariant[pack] = -1;
-            for (int variant = 0; variant < VARIANTS; variant++) {
-                sampleIds[pack][variant] = 0;
-            }
-        }
+        audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        for (int pack = 0; pack < PACK_IDS.length; pack++) lastVariant[pack] = -1;
 
         try {
             AudioAttributes attributes = new AudioAttributes.Builder()
@@ -82,43 +70,57 @@ public final class SoulKeysSoundManager {
             soundPool.setOnLoadCompleteListener((pool, sampleId, status) -> {
                 synchronized (SoulKeysSoundManager.this) {
                     SampleInfo info = sampleInfo.get(sampleId);
-                    if (info != null) {
-                        info.ready = status == 0;
-                    }
+                    if (info != null) info.ready = status == 0;
                     tryPendingPreview();
                 }
             });
         } catch (RuntimeException error) {
-            // A broken vendor audio stack must not make the keyboard unusable.
-            // We stay silent rather than substitute unrelated Android click FX.
             soundPool = null;
         }
     }
 
     public synchronized void configure(SharedPreferences preferences) {
         if (preferences == null || released) return;
-        selectedPack = normalizePack(
-                preferences.getString("soulkeys_sound_pack", PACK_IDS[0]));
+        selectedSound = normalizeSound(
+                preferences.getString("soulkeys_sound_pack", "gboard"));
         int percent = preferences.getInt("soulkeys_sound_volume", 65);
         volume = Math.max(0, Math.min(100, percent)) / 100.0f;
         if (preferences.getBoolean("sound_on", false)) {
-            ensureSamplesLoading();
+            ensureSamplesLoading(indexOfPack(selectedSound));
         }
     }
 
     public synchronized void play(int primaryCode) {
-        if (released || volume <= 0.0f || soundPool == null) return;
-        int pack = indexOfPack(selectedPack);
+        if (released || volume <= 0.0f) return;
+        if ("gboard".equals(selectedSound)) {
+            playSystemClick(primaryCode);
+            return;
+        }
+        if (isTone(selectedSound)) {
+            tonePlayer.play(selectedSound, primaryCode, volume);
+            return;
+        }
+        int pack = indexOfPack(selectedSound);
         int sampleId = pickReadySample(pack);
-        if (sampleId == 0) return;
-        soundPool.play(sampleId, volume, volume, 1, 0, 1.0f);
+        if (sampleId > 0 && soundPool != null) {
+            soundPool.play(sampleId, volume, volume, 1, 0, 1.0f);
+        }
     }
 
-    /** Preview a selected mechanical-switch pack from the settings screen. */
-    public synchronized void preview(String pack, int ignoredPrimaryCode) {
+    /** Preview a sound option from the settings screen. */
+    public synchronized void preview(String sound, int primaryCode) {
         if (released) return;
-        pendingPreview = indexOfPack(normalizePack(pack));
-        ensureSamplesLoading();
+        String normalized = normalizeSound(sound);
+        if ("gboard".equals(normalized)) {
+            playSystemClick(primaryCode);
+            return;
+        }
+        if (isTone(normalized)) {
+            tonePlayer.play(normalized, primaryCode, volume);
+            return;
+        }
+        pendingPreview = indexOfPack(normalized);
+        ensureSamplesLoading(pendingPreview);
         tryPendingPreview();
     }
 
@@ -126,51 +128,58 @@ public final class SoulKeysSoundManager {
         if (released) return;
         released = true;
         pendingPreview = NO_PENDING_PREVIEW;
-        if (loaderThread != null) {
-            loaderThread.interrupt();
-            loaderThread = null;
-        }
         sampleInfo.clear();
+        tonePlayer.release();
         if (soundPool != null) {
             try {
                 soundPool.setOnLoadCompleteListener(null);
                 soundPool.release();
             } catch (RuntimeException ignored) {
-                // Audio teardown must never interrupt IME teardown.
+                // Audio teardown must not interrupt IME teardown.
             }
             soundPool = null;
         }
     }
 
-    private synchronized void ensureSamplesLoading() {
-        if (released || soundPool == null || loadingStarted) return;
-        loadingStarted = true;
-        loaderThread = new Thread(this::loadSamples, "SoulKeys-MonkeytypeLoader");
-        loaderThread.setDaemon(true);
-        loaderThread.start();
+    private void playSystemClick(int primaryCode) {
+        if (audioManager == null) return;
+        int effect = AudioManager.FX_KEYPRESS_STANDARD;
+        if (primaryCode == Keyboard.KEYCODE_DELETE) {
+            effect = AudioManager.FX_KEYPRESS_DELETE;
+        } else if (primaryCode == 10) {
+            effect = AudioManager.FX_KEYPRESS_RETURN;
+        } else if (primaryCode == 32) {
+            effect = AudioManager.FX_KEYPRESS_SPACEBAR;
+        }
+        try {
+            audioManager.playSoundEffect(effect, volume);
+        } catch (RuntimeException ignored) {
+            // Some vendor audio services reject sound effects during shutdown.
+        }
     }
 
-    private void loadSamples() {
+    private synchronized void ensureSamplesLoading(final int pack) {
+        if (released || soundPool == null || pack < 0
+                || pack >= PACK_IDS.length || loadedPacks[pack]
+                || loadingPacks[pack]) return;
+        loadingPacks[pack] = true;
+        Thread loader = new Thread(() -> loadSamples(pack),
+                "SoulKeys-Monkeytype-" + PACK_IDS[pack]);
+        loader.setDaemon(true);
+        loader.start();
+    }
+
+    private void loadSamples(int pack) {
         File cache = new File(context.getCacheDir(), CACHE_DIRECTORY);
-        if (!cache.isDirectory() && !cache.mkdirs()) return;
-
-        for (int pack = 0; pack < PACK_IDS.length; pack++) {
-            for (int variant = 0; variant < VARIANTS; variant++) {
+        try {
+            if (!cache.isDirectory() && !cache.mkdirs()) return;
+            for (int variant = 0; variant < VARIANT_COUNTS[pack]; variant++) {
                 synchronized (this) {
-                    if (released || soundPool == null
-                            || Thread.currentThread().isInterrupted()) return;
+                    if (released || soundPool == null) return;
                 }
-
-                File wave;
-                try {
-                    wave = cachePackAsset(cache, pack, variant);
-                } catch (IOException error) {
-                    continue;
-                }
-
+                File wave = cachePackAsset(cache, pack, variant);
                 synchronized (this) {
-                    if (released || soundPool == null
-                            || Thread.currentThread().isInterrupted()) return;
+                    if (released || soundPool == null) return;
                     try {
                         int sampleId = soundPool.load(wave.getAbsolutePath(), 1);
                         if (sampleId > 0) {
@@ -178,22 +187,32 @@ public final class SoulKeysSoundManager {
                             sampleInfo.put(sampleId, new SampleInfo());
                         }
                     } catch (RuntimeException ignored) {
-                        // A failed recording is skipped; other variants remain usable.
+                        // One broken variant must not disable the remaining pack.
                     }
                 }
+            }
+        } catch (IOException ignored) {
+            // Missing or damaged assets leave this pack silent without affecting typing.
+        } finally {
+            synchronized (this) {
+                loadingPacks[pack] = false;
+                loadedPacks[pack] = true;
+                tryPendingPreview();
             }
         }
     }
 
     private File cachePackAsset(File cache, int pack, int variant) throws IOException {
-        File destination = new File(cache, PACK_IDS[pack] + "-" + (variant + 1) + ".wav");
+        File destination = new File(cache,
+                PACK_IDS[pack] + "-" + (variant + 1) + ".wav");
         if (isValidWave(destination)) return destination;
 
         File temporary = File.createTempFile("soulkeys-", ".tmp", cache);
         String assetPath = ASSET_ROOT + "/" + PACK_IDS[pack]
                 + "/" + (variant + 1) + ".wav";
         try {
-            InputStream input = context.getAssets().open(assetPath, AssetManager.ACCESS_STREAMING);
+            InputStream input = context.getAssets().open(
+                    assetPath, AssetManager.ACCESS_STREAMING);
             try {
                 FileOutputStream output = new FileOutputStream(temporary, false);
                 try {
@@ -212,7 +231,6 @@ public final class SoulKeysSoundManager {
             } finally {
                 input.close();
             }
-
             if (!isValidWave(temporary)) {
                 throw new IOException("Invalid Monkeytype WAV asset: " + assetPath);
             }
@@ -254,7 +272,7 @@ public final class SoulKeysSoundManager {
     private int pickReadySample(int pack) {
         if (soundPool == null || pack < 0 || pack >= PACK_IDS.length) return 0;
         int readyCount = 0;
-        for (int variant = 0; variant < VARIANTS; variant++) {
+        for (int variant = 0; variant < VARIANT_COUNTS[pack]; variant++) {
             int id = sampleIds[pack][variant];
             SampleInfo info = sampleInfo.get(id);
             if (id > 0 && info != null && info.ready) readyCount++;
@@ -262,9 +280,9 @@ public final class SoulKeysSoundManager {
         if (readyCount == 0) return 0;
 
         int previous = lastVariant[pack];
-        int candidate = random.nextInt(VARIANTS);
-        for (int attempt = 0; attempt < VARIANTS * 2; attempt++) {
-            int variant = (candidate + attempt) % VARIANTS;
+        int candidate = random.nextInt(VARIANT_COUNTS[pack]);
+        for (int attempt = 0; attempt < VARIANT_COUNTS[pack] * 2; attempt++) {
+            int variant = (candidate + attempt) % VARIANT_COUNTS[pack];
             int id = sampleIds[pack][variant];
             SampleInfo info = sampleInfo.get(id);
             if (id > 0 && info != null && info.ready
@@ -285,23 +303,25 @@ public final class SoulKeysSoundManager {
         int sampleId = pickReadySample(pendingPreview);
         if (sampleId == 0) return;
         pendingPreview = NO_PENDING_PREVIEW;
-        if (volume > 0.0f) {
-            soundPool.play(sampleId, volume, volume, 1, 0, 1.0f);
-        }
+        if (volume > 0.0f) soundPool.play(sampleId, volume, volume, 1, 0, 1.0f);
     }
 
     private static int indexOfPack(String pack) {
         for (int i = 0; i < PACK_IDS.length; i++) {
             if (PACK_IDS[i].equals(pack)) return i;
         }
-        return 0;
+        return -1;
     }
 
-    private static String normalizePack(String pack) {
-        for (String id : PACK_IDS) {
-            if (id.equals(pack)) return id;
-        }
-        return PACK_IDS[0];
+    private static boolean isTone(String sound) {
+        for (String tone : TONE_IDS) if (tone.equals(sound)) return true;
+        return false;
+    }
+
+    private static String normalizeSound(String sound) {
+        if ("gboard".equals(sound) || isTone(sound)) return sound;
+        for (String id : PACK_IDS) if (id.equals(sound)) return id;
+        return "gboard";
     }
 
     private static final class SampleInfo {

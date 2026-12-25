@@ -105,7 +105,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void chooseSoundPack(LinearLayout parent,
             final String value, String label) {
-        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
+        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "gboard"));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -258,11 +258,28 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "soft", "Soft");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "off", "Off");
 
-        LinearLayout sounds = section(root, "Mechanical switch recordings",
-                "Original Monkeytype WAV recordings. Each pack includes ten sound variations.");
-        addToggle(sounds, "Key sounds", "Play the selected sound pack while typing.",
+        LinearLayout sounds = section(root, "Monkeytype sound library",
+                "Gboard-style system clicks, all Monkeytype recordings and its synthesized tones.");
+        addToggle(sounds, "Key sounds", "Play the selected sound while typing.",
                 "sound_on", false);
         addSlider(sounds, "Sound volume", "soulkeys_sound_volume", 0, 100, 65, "%");
+
+        sounds.addView(text("Default", 13, ACCENT));
+        chooseSoundPack(sounds, "gboard", "Gboard sound");
+
+        sounds.addView(text("Classic Monkeytype", 13, ACCENT));
+        chooseSoundPack(sounds, "click", "Click");
+        chooseSoundPack(sounds, "beep", "Beep");
+        chooseSoundPack(sounds, "pop", "Pop");
+        chooseSoundPack(sounds, "nk-creams", "NK Creams");
+        chooseSoundPack(sounds, "typewriter", "Typewriter");
+        chooseSoundPack(sounds, "osu", "Osu");
+        chooseSoundPack(sounds, "hitmarker", "Hitmarker");
+        chooseSoundPack(sounds, "fist-fight", "Fist Fight");
+        chooseSoundPack(sounds, "rubber-keys", "Rubber Keys");
+        chooseSoundPack(sounds, "fart", "Fart");
+
+        sounds.addView(text("Mechanical switches", 13, ACCENT));
         chooseSoundPack(sounds, "akko-lavenders", "Akko Lavenders");
         chooseSoundPack(sounds, "cherrymx-black-abs", "Cherry MX Black ABS");
         chooseSoundPack(sounds, "cherrymx-black-pbt", "Cherry MX Black PBT");
@@ -273,6 +290,14 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseSoundPack(sounds, "razer-green", "Razer Green");
         chooseSoundPack(sounds, "tealios-v2", "Tealios V2");
         chooseSoundPack(sounds, "trust-gxt-865", "Trust GXT 865");
+
+        sounds.addView(text("Synthesized", 13, ACCENT));
+        chooseSoundPack(sounds, "sine", "Sine");
+        chooseSoundPack(sounds, "sawtooth", "Sawtooth");
+        chooseSoundPack(sounds, "square", "Square");
+        chooseSoundPack(sounds, "triangle", "Triangle");
+        chooseSoundPack(sounds, "pentatonic", "Pentatonic");
+        chooseSoundPack(sounds, "wholetone", "Wholetone");
 
         LinearLayout feedback = section(root, "Feedback",
                 "Control touch feedback independently from sound and key animations.");

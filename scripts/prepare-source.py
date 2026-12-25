@@ -100,6 +100,16 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
     project_root = Path(__file__).resolve().parents[1]
     bundle_root = project_root / "third_party/monkeytype-sounds/packs"
     pack_map = {
+        "click": "click1",
+        "beep": "click2",
+        "pop": "click3",
+        "nk-creams": "click4",
+        "typewriter": "click5",
+        "osu": "click6",
+        "hitmarker": "click7",
+        "fist-fight": "click14",
+        "rubber-keys": "click15",
+        "fart": "click16",
         "akko-lavenders": "click17",
         "cherrymx-black-abs": "click18",
         "cherrymx-black-pbt": "click19",
@@ -124,9 +134,12 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
                 or bundle.get("upstream_directory") != upstream_directory):
             fail(f"Unexpected Monkeytype bundle metadata: {bundle_path}")
         files = bundle.get("files")
-        expected_names = {f"{index}.wav" for index in range(1, 11)}
+        expected_count = int(bundle.get("variant_count", 10))
+        if expected_count < 1 or expected_count > 10:
+            fail(f"Invalid Monkeytype variant count for {pack}: {expected_count}")
+        expected_names = {f"{index}.wav" for index in range(1, expected_count + 1)}
         if not isinstance(files, dict) or set(files) != expected_names:
-            fail(f"Monkeytype pack {pack} must contain exactly ten WAV variants")
+            fail(f"Monkeytype pack {pack} must contain exactly {expected_count} WAV variants")
 
         output_dir = assets_dir / "soulkeys/monkeytype-sounds" / pack
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -146,9 +159,9 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
             (output_dir / name).write_bytes(data)
             written += 1
 
-    if written != 100:
-        fail(f"Expected 100 original Monkeytype WAVs, generated {written}")
-    print("[INFO] Prepared 10 Monkeytype sound packs (100 original WAV recordings).")
+    if written != 148:
+        fail(f"Expected 148 original Monkeytype WAVs, generated {written}")
+    print("[INFO] Prepared 20 Monkeytype sound packs (148 original WAV recordings).")
 
 def overlay_project_java(java_dir: Path) -> None:
     """Copy SoulKeys-owned Java sources into the disposable build tree."""
@@ -535,6 +548,64 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
+
+    # Strip tablet/browser extras from the terminal Fn layer and rebalance the
+    # remaining keys so no invisible gaps or stretched final keys are introduced.
+    fn_layout = res_dir / "xml/kbd_compact_fn.xml"
+    try:
+        fn_tree = ET.parse(fn_layout)
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {fn_layout}: {exc}")
+    fn_rows = [node for node in fn_tree.getroot() if node.tag == "Row"]
+    if len(fn_rows) != 5:
+        fail(f"Expected five Fn rows, found {len(fn_rows)}")
+
+    fn_removed = []
+    for row in fn_rows:
+        for key in list(row.findall("Key")):
+            label = key.get(keyboard_attr("keyLabel"))
+            code = key.get(keyboard_attr("codes"))
+            if label in {".com", ":-)"} or code == "@integer/key_settings":
+                fn_removed.append(label or code)
+                row.remove(key)
+    if sorted(fn_removed) != sorted([".com", ":-)", "@integer/key_settings"]):
+        fail(f"Expected to remove .com, :-) and the legacy settings key, removed {fn_removed}")
+
+    second_fn_row = fn_rows[1]
+    second_fn_widths = {"SysRq": "14%p", "Ins": "14%p", "PgUp": "15%p"}
+    for key in second_fn_row.findall("Key"):
+        label = key.get(keyboard_attr("keyLabel"))
+        if label in second_fn_widths:
+            key.set(keyboard_attr("keyWidth"), second_fn_widths[label])
+        elif label in {"F7", "F8", "F9", "F10", "F11", "F12"}:
+            key.set(keyboard_attr("keyWidth"), "9.5%p")
+    if len(second_fn_row.findall("Key")) != 9:
+        fail("Fn utility row must retain SysRq, F7-F12, Ins and PgUp")
+    second_total = sum(
+        float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+        for key in second_fn_row.findall("Key")
+    )
+    if abs(second_total - 100.0) > 0.001:
+        fail(f"Fn utility row widths must total 100%, found {second_total:.4f}%")
+
+    bottom_fn_row = fn_rows[-1]
+    arrow_codes = {
+        "@integer/key_dpad_left", "@integer/key_dpad_down",
+        "@integer/key_dpad_up", "@integer/key_dpad_right",
+    }
+    arrows = [key for key in bottom_fn_row.findall("Key")
+              if key.get(keyboard_attr("codes")) in arrow_codes]
+    if len(arrows) != 4 or len(bottom_fn_row.findall("Key")) != 10:
+        fail("Fn bottom row must contain modifiers, center select and four arrows")
+    for key in arrows:
+        key.set(keyboard_attr("keyWidth"), "12.56363636%p")
+    bottom_total = sum(
+        float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+        for key in bottom_fn_row.findall("Key")
+    )
+    if abs(bottom_total - 100.0) > 0.001:
+        fail(f"Fn bottom row widths must total 100%, found {bottom_total:.4f}%")
+    fn_tree.write(fn_layout, encoding="utf-8", xml_declaration=True)
 
     # Normal and Fn layouts have different row counts (six and five). Their
     # independently rounded row scales can otherwise produce different total
@@ -1933,6 +2004,7 @@ def main() -> None:
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
+    print("[INFO] Fn layer: removed legacy settings, domain and smiley keys")
     print("[INFO] Shift transitions: configurable morph, flip and cascade animations")
     print("[INFO] Key presses: configurable spring and soft press/release animation")
     print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")
