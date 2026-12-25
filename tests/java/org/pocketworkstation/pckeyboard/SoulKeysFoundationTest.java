@@ -299,6 +299,8 @@ public final class SoulKeysFoundationTest {
         check("exchange-point-and-mark".equals(
                 SoulKeysKeymap.resolve(true, null, "C-x C-x")),
                 "prefix key sequences resolve to complete commands");
+        check(SoulKeysKeymap.resolve(true, null, "C-x C-w") == null,
+                "unsupported Emacs write-file binding is not mislabelled as kill-region");
         check(SoulKeysKeymap.isPrefix(true, null, "C-x"),
                 "prefix resolver recognizes incomplete built-in sequences");
         check("rotate-yank".equals(
