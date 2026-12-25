@@ -820,8 +820,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout root = column();
         root.setGravity(Gravity.TOP);
-        // Horizontal safe-area spacing lives on the outer ScrollView only.
-        // Keeping the content root edge-to-edge avoids the previous 30dp side gutters.
+        // Keep one consistent outer gutter; individual sections add no side padding.
         root.setPadding(0, dp(6), 0, dp(20));
         root.setBackgroundColor(pageBackground());
 
@@ -880,7 +879,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         getWindow().setStatusBarColor(pageBackground());
         getWindow().setNavigationBarColor(pageBackground());
         enterImmersive();
-        scroll.requestApplyInsets();
     }
 
     @Override protected void onCreate(Bundle state) {
