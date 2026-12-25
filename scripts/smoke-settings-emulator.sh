@@ -101,6 +101,19 @@ tap_text "Open Field Console  ↗"
 sleep 2
 assert_active "$SETTINGS"
 
+# Pin a screen from its header, confirm the pinned state, then unpin it.
+tap_text "Keyboard"
+tap_text "☆ Pin"
+assert_active "$SETTINGS"
+tap_text "★ Pinned"
+assert_active "$SETTINGS"
+tap_text "‹"
+assert_active "$SETTINGS"
+
+# Search must render results and route into the requested settings section.
+tap_text "⌕   Search settings"
+assert_active "$SETTINGS"
+
 for page in "Keyboard" "Appearance" "Motion lab" "Sound library" "Touch response" "Profiles" "Productivity" "System" "Accessibility"; do
     tap_text "$page"
     assert_active "$SETTINGS"
