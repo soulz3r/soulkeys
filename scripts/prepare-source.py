@@ -882,11 +882,11 @@ public final class Main extends Activity {
         params.topMargin = dp(14);
         parent.addView(card, params);
 
-        TextView heading = label(title, 16, foreground());
+        TextView heading = label(title, 17, foreground());
         heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         card.addView(heading);
 
-        TextView description = label(detail, 12, muted());
+        TextView description = label(detail, 13, muted());
         LinearLayout.LayoutParams descriptionParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         descriptionParams.topMargin = dp(5);
@@ -985,6 +985,152 @@ public final class Main extends Activity {
         createHome();
     }
 
+    private void openSettingsPage(String page) {
+        Intent intent = new Intent(Main.this, SoulKeysSettingsActivity.class);
+        intent.putExtra("soulkeys.settings.page", page);
+        startActivity(intent);
+    }
+
+    private void addModuleTile(LinearLayout row, String index, String title,
+            String detail, String summary, String page) {
+        LinearLayout tile = column();
+        tile.setPadding(dp(14), dp(13), dp(14), dp(13));
+        tile.setBackground(surface(panelColor(), 18));
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setContentDescription(title + ". " + detail + ". " + summary);
+
+        TextView code = label(index + "  /  MODULE", 9, accent());
+        code.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        tile.addView(code);
+
+        TextView name = label(title, 17, foreground());
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        nameParams.topMargin = dp(8);
+        tile.addView(name, nameParams);
+
+        TextView description = label(detail, 11, muted());
+        description.setMaxLines(2);
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailParams.topMargin = dp(3);
+        tile.addView(description, detailParams);
+
+        TextView state = label(summary, 10, accent());
+        state.setSingleLine(true);
+        state.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        stateParams.topMargin = dp(8);
+        tile.addView(state, stateParams);
+
+        tile.setOnClickListener(view -> openSettingsPage(page));
+        LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                0, dp(128), 1.0f);
+        tileParams.leftMargin = dp(4);
+        tileParams.rightMargin = dp(4);
+        row.addView(tile, tileParams);
+    }
+
+    private void addQuickToggle(LinearLayout parent, String title,
+            String preference, boolean fallback) {
+        boolean enabled = keyboardPrefs.getBoolean(preference, fallback);
+        Button toggle = action(title + "  ·  " + (enabled ? "ON" : "OFF"),
+                enabled, view -> {
+                    keyboardPrefs.edit().putBoolean(preference,
+                            !keyboardPrefs.getBoolean(preference, fallback)).apply();
+                    rebuild();
+                });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, dp(44), 1.0f);
+        params.leftMargin = dp(3);
+        params.rightMargin = dp(3);
+        parent.addView(toggle, params);
+    }
+
+    private String moduleName(String page) {
+        if ("keyboard".equals(page)) return "Keyboard";
+        if ("appearance".equals(page)) return "Appearance";
+        if ("motion".equals(page)) return "Motion lab";
+        if ("sound".equals(page)) return "Sound library";
+        if ("feedback".equals(page)) return "Touch response";
+        if ("profiles".equals(page)) return "Profiles";
+        if ("productivity".equals(page)) return "Productivity";
+        if ("accessibility".equals(page)) return "Accessibility";
+        return "System";
+    }
+
+    private void addKeyboardStatus(LinearLayout parent) {
+        String defaultIme = null;
+        String enabledImes = null;
+        try {
+            defaultIme = Settings.Secure.getString(getContentResolver(),
+                    Settings.Secure.DEFAULT_INPUT_METHOD);
+            enabledImes = Settings.Secure.getString(getContentResolver(),
+                    Settings.Secure.ENABLED_INPUT_METHODS);
+        } catch (SecurityException ignored) {
+            // Android may restrict secure settings reads; the setup actions remain available.
+        }
+        boolean selected = defaultIme != null && defaultIme.contains(getPackageName());
+        boolean enabled = enabledImes != null && enabledImes.contains(getPackageName());
+
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(12), dp(12), dp(12));
+        card.setBackground(surface(panelColor(), 17));
+
+        TextView indicator = label(selected ? "●" : "○", 19,
+                selected ? accent() : muted());
+        card.addView(indicator, new LinearLayout.LayoutParams(dp(30),
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout labels = column();
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        labelParams.leftMargin = dp(7);
+        labelParams.rightMargin = dp(8);
+        card.addView(labels, labelParams);
+
+        TextView state = label(selected ? "ACTIVE  /  CURRENT INPUT"
+                : (enabled ? "READY  /  NOT SELECTED" : "SETUP REQUIRED"),
+                10, selected ? accent() : foreground());
+        state.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        labels.addView(state);
+        TextView explanation = label(selected
+                ? "SoulKeys is handling your text input."
+                : (enabled ? "Choose SoulKeys from Android's keyboard switcher."
+                        : "Enable SoulKeys before using it to type."),
+                11, muted());
+        LinearLayout.LayoutParams explanationParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        explanationParams.topMargin = dp(3);
+        labels.addView(explanation, explanationParams);
+
+        String buttonLabel = selected ? "Keyboard" : (enabled ? "Choose" : "Enable");
+        Button manage = action(buttonLabel, false, view -> {
+            if (selected) {
+                openSettingsPage("keyboard");
+            } else if (enabled) {
+                InputMethodManager manager = (InputMethodManager)
+                        getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (manager != null) manager.showInputMethodPicker();
+            } else {
+                try {
+                    startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
+                } catch (android.content.ActivityNotFoundException error) {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                }
+            }
+        });
+        card.addView(manage, new LinearLayout.LayoutParams(dp(92), dp(44)));
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardParams.topMargin = dp(12);
+        parent.addView(card, cardParams);
+    }
+
     private void createHome() {
         LinearLayout content = column();
         content.setGravity(Gravity.TOP);
@@ -1032,9 +1178,12 @@ public final class Main extends Activity {
         signalParams.topMargin = dp(15);
         hero.addView(signalView, signalParams);
 
-        String engine = SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
-        TextView summary = label("PALETTE  /  " + themeId().toUpperCase()
-                + "        ENGINE  /  " + ("emacs".equals(engine) ? "READLINE" : "STANDARD"),
+        SoulKeysPreferences.migrate(keyboardPrefs);
+        String editor = SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
+        String engine = "emacs".equals(editor) ? "READLINE"
+                : ("vim".equals(editor) ? "VIM" : "STANDARD");
+        String theme = themeId().startsWith("custom:") ? "CUSTOM PALETTE" : themeId().toUpperCase();
+        TextView summary = label("PALETTE  /  " + theme + "        ENGINE  /  " + engine,
                 9, accent());
         summary.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
@@ -1046,78 +1195,108 @@ public final class Main extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         content.addView(hero, heroParams);
 
-        LinearLayout status = section(content, "Keyboard status",
-                "Enable SoulKeys in Android settings, then choose it as your active keyboard.");
-        status.addView(action("1. Enable SoulKeys", true, view ->
-                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))));
-        LinearLayout.LayoutParams chooseParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        chooseParams.topMargin = dp(8);
-        status.addView(action("2. Choose SoulKeys", false, view -> {
-            InputMethodManager manager = (InputMethodManager)
-                    getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (manager != null) manager.showInputMethodPicker();
-        }), chooseParams);
+        addKeyboardStatus(content);
 
         Button settings = action("Open Field Console  ↗", true, view ->
-                startActivity(new Intent(Main.this, SoulKeysSettingsActivity.class)));
+                openSettingsPage("home"));
         LinearLayout.LayoutParams settingsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         settingsParams.topMargin = dp(14);
         content.addView(settings, settingsParams);
 
-        LinearLayout keyboardTest = section(content, "Keyboard test",
-                "Try typing, modifier keys and Readline shortcuts in a safe text field.");
-        EditText test = new EditText(this);
-        test.setText("Be yourself; everyone else is already taken.");
-        test.setTextColor(foreground());
-        test.setHintTextColor(muted());
-        test.setTextSize(15);
-        test.setGravity(Gravity.TOP | Gravity.START);
-        test.setSingleLine(false);
-        test.setMinLines(3);
-        test.setMaxLines(4);
-        test.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        test.setImeOptions(EditorInfo.IME_ACTION_NONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        test.setPadding(dp(14), dp(12), dp(14), dp(12));
-        test.setBackground(surface(SoulKeysTheme.functionBackground(themeId()), 14));
-        test.setSelection(test.getText().length());
-        LinearLayout.LayoutParams testParams = new LinearLayout.LayoutParams(
+        Button search = action("⌕   Search settings", false,
+                view -> openSettingsPage("search"));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        searchParams.topMargin = dp(7);
+        content.addView(search, searchParams);
+
+        TextView modules = label("THE INSTRUMENT  /  EIGHT MODULES", 10, muted());
+        modules.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams modulesParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(28));
+        modulesParams.topMargin = dp(17);
+        content.addView(modules, modulesParams);
+
+        String[][] moduleData = {
+            {"01", "Keyboard", "Layout, editing engine and screen height.", "TERMINAL", "keyboard"},
+            {"02", "Appearance", "Palette, shape, borders and label size.", theme, "appearance"},
+            {"03", "Motion lab", "Four independent animation systems.", "MOTION", "motion"},
+            {"04", "Sound library", "Packs, samples and output level.",
+                    keyboardPrefs.getString("soulkeys_sound_pack", "gboard").toUpperCase(), "sound"},
+            {"05", "Touch response", "Haptics and character-preview tuning.",
+                    keyboardPrefs.getBoolean("vibrate_on", false) ? "HAPTICS ON" : "HAPTICS OFF", "feedback"},
+            {"06", "Profiles", "Save and switch named configurations.",
+                    Integer.toString(SoulKeysProfileStore.list(keyboardPrefs).size()) + " SAVED", "profiles"},
+            {"07", "Productivity", "Snippets, text macros and clipboard shelf.",
+                    "LOCAL  /  PRIVATE", "productivity"},
+            {"08", "System", "Accessibility, backup and diagnostics.",
+                    "DEVICE  /  CONFIG", "system"}
+        };
+        for (int i = 0; i < moduleData.length; i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            if (i > 0) rowParams.topMargin = dp(8);
+            String[] left = moduleData[i];
+            addModuleTile(row, left[0], left[1], left[2], left[3], left[4]);
+            String[] right = moduleData[i + 1];
+            addModuleTile(row, right[0], right[1], right[2], right[3], right[4]);
+            content.addView(row, rowParams);
+        }
+
+        String pinned = keyboardPrefs.getString("soulkeys_pinned_pages", "");
+        if (pinned != null && !pinned.trim().isEmpty()) {
+            LinearLayout shortcuts = section(content, "PINNED SETTINGS",
+                    "Your starred settings, available without opening the full console.");
+            for (String page : pinned.split(",")) {
+                if (page.trim().isEmpty() || "home".equals(page) || "search".equals(page)) continue;
+                Button shortcut = action(moduleName(page) + "  ↗", false,
+                        view -> openSettingsPage(page));
+                LinearLayout.LayoutParams shortcutParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+                shortcutParams.topMargin = dp(6);
+                shortcuts.addView(shortcut, shortcutParams);
+            }
+        }
+
+        LinearLayout quick = section(content, "QUICK CONTROLS",
+                "One-tap switches for the settings you change most often.");
+        LinearLayout quickFirst = new LinearLayout(this);
+        quickFirst.setOrientation(LinearLayout.HORIZONTAL);
+        addQuickToggle(quickFirst, "Key sounds", "sound_on", false);
+        addQuickToggle(quickFirst, "Haptics", "vibrate_on", false);
+        quick.addView(quickFirst);
+        LinearLayout quickSecond = new LinearLayout(this);
+        quickSecond.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams quickSecondParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testParams.topMargin = dp(10);
-        keyboardTest.addView(test, testParams);
+        quickSecondParams.topMargin = dp(7);
+        addQuickToggle(quickSecond, "Character preview", "soulkeys_preview_enabled", true);
+        addQuickToggle(quickSecond, "Reduce motion", "soulkeys_reduce_motion", false);
+        quick.addView(quickSecond, quickSecondParams);
 
-        LinearLayout height = section(content, "Keyboard height",
-                "Set portrait and landscape independently. Values are saved immediately.");
-        addHeightControl(height, "Portrait", "settings_height_portrait");
-        addHeightControl(height, "Landscape", "settings_height_landscape");
-
-        LinearLayout modes = section(content, "Editing engine",
-                "Choose how SoulKeys handles cursor movement and editing shortcuts.");
-        SoulKeysPreferences.migrate(keyboardPrefs);
-        String selectedMode = SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs);
-        addModeChoice(modes, "Standard editing", "default", selectedMode,
-                SoulKeysModes.EditorEngine.STANDARD);
-        addModeChoice(modes, "Emacs / Readline", "emacs", selectedMode,
-                SoulKeysModes.EditorEngine.READLINE);
-        Button vim = action("Vim  ·  planned for 0.0.6", false, null);
-        vim.setEnabled(false);
-        vim.setAlpha(0.5f);
-        LinearLayout.LayoutParams vimParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        vimParams.topMargin = dp(7);
-        modes.addView(vim, vimParams);
-
-        TextView footer = label("SIX ROWS  ·  TERMINAL FIRST  ·  LOCAL CONFIGURATION",
-                9, muted());
-        footer.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        footer.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
-        footerParams.topMargin = dp(14);
-        content.addView(footer, footerParams);
+        LinearLayout footer = section(content, "FIELD NOTES  /  FEEDBACK",
+                "Found a fault or have a sharp idea? Send it straight to the project.");
+        footer.addView(action("Report a bug  ↗", true, view ->
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                        "https://github.com/soulz3r/soulkeys/issues/new?template=bug_report.yml&title=%5BBug%5D%20")))),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        LinearLayout.LayoutParams feedbackParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        feedbackParams.topMargin = dp(7);
+        footer.addView(action("Share an idea or feedback  ↗", false, view ->
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                        "https://github.com/soulz3r/soulkeys/issues/new?template=feature_request.yml&title=%5BFeedback%5D%20")))),
+                feedbackParams);
+        TextView signature = label("MADE FOR PEOPLE WHO CARE ABOUT INPUT.", 9, muted());
+        signature.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        signature.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams signatureParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
+        signatureParams.topMargin = dp(12);
+        content.addView(signature, signatureParams);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -1132,7 +1311,6 @@ public final class Main extends Activity {
                     dp(16) + bars[2], dp(18) + bars[3]);
             return insets;
         });
-        scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
         setContentView(scroll);
         scroll.requestApplyInsets();
         SoulKeysWindow.applyFullscreen(this);
