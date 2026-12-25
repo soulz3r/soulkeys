@@ -300,7 +300,6 @@ jobs:
           PY
           grep -Fq 'public void onRelease(int primaryCode)' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           grep -Fq 'static int getHeight(SharedPreferences prefs' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
-          grep -Fq 'Sound is tied to the initial key-down only.' "$WORK/java/org/pocketworkstation/pckeyboard/LatinIME.java"
           python3 - <<'PY'
           from pathlib import Path
           ime = Path("build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text()

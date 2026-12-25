@@ -121,15 +121,9 @@ def prepare_sound(java_dir: Path) -> None:
         }"""
     press_new = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
-            // Sound is tied to the initial key-down only. onKey() also
-            // receives auto-repeat dispatches, so it deliberately stays silent.
             playKeyClick(primaryCode);
         }"""
     text = replace_once(text, press_old, press_new,
                         "Could not move key sounds out of the touch-down callback")
-
-    # onPress() is emitted once for a repeatable key. The switcher's existing
-    # feedback guard keeps sliding-key input silent. onKey() handles both the
-    # initial character and every auto-repeat, so keep that callback sound-free.
 
     ime.write_text(text, encoding="utf-8")
