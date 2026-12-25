@@ -1765,6 +1765,11 @@ def validate_java_braces(path: Path) -> None:
                 line += 1
         i += 1
 
+    if state in ("string", "char", "block_comment"):
+        fail(
+            f"Generated Java has an unterminated {state} in {path}; "
+            f"started before end of file near line {line}"
+        )
     if stack:
         locations = ", ".join(str(value) for value in stack[-8:])
         lines = source.splitlines()
@@ -1781,8 +1786,6 @@ def validate_java_braces(path: Path) -> None:
             f"Generated Java has unclosed block(s) in {path}; "
             f"opening line(s): {locations}\\n{detail}"
         )
-    if state == "block_comment":
-        fail(f"Generated Java has an unterminated block comment: {path}")
 
 def main() -> None:
     if len(sys.argv) != 4:
