@@ -101,6 +101,11 @@ public final class SoulKeysFoundationTest {
                 && SoulKeysTheme.isValid("ayu-mirage")
                 && SoulKeysTheme.isValid("material-ocean"),
                 "named theme families and variants must be recognized");
+        check(SoulKeysTheme.keyboardBackground("catppuccin-latte")
+                        != SoulKeysTheme.functionBackground("catppuccin-latte")
+                && SoulKeysTheme.keyboardBackground("tokyo-night")
+                        != SoulKeysTheme.functionBackground("tokyo-night"),
+                "keyboard surface must contrast with keycaps in light and dark themes");
         check(!SoulKeysTheme.isValid("made-up-theme"),
                 "unknown theme identifiers must be rejected");
 
