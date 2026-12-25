@@ -57,10 +57,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         card.addView(title);
         TextView detail = text(description, 13, MUTED);
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        dp.topMargin = dp(5);
-        card.addView(detail, dp);
+        detailParams.topMargin = dp(5);
+        card.addView(detail, detailParams);
         return card;
     }
 
@@ -181,7 +181,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BG);
-        scroll.addView(root);
+        scroll.addView(root, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         setContentView(scroll);
         enterImmersive();
     }
