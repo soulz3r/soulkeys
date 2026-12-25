@@ -78,13 +78,13 @@ public final class SoulKeysEditorAdapter {
 
     /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
     public boolean supportsUndo() {
-        return mayReadText() && editorInfo.extras != null
+        return editorInfo != null && mayReadText() && editorInfo.extras != null
                 && editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false);
     }
 
     /** Host opt-in: generic redo shortcuts are sent only when explicitly advertised. */
     public boolean supportsRedo() {
-        return mayReadText() && editorInfo.extras != null
+        return editorInfo != null && mayReadText() && editorInfo.extras != null
                 && editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false);
     }
 
@@ -101,8 +101,9 @@ public final class SoulKeysEditorAdapter {
         int metaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
         if (shift) metaState |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
         KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState);
-        KeyEvent up = new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, metaState);
         boolean downSent = connection.sendKeyEvent(down);
+        long upTime = Math.max(now, SystemClock.uptimeMillis());
+        KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, metaState);
         boolean upSent = connection.sendKeyEvent(up);
         return downSent && upSent;
     }
