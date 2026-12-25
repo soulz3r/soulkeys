@@ -1674,6 +1674,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         SharedPreferences soulPreviewPrefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
         if (!soulPreviewPrefs.getBoolean("soulkeys_preview_enabled", true)) {
+            resetSoulPreviewAnimation();
             mPreviewPopup.dismiss();
             mPreviewText.setVisibility(INVISIBLE);
             return;
@@ -1684,6 +1685,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 || key.label == null || key.label.length() != 1
                 || Character.isWhitespace(key.label.charAt(0))
                 || Character.isISOControl(key.label.charAt(0))) {
+            resetSoulPreviewAnimation();
             mPreviewPopup.dismiss();
             mPreviewText.setVisibility(INVISIBLE);
             return;
