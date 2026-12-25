@@ -830,6 +830,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
     private String mSoulKeysPendingPrefix = "";
+    private long mSoulKeysPendingPrefixAt;
     private int mSoulKeysMark = -1;
     private final String[] mSoulKeysKillRing = new String[16];
     private int mSoulKeysKillRingIndex = -1;
@@ -846,6 +847,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         mSoulKeysKillBuffer = "";
         mSoulKeysPendingPrefix = "";
+        mSoulKeysPendingPrefixAt = 0L;
         mSoulKeysMark = -1;
         java.util.Arrays.fill(mSoulKeysKillRing, null);
         mSoulKeysKillRingIndex = -1;
@@ -891,7 +893,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
         if (isSoulKeysSensitiveEditor()) {
             mSoulKeysPendingPrefix = "";
+            mSoulKeysPendingPrefixAt = 0L;
             return false;
+        }
+        if (!mSoulKeysPendingPrefix.isEmpty()
+                && android.os.SystemClock.uptimeMillis() - mSoulKeysPendingPrefixAt > 1500L) {
+            mSoulKeysPendingPrefix = "";
+            mSoulKeysPendingPrefixAt = 0L;
         }
         if (!mModCtrl && !mModAlt && mSoulKeysPendingPrefix.isEmpty()) {
             mSoulKeysCanRotateYank = false;
@@ -955,6 +963,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if (mModCtrl && "g".equalsIgnoreCase(keyName)) {
             mSoulKeysPendingPrefix = "";
+            mSoulKeysPendingPrefixAt = 0L;
             return true;
         }
         String candidate = mSoulKeysPendingPrefix.isEmpty()
@@ -967,9 +976,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (command == null && SoulKeysKeymapStore.isPrefix(
                 keymapPreferences, emacsEnabled, candidate)) {
             mSoulKeysPendingPrefix = candidate;
+            mSoulKeysPendingPrefixAt = android.os.SystemClock.uptimeMillis();
             return true;
         }
         mSoulKeysPendingPrefix = "";
+        mSoulKeysPendingPrefixAt = 0L;
         if (command == null || SoulKeysKeymap.DISABLED.equals(command)) return false;
 
         if ("beginning-of-line".equals(command)) {
