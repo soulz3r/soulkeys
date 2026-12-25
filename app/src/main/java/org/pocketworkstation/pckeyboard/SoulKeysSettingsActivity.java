@@ -157,7 +157,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout geometry = section(root, "Key shape & spacing",
                 "Adjust the visible keycap shape without shrinking touch targets.");
-        addSlider(geometry, "Corner radius", "soulkeys_key_radius", 6, 16, 10, " dp");
+        addSlider(geometry, "Corner radius", "soulkeys_key_radius", 6, 10, 10, " dp");
         addSlider(geometry, "Key separation", "soulkeys_key_gap", 0, 4, 2, " dp");
 
         LinearLayout motion = section(root, "Motion & feedback",
