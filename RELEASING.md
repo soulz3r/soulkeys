@@ -40,10 +40,11 @@ Use the same PC/build environment that successfully builds the preview APK. Requ
 
 The working tree must be clean before tagging. Run the local build and verify the APK:
 
-    bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
-    python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py
+    bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh
+    python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py
     bash scripts/test-foundation.sh
     ./build.sh --no-serve
+    python3 scripts/test-prepared-layout.py
     APK="build/$(scripts/version.sh --apk)"
     BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
     test -s "$APK"
