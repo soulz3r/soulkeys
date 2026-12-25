@@ -906,11 +906,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
      * use InputConnection cursor/deletion APIs instead of forwarding Alt/Ctrl
      * combinations, which Android widgets may reinterpret as selection actions.
      */
-    private boolean isSoulKeysSensitiveEditor() {
-        return new SoulKeysEditorAdapter(
-                getCurrentInputConnection(), getCurrentInputEditorInfo()).isSensitive();
-    }
-
     private void rememberSoulKeysKill(String value) {
         if (value == null || value.isEmpty()) return;
         mSoulKeysCanRotateYank = false;
@@ -1071,7 +1066,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if (ic == null) return false;
 
-        final int key = Character.toLowerCase(primaryCode);
         String keyName;
         if (primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
         else if (primaryCode == ' ') keyName = "Space";
@@ -1086,7 +1080,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
         // Terminal InputConnections do not expose an editor buffer to SoulKeys.
         // Forward bytes before requesting any surrounding or extracted text.
-        EditorInfo editor = getCurrentInputEditorInfo();
         if (terminalOwned) {
             if (editorAdapter.forwardTerminalChord(mModCtrl, mModAlt, keyName)) return true;
             mSoulKeysPendingPrefix = "";
