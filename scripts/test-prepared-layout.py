@@ -246,6 +246,12 @@ forward_word_branch = ime_source.find('if ("forward-word".equals(command))')
 if forward_word_branch < 0 or "nextWordLength(after)" not in ime_source[forward_word_branch:forward_word_branch + 220]:
     sys.exit("Forward-word must land at the next word start after skipping separators.")
 
+unresolved_command_branch = ime_source.find(
+    "if (command == null || SoulKeysKeymap.DISABLED.equals(command))")
+if unresolved_command_branch < 0 or "return candidate.indexOf(' ') >= 0;" not in ime_source[
+        unresolved_command_branch:unresolved_command_branch + 180]:
+    sys.exit("Unbound and disabled multi-key suffixes must not leak into editor text.")
+
 terminal_branch = ime_source.find("if (terminalOwned)")
 terminal_forward = ime_source.find("forwardTerminalChord", terminal_branch)
 text_read = ime_source.find("textBeforeCursor", terminal_branch)
