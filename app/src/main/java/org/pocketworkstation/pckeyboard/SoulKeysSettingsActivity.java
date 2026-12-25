@@ -1732,20 +1732,35 @@ public final class SoulKeysSettingsActivity extends Activity {
             float alpha = 1.0f;
             float offsetY = 0.0f;
             if ("bounce".equals(style)) {
-                scale = 0.70f + 0.30f * bounceOut(p);
-                offsetY = dp(7) * (1.0f - bounceOut(p));
+                if (exiting) {
+                    scale = 0.78f + 0.22f * p;
+                    alpha = p;
+                } else {
+                    float eased = bounceOut(p);
+                    scale = 0.70f + 0.30f * eased;
+                    offsetY = dp(7) * (1.0f - eased);
+                }
             } else if ("elastic".equals(style)) {
-                scale = 0.58f + 0.42f * clamp(elasticOut(p));
-                offsetY = dp(5) * (1.0f - p);
+                if (exiting) {
+                    scale = 0.78f + 0.22f * p;
+                    alpha = p;
+                } else {
+                    scale = 0.58f + 0.42f * clamp(elasticOut(p));
+                    offsetY = dp(5) * (1.0f - p);
+                }
             } else if ("soft".equals(style)) {
                 float eased = ease(p);
                 scale = 0.96f + 0.04f * eased;
-                alpha = 0.90f + 0.10f * eased;
-                offsetY = dp(2) * (1.0f - eased);
+                alpha = exiting ? p : 0.90f + 0.10f * eased;
+                offsetY = exiting ? 0.0f : dp(2) * (1.0f - eased);
             } else if ("fade".equals(style)) {
                 alpha = p;
             } else if ("slide".equals(style)) {
-                offsetY = dp(14) * (1.0f - ease(p));
+                alpha = exiting ? p : 1.0f;
+                offsetY = exiting ? dp(12) * (1.0f - p)
+                        : dp(14) * (1.0f - ease(p));
+            } else if ("off".equals(style) && exiting) {
+                alpha = 0.0f;
             }
 
             float centerX = width * 0.5f;
