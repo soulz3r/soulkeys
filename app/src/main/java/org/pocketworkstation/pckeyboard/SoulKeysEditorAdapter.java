@@ -79,13 +79,15 @@ public final class SoulKeysEditorAdapter {
     /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
     public boolean supportsUndo() {
         return editorInfo != null && mayReadText() && editorInfo.extras != null
-                && editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false);
+                && SoulKeysEditorCapabilities.supportsUndoRedo(
+                        editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false));
     }
 
     /** Host opt-in: generic redo shortcuts are sent only when explicitly advertised. */
     public boolean supportsRedo() {
         return editorInfo != null && mayReadText() && editorInfo.extras != null
-                && editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false);
+                && SoulKeysEditorCapabilities.supportsUndoRedo(
+                        editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false));
     }
 
     public boolean performUndo() {
