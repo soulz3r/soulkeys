@@ -49,6 +49,30 @@ public final class SoulKeysReadline {
         return first == 0x0A || first == 0x0D ? Character.charCount(first) : 0;
     }
 
+    /** True when the requested before-cursor window contains the full current line. */
+    public static boolean hasCompleteLineBefore(String value, int maximumCharacters) {
+        if (value == null || maximumCharacters <= 0) return false;
+        return value.length() < maximumCharacters
+                || value.indexOf('\\n') >= 0 || value.indexOf('\\r') >= 0;
+    }
+
+    /** True when the requested after-cursor window contains the full current line. */
+    public static boolean hasCompleteLineAfter(String value, int maximumCharacters) {
+        return hasCompleteLineBefore(value, maximumCharacters);
+    }
+
+    /** True when the requested before-cursor window contains the previous complete word. */
+    public static boolean hasCompleteWordBefore(String value, int maximumCharacters) {
+        if (value == null || maximumCharacters <= 0) return false;
+        return value.length() < maximumCharacters || previousWordStart(value) > 0;
+    }
+
+    /** True when the requested after-cursor window contains the next complete word. */
+    public static boolean hasCompleteWordAfter(String value, int maximumCharacters) {
+        if (value == null || maximumCharacters <= 0) return false;
+        return value.length() < maximumCharacters || nextWordEnd(value) < value.length();
+    }
+
     public static boolean isWordCharacter(char value) {
         return isWordCharacter((int) value);
     }
