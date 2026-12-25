@@ -1827,13 +1827,14 @@ public final class SoulKeysSettingsActivity extends Activity {
             float scaleX = 1.0f;
             float scaleY = 1.0f;
             float rotation = 0.0f;
-            float strength = "impact".equals(style) ? 0.075f
+            float strength = "off".equals(style) ? 0.0f
+                    : ("impact".equals(style) ? 0.075f
                     : ("bounce".equals(style) ? 0.085f
                     : ("glow".equals(style) ? 0.025f
                     : ("pulse".equals(style) ? 0.06f
                     : ("squish".equals(style) ? 0.09f
                     : ("tilt".equals(style) ? 0.035f
-                    : ("soft".equals(style) ? 0.032f : 0.055f))))));
+                    : ("soft".equals(style) ? 0.032f : 0.055f)))))));
             scaleX = 1.0f - press * strength;
             scaleY = scaleX;
             if ("squish".equals(style)) {
