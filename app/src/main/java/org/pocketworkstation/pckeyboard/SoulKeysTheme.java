@@ -1,0 +1,66 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.graphics.Color;
+
+/** Named keyboard palettes. IDs are stable profile data, labels may change. */
+public final class SoulKeysTheme {
+    private SoulKeysTheme() {}
+
+    private static final String[] IDS = {
+        "phosphor", "phosphor-dim", "phosphor-amber", "phosphor-ice",
+        "phosphor-violet", "phosphor-rose", "amber", "mono",
+        "catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha",
+        "dracula", "dracula-soft", "tokyo-night", "tokyo-storm", "tokyo-moon", "tokyo-day",
+        "everforest-dark", "everforest-medium", "everforest-light",
+        "gruvbox-dark", "gruvbox-light", "nord", "rose-pine", "rose-pine-moon"
+    };
+
+    public static boolean isValid(String id) {
+        if (id == null) return false;
+        for (String candidate : IDS) if (candidate.equals(id)) return true;
+        return false;
+    }
+
+    private static int[] palette(String id) {
+        switch (id == null ? "phosphor" : id) {
+            case "phosphor-dim": return colors(0xff101713,0xff18221c,0xff202c24,0xffd0dbc9,0xff849b83,0xffa8c99b,0xffc1e6ad);
+            case "phosphor-amber": return colors(0xff17130c,0xff211a10,0xff302415,0xffffdfaa,0xffb69a70,0xffffc66d,0xffffd28c);
+            case "phosphor-ice": return colors(0xff101820,0xff18232d,0xff22313d,0xffd4e8f2,0xff8ba8ba,0xff9bd7e8,0xffb7e8f4);
+            case "phosphor-violet": return colors(0xff171321,0xff211a30,0xff302342,0xffe5d8ff,0xffa99bc7,0xffc6a6ff,0xffd7c0ff);
+            case "phosphor-rose": return colors(0xff1d1318,0xff2b1c23,0xff3a2630,0xffffdce6,0xffb99aa6,0xffffa9c5,0xffffc0d4);
+            case "amber": return colors(0xff15120d,0xff211b12,0xff302719,0xffffcc80,0xffa88a60,0xffffcc80,0xffffd99e);
+            case "mono": return colors(0xff111111,0xff1c1c1c,0xff2b2b2b,0xffe8e8e8,0xff929292,0xffd0d0d0,0xfff0f0f0);
+            case "catppuccin-latte": return colors(0xffeff1f5,0xffe6e9ef,0xffdce0e8,0xff4c4f69,0xff7c7f93,0xff8839ef,0xff7287fd);
+            case "catppuccin-frappe": return colors(0xff303446,0xff292c3c,0xff414559,0xffc6d0f5,0xffa5adce,0xffca9ee6,0xffbabbf1);
+            case "catppuccin-macchiato": return colors(0xff24273a,0xff1e2030,0xff363a4f,0xffcad3f5,0xffa5adcb,0xffc6a0f6,0xffb7bdf8);
+            case "catppuccin-mocha": return colors(0xff1e1e2e,0xff181825,0xff313244,0xffcdd6f4,0xffa6adc8,0xffcba6f7,0xffb4befe);
+            case "dracula": return colors(0xff282a36,0xff21222c,0xff343746,0xfff8f8f2,0xffaeb0c0,0xffbd93f9,0xffff79c6);
+            case "dracula-soft": return colors(0xff292d3e,0xff222638,0xff383e54,0xffd9e0ee,0xffa6accd,0xffc792ea,0xff89ddff);
+            case "tokyo-night": return colors(0xff1a1b26,0xff16161e,0xff24283b,0xffc0caf5,0xff7982a9,0xff7aa2f7,0xffbb9af7);
+            case "tokyo-storm": return colors(0xff24283b,0xff1f2335,0xff343b58,0xffc0caf5,0xff8b95b8,0xff7aa2f7,0xffbb9af7);
+            case "tokyo-moon": return colors(0xff222436,0xff1b1d2b,0xff2f334d,0xffc8d3f5,0xff828bb8,0xff82aaff,0xffc099ff);
+            case "tokyo-day": return colors(0xffe1e2e7,0xffd5d6db,0xffc4c8da,0xff3760bf,0xff6172a0,0xff2e7de9,0xff9854f1);
+            case "everforest-dark": return colors(0xff2d353b,0xff272e33,0xff3d484d,0xffd3c6aa,0xff9da9a0,0xffa7c080,0xffa7c080);
+            case "everforest-medium": return colors(0xff343f44,0xff2e383c,0xff475258,0xffd3c6aa,0xffa0ada5,0xffa7c080,0xffa7c080);
+            case "everforest-light": return colors(0xfff3ead3,0xffe9dfc7,0xffdcd2bc,0xff5c6a72,0xff87928a,0xff8da101,0xff8da101);
+            case "gruvbox-dark": return colors(0xff282828,0xff1d2021,0xff3c3836,0xffebdbb2,0xffa89984,0xfffabd2f,0xfffe8019);
+            case "gruvbox-light": return colors(0xfffbf1c7,0xfff2e5bc,0xffebdbb2,0xff3c3836,0xff928374,0xffb57614,0xffaf3a03);
+            case "nord": return colors(0xff2e3440,0xff272d38,0xff3b4252,0xffeceff4,0xffaeb8c8,0xff88c0d0,0xff81a1c1);
+            case "rose-pine": return colors(0xff191724,0xff1f1d2e,0xff26233a,0xffe0def4,0xff908caa,0xffc4a7e7,0xffebbcba);
+            case "rose-pine-moon": return colors(0xff232136,0xff2a273f,0xff393552,0xffe0def4,0xff908caa,0xffc4a7e7,0xffea9a97);
+            default: return colors(0xff151822,0xff1b1f2a,0xff222b36,0xffc6cad8,0xff8991a6,0xffb8e49b,0xffb8e49b);
+        }
+    }
+
+    private static int[] colors(int background, int function, int pressed,
+            int text, int hint, int accent, int cursor) {
+        return new int[]{background,function,pressed,text,hint,accent,cursor};
+    }
+    public static int background(String id) { return palette(id)[0]; }
+    public static int functionBackground(String id) { return palette(id)[1]; }
+    public static int pressedBackground(String id) { return palette(id)[2]; }
+    public static int text(String id, int fallback) { return isValid(id) ? palette(id)[3] : fallback; }
+    public static int hint(String id, int fallback) { return isValid(id) ? palette(id)[4] : fallback; }
+    public static int accent(String id) { return palette(id)[5]; }
+    public static int cursor(String id, int fallback) { return isValid(id) ? palette(id)[6] : fallback; }
+}
