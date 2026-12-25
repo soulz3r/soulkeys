@@ -19,11 +19,35 @@ public final class SoulKeysTheme {
 
     public static boolean isValid(String id) {
         if (id == null) return false;
+        if (id.startsWith("custom:")) return customPalette(id) != null;
         for (String candidate : IDS) if (candidate.equals(id)) return true;
         return false;
     }
 
+    private static int parseHex(String value) {
+        if (value == null || !value.matches("#[0-9A-Fa-f]{6}")) return -1;
+        try {
+            return 0xff000000 | Integer.parseInt(value.substring(1), 16);
+        } catch (NumberFormatException ignored) {
+            return -1;
+        }
+    }
+
+    private static int[] customPalette(String id) {
+        if (id == null || !id.startsWith("custom:")) return null;
+        String[] values = id.substring(7).split(",", -1);
+        if (values.length != 7) return null;
+        int[] result = new int[7];
+        for (int i = 0; i < values.length; i++) {
+            result[i] = parseHex(values[i]);
+            if (result[i] == -1) return null;
+        }
+        return result;
+    }
+
     private static int[] palette(String id) {
+        int[] custom = customPalette(id);
+        if (custom != null) return custom;
         switch (id == null ? "phosphor" : id) {
             case "phosphor-dim": return colors(0xff101713,0xff18221c,0xff202c24,0xffd0dbc9,0xff849b83,0xffa8c99b,0xffc1e6ad);
             case "phosphor-amber": return colors(0xff17130c,0xff211a10,0xff302415,0xffffdfaa,0xffb69a70,0xffffc66d,0xffffd28c);
