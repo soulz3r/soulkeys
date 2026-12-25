@@ -11,6 +11,10 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Build;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +43,9 @@ public final class SoulKeysSettingsActivity extends Activity {
     private MotionDemoView motionPreview;
     private String currentPage = PAGE_HOME;
     private boolean hasResumed;
+    private String appearanceFilter = "All";
+    private String soundFilter = "System";
+    private String motionDemoKind = "soulkeys_press_animation";
 
     private String currentTheme() {
         return prefs.getString("soulkeys_theme", "phosphor");
@@ -91,7 +98,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private LinearLayout section(LinearLayout parent, String heading, String description) {
         LinearLayout card = column();
-        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        card.setPadding(dp(16), dp(15), dp(16), dp(15));
         card.setBackground(surface(panelColor(), 18));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -123,49 +130,55 @@ public final class SoulKeysSettingsActivity extends Activity {
         return button;
     }
 
-    private void addPageCard(LinearLayout parent, String number, String title,
+
+    private void addPageCard(LinearLayout parent, String icon, String title,
             String detail, String page, String summary) {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(17), dp(16), dp(17), dp(16));
-        card.setBackground(surface(panelColor(), 17));
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(13), dp(14), dp(13));
+        card.setBackground(surface(panelColor(), 18));
         card.setFocusable(true);
         card.setClickable(true);
-        card.setContentDescription(title + ". " + detail);
+        card.setContentDescription(title + ". " + detail + ". " + summary);
 
-        LinearLayout heading = new LinearLayout(this);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView index = text(number, 13, accentColor());
-        index.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        heading.addView(index);
+        TextView glyph = text(icon, 17, accentColor());
+        glyph.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        glyph.setGravity(Gravity.CENTER);
+        glyph.setBackground(surface(pageBackground(), 13));
+        card.addView(glyph, new LinearLayout.LayoutParams(dp(46), dp(46)));
 
-        TextView name = text(title, 18, textColor());
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+        LinearLayout content = column();
+        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-        nameParams.leftMargin = dp(12);
-        heading.addView(name, nameParams);
-        TextView arrow = text("›", 27, accentColor());
-        heading.addView(arrow);
-        card.addView(heading);
+        contentParams.leftMargin = dp(13);
+        contentParams.rightMargin = dp(8);
+        card.addView(content, contentParams);
 
-        TextView body = text(detail, 13, mutedColor());
+        TextView name = text(title, 16, textColor());
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        content.addView(name);
+
+        TextView body = text(detail, 12, mutedColor());
         LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        bodyParams.topMargin = dp(7);
-        card.addView(body, bodyParams);
+        bodyParams.topMargin = dp(3);
+        content.addView(body, bodyParams);
 
-        TextView current = text(summary, 12, accentColor());
+        TextView current = text(summary, 11, accentColor());
         LinearLayout.LayoutParams currentParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        currentParams.topMargin = dp(12);
-        card.addView(current, currentParams);
+        currentParams.topMargin = dp(6);
+        content.addView(current, currentParams);
 
+        TextView arrow = text("›", 25, mutedColor());
+        card.addView(arrow);
         card.setOnClickListener(view -> openPage(page));
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = dp(12);
-        parent.addView(card, cardParams);
+        params.topMargin = dp(9);
+        parent.addView(card, params);
     }
 
     private void openPage(String page) {
@@ -249,7 +262,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         select.setOnClickListener(view -> {
             prefs.edit().putString("soulkeys_sound_pack", value).apply();
             if (previewSounds != null) previewSounds.configure(prefs);
-            recreate();
+            renderPage(currentPage);
         });
         row.addView(select, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
@@ -311,23 +324,45 @@ public final class SoulKeysSettingsActivity extends Activity {
         parent.addView(slider);
     }
 
+
     private void addToggle(LinearLayout parent, String title, String detail,
             final String key, boolean fallback) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView label = text(title, 14, textColor());
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
         Switch toggle = new Switch(this);
-        toggle.setText(title);
-        toggle.setTextColor(textColor());
-        toggle.setTextSize(15);
-        toggle.setPadding(0, dp(12), 0, dp(7));
         toggle.setChecked(prefs.getBoolean(key, fallback));
+        int[][] states = new int[][] {
+            new int[] { android.R.attr.state_checked },
+            new int[] { }
+        };
+        int[] colors = new int[] { accentColor(), mutedColor() };
+        android.content.res.ColorStateList tint =
+                new android.content.res.ColorStateList(states, colors);
+        toggle.setThumbTintList(tint);
+        toggle.setTrackTintList(tint);
+        toggle.setContentDescription(title);
         toggle.setOnCheckedChangeListener((button, checked) ->
                 prefs.edit().putBoolean(key, checked).apply());
-        parent.addView(toggle);
+        row.addView(toggle);
+        parent.addView(row);
+
         TextView help = text(detail, 12, mutedColor());
-        parent.addView(help);
+        LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        helpParams.topMargin = dp(3);
+        parent.addView(help, helpParams);
     }
 
+
     private void addResetButton(LinearLayout root, String page) {
-        Button reset = action("Reset this section", false, view -> {
+        Button reset = action("Reset section to defaults", false, view -> {
             SharedPreferences.Editor editor = prefs.edit();
             if (PAGE_APPEARANCE.equals(page)) {
                 editor.remove("soulkeys_theme")
@@ -350,44 +385,260 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("vibrate_on");
             }
             editor.apply();
-            recreate();
+            renderPage(currentPage);
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(20);
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        params.topMargin = dp(18);
         root.addView(reset, params);
     }
 
+
     private void addPageHeader(LinearLayout root, String title, String subtitle) {
-        TextView heading = text(title, 25, textColor());
+        TextView heading = text(title, 27, textColor());
         heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         root.addView(heading);
+
         TextView details = text(subtitle, 13, mutedColor());
+        details.setLineSpacing(dp(2), 1.0f);
         LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         detailsParams.topMargin = dp(5);
+        detailsParams.bottomMargin = dp(7);
         root.addView(details, detailsParams);
     }
 
-    private void buildHome(LinearLayout root) {
-        addPageHeader(root, "Settings", "A calmer control center for your keyboard.");
-        ThemePreviewView preview = new ThemePreviewView(this);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(116));
-        previewParams.topMargin = dp(18);
-        root.addView(preview, previewParams);
 
-        addPageCard(root, "01", "Appearance", "Themes, keycap shape and spacing.",
+    private interface FilterAction {
+        void choose(String value);
+    }
+
+    private void addFilterChips(LinearLayout parent, String[] values,
+            String selected, FilterAction action) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        for (String value : values) {
+            Button chip = new Button(this);
+            boolean active = value.equals(selected);
+            chip.setText(value);
+            chip.setAllCaps(false);
+            chip.setTextSize(12);
+            chip.setMinHeight(dp(38));
+            chip.setMinimumHeight(dp(38));
+            chip.setPadding(dp(14), 0, dp(14), 0);
+            chip.setTextColor(active ? pageBackground() : textColor());
+            chip.setBackground(surface(active ? accentColor() : panelColor(), 20));
+            chip.setOnClickListener(view -> action.choose(value));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(38));
+            params.rightMargin = dp(7);
+            chips.addView(chip, params);
+        }
+        scroll.addView(chips);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        scrollParams.topMargin = dp(10);
+        parent.addView(scroll, scrollParams);
+    }
+
+    private String paletteGroup(String id) {
+        if (id.startsWith("phosphor")) return "Phosphor";
+        if (id.startsWith("catppuccin")) return "Catppuccin";
+        if (id.startsWith("dracula")) return "Dracula";
+        if (id.startsWith("tokyo")) return "Tokyo Night";
+        return "More";
+    }
+
+    private void addPaletteGrid(LinearLayout parent) {
+        String[][] palettes = {
+            {"phosphor","Phosphor"},{"phosphor-dim","Phosphor Dim"},
+            {"phosphor-amber","Phosphor Amber"},{"phosphor-ice","Phosphor Ice"},
+            {"phosphor-violet","Phosphor Violet"},{"phosphor-rose","Phosphor Rose"},
+            {"phosphor-cyan","Phosphor Cyan"},{"phosphor-mint","Phosphor Mint"},
+            {"phosphor-red","Phosphor Red"},{"phosphor-high-contrast","Phosphor High Contrast"},
+            {"catppuccin-latte","Latte"},{"catppuccin-frappe","Frappé"},
+            {"catppuccin-macchiato","Macchiato"},{"catppuccin-mocha","Mocha"},
+            {"dracula","Dracula"},{"dracula-soft","Dracula Soft"},
+            {"dracula-alucard","Dracula Alucard"},{"tokyo-night","Tokyo Night"},
+            {"tokyo-storm","Tokyo Storm"},{"tokyo-moon","Tokyo Moon"},
+            {"tokyo-day","Tokyo Day"},{"everforest-dark","Everforest Dark"},
+            {"everforest-medium","Everforest Medium"},{"everforest-light","Everforest Light"},
+            {"gruvbox-dark","Gruvbox Dark"},{"gruvbox-light","Gruvbox Light"},
+            {"nord","Nord"},{"rose-pine","Rosé Pine"},{"rose-pine-moon","Rosé Pine Moon"},
+            {"kanagawa-wave","Kanagawa Wave"},{"kanagawa-dragon","Kanagawa Dragon"},
+            {"kanagawa-lotus","Kanagawa Lotus"},{"one-dark","One Dark"},
+            {"solarized-dark","Solarized Dark"},{"solarized-light","Solarized Light"},
+            {"monokai-pro","Monokai Pro"},{"github-dark","GitHub Dark"},
+            {"github-light","GitHub Light"},{"ayu-dark","Ayu Dark"},
+            {"ayu-mirage","Ayu Mirage"},{"ayu-light","Ayu Light"},
+            {"material-ocean","Material Ocean"},{"amber","Terminal Amber"},
+            {"mono","Monochrome"}
+        };
+
+        LinearLayout row = null;
+        int column = 0;
+        for (String[] palette : palettes) {
+            String id = palette[0];
+            if (!"All".equals(appearanceFilter)
+                    && !paletteGroup(id).equals(appearanceFilter)) continue;
+
+            if (row == null || column == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.topMargin = dp(7);
+                parent.addView(row, rowParams);
+            }
+
+            boolean selected = id.equals(currentTheme());
+            Button tile = new Button(this);
+            tile.setAllCaps(false);
+            tile.setTextSize(12);
+            tile.setGravity(Gravity.CENTER);
+            tile.setMinHeight(dp(58));
+            tile.setMinimumHeight(dp(58));
+            tile.setPadding(dp(5), dp(6), dp(5), dp(6));
+            tile.setText(palette[1] + (selected ? "\n✓ Selected" : ""));
+            tile.setTextColor(SoulKeysTheme.text(id, FALLBACK_TEXT));
+            GradientDrawable swatch = surface(SoulKeysTheme.background(id), 13);
+            swatch.setStroke(dp(selected ? 2 : 1),
+                    selected ? SoulKeysTheme.accent(id) : SoulKeysTheme.functionBackground(id));
+            tile.setBackground(swatch);
+            tile.setContentDescription(palette[1] + (selected ? ", selected" : ""));
+            tile.setOnClickListener(view -> {
+                prefs.edit().putString("soulkeys_theme", id).apply();
+                renderPage(PAGE_APPEARANCE);
+            });
+
+            LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                    0, dp(64), 1.0f);
+            tileParams.leftMargin = dp(3);
+            tileParams.rightMargin = dp(3);
+            row.addView(tile, tileParams);
+            column = (column + 1) % 2;
+        }
+        if (row != null && column == 1) {
+            View spacer = new View(this);
+            row.addView(spacer, new LinearLayout.LayoutParams(0, dp(64), 1.0f));
+        }
+    }
+
+    private void addOptionTiles(LinearLayout parent, String preference,
+            String defaultValue, String[] values, String[] labels) {
+        LinearLayout row = null;
+        for (int i = 0; i < values.length; i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.topMargin = dp(7);
+                parent.addView(row, rowParams);
+            }
+            String value = values[i];
+            String label = labels[i];
+            boolean selected = value.equals(prefs.getString(preference, defaultValue));
+            Button tile = new Button(this);
+            tile.setAllCaps(false);
+            tile.setTextSize(13);
+            tile.setText(label + (selected ? "  ✓" : ""));
+            tile.setTextColor(selected ? pageBackground() : textColor());
+            tile.setBackground(surface(selected ? accentColor() : pageBackground(), 12));
+            tile.setMinHeight(dp(52));
+            tile.setMinimumHeight(dp(52));
+            tile.setPadding(dp(8), dp(7), dp(8), dp(7));
+            tile.setContentDescription(label + (selected ? ", selected" : ""));
+            tile.setOnClickListener(view -> {
+                prefs.edit().putString(preference, value).apply();
+                renderPage(PAGE_MOTION);
+            });
+            LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                    0, dp(54), 1.0f);
+            tileParams.leftMargin = dp(3);
+            tileParams.rightMargin = dp(3);
+            row.addView(tile, tileParams);
+        }
+        if (values.length % 2 != 0 && row != null) {
+            View spacer = new View(this);
+            row.addView(spacer, new LinearLayout.LayoutParams(0, dp(54), 1.0f));
+        }
+    }
+
+    private String selectedMotionStyle() {
+        if ("soulkeys_shift_animation".equals(motionDemoKind)
+                || "soulkeys_fn_animation".equals(motionDemoKind)) {
+            return prefs.getString(motionDemoKind, "morph");
+        }
+        if ("soulkeys_popup_animation".equals(motionDemoKind)) {
+            return prefs.getString(motionDemoKind, "bounce");
+        }
+        return prefs.getString("soulkeys_press_animation", "spring");
+    }
+
+    private void addKeyboardStatus(LinearLayout root) {
+        String defaultIme = android.provider.Settings.Secure.getString(
+                getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+        String enabledImes = android.provider.Settings.Secure.getString(
+                getContentResolver(), android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
+        boolean selected = defaultIme != null && defaultIme.contains(getPackageName());
+        boolean enabled = enabledImes != null && enabledImes.contains(getPackageName());
+        String status = selected ? "Selected as your current keyboard"
+                : (enabled ? "Enabled, but not selected" : "Not enabled yet");
+
+        LinearLayout card = section(root, "Keyboard status", status);
+        Button manage = action("Manage keyboards", true, view -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS));
+            } catch (android.content.ActivityNotFoundException ignored) {
+                startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+            }
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        params.topMargin = dp(12);
+        card.addView(manage, params);
+    }
+
+
+    private void buildHome(LinearLayout root) {
+        addPageHeader(root, "Your keyboard. Your way.",
+                "A focused control center for the way you type.");
+
+        LinearLayout previewCard = section(root, "Keyboard appearance",
+                currentThemeLabel() + " · Live palette preview");
+        ThemePreviewView preview = new ThemePreviewView(this);
+        previewCard.addView(preview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(112)));
+
+        addKeyboardStatus(root);
+
+        LinearLayout quick = section(root, "Quick controls",
+                "The everyday switches, without another trip through settings.");
+        addToggle(quick, "Key sounds", "Play the selected sound on a fresh key press.",
+                "sound_on", false);
+        addToggle(quick, "Haptic feedback", "Vibrate when a key is pressed.",
+                "vibrate_on", false);
+        addToggle(quick, "Character preview", "Show the enlarged character above printable keys.",
+                "soulkeys_preview_enabled", true);
+
+        addPageCard(root, "Aa", "Appearance", "Palettes, keycap shape and spacing.",
                 PAGE_APPEARANCE, currentThemeLabel());
-        addPageCard(root, "02", "Motion & animation",
-                "Fn morphs, Shift transitions, keypress feedback and live demos.",
+        addPageCard(root, "◌", "Motion & animation",
+                "Shift, Fn, keypress and popup behavior.",
                 PAGE_MOTION, motionSummary());
-        addPageCard(root, "03", "Sound library",
-                "Monkeytype packs, synthesized sounds, Gboard clicks and output level.",
+        addPageCard(root, "♫", "Sound library",
+                "System clicks, classic packs, switches and synthesized tones.",
                 PAGE_SOUND, soundSummary());
-        addPageCard(root, "04", "Feedback & previews",
-                "Haptics, character popup visibility and preview sizing.",
+        addPageCard(root, "✦", "Touch feedback",
+                "Haptics and character-preview tuning.",
                 PAGE_FEEDBACK, feedbackSummary());
+
+        LinearLayout about = section(root, "About SoulKeys",
+                "An open-source keyboard built around comfortable text editing.");
+        about.addView(text("Version 0.0.5 · Architecture foundation", 12, mutedColor()));
     }
 
     private String currentThemeLabel() {
@@ -413,212 +664,179 @@ public final class SoulKeysSettingsActivity extends Activity {
                         ? "Character preview on" : "Character preview off");
     }
 
+
     private void buildAppearance(LinearLayout root) {
-        addPageHeader(root, "Appearance", "Choose the keyboard's visual identity.");
+        addPageHeader(root, "Appearance", "Shape the keyboard's visual identity.");
+
+        LinearLayout previewCard = section(root, "Live preview",
+                "Your selected palette is reflected on the keyboard itself.");
         ThemePreviewView preview = new ThemePreviewView(this);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(120));
-        previewParams.topMargin = dp(16);
-        root.addView(preview, previewParams);
+        previewCard.addView(preview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(120)));
 
         LinearLayout themes = section(root, "Color palettes",
-                "The preview updates when you select a theme. All 44 palettes are available here.");
-        themes.addView(text("MinMax Phosphor", 13, accentColor()));
-        chooseTheme(themes, "phosphor", "Phosphor · Default");
-        chooseTheme(themes, "phosphor-dim", "Phosphor Dim");
-        chooseTheme(themes, "phosphor-amber", "Phosphor Amber");
-        chooseTheme(themes, "phosphor-ice", "Phosphor Ice");
-        chooseTheme(themes, "phosphor-violet", "Phosphor Violet");
-        chooseTheme(themes, "phosphor-rose", "Phosphor Rose");
-        chooseTheme(themes, "phosphor-cyan", "Phosphor Cyan");
-        chooseTheme(themes, "phosphor-mint", "Phosphor Mint");
-        chooseTheme(themes, "phosphor-red", "Phosphor Red");
-        chooseTheme(themes, "phosphor-high-contrast", "Phosphor High Contrast");
+                "Browse all 44 palettes. Changes apply immediately.");
+        addFilterChips(themes,
+                new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"},
+                appearanceFilter, value -> {
+                    appearanceFilter = value;
+                    renderPage(PAGE_APPEARANCE);
+                });
+        addPaletteGrid(themes);
 
-        themes.addView(text("Catppuccin", 13, accentColor()));
-        chooseTheme(themes, "catppuccin-latte", "Latte");
-        chooseTheme(themes, "catppuccin-frappe", "Frappé");
-        chooseTheme(themes, "catppuccin-macchiato", "Macchiato");
-        chooseTheme(themes, "catppuccin-mocha", "Mocha");
+        LinearLayout geometry = section(root, "Keycap geometry",
+                "Adjust the shape and separation of individual keycaps.");
+        addSlider(geometry, "Corner radius", "soulkeys_key_radius",
+                4, 16, 10, " dp");
+        addSlider(geometry, "Key separation", "soulkeys_key_gap",
+                0, 6, 2, " dp");
 
-        themes.addView(text("Dracula", 13, accentColor()));
-        chooseTheme(themes, "dracula", "Dracula");
-        chooseTheme(themes, "dracula-soft", "Dracula Soft");
-        chooseTheme(themes, "dracula-alucard", "Dracula Alucard");
-
-        themes.addView(text("Tokyo Night", 13, accentColor()));
-        chooseTheme(themes, "tokyo-night", "Tokyo Night");
-        chooseTheme(themes, "tokyo-storm", "Tokyo Storm");
-        chooseTheme(themes, "tokyo-moon", "Tokyo Moon");
-        chooseTheme(themes, "tokyo-day", "Tokyo Day");
-
-        themes.addView(text("More palettes", 13, accentColor()));
-        chooseTheme(themes, "everforest-dark", "Everforest Dark");
-        chooseTheme(themes, "everforest-medium", "Everforest Medium");
-        chooseTheme(themes, "everforest-light", "Everforest Light");
-        chooseTheme(themes, "gruvbox-dark", "Gruvbox Dark");
-        chooseTheme(themes, "gruvbox-light", "Gruvbox Light");
-        chooseTheme(themes, "nord", "Nord");
-        chooseTheme(themes, "rose-pine", "Rosé Pine");
-        chooseTheme(themes, "rose-pine-moon", "Rosé Pine Moon");
-        chooseTheme(themes, "kanagawa-wave", "Kanagawa Wave");
-        chooseTheme(themes, "kanagawa-dragon", "Kanagawa Dragon");
-        chooseTheme(themes, "kanagawa-lotus", "Kanagawa Lotus");
-        chooseTheme(themes, "one-dark", "One Dark");
-        chooseTheme(themes, "solarized-dark", "Solarized Dark");
-        chooseTheme(themes, "solarized-light", "Solarized Light");
-        chooseTheme(themes, "monokai-pro", "Monokai Pro");
-        chooseTheme(themes, "github-dark", "GitHub Dark");
-        chooseTheme(themes, "github-light", "GitHub Light");
-        chooseTheme(themes, "ayu-dark", "Ayu Dark");
-        chooseTheme(themes, "ayu-mirage", "Ayu Mirage");
-        chooseTheme(themes, "ayu-light", "Ayu Light");
-        chooseTheme(themes, "material-ocean", "Material Ocean");
-        chooseTheme(themes, "amber", "Terminal Amber");
-        chooseTheme(themes, "mono", "Monochrome");
-
-        Button customTheme = action(
-                "Custom theme editor  ·  Planned for a future update", false, null);
-        customTheme.setEnabled(false);
-        customTheme.setTextColor(mutedColor());
-        LinearLayout.LayoutParams customParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        customParams.topMargin = dp(8);
-        themes.addView(customTheme, customParams);
-
-        LinearLayout geometry = section(root, "Keycap shape",
-                "Change visible corners and separation without shrinking touch targets.");
-        addSlider(geometry, "Corner radius", "soulkeys_key_radius", 6, 14, 10, " dp");
-        addSlider(geometry, "Key separation", "soulkeys_key_gap", 0, 6, 2, " dp");
         addResetButton(root, PAGE_APPEARANCE);
     }
 
+
     private void buildMotion(LinearLayout root) {
         addPageHeader(root, "Motion & animation",
-                "Every animation has a demo. Tap Demo to see the selected style before applying it.");
+                "Choose how the keyboard responds, transitions and settles.");
+
+        LinearLayout demoCard = section(root, "Animation preview",
+                "Select a behavior below, then replay it here.");
         motionPreview = new MotionDemoView(this);
-        LinearLayout demoCard = section(root, "Live animation preview",
-                "The miniature keyboard uses the same palette selected in Appearance.");
-        LinearLayout.LayoutParams demoParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(132));
-        demoParams.topMargin = dp(12);
-        demoCard.addView(motionPreview, demoParams);
-        motionPreview.play("soulkeys_press_animation",
-                prefs.getString("soulkeys_press_animation", "spring"));
+        demoCard.addView(motionPreview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(132)));
+        String[] kinds = {"soulkeys_shift_animation", "soulkeys_fn_animation",
+                "soulkeys_press_animation", "soulkeys_popup_animation"};
+        String[] labels = {"Shift", "Fn", "Keypress", "Popup"};
+        String selectedLabel = motionDemoKind.equals(kinds[0]) ? labels[0]
+                : motionDemoKind.equals(kinds[1]) ? labels[1]
+                : motionDemoKind.equals(kinds[3]) ? labels[3] : labels[2];
+        addFilterChips(demoCard, labels, selectedLabel, value -> {
+            for (int i = 0; i < labels.length; i++) {
+                if (labels[i].equals(value)) motionDemoKind = kinds[i];
+            }
+            renderPage(PAGE_MOTION);
+        });
+        Button replay = action("Replay selected animation", true,
+                view -> motionPreview.play(motionDemoKind, selectedMotionStyle()));
+        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
+        replayParams.topMargin = dp(9);
+        demoCard.addView(replay, replayParams);
+        motionPreview.play(motionDemoKind, selectedMotionStyle());
 
         LinearLayout shift = section(root, "Shift transition",
-                "Watch the letter and alternate hint move between lowercase and uppercase.");
-        chooseOption(shift, "soulkeys_shift_animation", "morph", "morph", "Hint Morph");
-        chooseOption(shift, "soulkeys_shift_animation", "morph", "flip", "Vertical Flip");
-        chooseOption(shift, "soulkeys_shift_animation", "morph", "cascade", "Cascade");
-        chooseOption(shift, "soulkeys_shift_animation", "morph", "slide", "Slide");
-        chooseOption(shift, "soulkeys_shift_animation", "morph", "ripple", "Ripple");
-        chooseOption(shift, "soulkeys_shift_animation", "morph", "zoom", "Zoom");
-        chooseOption(shift, "soulkeys_shift_animation", "morph", "off", "Off");
+                "How lowercase letters and alternate hints become uppercase.");
+        addOptionTiles(shift, "soulkeys_shift_animation", "morph",
+                new String[] {"morph","flip","cascade","slide","ripple","zoom","off"},
+                new String[] {"Hint Morph","Vertical Flip","Cascade","Slide","Ripple","Zoom","Off"});
 
         LinearLayout fn = section(root, "Fn layer transition",
-                "Preview keycap morphing from the typing layer into terminal controls.");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "morph", "Morph");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "cascade", "Cascade");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "crossfade", "Crossfade");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "slide", "Slide");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "flip", "Vertical Flip");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "ripple", "Ripple");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "zoom", "Zoom");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "dissolve", "Dissolve");
-        chooseOption(fn, "soulkeys_fn_animation", "morph", "off", "Off");
+                "How the typing layer transforms into terminal controls.");
+        addOptionTiles(fn, "soulkeys_fn_animation", "morph",
+                new String[] {"morph","cascade","crossfade","slide","flip","ripple","zoom","dissolve","off"},
+                new String[] {"Morph","Cascade","Crossfade","Slide","Vertical Flip","Ripple","Zoom","Dissolve","Off"});
 
-        LinearLayout press = section(root, "Keypress animation",
-                "See how a keycap compresses, glows and rebounds.");
-        chooseOption(press, "soulkeys_press_animation", "spring", "spring", "Spring");
-        chooseOption(press, "soulkeys_press_animation", "spring", "soft", "Soft");
-        chooseOption(press, "soulkeys_press_animation", "spring", "impact", "Impact");
-        chooseOption(press, "soulkeys_press_animation", "spring", "bounce", "Bounce");
-        chooseOption(press, "soulkeys_press_animation", "spring", "glow", "Glow");
-        chooseOption(press, "soulkeys_press_animation", "spring", "pulse", "Pulse");
-        chooseOption(press, "soulkeys_press_animation", "spring", "tilt", "Tilt");
-        chooseOption(press, "soulkeys_press_animation", "spring", "squish", "Squish");
-        chooseOption(press, "soulkeys_press_animation", "spring", "off", "Off");
+        LinearLayout press = section(root, "Keypress response",
+                "The visual response when a key is pressed and released.");
+        addOptionTiles(press, "soulkeys_press_animation", "spring",
+                new String[] {"spring","soft","impact","bounce","glow","pulse","tilt","squish","off"},
+                new String[] {"Spring","Soft","Impact","Bounce","Glow","Pulse","Tilt","Squish","Off"});
 
-        LinearLayout popup = section(root, "Key preview popup",
-                "Preview the enlarged character's entrance and exit.");
-        chooseOption(popup, "soulkeys_popup_animation", "bounce", "bounce", "Bounce");
-        chooseOption(popup, "soulkeys_popup_animation", "bounce", "soft", "Soft");
-        chooseOption(popup, "soulkeys_popup_animation", "bounce", "elastic", "Elastic");
-        chooseOption(popup, "soulkeys_popup_animation", "bounce", "fade", "Fade");
-        chooseOption(popup, "soulkeys_popup_animation", "bounce", "slide", "Slide");
-        chooseOption(popup, "soulkeys_popup_animation", "bounce", "off", "Off");
+        LinearLayout popup = section(root, "Character popup",
+                "How the enlarged character preview appears and disappears.");
+        addOptionTiles(popup, "soulkeys_popup_animation", "bounce",
+                new String[] {"bounce","soft","elastic","fade","slide","off"},
+                new String[] {"Bounce","Soft","Elastic","Fade","Slide","Off"});
+
         addResetButton(root, PAGE_MOTION);
     }
 
+
     private void buildSound(LinearLayout root) {
         addPageHeader(root, "Sound library",
-                "Choose a sound pack, preview it and set its output level.");
-        LinearLayout output = section(root, "Output",
-                "Key sounds are independent from the Android keyboard vibration setting.");
-        addToggle(output, "Enable key sounds", "Play sounds on key-down while typing.",
+                "Find a sound that feels right, then tune its output.");
+
+        LinearLayout output = section(root, "Sound output",
+                "Sound is independent from haptic feedback.");
+        addToggle(output, "Enable key sounds",
+                "Play a sample on the initial key press, not on every repeat.",
                 "sound_on", false);
-        addSlider(output, "Absolute key sound level", "soulkeys_sound_volume",
+        addSlider(output, "Output level", "soulkeys_sound_volume",
                 0, 100, 65, "%");
 
         LinearLayout packs = section(root, "Sound packs",
-                "Preview any pack before selecting it. The chosen pack is loaded in the background.");
-        packs.addView(text("Default", 13, accentColor()));
-        chooseSoundPack(packs, "gboard", "Gboard system click");
+                "Preview a pack before selecting it. Only one pack is active at a time.");
+        addFilterChips(packs,
+                new String[] {"System", "Classic", "Mechanical", "Synthesized"},
+                soundFilter, value -> {
+                    soundFilter = value;
+                    renderPage(PAGE_SOUND);
+                });
 
-        packs.addView(text("Classic Monkeytype", 13, accentColor()));
-        chooseSoundPack(packs, "click", "Click");
-        chooseSoundPack(packs, "beep", "Beep");
-        chooseSoundPack(packs, "pop", "Pop");
-        chooseSoundPack(packs, "nk-creams", "NK Creams");
-        chooseSoundPack(packs, "typewriter", "Typewriter");
-        chooseSoundPack(packs, "osu", "osu!");
-        chooseSoundPack(packs, "hitmarker", "Hitmarker");
-        chooseSoundPack(packs, "fist-fight", "Fist Fight");
-        chooseSoundPack(packs, "rubber-keys", "Rubber Keys");
-        chooseSoundPack(packs, "fart", "Fart");
+        if ("System".equals(soundFilter)) {
+            chooseSoundPack(packs, "gboard", "Gboard system click");
+        } else if ("Classic".equals(soundFilter)) {
+            chooseSoundPack(packs, "click", "Click");
+            chooseSoundPack(packs, "beep", "Beep");
+            chooseSoundPack(packs, "pop", "Pop");
+            chooseSoundPack(packs, "nk-creams", "NK Creams");
+            chooseSoundPack(packs, "typewriter", "Typewriter");
+            chooseSoundPack(packs, "osu", "osu!");
+            chooseSoundPack(packs, "hitmarker", "Hitmarker");
+            chooseSoundPack(packs, "fist-fight", "Fist Fight");
+            chooseSoundPack(packs, "rubber-keys", "Rubber Keys");
+            chooseSoundPack(packs, "fart", "Fart");
+        } else if ("Mechanical".equals(soundFilter)) {
+            chooseSoundPack(packs, "akko-lavenders", "Akko Lavenders");
+            chooseSoundPack(packs, "cherrymx-black-abs", "Cherry MX Black ABS");
+            chooseSoundPack(packs, "cherrymx-black-pbt", "Cherry MX Black PBT");
+            chooseSoundPack(packs, "cherrymx-blue-abs", "Cherry MX Blue ABS");
+            chooseSoundPack(packs, "cherrymx-blue-pbt", "Cherry MX Blue PBT");
+            chooseSoundPack(packs, "cherrymx-brown-pbt", "Cherry MX Brown PBT");
+            chooseSoundPack(packs, "kailh-box-white", "Kailh Box White");
+            chooseSoundPack(packs, "razer-green", "Razer Green");
+            chooseSoundPack(packs, "tealios-v2", "Tealios V2");
+            chooseSoundPack(packs, "trust-gxt-865", "Trust GXT 865");
+        } else {
+            chooseSoundPack(packs, "sine", "Sine");
+            chooseSoundPack(packs, "sawtooth", "Sawtooth");
+            chooseSoundPack(packs, "square", "Square");
+            chooseSoundPack(packs, "triangle", "Triangle");
+            chooseSoundPack(packs, "pentatonic", "Pentatonic");
+            chooseSoundPack(packs, "wholetone", "Wholetone");
+        }
 
-        packs.addView(text("Mechanical switches", 13, accentColor()));
-        chooseSoundPack(packs, "akko-lavenders", "Akko Lavenders");
-        chooseSoundPack(packs, "cherrymx-black-abs", "Cherry MX Black ABS");
-        chooseSoundPack(packs, "cherrymx-black-pbt", "Cherry MX Black PBT");
-        chooseSoundPack(packs, "cherrymx-blue-abs", "Cherry MX Blue ABS");
-        chooseSoundPack(packs, "cherrymx-blue-pbt", "Cherry MX Blue PBT");
-        chooseSoundPack(packs, "cherrymx-brown-pbt", "Cherry MX Brown PBT");
-        chooseSoundPack(packs, "kailh-box-white", "Kailh Box White");
-        chooseSoundPack(packs, "razer-green", "Razer Green");
-        chooseSoundPack(packs, "tealios-v2", "Tealios V2");
-        chooseSoundPack(packs, "trust-gxt-865", "Trust GXT 865");
-
-        packs.addView(text("Synthesized", 13, accentColor()));
-        chooseSoundPack(packs, "sine", "Sine");
-        chooseSoundPack(packs, "sawtooth", "Sawtooth");
-        chooseSoundPack(packs, "square", "Square");
-        chooseSoundPack(packs, "triangle", "Triangle");
-        chooseSoundPack(packs, "pentatonic", "Pentatonic");
-        chooseSoundPack(packs, "wholetone", "Wholetone");
         addResetButton(root, PAGE_SOUND);
     }
 
+
     private void buildFeedback(LinearLayout root) {
-        addPageHeader(root, "Feedback & previews",
-                "Fine-tune touch feedback and the enlarged character preview.");
+        addPageHeader(root, "Touch feedback",
+                "Tune the small details that make typing feel responsive.");
+
         LinearLayout haptics = section(root, "Haptics",
-                "Use Android's vibration service independently from sound effects.");
+                "Use Android vibration independently from sound effects.");
         addToggle(haptics, "Haptic feedback", "Vibrate on a fresh key press.",
                 "vibrate_on", false);
 
-        LinearLayout preview = section(root, "Character popup",
-                "The preview appears for printable character keys, not modifiers or icons.");
+        LinearLayout preview = section(root, "Character preview",
+                "A preview appears above printable keys, not modifiers or icons.");
+        motionPreview = new MotionDemoView(this);
+        motionPreview.play("soulkeys_popup_animation",
+                prefs.getString("soulkeys_popup_animation", "bounce"));
+        preview.addView(motionPreview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(112)));
         addToggle(preview, "Show character preview",
-                "Display the enlarged character above the pressed key.",
+                "Display the enlarged character while a key is pressed.",
                 "soulkeys_preview_enabled", true);
-        addSlider(preview, "Preview character size", "soulkeys_preview_size",
+        addSlider(preview, "Character size", "soulkeys_preview_size",
                 20, 34, 26, " sp");
-        addSlider(preview, "Minimum preview visibility", "soulkeys_preview_duration",
+        addSlider(preview, "Minimum visibility", "soulkeys_preview_duration",
                 120, 360, 180, " ms");
+
         addResetButton(root, PAGE_FEEDBACK);
     }
+
 
     private void renderPage(String page) {
         currentPage = page;
@@ -626,31 +844,38 @@ public final class SoulKeysSettingsActivity extends Activity {
             motionPreview.stop();
             motionPreview = null;
         }
+
         LinearLayout root = column();
         root.setGravity(Gravity.TOP);
-        root.setPadding(dp(20), dp(24), dp(20), dp(30));
+        root.setPadding(dp(18), dp(18), dp(18), dp(28));
         root.setBackgroundColor(pageBackground());
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setMinimumHeight(dp(48));
         if (!PAGE_HOME.equals(page)) {
             Button back = new Button(this);
             back.setText("‹");
-            back.setTextSize(26);
+            back.setTextSize(27);
             back.setAllCaps(false);
             back.setTextColor(textColor());
-            back.setBackground(surface(panelColor(), 12));
+            back.setBackground(surface(panelColor(), 14));
+            back.setMinHeight(dp(44));
+            back.setMinimumHeight(dp(44));
             back.setOnClickListener(view -> finish());
-            LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(54), dp(48));
+            LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(44));
             top.addView(back, backParams);
         }
-        TextView brand = text("soulkeys", 15, accentColor());
+
+        TextView brand = text("soulkeys", 16, accentColor());
         brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-        brandParams.leftMargin = dp(8);
+        brandParams.leftMargin = PAGE_HOME.equals(page) ? 0 : dp(10);
         top.addView(brand, brandParams);
-        TextView tag = text("SETTINGS", 10, mutedColor());
+
+        TextView tag = text(PAGE_HOME.equals(page) ? "CONTROL CENTER" : "SETTINGS",
+                10, mutedColor());
         tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         top.addView(tag);
         root.addView(top);
@@ -669,14 +894,40 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setBackgroundColor(pageBackground());
         scroll.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            int left = 0;
+            int topInset = 0;
+            int right = 0;
+            int bottom = 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets safe = insets.getInsets(
+                        WindowInsets.Type.displayCutout() | WindowInsets.Type.systemGestures());
+                left = safe.left;
+                topInset = safe.top;
+                right = safe.right;
+                bottom = safe.bottom;
+            } else if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                android.view.DisplayCutout cutout = insets.getDisplayCutout();
+                left = cutout.getSafeInsetLeft();
+                topInset = cutout.getSafeInsetTop();
+                right = cutout.getSafeInsetRight();
+                bottom = cutout.getSafeInsetBottom();
+            }
+            scroll.setPadding(dp(12) + left, dp(10) + topInset,
+                    dp(12) + right, dp(18) + bottom);
+            return insets;
+        });
         setContentView(scroll);
 
         getWindow().setStatusBarColor(pageBackground());
         getWindow().setNavigationBarColor(pageBackground());
         enterImmersive();
+        scroll.requestApplyInsets();
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -718,14 +969,26 @@ public final class SoulKeysSettingsActivity extends Activity {
         super.onDestroy();
     }
 
+
     private void enterImmersive() {
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.statusBars()
+                        | WindowInsets.Type.navigationBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        }
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
