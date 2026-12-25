@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
+import java.util.HashMap;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.SharedPreferences;
@@ -1407,6 +1408,39 @@ public final class SoulKeysSettingsActivity extends Activity {
                 .show();
     }
 
+    private void showProfileNameDialog(SoulKeysProfile profile, boolean duplicate) {
+        EditText name = new EditText(this);
+        name.setSingleLine(true);
+        name.setTextColor(textColor());
+        name.setHintTextColor(mutedColor());
+        name.setHint("Profile name");
+        name.setText(duplicate ? "Copy of " + profile.getName() : profile.getName());
+        name.setSelection(name.getText().length());
+        new AlertDialog.Builder(this)
+                .setTitle(duplicate ? "Duplicate profile" : "Rename profile")
+                .setView(name)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(duplicate ? "Duplicate" : "Rename", (dialog, which) -> {
+                    String newName = name.getText().toString().trim();
+                    if (newName.isEmpty() || newName.length() > 48) {
+                        Toast.makeText(this, "Use a profile name between 1 and 48 characters.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String id = duplicate
+                            ? SoulKeysProfileStore.createId(newName, prefs)
+                            : profile.getId();
+                    HashMap<String, String> values =
+                            new HashMap<String, String>(profile.toMap());
+                    values.put("id", id);
+                    values.put("name", newName);
+                    SoulKeysProfileStore.save(prefs, SoulKeysProfile.fromMap(values));
+                    renderPage(PAGE_PROFILES);
+                }).show();
+    }
+
+
+
     private void buildProfiles(LinearLayout root) {
         addPageHeader(root, "Profiles",
                 "Save complete local configurations and switch between them without rebuilding every setting.");
@@ -1437,15 +1471,34 @@ public final class SoulKeysSettingsActivity extends Activity {
                 badge.setTypeface(Typeface.create("monospace", Typeface.BOLD));
                 card.addView(badge);
             }
-            LinearLayout actions = new LinearLayout(this);
-            actions.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout firstActions = new LinearLayout(this);
+            firstActions.setOrientation(LinearLayout.HORIZONTAL);
             Button apply = action("Use profile", true, view -> {
                 SoulKeysProfileStore.apply(prefs, profile);
                 renderPage(PAGE_PROFILES);
             });
-            actions.addView(apply, new LinearLayout.LayoutParams(
-                    0, dp(46), 1.0f));
-            Button update = action("Overwrite", false, view -> {
+            firstActions.addView(apply, new LinearLayout.LayoutParams(
+                    0, dp(44), 1.0f));
+            Button rename = action("Rename", false,
+                    view -> showProfileNameDialog(profile, false));
+            LinearLayout.LayoutParams renameParams = new LinearLayout.LayoutParams(
+                    0, dp(44), 1.0f);
+            renameParams.leftMargin = dp(6);
+            firstActions.addView(rename, renameParams);
+            Button duplicate = action("Duplicate", false,
+                    view -> showProfileNameDialog(profile, true));
+            LinearLayout.LayoutParams duplicateParams = new LinearLayout.LayoutParams(
+                    0, dp(44), 1.0f);
+            duplicateParams.leftMargin = dp(6);
+            firstActions.addView(duplicate, duplicateParams);
+            LinearLayout.LayoutParams firstActionsParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+            firstActionsParams.topMargin = dp(10);
+            card.addView(firstActions, firstActionsParams);
+
+            LinearLayout secondActions = new LinearLayout(this);
+            secondActions.setOrientation(LinearLayout.HORIZONTAL);
+            Button update = action("Overwrite with current settings", false, view -> {
                 new AlertDialog.Builder(this)
                         .setTitle("Overwrite " + profile.getName() + "?")
                         .setMessage("Replace this saved snapshot with the current settings.")
@@ -1457,20 +1510,17 @@ public final class SoulKeysSettingsActivity extends Activity {
                             renderPage(PAGE_PROFILES);
                         }).show();
             });
-            LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(
-                    0, dp(46), 1.0f);
-            updateParams.leftMargin = dp(7);
-            actions.addView(update, updateParams);
-            Button delete = action("Delete", false,
-                    view -> confirmDeleteProfile(profile));
+            secondActions.addView(update, new LinearLayout.LayoutParams(
+                    0, dp(44), 1.0f));
+            Button delete = action("Delete", false, view -> confirmDeleteProfile(profile));
             LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(
-                    0, dp(46), 0.75f);
-            deleteParams.leftMargin = dp(7);
-            actions.addView(delete, deleteParams);
-            LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
-            actionsParams.topMargin = dp(10);
-            card.addView(actions, actionsParams);
+                    0, dp(44), 0.55f);
+            deleteParams.leftMargin = dp(6);
+            secondActions.addView(delete, deleteParams);
+            LinearLayout.LayoutParams secondActionsParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+            secondActionsParams.topMargin = dp(6);
+            card.addView(secondActions, secondActionsParams);
         }
     }
 
