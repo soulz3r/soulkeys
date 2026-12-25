@@ -6,6 +6,7 @@ import android.content.res.AssetManager;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.SoundPool;
+import android.util.Log;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -30,6 +31,8 @@ public final class SoulKeysSoundManager {
             10, 10, 10, 10, 10, 10, 10, 10, 10, 10
     };
     private static final int MAX_VARIANTS = 10;
+    private static final int MAX_LOAD_RETRIES = 1;
+    private static final String TAG = "SoulKeysSound";
     private static final String[] TONE_IDS = {
             "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone"
     };
@@ -70,7 +73,36 @@ public final class SoulKeysSoundManager {
             soundPool.setOnLoadCompleteListener((pool, sampleId, status) -> {
                 synchronized (SoulKeysSoundManager.this) {
                     SampleInfo info = sampleInfo.get(sampleId);
-                    if (info != null) info.ready = status == 0;
+                    if (info != null) {
+                        if (status == 0) {
+                            info.ready = true;
+                        } else {
+                            Log.w(TAG, "SoundPool decode failed for "
+                                    + PACK_IDS[info.pack] + "/" + (info.variant + 1)
+                                    + ".wav (status " + status + ")");
+                            sampleInfo.remove(sampleId);
+                            sampleIds[info.pack][info.variant] = 0;
+                            if (!released && info.attempt < MAX_LOAD_RETRIES
+                                    && soundPool != null) {
+                                try {
+                                    int retryId = soundPool.load(info.path, 1);
+                                    if (retryId > 0) {
+                                        sampleIds[info.pack][info.variant] = retryId;
+                                        sampleInfo.put(retryId, new SampleInfo(
+                                                info.pack, info.variant, info.path,
+                                                info.attempt + 1));
+                                    } else {
+                                        Log.w(TAG, "SoundPool retry could not queue "
+                                                + PACK_IDS[info.pack] + "/" + (info.variant + 1));
+                                    }
+                                } catch (RuntimeException error) {
+                                    Log.w(TAG, "SoundPool retry failed for "
+                                            + PACK_IDS[info.pack] + "/" + (info.variant + 1),
+                                            error);
+                                }
+                            }
+                        }
+                    }
                     tryPendingPreview();
                 }
             });
@@ -171,32 +203,54 @@ public final class SoulKeysSoundManager {
 
     private void loadSamples(int pack) {
         File cache = new File(context.getCacheDir(), CACHE_DIRECTORY);
+        int queued = 0;
         try {
-            if (!cache.isDirectory() && !cache.mkdirs()) return;
+            if (!cache.isDirectory() && !cache.mkdirs()) {
+                Log.w(TAG, "Cannot create sound cache directory: " + cache);
+                return;
+            }
+
             for (int variant = 0; variant < VARIANT_COUNTS[pack]; variant++) {
                 synchronized (this) {
                     if (released || soundPool == null) return;
                 }
-                File wave = cachePackAsset(cache, pack, variant);
+
+                File wave;
+                try {
+                    wave = cachePackAsset(cache, pack, variant);
+                } catch (IOException error) {
+                    Log.w(TAG, "Cannot prepare " + PACK_IDS[pack] + "/"
+                            + (variant + 1) + ".wav; continuing with other variants", error);
+                    continue;
+                }
+
                 synchronized (this) {
                     if (released || soundPool == null) return;
                     try {
                         int sampleId = soundPool.load(wave.getAbsolutePath(), 1);
                         if (sampleId > 0) {
                             sampleIds[pack][variant] = sampleId;
-                            sampleInfo.put(sampleId, new SampleInfo());
+                            sampleInfo.put(sampleId, new SampleInfo(
+                                    pack, variant, wave.getAbsolutePath(), 0));
+                            queued++;
+                        } else {
+                            Log.w(TAG, "SoundPool could not queue " + PACK_IDS[pack]
+                                    + "/" + (variant + 1) + ".wav");
                         }
-                    } catch (RuntimeException ignored) {
-                        // One broken variant must not disable the remaining pack.
+                    } catch (RuntimeException error) {
+                        Log.w(TAG, "SoundPool threw while queuing " + PACK_IDS[pack]
+                                + "/" + (variant + 1) + ".wav", error);
                     }
                 }
             }
-        } catch (IOException ignored) {
-            // Missing or damaged assets leave this pack silent without affecting typing.
         } finally {
             synchronized (this) {
                 loadingPacks[pack] = false;
-                loadedPacks[pack] = true;
+                loadedPacks[pack] = queued > 0;
+                if (queued == 0 && !released) {
+                    Log.w(TAG, "No samples queued for sound pack " + PACK_IDS[pack]
+                            + "; a later preview or settings change can retry it");
+                }
                 tryPendingPreview();
             }
         }
@@ -325,6 +379,17 @@ public final class SoulKeysSoundManager {
     }
 
     private static final class SampleInfo {
+        final int pack;
+        final int variant;
+        final String path;
+        final int attempt;
         boolean ready;
+
+        SampleInfo(int pack, int variant, String path, int attempt) {
+            this.pack = pack;
+            this.variant = variant;
+            this.path = path;
+            this.attempt = attempt;
+        }
     }
 }

@@ -9,11 +9,11 @@ Do not create or push v0.0.5 until the device checklist below passes.
 Install the current 0.0.5 preview APK on the target phone and check:
 
 - Open and dismiss the keyboard repeatedly in multiple apps. Open new text fields after switching apps; the keyboard must not close unexpectedly or retain stale state.
-- Test the Terminal layout in portrait and landscape, including the utility row, Fn layer, Esc, Tab, Ctrl, Alt, Meta, Shift, arrows, Space and function keys.
+- Test the Terminal layout in portrait and landscape, including the phone-focused Fn layer: Esc, F1-F12, Tab, Ctrl, Alt, Shift, compact arrows, Home/End, Page Up/Down, forward Delete and programming symbols.
 - Switch between the normal and Fn layers repeatedly. Verify Morph, Cascade, Crossfade, Slide, Vertical Flip and Off. Confirm the layout stays aligned and every key remains tappable throughout transitions.
 - Test Shift press/release and each keypress animation. Verify character previews appear, hand off correctly while moving between held keys, and disappear on release or keyboard dismissal.
 - Hold printable keys. Characters must repeat, alternate-character mini-keyboards must stay disabled, and **sound must play only once on initial key-down, never on repeat ticks**.
-- Enable Key sounds and preview all 20 recorded packs. Check the Gboard-style system-click option and all six synthesized choices. Verify volume, mute and selection persistence after closing/reopening the IME.
+- Enable Key sounds and preview all 20 recorded packs, including every variant in any pack that previously failed. Check the Gboard-style system-click option and all six synthesized choices. Verify volume, mute and selection persistence after closing/reopening the IME.
 - Test haptics independently from sounds and animations.
 - Test Default and Emacs/Readline editing in regular text fields and a terminal. Check Ctrl+A/E, Ctrl+B/F, Alt+B/F, Alt+D, Alt+Backspace, Ctrl+D/H, Ctrl+K/U, Ctrl+W and Ctrl+Y.
 - Verify password, visible-password, web-password, numeric-password and no-personalized-learning fields do not run SoulKeys' custom Readline editing commands.

@@ -549,8 +549,9 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
-    # Strip tablet/browser extras from the terminal Fn layer and rebalance the
-    # remaining keys so no invisible gaps or stretched final keys are introduced.
+    # Keep only keys that are useful on a phone for terminal and Neovim work.
+    # Remove desktop locks, SysRq/Break, Insert, Meta, duplicate cursor select,
+    # the legacy language switch and browser/domain shortcuts.
     fn_layout = res_dir / "xml/kbd_compact_fn.xml"
     try:
         fn_tree = ET.parse(fn_layout)
@@ -560,51 +561,118 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     if len(fn_rows) != 5:
         fail(f"Expected five Fn rows, found {len(fn_rows)}")
 
-    fn_removed = []
+    removed_codes = {
+        "@integer/key_f1", "@integer/key_break", "@integer/key_sysrq",
+        "@integer/key_settings", "@integer/key_insert",
+        "@integer/key_scroll_lock", "@integer/key_num_lock",
+        "@integer/key_meta_left", "@integer/key_dpad_center",
+    }
+    removed_labels = {".com", ":-)"}
+    removed = []
     for row in fn_rows:
         for key in list(row.findall("Key")):
             label = key.get(keyboard_attr("keyLabel"))
             code = key.get(keyboard_attr("codes"))
-            if label in {".com", ":-)"} or code == "@integer/key_settings":
-                fn_removed.append(label or code)
+            if code in removed_codes or label in removed_labels:
+                removed.append(code or label)
                 row.remove(key)
-    if sorted(fn_removed) != sorted([".com", ":-)", "@integer/key_settings"]):
-        fail(f"Expected to remove .com, :-) and the legacy settings key, removed {fn_removed}")
+
+    if set(removed) != removed_codes | removed_labels:
+        fail(f"Unexpected phone Fn keys removed: {removed}")
+
+    def set_row_widths(row: ET.Element, widths: dict[str, str], description: str) -> None:
+        seen = set()
+        for key in row.findall("Key"):
+            code = key.get(keyboard_attr("codes"))
+            label = key.get(keyboard_attr("keyLabel"))
+            identity = code or label
+            if identity in widths:
+                key.set(keyboard_attr("keyWidth"), widths[identity])
+                seen.add(identity)
+        if seen != set(widths):
+            fail(f"{description} keys do not match: expected {sorted(widths)}, found {sorted(seen)}")
+        total = sum(
+            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+            for key in row.findall("Key")
+        )
+        if abs(total - 100.0) > 0.001:
+            fail(f"{description} widths must total 100%, found {total:.4f}%")
+
+    first_fn_row = fn_rows[0]
+    first_widths = {
+        "@integer/key_escape": "14%p",
+        "@integer/key_fkey_f1": "12%p",
+        "@integer/key_fkey_f2": "12%p",
+        "@integer/key_fkey_f3": "12%p",
+        "@integer/key_fkey_f4": "12%p",
+        "@integer/key_fkey_f5": "12%p",
+        "@integer/key_fkey_f6": "12%p",
+        "@integer/key_delete": "14%p",
+    }
+    if len(first_fn_row.findall("Key")) != 8:
+        fail("Phone Fn top row must contain Esc, F1-F6 and Backspace")
+    set_row_widths(first_fn_row, first_widths, "Phone Fn top row")
 
     second_fn_row = fn_rows[1]
-    second_fn_widths = {"SyRq": "14%p", "Ins": "14%p", "PgUp": "15%p"}
-    for key in second_fn_row.findall("Key"):
-        label = key.get(keyboard_attr("keyLabel"))
-        if label in second_fn_widths:
-            key.set(keyboard_attr("keyWidth"), second_fn_widths[label])
-        elif label in {"F7", "F8", "F9", "F10", "F11", "F12"}:
-            key.set(keyboard_attr("keyWidth"), "9.5%p")
-    if len(second_fn_row.findall("Key")) != 9:
-        fail("Fn utility row must retain SysRq, F7-F12, Ins and PgUp")
-    second_total = sum(
-        float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
-        for key in second_fn_row.findall("Key")
-    )
-    if abs(second_total - 100.0) > 0.001:
-        fail(f"Fn utility row widths must total 100%, found {second_total:.4f}%")
+    second_widths = {
+        "@integer/key_fkey_f7": "14%p",
+        "@integer/key_fkey_f8": "14%p",
+        "@integer/key_fkey_f9": "14%p",
+        "@integer/key_fkey_f10": "14%p",
+        "@integer/key_fkey_f11": "14%p",
+        "@integer/key_fkey_f12": "14%p",
+        "@integer/key_page_up": "16%p",
+    }
+    if len(second_fn_row.findall("Key")) != 7:
+        fail("Phone Fn second row must contain F7-F12 and Page Up")
+    set_row_widths(second_fn_row, second_widths, "Phone Fn function row")
+
+    for row_index, description in ((2, "Phone Fn symbol row"), (3, "Phone Fn navigation row")):
+        row = fn_rows[row_index]
+        if len(row.findall("Key")) != 9:
+            fail(f"{description} must contain nine keys")
+        set_row_widths(
+            row,
+            {
+                (key.get(keyboard_attr("codes")) or key.get(keyboard_attr("keyLabel"))): "11.11111111%p"
+                for key in row.findall("Key")
+            },
+            description,
+        )
 
     bottom_fn_row = fn_rows[-1]
-    arrow_codes = {
-        "@integer/key_dpad_left", "@integer/key_dpad_down",
-        "@integer/key_dpad_up", "@integer/key_dpad_right",
+    tab_key = ET.Element("Key", {
+        keyboard_attr("codes"): "@integer/key_tab",
+        keyboard_attr("keyLabel"): "Tab",
+        keyboard_attr("keyWidth"): "12%p",
+        keyboard_attr("isModifier"): "true",
+    })
+    bottom_fn_row.insert(3, tab_key)
+
+    bottom_widths = {
+        "@integer/key_fn": "12%p",
+        "@integer/key_ctrl_left": "12%p",
+        "@integer/key_alt_left": "12%p",
+        "@integer/key_tab": "12%p",
+        "@integer/key_shift": "12%p",
+        "@integer/key_dpad_left": "10%p",
+        "@integer/key_dpad_down": "10%p",
+        "@integer/key_dpad_up": "10%p",
+        "@integer/key_dpad_right": "10%p",
     }
-    arrows = [key for key in bottom_fn_row.findall("Key")
-              if key.get(keyboard_attr("codes")) in arrow_codes]
-    if len(arrows) != 4 or len(bottom_fn_row.findall("Key")) != 10:
-        fail("Fn bottom row must contain modifiers, center select and four arrows")
-    for key in arrows:
-        key.set(keyboard_attr("keyWidth"), "12.56363636%p")
-    bottom_total = sum(
-        float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
-        for key in bottom_fn_row.findall("Key")
-    )
-    if abs(bottom_total - 100.0) > 0.001:
-        fail(f"Fn bottom row widths must total 100%, found {bottom_total:.4f}%")
+    if len(bottom_fn_row.findall("Key")) != 9:
+        fail("Phone Fn bottom row must contain Fn, Ctrl, Alt, Tab, Shift and four arrows")
+    set_row_widths(bottom_fn_row, bottom_widths, "Phone Fn modifier/navigation row")
+
+    for row in fn_rows:
+        for key in row.findall("Key"):
+            code = key.get(keyboard_attr("codes"))
+            if code in {
+                "@integer/key_dpad_left", "@integer/key_dpad_down",
+                "@integer/key_dpad_up", "@integer/key_dpad_right",
+            }:
+                key.set(keyboard_attr("isRepeatable"), "true")
+
     fn_tree.write(fn_layout, encoding="utf-8", xml_declaration=True)
 
     # Normal and Fn layouts have different row counts (six and five). Their
@@ -2029,7 +2097,7 @@ def main() -> None:
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
-    print("[INFO] Fn layer: removed legacy settings, domain and smiley keys")
+    print("[INFO] Fn layer: phone-focused Esc, F1-F12, Tab, modifiers, arrows, navigation and programming symbols")
     print("[INFO] Shift transitions: configurable morph, flip and cascade animations")
     print("[INFO] Key presses: configurable spring and soft press/release animation")
     print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")

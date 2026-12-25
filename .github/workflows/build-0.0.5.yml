@@ -300,24 +300,45 @@ jobs:
           root = ET.parse(Path("build/work/res/xml/kbd_compact_fn.xml")).getroot()
           ns = "{http://schemas.android.com/apk/res-auto}"
           rows = [row for row in root if row.tag == "Row"]
-          assert len(rows) == 5
-          labels = [key.get(ns + "keyLabel") for row in rows for key in row.findall("Key")]
+          assert [len(row.findall("Key")) for row in rows] == [8, 7, 9, 9, 9]
           codes = [key.get(ns + "codes") for row in rows for key in row.findall("Key")]
+          labels = [key.get(ns + "keyLabel") for row in rows for key in row.findall("Key")]
+          assert "@integer/key_escape" in codes
+          assert all(f"@integer/key_fkey_f{i}" in codes for i in range(1, 13))
+          assert "@integer/key_tab" in codes
+          assert all(code in codes for code in (
+              "@integer/key_ctrl_left", "@integer/key_alt_left", "@integer/key_shift",
+              "@integer/key_dpad_left", "@integer/key_dpad_down",
+              "@integer/key_dpad_up", "@integer/key_dpad_right",
+              "@integer/key_home", "@integer/key_end",
+              "@integer/key_page_up", "@integer/key_page_down",
+              "@integer/key_forward_del",
+          ))
+          removed = {
+              "@integer/key_f1", "@integer/key_break", "@integer/key_sysrq",
+              "@integer/key_settings", "@integer/key_insert",
+              "@integer/key_scroll_lock", "@integer/key_num_lock",
+              "@integer/key_meta_left", "@integer/key_dpad_center",
+          }
+          assert not any(code in removed for code in codes)
           assert ".com" not in labels and ":-)" not in labels
-          assert "@integer/key_settings" not in codes
-          assert len(rows[1].findall("Key")) == 9
-          assert len(rows[-1].findall("Key")) == 10
-          for row_index in (1, 4):
-              total = sum(
-                  float(key.get(ns + "keyWidth").removesuffix("%p"))
-                  for key in rows[row_index].findall("Key")
-              )
-              assert abs(total - 100.0) < 0.001, (row_index, total)
-          PY
+          assert all(abs(sum(float(key.get(ns + "keyWidth").removesuffix("%p"))
+                             for key in row.findall("Key")) - 100.0) < 0.001
+                     for row in rows)
+          bottom = {key.get(ns + "codes"): key for key in rows[-1].findall("Key")}
+          assert all(bottom[code].get(ns + "keyWidth") == "10%p" for code in (
+              "@integer/key_dpad_left", "@integer/key_dpad_down",
+              "@integer/key_dpad_up", "@integer/key_dpad_right",
+          ))
+          assert bottom["@integer/key_tab"].get(ns + "keyLabel") == "Tab"
           grep -Fq '<integer name="config_delay_before_key_repeat_start">400</integer>' "$WORK/res/values/config.xml"
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
           test -s "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'new SoundPool.Builder()' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'continuing with other variants' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'MAX_LOAD_RETRIES = 1' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'new SampleInfo(' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+          grep -Fq 'No samples queued for sound pack' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq '.setMaxStreams(12)' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'soulkeys_sound_pack' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
           grep -Fq 'soulkeys_sound_volume' "$WORK/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"

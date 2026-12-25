@@ -102,7 +102,7 @@ The 0.0.5 sound selector expands the library to **20 recorded packs and 148 orig
 
 The master **Key sounds** toggle remains off on a fresh installation. Select a pack and enable the toggle to hear it while typing. Sound-pack previews are available in settings. Original Monkeytype recordings retain their separate GPL-3.0 attribution and license; system clicks and generated tones are not Monkeytype recordings.
 
-Fn switching now defaults to a keycap morph: matching keycaps fold and settle while their labels transition between layers. Cascade, Crossfade, Slide, Vertical Flip and Off remain selectable. The Fn layer also drops the unnecessary **.com**, **:-)** and in-keyboard settings keys. Shift-label morphing, keypress feedback and the Bounce/Soft/Off character preview remain independently configurable.
+Fn switching now defaults to a keycap morph: matching keycaps fold and settle while their labels transition between layers. Cascade, Crossfade, Slide, Vertical Flip and Off remain selectable. The phone-focused Fn layer keeps Esc, F1-F12, Tab, Ctrl, Alt, Shift, arrows, Home/End, Page Up/Down, forward Delete and programming symbols. It removes desktop-only Break, SysRq, Scroll Lock, Num Lock, Insert, Meta and duplicate cursor-select keys, plus the browser/domain and legacy settings shortcuts. The four arrow keys are reduced to 10% width each. Shift-label morphing, keypress feedback and the Bounce/Soft/Off character preview remain independently configurable.
 
 ## 0.0.3 visual priorities
 

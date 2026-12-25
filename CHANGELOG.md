@@ -17,13 +17,15 @@ All notable SoulKeys changes are documented here.
 ### Fn layer and presentation
 - Make the Fn transition default to Morph, folding matching keycaps while their labels transform between layers.
 - Retain Cascade, Crossfade, Slide, Vertical Flip and Off as selectable Fn transition styles.
-- Remove the unnecessary .com, :-) and in-keyboard settings keys from the Fn layer; rebalance the affected rows.
+- Replace the desktop-heavy Fn layer with a phone-focused terminal/Neovim layout: Esc, F1-F12, Tab, Ctrl, Alt, Shift, compact arrows, Home/End, Page Up/Down, forward Delete and programming symbols.
+- Remove Break, SysRq, Scroll Lock, Num Lock, Insert, Meta, duplicate cursor-select, .com, :-) and the legacy settings key from the Fn layer.
 - Retain configurable Shift-label morphing, keypress animation and animated character previews, with a stronger Bounce preview option.
 
 ### Sound library
 - Add ten classic Monkeytype sound packs alongside the ten mechanical-switch packs: Click, Beep, Pop, NK Creams, Typewriter, osu!, Hitmarker, Fist Fight, Rubber Keys and Fart.
 - Bundle 148 original Monkeytype WAV recordings across 20 packs and retain their separate GPL-3.0 license and attribution.
 - Add a Gboard-style Android system-click option as the default selected sound pack.
+- Isolate individual WAV/cache failures so one broken recording does not abort the rest of a pack, and retry a failed SoundPool decode once.
 - Add six synthesized sound options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone.
 - Keep sound selection, master enable, volume and preview controls in the SoulKeys settings screen. The master sound toggle is off for a fresh installation.
 
