@@ -286,6 +286,13 @@ public final class SoulKeysFoundationTest {
         check("beginning-of-line".equals(
                 SoulKeysKeymap.resolve(true, null, "C-A")),
                 "default Readline bindings resolve case-insensitively");
+        check("undo".equals(SoulKeysKeymap.resolve(true, null, "C-/"))
+                        && "undo".equals(SoulKeysKeymap.resolve(true, null, "C-_"))
+                        && "undo".equals(SoulKeysKeymap.resolve(true, null, "C-x u")),
+                "built-in undo shortcuts resolve to the opt-in host operation");
+        check("redo".equals(SoulKeysKeymap.resolve(true,
+                        java.util.Collections.singletonMap("C-x C-r", "redo"), "C-x C-r")),
+                "custom keymaps can select the opt-in redo operation");
         check("exchange-point-and-mark".equals(
                 SoulKeysKeymap.resolve(true, null, "C-x C-x")),
                 "prefix key sequences resolve to complete commands");
