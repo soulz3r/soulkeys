@@ -32,6 +32,14 @@ All notable SoulKeys changes are documented here.
 - Add six synthesized sound options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone. Render them on a dedicated background audio worker, handle partial AudioTrack writes and map keys to stable musical notes.
 - Keep sound selection, master enable, absolute 0–100 per-key output gain and preview controls in the SoulKeys settings screen. The master sound toggle is off for a fresh installation.
 
+### Settings and polish pass
+- Separate customization into a settings hub with dedicated Appearance, Motion & Animation, Sound Library, and Feedback & Previews screens.
+- Add live keyboard palette previews and per-animation Demo controls for Shift, Fn, keypress, and popup styles.
+- Separate the keyboard deck color from normal keycap colors to restore clear contrast in the default and light/dark palettes.
+- Smooth Shift and Fn easing, replace the clamped overshooting key-release curve, and give Bounce a dedicated keypress interpolator.
+- Render synthesized notes on a high-priority background audio worker using Android's system-sonification stream; preload the selected recorded pack during IME startup.
+- Add resilience logging for AudioTrack failures and retain the custom-theme-editor placeholder.
+
 ### Verification and release status
 - Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
 - Verify the generated Fn layout, all 148 WAV assets, audio-on-key-down wiring, animation resources and Android APK packaging.
