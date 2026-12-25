@@ -38,7 +38,15 @@ Use the same PC/build environment that successfully builds the preview APK. Requ
     test -z "$(git status --porcelain)"
     ! git rev-parse -q --verify refs/tags/v0.0.5 >/dev/null
 
-The working tree must be clean before tagging. Run the local build and verify the APK:
+The working tree must be clean before tagging. Run the local build and verify the APK with the same runner used for local development:
+
+    bash scripts/test-local.sh
+
+If an Android emulator is already running, include the settings navigation and interaction smoke test:
+
+    bash scripts/test-local.sh --emulator
+
+The individual checks are also available below:
 
     bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh
     python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py
