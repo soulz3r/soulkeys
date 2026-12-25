@@ -116,6 +116,12 @@ public final class SoulKeysFoundationTest {
                 "incremental search finds the previous case-insensitive match");
         check(SoulKeysReadline.findMatch("one Two", "missing", 0, false) == -1,
                 "incremental search reports a missing match");
+        check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uD801\\uDC00", 0, false) == 0,
+                "incremental search folds supplementary Unicode letters");
+        check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uDC28", 0, false) == -1,
+                "incremental search never starts inside a surrogate pair");
+        check(SoulKeysReadline.findMatch("\\uD801\\uDC28", "\\uD801\\uDC00", 2, true) == 0,
+                "reverse search compares supplementary code points");
 
         check("\u0001".equals(SoulKeysTerminalForwarder.encode(true, false, "a")),
                 "terminal Ctrl-letter becomes its canonical control byte");
