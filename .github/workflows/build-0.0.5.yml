@@ -237,24 +237,28 @@ jobs:
           grep -Fq 'mKeyboardHeight / mLayoutRows' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
           grep -Fq 'candidate.height = targetLastRowHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
           grep -Fq 'mTotalHeight = mKeyboardHeight;' "$WORK/java/org/pocketworkstation/pckeyboard/Keyboard.java"
-          grep -Fq 'new EditText(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'Be yourself; everyone else is already taken.' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'addKeyboardStatus(content);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Open Field Console' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Search settings' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'addModuleTile(row, left[0], left[1], left[2], left[3], left[4]);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'addQuickToggle(quickFirst, "Key sounds", "sound_on", false);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'Settings.Secure.DEFAULT_INPUT_METHOD' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
+          grep -Fq 'intent.putExtra("soulkeys.settings.page", page);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           python3 - <<'PY'
           from pathlib import Path
           main = Path("build/work/java/org/pocketworkstation/pckeyboard/Main.java").read_text()
-          choose = main.index('action("2. Choose SoulKeys"')
-          tester = main.index('section(content, "Keyboard test"')
-          height = main.index('section(content, "Keyboard height"')
-          assert choose < tester < height
-          assert 'keyboardTest.addView(test, testParams);' in main
-          assert 'addHeightControl(height, "Portrait", "settings_height_portrait")' in main
-          assert 'addHeightControl(height, "Landscape", "settings_height_landscape")' in main
+          settings = Path("build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text()
+          assert 'SOULKEYS  /  FIELD CONSOLE' in main and 'SOULKEYS  /  FIELD CONSOLE' in settings
+          assert 'Input, with\\nintention.' in main and 'Input, with\\nintention.' in settings
+          for page in ('keyboard', 'appearance', 'motion', 'sound',
+                       'feedback', 'profiles', 'productivity', 'system'):
+              assert '"' + page + '"' in main
+          assert 'section(content, "Keyboard test"' not in main
+          assert 'section(content, "Keyboard height"' not in main
+          assert 'section(content, "Editing engine"' not in main
+          assert 'addTextHeightSlider(size, "Portrait height"' in settings
+          assert 'addTextHeightSlider(size, "Landscape height"' in settings
           PY
-          grep -Fq 'new SeekBar(this)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'MIN_HEIGHT_PERCENT = 20' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'MAX_HEIGHT_PERCENT = 45' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'settings_height_portrait' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
-          grep -Fq 'settings_height_landscape' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'SoulKeysWindow.applyFullscreen(this);' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           grep -Fq 'SoulKeysWindow.systemBarInsets(insets)' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
           ! grep -Fq 'onWindowFocusChanged' "$WORK/java/org/pocketworkstation/pckeyboard/Main.java"
