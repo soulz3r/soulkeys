@@ -10,7 +10,8 @@ public final class SoulKeysKeyboardSettings {
     public static final String PROFILE_MAP_KEY = "soulkeys_keyboard_profiles";
 
     public static final String[] STRING_KEYS = {
-        "soulkeys_key_shape", "soulkeys_key_label_weight",
+        "soulkeys_key_shape", "soulkeys_key_fill", "soulkeys_key_fill_custom_color",
+        "soulkeys_key_label_weight",
         "soulkeys_key_label_color", "soulkeys_key_label_alignment",
         "soulkeys_key_label_custom_color", "soulkeys_hint_weight",
         "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color"
@@ -32,6 +33,8 @@ public final class SoulKeysKeyboardSettings {
 
     private static String defaultString(String key) {
         if ("soulkeys_key_shape".equals(key)) return "rounded";
+        if ("soulkeys_key_fill".equals(key)) return "theme";
+        if ("soulkeys_key_fill_custom_color".equals(key)) return "#202C24";
         if ("soulkeys_key_label_weight".equals(key)) return "medium";
         if ("soulkeys_key_label_color".equals(key)) return "theme";
         if ("soulkeys_key_label_alignment".equals(key)) return "center";
@@ -61,6 +64,10 @@ public final class SoulKeysKeyboardSettings {
     public static String normalizeString(String key, String value) {
         if ("soulkeys_key_shape".equals(key))
             return oneOf(value, "rounded", "rounded", "square", "pill");
+        if ("soulkeys_key_fill".equals(key))
+            return oneOf(value, "theme", "theme", "accent", "function", "custom");
+        if ("soulkeys_key_fill_custom_color".equals(key))
+            return validColor(value) ? value.toUpperCase(java.util.Locale.ROOT) : "#202C24";
         if ("soulkeys_key_label_weight".equals(key)
                 || "soulkeys_hint_weight".equals(key))
             return oneOf(value, "medium", "regular", "medium", "bold");
