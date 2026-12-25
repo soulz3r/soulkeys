@@ -53,9 +53,10 @@ jobs:
           test "$(scripts/version.sh --code)" = "5"
           test "$(scripts/version.sh --tag)" = "v0.0.5"
           test -s RELEASING.md
-          grep -Fq 'tags:' .github/workflows/release-0.0.3.yml
-          grep -Fq 'v0.0.3' .github/workflows/release-0.0.3.yml
-          grep -Fq 'SOULKEYS_RELEASE_KEYSTORE_BASE64' .github/workflows/release-0.0.3.yml
+          test -s .github/workflows/release-0.0.5.yml
+          grep -Fq 'v0.0.5' .github/workflows/release-0.0.5.yml
+          grep -Fq 'SOULKEYS_RELEASE_KEYSTORE_BASE64' .github/workflows/release-0.0.5.yml
+          grep -Fq 'SOULKEYS_KEYSTORE' build.sh
           grep -Fq 'gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64' RELEASING.md
           grep -Fq '## 0.0.5' CHANGELOG.md
           test -s app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java

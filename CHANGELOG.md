@@ -2,17 +2,36 @@
 
 All notable SoulKeys changes are documented here.
 
-## 0.0.5 - Architecture foundation (development)
+## 0.0.5 - Architecture foundation and release candidate
 
-- Add independent, stable keyboard-layout and editing-engine identifiers.
-- Add safe migration from the legacy Default/Emacs preference to the new Standard/Readline identifiers while retaining a compatibility value for the current IME adapter.
-- Add an immutable, validated keyboard-profile snapshot covering layout, editing engine, portrait and landscape keyboard height, appearance, motion, sound and haptic settings.
+### Keyboard foundation and input safety
+- Introduce independent, stable keyboard-layout and editing-engine identifiers.
+- Migrate legacy Default/Emacs preferences to Standard/Readline identifiers while retaining backwards-compatible values.
+- Add an immutable, validated profile snapshot covering layout, editing engine, independent portrait/landscape heights, appearance, motion, sound and haptic settings. Profile management and switching are not part of this milestone.
 - Extract Readline line and word boundary calculations into a pure Java component with host-JVM regression tests.
-- Prevent SoulKeys Readline editing shortcuts from running in text, visible-text, web and numeric password fields.
+- Prevent SoulKeys Readline editing shortcuts from running in password and no-personalized-learning fields.
 - Make Ctrl+Backspace and Ctrl+Delete remove complete Unicode code points instead of splitting UTF-16 surrogate pairs.
-- Clear the in-memory Readline kill buffer when a new input view starts, preventing text from one field from being yanked into another.
-- Preserve the existing Terminal layout, Android IME integration, touch renderer and key-repeat behavior while establishing the next architecture boundaries.
+- Clear the in-memory Readline kill buffer when a new input view starts.
+- Preserve the existing Terminal layout, Android IME integration, touch renderer and key-repeat machinery.
 
+### Fn layer and presentation
+- Make the Fn transition default to Morph, folding matching keycaps while their labels transform between layers.
+- Retain Cascade, Crossfade, Slide, Vertical Flip and Off as selectable Fn transition styles.
+- Remove the unnecessary .com, :-) and in-keyboard settings keys from the Fn layer; rebalance the affected rows.
+- Retain configurable Shift-label morphing, keypress animation and animated character previews, with a stronger Bounce preview option.
+
+### Sound library
+- Add ten classic Monkeytype sound packs alongside the ten mechanical-switch packs: Click, Beep, Pop, NK Creams, Typewriter, osu!, Hitmarker, Fist Fight, Rubber Keys and Fart.
+- Bundle 148 original Monkeytype WAV recordings across 20 packs and retain their separate GPL-3.0 license and attribution.
+- Add a Gboard-style Android system-click option as the default selected sound pack.
+- Add six synthesized sound options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone.
+- Keep sound selection, master enable, volume and preview controls in the SoulKeys settings screen. The master sound toggle is off for a fresh installation.
+
+### Verification and release status
+- Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
+- Verify the generated Fn layout, all 148 WAV assets, audio-on-key-down wiring, animation resources and Android APK packaging.
+- CI and the signed preview APK build pass. Physical-device regression testing remains required before publishing the 0.0.5 pre-release.
+- Standard QWERTY, functional Vim editing, interactive profiles and dictionary suggestions remain planned milestones, not 0.0.5 features.
 
 ## 0.0.4 - Customization and motion (development)
 
