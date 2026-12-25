@@ -1185,6 +1185,152 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+    private final class ControlDeckView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private ValueAnimator animator;
+        private float phase;
+
+        ControlDeckView(android.content.Context context) {
+            super(context);
+            setContentDescription("Animated phosphor signal trace and keyboard preview.");
+        }
+
+        private void startAnimation() {
+            if (animator != null || !isAttachedToWindow()) return;
+            animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+            animator.setDuration(5200L);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(value -> {
+                phase = (Float) value.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+
+        private void stopAnimation() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            startAnimation();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            stopAnimation();
+            super.onDetachedFromWindow();
+        }
+
+        private void drawText(Canvas canvas, String value, float x, float baseline,
+                float size, int color) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(size);
+            paint.setColor(color);
+            paint.setAlpha(220);
+            canvas.drawText(value, x, baseline, paint);
+            paint.setAlpha(255);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            String theme = currentTheme();
+            int deck = SoulKeysTheme.keyboardBackground(theme);
+            int key = SoulKeysTheme.background(theme);
+            int function = SoulKeysTheme.functionBackground(theme);
+            int accent = SoulKeysTheme.accent(theme);
+            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            float width = getWidth();
+            float height = getHeight();
+            canvas.drawColor(deck);
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(0.6f));
+            paint.setColor(SoulKeysTheme.hint(theme, FALLBACK_MUTED));
+            paint.setAlpha(28);
+            for (int i = 1; i < 8; i++) {
+                float x = width * i / 8.0f;
+                canvas.drawLine(x, dp(20), x, height - dp(8), paint);
+            }
+            for (int i = 1; i < 4; i++) {
+                float y = height * i / 4.0f;
+                canvas.drawLine(dp(5), y, width - dp(5), y, paint);
+            }
+
+            Path waveform = new Path();
+            float baseline = height * 0.34f;
+            float amplitude = height * 0.095f;
+            for (int step = 0; step <= 96; step++) {
+                float x = width * step / 96.0f;
+                float normalized = step / 96.0f;
+                float oscillation = (float) Math.sin(
+                        (normalized * 4.0f + phase * 2.0f) * Math.PI * 2.0f);
+                float envelope = 0.42f + 0.58f
+                        * (float) Math.pow(Math.sin(normalized * Math.PI), 2.0);
+                float y = baseline + oscillation * amplitude * envelope;
+                if (step == 0) waveform.moveTo(x, y);
+                else waveform.lineTo(x, y);
+            }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.8f));
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(accent);
+            paint.setAlpha(205);
+            canvas.drawPath(waveform, paint);
+
+            float scanX = phase * width;
+            paint.setStrokeWidth(dp(1.0f));
+            paint.setColor(accent);
+            paint.setAlpha(90);
+            canvas.drawLine(scanX, dp(10), scanX, height - dp(8), paint);
+
+            float gap = dp(7);
+            float keyHeight = height * 0.30f;
+            float keyWidth = (width - gap * 6.0f) / 5.0f;
+            float keyY = height * 0.70f;
+            String[] labels = {"Esc", "A", "S", "D", "↵"};
+            for (int i = 0; i < labels.length; i++) {
+                float centerX = gap + keyWidth * 0.5f + i * (keyWidth + gap);
+                float distance = Math.abs(phase * 4.0f - i);
+                float pulse = (float) Math.exp(-distance * distance * 2.4f);
+                float scale = 1.0f - 0.025f * pulse;
+                int surface = i == 0 || i == 4 ? function : key;
+                surface = blend(surface, SoulKeysTheme.pressedBackground(theme), pulse * 0.34f);
+                canvas.save();
+                canvas.translate(centerX, keyY);
+                canvas.scale(scale, scale);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(surface);
+                paint.setAlpha(255);
+                canvas.drawRoundRect(-keyWidth * 0.5f, -keyHeight * 0.5f,
+                        keyWidth * 0.5f, keyHeight * 0.5f,
+                        dp(8), dp(8), paint);
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                paint.setTextSize(dp(14));
+                paint.setColor(foreground);
+                canvas.drawText(labels[i], 0.0f, dp(5), paint);
+                canvas.restore();
+            }
+
+            drawText(canvas, "SIGNAL TRACE  /  001", dp(9), dp(13), dp(8), accent);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            paint.setColor(accent);
+            paint.setAlpha(100);
+            canvas.drawRoundRect(dp(1), dp(1), width - dp(1), height - dp(1),
+                    dp(11), dp(11), paint);
+            paint.setAlpha(255);
+            paint.setStyle(Paint.Style.FILL);
+        }
+    }
+
     private final class ThemePreviewView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
