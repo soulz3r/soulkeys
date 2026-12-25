@@ -139,4 +139,83 @@ def prepare_sound(java_dir: Path) -> None:
     text = replace_once(text, on_key_anchor, on_key_replacement,
                         "Could not play key sounds for each repeat dispatch")
 
+
+    # Preserve click timing on the initial key-down. Repeats are separate
+    # dispatches in PointerTracker, so report those without re-running onPress
+    # (which also drives modifier/chording state and haptics).
+    base_view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+    base_text = base_view.read_text(encoding="utf-8")
+    listener_anchor = "        void onRelease(int primaryCode);"
+    listener_replacement = """        /** Called for each key repeat after the initial press. */
+        void onKeyRepeat(int primaryCode);
+
+""" + listener_anchor
+    base_text = replace_once(base_text, listener_anchor, listener_replacement,
+                             "Could not extend the keyboard repeat callback")
+
+    mini_press_anchor = """            public void onPress(int primaryCode) {
+                mKeyboardActionListener.onPress(primaryCode);
+            }"""
+    mini_press_replacement = """            public void onKeyRepeat(int primaryCode) {
+                mKeyboardActionListener.onKeyRepeat(primaryCode);
+            }
+
+""" + mini_press_anchor
+    base_text = replace_once(base_text, mini_press_anchor, mini_press_replacement,
+                             "Could not forward the repeat callback from mini-keyboard")
+    base_view.write_text(base_text, encoding="utf-8")
+
+    pointer = java_dir / "org/pocketworkstation/pckeyboard/PointerTracker.java"
+    pointer_text = pointer.read_text(encoding="utf-8")
+    down_repeat_anchor = """            if (mKeys[keyIndex].repeatable) {
+                repeatKey(keyIndex);
+                mHandler.startKeyRepeatTimer(mDelayBeforeKeyRepeatStart, keyIndex, this);"""
+    down_repeat_replacement = """            if (mKeys[keyIndex].repeatable) {
+                // The first dispatch is covered by onPress; only timer ticks
+                // after this initial character are repeat sounds.
+                repeatKey(keyIndex, false);
+                mHandler.startKeyRepeatTimer(mDelayBeforeKeyRepeatStart, keyIndex, this);"""
+    pointer_text = replace_once(pointer_text, down_repeat_anchor, down_repeat_replacement,
+                                "Could not distinguish the initial repeatable-key dispatch")
+
+    repeat_method_anchor = """    public void repeatKey(int keyIndex) {
+        Key key = getKey(keyIndex);
+        if (key != null) {
+            // While key is repeating, because there is no need to handle multi-tap key, we can
+            // pass -1 as eventTime argument.
+            detectAndSendKey(keyIndex, key.x, key.y, -1);
+        }
+    }"""
+    repeat_method_replacement = """    public void repeatKey(int keyIndex) {
+        repeatKey(keyIndex, true);
+    }
+
+    private void repeatKey(int keyIndex, boolean repeated) {
+        Key key = getKey(keyIndex);
+        if (key != null) {
+            if (repeated && mListener != null && key.codes != null) {
+                mListener.onKeyRepeat(key.getPrimaryCode());
+            }
+            // While key is repeating, because there is no need to handle multi-tap key, we can
+            // pass -1 as eventTime argument.
+            detectAndSendKey(keyIndex, key.x, key.y, -1);
+        }
+    }"""
+    pointer_text = replace_once(pointer_text, repeat_method_anchor, repeat_method_replacement,
+                                "Could not add the repeat-specific keyboard callback")
+    pointer.write_text(pointer_text, encoding="utf-8")
+
+    on_release_anchor = "    public void onRelease(int primaryCode) {"
+    repeat_callback = """    public void onKeyRepeat(int primaryCode) {
+        // Preserve the original key-down click, and add one click per timer tick.
+        // Sliding input is intentionally silent, just like the initial press.
+        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
+            playKeyClick(primaryCode);
+        }
+    }
+
+"""
+    text = replace_once(text, on_release_anchor, repeat_callback + on_release_anchor,
+                        "Could not add the LatinIME repeat-sound callback")
+
     ime.write_text(text, encoding="utf-8")
