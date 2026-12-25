@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="SoulKeysKeyPreviewSoftAnimation">
+        <item name="android:windowEnterAnimation">@anim/soulkeys_key_preview_soft_in</item>
+        <item name="android:windowExitAnimation">@anim/soulkeys_key_preview_soft_out</item>
+    </style>
+</resources>
