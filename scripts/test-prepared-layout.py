@@ -256,10 +256,12 @@ if unresolved_command_branch < 0 or "return candidate.indexOf(' ') >= 0;" not in
         unresolved_command_branch:unresolved_command_branch + 180]:
     sys.exit("Unbound and disabled multi-key suffixes must not leak into editor text.")
 
+handler_start = ime_source.find("private boolean handleSoulKeysEditorCommand")
 editor_policy_guard = ime_source.find(
-    "if (!terminalOwned && !editorAdapter.mayReadText())")
-if editor_policy_guard < 0 or editor_policy_guard > ime_source.find("if (mSoulKeysSearchActive)"):
-    sys.exit("Custom editor commands must fail closed without a safe host editor.")
+    "if (!terminalOwned && !editorAdapter.mayReadText())", handler_start)
+search_state_branch = ime_source.find("if (mSoulKeysSearchActive)", handler_start)
+if handler_start < 0 or editor_policy_guard < handler_start or search_state_branch < editor_policy_guard:
+    sys.exit("Custom editor commands must fail closed before using a search or text operation.")
 
 terminal_branch = ime_source.find("if (terminalOwned)")
 terminal_forward = ime_source.find("forwardTerminalChord", terminal_branch)
