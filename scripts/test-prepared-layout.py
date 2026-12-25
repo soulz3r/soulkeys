@@ -90,7 +90,7 @@ for marker in (
 
 for marker in (
     "hideSoulKeysImeNavigationBar",
-    "Build.VERSION.SDK_INT < 36",
+    "Build.VERSION.SDK_INT < 30",
     "WindowInsets.Type.captionBar()",
 ):
     if marker not in ime_source:
