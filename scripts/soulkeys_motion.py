@@ -102,7 +102,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     set_keyboard_anchor = "    public void setKeyboard(Keyboard keyboard) {\n"
     source = replace_once(
         source, set_keyboard_anchor,
-        set_keyboard_anchor + "        cancelSoulMotionAnimations();\n",
+        set_keyboard_anchor + "        prepareSoulKeyboardTransition(keyboard);\n",
         "keyboard replacement hook",
     )
 
