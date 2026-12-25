@@ -1,6 +1,8 @@
 package org.pocketworkstation.pckeyboard;
 
+import android.os.SystemClock;
 import android.text.InputType;
+import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
@@ -8,6 +10,11 @@ import android.view.inputmethod.InputConnection;
 
 /** Android host adapter. It is the only SoulKeys layer that inspects InputConnection capabilities. */
 public final class SoulKeysEditorAdapter {
+    public static final String EXTRA_SUPPORTS_UNDO =
+            "com.soulz3r.soulkeys.extra.SUPPORTS_UNDO";
+    public static final String EXTRA_SUPPORTS_REDO =
+            "com.soulz3r.soulkeys.extra.SUPPORTS_REDO";
+
     private final InputConnection connection;
     private final EditorInfo editorInfo;
 
@@ -67,6 +74,37 @@ public final class SoulKeysEditorAdapter {
                 && extracted.text.length() <= maximumCharacters;
         return SoulKeysEditorCapabilities.supportsIncrementalSearch(
                 isTerminalOwned(), isSensitive(), complete) ? extracted : null;
+    }
+
+    /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
+    public boolean supportsUndo() {
+        return mayReadText() && editorInfo.extras != null
+                && editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false);
+    }
+
+    /** Host opt-in: generic redo shortcuts are sent only when explicitly advertised. */
+    public boolean supportsRedo() {
+        return mayReadText() && editorInfo.extras != null
+                && editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false);
+    }
+
+    public boolean performUndo() {
+        return supportsUndo() && sendControlKey(KeyEvent.KEYCODE_Z, false);
+    }
+
+    public boolean performRedo() {
+        return supportsRedo() && sendControlKey(KeyEvent.KEYCODE_Z, true);
+    }
+
+    private boolean sendControlKey(int keyCode, boolean shift) {
+        long now = SystemClock.uptimeMillis();
+        int metaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        if (shift) metaState |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState);
+        KeyEvent up = new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, metaState);
+        boolean downSent = connection.sendKeyEvent(down);
+        boolean upSent = connection.sendKeyEvent(up);
+        return downSent && upSent;
     }
 
     /** Forwards only supported Ctrl/Meta sequences to a terminal-owned line editor. */
