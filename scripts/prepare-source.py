@@ -3150,7 +3150,7 @@ def main() -> None:
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
     print("[INFO] Ctrl+A: Readline beginning-of-line enabled by default")
     print("[INFO] Renderer: Gingerbread keycaps with compact SoulKeys dimensions")
-    print("[INFO] Fn layer: phone-focused Esc, F1-F12, Tab, modifiers, arrows, navigation and programming symbols")
+    print("[INFO] Legacy Fn resource retained internally for compatibility; no main-layer Fn key is exposed")
     print("[INFO] Shift transitions: configurable morph, flip and cascade animations")
     print("[INFO] Key presses: configurable spring and soft press/release animation")
     print("[INFO] Character-only animated previews: printable keys only; alternate-character mini keyboards: disabled")

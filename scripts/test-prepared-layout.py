@@ -237,6 +237,12 @@ for license_file in ("EDITOR-LOGOS-NOTICE.txt", "MONKEYTYPE-GPL-3.0.txt", "VIM-L
     if not (third_party_assets / license_file).is_file():
         sys.exit(f"Missing bundled editor logo license material: {license_file}")
 
+settings_activity = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+settings_source = settings_activity.read_text(encoding="utf-8")
+for obsolete in ("Function and navigation keys", "Fn, arrows and other utility keys"):
+    if obsolete in settings_source:
+        sys.exit(f"Obsolete Fn-layer setting is still exposed: {obsolete}")
+
 keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 backup_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
 if "soulkeys_mode_line_layout" not in keyboard_settings.read_text(encoding="utf-8"):

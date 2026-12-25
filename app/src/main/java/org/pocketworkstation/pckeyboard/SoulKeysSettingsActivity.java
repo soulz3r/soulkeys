@@ -441,7 +441,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     private boolean isPinnablePage(String page) {
         return PAGE_KEYBOARD.equals(page) || PAGE_APPEARANCE.equals(page)
                 || PAGE_MOTION.equals(page) || PAGE_MOTION_SHIFT.equals(page)
-                || PAGE_MOTION_FN.equals(page) || PAGE_MOTION_PRESS.equals(page)
+                || PAGE_MOTION_PRESS.equals(page)
                 || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
                 || PAGE_FEEDBACK.equals(page) || PAGE_PROFILES.equals(page)
                 || PAGE_PRODUCTIVITY.equals(page) || PAGE_SYSTEM.equals(page)
@@ -1535,8 +1535,6 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "soulkeys_sound_enter", true);
         addToggle(events, "Modifiers", "Shift, Ctrl, Alt and Meta keys.",
                 "soulkeys_sound_modifiers", true);
-        addToggle(events, "Function and navigation keys", "Fn, arrows and other utility keys.",
-                "soulkeys_sound_function", true);
 
         LinearLayout packs = section(root, "Sound packs",
                 "Preview a pack before selecting it. Only one pack is active at a time.");
@@ -2602,8 +2600,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 PAGE_KEYBOARD, "layout qwerty terminal editor height repeat"},
             {"A", "Appearance", "Palettes, key radius, spacing, borders and label scale.",
                 PAGE_APPEARANCE, "theme color palette radius gap border font label"},
-            {"M", "Motion lab", "Shift, Fn, keypress, popup and global motion speed.",
-                PAGE_MOTION, "animation motion shift fn keypress popup global speed timing"},
+            {"M", "Motion lab", "Shift, keypress, popup and global motion speed.",
+                PAGE_MOTION, "animation motion shift keypress popup global speed timing"},
             {"S", "Sound library", "Sound packs, sample previews, output level and mute.",
                 PAGE_SOUND, "sound audio volume pack click typewriter mechanical"},
             {"T", "Touch response", "Haptics, vibration and full character-preview tuning.",
