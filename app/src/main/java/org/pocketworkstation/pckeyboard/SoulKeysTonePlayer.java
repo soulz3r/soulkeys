@@ -4,6 +4,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.Process;
+import android.util.Log;
 
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -14,6 +15,7 @@ final class SoulKeysTonePlayer {
     private static final int DURATION_MS = 48;
     private static final int SAMPLE_COUNT = SAMPLE_RATE * DURATION_MS / 1000;
     private static final int QUEUE_CAPACITY = 4;
+    private static final String TAG = "SoulKeysTone";
 
     private final ArrayBlockingQueue<ToneRequest> queue =
             new ArrayBlockingQueue<ToneRequest>(QUEUE_CAPACITY);
@@ -40,7 +42,11 @@ final class SoulKeysTonePlayer {
     private void runAudioLoop() {
         AudioTrack track = null;
         try {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
+            try {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
+            } catch (RuntimeException ignored) {
+                // Audio thread priority is an optimization, not a playback requirement.
+            }
             int minimum = AudioTrack.getMinBufferSize(
                     SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO,
                     AudioFormat.ENCODING_PCM_16BIT);
@@ -75,12 +81,20 @@ final class SoulKeysTonePlayer {
                     if (written < 0) {
                         throw new IllegalStateException("AudioTrack write failed: " + written);
                     }
-                    if (written == 0) break;
+                    if (written == 0) {
+                        try {
+                            Thread.sleep(1L);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                        continue;
+                    }
                     offset += written;
                 }
             }
-        } catch (RuntimeException ignored) {
-            // Audio output must never interrupt a keypress or IME lifecycle.
+        } catch (RuntimeException error) {
+            Log.w(TAG, "Synthesized key audio could not be played", error);
         } finally {
             if (track != null) {
                 try {
