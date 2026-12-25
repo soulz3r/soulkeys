@@ -221,6 +221,9 @@ public final class SoulKeysFoundationTest {
                         && !SoulKeysEditorCapabilities.allowsSurroundingText(false, true)
                         && SoulKeysEditorCapabilities.allowsSurroundingText(false, false),
                 "surrounding-text access is denied to terminal and sensitive hosts");
+        check(!SoulKeysEditorCapabilities.allowsSurroundingText(false, false, false)
+                        && SoulKeysEditorCapabilities.allowsSurroundingText(true, false, false),
+                "surrounding-text access fails closed when EditorInfo is unavailable");
         check(!SoulKeysEditorCapabilities.supportsUndoRedo(false)
                         && SoulKeysEditorCapabilities.supportsUndoRedo(true),
                 "undo and redo require an explicit safe host capability");
