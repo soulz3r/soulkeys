@@ -124,7 +124,9 @@ public final class SoulKeysSoundManager {
                 preferences.getString("soulkeys_sound_pack", "gboard"));
         int percent = preferences.getInt("soulkeys_sound_volume", 65);
         volume = Math.max(0, Math.min(100, percent)) / 100.0f;
-        if (preferences.getBoolean("sound_on", false)) {
+        if (!"gboard".equals(selectedSound) && !isTone(selectedSound)) {
+            // Warm the selected pack during IME startup/settings refresh so
+            // the first real keypress is not lost to WAV extraction and decode.
             ensureSamplesLoading(indexOfPack(selectedSound));
         }
     }
