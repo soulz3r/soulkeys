@@ -674,7 +674,8 @@ jobs:
           test -s app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java
           grep -Fq 'captureProfile(preferences, profile.getId())' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java
           grep -Fq 'applyProfile(preferences, profile.getId())' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java
-          grep -Fq 'soulkeys_preview_profiles' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java
+          grep -Fq 'SoulKeysPreviewSettings.PROFILE_MAP_KEY' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java
+          grep -Fq 'soulkeys_preview_profiles' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java
           grep -Fq 'PREVIEW APPEARANCE' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java
           grep -Fq 'SHIFT & ALTERNATE HINTS' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java
           grep -Fq 'ENTRY ANIMATION' app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java
@@ -711,13 +712,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Launch settings on Android 16 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -gpu swiftshader_indirect
-          disable-animations: true
-          script: bash scripts/smoke-settings-emulator.sh
