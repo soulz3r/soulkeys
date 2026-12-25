@@ -117,19 +117,25 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysReadline.findMatch("one Two", "missing", 0, false) == -1,
                 "incremental search reports a missing match");
 
-        check(SoulKeysTerminalForwarder.encode(true, false, "a").equals("\u0001"),
+        check("\u0001".equals(SoulKeysTerminalForwarder.encode(true, false, "a")),
                 "terminal Ctrl-letter becomes its canonical control byte");
-        check(SoulKeysTerminalForwarder.encode(false, true, "a").equals("\u001ba"),
+        check("\u001ba".equals(SoulKeysTerminalForwarder.encode(false, true, "a")),
                 "terminal Meta-letter uses an Escape prefix");
-        check(SoulKeysTerminalForwarder.encode(true, true, "a").equals("\u001b\u0001"),
+        check("\u001b\u0001".equals(SoulKeysTerminalForwarder.encode(true, true, "a")),
                 "terminal Ctrl-Meta preserves both modifiers");
-        check(SoulKeysTerminalForwarder.encode(true, false, "Space").equals("\u0000"),
+        check("\u0000".equals(SoulKeysTerminalForwarder.encode(true, false, "Space")),
                 "terminal Ctrl-Space becomes NUL");
-        check(SoulKeysTerminalForwarder.encode(false, true, "Backspace").equals("\u001b\u007f"),
+        check("\u001b\u007f".equals(SoulKeysTerminalForwarder.encode(false, true, "Backspace")),
                 "terminal Meta-Backspace becomes Escape-DEL");
         check(SoulKeysTerminalForwarder.encode(true, false, "Left") == null
                         && SoulKeysTerminalForwarder.encode(false, false, "a") == null,
                 "unsupported terminal chords remain on Android's normal event path");
+        check("\u0000".equals(SoulKeysTerminalForwarder.encode(true, false, "@")),
+                "terminal Ctrl-@ also produces NUL");
+        check("\u001b".equals(SoulKeysTerminalForwarder.encode(true, false, "[")),
+                "terminal Ctrl-[ produces Escape");
+        check("\u001c".equals(SoulKeysTerminalForwarder.encode(true, false, "\\")),
+                "terminal Ctrl-backslash produces FS");
         check(SoulKeysEditorCapabilities.supportsIncrementalSearch(false, false, true)
                         && !SoulKeysEditorCapabilities.supportsIncrementalSearch(true, false, true)
                         && !SoulKeysEditorCapabilities.supportsIncrementalSearch(false, true, true)
