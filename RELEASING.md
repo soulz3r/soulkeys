@@ -36,7 +36,7 @@ Install the latest 0.0.7 preview APK and check:
 - Test event-specific sounds for characters, Space, Delete, Enter and modifiers. Check master mute, sound selection and volume.
 - Test haptics independently from sound and animation.
 - Check Minimal, Soft and Terminal Contrast presets. Restart the app and verify choices persist.
-- Install over the previous release-signed APK, when available, and verify Android accepts the update with the persistent release certificate.
+- For an in-place upgrade test, use a local build signed with the same persistent release keystore described below. Branch CI preview artifacts are not guaranteed to use that certificate. Otherwise uninstall the previous differently signed build before installing the preview APK.
 
 ## 2. Prepare and validate the branch
 
@@ -98,6 +98,8 @@ A local build uses the debug keystore unless `SOULKEYS_KEYSTORE` points to the p
 Only use that path if the keystore is exactly the same one stored in the repository secret. Keep the keystore and an offline backup private. Never commit it.
 
 ## 4. Publish the pre-release
+
+The release workflow is committed on the 0.0.7 branch. Pushing `v0.0.7` from that branch triggers the workflow from the tagged commit; merging the branch into `main` is not required for the tag-push workflow.
 
 The latest 0.0.7 branch CI must be green, the working tree must be clean, the device checklist must pass, and the signing secret names must be present before tagging.
 
