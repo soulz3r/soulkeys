@@ -1667,6 +1667,11 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void showTextEntryDialog(String kind, String title) {
+        showTextEntryDialog(kind, title, null);
+    }
+
+    private void showTextEntryDialog(String kind, String title,
+            SoulKeysTextLibrary.Entry existing) {
         LinearLayout form = column();
         form.setPadding(dp(4), dp(6), dp(4), dp(2));
         EditText name = new EditText(this);
@@ -1674,6 +1679,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         name.setHint("Name");
         name.setTextColor(textColor());
         name.setHintTextColor(mutedColor());
+        if (existing != null) name.setText(existing.name);
         form.addView(name);
         EditText body = new EditText(this);
         body.setHint("Text or reusable command");
@@ -1681,6 +1687,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         body.setHintTextColor(mutedColor());
         body.setMinLines(4);
         body.setGravity(Gravity.TOP | Gravity.START);
+        if (existing != null) body.setText(existing.text);
         form.addView(body);
         new AlertDialog.Builder(this)
                 .setTitle(title)
@@ -1694,7 +1701,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    String id = kind + "-" + System.currentTimeMillis();
+                    String id = existing == null
+                            ? kind + "-" + System.currentTimeMillis() : existing.id;
                     SoulKeysTextLibrary.save(prefs, kind, id, entryName, value);
                     renderPage(PAGE_PRODUCTIVITY);
                 }).show();
@@ -1721,14 +1729,19 @@ public final class SoulKeysSettingsActivity extends Activity {
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
             row.addView(info, infoParams);
             info.addView(detail);
+            Button edit = action("Edit", false, view ->
+                    showTextEntryDialog(kind, "Edit " + entry.name, entry));
+            row.addView(edit, new LinearLayout.LayoutParams(dp(62), dp(42)));
+            LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(dp(68), dp(42));
+            copyParams.leftMargin = dp(5);
             Button copy = action("Copy", false, view -> copyText(entry.name, entry.text));
-            row.addView(copy, new LinearLayout.LayoutParams(dp(72), dp(42)));
+            row.addView(copy, copyParams);
             Button delete = action("×", false, view -> {
                 SoulKeysTextLibrary.delete(prefs, kind, entry.id);
                 renderPage(PAGE_PRODUCTIVITY);
             });
-            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(dp(44), dp(42));
-            deleteParams.leftMargin = dp(6);
+            LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(dp(42), dp(42));
+            deleteParams.leftMargin = dp(5);
             row.addView(delete, deleteParams);
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1906,6 +1919,23 @@ public final class SoulKeysSettingsActivity extends Activity {
                 13, accentColor()));
         diagnostics.addView(text("Profiles  ·  " + SoulKeysProfileStore.list(prefs).size(),
                 13, mutedColor()));
+        Button copyDiagnostics = action("Copy diagnostics", false, view -> {
+            String report = "SoulKeys 0.0.5\\n"
+                    + "Android: " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT + "\\n"
+                    + "Device: " + model + "\\n"
+                    + "Package: " + getPackageName() + "\\n"
+                    + "Keyboard: " + (keyboardSelected ? "Selected"
+                            : (keyboardEnabled ? "Enabled" : "Not enabled")) + "\\n"
+                    + "Layout: " + SoulKeysPreferences.getKeyboardLayout(prefs).storageValue() + "\\n"
+                    + "Editor: " + SoulKeysPreferences.getEditorEngine(prefs).storageValue() + "\\n"
+                    + "Theme: " + currentTheme() + "\\n"
+                    + "Profiles: " + SoulKeysProfileStore.list(prefs).size();
+            copyText("SoulKeys diagnostics", report);
+        });
+        LinearLayout.LayoutParams diagnosticsButtonParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        diagnosticsButtonParams.topMargin = dp(8);
+        diagnostics.addView(copyDiagnostics, diagnosticsButtonParams);
 
         LinearLayout privacy = section(root, "PRIVACY",
                 "SoulKeys does not require an account or send typing data to a server. Clipboard entries are saved only when you explicitly tap Save.");
