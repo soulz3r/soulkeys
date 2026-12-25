@@ -71,16 +71,26 @@ import xml.etree.ElementTree as ET
 
 target = sys.argv[1]
 root = ET.fromstring(sys.stdin.read())
-for node in root.iter("node"):
-    if (node.get("text") == target or node.get("content-desc") == target
-            or node.get("hint") == target):
-        bounds = node.get("bounds", "")
-        if bounds.startswith("[") and bounds.endswith("]") and node.get("enabled", "true") == "true":
-            first, second = bounds[1:-1].split("][", 1)
-            left, top = map(int, first.split(","))
-            right, bottom = map(int, second.split(","))
-            print((left + right) // 2, (top + bottom) // 2)
-            break
+nodes = list(root.iter("node"))
+if target.startswith("@edit:"):
+    index = int(target.split(":", 1)[1])
+    matches = [node for node in nodes
+               if "EditText" in node.get("class", "")
+               and node.get("enabled", "true") == "true"]
+    candidates = matches[index:index + 1]
+else:
+    candidates = [node for node in nodes
+                  if node.get("text") == target
+                  or node.get("content-desc") == target
+                  or node.get("hint") == target]
+for node in candidates:
+    bounds = node.get("bounds", "")
+    if bounds.startswith("[") and bounds.endswith("]") and node.get("enabled", "true") == "true":
+        first, second = bounds[1:-1].split("][", 1)
+        left, top = map(int, first.split(","))
+        right, bottom = map(int, second.split(","))
+        print((left + right) // 2, (top + bottom) // 2)
+        break
 ' "$target")"
     if [[ -z "$coordinates" ]]; then
         echo "[ERROR] Could not find visible UI control: $target" >&2
@@ -144,17 +154,17 @@ assert_active "$SETTINGS"
 # Exercise real profile save, apply, overwrite, rename and duplicate actions.
 tap_text "Profiles"
 tap_text "＋  Save current configuration"
-input_text "Profile name" "Smoke_Profile"
+input_text "@edit:0" "Smoke_Profile"
 tap_text "Save"
 assert_active "$SETTINGS"
 tap_text "Use profile"
 tap_text "Overwrite with current settings"
 tap_text "Overwrite"
 tap_text "Rename"
-input_text "Profile name" "Smoke_Renamed"
+input_text "@edit:0" "Smoke_Renamed"
 tap_text "Rename"
 tap_text "Duplicate"
-input_text "Profile name" "Smoke_Copy"
+input_text "@edit:0" "Smoke_Copy"
 tap_text "Duplicate"
 assert_active "$SETTINGS"
 tap_text "‹"
@@ -170,8 +180,8 @@ assert_active "$SETTINGS"
 
 tap_text "Productivity"
 tap_text "＋  New snippet"
-input_text "Name" "SmokeSnippet"
-input_text "Text or reusable command" "hello_world"
+input_text "@edit:0" "SmokeSnippet"
+input_text "@edit:1" "hello_world"
 tap_text "Save"
 tap_text "Copy"
 tap_text "＋  Save current clipboard text"
