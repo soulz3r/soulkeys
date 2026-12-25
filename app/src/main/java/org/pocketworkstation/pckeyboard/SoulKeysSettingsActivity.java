@@ -354,7 +354,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_press_animation")
                         .remove("soulkeys_shift_animation")
                         .remove("soulkeys_fn_animation")
-                        .remove("soulkeys_popup_animation");
+                        .remove("soulkeys_popup_animation")
+                        .remove("soulkeys_motion_speed")
+                        .remove("soulkeys_reduce_motion");
             } else if (PAGE_SOUND.equals(page)) {
                 editor.remove("sound_on")
                         .remove("soulkeys_sound_pack")
@@ -957,15 +959,16 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void showCustomPaletteDialog() {
-        String[] labels = {"Keyboard background", "Normal key", "Function key",
-                "Pressed key", "Foreground", "Hint text", "Accent"};
+        String[] labels = {"Key and deck base", "Function key", "Pressed key",
+                "Foreground", "Hint text", "Accent", "Cursor"};
         int[] defaults = {
-            SoulKeysTheme.background("phosphor"), SoulKeysTheme.background("phosphor"),
+            SoulKeysTheme.background("phosphor"),
             SoulKeysTheme.functionBackground("phosphor"),
             SoulKeysTheme.pressedBackground("phosphor"),
             SoulKeysTheme.text("phosphor", FALLBACK_TEXT),
             SoulKeysTheme.hint("phosphor", FALLBACK_MUTED),
-            SoulKeysTheme.accent("phosphor")
+            SoulKeysTheme.accent("phosphor"),
+            SoulKeysTheme.cursor("phosphor", FALLBACK_TEXT)
         };
         LinearLayout form = column();
         form.setPadding(dp(4), dp(6), dp(4), dp(2));
@@ -2212,6 +2215,13 @@ public final class SoulKeysSettingsActivity extends Activity {
             return "soft".equals(selectedStyle) ? 105L : 145L;
         }
 
+        private long scaledMotionDuration(long duration) {
+            if (prefs.getBoolean("soulkeys_reduce_motion", false)) return 1L;
+            int speed = Math.max(50, Math.min(150,
+                    prefs.getInt("soulkeys_motion_speed", 100)));
+            return Math.max(1L, duration * 100L / speed);
+        }
+
         private long demoDuration(String nextKind, String selectedStyle) {
             if ("soulkeys_shift_animation".equals(nextKind)) {
                 return "cascade".equals(selectedStyle) ? 410L
@@ -2240,7 +2250,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             progress = 0.0f;
             invalidate();
             animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-            animator.setDuration(Math.max(1L, demoDuration(kind, style)));
+            animator.setDuration(scaledMotionDuration(
+                    Math.max(1L, demoDuration(kind, style))));
             animator.setInterpolator(new LinearInterpolator());
             animator.addUpdateListener(value -> {
                 progress = (Float) value.getAnimatedValue();
