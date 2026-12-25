@@ -133,7 +133,7 @@ public final class SoulKeysPreviewSettings {
                     "bounce", "overshoot", "linear");
         if ("soulkeys_preview_entry_direction".equals(key)
                 || "soulkeys_preview_exit_direction".equals(key))
-            return oneOf(value, "up", "up", "down", "left", "right", "center");
+            return oneOf(value, defaultString(key, p), "up", "down", "left", "right", "center");
         return defaultString(key, p);
     }
 
