@@ -14,6 +14,7 @@ public final class SoulKeysProfile {
     private final String theme;
     private final int keyRadius;
     private final int keyGap;
+    private final String keyFont;
     private final int keyLabelScale;
     private final int keyBorderWidth;
     private final int motionSpeed;
@@ -44,7 +45,7 @@ public final class SoulKeysProfile {
                 keyboardHeightLandscapePercent, theme, keyRadius, keyGap,
                 shiftAnimation, fnAnimation, pressAnimation, previewAnimation, soundPack,
                 soundVolume, soundEnabled, hapticsEnabled, previewEnabled,
-                100, 0, 100, false, 65, 18, 26, 180);
+                100, 0, 100, false, 65, 18, 26, 180, "system");
     }
 
     public SoulKeysProfile(
@@ -56,7 +57,7 @@ public final class SoulKeysProfile {
             int soundVolume, boolean soundEnabled, boolean hapticsEnabled,
             boolean previewEnabled, int keyLabelScale, int keyBorderWidth,
             int motionSpeed, boolean reduceMotion, int hapticStrength,
-            int hapticDuration, int previewSize, int previewDuration) {
+            int hapticDuration, int previewSize, int previewDuration, String keyFont) {
         if (id == null || !id.matches("[a-z0-9][a-z0-9._-]{0,63}")) {
             throw new IllegalArgumentException("Profile id must be a lowercase stable identifier");
         }
@@ -72,6 +73,7 @@ public final class SoulKeysProfile {
         this.theme = SoulKeysTheme.isValid(theme) ? theme : "phosphor";
         this.keyRadius = clamp(keyRadius, 4, 16);
         this.keyGap = clamp(keyGap, 0, 6);
+        this.keyFont = choose(keyFont, "system", "system", "sans", "serif", "monospace");
         this.keyLabelScale = clamp(keyLabelScale, 80, 120);
         this.keyBorderWidth = clamp(keyBorderWidth, 0, 3);
         this.motionSpeed = clamp(motionSpeed, 50, 150);
@@ -170,7 +172,8 @@ public final class SoulKeysProfile {
                 readInt(values, "haptic_strength", defaults.hapticStrength),
                 readInt(values, "haptic_duration", defaults.hapticDuration),
                 readInt(values, "preview_size", defaults.previewSize),
-                readInt(values, "preview_duration", defaults.previewDuration));
+                readInt(values, "preview_duration", defaults.previewDuration),
+                read(values, "key_font", defaults.keyFont));
     }
 
     public Map<String, String> toMap() {
@@ -184,6 +187,7 @@ public final class SoulKeysProfile {
         values.put("theme", theme);
         values.put("key_radius", Integer.toString(keyRadius));
         values.put("key_gap", Integer.toString(keyGap));
+        values.put("key_font", keyFont);
         values.put("key_label_scale", Integer.toString(keyLabelScale));
         values.put("key_border_width", Integer.toString(keyBorderWidth));
         values.put("motion_speed", Integer.toString(motionSpeed));
@@ -213,6 +217,7 @@ public final class SoulKeysProfile {
     public String getTheme() { return theme; }
     public int getKeyRadius() { return keyRadius; }
     public int getKeyGap() { return keyGap; }
+    public String getKeyFont() { return keyFont; }
     public int getKeyLabelScale() { return keyLabelScale; }
     public int getKeyBorderWidth() { return keyBorderWidth; }
     public int getMotionSpeed() { return motionSpeed; }
