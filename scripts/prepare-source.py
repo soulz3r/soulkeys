@@ -1524,17 +1524,24 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
-            int soulKeyRestColor = soulKeyChecked ? SoulKeysTheme.pressedBackground(soulTheme)
-                    : (soulKeyFunction
-                            ? blendSoulMotionColor(SoulKeysTheme.background(soulTheme),
-                                    SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint)
-                            : SoulKeysTheme.background(soulTheme));
-            if ("accent".equals(soulKeyFillMode)) {
-                soulKeyRestColor = soulAccentColor;
-            } else if ("function".equals(soulKeyFillMode)) {
-                soulKeyRestColor = SoulKeysTheme.functionBackground(soulTheme);
-            } else if ("custom".equals(soulKeyFillMode)) {
-                soulKeyRestColor = soulConfiguredKeyFillColor;
+            int soulKeyRestColor;
+            if (soulKeyChecked) {
+                soulKeyRestColor = SoulKeysTheme.pressedBackground(soulTheme);
+            } else {
+                int soulKeyBaseFillColor = SoulKeysTheme.background(soulTheme);
+                if ("accent".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = soulAccentColor;
+                } else if ("function".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = SoulKeysTheme.functionBackground(soulTheme);
+                } else if ("custom".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = soulConfiguredKeyFillColor;
+                }
+                if (soulKeyFunction && !"function".equals(soulKeyFillMode)) {
+                    soulKeyBaseFillColor = blendSoulMotionColor(
+                            soulKeyBaseFillColor,
+                            SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint);
+                }
+                soulKeyRestColor = soulKeyBaseFillColor;
             }
             int soulKeyBackgroundColor = blendSoulMotionColor(
                     soulKeyRestColor, SoulKeysTheme.pressedBackground(soulTheme), soulPressVisual);
@@ -1572,8 +1579,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                                     : ("pulse".equals(soulPressAnimation) ? 1.35f : 0.75f));
                     soulKeyPulsePaint.setStrokeWidth(soulDensity * stroke);
                     canvas.drawRoundRect(soulKeyPulseBounds,
-                            keyCapRadius + soulDensity + spread,
-                            keyCapRadius + soulDensity + spread, soulKeyPulsePaint);
+                            soulKeyDrawRadius + soulDensity + spread,
+                            soulKeyDrawRadius + soulDensity + spread, soulKeyPulsePaint);
                 }
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
