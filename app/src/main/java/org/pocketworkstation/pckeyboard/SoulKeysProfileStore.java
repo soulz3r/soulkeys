@@ -131,6 +131,7 @@ public final class SoulKeysProfileStore {
                 preferences.getBoolean("soulkeys_preview_enabled", true),
                 preferences.getInt("soulkeys_key_label_scale", 100),
                 preferences.getInt("soulkeys_key_border_width", 0),
+                preferences.getInt("soulkeys_function_key_tint", 100),
                 preferences.getInt("soulkeys_motion_speed", 100),
                 preferences.getBoolean("soulkeys_reduce_motion", false),
                 preferences.getInt("soulkeys_haptic_strength", 65),
@@ -204,6 +205,7 @@ public final class SoulKeysProfileStore {
                 .putInt("soulkeys_key_gap", profile.getKeyGap())
                 .putInt("soulkeys_key_label_scale", profile.getKeyLabelScale())
                 .putInt("soulkeys_key_border_width", profile.getKeyBorderWidth())
+                .putInt("soulkeys_function_key_tint", profile.getFunctionKeyTint())
                 .putInt("soulkeys_motion_speed", profile.getMotionSpeed())
                 .putBoolean("soulkeys_reduce_motion", profile.isReduceMotion())
                 .putInt("soulkeys_haptic_strength", profile.getHapticStrength())
