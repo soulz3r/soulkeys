@@ -53,7 +53,7 @@ The build is a standalone shell script. It does not use Gradle, Android Studio, 
 
 The script fetches the pinned source, prepares the reduced SoulKeys application, compiles the existing native dictionary JNI library with the Android NDK, compiles resources with AAPT2, compiles Java and converts it with D8, packages and signs the APK, verifies the signature, prints the SHA-256 checksum, and starts a local HTTP server on port 8000.
 
-Open `http://<PC-IP>:8000/soulkeys-0.0.3.apk` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
+Open `http://<PC-IP>:8000/$(scripts/version.sh --apk)` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
 
 Use `./build.sh --no-serve` to build without starting the HTTP server. The output is written to `build/soulkeys-<version>.apk`.
 
