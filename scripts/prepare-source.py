@@ -1453,9 +1453,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
         + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
         + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
-        + "        final int soulTextColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : mKeyTextColor);\n"
-        + "        final int soulHintColor = \"amber\".equals(soulTheme) ? Color.rgb(168, 136, 96) : (\"mono\".equals(soulTheme) ? Color.rgb(145, 145, 145) : mKeyHintColor);\n"
-        + "        final int soulAccentColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : Color.rgb(184, 228, 155));\n"
+        + "        final int soulTextColor = SoulKeysTheme.text(soulTheme, mKeyTextColor);\n"
+        + "        final int soulHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);\n"
+        + "        final int soulAccentColor = SoulKeysTheme.accent(soulTheme);\n"
+        + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
         + "        paintHint.setColor(soulHintColor);\n"
         + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
         + "        final Paint soulKeyPulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
@@ -1470,7 +1471,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         fail("Could not locate the key label color assignment")
     base_text = base_text.replace(
         paint_color_anchor,
-        "            paint.setColor(key.isCursor ? mKeyCursorColor : soulTextColor);",
+        "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
     )
 
     background_draw_anchor = """            float yscale = 1.0f;
@@ -1544,10 +1545,11 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
-            int soulKeyRestColor = soulKeyChecked ? Color.rgb(42, 47, 68)
-                    : (soulKeyFunction ? Color.rgb(34, 40, 58) : Color.rgb(27, 31, 42));
+            int soulKeyRestColor = soulKeyChecked ? SoulKeysTheme.pressedBackground(soulTheme)
+                    : (soulKeyFunction ? SoulKeysTheme.functionBackground(soulTheme)
+                            : SoulKeysTheme.background(soulTheme));
             int soulKeyBackgroundColor = blendSoulMotionColor(
-                    soulKeyRestColor, Color.rgb(58, 64, 87), soulPressVisual);
+                    soulKeyRestColor, SoulKeysTheme.pressedBackground(soulTheme), soulPressVisual);
             if (mSoulLayerAnimator != null && soulLayerProgress < 1.0f) {
                 float transitionPulse = 0.18f
                         * (float) Math.sin(Math.PI * soulLayerProgress);
