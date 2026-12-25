@@ -628,7 +628,13 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
         reportParams.topMargin = dp(12);
         footer.addView(report, reportParams);
-        Button issues = action("Browse issues and feedback  ↗", false, view ->
+        Button feedback = action("Share feedback or an idea  ↗", false, view ->
+                openExternal("https://github.com/soulz3r/soulkeys/issues/new?template=feature_request.yml&title=%5BFeedback%5D%20"));
+        LinearLayout.LayoutParams feedbackParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
+        feedbackParams.topMargin = dp(8);
+        footer.addView(feedback, feedbackParams);
+        Button issues = action("Browse open issues  ↗", false, view ->
                 openExternal("https://github.com/soulz3r/soulkeys/issues"));
         LinearLayout.LayoutParams issuesParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
