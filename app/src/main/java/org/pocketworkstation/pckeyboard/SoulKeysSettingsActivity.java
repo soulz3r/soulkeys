@@ -179,17 +179,32 @@ public final class SoulKeysSettingsActivity extends Activity {
         addSlider(geometry, "Extra key separation", "soulkeys_key_gap", 0, 4, 2, " dp");
 
         LinearLayout shiftMotion = section(root, "Shift transition",
-                "Choose how faded alternate symbols move into the main key labels.");
+                "Move faded alternate symbols into the key center, then settle them into their exact resting position.");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "morph", "Hint morph");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "flip", "Vertical flip");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "cascade", "Cascade");
         chooseOption(shiftMotion, "soulkeys_shift_animation", "morph", "off", "Off");
 
+        LinearLayout fnMotion = section(root, "Fn layer transition",
+                "Animate the labels when switching between the normal and Fn layers.");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "cascade", "Cascade");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "crossfade", "Crossfade");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "slide", "Slide");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "flip", "Vertical flip");
+        chooseOption(fnMotion, "soulkeys_fn_animation", "cascade", "off", "Off");
+
         LinearLayout pressMotion = section(root, "Key press animation",
-                "Tune the press-in response and the release bounce.");
+                "Give each press a tactile response and each release a controlled rebound.");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "spring", "Spring");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "soft", "Soft");
+        chooseOption(pressMotion, "soulkeys_press_animation", "spring", "impact", "Impact");
         chooseOption(pressMotion, "soulkeys_press_animation", "spring", "off", "Off");
+
+        LinearLayout popupMotion = section(root, "Key preview popup",
+                "Choose how the enlarged character preview appears and changes while typing.");
+        chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "bounce", "Bounce");
+        chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "soft", "Soft");
+        chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "off", "Off");
 
         LinearLayout feedback = section(root, "Feedback",
                 "Control touch feedback independently from the key animations.");
@@ -213,6 +228,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                     .remove("soulkeys_press_scale")
                     .remove("soulkeys_press_animation")
                     .remove("soulkeys_shift_animation")
+                    .remove("soulkeys_fn_animation")
+                    .remove("soulkeys_popup_animation")
                     .remove("soulkeys_preview_enabled")
                     .remove("vibrate_on")
                     .remove("sound_on")
