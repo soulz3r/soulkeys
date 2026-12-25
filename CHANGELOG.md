@@ -12,7 +12,8 @@ All notable SoulKeys changes are documented here.
 
 ### Readline and Emacs operations
 - Implement line and buffer movement, character and word navigation, forward/backward deletion, line and word kills, yank and kill-ring rotation.
-- Add mark, exchange-point-and-mark, select-buffer, copy-region and kill-region operations, guarded by complete host text snapshots.
+- Add mark, exchange-point-and-mark, select-buffer, copy-region and kill-region operations, guarded by complete host text snapshots. Copy/kill-region resolve the stored mark against the active cursor even when Android has collapsed the visible selection.
+- Refuse line/word navigation, deletion, transpose and case-conversion edits when the 2,048-character surrounding-text window cannot prove the relevant line or word boundary is complete.
 - Add incremental forward/reverse search with repeat, cancellation and acceptance. It is available only when a non-sensitive editor supplies the complete text buffer within the 65,536-character cap.
 - Add case conversion and Unicode-aware character/word transposition, including cursor-at-buffer-boundary and cursor-inside-word handling.
 - Use code-point-safe scanning for supplementary Unicode characters and combining marks; handle LF and CRLF line endings.
