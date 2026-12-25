@@ -1239,10 +1239,14 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
         + "        final int soulTextColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : mKeyTextColor);\n"
         + "        final int soulHintColor = \"amber\".equals(soulTheme) ? Color.rgb(168, 136, 96) : (\"mono\".equals(soulTheme) ? Color.rgb(145, 145, 145) : mKeyHintColor);\n"
+        + "        final int soulAccentColor = \"amber\".equals(soulTheme) ? Color.rgb(255, 204, 128) : (\"mono\".equals(soulTheme) ? Color.rgb(232, 232, 232) : Color.rgb(184, 228, 155));\n"
         + "        paintHint.setColor(soulHintColor);\n"
         + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        final Paint soulKeyPulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        soulKeyPulsePaint.setStyle(Paint.Style.STROKE);\n"
         + "        final Path keyContentClip = new Path();\n"
-        + "        final RectF keyContentBounds = new RectF();\n",
+        + "        final RectF keyContentBounds = new RectF();\n"
+        + "        final RectF soulKeyPulseBounds = new RectF();\n",
     )
 
     paint_color_anchor = "            paint.setColor(key.isCursor ? mKeyCursorColor : mKeyTextColor);"
@@ -1284,21 +1288,37 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                 else if (state == android.R.attr.state_checked) soulKeyChecked = true;
                 else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
-            if (soulKeyPressed && soulPressScale) {
-                canvas.scale(0.97f, 0.97f, key.width * 0.5f, key.height * 0.5f);
+            float soulPressRaw = getSoulPressProgress(key);
+            float soulPressVisual = "off".equals(soulPressAnimation)
+                    ? (soulKeyPressed ? 1.0f : 0.0f)
+                    : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+            float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
+                    : ("soft".equals(soulPressAnimation) ? 0.027f : 0.045f);
+            if (!"off".equals(soulPressAnimation)) {
+                float pressScale = 1.0f
+                        - Math.max(-0.08f, Math.min(1.0f, soulPressRaw)) * soulPressStrength;
+                canvas.scale(pressScale, pressScale,
+                        key.width * 0.5f, key.height * 0.5f);
             }
             keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
-            int soulKeyBackgroundColor;
-            if (soulKeyPressed) {
-                soulKeyBackgroundColor = Color.rgb(58, 64, 87);
-            } else if (soulKeyChecked) {
-                soulKeyBackgroundColor = Color.rgb(42, 47, 68);
-            } else if (soulKeyFunction) {
-                soulKeyBackgroundColor = Color.rgb(34, 40, 58);
-            } else {
-                soulKeyBackgroundColor = Color.rgb(27, 31, 42);
+            int soulKeyRestColor = soulKeyChecked ? Color.rgb(42, 47, 68)
+                    : (soulKeyFunction ? Color.rgb(34, 40, 58) : Color.rgb(27, 31, 42));
+            int soulKeyBackgroundColor = blendSoulMotionColor(
+                    soulKeyRestColor, Color.rgb(58, 64, 87), soulPressVisual);
+            if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
+                soulKeyPulseBounds.set(keyContentBounds);
+                soulKeyPulseBounds.inset(-soulDensity, -soulDensity);
+                soulKeyPulsePaint.setColor(soulAccentColor);
+                int pulseAlpha = "impact".equals(soulPressAnimation) ? 66 : 46;
+                soulKeyPulsePaint.setAlpha(Math.round(pulseAlpha * soulPressVisual
+                        * (mBackgroundAlpha / 255.0f)));
+                soulKeyPulsePaint.setStrokeWidth(soulDensity
+                        * ("impact".equals(soulPressAnimation) ? 1.1f : 0.75f));
+                canvas.drawRoundRect(soulKeyPulseBounds,
+                        keyCapRadius + soulDensity, keyCapRadius + soulDensity,
+                        soulKeyPulsePaint);
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
             soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
