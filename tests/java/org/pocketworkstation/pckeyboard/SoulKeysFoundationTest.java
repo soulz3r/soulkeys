@@ -58,6 +58,20 @@ public final class SoulKeysFoundationTest {
                 "developer", "  Developer  ", SoulKeysModes.KeyboardLayout.TERMINAL,
                 SoulKeysModes.EditorEngine.READLINE, 99, 15, "amber", 99, -3, "flip", "slide",
                 "impact", "soft", "razer-green", 140, true, true, false);
+        SoulKeysProfile motionPresets = new SoulKeysProfile(
+                "motion", "Motion", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 30, 30, "phosphor", 10, 2,
+                "ripple", "ripple", "tilt", "elastic", "gboard",
+                65, false, false, true);
+        check("tilt".equals(motionPresets.getPressAnimation()),
+                "tilt press preset must be accepted");
+        SoulKeysProfile squishPreset = new SoulKeysProfile(
+                "squish", "Squish", SoulKeysModes.KeyboardLayout.TERMINAL,
+                SoulKeysModes.EditorEngine.READLINE, 30, 30, "phosphor", 10, 2,
+                "ripple", "ripple", "squish", "elastic", "gboard",
+                65, false, false, true);
+        check("squish".equals(squishPreset.getPressAnimation()),
+                "squish press preset must be accepted");
         check("Developer".equals(custom.getName()), "profile name trimming");
         check(custom.getKeyboardHeightPortraitPercent() == 45
                 && custom.getKeyboardHeightLandscapePercent() == 20,
