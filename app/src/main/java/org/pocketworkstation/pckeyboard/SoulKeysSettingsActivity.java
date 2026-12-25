@@ -68,11 +68,13 @@ public final class SoulKeysSettingsActivity extends Activity {
     private void chooseTheme(LinearLayout parent, final String value, String label) {
         Button b = new Button(this);
         b.setAllCaps(false);
-        b.setText(label + (value.equals(prefs.getString("soulkeys_theme", "phosphor"))
-                ? "  ✓" : ""));
-        b.setTextColor(value.equals(prefs.getString("soulkeys_theme", "phosphor")) ? BG : TEXT);
-        b.setBackground(surface(value.equals(prefs.getString("soulkeys_theme", "phosphor"))
-                ? ACCENT : Color.rgb(34, 40, 58), 12));
+        boolean selected = value.equals(prefs.getString("soulkeys_theme", "phosphor"));
+        b.setText(label + (selected ? "  ✓" : ""));
+        b.setTextColor(SoulKeysTheme.text(value, TEXT));
+        GradientDrawable swatch = surface(SoulKeysTheme.background(value), 12);
+        swatch.setStroke(dp(selected ? 2 : 1),
+                selected ? ACCENT : SoulKeysTheme.accent(value));
+        b.setBackground(swatch);
         b.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
                 prefs.edit().putString("soulkeys_theme", value).apply();
