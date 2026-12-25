@@ -37,6 +37,10 @@ for marker in (
     'soulkeys_preview_text_color',
     'soulkeys_preview_background',
     'soulkeys_preview_position',
+    'soulkeys_preview_entry_direction',
+    'soulkeys_preview_exit_direction',
+    'soulkeys_preview_movement_intensity',
+    'soulkeys_preview_scale_intensity',
     'soulkeys_preview_hold_visible',
     'soulkeys_preview_max_duration',
     'soulkeys_preview_offset_x',
@@ -53,6 +57,8 @@ activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulK
 activity = activity_path.read_text(encoding="utf-8")
 for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
+               "MOTION INTENSITY", "INTERRUPTION BEHAVIOUR",
+               "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
                "SHIFT & ALTERNATE HINTS"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned customization section: {marker}")
