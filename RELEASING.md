@@ -11,6 +11,11 @@ Do not create or push `v0.0.7` until the physical-device checklist passes. A gre
 Install the latest 0.0.7 preview APK and check:
 
 - Verify the main bottom row is Ctrl, Space, Alt. The permanent Fn key and dedicated main-layer arrows must not appear.
+- Tap Shift once and type a printable character. Verify one-shot Shift is consumed after that character.
+- Double-tap Shift within Android's double-tap timeout to lock Caps Lock, then tap Shift to unlock it. A second tap outside the timeout must not lock Caps Lock.
+- Verify Ctrl and Alt still send real modifier events to the focused application.
+- Exercise keycap shape, fill, custom fill color and shadow. Verify primary labels and Shift hints respond independently to font, weight, color, alignment, opacity, scale and position.
+- Exercise Shift, keypress and character-preview animation styles, speed and reduced-motion behavior.
 - In the default compact mode-line layout, verify the editor logo and status appear inside the Space key. Tap Space repeatedly and confirm every tap inserts exactly one ordinary space.
 - Switch to the seventh-row mode-line option. Verify the status row appears at the top, the normal Space key still works, and the layout does not clip or make the typing keys uncomfortably small.
 - Switch between compact and seventh-row mode lines while the keyboard is open. Verify the layout changes immediately and the correct editor status remains visible.

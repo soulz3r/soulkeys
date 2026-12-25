@@ -10,6 +10,7 @@ All notable SoulKeys changes are documented here.
 - Added locally bundled GNU Emacs and Vim editor logos with attribution and license notices; Standard mode uses the SoulKeys terminal mark.
 - Removed the permanent Fn key and dedicated main-layer arrows. The main bottom row is now Ctrl, Space, Alt.
 - Persisted the mode-line layout choice through named profiles and settings backup/restore.
+- Added a version-specific signed GitHub pre-release workflow and a 0.0.7 physical-device release checklist.
 
 ### Editing engine boundaries
 - Separate command registration, pure keymap resolution, multi-key sequence state, Android editor capabilities and terminal-owned control-sequence forwarding.
