@@ -78,10 +78,33 @@ public final class SoulKeysFoundationTest {
                 "missing profile data must use safe defaults");
         check(SoulKeysTheme.isValid("catppuccin-mocha")
                 && SoulKeysTheme.isValid("tokyo-storm")
-                && SoulKeysTheme.isValid("phosphor-rose"),
-                "named theme variants must be recognized");
+                && SoulKeysTheme.isValid("phosphor-rose")
+                && SoulKeysTheme.isValid("phosphor-high-contrast")
+                && SoulKeysTheme.isValid("kanagawa-dragon")
+                && SoulKeysTheme.isValid("solarized-light")
+                && SoulKeysTheme.isValid("github-dark"),
+                "named theme families and variants must be recognized");
         check(!SoulKeysTheme.isValid("made-up-theme"),
                 "unknown theme identifiers must be rejected");
+
+        String[] toneModes = {
+            "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone"
+        };
+        for (String mode : toneModes) {
+            short[] pcm = SoulKeysToneGenerator.synthesize(mode, -65, 0.65f, 22050, 1190);
+            check(pcm.length == 1190, "tone sample count for " + mode);
+            boolean audible = false;
+            for (short sample : pcm) {
+                check(sample != Short.MIN_VALUE && sample != Short.MAX_VALUE,
+                        "tone must retain headroom for " + mode);
+                audible |= sample != 0;
+            }
+            check(audible, "tone must contain audible samples for " + mode);
+        }
+        short[] silentTone = SoulKeysToneGenerator.synthesize("sine", 65, 0.0f, 22050, 1190);
+        for (short sample : silentTone) {
+            check(sample == 0, "zero tone volume must produce silence");
+        }
 
         Map<String, String> malformed = new java.util.HashMap<String, String>();
         malformed.put("id", "Invalid Profile ID");
