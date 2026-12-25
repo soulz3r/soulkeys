@@ -98,6 +98,53 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysReadline.isWordCharacter('_') && SoulKeysReadline.isWordCharacter('7')
                         && !SoulKeysReadline.isWordCharacter('-'),
                 "word classification handles identifiers and punctuation");
+        check(SoulKeysReadline.nextWordStart("\uD83D\uDE00alpha") == 2,
+                "word scanning skips supplementary punctuation without splitting it");
+        check(SoulKeysReadline.previousWordStart("go \uD801\uDC00x") == 3,
+                "backward word scanning recognizes supplementary Unicode letters");
+        check(SoulKeysReadline.previousWordLength("go \uD801\uDC00x") == 3,
+                "backward word length preserves supplementary code points");
+        check(SoulKeysReadline.charsToKillLine("\\nnext") == 1,
+                "kill-line includes the newline when already at end of line");
+        check(SoulKeysReadline.charsToKillLine("line\\nnext") == 4,
+                "kill-line stops before the line terminator when text remains");
+        check("a".equals(SoulKeysReadline.removeLastCodePoint("a\uD83D\uDE00")),
+                "incremental-search backspace removes one complete code point");
+        check(SoulKeysReadline.findMatch("one Two two", "TWO", 0, false) == 4,
+                "incremental search finds a case-insensitive forward match");
+        check(SoulKeysReadline.findMatch("one Two two", "two", 10, true) == 8,
+                "incremental search finds the previous case-insensitive match");
+        check(SoulKeysReadline.findMatch("one Two", "missing", 0, false) == -1,
+                "incremental search reports a missing match");
+
+        check(SoulKeysTerminalForwarder.encode(true, false, "a").equals("\u0001"),
+                "terminal Ctrl-letter becomes its canonical control byte");
+        check(SoulKeysTerminalForwarder.encode(false, true, "a").equals("\u001ba"),
+                "terminal Meta-letter uses an Escape prefix");
+        check(SoulKeysTerminalForwarder.encode(true, true, "a").equals("\u001b\u0001"),
+                "terminal Ctrl-Meta preserves both modifiers");
+        check(SoulKeysTerminalForwarder.encode(true, false, "Space").equals("\u0000"),
+                "terminal Ctrl-Space becomes NUL");
+        check(SoulKeysTerminalForwarder.encode(false, true, "Backspace").equals("\u001b\u007f"),
+                "terminal Meta-Backspace becomes Escape-DEL");
+        check(SoulKeysTerminalForwarder.encode(true, false, "Left") == null
+                        && SoulKeysTerminalForwarder.encode(false, false, "a") == null,
+                "unsupported terminal chords remain on Android's normal event path");
+        check(SoulKeysEditorCapabilities.supportsIncrementalSearch(false, false, true)
+                        && !SoulKeysEditorCapabilities.supportsIncrementalSearch(true, false, true)
+                        && !SoulKeysEditorCapabilities.supportsIncrementalSearch(false, true, true)
+                        && !SoulKeysEditorCapabilities.supportsIncrementalSearch(false, false, false),
+                "incremental search is enabled only for complete non-sensitive text editors");
+        check(SoulKeysEditorCapabilities.forwardsHistoryToHost(true)
+                        && !SoulKeysEditorCapabilities.forwardsHistoryToHost(false),
+                "history commands remain terminal-owned");
+        check(!SoulKeysEditorCapabilities.allowsSurroundingText(true, false)
+                        && !SoulKeysEditorCapabilities.allowsSurroundingText(false, true)
+                        && SoulKeysEditorCapabilities.allowsSurroundingText(false, false),
+                "surrounding-text access is denied to terminal and sensitive hosts");
+        check(!SoulKeysEditorCapabilities.supportsUndoRedo(false)
+                        && SoulKeysEditorCapabilities.supportsUndoRedo(true),
+                "undo and redo require an explicit safe host capability");
 
         check("C-M-k".equals(SoulKeysKeymap.normalizeShortcut("M-C-K")),
                 "keymap shortcuts normalize modifier order and case");
@@ -111,6 +158,30 @@ public final class SoulKeysFoundationTest {
                 "key sequences are limited to three chords");
         check(SoulKeysKeymap.normalizeShortcut("Ctrl-") == null,
                 "modifier-only shortcuts are rejected");
+        check(SoulKeysKeymap.normalizeShortcut("C-C-x") == null
+                        && SoulKeysKeymap.normalizeShortcut("M-M-x") == null,
+                "duplicate modifiers are rejected");
+        check(SoulKeysKeymap.normalizeCommand("ISearch-Backward") != null
+                        && SoulKeysKeymap.commands().contains("isearch-forward"),
+                "command registration is independent and case-normalized");
+        check(SoulKeysKeymap.resolve(true, null, "C-Backspace") != null
+                        && SoulKeysKeymap.resolve(true, null, "C-h") == null,
+                "C-Backspace deletes while C-h remains available as a prefix");
+        java.util.Map<String, String> prefixBindings =
+                new java.util.LinkedHashMap<String, String>();
+        prefixBindings.put("C-c C-b", "backward-char");
+        prefixBindings.put("C-h C-f", "forward-char");
+        check(SoulKeysKeymap.isPrefix(true, prefixBindings, "C-c")
+                        && SoulKeysKeymap.isPrefix(true, prefixBindings, "C-h"),
+                "C-c and C-h can begin user-defined multi-key sequences");
+        check(SoulKeysKeymap.bindingConflict(prefixBindings, "C-x C-s") == null,
+                "independent multi-key bindings can share a prefix");
+        check(SoulKeysKeymap.bindingConflict(prefixBindings, "C-x") != null,
+                "a prefix root cannot also be a complete command");
+        check(SoulKeysKeymap.bindingConflict(prefixBindings, "C-x C-x C-s") != null,
+                "a sequence cannot extend an existing complete binding");
+        check(SoulKeysKeymap.bindingConflict(prefixBindings, "C-c C-b C-f") != null,
+                "a complete custom binding cannot also be a prefix");
         check("beginning-of-line".equals(
                 SoulKeysKeymap.resolve(true, null, "C-A")),
                 "default Readline bindings resolve case-insensitively");
