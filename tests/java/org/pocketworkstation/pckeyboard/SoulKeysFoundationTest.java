@@ -104,9 +104,9 @@ public final class SoulKeysFoundationTest {
                 "backward word scanning recognizes supplementary Unicode letters");
         check(SoulKeysReadline.previousWordLength("go \uD801\uDC00x") == 3,
                 "backward word length preserves supplementary code points");
-        check(SoulKeysReadline.charsToKillLine("\\nnext") == 1,
+        check(SoulKeysReadline.charsToKillLine("\nnext") == 1,
                 "kill-line includes the newline when already at end of line");
-        check(SoulKeysReadline.charsToKillLine("line\\nnext") == 4,
+        check(SoulKeysReadline.charsToKillLine("line\nnext") == 4,
                 "kill-line stops before the line terminator when text remains");
         check("a".equals(SoulKeysReadline.removeLastCodePoint("a\uD83D\uDE00")),
                 "incremental-search backspace removes one complete code point");
