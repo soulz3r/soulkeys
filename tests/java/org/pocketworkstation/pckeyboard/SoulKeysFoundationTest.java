@@ -108,6 +108,10 @@ public final class SoulKeysFoundationTest {
                 "kill-line includes the newline when already at end of line");
         check(SoulKeysReadline.charsToKillLine("line\nnext") == 4,
                 "kill-line stops before the line terminator when text remains");
+        check(SoulKeysReadline.charsToLineBoundary("line\r\nnext", false) == 4,
+                "end-of-line stops before a CRLF terminator");
+        check(SoulKeysReadline.charsToKillLine("\r\nnext") == 2,
+                "kill-line removes both characters of a CRLF terminator at EOL");
         check("a".equals(SoulKeysReadline.removeLastCodePoint("a\uD83D\uDE00")),
                 "incremental-search backspace removes one complete code point");
         check(SoulKeysReadline.findMatch("one Two two", "TWO", 0, false) == 4,
