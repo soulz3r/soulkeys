@@ -158,7 +158,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         LinearLayout geometry = section(root, "Key shape & spacing",
                 "Adjust the visible keycap shape without shrinking touch targets.");
         addSlider(geometry, "Corner radius", "soulkeys_key_radius", 6, 10, 10, " dp");
-        addSlider(geometry, "Key separation", "soulkeys_key_gap", 0, 4, 2, " dp");
+        addSlider(geometry, "Extra key separation", "soulkeys_key_gap", 0, 4, 2, " dp");
 
         LinearLayout motion = section(root, "Motion & feedback",
                 "Keep interactions subtle. Disable scale feedback if you prefer a static surface.");
@@ -170,6 +170,28 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "sound_on", false);
         addToggle(motion, "Animated character preview", "Show the existing character preview animation.",
                 "soulkeys_preview_enabled", true);
+
+        Button reset = new Button(this);
+        reset.setText("Reset appearance & feedback");
+        reset.setAllCaps(false);
+        reset.setTextColor(TEXT);
+        reset.setBackground(surface(Color.rgb(48, 56, 79), 12));
+        reset.setOnClickListener(v -> {
+            prefs.edit()
+                    .remove("soulkeys_theme")
+                    .remove("soulkeys_key_radius")
+                    .remove("soulkeys_key_gap")
+                    .remove("soulkeys_press_scale")
+                    .remove("soulkeys_preview_enabled")
+                    .remove("vibrate_on")
+                    .remove("sound_on")
+                    .apply();
+            recreate();
+        });
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = dp(18);
+        root.addView(reset, rp);
 
         Button back = new Button(this);
         back.setText("Back");
