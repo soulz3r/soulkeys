@@ -383,6 +383,37 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     if count != 1:
         fail("Could not disable the legacy in-keyboard settings key")
 
+    compact_constant = "    private static final int KBD_COMPACT_FN = R.xml.kbd_compact_fn;\n"
+    if text.count(compact_constant) != 1:
+        fail("Could not locate compact Fn resource constant")
+    compact_selector = """    private int compactKeyboardXml() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
+        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "space"))
+                ? R.xml.kbd_compact_seventh : R.xml.kbd_compact;
+    }
+
+"""
+    text = text.replace(compact_constant, compact_constant + "\n" + compact_selector)
+    old_compact_choice = "return new KeyboardId(mFullMode == 1 ? KBD_COMPACT : KBD_FULL,"
+    if text.count(old_compact_choice) != 1:
+        fail("Could not locate compact keyboard resource selection")
+    text = text.replace(old_compact_choice,
+            "return new KeyboardId(mFullMode == 1 ? compactKeyboardXml() : KBD_FULL,")
+
+    old_listener = """        } else if (LatinIMESettings.PREF_SETTINGS_KEY.equals(key)) {
+            updateSettingsKeyState(sharedPreferences);
+            recreateInputView();
+        }"""
+    new_listener = """        } else if ("soulkeys_mode_line_layout".equals(key)) {
+            mKeyboards.clear();
+            setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+        } else if (LatinIMESettings.PREF_SETTINGS_KEY.equals(key)) {
+            updateSettingsKeyState(sharedPreferences);
+            recreateInputView();
+        }"""
+    if text.count(old_listener) != 1:
+        fail("Could not add live mode-line layout switching")
+    text = text.replace(old_listener, new_listener)
     switcher.write_text(text, encoding="utf-8")
 
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
@@ -551,76 +582,80 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     if abs(utility_total - 100.0) > 0.001:
         fail(f"Utility-row key widths must total 100%, found {utility_total:.4f}%")
 
-    # Replace the four main-layer cursor arrows with a display-only editor mode line.
+    # The main layer is editor-first: Ctrl, Space and Alt only.
     cursor_codes = {
         "@integer/key_dpad_left", "@integer/key_dpad_down",
         "@integer/key_dpad_up", "@integer/key_dpad_right",
     }
-    cursor_keys = [
-        key for key in bottom_row.findall("Key")
-        if key.get(keyboard_attr("codes")) in cursor_codes
-    ]
-    if {key.get(keyboard_attr("codes")) for key in cursor_keys} != cursor_codes:
-        fail("The main keyboard must contain exactly four cursor arrow keys")
-    if len(cursor_keys) != 4:
-        fail("The main keyboard has duplicate cursor arrow keys")
-    try:
-        mode_line_width = sum(
-            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
-            for key in cursor_keys
-        )
-    except (AttributeError, TypeError, ValueError):
-        fail("Main-layer cursor key widths must be explicit percentages")
-    for key in cursor_keys:
-        bottom_row.remove(key)
-    mode_line_key = ET.Element("Key", {
-        keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
-        keyboard_attr("keyWidth"): f"{mode_line_width:.8f}%p",
-        keyboard_attr("isModifier"): "true",
-    })
-    bottom_row.append(mode_line_key)
+    removed_fn = []
+    removed_arrows = []
+    for key in list(bottom_row.findall("Key")):
+        code = key.get(keyboard_attr("codes"))
+        if code == "@integer/key_fn":
+            removed_fn.append(key)
+            bottom_row.remove(key)
+        elif code in cursor_codes:
+            removed_arrows.append(key)
+            bottom_row.remove(key)
+        elif code == "@integer/soulkeys_keycode_mode_line":
+            bottom_row.remove(key)
 
-    bottom_row_keys = list(bottom_row.findall("Key"))
-    bottom_row_widths = {
-        "Ctrl": "13.43636364%p",
-        "Alt": "13.43636364%p",
-        "Space": "34.87272727%p",
-        "ModeLine": f"{mode_line_width:.8f}%p",
-    }
-    found_bottom_keys = set()
-    for key in bottom_row_keys:
+    if len(removed_fn) != 1:
+        fail(f"Expected exactly one permanent Fn key, found {len(removed_fn)}")
+    if {key.get(keyboard_attr("codes")) for key in removed_arrows} != cursor_codes:
+        fail("The main layer must remove exactly four dedicated arrow keys")
+    if len(removed_arrows) != 4:
+        fail("The main layer contains duplicate cursor arrow keys")
+
+    bottom_by_label = {}
+    for key in bottom_row.findall("Key"):
         label = key.get(keyboard_attr("keyLabel"))
-        codes = key.get(keyboard_attr("codes"))
+        code = key.get(keyboard_attr("codes"))
         if label in ("Ctrl", "Alt"):
-            key.set(keyboard_attr("keyWidth"), bottom_row_widths[label])
-            found_bottom_keys.add(label)
-        elif codes == "@integer/key_space":
-            key.set(keyboard_attr("keyWidth"), bottom_row_widths["Space"])
-            found_bottom_keys.add("Space")
-        elif codes == "@integer/soulkeys_keycode_mode_line":
-            key.set(keyboard_attr("keyWidth"), bottom_row_widths["ModeLine"])
-            found_bottom_keys.add("ModeLine")
-        elif codes == "@integer/key_tab":
+            bottom_by_label[label] = key
+        elif code == "@integer/key_space":
+            bottom_by_label["Space"] = key
+        elif code == "@integer/key_tab":
             fail("Tab must be removed from the bottom row")
-        elif codes in cursor_codes:
-            fail("Main-layer cursor arrows must be replaced by the mode line")
-    if found_bottom_keys != {"Ctrl", "Alt", "Space", "ModeLine"}:
-        fail("Could not find exactly one Ctrl, Alt, Space and mode-line key")
-    if len(bottom_row_keys) != 5:
-        fail(f"Expected 5 bottom-row keys after mode-line replacement, found {len(bottom_row_keys)}")
-    try:
-        bottom_row_total = sum(
-            float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
-            for key in bottom_row_keys
-        )
-    except (AttributeError, TypeError, ValueError):
-        fail("Bottom-row key widths must all be explicit percentage values")
-    if abs(bottom_row_total - 100.0) > 0.001:
-        fail(f"Bottom-row key widths must total 100%, found {bottom_row_total:.4f}%")
+    if set(bottom_by_label) != {"Ctrl", "Space", "Alt"}:
+        fail("The main bottom row must contain exactly Ctrl, Space and Alt")
+
+    for key in list(bottom_row.findall("Key")):
+        bottom_row.remove(key)
+    widths = {"Ctrl": "14%p", "Space": "72%p", "Alt": "14%p"}
+    for label in ("Ctrl", "Space", "Alt"):
+        key = bottom_by_label[label]
+        key.set(keyboard_attr("keyWidth"), widths[label])
+        bottom_row.append(key)
+
+    bottom_total = sum(
+        float(key.get(keyboard_attr("keyWidth")).removesuffix("%p"))
+        for key in bottom_row.findall("Key")
+    )
+    if abs(bottom_total - 100.0) > 0.001:
+        fail(f"Main bottom-row widths must total 100%, found {bottom_total:.4f}%")
 
     del extension_rows[0].attrib[keyboard_attr("extension")]
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
+
+    # The full mode-line option is a separate layout resource. The default
+    # compact layout keeps the status display on the real Space key.
+    seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
+    mode_line_row = ET.Element("Row", {
+        keyboard_attr("keyHeight"): "24dp",
+        keyboard_attr("verticalGap"): "0px",
+    })
+    mode_line_row.append(ET.Element("Key", {
+        keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
+        keyboard_attr("keyWidth"): "100%p",
+        keyboard_attr("isModifier"): "true",
+    }))
+    seventh_root.insert(0, mode_line_row)
+    seventh_root.set(keyboard_attr("layoutRows"), "7")
+    seventh_layout = res_dir / "xml/kbd_compact_seventh.xml"
+    ET.ElementTree(seventh_root).write(
+        seventh_layout, encoding="utf-8", xml_declaration=True)
 
     # Keep only keys that are useful on a phone for terminal and Neovim work.
     # Remove desktop locks, SysRq/Break, Insert, Meta, duplicate cursor select,
@@ -1447,13 +1482,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysMark >= 0, mModCtrl, mModAlt);
 
         for (Keyboard.Key key : keyboard.getKeys()) {
-            if (key.codes != null && key.codes.length > 0
-                    && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
+            if (key.codes == null || key.codes.length == 0) continue;
+            int code = key.codes[0];
+            if (code == SoulKeysModes.KEYCODE_MODE_LINE || code == ' ') {
                 key.label = display.label;
                 key.hint = display.hint;
                 key.altHint = display.detail;
                 view.invalidateKey(key);
-                return;
             }
         }
     }
@@ -2682,21 +2717,19 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
 
     private void drawSoulKeysModeLine(
             Canvas canvas, Key key, int paddingLeft, int paddingTop,
-            int accentColor, int hintColor, float density, String theme) {
+            int accentColor, int hintColor, float density, String theme,
+            boolean compact) {
         final float unit = Math.max(1.0f, density);
         final float insetX = 2.0f * unit;
-        final float insetY = 4.5f * unit;
+        final float insetY = compact ? 4.0f * unit : 2.0f * unit;
         final float radius = 6.0f * unit;
         final float centerY = key.height * 0.5f;
-
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
 
-        RectF panel = new RectF(
-                insetX, insetY,
+        RectF panel = new RectF(insetX, insetY,
                 Math.max(insetX, key.width - insetX),
                 Math.max(insetY, key.height - insetY));
-
         Paint panelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         panelPaint.setColor(SoulKeysTheme.functionBackground(theme));
         canvas.drawRoundRect(panel, radius, radius, panelPaint);
@@ -2704,93 +2737,83 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
-        edgePaint.setColor(Color.argb(
-                105, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
+        edgePaint.setColor(Color.argb(115, Color.red(accentColor),
+                Color.green(accentColor), Color.blue(accentColor)));
         canvas.drawRoundRect(panel, radius, radius, edgePaint);
 
-        Paint accentWash = new Paint(Paint.ANTI_ALIAS_FLAG);
-        accentWash.setColor(Color.argb(
-                34, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
+        final float blockSize = Math.min(compact ? 21.0f : 23.0f,
+                Math.max(15.0f, key.height / unit - (compact ? 9.0f : 5.0f))) * unit;
+        final float blockWidth = blockSize + (compact ? 8.0f : 10.0f) * unit;
+        RectF identity = new RectF(panel.left + 4.0f * unit,
+                centerY - blockSize * 0.5f,
+                panel.left + 4.0f * unit + blockWidth,
+                centerY + blockSize * 0.5f);
+        Paint identityPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        identityPaint.setColor(accentColor);
+        canvas.drawRoundRect(identity, 4.0f * unit, 4.0f * unit, identityPaint);
 
-        final float logoSize = Math.min(22.0f * unit,
-                Math.max(16.0f * unit, key.height - 13.0f * unit));
-        RectF logo = new RectF(
-                panel.left + 5.0f * unit,
-                centerY - logoSize * 0.5f,
-                panel.left + 5.0f * unit + logoSize,
-                centerY + logoSize * 0.5f);
-        canvas.drawRoundRect(logo, 4.0f * unit, 4.0f * unit, accentWash);
+        String engine = key.label == null ? "STANDARD" : key.label.toString().trim();
+        android.graphics.drawable.Drawable logo = null;
+        if ("EMACS".equals(engine)) {
+            logo = getResources().getDrawable(R.drawable.soulkeys_editor_emacs);
+        } else if ("VIM".equals(engine)) {
+            logo = getResources().getDrawable(R.drawable.soulkeys_editor_vim);
+        }
+        if (logo != null) {
+            float logoInset = Math.max(2.0f, blockSize * 0.10f);
+            logo.setBounds(Math.round(identity.left + logoInset),
+                    Math.round(identity.top + logoInset),
+                    Math.round(identity.right - logoInset),
+                    Math.round(identity.bottom - logoInset));
+            logo.draw(canvas);
+        } else {
+            Paint brandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            brandPaint.setColor(SoulKeysTheme.background(theme));
+            brandPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            brandPaint.setTextAlign(Paint.Align.CENTER);
+            brandPaint.setTextSize((compact ? 8.5f : 9.0f) * unit);
+            float baseline = centerY - (brandPaint.ascent() + brandPaint.descent()) * 0.5f;
+            canvas.drawText(">_", identity.centerX(), baseline, brandPaint);
+        }
 
-        Paint logoEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
-        logoEdge.setStyle(Paint.Style.STROKE);
-        logoEdge.setStrokeWidth(Math.max(1.0f, 0.65f * unit));
-        logoEdge.setColor(Color.argb(
-                155, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
-        canvas.drawRoundRect(logo, 4.0f * unit, 4.0f * unit, logoEdge);
-
-        Paint logoPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        logoPaint.setColor(accentColor);
-        logoPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        logoPaint.setTextSize(9.0f * unit);
-        logoPaint.setTextAlign(Paint.Align.CENTER);
-        float logoBaseline = centerY - (logoPaint.ascent() + logoPaint.descent()) * 0.5f;
-        canvas.drawText(">_", logo.centerX(), logoBaseline, logoPaint);
-
-        final float dividerX = logo.right + 6.0f * unit;
+        final float dividerX = identity.right + 6.0f * unit;
         Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        dividerPaint.setColor(Color.argb(
-                92, Color.red(hintColor), Color.green(hintColor), Color.blue(hintColor)));
-        dividerPaint.setStrokeWidth(Math.max(1.0f, 0.65f * unit));
-        canvas.drawLine(dividerX, panel.top + 6.0f * unit,
-                dividerX, panel.bottom - 6.0f * unit, dividerPaint);
+        dividerPaint.setColor(Color.argb(100, Color.red(hintColor),
+                Color.green(hintColor), Color.blue(hintColor)));
+        dividerPaint.setStrokeWidth(Math.max(1.0f, 0.6f * unit));
+        canvas.drawLine(dividerX, panel.top + 5.0f * unit,
+                dividerX, panel.bottom - 5.0f * unit, dividerPaint);
 
-        final float textX = dividerX + 7.0f * unit;
-        final float availableWidth = Math.max(0.0f, panel.right - textX - 6.0f * unit);
-
-        Paint modePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        modePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        modePaint.setTextSize(7.0f * unit);
-        modePaint.setColor(hintColor);
-        modePaint.setAlpha(225);
-        modePaint.setTextAlign(Paint.Align.LEFT);
-
+        String state = key.hint == null ? "READY" : key.hint.trim();
+        String detail = key.altHint == null ? "" : key.altHint.trim();
         Paint statePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         statePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        statePaint.setTextSize(9.0f * unit);
-        statePaint.setColor(accentColor);
+        statePaint.setTextSize((compact ? 8.5f : 9.0f) * unit);
+        statePaint.setColor(SoulKeysTheme.text(theme, Color.WHITE));
         statePaint.setTextAlign(Paint.Align.LEFT);
 
         Paint detailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        detailPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        detailPaint.setTextSize(8.0f * unit);
+        detailPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        detailPaint.setTextSize((compact ? 7.5f : 8.0f) * unit);
         detailPaint.setColor(hintColor);
-        detailPaint.setAlpha(238);
+        detailPaint.setAlpha(245);
         detailPaint.setTextAlign(Paint.Align.LEFT);
 
-        String mode = key.label == null ? "SOULKEYS" : key.label.toString().trim();
-        String state = key.hint == null ? "READY" : key.hint.trim();
-        String detail = key.altHint == null ? "" : key.altHint.trim();
-
-        mode = fitSoulKeysModeLineText(mode, modePaint, availableWidth);
+        final float textX = dividerX + 7.0f * unit;
+        final float baseline = centerY - (statePaint.ascent() + statePaint.descent()) * 0.5f;
+        float available = Math.max(0.0f, panel.right - textX - 7.0f * unit);
         state = fitSoulKeysModeLineText(state, statePaint,
-                detail.isEmpty() ? availableWidth : availableWidth * 0.58f);
+                detail.isEmpty() ? available : available * 0.52f);
+        if (!state.isEmpty()) canvas.drawText(state, textX, baseline, statePaint);
 
-        final float modeBaseline = centerY - 1.0f * unit;
-        final float stateBaseline = centerY + 10.0f * unit;
-        if (!mode.isEmpty()) canvas.drawText(mode, textX, modeBaseline, modePaint);
-        if (!state.isEmpty()) {
-            canvas.drawText(state, textX, stateBaseline, statePaint);
-            float stateEnd = textX + statePaint.measureText(state);
-            if (!detail.isEmpty() && stateEnd < panel.right - 14.0f * unit) {
-                float separatorX = stateEnd + 4.0f * unit;
-                canvas.drawCircle(separatorX, stateBaseline - 3.0f * unit,
-                        1.0f * unit, dividerPaint);
-                float detailX = separatorX + 4.0f * unit;
-                float detailWidth = Math.max(0.0f, panel.right - detailX - 6.0f * unit);
-                String fittedDetail = fitSoulKeysModeLineText(detail, detailPaint, detailWidth);
-                if (!fittedDetail.isEmpty()) {
-                    canvas.drawText(fittedDetail, detailX, stateBaseline, detailPaint);
-                }
+        if (!detail.isEmpty() && !state.isEmpty()) {
+            float separatorX = textX + statePaint.measureText(state) + 6.0f * unit;
+            if (separatorX < panel.right - 10.0f * unit) {
+                canvas.drawCircle(separatorX, centerY, 1.0f * unit, dividerPaint);
+                float detailX = separatorX + 6.0f * unit;
+                String fitted = fitSoulKeysModeLineText(detail, detailPaint,
+                        Math.max(0.0f, panel.right - detailX - 6.0f * unit));
+                if (!fitted.isEmpty()) canvas.drawText(fitted, detailX, baseline, detailPaint);
             }
         }
         canvas.restore();
@@ -2806,7 +2829,15 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             if (key.codes != null && key.codes.length > 0
                     && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
                 drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
-                        soulAccentColor, soulHintColor, soulDensity, soulTheme);
+                        soulAccentColor, soulHintColor, soulDensity, soulTheme, false);
+                continue;
+            }
+            if (key.codes != null && key.codes.length > 0 && key.codes[0] == ' '
+                    && "space".equals(android.preference.PreferenceManager
+                            .getDefaultSharedPreferences(getContext())
+                            .getString("soulkeys_mode_line_layout", "space"))) {
+                drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
+                        soulAccentColor, soulHintColor, soulDensity, soulTheme, true);
                 continue;
             }'''
     source = source.replace(color_anchor, color_anchor + "\n" + mode_line_branch)

@@ -4,38 +4,51 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
-root = Path(__file__).resolve().parents[1] / "build/work/res/xml/kbd_compact.xml"
+base = Path(__file__).resolve().parents[1]
+root = base / "build/work/res/xml/kbd_compact.xml"
 if not root.is_file():
-    sys.exit("Missing prepared layout. Run ./build.sh --no-serve first.")
+    sys.exit("Missing prepared compact keyboard. Run ./build.sh --no-serve first.")
 
-layout = ET.parse(root).getroot()
 ns = "{http://schemas.android.com/apk/res-auto}"
+layout = ET.parse(root).getroot()
 keys = list(layout.iter("Key"))
-mode_line_code = "@integer/soulkeys_keycode_mode_line"
-mode_line_keys = [key for key in keys if key.get(ns + "codes") == mode_line_code]
-if len(mode_line_keys) != 1:
-    sys.exit(f"Expected one main-layer mode-line key, found {len(mode_line_keys)}")
-mode_line_key = mode_line_keys[0]
-if mode_line_key.get(ns + "keyLabel") is not None:
-    sys.exit("Mode-line slot must not fall back to a large text key label.")
-if mode_line_key.get(ns + "isModifier") != "true" or mode_line_key.get(ns + "isCursor") is not None:
-    sys.exit("Mode-line slot must be a display-only surface, not a cursor key.")
-if mode_line_key.get(ns + "keyWidth") != "29.96363636%p":
-    sys.exit(f"Mode-line key must inherit the four arrow-key width, found {mode_line_key.get(ns + 'keyWidth')}")
+rows = [node for node in layout if node.tag == "Row"]
+if len(rows) != 6 or layout.get(ns + "layoutRows") != "6":
+    sys.exit("Default space mode-line layout must contain six keyboard rows.")
+if any(key.get(ns + "codes") == "@integer/key_fn" for key in keys):
+    sys.exit("The main keyboard must not expose a permanent Fn key.")
 arrow_codes = {
     "@integer/key_dpad_left", "@integer/key_dpad_down",
     "@integer/key_dpad_up", "@integer/key_dpad_right",
 }
 if any(key.get(ns + "codes") in arrow_codes for key in keys):
-    sys.exit("Main keyboard still contains dedicated arrow keys beside the mode line.")
-fn_layout_path = root.parent / "kbd_compact_fn.xml"
-if not fn_layout_path.is_file():
-    sys.exit("Missing prepared Fn layout.")
-fn_layout = ET.parse(fn_layout_path).getroot()
-fn_arrows = [key for key in fn_layout.iter("Key") if key.get(ns + "codes") in arrow_codes]
-if {key.get(ns + "codes") for key in fn_arrows} != arrow_codes or len(fn_arrows) != 4:
-    sys.exit("Fn layer must retain all four navigation arrows.")
+    sys.exit("The main keyboard must not expose dedicated arrow keys.")
+if any(key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line" for key in keys):
+    sys.exit("Compact default must render the status on the Space key, not a separate key.")
 
+bottom = list(rows[-1].findall("Key"))
+bottom_codes = [key.get(ns + "codes") for key in bottom]
+bottom_labels = [key.get(ns + "keyLabel") for key in bottom]
+if bottom_labels != ["Ctrl", None, "Alt"] or bottom_codes[1] != "@integer/key_space":
+    sys.exit(f"Main bottom row must be Ctrl, Space, Alt; found {bottom_labels}.")
+widths = [float(key.get(ns + "keyWidth").removesuffix("%p")) for key in bottom]
+if widths != [14.0, 72.0, 14.0] or abs(sum(widths) - 100.0) > 0.001:
+    sys.exit(f"Main bottom-row widths must be 14/72/14, found {widths}.")
+
+seventh_path = root.parent / "kbd_compact_seventh.xml"
+if not seventh_path.is_file():
+    sys.exit("Missing the seventh-row mode-line layout.")
+seventh = ET.parse(seventh_path).getroot()
+seventh_rows = [node for node in seventh if node.tag == "Row"]
+if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "7":
+    sys.exit("Full mode-line layout must contain seven keyboard rows.")
+top_keys = list(seventh_rows[0].findall("Key"))
+if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line":
+    sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
+if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
+    sys.exit("Seventh-row mode line must span the row and remain display-only.")
+if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
+    sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
 backslashes = [
     key for key in keys
@@ -51,8 +64,6 @@ if len(slashes) != 1:
     sys.exit(f"Expected one forward-slash key, found {len(slashes)}")
 if not slashes[0].get(ns + "shiftLabel"):
     sys.exit("Forward slash must retain its shifted question-mark hint")
-
-base = Path(__file__).resolve().parents[1]
 
 icon_source = base / "assets/icons/app_icon.png"
 if not icon_source.is_file():
@@ -215,21 +226,37 @@ renderer_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKe
 if not renderer_path.is_file():
     sys.exit("Missing prepared keyboard mode-line renderer.")
 renderer_source = renderer_path.read_text(encoding="utf-8")
+for logo in ("soulkeys_editor_emacs.xml", "soulkeys_editor_vim.xml"):
+    source_logo = base / "app/src/main/res/drawable" / logo
+    generated_logo = base / "build/work/res/drawable" / logo
+    if not source_logo.is_file() or not generated_logo.is_file():
+        sys.exit(f"Missing bundled editor logo drawable: {logo}")
+
+keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+backup_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+if "soulkeys_mode_line_layout" not in keyboard_settings.read_text(encoding="utf-8"):
+    sys.exit("Mode-line layout must be included in profile persistence.")
+if "soulkeys_mode_line_layout" not in backup_settings.read_text(encoding="utf-8"):
+    sys.exit("Mode-line layout must be included in settings backup/restore.")
+
 for marker in (
     "drawSoulKeysModeLine",
     "fitSoulKeysModeLineText",
-    'canvas.drawText(">_"',
     "SoulKeysTheme.functionBackground(theme)",
     "SoulKeysModes.KEYCODE_MODE_LINE",
+    "soulkeys_editor_emacs",
+    "soulkeys_editor_vim",
+    "soulkeys_mode_line_layout",
     "key.hint",
     "key.altHint",
 ):
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
 mode_line_dispatch = renderer_source.find("drawSoulKeysModeLine(canvas")
+space_dispatch = renderer_source.find("key.codes[0] == ' '")
 ordinary_key_render = renderer_source.find("boolean shouldDrawIcon = true;")
-if mode_line_dispatch < 0 or ordinary_key_render < mode_line_dispatch:
-    sys.exit("Mode-line rendering must bypass the ordinary large key-label renderer.")
+if mode_line_dispatch < 0 or space_dispatch < 0 or ordinary_key_render < mode_line_dispatch:
+    sys.exit("Full and compact mode-line rendering must bypass ordinary key-label drawing.")
 
 keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"

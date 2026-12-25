@@ -14,7 +14,8 @@ public final class SoulKeysKeyboardSettings {
         "soulkeys_key_label_weight",
         "soulkeys_key_label_color", "soulkeys_key_label_alignment",
         "soulkeys_key_label_custom_color", "soulkeys_hint_font", "soulkeys_hint_weight",
-        "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color"
+        "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color",
+        "soulkeys_mode_line_layout"
     };
 
     public static final String[] INTEGER_KEYS = {
@@ -45,6 +46,7 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_hint_color".equals(key)) return "theme";
         if ("soulkeys_hint_alignment".equals(key)) return "right";
         if ("soulkeys_hint_custom_color".equals(key)) return "#777D99";
+        if ("soulkeys_mode_line_layout".equals(key)) return "space";
         return "";
     }
 
@@ -86,6 +88,8 @@ public final class SoulKeysKeyboardSettings {
             return validColor(value) ? value.toUpperCase(java.util.Locale.ROOT) : "#C6CAD8";
         if ("soulkeys_hint_custom_color".equals(key))
             return validColor(value) ? value.toUpperCase(java.util.Locale.ROOT) : "#777D99";
+        if ("soulkeys_mode_line_layout".equals(key))
+            return oneOf(value, "space", "space", "seventh");
         return defaultString(key);
     }
 

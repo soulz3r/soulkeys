@@ -1375,7 +1375,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void buildMotion(LinearLayout root) {
         addPageHeader(root, "Motion lab",
-                "Four independent systems. Open one to tune it and see exactly what it does.");
+                "Three independent systems. Open one to tune it and see exactly what it does.");
 
         LinearLayout globalMotion = section(root, "GLOBAL MOTION",
                 "Set the overall animation pace or reduce movement across the keyboard.");
@@ -1388,9 +1388,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         addPageCard(root, "⇧", "Shift transition",
                 "How case changes and corner hints move.",
                 PAGE_MOTION_SHIFT, prefs.getString("soulkeys_shift_animation", "morph"));
-        addPageCard(root, "Fn", "Fn layer transition",
-                "How the keyboard transforms into terminal controls.",
-                PAGE_MOTION_FN, prefs.getString("soulkeys_fn_animation", "morph"));
         addPageCard(root, "●", "Keypress response",
                 "The feel of a key going down and returning.",
                 PAGE_MOTION_PRESS, prefs.getString("soulkeys_press_animation", "spring"));
@@ -1939,6 +1936,12 @@ public final class SoulKeysSettingsActivity extends Activity {
         vim.setEnabled(false);
         vim.setAlpha(0.52f);
         engine.addView(vim);
+
+        LinearLayout modeLine = section(root, "MODE LINE LAYOUT",
+                "Choose where the editor status line lives. Spacebar mode is the compact default.");
+        addOptionTiles(modeLine, "soulkeys_mode_line_layout", "space",
+                new String[] {"space", "seventh"},
+                new String[] {"Spacebar · Compact", "7th row · Full"});
 
         addKeybindingEditor(root);
 
@@ -2998,7 +3001,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
             {"A", "S", "D", "F", "G", "H", "J", "K", "L"},
             {"⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫"},
-            {"Fn", "Ctrl", "Alt", "Space", "←", "↓", "↑", "→"}
+            {"Ctrl", "Space", "Alt"}
         };
         private final float[][] KEY_WEIGHTS = {
             {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
@@ -3006,7 +3009,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
             {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
             {1.45f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.45f},
-            {1.05f, 1.05f, 1.05f, 2.7f, 1f, 1f, 1f, 1f}
+            {1.05f, 4.4f, 1.05f}
         };
 
         ThemePreviewView(android.content.Context context) {
@@ -3025,7 +3028,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         private boolean isFunctionKey(int row, int index) {
             return row == 0 && (index == 0 || index == 10)
                     || row == 4 && (index == 0 || index == 8)
-                    || row == 5 && index != 3;
+                    || row == 5 && index != 1;
         }
 
         @Override protected void onDraw(Canvas canvas) {

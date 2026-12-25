@@ -14,7 +14,7 @@ import java.util.Set;
 public final class SoulKeysSettingsBackup {
     private static final Set<String> STRING_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
-            "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
+            "soulkeys_mode_line_layout", "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
             "soulkeys_text_snippets", "soulkeys_text_macros", "soulkeys_clipboard_shelf",

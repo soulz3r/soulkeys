@@ -202,3 +202,8 @@ Version 0.0.5 establishes explicit, independent identifiers for keyboard layouts
 - Preserve the pinned Hacker's Keyboard touch, key-repeat and rendering pipeline while its ownership boundary remains explicit.
 
 The CI build, automated foundation tests and generated-resource checks pass. Physical-device validation is still a release gate; see RELEASING.md.
+
+
+## Editor mode line
+
+SoulKeys provides a compact Space-key status line by default, with an optional dedicated seventh row. Both use bundled editor logos, adaptive state/context and active theme colors. The main bottom row is Ctrl, Space, Alt; the permanent Fn key and dedicated main-layer arrows are removed.

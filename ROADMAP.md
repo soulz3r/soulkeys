@@ -212,6 +212,9 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 - [x] Add customizable keymaps, conflict detection, reset-to-preset and profile/backup persistence.
 - [x] Keep sensitive-field guards: custom commands do not inspect surrounding text in password or private fields.
 - [x] Add JVM coverage for command resolution, key-sequence timeout/cancellation, Unicode editing/search, terminal bytes and editor-capability policy.
+- [x] Add a logo-led, theme-aware adaptive mode line with full seventh-row and compact Space-key layouts; compact mode is the default.
+- [x] Remove the permanent Fn key and main-layer arrow keys; use a Ctrl, Space, Alt bottom row.
+- [x] Persist the mode-line layout preference through profiles and settings backup/restore.
 - [ ] Complete physical-device regression for terminal forwarding, incremental search, selection/region operations and host-specific undo/redo opt-in.
 
 **Automated acceptance criteria**

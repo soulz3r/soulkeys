@@ -1,3 +1,11 @@
+## 0.0.7 mode-line and main-row redesign
+
+- Added selectable full seventh-row and compact Space-key mode-line layouts; compact Space mode is the default.
+- Added a logo-led, theme-aware status strip with adaptive editor state and command context.
+- Added locally bundled GNU Emacs and Vim editor logos with attribution and license notices; Standard mode uses the SoulKeys terminal mark.
+- Removed the permanent Fn key and dedicated main-layer arrows. The main bottom row is now Ctrl, Space, Alt.
+- Persisted the mode-line layout choice through named profiles and settings backup/restore.
+
 # Changelog
 
 All notable SoulKeys changes are documented here.
