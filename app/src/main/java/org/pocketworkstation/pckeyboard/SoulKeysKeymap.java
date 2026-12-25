@@ -12,6 +12,7 @@ import java.util.Set;
  */
 public final class SoulKeysKeymap {
     public static final String DISABLED = "disabled";
+    public static final long PREFIX_TIMEOUT_MS = 1500L;
 
     private static final LinkedHashMap<String, String> READLINE_DEFAULTS =
             new LinkedHashMap<String, String>();
