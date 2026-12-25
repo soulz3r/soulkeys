@@ -6,11 +6,15 @@ public final class SoulKeysTheme {
 
     private static final String[] IDS = {
         "phosphor", "phosphor-dim", "phosphor-amber", "phosphor-ice",
-        "phosphor-violet", "phosphor-rose", "amber", "mono",
+        "phosphor-violet", "phosphor-rose", "phosphor-cyan", "phosphor-mint",
+        "phosphor-red", "phosphor-high-contrast", "amber", "mono",
         "catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha",
         "dracula", "dracula-soft", "tokyo-night", "tokyo-storm", "tokyo-moon", "tokyo-day",
         "everforest-dark", "everforest-medium", "everforest-light",
-        "gruvbox-dark", "gruvbox-light", "nord", "rose-pine", "rose-pine-moon"
+        "gruvbox-dark", "gruvbox-light", "nord", "rose-pine", "rose-pine-moon",
+        "kanagawa-wave", "kanagawa-dragon", "kanagawa-lotus",
+        "one-dark", "solarized-dark", "solarized-light", "monokai-pro",
+        "github-dark", "github-light"
     };
 
     public static boolean isValid(String id) {
@@ -26,6 +30,10 @@ public final class SoulKeysTheme {
             case "phosphor-ice": return colors(0xff101820,0xff18232d,0xff22313d,0xffd4e8f2,0xff8ba8ba,0xff9bd7e8,0xffb7e8f4);
             case "phosphor-violet": return colors(0xff171321,0xff211a30,0xff302342,0xffe5d8ff,0xffa99bc7,0xffc6a6ff,0xffd7c0ff);
             case "phosphor-rose": return colors(0xff1d1318,0xff2b1c23,0xff3a2630,0xffffdce6,0xffb99aa6,0xffffa9c5,0xffffc0d4);
+            case "phosphor-cyan": return colors(0xff101a1d,0xff17272b,0xff20363b,0xffd3f1f1,0xff86b5b8,0xff70d6d0,0xff9bf0e7);
+            case "phosphor-mint": return colors(0xff101914,0xff18251d,0xff22352a,0xffd5eadc,0xff8eaa98,0xff8fe0b0,0xffb2f2c8);
+            case "phosphor-red": return colors(0xff1c1112,0xff2b191a,0xff3b2425,0xffffdddd,0xffb58c8c,0xffff7777,0xffffaaaa);
+            case "phosphor-high-contrast": return colors(0xff080c09,0xff101912,0xff1b2a1e,0xfff2fff2,0xffb0c7b0,0xff9cff75,0xffc0ff9e);
             case "amber": return colors(0xff15120d,0xff211b12,0xff302719,0xffffcc80,0xffa88a60,0xffffcc80,0xffffd99e);
             case "mono": return colors(0xff111111,0xff1c1c1c,0xff2b2b2b,0xffe8e8e8,0xff929292,0xffd0d0d0,0xfff0f0f0);
             case "catppuccin-latte": return colors(0xffeff1f5,0xffe6e9ef,0xffdce0e8,0xff4c4f69,0xff7c7f93,0xff8839ef,0xff7287fd);
@@ -46,6 +54,15 @@ public final class SoulKeysTheme {
             case "nord": return colors(0xff2e3440,0xff272d38,0xff3b4252,0xffeceff4,0xffaeb8c8,0xff88c0d0,0xff81a1c1);
             case "rose-pine": return colors(0xff191724,0xff1f1d2e,0xff26233a,0xffe0def4,0xff908caa,0xffc4a7e7,0xffebbcba);
             case "rose-pine-moon": return colors(0xff232136,0xff2a273f,0xff393552,0xffe0def4,0xff908caa,0xffc4a7e7,0xffea9a97);
+            case "kanagawa-wave": return colors(0xff1f1f28,0xff2a2a37,0xff363646,0xffdcd7ba,0xff727169,0xff7e9cd8,0xff98bb6c);
+            case "kanagawa-dragon": return colors(0xff181616,0xff282727,0xff393836,0xffc5c9c5,0xff737c73,0xff8ba4b0,0xffa3b88c);
+            case "kanagawa-lotus": return colors(0xfff2ecbc,0xffe7dfae,0xffd9d2a0,0xff545464,0xff8a8980,0xff4d699b,0xff6f894e);
+            case "one-dark": return colors(0xff282c34,0xff21252b,0xff3e4451,0xffabb2bf,0xff7f848e,0xff61afef,0xffc678dd);
+            case "solarized-dark": return colors(0xff002b36,0xff073642,0xff16434d,0xff839496,0xff586e75,0xff268bd2,0xff2aa198);
+            case "solarized-light": return colors(0xfffdf6e3,0xffeee8d5,0xffe4ddc8,0xff657b83,0xff93a1a1,0xff268bd2,0xff2aa198);
+            case "monokai-pro": return colors(0xff2d2a2e,0xff221f22,0xff403c41,0xfffcfcfa,0xff939293,0xffffd866,0xff78dce8);
+            case "github-dark": return colors(0xff0d1117,0xff161b22,0xff30363d,0xffe6edf3,0xff8b949e,0xff2f81f7,0xff3fb950);
+            case "github-light": return colors(0xffffffff,0xfff6f8fa,0xffeaeef2,0xff1f2328,0xff656d76,0xff0969da,0xff1a7f37);
             default: return colors(0xff151822,0xff1b1f2a,0xff222b36,0xffc6cad8,0xff8991a6,0xffb8e49b,0xffb8e49b);
         }
     }
