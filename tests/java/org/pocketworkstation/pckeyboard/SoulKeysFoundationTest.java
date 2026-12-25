@@ -93,8 +93,12 @@ public final class SoulKeysFoundationTest {
                 "forward word movement skips leading separators");
         check(SoulKeysReadline.nextWordEnd("  alpha beta") == 7,
                 "forward word boundary finds the end of the first word");
+        check(SoulKeysReadline.nextWordEnd("world hello") == 5,
+                "forward-word stops at the end of the word, before trailing whitespace");
         check(SoulKeysReadline.nextWordLength("  alpha beta") == 8,
-                "forward word movement includes following separators");
+                "kill-word boundary can include the following separator");
+        check(SoulKeysReadline.nextWordLength("world hello") == 6,
+                "kill-word consumes the word and its following separator");
         check(SoulKeysReadline.isWordCharacter('_') && SoulKeysReadline.isWordCharacter('7')
                         && !SoulKeysReadline.isWordCharacter('-'),
                 "word classification handles identifiers and punctuation");
