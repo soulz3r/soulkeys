@@ -44,8 +44,9 @@ public final class SoulKeysEditorAdapter {
     }
 
     public boolean mayReadText() {
-        return connection != null && SoulKeysEditorCapabilities.allowsSurroundingText(
-                isTerminalOwned(), isSensitive());
+        return connection != null && editorInfo != null
+                && SoulKeysEditorCapabilities.allowsSurroundingText(
+                        true, isTerminalOwned(), isSensitive());
     }
 
     public String textBeforeCursor(int maximumCharacters) {
