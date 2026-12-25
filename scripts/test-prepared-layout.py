@@ -224,6 +224,7 @@ editor_adapter = editor_adapter_path.read_text(encoding="utf-8")
 for marker in (
     "isTerminalOwned",
     "isSensitive",
+    "editorInfo != null",
     "mayReadText",
     "textBeforeCursor",
     "textAfterCursor",
