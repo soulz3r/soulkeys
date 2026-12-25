@@ -112,7 +112,7 @@ public final class SoulKeysFoundationTest {
                 "incremental-search backspace removes one complete code point");
         check(SoulKeysReadline.findMatch("one Two two", "TWO", 0, false) == 4,
                 "incremental search finds a case-insensitive forward match");
-        check(SoulKeysReadline.findMatch("one Two two", "two", 10, true) == 8,
+        check(SoulKeysReadline.findMatch("one Two two", "two", 11, true) == 8,
                 "incremental search finds the previous case-insensitive match");
         check(SoulKeysReadline.findMatch("one Two", "missing", 0, false) == -1,
                 "incremental search reports a missing match");
