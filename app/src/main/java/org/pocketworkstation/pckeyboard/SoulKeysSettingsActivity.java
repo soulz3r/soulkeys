@@ -242,6 +242,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         themes.addView(text("Dracula", 13, ACCENT));
         chooseTheme(themes, "dracula", "Dracula");
         chooseTheme(themes, "dracula-soft", "Dracula Soft");
+        chooseTheme(themes, "dracula-alucard", "Dracula Alucard");
         themes.addView(text("Tokyo Night", 13, ACCENT));
         chooseTheme(themes, "tokyo-night", "Tokyo Night");
         chooseTheme(themes, "tokyo-storm", "Tokyo Storm");
@@ -267,6 +268,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseTheme(themes, "monokai-pro", "Monokai Pro");
         chooseTheme(themes, "github-dark", "GitHub Dark");
         chooseTheme(themes, "github-light", "GitHub Light");
+        themes.addView(text("Ayu & Material", 13, ACCENT));
+        chooseTheme(themes, "ayu-dark", "Ayu Dark");
+        chooseTheme(themes, "ayu-mirage", "Ayu Mirage");
+        chooseTheme(themes, "ayu-light", "Ayu Light");
+        chooseTheme(themes, "material-ocean", "Material Ocean");
         chooseTheme(themes, "amber", "Terminal Amber");
         chooseTheme(themes, "mono", "Monochrome");
         Button customTheme = new Button(this);
