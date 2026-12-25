@@ -308,6 +308,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     }
 
     private void animateSoulPressIfNeeded(final Key key) {
+        boolean pressed = key.pressed;
+        Boolean previousTarget = mSoulPressTargets.get(key);
+        if (previousTarget != null && previousTarget == pressed) return;
+
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
         String style = prefs.getString("soulkeys_press_animation",
@@ -316,14 +320,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
             ValueAnimator active = mSoulPressAnimators.remove(key);
             if (active != null) active.cancel();
             mSoulPressProgress.put(key, 0.0f);
-            mSoulPressTargets.put(key, key.pressed);
+            mSoulPressTargets.put(key, pressed);
             return;
         }
         if (!"soft".equals(style)) style = "spring";
-
-        boolean pressed = key.pressed;
-        Boolean previousTarget = mSoulPressTargets.get(key);
-        if (previousTarget != null && previousTarget == pressed) return;
         mSoulPressTargets.put(key, pressed);
 
         ValueAnimator previous = mSoulPressAnimators.remove(key);
