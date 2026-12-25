@@ -79,6 +79,8 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "import android.animation.Animator;\n"
         "import android.animation.AnimatorListenerAdapter;\n"
         "import android.animation.ValueAnimator;\n"
+        "import android.view.animation.AccelerateDecelerateInterpolator;\n"
+        "import android.view.animation.BounceInterpolator;\n"
         "import android.view.animation.DecelerateInterpolator;\n"
         "import android.view.animation.OvershootInterpolator;\n"
     )
@@ -177,9 +179,9 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         mSoulShiftProgress = 0.0f;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-        animator.setDuration("cascade".equals(style) ? 360L
-                : ("flip".equals(style) ? 250L : 300L));
-        animator.setInterpolator(new DecelerateInterpolator(1.5f));
+        animator.setDuration("cascade".equals(style) ? 410L
+                : ("flip".equals(style) ? 270L : 330L));
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
         animator.addUpdateListener(value -> {
             mSoulShiftProgress = (Float) value.getAnimatedValue();
             invalidateAllKeys();
@@ -459,10 +461,10 @@ def prepare_keyboard_view(java_dir: Path) -> None:
 
         mSoulLayerProgress = 0.0f;
         final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-        animator.setDuration("morph".equals(style) ? 330L
-                : ("cascade".equals(style) ? 340L
-                        : ("flip".equals(style) ? 250L : 235L)));
-        animator.setInterpolator(new DecelerateInterpolator(1.65f));
+        animator.setDuration("morph".equals(style) ? 360L
+                : ("cascade".equals(style) ? 420L
+                        : ("flip".equals(style) ? 270L : 300L)));
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
         animator.addUpdateListener(value -> {
             mSoulLayerProgress = (Float) value.getAnimatedValue();
             invalidateAllKeys();
@@ -710,11 +712,20 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         float start = getSoulPressProgress(key);
         ValueAnimator animator = ValueAnimator.ofFloat(start, pressed ? 1.0f : 0.0f);
         animator.setDuration(pressed
-                ? ("impact".equals(style) ? 68L : ("soft".equals(style) ? 125L : 92L))
-                : ("impact".equals(style) ? 260L : ("soft".equals(style) ? 155L : 250L)));
-        animator.setInterpolator(pressed ? new DecelerateInterpolator(2.2f)
-                : ("soft".equals(style) ? new DecelerateInterpolator(1.8f)
-                        : new OvershootInterpolator("impact".equals(style) ? 1.75f : 1.45f)));
+                ? ("impact".equals(style) ? 68L : ("soft".equals(style) ? 112L : 96L))
+                : ("impact".equals(style) ? 150L : ("soft".equals(style) ? 150L
+                        : ("bounce".equals(style) ? 205L : 185L)));
+        if (pressed && "bounce".equals(style)) {
+            animator.setInterpolator(new BounceInterpolator());
+        } else if (pressed) {
+            animator.setInterpolator(new DecelerateInterpolator(
+                    "impact".equals(style) ? 2.8f : 1.9f));
+        } else {
+            // OvershootInterpolator is incorrect for a 1 -> 0 release: it
+            // overshoots below zero and the renderer clamps it to zero,
+            // producing a visible snap instead of a smooth key release.
+            animator.setInterpolator(new DecelerateInterpolator(2.1f));
+        }
         final ValueAnimator trackedAnimator = animator;
         animator.addUpdateListener(value -> {
             mSoulPressProgress.put(key, (Float) value.getAnimatedValue());
