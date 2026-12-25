@@ -332,6 +332,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "fade", "Fade");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "slide", "Slide");
         chooseOption(popupMotion, "soulkeys_popup_animation", "bounce", "off", "Off");
+        addSlider(popupMotion, "Preview character size", "soulkeys_preview_size", 20, 34, 26, " sp");
+        addSlider(popupMotion, "Minimum preview visibility", "soulkeys_preview_duration", 120, 360, 180, " ms");
 
         LinearLayout sounds = section(root, "Sound library & output",
                 "Gboard-style clicks, all Monkeytype recordings and six synthesized tones. Set an independent per-key output level from silent to full volume.");
@@ -397,6 +399,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                     .remove("soulkeys_fn_animation")
                     .remove("soulkeys_popup_animation")
                     .remove("soulkeys_preview_enabled")
+                    .remove("soulkeys_preview_size")
+                    .remove("soulkeys_preview_duration")
                     .remove("vibrate_on")
                     .remove("sound_on")
                     .remove("soulkeys_sound_pack")
