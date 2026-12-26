@@ -265,6 +265,14 @@ public final class SoulKeysFoundationTest {
                 SoulKeysGuidePreview.forCommand("delete-indentation");
         check("first line ▏second line".equals(joinLine.after),
                 "delete-indentation preview must keep point at the line join");
+        SoulKeysGuidePreview.Example deleteBlankLines =
+                SoulKeysGuidePreview.forCommand("delete-blank-lines");
+        check("first line\n▏last line".equals(deleteBlankLines.after),
+                "delete-blank-lines preview must remove all adjacent blank lines");
+        SoulKeysGuidePreview.Example transposeLines =
+                SoulKeysGuidePreview.forCommand("transpose-lines");
+        check("▏second line\nfirst line".equals(transposeLines.after),
+                "transpose-lines preview must keep point in the moved line at the same column");
         SoulKeysGuidePreview.Example setMark = SoulKeysGuidePreview.forCommand("set-mark");
         check("The quick ▏brown fox".equals(setMark.before)
                         && setMark.before.equals(setMark.after)
