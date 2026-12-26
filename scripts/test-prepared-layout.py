@@ -1491,7 +1491,7 @@ for marker in (
     'trace.recordCommand(data.getString("command"))',
     "firstPracticeTouch = true;",
     "firstPracticeTouch = false;",
-    "private String preferredGuideShortcut(",
+    "String preferredGuideShortcut(",
     "LinkedHashMap<String, String[]> unique",
 ):
     if marker not in settings_source:
