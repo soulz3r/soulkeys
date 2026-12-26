@@ -531,6 +531,16 @@ for marker in (
     if marker not in input_state_source:
         sys.exit(f"Soft modifier state machine is missing: {marker}")
 
+cancel_pending_start = input_state_source.find("public void cancelPending()")
+cancel_method_end = input_state_source.find("public void clear()", cancel_pending_start + 1)
+cancel_pending_source = input_state_source[cancel_pending_start:cancel_method_end] if (
+    cancel_pending_start >= 0 and cancel_method_end > cancel_pending_start) else ""
+if ("controlDown = false;" not in cancel_pending_source
+        or "metaDown = false;" not in cancel_pending_source
+        or "controlLocked = false;" in cancel_pending_source
+        or "metaLocked = false;" in cancel_pending_source):
+    sys.exit("Cancelled gestures must clear held state while preserving persistent modifier locks.")
+
 for modifier in ("CONTROL", "META"):
     press = ime_source.find(
         "mSoulKeysInputState.modifierPressed(SoulKeysInputState." + modifier)
