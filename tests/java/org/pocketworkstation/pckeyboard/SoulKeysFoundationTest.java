@@ -134,7 +134,7 @@ public final class SoulKeysFoundationTest {
                 "copy-region workflow must verify that copied text was actually yanked");
 
         SoulKeysGuidePractice.Scenario readlineMark = SoulKeysGuidePractice.forCommand(
-                "set-mark", false, "", "");
+                "set-mark", false, "C-@", "", "");
         check(readlineMark.instructions.contains("C-@")
                         && java.util.Arrays.equals(readlineMark.expectedCommands,
                                 new String[] {"set-mark", "forward-word", "copy-region",
@@ -142,9 +142,21 @@ public final class SoulKeysFoundationTest {
                 "Readline mark practice must teach its actual binding and full command workflow");
 
         SoulKeysGuidePractice.Scenario emacsMark = SoulKeysGuidePractice.forCommand(
-                "set-mark", true, "", "");
+                "set-mark", true, "C-Space", "", "");
         check(emacsMark.instructions.contains("C-Space"),
                 "Emacs mark practice must teach C-Space instead of the Readline alias");
+
+        SoulKeysGuidePractice.Scenario gotoLine = SoulKeysGuidePractice.forCommand(
+                "goto-line", true, "", "");
+        check(java.util.Arrays.equals(gotoLine.expectedCommands,
+                        new String[] {"prefix:M-g", "goto-line"}),
+                "multi-key lessons must verify their prefix stroke as well as the command");
+
+        SoulKeysGuidePractice.Scenario cancelPrefix = SoulKeysGuidePractice.forCommand(
+                "keyboard-quit", true, "", "");
+        check(java.util.Arrays.equals(cancelPrefix.expectedCommands,
+                        new String[] {"prefix:C-x", "keyboard-quit"}),
+                "keyboard quit practice must prove that C-x was pending before C-g cancelled it");
 
         SoulKeysGuidePractice.Scenario internalState = SoulKeysGuidePractice.forCommand(
                 "quoted-insert", true, "TEXT: hello▏", "TEXT: hellox▏");
