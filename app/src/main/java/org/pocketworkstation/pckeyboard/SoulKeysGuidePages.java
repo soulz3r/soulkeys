@@ -60,7 +60,7 @@ final class SoulKeysGuidePages {
         LinearLayout card = host.section(root, title, explanation);
         TextView keys = host.text(shortcuts, 13, host.accentColor());
         keys.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        keys.setPadding(dp(2), dp(8), dp(2), dp(2));
+        keys.setPadding(host.dp(2), host.dp(8), host.dp(2), host.dp(2));
         keys.setTextIsSelectable(true);
         card.addView(keys);
     }
@@ -95,7 +95,7 @@ final class SoulKeysGuidePages {
                 new android.text.SpannableString(visible.toString());
         for (int[] range : selections) {
             result.setSpan(new android.text.style.BackgroundColorSpan(
-                    SoulKeysTheme.pressedBackground(currentTheme())),
+                    SoulKeysTheme.pressedBackground(host.currentTheme())),
                     range[0], range[1],
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             result.setSpan(new android.text.style.ForegroundColorSpan(host.accentColor()),
@@ -111,7 +111,7 @@ final class SoulKeysGuidePages {
                         cursor, cursor + 1,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 result.setSpan(new android.text.style.ForegroundColorSpan(
-                        SoulKeysTheme.background(currentTheme())),
+                        SoulKeysTheme.background(host.currentTheme())),
                         cursor, cursor + 1,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 result.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
@@ -231,11 +231,11 @@ final class SoulKeysGuidePages {
                 new android.text.SpannableString(result);
         for (int[] range : ranges) {
             value.setSpan(new android.text.style.BackgroundColorSpan(
-                    SoulKeysTheme.pressedBackground(currentTheme())),
+                    SoulKeysTheme.pressedBackground(host.currentTheme())),
                     range[0], range[1],
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             value.setSpan(new android.text.style.ForegroundColorSpan(
-                    SoulKeysTheme.text(currentTheme(), SoulKeysSettingsActivity.FALLBACK_TEXT)),
+                    SoulKeysTheme.text(host.currentTheme(), SoulKeysSettingsActivity.FALLBACK_TEXT)),
                     range[0], range[1],
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             value.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
@@ -279,44 +279,44 @@ final class SoulKeysGuidePages {
         TextView instruction = host.text("", 13, host.textColor());
         LinearLayout.LayoutParams instructionParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        instructionParams.topMargin = dp(5);
+        instructionParams.topMargin = host.dp(5);
         demo.addView(instruction, instructionParams);
         TextView keySequence = host.text("", 11, host.textColor());
         keySequence.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        keySequence.setPadding(dp(9), dp(7), dp(9), dp(7));
+        keySequence.setPadding(host.dp(9), host.dp(7), host.dp(9), host.dp(7));
         keySequence.setBackground(host.surface(host.panelColor(), 8));
         LinearLayout.LayoutParams keySequenceParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        keySequenceParams.topMargin = dp(7);
+        keySequenceParams.topMargin = host.dp(7);
         demo.addView(keySequence, keySequenceParams);
 
-        TextView stateTitle = host.text("", 10, mutedColor());
+        TextView stateTitle = host.text("", 10, host.mutedColor());
         stateTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         LinearLayout.LayoutParams stateTitleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        stateTitleParams.topMargin = dp(10);
+        stateTitleParams.topMargin = host.dp(10);
         demo.addView(stateTitle, stateTitleParams);
         TextView editor = host.text("", 13, host.textColor());
         editor.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        editor.setPadding(dp(10), dp(10), dp(10), dp(10));
+        editor.setPadding(host.dp(10), host.dp(10), host.dp(10), host.dp(10));
         editor.setBackground(host.surface(host.pageBackground(), 10));
         LinearLayout.LayoutParams editorParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        editorParams.topMargin = dp(5);
+        editorParams.topMargin = host.dp(5);
         demo.addView(editor, editorParams);
         TextView modeLine = host.text("", 10, host.accentColor());
         modeLine.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        modeLine.setPadding(dp(9), dp(6), dp(9), dp(6));
+        modeLine.setPadding(host.dp(9), host.dp(6), host.dp(9), host.dp(6));
         modeLine.setBackground(host.surface(host.panelColor(), 8));
         LinearLayout.LayoutParams modeLineParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        modeLineParams.topMargin = dp(5);
+        modeLineParams.topMargin = host.dp(5);
         demo.addView(modeLine, modeLineParams);
 
         TextView keyHelp = host.text("", 11, host.accentColor());
         LinearLayout.LayoutParams keyHelpParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        keyHelpParams.topMargin = dp(6);
+        keyHelpParams.topMargin = host.dp(6);
         demo.addView(keyHelp, keyHelpParams);
 
         Runnable update = () -> {
@@ -343,7 +343,7 @@ final class SoulKeysGuidePages {
         controls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        controlsParams.topMargin = dp(9);
+        controlsParams.topMargin = host.dp(9);
         demo.addView(controls, controlsParams);
         Button[] next = new Button[1];
         next[0] = host.action("Next step  →", true, view -> {
@@ -353,15 +353,15 @@ final class SoulKeysGuidePages {
                     ? "Restart demo  ↺" : "Next step  →");
         });
         controls.addView(next[0], new LinearLayout.LayoutParams(
-                0, dp(42), 1.0f));
+                0, host.dp(42), 1.0f));
         Button reset = host.action("Start over", false, view -> {
             stepIndex[0] = 0;
             update.run();
             next[0].setText("Next step  →");
         });
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                0, dp(42), 1.0f);
-        resetParams.leftMargin = dp(8);
+                0, host.dp(42), 1.0f);
+        resetParams.leftMargin = host.dp(8);
         controls.addView(reset, resetParams);
     }
 
@@ -372,7 +372,7 @@ final class SoulKeysGuidePages {
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
             String command, String description, String example, boolean emacs) {
         LinearLayout item = host.column();
-        item.setPadding(dp(11), dp(10), dp(11), dp(10));
+        item.setPadding(host.dp(11), host.dp(10), host.dp(11), host.dp(10));
         item.setBackground(host.surface(host.pageBackground(), 12));
 
         TextView key = host.text(shortcut, 12, host.accentColor());
@@ -383,42 +383,42 @@ final class SoulKeysGuidePages {
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        nameParams.topMargin = dp(2);
+        nameParams.topMargin = host.dp(2);
         item.addView(name, nameParams);
 
-        TextView summary = host.text(description, 12, mutedColor());
+        TextView summary = host.text(description, 12, host.mutedColor());
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        summaryParams.topMargin = dp(4);
+        summaryParams.topMargin = host.dp(4);
         item.addView(summary, summaryParams);
 
-        TextView sample = host.text("Example: " + example, 11, mutedColor());
+        TextView sample = host.text("Example: " + example, 11, host.mutedColor());
         LinearLayout.LayoutParams sampleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sampleParams.topMargin = dp(5);
+        sampleParams.topMargin = host.dp(5);
         item.addView(sample, sampleParams);
 
         SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
         TextView gesture = host.text(guideTouchInstruction(shortcut), 11, host.accentColor());
-        gesture.setPadding(dp(8), dp(7), dp(8), dp(7));
+        gesture.setPadding(host.dp(8), host.dp(7), host.dp(8), host.dp(7));
         gesture.setBackground(host.surface(host.panelColor(), 9));
         LinearLayout.LayoutParams gestureParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        gestureParams.topMargin = dp(8);
+        gestureParams.topMargin = host.dp(8);
         item.addView(gesture, gestureParams);
 
-        TextView detail = host.text(preview.detail, 11, mutedColor());
+        TextView detail = host.text(preview.detail, 11, host.mutedColor());
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = dp(6);
+        detailParams.topMargin = host.dp(6);
         item.addView(detail, detailParams);
 
         LinearLayout livePreview = host.column();
-        livePreview.setPadding(dp(9), dp(8), dp(9), dp(8));
+        livePreview.setPadding(host.dp(9), host.dp(8), host.dp(9), host.dp(8));
         livePreview.setBackground(host.surface(host.panelColor(), 10));
         LinearLayout.LayoutParams liveParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        liveParams.topMargin = dp(8);
+        liveParams.topMargin = host.dp(8);
         item.addView(livePreview, liveParams);
 
         TextView liveTitle = host.text("ANIMATED EDITOR PREVIEW", 10, host.accentColor());
@@ -433,24 +433,24 @@ final class SoulKeysGuidePages {
                 + ". Tap Ctrl or Alt once to enable it; double-tap to lock and tap again to unlock. "
                 + "Multi-stroke shortcuts animate each key in order.");
         LinearLayout.LayoutParams animatedPreviewParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(190));
-        animatedPreviewParams.topMargin = dp(6);
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(190));
+        animatedPreviewParams.topMargin = host.dp(6);
         livePreview.addView(animatedPreview, animatedPreviewParams);
 
         Button replay = host.action("Play demo  ▶", true, view -> animatedPreview.play());
         replay.setContentDescription("Play animated example for " + shortcut
                 + " " + command);
         LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
-        replayParams.topMargin = dp(7);
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(40));
+        replayParams.topMargin = host.dp(7);
         livePreview.addView(replay, replayParams);
 
         LinearLayout practice = host.column();
-        practice.setPadding(dp(9), dp(9), dp(9), dp(9));
+        practice.setPadding(host.dp(9), host.dp(9), host.dp(9), host.dp(9));
         practice.setBackground(host.surface(host.pageBackground(), 10));
         LinearLayout.LayoutParams practiceParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        practiceParams.topMargin = dp(9);
+        practiceParams.topMargin = host.dp(9);
         item.addView(practice, practiceParams);
 
         TextView practiceTitle = host.text("PRACTICE LAB · REAL SOULKEYS INPUT", 10, host.accentColor());
@@ -461,7 +461,7 @@ final class SoulKeysGuidePages {
                 + "The checker observes operations received by this field and verifies the "
                 + "resulting text, cursor and selection. Touching or dragging the cursor does "
                 + "not count as running the command.",
-                11, mutedColor()));
+                11, host.mutedColor()));
 
         SoulKeysGuidePractice.Scenario scenario =
                 SoulKeysGuidePractice.forCommand(command, emacs, shortcut,
@@ -469,7 +469,7 @@ final class SoulKeysGuidePages {
         SoulKeysGuidePractice.Trace practiceTrace = new SoulKeysGuidePractice.Trace();
         SoulKeysGuidePracticeEditText practiceInput = new SoulKeysGuidePracticeEditText(host, practiceTrace);
         practiceInput.setTextColor(host.textColor());
-        practiceInput.setHintTextColor(mutedColor());
+        practiceInput.setHintTextColor(host.mutedColor());
         practiceInput.setTextSize(14);
         practiceInput.setSingleLine(false);
         practiceInput.setMinLines(scenario.before.text.indexOf('\n') >= 0 ? 4 : 2);
@@ -481,33 +481,33 @@ final class SoulKeysGuidePages {
         practiceInput.resetPracticeState(scenario.before);
         practiceInput.setImeOptions(EditorInfo.IME_ACTION_NONE
                 | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        practiceInput.setPadding(dp(10), dp(9), dp(10), dp(9));
+        practiceInput.setPadding(host.dp(10), host.dp(9), host.dp(10), host.dp(9));
         practiceInput.setBackground(host.surface(
-                SoulKeysTheme.functionBackground(currentTheme()), 9));
+                SoulKeysTheme.functionBackground(host.currentTheme()), 9));
         LinearLayout.LayoutParams practiceInputParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        practiceInputParams.topMargin = dp(7);
+        practiceInputParams.topMargin = host.dp(7);
         practice.addView(practiceInput, practiceInputParams);
 
         TextView instruction = host.text("YOUR TASK\n" + scenario.instructions
                 + (scenario.isCheckable() ? "" : "\n\nWHY THIS IS GUIDED ONLY\n"
                         + scenario.manualReason),
                 12, host.textColor());
-        instruction.setLineSpacing(dp(2), 1.0f);
+        instruction.setLineSpacing(host.dp(2), 1.0f);
         LinearLayout.LayoutParams instructionParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        instructionParams.topMargin = dp(6);
+        instructionParams.topMargin = host.dp(6);
         practice.addView(instruction, instructionParams);
 
         if (scenario.isCheckable()) {
             TextView expected = host.text("EXPECTED EDITOR STATE\n"
-                    + SoulKeysGuidePractice.describeState(scenario.after), 11, mutedColor());
+                    + SoulKeysGuidePractice.describeState(scenario.after), 11, host.mutedColor());
             expected.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-            expected.setPadding(dp(9), dp(8), dp(9), dp(8));
+            expected.setPadding(host.dp(9), host.dp(8), host.dp(9), host.dp(8));
             expected.setBackground(host.surface(host.panelColor(), 8));
             LinearLayout.LayoutParams expectedParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            expectedParams.topMargin = dp(7);
+            expectedParams.topMargin = host.dp(7);
             practice.addView(expected, expectedParams);
         }
 
@@ -517,29 +517,29 @@ final class SoulKeysGuidePages {
                 11, host.accentColor());
         LinearLayout.LayoutParams relationParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        relationParams.topMargin = dp(6);
+        relationParams.topMargin = host.dp(6);
         practice.addView(relation, relationParams);
 
         TextView result = host.text(scenario.isCheckable()
                 ? "Ready. Run the shortcut on this field, then check the exercise."
                 : "NOT AUTOMATICALLY GRADED · See the explanation above.",
-                11, mutedColor());
-        result.setLineSpacing(dp(2), 1.0f);
+                11, host.mutedColor());
+        result.setLineSpacing(host.dp(2), 1.0f);
         LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        resultParams.topMargin = dp(7);
+        resultParams.topMargin = host.dp(7);
         practice.addView(result, resultParams);
 
         practiceInput.setPracticeChangeListener(() -> {
             result.setText("Practice state changed. Check the exercise when you finish.");
-            result.setTextColor(mutedColor());
+            result.setTextColor(host.mutedColor());
         });
 
         LinearLayout practiceActions = new LinearLayout(host);
         practiceActions.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams practiceActionsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
-        practiceActionsParams.topMargin = dp(7);
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));
+        practiceActionsParams.topMargin = host.dp(7);
         practice.addView(practiceActions, practiceActionsParams);
         if (scenario.isCheckable()) {
             Button check = host.action("Check exercise", true, view -> {
@@ -550,13 +550,13 @@ final class SoulKeysGuidePages {
                                 practiceInput.getSelectionEnd(),
                                 practiceTrace);
                 result.setText(checkResult.message);
-                result.setTextColor(checkResult.passed() ? host.accentColor() : mutedColor());
+                result.setTextColor(checkResult.passed() ? host.accentColor() : host.mutedColor());
             });
             practiceActions.addView(check, new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
         } else {
             TextView guided = host.text("No automatic pass is shown for this exercise.",
-                    10, mutedColor());
+                    10, host.mutedColor());
             guided.setGravity(Gravity.CENTER_VERTICAL);
             practiceActions.addView(guided, new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
@@ -567,17 +567,17 @@ final class SoulKeysGuidePages {
             result.setText(scenario.isCheckable()
                     ? "Reset. Start from the marked cursor/selection and use " + shortcut + "."
                     : "Reset. " + scenario.manualReason);
-            result.setTextColor(mutedColor());
+            result.setTextColor(host.mutedColor());
         });
         LinearLayout.LayoutParams resetPracticeParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT,
                 scenario.isCheckable() ? 0.55f : 0.75f);
-        resetPracticeParams.leftMargin = dp(7);
+        resetPracticeParams.leftMargin = host.dp(7);
         practiceActions.addView(resetPractice, resetPracticeParams);
 
         LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        itemParams.topMargin = dp(6);
+        itemParams.topMargin = host.dp(6);
         parent.addView(item, itemParams);
     }
 
@@ -591,14 +591,14 @@ final class SoulKeysGuidePages {
                 12, host.textColor()));
         TextView before = host.text("BEFORE  ·  editor is ready for a command", 12, host.textColor());
         before.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        before.setPadding(dp(8), dp(7), dp(8), dp(7));
+        before.setPadding(host.dp(8), host.dp(7), host.dp(8), host.dp(7));
         before.setBackground(host.surface(host.pageBackground(), 8));
         prefix.addView(before);
         TextView pending = host.text("C-x  ↓  PREFIX PENDING", 11, host.accentColor());
         pending.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         LinearLayout.LayoutParams pendingParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        pendingParams.topMargin = dp(6);
+        pendingParams.topMargin = host.dp(6);
         prefix.addView(pending, pendingParams);
         String continuations = emacs
                 ? "C-x C-x  ·  exchange point and mark\\n"
@@ -610,10 +610,10 @@ final class SoulKeysGuidePages {
                 : "C-x C-x  ·  exchange point and mark";
         TextView after = host.text("NEXT KEY OPTIONS\\n" + continuations, 11, host.textColor());
         after.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        after.setPadding(dp(8), dp(8), dp(8), dp(8));
+        after.setPadding(host.dp(8), host.dp(8), host.dp(8), host.dp(8));
         LinearLayout.LayoutParams afterParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        afterParams.topMargin = dp(6);
+        afterParams.topMargin = host.dp(6);
         after.setBackground(host.surface(host.pageBackground(), 8));
         prefix.addView(after, afterParams);
     }
@@ -762,7 +762,7 @@ final class SoulKeysGuidePages {
                     Toast.LENGTH_LONG).show();
             host.renderPage(emacs ? SoulKeysSettingsActivity.PAGE_EMACS : SoulKeysSettingsActivity.PAGE_READLINE);
         }), new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
     }
 
     void buildGuideOverview(LinearLayout root, boolean emacs) {
@@ -784,7 +784,7 @@ final class SoulKeysGuidePages {
                                 + "means the same thing. Each lesson points out the important differences."
                         : "Readline shares several motions with Emacs. Its deletion rules are different, "
                                 + "so each lesson calls out the matching Emacs command and any semantic mismatch.",
-                12, mutedColor()));
+                12, host.mutedColor()));
 
         if (emacs) addGuidePrefixCard(root, true);
 
@@ -809,7 +809,7 @@ final class SoulKeysGuidePages {
                 "Read what the command does, watch the animated walkthrough, then try the same "
                 + "shortcut in the editable practice field with the active SoulKeys profile. "
                 + "Use Check my result and Reset before moving to the next lesson.",
-                12, mutedColor()));
+                12, host.mutedColor()));
         addGuideModeActivation(root, emacs);
     }
 
@@ -843,7 +843,7 @@ final class SoulKeysGuidePages {
         footer.addView(host.action("Back to " + (emacs ? "Emacs" : "Readline") + " overview",
                 false, view -> host.renderPage(emacs ? SoulKeysSettingsActivity.PAGE_EMACS : SoulKeysSettingsActivity.PAGE_READLINE)),
                 new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
     }
 
     private String guideLessonTip(boolean emacs, String command) {
@@ -893,8 +893,8 @@ final class SoulKeysGuidePages {
         LinearLayout buttons = new LinearLayout(host);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
-        buttonsParams.topMargin = dp(7);
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46));
+        buttonsParams.topMargin = host.dp(7);
         navigation.addView(buttons, buttonsParams);
 
         Button previous = host.action(currentIndex > 0 ? "‹ Previous" : "‹ Chapter",
@@ -915,7 +915,7 @@ final class SoulKeysGuidePages {
         chapter.setTextSize(10);
         LinearLayout.LayoutParams chapterParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 0.82f);
-        chapterParams.leftMargin = dp(5);
+        chapterParams.leftMargin = host.dp(5);
         buttons.addView(chapter, chapterParams);
 
         Button next = host.action(currentIndex + 1 < lessons.size() ? "Next ›" : "Done ✓",
@@ -930,7 +930,7 @@ final class SoulKeysGuidePages {
         next.setTextSize(10);
         LinearLayout.LayoutParams nextParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f);
-        nextParams.leftMargin = dp(5);
+        nextParams.leftMargin = host.dp(5);
         buttons.addView(next, nextParams);
     }
 
@@ -954,7 +954,7 @@ final class SoulKeysGuidePages {
             root.addView(host.action("Return to chapter", true,
                     view -> host.renderPage(guideChapterPage(emacs, category))),
                     new LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
             return;
         }
 
@@ -990,11 +990,11 @@ final class SoulKeysGuidePages {
                 + "states; motions; operators; text objects; registers; search; repeat; and "
                 + "practical editing workflows. It will use the same command registry and "
                 + "practice-editor pattern as the Emacs guide.",
-                13, mutedColor()));
+                13, host.mutedColor()));
         status.addView(host.action("Open Emacs guide", true,
                 view -> host.renderPage(SoulKeysSettingsActivity.PAGE_EMACS)),
                 new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
     }
 
 }
