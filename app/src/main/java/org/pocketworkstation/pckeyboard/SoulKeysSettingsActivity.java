@@ -2632,6 +2632,183 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+
+    private CharSequence guidePreviewContent(String source) {
+        StringBuilder visible = new StringBuilder();
+        ArrayList<int[]> selections = new ArrayList<int[]>();
+        ArrayList<Integer> cursors = new ArrayList<Integer>();
+        int selectionStart = -1;
+        for (int i = 0; i < source.length(); i++) {
+            char value = source.charAt(i);
+            if (value == '[') {
+                selectionStart = visible.length();
+            } else if (value == ']') {
+                if (selectionStart >= 0 && visible.length() > selectionStart) {
+                    selections.add(new int[] {selectionStart, visible.length()});
+                }
+                selectionStart = -1;
+            } else if (value == '▏') {
+                cursors.add(visible.length());
+                visible.append('▏');
+            } else {
+                visible.append(value);
+            }
+        }
+
+        android.text.SpannableString result =
+                new android.text.SpannableString(visible.toString());
+        for (int[] range : selections) {
+            result.setSpan(new android.text.style.BackgroundColorSpan(
+                    SoulKeysTheme.pressedBackground(currentTheme())),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            result.setSpan(new android.text.style.ForegroundColorSpan(accentColor()),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            result.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        for (Integer cursor : cursors) {
+            if (cursor >= 0 && cursor < result.length()) {
+                result.setSpan(new android.text.style.ForegroundColorSpan(accentColor()),
+                        cursor, cursor + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                result.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                        cursor, cursor + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        return result;
+    }
+
+    private String guideTouchInstruction(String shortcut) {
+        if (shortcut == null || shortcut.trim().length() == 0) {
+            return "On-screen: use the shortcut shown by your active custom binding.";
+        }
+        String[] strokes = shortcut.trim().split("\\s+");
+        StringBuilder instruction = new StringBuilder("ON-SCREEN: ");
+        for (int i = 0; i < strokes.length; i++) {
+            String stroke = strokes[i];
+            String modifier = null;
+            String key = stroke;
+            if (stroke.startsWith("C-")) {
+                modifier = "Ctrl";
+                key = stroke.substring(2);
+            } else if (stroke.startsWith("M-")) {
+                modifier = "Alt";
+                key = stroke.substring(2);
+            }
+            if (i > 0) instruction.append("  ·  ");
+            if (strokes.length > 1) instruction.append("Step ").append(i + 1).append(": ");
+            if (modifier != null) {
+                instruction.append("tap ").append(modifier)
+                        .append(" to latch, then tap ").append(key);
+            } else {
+                instruction.append("tap ").append(key);
+            }
+            if (i + 1 < strokes.length) instruction.append("; release before the next step");
+        }
+        if (strokes.length == 1) {
+            instruction.append(". Hold the modifier and key together on a hardware keyboard.");
+        } else {
+            instruction.append(". The sequence is not one long chord.");
+        }
+        return instruction.toString();
+    }
+
+    private void addGuideQuickStart(LinearLayout root, boolean emacs) {
+        LinearLayout demo = section(root,
+                emacs ? "TRY YOUR FIRST EMACS COMMAND" : "TRY YOUR FIRST READLINE COMMAND",
+                emacs
+                        ? "Follow this small kill-ring example. Each step shows what the editor should look like."
+                        : "Try Readline Ctrl+W, then restore the removed word with Ctrl+Y.");
+        final String[][] steps = emacs
+                ? new String[][] {
+                    {"START", "Put the cursor just before the words you want to work with.",
+                            "The ▏quick brown fox", "No command has run yet."},
+                    {"SET A REGION", "Tap Ctrl, then Space to set the mark. Move the cursor to the end of “quick brown”.",
+                            "The [quick brown]▏ fox", "C-Space sets the anchor; moving the cursor creates the region."},
+                    {"KILL THE REGION", "Tap Ctrl, then W. The selected text is removed and saved in the kill ring.",
+                            "The ▏ fox\nKILL RING: quick brown", "C-w kills the active region in Emacs mode."},
+                    {"YANK IT BACK", "Tap Ctrl, then Y to insert the newest kill-ring entry at the cursor.",
+                            "The quick brown▏ fox", "C-y restores the saved text. M-y can rotate to another entry."}
+                }
+                : new String[][] {
+                    {"START", "Place the cursor immediately after “two”.",
+                            "one two▏ three", "The cursor is just after the word you want to remove."},
+                    {"KILL BACKWARD", "Tap Ctrl to latch it, then tap W. Readline removes back to the previous whitespace boundary.",
+                            "one ▏ three\nKILL RING: two", "C-w is whitespace-boundary word deletion in Readline."},
+                    {"YANK IT BACK", "Tap Ctrl, then Y to restore the text saved by the kill.",
+                            "one two▏ three", "C-y inserts the newest kill-ring entry at the cursor."}
+                };
+        final int[] stepIndex = new int[] {0};
+        TextView progress = text("", 10, accentColor());
+        progress.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        demo.addView(progress);
+        TextView instruction = text("", 13, textColor());
+        LinearLayout.LayoutParams instructionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        instructionParams.topMargin = dp(5);
+        demo.addView(instruction, instructionParams);
+        TextView stateTitle = text("", 10, mutedColor());
+        stateTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams stateTitleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        stateTitleParams.topMargin = dp(10);
+        demo.addView(stateTitle, stateTitleParams);
+        TextView editor = text("", 13, textColor());
+        editor.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        editor.setPadding(dp(10), dp(10), dp(10), dp(10));
+        editor.setBackground(surface(pageBackground(), 10));
+        LinearLayout.LayoutParams editorParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        editorParams.topMargin = dp(5);
+        demo.addView(editor, editorParams);
+        TextView keyHelp = text("", 11, accentColor());
+        LinearLayout.LayoutParams keyHelpParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        keyHelpParams.topMargin = dp(6);
+        demo.addView(keyHelp, keyHelpParams);
+
+        Runnable update = () -> {
+            String[] current = steps[stepIndex[0]];
+            progress.setText("STEP " + (stepIndex[0] + 1) + " OF " + steps.length
+                    + "  ·  " + current[0]);
+            instruction.setText(current[1]);
+            stateTitle.setText("EDITOR PREVIEW");
+            editor.setText(guidePreviewContent(current[2]));
+            keyHelp.setText(current[3]);
+        };
+        update.run();
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        controlsParams.topMargin = dp(9);
+        demo.addView(controls, controlsParams);
+        Button[] next = new Button[1];
+        next[0] = action("Next step  →", true, view -> {
+            stepIndex[0] = (stepIndex[0] + 1) % steps.length;
+            update.run();
+            next[0].setText(stepIndex[0] == steps.length - 1
+                    ? "Restart demo  ↺" : "Next step  →");
+        });
+        controls.addView(next[0], new LinearLayout.LayoutParams(
+                0, dp(42), 1.0f));
+        Button reset = action("Start over", false, view -> {
+            stepIndex[0] = 0;
+            update.run();
+            next[0].setText("Next step  →");
+        });
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+                0, dp(42), 1.0f);
+        resetParams.leftMargin = dp(8);
+        controls.addView(reset, resetParams);
+    }
+
+
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
             String command, String description, String example) {
         LinearLayout item = column();
@@ -2662,74 +2839,57 @@ public final class SoulKeysSettingsActivity extends Activity {
         item.addView(sample, sampleParams);
 
         SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
-        LinearLayout details = column();
-        details.setVisibility(View.GONE);
-        details.setPadding(dp(10), dp(9), dp(10), dp(9));
-        details.setBackground(surface(panelColor(), 10));
-
-        TextView whatTitle = text("WHAT THIS COMMAND DOES", 10, accentColor());
-        whatTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        details.addView(whatTitle);
-        TextView what = text(preview.detail, 12, textColor());
-        LinearLayout.LayoutParams whatParams = new LinearLayout.LayoutParams(
+        TextView gesture = text(guideTouchInstruction(shortcut), 11, accentColor());
+        gesture.setPadding(dp(8), dp(7), dp(8), dp(7));
+        gesture.setBackground(surface(panelColor(), 9));
+        LinearLayout.LayoutParams gestureParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        whatParams.topMargin = dp(4);
-        details.addView(what, whatParams);
+        gestureParams.topMargin = dp(8);
+        item.addView(gesture, gestureParams);
 
-        TextView beforeTitle = text("BEFORE", 10, mutedColor());
-        beforeTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        LinearLayout.LayoutParams beforeTitleParams = new LinearLayout.LayoutParams(
+        TextView detail = text(preview.detail, 11, mutedColor());
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        beforeTitleParams.topMargin = dp(10);
-        details.addView(beforeTitle, beforeTitleParams);
+        detailParams.topMargin = dp(6);
+        item.addView(detail, detailParams);
 
-        TextView before = text(preview.before, 12, textColor());
-        before.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        before.setPadding(dp(8), dp(7), dp(8), dp(7));
-        before.setBackground(surface(pageBackground(), 8));
-        LinearLayout.LayoutParams beforeParams = new LinearLayout.LayoutParams(
+        LinearLayout livePreview = column();
+        livePreview.setPadding(dp(9), dp(8), dp(9), dp(8));
+        livePreview.setBackground(surface(panelColor(), 10));
+        LinearLayout.LayoutParams liveParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        beforeParams.topMargin = dp(4);
-        details.addView(before, beforeParams);
+        liveParams.topMargin = dp(8);
+        item.addView(livePreview, liveParams);
 
-        TextView applied = text("↓  " + shortcut + " applied", 10, accentColor());
-        applied.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        LinearLayout.LayoutParams appliedParams = new LinearLayout.LayoutParams(
+        TextView liveTitle = text("LIVE PREVIEW  ·  BEFORE", 10, accentColor());
+        liveTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        livePreview.addView(liveTitle);
+
+        TextView liveText = text("", 12, textColor());
+        liveText.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        liveText.setText(guidePreviewContent(preview.before));
+        liveText.setPadding(dp(8), dp(8), dp(8), dp(8));
+        liveText.setBackground(surface(pageBackground(), 8));
+        LinearLayout.LayoutParams liveTextParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        appliedParams.topMargin = dp(7);
-        appliedParams.bottomMargin = dp(3);
-        details.addView(applied, appliedParams);
+        liveTextParams.topMargin = dp(5);
+        livePreview.addView(liveText, liveTextParams);
 
-        TextView afterTitle = text("AFTER", 10, mutedColor());
-        afterTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        details.addView(afterTitle);
-
-        TextView after = text(preview.after, 12, textColor());
-        after.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        after.setPadding(dp(8), dp(7), dp(8), dp(7));
-        after.setBackground(surface(pageBackground(), 8));
-        LinearLayout.LayoutParams afterParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        afterParams.topMargin = dp(4);
-        details.addView(after, afterParams);
-
-        TextView toggle = text("Show walkthrough  ▾", 12, accentColor());
-        toggle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        toggle.setPadding(0, dp(9), 0, dp(2));
-        toggle.setFocusable(true);
-        toggle.setClickable(true);
-        toggle.setOnClickListener(view -> {
-            boolean expanded = details.getVisibility() != View.VISIBLE;
-            details.setVisibility(expanded ? View.VISIBLE : View.GONE);
-            toggle.setText(expanded ? "Hide walkthrough  ▴" : "Show walkthrough  ▾");
-            toggle.setContentDescription((expanded ? "Hide" : "Show")
-                    + " walkthrough for " + shortcut + " " + command);
+        final boolean[] applied = new boolean[] {false};
+        final Button[] previewButton = new Button[1];
+        previewButton[0] = action("Run preview  ▶", false, view -> {
+            applied[0] = !applied[0];
+            liveTitle.setText(applied[0] ? "LIVE PREVIEW  ·  AFTER" : "LIVE PREVIEW  ·  BEFORE");
+            liveText.setText(guidePreviewContent(applied[0] ? preview.after : preview.before));
+            previewButton[0].setText(applied[0] ? "Reset preview  ↺" : "Run preview  ▶");
+            previewButton[0].setContentDescription(
+                    (applied[0] ? "Reset" : "Run") + " example for " + shortcut
+                            + " " + command);
         });
-        item.addView(toggle);
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailsParams.topMargin = dp(7);
-        item.addView(details, detailsParams);
+        LinearLayout.LayoutParams previewButtonParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
+        previewButtonParams.topMargin = dp(7);
+        livePreview.addView(previewButton[0], previewButtonParams);
 
         LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2791,6 +2951,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 + "should also resolve to the same command. Physical keyboards use the same "
                 + "command dispatcher after Android key events are normalized.",
                 12, mutedColor()));
+
+        addGuideQuickStart(root, true);
 
         addGuidePrefixCard(root, true);
 
@@ -2948,6 +3110,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 + "perform in Android text fields. Shell history, completion, macro recording, "
                 + "and terminal screen controls are not included as Android editor commands.",
                 12, mutedColor()));
+
+        addGuideQuickStart(root, false);
 
         addGuidePrefixCard(root, false);
 
@@ -3266,15 +3430,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsScrollView = scroll;
         scroll.post(() -> scroll.scrollTo(0, restoreScrollY));
         scroll.requestApplyInsets();
-        if (prefs.getBoolean("soulkeys_reduce_motion", false)) {
-            scroll.setAlpha(1.0f);
-            scroll.setTranslationY(0.0f);
-        } else {
-            scroll.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(190L)
-                    .setInterpolator(new DecelerateInterpolator(1.5f))
-                    .start();
-        }
+        scroll.setAlpha(1.0f);
+        scroll.setTranslationY(0.0f);
     }
 
     @Override protected void onCreate(Bundle state) {

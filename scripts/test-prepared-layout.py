@@ -832,4 +832,21 @@ for marker in (
     if marker not in settings_source:
         sys.exit(f"Settings navigation does not preserve scroll position: {marker}")
 
+for marker in (
+    "addGuideQuickStart(root, true)",
+    "addGuideQuickStart(root, false)",
+    "private CharSequence guidePreviewContent(",
+    "guideTouchInstruction(shortcut)",
+    "guidePreviewContent(preview.before)",
+    "guidePreviewContent(preview.after)",
+    "LIVE PREVIEW  ·  BEFORE",
+    "Run preview",
+):
+    if marker not in settings_source:
+        sys.exit(f"Interactive guide teaching support is missing: {marker}")
+if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in settings_source:
+    sys.exit("Settings navigation must not fade or slide the entire screen on every rebuild.")
+if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
+    sys.exit("Settings content must be laid out at its final position without a transition flash.")
+
 print("Prepared layout, guide walkthroughs, scroll restoration, customization renderer, keybinding engine and IME navigation cleanup passed.")
