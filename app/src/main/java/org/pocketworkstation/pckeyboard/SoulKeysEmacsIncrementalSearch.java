@@ -89,6 +89,10 @@ final class SoulKeysEmacsIncrementalSearch {
         searchMatchStart = -1;
     }
 
+    void reset() {
+        clearSearch();
+    }
+
     SoulKeysCommandResult cancel(Editor editor) {
         if (!searchActive) return SoulKeysCommandResult.NO_OP;
         boolean restored = editor.setSelection(searchOriginStart, searchOriginEnd);
