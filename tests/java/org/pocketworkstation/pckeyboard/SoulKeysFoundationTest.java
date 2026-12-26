@@ -342,10 +342,10 @@ public final class SoulKeysFoundationTest {
         final long timeout = 300L;
         SoulKeysInputState state = new SoulKeysInputState();
 
-        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 1000L);
         check(state.isControlActive(),
                 "a physically held Ctrl modifier must be active");
-        state.modifierReleased(SoulKeysInputState.CONTROL, 1000L, timeout);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 1100L, timeout);
         check(state.isControlActive(),
                 "one Ctrl tap must enable a one-shot modifier");
         SoulKeysEmacsEngine tapEngine = new SoulKeysEmacsEngine();
@@ -355,44 +355,44 @@ public final class SoulKeysFoundationTest {
                         && "forward-char".equals(tapDispatch.command),
                 "a latched touch Ctrl must reach the same Emacs command resolver");
 
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 1401L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 1401L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 1500L, timeout);
         check(!state.isControlActive(),
                 "a slow second Ctrl tap must cancel one-shot Ctrl like Shift");
 
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 2000L, timeout);
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 2200L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 2000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 2200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2600L, timeout);
         check(state.isControlActive(),
-                "a quick second Ctrl tap must lock Ctrl");
+                "a quick second Ctrl key-down must lock Ctrl even if its release is later");
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
         check(state.isControlActive(),
                 "locked Ctrl must survive ordinary key presses");
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 2600L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 2700L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2800L, timeout);
         check(!state.isControlActive(),
                 "tapping locked Ctrl must release it");
 
-        state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META, 3000L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 3000L);
+        state.modifierReleased(SoulKeysInputState.META, 3100L, timeout);
         check(state.isMetaActive(), "one Alt tap must enable one-shot Alt");
-        state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META, 3401L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 3401L);
+        state.modifierReleased(SoulKeysInputState.META, 3500L, timeout);
         check(!state.isMetaActive(),
                 "a slow second Alt tap must cancel one-shot Alt like Shift");
 
-        state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META, 4000L, timeout);
-        state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META, 4200L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 4000L);
+        state.modifierReleased(SoulKeysInputState.META, 4100L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 4200L);
+        state.modifierReleased(SoulKeysInputState.META, 4300L, timeout);
         check(state.isMetaActive(), "a quick second Alt tap must lock Alt");
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
         check(state.isMetaActive(), "locked Alt must survive ordinary key presses");
-        state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META, 4600L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 4600L);
+        state.modifierReleased(SoulKeysInputState.META, 4700L, timeout);
         check(!state.isMetaActive(), "tapping locked Alt must release it");
 
         state.modifierPressed(SoulKeysInputState.CONTROL);
@@ -413,22 +413,22 @@ public final class SoulKeysFoundationTest {
         check(!state.isControlActive() && !state.isMetaActive(),
                 "a combined held chord must clear both modifiers after release");
 
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 6000L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 6000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 6100L, timeout);
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
         check(!state.isControlActive(),
                 "a consumed one-shot Ctrl tap must clear its latch");
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 6100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 6200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 6300L, timeout);
         check(state.isControlActive(),
                 "a consumed Ctrl tap must not count toward a later double tap");
         state.clearControlLatch();
 
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 7000L, timeout);
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 7200L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7300L, timeout);
         state.clearControlLatch();
         check(state.isControlActive(),
                 "clearing a one-shot Ctrl latch must not clear a persistent lock");
