@@ -8,6 +8,8 @@ import org.json.JSONObject;
 /** Typed defaults, validation and per-profile storage for keyboard presentation and timing. */
 public final class SoulKeysKeyboardSettings {
     public static final String PROFILE_MAP_KEY = "soulkeys_keyboard_profiles";
+    private static final String MODE_LINE_DEFAULT_MIGRATION_KEY =
+            "soulkeys_mode_line_default_migrated_0_0_8";
 
     public static final String[] STRING_KEYS = {
         "soulkeys_key_shape", "soulkeys_key_fill", "soulkeys_key_fill_custom_color",
@@ -46,7 +48,7 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_hint_color".equals(key)) return "theme";
         if ("soulkeys_hint_alignment".equals(key)) return "right";
         if ("soulkeys_hint_custom_color".equals(key)) return "#777D99";
-        if ("soulkeys_mode_line_layout".equals(key)) return "space";
+        if ("soulkeys_mode_line_layout".equals(key)) return "seventh";
         return "";
     }
 
@@ -89,7 +91,7 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_hint_custom_color".equals(key))
             return validColor(value) ? value.toUpperCase(java.util.Locale.ROOT) : "#777D99";
         if ("soulkeys_mode_line_layout".equals(key))
-            return oneOf(value, "space", "space", "seventh");
+            return oneOf(value, "seventh", "seventh", "space");
         return defaultString(key);
     }
 
@@ -188,8 +190,34 @@ public final class SoulKeysKeyboardSettings {
         editor.apply();
     }
 
+    private static void migrateModeLineDefault(SharedPreferences preferences) {
+        boolean migrated;
+        try {
+            migrated = preferences.getBoolean(MODE_LINE_DEFAULT_MIGRATION_KEY, false);
+        } catch (RuntimeException ignored) {
+            migrated = false;
+        }
+        if (migrated) return;
+
+        String storedLayout = null;
+        try {
+            storedLayout = preferences.getString("soulkeys_mode_line_layout", null);
+        } catch (RuntimeException ignored) { }
+
+        SharedPreferences.Editor editor = preferences.edit();
+        if ("space".equals(storedLayout)) {
+            // The old sanitizer persisted its compact fallback, so old installs
+            // cannot distinguish that default from an explicit compact selection.
+            // Apply the new full-row default once; users can still choose compact.
+            editor.putString("soulkeys_mode_line_layout", "seventh");
+        }
+        editor.putBoolean(MODE_LINE_DEFAULT_MIGRATION_KEY, true).apply();
+    }
+
     public static void sanitizePreferences(SharedPreferences preferences) {
-        if (preferences != null) apply(preferences, capture(preferences));
+        if (preferences == null) return;
+        migrateModeLineDefault(preferences);
+        apply(preferences, capture(preferences));
     }
 
     public static void captureProfile(SharedPreferences preferences, String id) {
