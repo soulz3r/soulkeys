@@ -42,15 +42,17 @@ public final class SoulKeysFoundationTest {
         check(movement != null && movement.isCheckable()
                         && movement.checkType == SoulKeysGuidePractice.CheckType.CURSOR_MOVE,
                 "cursor-only lessons must use an explicit cursor verification policy");
+        SoulKeysGuidePractice.Trace noCommand = new SoulKeysGuidePractice.Trace();
+        noCommand.recordTextMutation();
         SoulKeysGuidePractice.CheckResult result = SoulKeysGuidePractice.check(
                 movement, movement.after.text,
-                movement.after.selectionStart, movement.after.selectionEnd,
-                new SoulKeysGuidePractice.Trace());
+                movement.after.selectionStart, movement.after.selectionEnd, noCommand);
         check(result.status == SoulKeysGuidePractice.CheckStatus.ACTION_NOT_RECEIVED,
                 "moving a cursor by touching the field must not pass a navigation lesson");
 
         SoulKeysGuidePractice.Trace touchedTrace = new SoulKeysGuidePractice.Trace();
         touchedTrace.recordExternalSelectionChange();
+        touchedTrace.recordCommand("backward-char");
         touchedTrace.recordSelection();
         result = SoulKeysGuidePractice.check(movement, movement.after.text,
                 movement.after.selectionStart, movement.after.selectionEnd, touchedTrace);
@@ -58,12 +60,20 @@ public final class SoulKeysFoundationTest {
                 "touch repositioning must invalidate the practice attempt even after a keyboard action");
 
         SoulKeysGuidePractice.Trace movementTrace = new SoulKeysGuidePractice.Trace();
+        movementTrace.recordCommand("backward-char");
         movementTrace.recordSelection();
         result = SoulKeysGuidePractice.check(movement, movement.after.text,
                 movement.after.selectionStart + 1, movement.after.selectionEnd + 1,
                 movementTrace);
         check(result.status == SoulKeysGuidePractice.CheckStatus.CURSOR_MISMATCH,
                 "navigation must reject a cursor at the wrong offset");
+        SoulKeysGuidePractice.Trace wrongCommand = new SoulKeysGuidePractice.Trace();
+        wrongCommand.recordCommand("forward-char");
+        wrongCommand.recordSelection();
+        result = SoulKeysGuidePractice.check(movement, movement.after.text,
+                movement.after.selectionStart, movement.after.selectionEnd, wrongCommand);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.COMMAND_MISMATCH,
+                "a different command must not satisfy the lesson even when the cursor lands correctly");
         result = SoulKeysGuidePractice.check(movement, movement.after.text,
                 movement.after.selectionStart, movement.after.selectionEnd, movementTrace);
         check(result.status == SoulKeysGuidePractice.CheckStatus.PASSED,
@@ -88,6 +98,7 @@ public final class SoulKeysFoundationTest {
                         && selection.after.selectionEnd == 4,
                 "region practice must preserve the active end of a reversed selection");
         SoulKeysGuidePractice.Trace selectionTrace = new SoulKeysGuidePractice.Trace();
+        selectionTrace.recordCommand("exchange-point-and-mark");
         selectionTrace.recordSelection();
         result = SoulKeysGuidePractice.check(selection, selection.after.text,
                 selection.after.selectionStart, selection.after.selectionEnd, selectionTrace);
@@ -98,6 +109,7 @@ public final class SoulKeysFoundationTest {
                 "delete-char", true,
                 "The quick ▏brown fox", "The quick ▏rown fox");
         SoulKeysGuidePractice.Trace editTrace = new SoulKeysGuidePractice.Trace();
+        editTrace.recordCommand("delete-char");
         editTrace.recordTextMutation();
         result = SoulKeysGuidePractice.check(edit, edit.after.text,
                 edit.after.selectionStart, edit.after.selectionEnd, editTrace);
@@ -111,12 +123,28 @@ public final class SoulKeysFoundationTest {
                         && copy.after.text.equals("The COPYME71B foxCOPYME71B"),
                 "copy-region must be checked through an observable copy-and-yank workflow");
         SoulKeysGuidePractice.Trace copyTrace = new SoulKeysGuidePractice.Trace();
+        copyTrace.recordCommand("copy-region");
+        copyTrace.recordCommand("end-of-line");
+        copyTrace.recordCommand("yank");
         copyTrace.recordTextMutation();
         copyTrace.recordSelection();
         result = SoulKeysGuidePractice.check(copy, copy.after.text,
                 copy.after.selectionStart, copy.after.selectionEnd, copyTrace);
         check(result.status == SoulKeysGuidePractice.CheckStatus.PASSED,
                 "copy-region workflow must verify that copied text was actually yanked");
+
+        SoulKeysGuidePractice.Scenario readlineMark = SoulKeysGuidePractice.forCommand(
+                "set-mark", false, "", "");
+        check(readlineMark.instructions.contains("C-@")
+                        && java.util.Arrays.equals(readlineMark.expectedCommands,
+                                new String[] {"set-mark", "forward-word", "copy-region",
+                                        "end-of-line", "yank"}),
+                "Readline mark practice must teach its actual binding and full command workflow");
+
+        SoulKeysGuidePractice.Scenario emacsMark = SoulKeysGuidePractice.forCommand(
+                "set-mark", true, "", "");
+        check(emacsMark.instructions.contains("C-Space"),
+                "Emacs mark practice must teach C-Space instead of the Readline alias");
 
         SoulKeysGuidePractice.Scenario internalState = SoulKeysGuidePractice.forCommand(
                 "quoted-insert", true, "TEXT: hello▏", "TEXT: hellox▏");
