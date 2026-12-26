@@ -487,9 +487,11 @@ for marker in ("soulKeysModeLineEngine", "soulKeysModeLineLanguage",
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
 
-input_language_activity = application.find(
-    "activity", {"{http://schemas.android.com/apk/res/android}name":
-                 "org.pocketworkstation.pckeyboard.InputLanguageSelection"})
+input_language_activity = next(
+    (item for item in application.findall("activity")
+     if item.get("{http://schemas.android.com/apk/res/android}name")
+     == "org.pocketworkstation.pckeyboard.InputLanguageSelection"),
+    None)
 if input_language_activity is None or input_language_activity.get(
         "{http://schemas.android.com/apk/res/android}exported") != "false":
     sys.exit("The built-in language-selection activity must be available internally.")
