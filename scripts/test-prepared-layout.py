@@ -964,7 +964,7 @@ for marker in (
     "if (handleSoulKeysHardwareKeyUp(keyCode)) return true;",
     "boolean control = mSoulKeysInputController.isControlActive();",
     "boolean alt = mSoulKeysInputController.isMetaActive();",
-    "boolean softModifierActive = mSoulKeysInputController.isControlActive()",
+    "if (!control && !alt && !waiting)",
     "mSoulKeysInputController.noteOtherKeyPressed();",
     "mSoulKeysInputController.consumeLatchedModifiers();",
     "syncSoulKeysModifiers();",
