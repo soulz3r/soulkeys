@@ -1431,11 +1431,13 @@ for marker in (
     "reportSoulKeysGuidePracticeCommand(ic, command);",
     'reportSoulKeysGuidePracticeCommand(ic, "keyboard-quit");',
     "GUIDE_PRACTICE_COMMAND",
+    "editorInfo.privateImeOptions",
 ):
     if marker not in prepare_source:
         sys.exit(f"Prepared IME is missing practice command signaling: {marker}")
 for marker in (
     "private final class GuidePracticeEditText extends EditText",
+    'outAttrs.privateImeOptions = "com.soulz3r.soulkeys.GUIDE_PRACTICE"',
     'trace.recordCommand(data.getString("command"))',
 ):
     if marker not in settings_source:
