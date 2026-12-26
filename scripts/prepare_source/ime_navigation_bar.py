@@ -1,3 +1,6 @@
+from .common import *
+
+
 def prepare_ime_navigation_bar(java_dir: Path) -> None:
     """Hide the system IME caption bar without drawing replacement navigation controls."""
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
