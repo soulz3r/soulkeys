@@ -394,10 +394,10 @@ window_guards = (
     ('if ("end-of-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
     ('if ("kill-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
     ('if ("backward-kill-line".equals(command))', "hasCompleteLineBefore(before, 2048)"),
-    ('if ("backward-kill-word".equals(command))', "hasCompleteWordBefore(remaining, 2048)"),
-    ('if ("kill-word".equals(command))', "hasCompleteWordAfter(remaining, 2048)"),
-    ('if ("backward-word".equals(command))', "hasCompleteWordBefore(remaining, 2048)"),
-    ('if ("forward-word".equals(command))', "hasCompleteWordAfter(remaining, 2048)"),
+    ('if ("backward-kill-word".equals(command))', "hasCompleteWordBefore(remaining, remainingWindow)"),
+    ('if ("kill-word".equals(command))', "hasCompleteWordAfter(remaining, remainingWindow)"),
+    ('if ("backward-word".equals(command))', "hasCompleteWordBefore(remaining, remainingWindow)"),
+    ('if ("forward-word".equals(command))', "hasCompleteWordAfter(remaining, remainingWindow)"),
     ('if ("transpose-words".equals(command))', "hasCompleteWordBefore(before, 2048)"),
 )
 for command_marker, guard_marker in window_guards:
