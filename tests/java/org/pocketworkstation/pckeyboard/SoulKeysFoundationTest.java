@@ -490,7 +490,55 @@ public final class SoulKeysFoundationTest {
         check(!state.isControlActive() && !state.isMetaActive(),
                 "a combined held chord must clear both modifiers after release");
 
+        state.clear();
         state.modifierPressed(SoulKeysInputState.CONTROL, 6000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 6100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 6200L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.CONTROL, 6300L, timeout);
+        check(!state.isControlActive(),
+                "using a one-shot Ctrl latch for a held chord must consume it on release");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.META, 6400L);
+        state.modifierReleased(SoulKeysInputState.META, 6500L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 6600L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.META, 6700L, timeout);
+        check(!state.isMetaActive(),
+                "using a one-shot Alt latch for a held chord must consume it on release");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7300L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7400L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7500L, timeout);
+        check(state.isControlActive(),
+                "a locked Ctrl modifier must remain locked after a held chord");
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7600L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7700L, timeout);
+        check(!state.isControlActive(),
+                "a locked Ctrl modifier must still unlock on a later tap");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.META, 7800L);
+        state.modifierReleased(SoulKeysInputState.META, 7900L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 8000L);
+        state.modifierReleased(SoulKeysInputState.META, 8100L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 8200L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.META, 8300L, timeout);
+        check(state.isMetaActive(),
+                "a locked Alt modifier must remain locked after a held chord");
+        state.modifierPressed(SoulKeysInputState.META, 8400L);
+        state.modifierReleased(SoulKeysInputState.META, 8500L, timeout);
+        check(!state.isMetaActive(),
+                "a locked Alt modifier must still unlock on a later tap");
+
+        state.modifierPressed(SoulKeysInputState.CONTROL, 9000L);
         state.modifierReleased(SoulKeysInputState.CONTROL, 6100L, timeout);
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
