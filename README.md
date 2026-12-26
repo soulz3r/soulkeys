@@ -13,7 +13,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Terminal-oriented keyboard layout | Available |
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
-| Emacs editing profile and guide | Existing command paths; 0.0.8.3 behavior audit and executor migration in progress |
+| Emacs editing profile and guide | Specified executor and fake-editor behavior tests implemented in 0.0.8.3; device/editor acceptance pending |
 | Emacs binding reference and practice screen | Available |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
@@ -184,10 +184,11 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-## 0.0.8.2 development milestone
+## 0.0.8.3 development milestone
 
-SoulKeys 0.0.8.2 is the shared-input-controller development milestone. Its Android versionName is `0.0.8.2`, versionCode is `8002`, and local APK name is `soulkeys-0.0.8.2.apk`. This is an internal development branch and is not a release candidate. Do not create a release tag until implementation, automated verification, and physical-device acceptance are complete and the user explicitly approves publication.
+SoulKeys 0.0.8.3 completes the documented Emacs executor foundation. Its Android versionName is `0.0.8.3`, versionCode is `8003`, and local APK name is `soulkeys-0.0.8.3.apk`. The branch-level build preflight rejects a milestone branch whose name does not match the version in `VERSION`, before Android build tools or the APK compiler run.
 
-The controller introduces a platform-independent normalized event representation for soft and hardware key down, repeat, up, and cancellation. The prepared IME routes both callback families through the controller while retaining the existing modifier state machine and Hacker's Keyboard renderer behind their current boundaries. Host-side tests cover source-specific key tracking, repeat distinction, release, cancellation, session reset, and invalid repeat counts.
+The Emacs contract in `docs/EMACS.md` defines supported default and custom-only commands, exact movement and editing semantics, signed numeric arguments, mark and region behavior, kill-ring/yank rotation, search, insertion, transformation, cancellation, host capability handling, and explicit execution outcomes. `SoulKeysEmacsCommandExecutor` contains the platform-independent edit operations; fake-editor host tests assert resulting document text, point, mark, selection, kill-ring state, and undo/redo capability outcomes.
 
-Run `./scripts/test-local.sh` for version regression checks, shell/Python checks, host-JVM tests, the Android build, prepared-source audit, APK metadata, signature and alignment checks. The physical-device acceptance pass must additionally verify held and latched modifiers, chords, repeat, release, focus changes, keyboard dismissal, and switching between soft and hardware input. The `0.0.8.2` branch remains separate from `main`; no release tag has been created.
+Terminal-owned input remains terminal-owned. Password and no-personalized-learning fields are excluded from text snapshots. The remaining acceptance gate is running the full local suite, building the exact 0.0.8.3 APK, and testing the Emacs workflow in representative Android editors on the physical device. No 0.0.8.3 release tag has been created.
+
