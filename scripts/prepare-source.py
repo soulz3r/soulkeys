@@ -2681,12 +2681,23 @@ def prepare_editor_modes(java_dir: Path) -> None:
             normalized |= SoulKeysInputController.META_ALT;
         }
         if (keyCode == KeyEvent.KEYCODE_CTRL_LEFT || keyCode == KeyEvent.KEYCODE_CTRL_RIGHT) {
-            if (keyDown) normalized |= SoulKeysInputController.META_CONTROL;
+            boolean otherControlHeld = keyCode == KeyEvent.KEYCODE_CTRL_LEFT
+                    ? (metaState & KeyEvent.META_CTRL_RIGHT_ON) != 0
+                    : (metaState & KeyEvent.META_CTRL_LEFT_ON) != 0;
+            if (keyDown || otherControlHeld) normalized |= SoulKeysInputController.META_CONTROL;
             else normalized &= ~SoulKeysInputController.META_CONTROL;
         }
         if (keyCode == KeyEvent.KEYCODE_ALT_LEFT || keyCode == KeyEvent.KEYCODE_ALT_RIGHT
                 || keyCode == KeyEvent.KEYCODE_META_LEFT || keyCode == KeyEvent.KEYCODE_META_RIGHT) {
-            if (keyDown) normalized |= SoulKeysInputController.META_ALT;
+            boolean otherAltHeld = (keyCode != KeyEvent.KEYCODE_ALT_LEFT
+                    && (metaState & KeyEvent.META_ALT_LEFT_ON) != 0)
+                    || (keyCode != KeyEvent.KEYCODE_ALT_RIGHT
+                    && (metaState & KeyEvent.META_ALT_RIGHT_ON) != 0)
+                    || (keyCode != KeyEvent.KEYCODE_META_LEFT
+                    && (metaState & KeyEvent.META_META_LEFT_ON) != 0)
+                    || (keyCode != KeyEvent.KEYCODE_META_RIGHT
+                    && (metaState & KeyEvent.META_META_RIGHT_ON) != 0);
+            if (keyDown || otherAltHeld) normalized |= SoulKeysInputController.META_ALT;
             else normalized &= ~SoulKeysInputController.META_ALT;
         }
         return normalized;
@@ -6017,6 +6028,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
                 keyCode, KeyEvent.keyCodeToString(keyCode), event.getRepeatCount(),
                 normalizeSoulKeysHardwareMetaState(event.getMetaState(), keyCode, true), event.getEventTime()));
+        syncSoulKeysModifiers();
         if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;
         switch (keyCode) {''',
     )
@@ -6034,6 +6046,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 SoulKeysInputController.Action.UP, SoulKeysInputController.Source.HARDWARE,
                 keyCode, KeyEvent.keyCodeToString(keyCode), 0,
                 normalizeSoulKeysHardwareMetaState(event.getMetaState(), keyCode, false), event.getEventTime()));
+        syncSoulKeysModifiers();
         if (handleSoulKeysHardwareKeyUp(keyCode)) return true;
         switch (keyCode) {''',
     )
