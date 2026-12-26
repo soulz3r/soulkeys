@@ -3160,6 +3160,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
             InputConnection target = super.onCreateInputConnection(outAttrs);
             if (target == null) return null;
+            outAttrs.privateImeOptions = "com.soulz3r.soulkeys.GUIDE_PRACTICE";
             return new InputConnectionWrapper(target, false) {
                 @Override
                 public boolean setSelection(int start, int end) {
