@@ -288,11 +288,13 @@ public final class SoulKeysFoundationTest {
                 "rotate-yank preview must replace the text that was actually yanked");
         SoulKeysGuidePreview.Example previousLine =
                 SoulKeysGuidePreview.forCommand("previous-line");
-        check("first l▏ine\nother line\nthird line".equals(previousLine.after),
+        check("first line\nother l▏ine\nthird line".equals(previousLine.before)
+                        && "first l▏ine\nother line\nthird line".equals(previousLine.after),
                 "previous-line preview must preserve the demonstrated horizontal column");
         SoulKeysGuidePreview.Example nextLine =
                 SoulKeysGuidePreview.forCommand("next-line");
-        check("first line\nother l▏ine\nthird line".equals(nextLine.after),
+        check("first l▏ine\nother line\nthird line".equals(nextLine.before)
+                        && "first line\nother l▏ine\nthird line".equals(nextLine.after),
                 "next-line preview must preserve the demonstrated horizontal column");
         SoulKeysGuidePreview.Example quotedInsert =
                 SoulKeysGuidePreview.forCommand("quoted-insert");
