@@ -846,7 +846,7 @@ for marker in (
     "private CharSequence guidePreviewContent(",
     "guideTouchInstruction(shortcut)",
     "guideShortcutSteps(shortcut)",
-    "guideShortcutKeycaps(shortcut)",
+    "private CharSequence guideShortcutKeycaps(String shortcut)",
     "keySequence.setText(guideShortcutKeycaps(",
     "new GuideMotionDemoView(this, shortcut, command, preview,",
     "this.keyStrokes = guideShortcutSteps(this.shortcut)",
