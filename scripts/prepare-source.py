@@ -3904,11 +3904,25 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 centerY + globeRadius * 0.38f);
         canvas.drawOval(latitude, globePaint);
         globePaint.setAlpha(255);
+        String language = key.soulKeysModeLineLanguage == null
+                ? "" : key.soulKeysModeLineLanguage.trim();
+        if (!language.isEmpty()) {
+            Paint languagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            languagePaint.setColor(hintColor);
+            languagePaint.setAlpha(key.soulKeysModeLineLanguageCount > 1 ? 235 : 175);
+            languagePaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            languagePaint.setTextAlign(Paint.Align.LEFT);
+            languagePaint.setTextSize((compact ? 6.0f : 6.8f) * unit);
+            float languageBaseline = centerY
+                    - (languagePaint.ascent() + languagePaint.descent()) * 0.5f;
+            canvas.drawText(language, panel.left + 18.0f * unit,
+                    languageBaseline, languagePaint);
+        }
 
         final float blockSize = Math.min(compact ? 21.0f : 23.0f,
                 Math.max(15.0f, key.height / unit - (compact ? 9.0f : 5.0f))) * unit;
         final float blockWidth = blockSize + (compact ? 8.0f : 10.0f) * unit;
-        final float identityLeft = panel.left + 21.0f * unit;
+        final float identityLeft = panel.left + 33.0f * unit;
         RectF identity = new RectF(identityLeft,
                 centerY - blockSize * 0.5f,
                 identityLeft + blockWidth,
