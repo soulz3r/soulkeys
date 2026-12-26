@@ -35,6 +35,24 @@ public final class SoulKeysFoundationTest {
         return new AppliedEdit(result, start + edit.replacement.length());
     }
 
+    private static void testEditorModeDefaults() {
+        check(SoulKeysModes.EditorEngine.defaultEngine()
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "Readline must be the default editing engine");
+        check(SoulKeysModes.EditorEngine.fromStorage("readline")
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "saved Readline mode must remain Readline");
+        check(SoulKeysModes.EditorEngine.fromStorage("default")
+                        == SoulKeysModes.EditorEngine.STANDARD,
+                "an explicitly saved legacy Standard choice must remain Standard");
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs")
+                        == SoulKeysModes.EditorEngine.EMACS,
+                "saved Emacs mode must remain Emacs");
+        check(SoulKeysProfile.fromMap(new java.util.HashMap<String, String>())
+                        .getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
+                "a profile without an editor mode must inherit the Readline default");
+    }
+
     private static void testEditorOperations() {
         String value = "one two three";
         int cursor = 7;
@@ -1086,6 +1104,7 @@ public final class SoulKeysFoundationTest {
             rejected = true;
         }
         check(rejected, "invalid profile IDs must be rejected");
+        testEditorModeDefaults();
         testEditorOperations();
         testEmacsEngine();
         testSoulKeysInputState();
