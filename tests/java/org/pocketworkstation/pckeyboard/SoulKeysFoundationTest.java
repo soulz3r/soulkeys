@@ -109,6 +109,13 @@ public final class SoulKeysFoundationTest {
         SoulKeysGuidePractice.Scenario edit = SoulKeysGuidePractice.forCommand(
                 "delete-char", true,
                 "The quick ▏brown fox", "The quick ▏rown fox");
+        SoulKeysGuidePractice.Trace typedExpected = new SoulKeysGuidePractice.Trace();
+        typedExpected.recordTextMutation();
+        result = SoulKeysGuidePractice.check(edit, edit.after.text,
+                edit.after.selectionStart, edit.after.selectionEnd, typedExpected);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.ACTION_NOT_RECEIVED,
+                "typing or pasting the expected text without the editing command must not pass");
+
         SoulKeysGuidePractice.Trace editTrace = new SoulKeysGuidePractice.Trace();
         editTrace.recordCommand("delete-char");
         editTrace.recordTextMutation();
@@ -160,6 +167,13 @@ public final class SoulKeysFoundationTest {
         check(java.util.Arrays.equals(gotoLine.expectedCommands,
                         new String[] {"prefix:M-g", "goto-line"}),
                 "multi-key lessons must verify their prefix stroke as well as the command");
+        SoulKeysGuidePractice.Trace wrongPrefix = new SoulKeysGuidePractice.Trace();
+        wrongPrefix.recordCommand("prefix:C-x");
+        wrongPrefix.recordCommand("goto-line");
+        result = SoulKeysGuidePractice.check(gotoLine, gotoLine.after.text,
+                gotoLine.after.selectionStart, gotoLine.after.selectionEnd, wrongPrefix);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.COMMAND_MISMATCH,
+                "a multi-key lesson must reject a different prefix even when the final command matches");
 
         SoulKeysGuidePractice.Scenario cancelPrefix = SoulKeysGuidePractice.forCommand(
                 "keyboard-quit", true, "", "");
