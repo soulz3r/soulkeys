@@ -523,10 +523,14 @@ for method_marker, guard_marker in word_edit_guards:
     method = readline_source.find(method_marker)
     if method < 0 or guard_marker not in readline_source[method:method + 1800]:
         sys.exit(f"Shared word edit is missing its complete-window guard: {method_marker}")
-if "charsToKillLineAfter(after, argument, 2048)" not in ime_source:
-    sys.exit("Positive numeric C-k does not use the tested bounded line helper.")
-if "charsToKillLineBefore(before, argument, 2048)" not in ime_source:
-    sys.exit("Negative numeric C-k does not use the tested bounded line helper.")
+if "SoulKeysReadline.killLineAfter(after, argument, 2048)" not in ime_source:
+    sys.exit("Positive numeric C-k does not use the shared bounded line edit plan.")
+if "SoulKeysReadline.killLineBefore(before, argument, 2048)" not in ime_source:
+    sys.exit("Negative numeric C-k does not use the shared bounded line edit plan.")
+if "charsToKillLineAfter(value, lineCount, maximumCharacters)" not in readline_source:
+    sys.exit("Positive numeric C-k edit plan must use the bounded line calculation.")
+if "charsToKillLineBefore(value, lineCount, maximumCharacters)" not in readline_source:
+    sys.exit("Negative numeric C-k edit plan must use the bounded line calculation.")
 
 region_branch = ime_source.find('if ("copy-region".equals(command) || "kill-region".equals(command))')
 if region_branch < 0 or "handleSoulKeysRegion(ic," not in ime_source[
