@@ -1229,6 +1229,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
             }
         }
 
+        if (mSoulKeysGotoLinePromptActive && (mModCtrl || mModAlt)
+                && !(mModCtrl && "g".equalsIgnoreCase(keyName))) {
+            mSoulKeysGotoLinePromptActive = false;
+            mSoulKeysArgumentActive = false;
+            mSoulKeysArgumentHasDigits = false;
+            mSoulKeysArgumentNegative = false;
+            mSoulKeysArgumentValue = 1;
+        }
+
         if (mSoulKeysArgumentActive && !mModCtrl && !mModAlt
                 && keyName.length() == 1 && keyName.charAt(0) >= '0'
                 && keyName.charAt(0) <= '9') {
