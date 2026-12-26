@@ -473,6 +473,8 @@ for marker in (
     "hasCompleteLineAfter",
     "hasCompleteWordBefore",
     "hasCompleteWordAfter",
+    "hasCompleteWhitespaceWordBefore",
+    "hasCompleteWhitespaceWordAfter",
 ):
     if marker not in readline_source:
         sys.exit(f"Readline text-window guard is missing: {marker}")
@@ -480,8 +482,8 @@ for marker in (
 window_guards = (
     ('if ("beginning-of-line".equals(command))', "hasCompleteLineBefore(before, 2048)"),
     ('if ("end-of-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
-    ('if ("backward-kill-word".equals(command))', "hasCompleteWordBefore(remaining, remainingWindow)"),
-    ('if ("kill-word".equals(command))', "hasCompleteWordAfter(remaining, remainingWindow)"),
+    ('if ("backward-kill-word".equals(command))', "SoulKeysReadline.deleteWordsBefore(before, argument, 2048)"),
+    ('if ("kill-word".equals(command))', "SoulKeysReadline.deleteWordsAfter(after, argument, 2048)"),
     ('if ("backward-word".equals(command))', "hasCompleteWordBefore(remaining, remainingWindow)"),
     ('if ("forward-word".equals(command))', "hasCompleteWordAfter(remaining, remainingWindow)"),
     ('if ("transpose-words".equals(command))', "hasCompleteWordBefore(before, 2048)"),
@@ -510,6 +512,17 @@ for marker in (
 ):
     if marker not in readline_source:
         sys.exit(f"Numeric Emacs kill-line boundary support is missing: {marker}")
+
+word_edit_guards = (
+    ("public static Edit deleteWhitespaceWordsBefore(", "hasCompleteWhitespaceWordBefore(remaining, remainingWindow)"),
+    ("public static Edit deleteWhitespaceWordsAfter(", "hasCompleteWhitespaceWordAfter(remaining, remainingWindow)"),
+    ("public static Edit deleteWordsBefore(", "hasCompleteWordBefore(remaining, remainingWindow)"),
+    ("public static Edit deleteWordsAfter(", "hasCompleteWordAfter(remaining, remainingWindow)"),
+)
+for method_marker, guard_marker in word_edit_guards:
+    method = readline_source.find(method_marker)
+    if method < 0 or guard_marker not in readline_source[method:method + 1800]:
+        sys.exit(f"Shared word edit is missing its complete-window guard: {method_marker}")
 if "charsToKillLineAfter(after, argument, 2048)" not in ime_source:
     sys.exit("Positive numeric C-k does not use the tested bounded line helper.")
 if "charsToKillLineBefore(before, argument, 2048)" not in ime_source:

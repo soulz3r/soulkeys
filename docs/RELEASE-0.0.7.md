@@ -63,38 +63,29 @@ The workflow requires these repository secrets:
 - `SOULKEYS_KEYSTORE_PASSWORD`
 - `SOULKEYS_KEY_PASSWORD`
 
-Use the same persistent keystore that signed any earlier SoulKeys build intended to be upgradeable. Do not generate a replacement key for an app that has already been distributed; Android will reject updates signed with a different certificate. Keep a secure offline backup of the keystore.
+**Keep the existing release key.** The published `v0.0.6` release successfully imported and used these same three secrets. Do not generate a replacement keystore or overwrite these secrets with a new key. Android will reject updates if the signing certificate changes. Keep the original keystore backed up offline; GitHub Secrets cannot be read back after upload.
 
-For a first distribution, create a persistent keystore locally with the required `soulkeys` alias. The following zsh commands create it only when the file does not already exist:
+Check that the existing secret names are still configured:
 
 ```zsh
-KEYSTORE="$HOME/.local/share/soulkeys/soulkeys-release.jks"
-mkdir -p "$(dirname "$KEYSTORE")"
-if [[ ! -f "$KEYSTORE" ]]; then
-  keytool -genkeypair -v -keystore "$KEYSTORE" -alias soulkeys -keyalg RSA -keysize 4096 -validity 10000
-fi
-base64 "$KEYSTORE" | tr -d '\n' | gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64 --repo soulz3r/soulkeys
-read -rs "KEYSTORE_PASSWORD?Keystore password: "
-printf '%s' "$KEYSTORE_PASSWORD" | gh secret set SOULKEYS_KEYSTORE_PASSWORD --repo soulz3r/soulkeys
-unset KEYSTORE_PASSWORD
-read -rs "KEY_PASSWORD?Key password: "
-printf '%s' "$KEY_PASSWORD" | gh secret set SOULKEYS_KEY_PASSWORD --repo soulz3r/soulkeys
-unset KEY_PASSWORD
 gh secret list --repo soulz3r/soulkeys
 ```
 
-The list command displays secret names, not their values. Verify that all three names are present before creating the tag.
+The list displays secret names, not values. All three names must be present. The release workflow imports the stored keystore as `$ANDROID_HOME/keystores/soulkeys-release.jks` and builds the public APK with that same signing identity.
 
-### Keep the installed app upgradeable
+### Local build versus public release signature
 
-The normal local build uses a separate debug keystore at `$ANDROID_HOME/keystores/soulkeys-debug.jks` when no signing environment variables are supplied. The release workflow uses the persistent release keystore imported from the three secrets. Android will reject an in-place update when the installed APK and new APK have different signing certificates.
+`./scripts/test-local.sh` uses your PC's persistent local debug keystore by default. That is suitable for source/build testing and for updating an installation previously signed by that same PC debug keystore. The public GitHub release is signed with the existing release keystore from GitHub Secrets. Those signatures are different, so do not expect a debug-signed local APK to update an installation from a public GitHub release.
 
-Choose one signing identity for the phone that will receive the release:
+For normal local candidate testing, run:
 
-- To preserve the existing local installation and its app data, configure the GitHub release secrets from the exact keystore that signed that installation. The default local debug keystore is not recommended for broader distribution, but it is the only way to keep that existing signature without uninstalling.
-- To use a new dedicated release key, export any SoulKeys settings you need to keep, uninstall the debug-signed app once, and install the release-signed package. Afterward, keep using the same release keystore for all updates.
+```zsh
+./scripts/test-local.sh
+```
 
-For local candidate testing with the persistent release key, run the build with the same keystore and passwords that were stored as GitHub secrets:
+Only install that local APK with `adb install -r` when the phone's installed SoulKeys app was also signed with the same local debug keystore. To upgrade an installation from the previous public release, install the APK attached to the new GitHub release instead; it will use the same persistent public signing key as `v0.0.6`.
+
+If you have the original release keystore backed up on this PC, you can also use it for a locally signed candidate. Do not create a new file at this path as a substitute for the original:
 
 ```zsh
 export SOULKEYS_KEYSTORE="$HOME/.local/share/soulkeys/soulkeys-release.jks"
@@ -103,7 +94,6 @@ export SOULKEYS_KEYSTORE_PASSWORD
 read -rs "SOULKEYS_KEY_PASSWORD?Key password: "
 export SOULKEYS_KEY_PASSWORD
 ./scripts/test-local.sh
-adb install -r build/soulkeys-0.0.7.apk
 unset SOULKEYS_KEYSTORE_PASSWORD SOULKEYS_KEY_PASSWORD
 ```
 
