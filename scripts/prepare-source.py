@@ -102,8 +102,13 @@ def prepare_launcher_icon(res_dir: Path) -> None:
     if not source_icon.is_file():
         fail(f"SoulKeys launcher icon source is missing: {source_icon}")
     icon_data = source_icon.read_bytes()
-    if len(icon_data) < 8 or icon_data[:8] != b"\x89PNG\r\n\x1a\n":
-        fail(f"SoulKeys launcher icon is not a valid PNG: {source_icon}")
+    if len(icon_data) >= 8 and icon_data[:8] == b"\x89PNG\r\n\x1a\n":
+        image_extension = "png"
+    elif len(icon_data) >= 3 and icon_data[:3] == b"\xff\xd8\xff":
+        image_extension = "jpg"
+        print("[INFO] Launcher artwork uses JPEG encoding; preserving it as a JPEG Android resource.")
+    else:
+        fail(f"SoulKeys launcher icon must be a valid PNG or JPEG image: {source_icon}")
 
     # Remove upstream and earlier launcher resources so no density can select
     # an obsolete icon instead of the SoulKeys source artwork.
@@ -117,11 +122,15 @@ def prepare_launcher_icon(res_dir: Path) -> None:
 
     foreground_dir = res_dir / "drawable-nodpi"
     foreground_dir.mkdir(parents=True, exist_ok=True)
-    (foreground_dir / "soulkeys_launcher.png").write_bytes(icon_data)
+    for stale in foreground_dir.glob("soulkeys_launcher.*"):
+        stale.unlink()
+    (foreground_dir / ("soulkeys_launcher." + image_extension)).write_bytes(icon_data)
 
     legacy_dir = res_dir / "mipmap-nodpi"
     legacy_dir.mkdir(parents=True, exist_ok=True)
-    (legacy_dir / "ic_launcher.png").write_bytes(icon_data)
+    for stale in legacy_dir.glob("ic_launcher.*"):
+        stale.unlink()
+    (legacy_dir / ("ic_launcher." + image_extension)).write_bytes(icon_data)
 
     adaptive_dir = res_dir / "mipmap-anydpi-v26"
     adaptive_dir.mkdir(parents=True, exist_ok=True)
