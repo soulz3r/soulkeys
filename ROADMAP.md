@@ -50,7 +50,7 @@ The host audit confirms that every built-in binding has a runtime executor branc
 
 ## 0.0.8.x implementation milestones
 
-The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.2 build uses versionName 0.0.8.2, versionCode 8002 and APK name soulkeys-0.0.8.2.apk.
+The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.3 build uses versionName 0.0.8.3, versionCode 8003 and APK name soulkeys-0.0.8.3.apk.
 
 ### 0.0.8.1 — Standard QWERTY layout
 
