@@ -372,6 +372,12 @@ for marker in (
     "exchange-point-and-mark",
     "SoulKeysEditorAdapter",
     "forwardTerminalChord",
+    "getSoulKeysCursorOffset",
+    "getSoulKeysMarkedText",
+    "handleSoulKeysRegion",
+    "handleSoulKeysRegionCase",
+    "getSelectedText(0)",
+    "deleteSurroundingText",
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
@@ -421,15 +427,26 @@ if "charsToKillLineBefore(before, argument, 2048)" not in ime_source:
     sys.exit("Negative numeric C-k does not use the tested bounded line helper.")
 
 region_branch = ime_source.find('if ("copy-region".equals(command) || "kill-region".equals(command))')
-if region_branch < 0 or "SoulKeysReadline.resolveRegion(" not in ime_source[
-        region_branch:region_branch + 700]:
-    sys.exit("Copy/kill-region must resolve ranges from the stored mark and active point.")
+if region_branch < 0 or "handleSoulKeysRegion(ic," not in ime_source[
+        region_branch:region_branch + 300]:
+    sys.exit("Copy/kill-region must use the partial-snapshot-compatible region handler.")
+region_handler = ime_source.find("private boolean handleSoulKeysRegion(InputConnection ic, boolean kill)")
+if region_handler < 0:
+    sys.exit("Missing the InputConnection region handler.")
+region_handler_source = ime_source[region_handler:region_handler + 3600]
+for marker in (
+    "getSelectedText(0)",
+    "resolveAbsoluteRegion(mSoulKeysMark, point)",
+    "getSoulKeysMarkedText(ic, region, point)",
+    "deleteSurroundingText(before, after)",
+    "mSoulKeysMark = -1;",
+):
+    if marker not in region_handler_source:
+        sys.exit(f"Region handler is missing cross-editor compatibility: {marker}")
 exchange_branch = ime_source.find('if ("exchange-point-and-mark".equals(command))')
 if exchange_branch < 0 or "ic.setSelection(point, mSoulKeysMark)" not in ime_source[
-        exchange_branch:exchange_branch + 1200]:
+        exchange_branch:exchange_branch + 500]:
     sys.exit("Exchange-point-and-mark must swap the active point and stored mark.")
-if "mSoulKeysMark = -1;" not in ime_source[region_branch:region_branch + 1600]:
-    sys.exit("Kill-region must clear its stale stored mark after deletion.")
 
 editor_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
 if not editor_adapter_path.is_file():
