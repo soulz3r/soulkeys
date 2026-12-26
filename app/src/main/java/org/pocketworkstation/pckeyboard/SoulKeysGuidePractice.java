@@ -229,10 +229,51 @@ public final class SoulKeysGuidePractice {
         if (manualReason != null) {
             EditorState initial = parse(before);
             EditorState expected = parse(after);
-            return new Scenario(name,
-                    "Follow the walkthrough and try the shortcut in an editor where this behavior "
-                            + "is observable. This practice field will not award an automatic pass.",
-                    manualReason, CheckType.MANUAL, initial, expected);
+            String instructions = "Follow the walkthrough and try the shortcut in an editor where "
+                    + "this behavior is observable. This practice field will not award an automatic pass.";
+
+            if ("scroll-up".equals(name) || "scroll-down".equals(name)) {
+                StringBuilder document = new StringBuilder();
+                for (int line = 1; line <= 24; line++) {
+                    if (line > 1) document.append('\\n');
+                    document.append("Practice line ").append(line);
+                }
+                String value = document.toString();
+                int point = "scroll-up".equals(name) ? 0 : value.length();
+                initial = new EditorState(value, point, point);
+                expected = initial;
+                instructions = "This field contains 24 lines. Press the scrolling shortcut and "
+                        + "watch the visible lines move. The document itself should remain unchanged.";
+            } else if ("quoted-insert".equals(name)) {
+                initial = new EditorState("hello", 5, 5);
+                expected = new EditorState("hellox", 6, 6);
+                instructions = "Press C-q, then type X. The character should be inserted literally. "
+                        + "This simple printable-key example has the same visible result as ordinary "
+                        + "typing, so it is deliberately not graded automatically.";
+            } else if ("undo".equals(name) || "redo".equals(name)) {
+                String sample = "Change this sample text";
+                initial = new EditorState(sample, sample.length(), sample.length());
+                expected = initial;
+                instructions = "Try an edit in this field, then use the undo/redo shortcut. "
+                        + "This field does not advertise host undo/redo support, so the guide will "
+                        + "not claim success when the editor cannot provide it.";
+            } else if ("describe-bindings".equals(name)) {
+                String sample = "The quick brown fox";
+                initial = new EditorState(sample, sample.length(), sample.length());
+                expected = initial;
+                instructions = "Use the shortcut to open the active binding reference. Check the "
+                        + "displayed preset and any custom overrides there.";
+            } else if ("disabled".equals(name)) {
+                String sample = "This text should remain unchanged.";
+                initial = new EditorState(sample, sample.length(), sample.length());
+                expected = initial;
+                instructions = "Try the disabled shortcut shown above. The expected behavior is "
+                        + "that the editor remains unchanged. The guide cannot distinguish a "
+                        + "consumed disabled binding from an event that never reached the keyboard.";
+            }
+
+            return new Scenario(name, instructions, manualReason,
+                    CheckType.MANUAL, initial, expected);
         }
 
         EditorState initial = parse(before);
