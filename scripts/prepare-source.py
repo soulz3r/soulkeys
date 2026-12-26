@@ -653,7 +653,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     # Space-key compact mode remains available as an alternate.
     seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
     mode_line_row = ET.Element("Row", {
-        keyboard_attr("keyHeight"): "24dp",
+        keyboard_attr("keyHeight"): "28dp",
         keyboard_attr("verticalGap"): "0px",
     })
     mode_line_row.append(ET.Element("Key", {
@@ -1355,13 +1355,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private boolean handleSoulKeysSoftModifierRelease(int primaryCode) {
         if (primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT) {
-            mSoulKeysInputState.modifierReleased(SoulKeysInputState.CONTROL);
+            mSoulKeysInputState.modifierReleased(SoulKeysInputState.CONTROL,
+                    android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
             syncSoulKeysSoftModifiers();
             updateSoulKeysModeLine();
             return true;
         }
         if (primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT) {
-            mSoulKeysInputState.modifierReleased(SoulKeysInputState.META);
+            mSoulKeysInputState.modifierReleased(SoulKeysInputState.META,
+                    android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
             syncSoulKeysSoftModifiers();
             updateSoulKeysModeLine();
             return true;
@@ -3763,6 +3767,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         String engine = key.soulKeysModeLineEngine == null
                 ? "STANDARD" : key.soulKeysModeLineEngine.trim();
         boolean emacsIdentity = "EMACS".equals(engine);
+        boolean readlineIdentity = "READLINE".equals(engine);
         if (emacsIdentity) {
             android.graphics.drawable.Drawable emacsLogo =
                     getContext().getDrawable(R.drawable.soulkeys_editor_emacs);
@@ -3774,6 +3779,15 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                         logoLeft + logoSize, logoTop + logoSize);
                 emacsLogo.draw(canvas);
             }
+        } else if (readlineIdentity) {
+            Paint terminalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            terminalPaint.setColor(accentColor);
+            terminalPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            terminalPaint.setTextAlign(Paint.Align.CENTER);
+            terminalPaint.setTextSize((compact ? 13.0f : 15.0f) * unit);
+            float terminalBaseline = centerY
+                    - (terminalPaint.ascent() + terminalPaint.descent()) * 0.5f;
+            canvas.drawText(">_", identity.centerX(), terminalBaseline, terminalPaint);
         } else {
             Paint identityPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             identityPaint.setColor(accentColor);
