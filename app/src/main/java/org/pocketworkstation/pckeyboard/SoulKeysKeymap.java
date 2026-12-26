@@ -53,7 +53,9 @@ public final class SoulKeysKeymap {
         bind("C-o", "open-line");
         bind("C-j", "newline-and-indent");
         bind("C-Enter", "newline");
+        bind("C-m", "newline");
         bind("C-i", "indent-tab");
+        bind("C-Tab", "indent-tab");
         bind("C-q", "quoted-insert");
 
         bind("M-b", "backward-word");
