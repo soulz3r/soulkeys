@@ -1,0 +1,4 @@
+    private boolean isSoulKeysSoftModifier(int primaryCode) {
+        return primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT
+                || primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT;
+    }
