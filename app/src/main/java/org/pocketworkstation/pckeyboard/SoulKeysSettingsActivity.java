@@ -4178,7 +4178,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 paint.setColor(fill);
                 paint.setAlpha(255);
                 if (isCurrent) {
-                    paint.setShadowLayer(dp(2), 0, dp(1), Color.argb(90, accent));
+                    paint.setShadowLayer(dp(2), 0, dp(1), Color.argb(90, Color.red(accent), Color.green(accent), Color.blue(accent)));
                 } else {
                     paint.clearShadowLayer();
                 }
