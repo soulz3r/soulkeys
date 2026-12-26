@@ -16,7 +16,7 @@ Install the latest 0.0.7 preview APK and check:
 - Verify Ctrl and Alt still send real modifier events to the focused application.
 - Exercise keycap shape, fill, custom fill color and shadow. Verify primary labels and Shift hints respond independently to font, weight, color, alignment, opacity, scale and position.
 - Exercise Shift, keypress and character-preview animation styles, speed and reduced-motion behavior.
-- In the default compact mode-line layout, verify the editor logo and status appear inside the Space key. Tap Space repeatedly and confirm every tap inserts exactly one ordinary space.
+- In the default compact mode-line layout, verify the Unicode editor identity and status appear inside the Space key. Tap Space repeatedly and confirm every tap inserts exactly one ordinary space.
 - Switch to the seventh-row mode-line option. Verify the status row appears at the top, the normal Space key still works, and the layout does not clip or make the typing keys uncomfortably small.
 - Switch between compact and seventh-row mode lines while the keyboard is open. Verify the layout changes immediately and the correct editor status remains visible.
 - Change themes and verify the mode-line panel, accent block, text and Standard `>_` mark remain legible.
@@ -26,7 +26,7 @@ Install the latest 0.0.7 preview APK and check:
 - Press C-h b and verify the scrollable binding reference lists the active preset and custom commands.
 - Verify tapping the status display does not insert text, trigger a command or steal focus.
 - Verify the Space key retains its normal pressed feedback, sound and haptic behavior while displaying the compact status line.
-- Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e, C-d, C-k, C-u numeric arguments, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m, C-i, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t and M-g g.
+- Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e/{/}, C-d, C-k with positive and negative numeric arguments, C-u, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m/C-Enter, C-i/C-Tab, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t, C-h b and M-g g.
 - Customize an Emacs keymap, create a conflicting mapping and verify the conflict is reported. Reset to the preset and verify the mapping is restored.
 - Test C-x, C-c and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G.
 - Test incremental search, mark and region behavior in supported host editors.
