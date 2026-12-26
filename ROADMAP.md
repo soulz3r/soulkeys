@@ -103,6 +103,8 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 
 **Goal:** turn the command reference into a guided learning product that teaches someone how to use an editing mode from zero, while keeping lessons synchronized with the runtime keymaps.
 
+**Implementation note:** The first vertical slice now provides shared semantic cross-mode comparison data and a dedicated editable practice field, reset action and self-check on each generated Readline/Emacs command card, alongside the existing animated walkthrough. See [the learning guide system](docs/LEARNING-GUIDE-SYSTEM.md). This does not complete the chapter landing pages, dedicated inner lesson navigation, persistent progress or configuration deep links below.
+
 - [ ] Build one reusable, data-driven tutorial framework for Readline, Emacs and the future Vim guide; the framework owns chapters, lessons, prerequisites, key sequences, explanations, demos, practice samples, self-checks and related-mode comparisons.
 - [ ] Give each guide a landing page with a clear learning path, progress through chapters, and dedicated inner pages for individual lessons.
 - [ ] Give every lesson a beginner explanation of what the command does, when to use it, how to press it on SoulKeys, exact before/after behavior, common mistakes and host-editor limitations.
