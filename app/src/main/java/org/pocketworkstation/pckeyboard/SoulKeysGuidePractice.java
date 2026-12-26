@@ -1,0 +1,426 @@
+package org.pocketworkstation.pckeyboard;
+
+/**
+ * Deterministic practice scenarios and result validation for the editing guides.
+ * This class has no Android dependencies so its rules can be covered by host-JVM tests.
+ */
+public final class SoulKeysGuidePractice {
+    public enum CheckType {
+        TEXT_EDIT,
+        CURSOR_MOVE,
+        SELECTION,
+        MANUAL
+    }
+
+    public enum CheckStatus {
+        PASSED,
+        ACTION_NOT_RECEIVED,
+        TEXT_MISMATCH,
+        CURSOR_MISMATCH,
+        SELECTION_MISMATCH,
+        NOT_AUTOMATICALLY_CHECKABLE
+    }
+
+    public static final class EditorState {
+        public final String text;
+        public final int selectionStart;
+        public final int selectionEnd;
+
+        public EditorState(String text, int selectionStart, int selectionEnd) {
+            this.text = text == null ? "" : text;
+            this.selectionStart = clamp(selectionStart, 0, this.text.length());
+            this.selectionEnd = clamp(selectionEnd, 0, this.text.length());
+        }
+
+        public int point() {
+            return selectionEnd;
+        }
+
+        public boolean hasSelection() {
+            return selectionStart != selectionEnd;
+        }
+    }
+
+    public static final class Scenario {
+        public final String command;
+        public final String instructions;
+        public final String manualReason;
+        public final CheckType checkType;
+        public final EditorState before;
+        public final EditorState after;
+
+        private Scenario(String command, String instructions, String manualReason,
+                CheckType checkType, EditorState before, EditorState after) {
+            this.command = command;
+            this.instructions = instructions;
+            this.manualReason = manualReason;
+            this.checkType = checkType;
+            this.before = before;
+            this.after = after;
+        }
+
+        public boolean isCheckable() {
+            return checkType != CheckType.MANUAL;
+        }
+    }
+
+    /** Records operations received by the practice field's InputConnection. */
+    public static final class Trace {
+        private int selectionOperations;
+        private int textOperations;
+        private int keyEvents;
+
+        public void recordSelection() {
+            selectionOperations++;
+        }
+
+        public void recordTextMutation() {
+            textOperations++;
+        }
+
+        public void recordKeyEvent() {
+            keyEvents++;
+        }
+
+        public void reset() {
+            selectionOperations = 0;
+            textOperations = 0;
+            keyEvents = 0;
+        }
+
+        public boolean hasSelectionAction() {
+            return selectionOperations > 0 || keyEvents > 0;
+        }
+
+        public boolean hasTextAction() {
+            return textOperations > 0 || keyEvents > 0;
+        }
+
+        public boolean hasAnyAction() {
+            return selectionOperations > 0 || textOperations > 0 || keyEvents > 0;
+        }
+    }
+
+    public static final class CheckResult {
+        public final CheckStatus status;
+        public final String message;
+
+        private CheckResult(CheckStatus status, String message) {
+            this.status = status;
+            this.message = message;
+        }
+
+        public boolean passed() {
+            return status == CheckStatus.PASSED;
+        }
+    }
+
+    private SoulKeysGuidePractice() {
+    }
+
+    public static Scenario forCommand(
+            String command, boolean emacs, String before, String after) {
+        String name = SoulKeysKeymap.normalizeCommand(command);
+        if (name == null) name = "custom-command";
+
+        if ("set-mark".equals(name)) {
+            String sample = "The quick brown fox";
+            int point = 4;
+            String expected = "The quick brown foxquick";
+            return scenario(name,
+                    "Press C-Space to set the mark before “quick”, press M-f to move past the "
+                            + "word, press M-w to copy the marked region, then C-e and C-y. "
+                            + "The copied word should be appended at the end.",
+                    sample, point, point, expected, expected.length(), expected.length());
+        }
+
+        if ("copy-region".equals(name)) {
+            String sample = "The quick brown fox";
+            int start = 4;
+            int end = 15;
+            String expected = sample + "quick brown";
+            return scenario(name,
+                    "The word pair is selected for you. Press M-w to copy it, C-e to move to "
+                            + "the end of the line, then C-y to insert the copied text. The "
+                            + "document should end with “quick brown”.",
+                    sample, start, end, expected, expected.length(), expected.length());
+        }
+
+        if ("rotate-yank".equals(name)) {
+            String sample = "red blue green";
+            String expected = " red green";
+            return scenario(name,
+                    "Build two kill-ring entries, then rotate the latest yank: press "
+                            + (emacs ? "M-Backspace" : "M-Backspace")
+                            + " after “red”, M-f, M-Backspace, C-y, then M-y. The final "
+                            + "yanked word should change from “blue” to “red”.",
+                    sample, 3, 3, expected, 4, 4);
+        }
+
+        if ("universal-argument".equals(name)) {
+            String sample = "four moves";
+            return scenario(name,
+                    "Press C-u, then C-f. The universal argument should make the cursor move "
+                            + "forward four characters.",
+                    sample, 0, 0, sample, 4, 4);
+        }
+
+        if ("digit-argument".equals(name)) {
+            String sample = "four moves";
+            return scenario(name,
+                    "Press M-4, then C-f. The numeric argument should move the cursor forward "
+                            + "four characters.",
+                    sample, 0, 0, sample, 4, 4);
+        }
+
+        if ("negative-argument".equals(name)) {
+            String sample = "abcde";
+            return scenario(name,
+                    "Place the cursor after “c”. Press M--, then C-f. The negative argument "
+                            + "should move one character to the left.",
+                    sample, 3, 3, sample, 2, 2);
+        }
+
+        if ("keyboard-quit".equals(name)) {
+            return scenario(name,
+                    "Press C-x to start a prefix, press C-g to cancel it, then type X. "
+                            + "The X should be inserted normally, proving the pending command "
+                            + "was cancelled.",
+                    "ready", 5, 5, "readyx", 6, 6);
+        }
+
+        if ("goto-line".equals(name)) {
+            StringBuilder sample = new StringBuilder();
+            for (int line = 1; line <= 12; line++) {
+                if (line > 1) sample.append('\n');
+                sample.append("line ").append(line);
+            }
+            String value = sample.toString();
+            int lineStart = value.lastIndexOf("line 12");
+            return scenario(name,
+                    "Press M-g g, enter 12 in the line prompt, and confirm. The cursor should "
+                            + "land at the beginning of line 12.",
+                    value, 0, 0, value, lineStart, lineStart);
+        }
+
+        if ("isearch-forward".equals(name) || "isearch-backward".equals(name)) {
+            String sample = "The quick brown fox jumps.";
+            int point = "isearch-forward".equals(name) ? 0 : sample.length();
+            int expectedPoint = sample.indexOf("fox") + "fox".length();
+            String direction = "isearch-forward".equals(name) ? "forward" : "reverse";
+            String shortcut = "isearch-forward".equals(name) ? "C-s" : "C-r";
+            return scenario(name,
+                    "Start " + direction + " search with " + shortcut
+                            + ", type fox, then press Enter to accept the match. The text "
+                            + "must stay unchanged and the cursor must finish just after “fox”.",
+                    sample, point, point, sample, expectedPoint, expectedPoint);
+        }
+
+        if ("scroll-up".equals(name) || "scroll-down".equals(name)
+                || "set-mark".equals(name) || "copy-region".equals(name)
+                || "rotate-yank".equals(name) || "universal-argument".equals(name)
+                || "digit-argument".equals(name) || "negative-argument".equals(name)
+                || "keyboard-quit".equals(name) || "goto-line".equals(name)
+                || "isearch-forward".equals(name) || "isearch-backward".equals(name)) {
+            return null;
+        }
+
+        String manualReason = manualReason(name);
+        if (manualReason != null) {
+            EditorState initial = parse(before);
+            EditorState expected = parse(after);
+            return new Scenario(name, manualReason, manualReason, CheckType.MANUAL,
+                    initial, expected);
+        }
+
+        EditorState initial = parse(before);
+        EditorState expected = parse(after);
+        String instruction = "Start from the cursor or selection shown in the field, then use "
+                + "the SoulKeys shortcut. The check verifies the exact text and final cursor or "
+                + "selection. Tapping or dragging the cursor does not count as running the command.";
+
+        if (!initial.text.equals(expected.text)) {
+            return new Scenario(name, instruction, null, CheckType.TEXT_EDIT, initial, expected);
+        }
+        if (initial.selectionStart != expected.selectionStart
+                || initial.selectionEnd != expected.selectionEnd) {
+            return new Scenario(name, instruction, null, CheckType.SELECTION, initial, expected);
+        }
+        if (initial.point() != expected.point()) {
+            return new Scenario(name, instruction, null, CheckType.CURSOR_MOVE, initial, expected);
+        }
+
+        String reason = "This command changes keyboard or host-editor state that cannot be "
+                + "proved by comparing this text field. The guide will not award a false pass. "
+                + "Use the walkthrough and verify the described behavior in the active editor.";
+        return new Scenario(name, reason, reason, CheckType.MANUAL, initial, expected);
+    }
+
+    public static CheckResult check(Scenario scenario, String actualText,
+            int actualSelectionStart, int actualSelectionEnd, Trace trace) {
+        if (scenario == null || !scenario.isCheckable()) {
+            String message = scenario == null
+                    ? "This lesson has no automatic practice check."
+                    : scenario.manualReason;
+            return new CheckResult(CheckStatus.NOT_AUTOMATICALLY_CHECKABLE, message);
+        }
+
+        if (trace == null || !trace.hasAnyAction()) {
+            return new CheckResult(CheckStatus.ACTION_NOT_RECEIVED,
+                    "No editing action reached this practice field. Simply tapping the field "
+                            + "or moving its cursor cannot pass. Reset the exercise and run the "
+                            + "shortcut with the SoulKeys keyboard.");
+        }
+
+        String text = actualText == null ? "" : actualText;
+        if (!scenario.after.text.equals(text)) {
+            return new CheckResult(CheckStatus.TEXT_MISMATCH,
+                    "The document text is not correct yet. Check every character, space and "
+                            + "line break, then try the shortcut again.");
+        }
+
+        if (scenario.checkType == CheckType.TEXT_EDIT
+                && !trace.hasTextAction()) {
+            return new CheckResult(CheckStatus.ACTION_NOT_RECEIVED,
+                    "The expected text was not produced by an editing action from SoulKeys. "
+                            + "Reset the exercise and perform the shortcut.");
+        }
+
+        if (scenario.checkType == CheckType.CURSOR_MOVE) {
+            if (!trace.hasSelectionAction()) {
+                return new CheckResult(CheckStatus.ACTION_NOT_RECEIVED,
+                        "No cursor movement command reached the editor. Tapping the target "
+                                + "position is not a substitute for the shortcut.");
+            }
+            if (actualSelectionStart != scenario.after.selectionStart
+                    || actualSelectionEnd != scenario.after.selectionEnd) {
+                return new CheckResult(CheckStatus.CURSOR_MISMATCH,
+                        "The text is correct, but the cursor is not at the required position. "
+                                + "Compare it with the cursor shown in the expected result.");
+            }
+        } else if (scenario.checkType == CheckType.SELECTION) {
+            if (!trace.hasSelectionAction()) {
+                return new CheckResult(CheckStatus.ACTION_NOT_RECEIVED,
+                        "No selection command reached the editor. Creating a selection by "
+                                + "dragging the handles does not complete this exercise.");
+            }
+            if (actualSelectionStart != scenario.after.selectionStart
+                    || actualSelectionEnd != scenario.after.selectionEnd) {
+                return new CheckResult(CheckStatus.SELECTION_MISMATCH,
+                        "The text is correct, but the selected range or active cursor end "
+                                + "does not match the expected result.");
+            }
+        } else {
+            if (actualSelectionStart != scenario.after.selectionStart
+                    || actualSelectionEnd != scenario.after.selectionEnd) {
+                return new CheckResult(CheckStatus.CURSOR_MISMATCH,
+                        "The text changed, but the final cursor or selection is incorrect.");
+            }
+        }
+
+        return new CheckResult(CheckStatus.PASSED,
+                "Verified. SoulKeys sent an editor operation, and the document plus final "
+                        + "cursor/selection match the expected result.");
+    }
+
+    private static Scenario scenario(String command, String instructions,
+            String beforeText, int beforeStart, int beforeEnd,
+            String afterText, int afterStart, int afterEnd) {
+        return new Scenario(command, instructions, null, CheckType.TEXT_EDIT,
+                new EditorState(beforeText, beforeStart, beforeEnd),
+                new EditorState(afterText, afterStart, afterEnd));
+    }
+
+    private static EditorState parse(String marked) {
+        String source = marked == null ? "" : marked;
+        StringBuilder document = new StringBuilder();
+        int regionStart = -1;
+        int regionEnd = -1;
+        int point = -1;
+        boolean hasDocumentLine = false;
+
+        String[] lines = source.split("\\n", -1);
+        for (String line : lines) {
+            if (isMetadataLine(line)) continue;
+            if (hasDocumentLine) document.append('\n');
+            hasDocumentLine = true;
+            for (int i = 0; i < line.length(); i++) {
+                char value = line.charAt(i);
+                if (value == '[') {
+                    regionStart = document.length();
+                } else if (value == ']') {
+                    regionEnd = document.length();
+                } else if (value == '▏') {
+                    point = document.length();
+                } else {
+                    document.append(value);
+                }
+            }
+        }
+
+        if (regionStart >= 0 && regionEnd >= regionStart) {
+            if (point >= 0 && point < regionStart) {
+                return new EditorState(document.toString(), regionEnd, regionStart);
+            }
+            if (point >= 0 && point > regionEnd) {
+                return new EditorState(document.toString(), regionStart, regionEnd);
+            }
+            return new EditorState(document.toString(), regionStart, regionEnd);
+        }
+        int cursor = point >= 0 ? point : document.length();
+        return new EditorState(document.toString(), cursor, cursor);
+    }
+
+    private static boolean isMetadataLine(String line) {
+        String value = line.trim();
+        return value.equals("VIEWPORT")
+                || value.startsWith("KILL RING:")
+                || value.startsWith("LAST YANK:")
+                || value.startsWith("NEXT ENTRY:")
+                || value.startsWith("MARK:")
+                || value.startsWith("QUERY:")
+                || value.startsWith("MATCH:")
+                || value.startsWith("PROMPT:")
+                || value.startsWith("DOCUMENT:")
+                || value.startsWith("ARGUMENT:")
+                || value.startsWith("PENDING:")
+                || value.startsWith("RESULT:")
+                || value.startsWith("CURRENT STATE:")
+                || value.startsWith("BINDING STATE:")
+                || value.startsWith("TEXT:")
+                || value.equals("REDO AVAILABLE")
+                || value.equals("LAST EDIT UNDONE");
+    }
+
+    private static String manualReason(String command) {
+        if ("scroll-up".equals(command) || "scroll-down".equals(command)) {
+            return "This command changes the editor viewport, not the document or cursor. "
+                    + "The current practice field cannot reliably inspect the host editor's "
+                    + "visible scroll region, so this exercise is guided rather than falsely checked.";
+        }
+        if ("undo".equals(command) || "redo".equals(command)) {
+            return "Undo and redo depend on explicit support from the Android editor. This "
+                    + "practice field does not advertise that capability, so a passing result "
+                    + "cannot be guaranteed here.";
+        }
+        if ("describe-bindings".equals(command)) {
+            return "This command opens the keyboard's binding reference. It has no text-editing "
+                    + "result to compare in this practice field.";
+        }
+        if ("disabled".equals(command)) {
+            return "This binding is intentionally disabled. Its correct behavior is to do "
+                    + "nothing, which cannot be distinguished from a shortcut that never reached "
+                    + "the keyboard.";
+        }
+        if ("quoted-insert".equals(command)) {
+            return "Quoted insertion changes how the next key is interpreted. This sample does "
+                    + "not contain a distinct quoted key result, so the guide will not pass it "
+                    + "merely because ordinary typing inserted a character.";
+        }
+        return null;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}
