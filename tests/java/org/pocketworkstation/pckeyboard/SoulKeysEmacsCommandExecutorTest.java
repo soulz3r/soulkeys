@@ -432,6 +432,11 @@ public final class SoulKeysEmacsCommandExecutorTest {
         ring.setSelection(6, 10);
         result(ringExecutor.execute("copy-region", 1, ring), SoulKeysCommandResult.EXECUTED,
                 "second copy becomes the newest kill");
+        ring.setSelection(6, 10);
+        result(ringExecutor.execute("copy-region", 1, ring), SoulKeysCommandResult.EXECUTED,
+                "duplicate kills remain separate ring entries");
+        check(ringExecutor.killRingNewestFirst().size() == 3,
+                "kill ring retains duplicate entries in insertion order");
         ring.setSelection(0, 0);
         result(ringExecutor.execute("yank", 1, ring), SoulKeysCommandResult.EXECUTED,
                 "yank inserts the newest kill");
@@ -522,6 +527,47 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "accepted search leaves point at the end of the match");
     }
 
+
+    private static void testMarkFallbackAndWordTransformations() {
+        SoulKeysEmacsCommandExecutor regionExecutor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor region = new FakeEditor("alpha beta", 2);
+        result(regionExecutor.execute("set-mark", 1, region), SoulKeysCommandResult.EXECUTED,
+                "mark fallback saves an anchor without creating a native selection");
+        region.setSelection(5, 5);
+        result(regionExecutor.execute("copy-region", 1, region), SoulKeysCommandResult.EXECUTED,
+                "copy-region resolves a collapsed selection through mark and point");
+        check(regionExecutor.killRingNewestFirst().get(0).equals("pha"),
+                "mark fallback copies the exact mark-to-point range");
+        result(regionExecutor.execute("kill-region", 1, region), SoulKeysCommandResult.EXECUTED,
+                "kill-region resolves the same mark-to-point range");
+        check(region.text.equals("al beta") && region.selectionEnd == 2
+                        && regionExecutor.mark() == -1,
+                "kill-region deletes the resolved range, collapses point and clears mark");
+
+        SoulKeysEmacsCommandExecutor transform = new SoulKeysEmacsCommandExecutor();
+        FakeEditor words = new FakeEditor("ONE two THREE", 0);
+        result(transform.execute("downcase-word", 1, words), SoulKeysCommandResult.EXECUTED,
+                "downcase-word executes");
+        check(words.text.equals("one two THREE") && words.selectionEnd == 3,
+                "downcase-word changes the next word and advances point");
+        words.setSelection(4, 4);
+        result(transform.execute("capitalize-word", 1, words), SoulKeysCommandResult.EXECUTED,
+                "capitalize-word executes");
+        check(words.text.equals("one Two THREE") && words.selectionEnd == 7,
+                "capitalize-word uppercases the first code point and lowercases the rest");
+        result(transform.execute("upcase-word", -1, words), SoulKeysCommandResult.EXECUTED,
+                "negative upcase-word operates on the previous word");
+        check(words.text.equals("one TWO THREE") && words.selectionEnd == 4,
+                "negative word transformation leaves point at the transformed word start");
+
+        SoulKeysEmacsCommandExecutor unicode = new SoulKeysEmacsCommandExecutor();
+        FakeEditor expanding = new FakeEditor("straße", 0);
+        result(unicode.execute("upcase-word", 1, expanding), SoulKeysCommandResult.EXECUTED,
+                "Unicode uppercase transformation executes");
+        check(expanding.text.equals("STRASSE") && expanding.selectionEnd == 7,
+                "Unicode case expansion updates the text and cursor by the converted UTF-16 length");
+    }
+
     public static void main(String[] args) {
         testCursorAndUnicode();
         testWordAndLineMovement();
@@ -538,6 +584,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
         testInsertionIndentationAndLineOperations();
         testArgumentBoundsAndPendingCommands();
         testSearchNoMatchAndQueryReset();
+        testMarkFallbackAndWordTransformations();
         System.out.println("SoulKeys Emacs executor tests passed.");
     }
 
