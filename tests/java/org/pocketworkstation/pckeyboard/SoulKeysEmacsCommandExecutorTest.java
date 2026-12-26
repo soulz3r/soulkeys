@@ -11,6 +11,8 @@ public final class SoulKeysEmacsCommandExecutorTest {
         private int selectionStart;
         private int selectionEnd;
         private boolean safe = true;
+        private boolean allowSelection = true;
+        private boolean allowReplace = true;
         private boolean undoSupported;
         private boolean redoSupported;
         private final Deque<String> undo = new ArrayDeque<String>();
@@ -35,7 +37,8 @@ public final class SoulKeysEmacsCommandExecutorTest {
 
         @Override
         public boolean setSelection(int start, int end) {
-            if (!safe || start < 0 || end < 0 || start > text.length() || end > text.length()) {
+            if (!safe || !allowSelection || start < 0 || end < 0
+                    || start > text.length() || end > text.length()) {
                 return false;
             }
             selectionStart = start;
@@ -45,7 +48,8 @@ public final class SoulKeysEmacsCommandExecutorTest {
 
         @Override
         public boolean replace(int start, int end, String replacement) {
-            if (!safe || start < 0 || end < start || end > text.length()) return false;
+            if (!safe || !allowReplace || start < 0 || end < start
+                    || end > text.length()) return false;
             undo.push(text);
             redo.clear();
             text = text.substring(0, start) + replacement + text.substring(end);
@@ -568,6 +572,29 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "Unicode case expansion updates the text and cursor by the converted UTF-16 length");
     }
 
+
+    private static void testMarkSurvivesRejectedEditorOperations() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor editor = new FakeEditor("alpha beta", 2);
+        result(executor.execute("set-mark", 1, editor), SoulKeysCommandResult.EXECUTED,
+                "mark is established before testing rejected operations");
+        editor.setSelection(5, 5);
+        editor.allowReplace = false;
+        result(executor.execute("kill-region", 1, editor), SoulKeysCommandResult.FAILED,
+                "kill-region reports a host replacement failure");
+        check(editor.text.equals("alpha beta") && executor.mark() == 2,
+                "failed region deletion preserves both document text and mark");
+
+        editor.allowReplace = true;
+        editor.allowSelection = false;
+        result(executor.execute("select-buffer", 1, editor), SoulKeysCommandResult.FAILED,
+                "select-buffer reports a rejected host selection");
+        check(executor.mark() == 2, "failed full-buffer selection preserves the prior mark");
+        result(executor.execute("mark-word", 1, editor), SoulKeysCommandResult.FAILED,
+                "mark-word reports a rejected host selection");
+        check(executor.mark() == 2, "failed mark-word selection preserves the prior mark");
+    }
+
     public static void main(String[] args) {
         testCursorAndUnicode();
         testWordAndLineMovement();
@@ -585,6 +612,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
         testArgumentBoundsAndPendingCommands();
         testSearchNoMatchAndQueryReset();
         testMarkFallbackAndWordTransformations();
+        testMarkSurvivesRejectedEditorOperations();
         System.out.println("SoulKeys Emacs executor tests passed.");
     }
 
