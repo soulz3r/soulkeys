@@ -17,13 +17,14 @@ git switch 0.0.8.1
 git pull --ff-only origin 0.0.8.1
 test "$(git branch --show-current)" = "0.0.8.1"
 test "$(scripts/version.sh --name)" = "0.0.8.1"
-test "$(scripts/version.sh --code)" = "8"
+test "$(scripts/version.sh --code)" = "8001"
+test "$(scripts/version.sh --apk)" = "soulkeys-0.0.8.1.apk"
 test "$(scripts/version.sh --tag)" = "v0.0.8.1"
 test -z "$(git status --porcelain)"
 test -z "$(git ls-remote origin refs/tags/v0.0.8.1)"
 ```
 
-The `0.0.8.1` branch is the release candidate. The next internal development milestone, `0.0.8.1.1`, is separate work and must not be mixed into this candidate.
+The `0.0.8.1` branch is the active release candidate and the app version is also `0.0.8.1`. Keep the branch, VERSION file, Android metadata and APK name aligned.
 
 ## 2. Run local acceptance
 
@@ -95,4 +96,4 @@ Confirm the GitHub pre-release contains `soulkeys-0.0.8.1.apk` and `SHA256SUMS`.
 
 ## Distribution scope
 
-This is a GitHub pre-release for direct sideloading. Google Play publication, store listing preparation and store-policy checks are separate work. Do not merge `0.0.8.1` into `main`, create a `0.0.8.1.1` branch, or publish any other tag as part of this release-preparation pass.
+This is a GitHub pre-release for direct sideloading. Google Play publication, store listing preparation and store-policy checks are separate work. Do not merge `0.0.8.1` into `main`, move the branch, create a release tag, or publish without explicit approval.
