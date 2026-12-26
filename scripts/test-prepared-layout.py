@@ -130,7 +130,7 @@ for marker in (
 
 keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
-default_commands = set(re.findall(r'bind\\("[^"]+",\\s*"([^"]+)"\\)', keymap_source))
+default_commands = set(re.findall(r'bind\("[^"]+",\s*"([^"]+)"\)', keymap_source))
 for command in sorted(default_commands - {"disabled"}):
     if f'"{command}".equals(command)' not in ime_source and command not in {
         "keyboard-quit", "universal-argument", "digit-argument", "negative-argument"
