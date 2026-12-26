@@ -1542,9 +1542,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if ("kill-line".equals(command)) {
             if (argument >= 0) {
+                if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
                 int count = 0;
                 String remaining = after;
                 for (int i = 0; i < Math.min(100, argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteLineAfter(remaining, 2048)) break;
                     int step = SoulKeysReadline.charsToKillLine(remaining);
                     if (step <= 0 || step > remaining.length()) break;
                     count += step;
@@ -1555,9 +1557,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     ic.deleteSurroundingText(0, count);
                 }
             } else {
+                if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
                 int count = 0;
                 String remaining = before;
                 for (int i = 0; i < Math.min(100, -argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteLineBefore(remaining, 2048)) break;
                     int step = charsToLineBoundary(remaining, true);
                     if (step == 0 && !remaining.isEmpty()
                             && (remaining.charAt(remaining.length() - 1) == '\n'
