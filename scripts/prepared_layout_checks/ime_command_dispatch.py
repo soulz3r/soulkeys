@@ -1,0 +1,188 @@
+"""ime command dispatch prepared-source checks."""
+
+from .common import *
+
+
+keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
+readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
+ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
+for marker in (
+    "isSoulKeysLanguageControlHit(x)",
+    "toggleLanguage(false, true)",
+    "new Intent(this, InputLanguageSelection.class)",
+    "mLanguageSwitcher.getLocaleCount() > 1",
+    "key.soulKeysModeLineLanguage = languageCode",
+    "key.soulKeysModeLineLanguageCount = languageCount",
+    "compactLanguageModeLine",
+    "primaryCode == ' '",
+):
+
+    if marker not in ime_source and marker not in prepare_source:
+        sys.exit(f"The mode-line language control is incomplete: {marker}")
+
+selection_start = ime_source.find("public void onUpdateSelection")
+selection_end = ime_source.find("\n    }\n", selection_start)
+if selection_start < 0 or selection_end < 0 or "updateSoulKeysModeLine();" not in ime_source[selection_start:selection_end]:
+    sys.exit("The existing Android selection callback is not refreshing the mode line.")
+default_commands = set(re.findall(r'bind\("[^"]+",\s*"([^"]+)"\)', keymap_source))
+for command in sorted(default_commands - {"disabled"}):
+    if f'"{command}".equals(command)' not in ime_source and command not in {
+        "keyboard-quit", "universal-argument", "digit-argument", "negative-argument"
+    }:
+        sys.exit(f"Default Emacs binding has no generated execution path: {command}")
+
+readline_commands = set(re.findall(
+    r'bind\("[^"]+",\s*"([^"]+)"\)', readline_keymap_source
+))
+if not readline_commands:
+    sys.exit("The Readline preset map must not be empty.")
+for command in sorted(readline_commands):
+    if f'"{command}".equals(command)' not in ime_source and command not in {
+        "keyboard-quit", "negative-argument", "digit-argument"
+    }:
+        sys.exit(f"Readline binding has no generated execution path: {command}")
+
+if 'SoulKeysReadlineKeymap.defaultBindings()' not in ime_source:
+    sys.exit("The generated IME is not selecting the Readline preset map.")
+if 'boolean readlineEnabled = "readline".equals(mSoulKeysEditorMode);' not in ime_source:
+    sys.exit("The generated IME does not distinguish Readline from Emacs mode.")
+if '"unix-word-rubout".equals(command)' not in ime_source:
+    sys.exit("Readline Ctrl+W has no whitespace-delimited deletion implementation.")
+
+if 'showSoulKeysBindings()' not in ime_source:
+    sys.exit("The C-h b Emacs binding reference is missing from the generated IME.")
+
+if "mSoulKeysSoftInputAdapter.onPress(" not in ime_source:
+    sys.exit("The legacy touch renderer is not routed through the normalized soft-input adapter.")
+if "mSoulKeysSoftInputAdapter.onRelease(" not in ime_source:
+    sys.exit("Touch key release is not routed through the normalized soft-input adapter.")
+if "mSoulKeysSoftInputAdapter.cancel()" not in ime_source:
+    sys.exit("Touch cancellation is not routed through the normalized soft-input adapter.")
+if "mSoulKeysInputController.noteOtherKeyPressed()" not in ime_source:
+    sys.exit("Text-backed and hardware inputs must notify the shared controller.")
+if "mSoulKeysInputController.consumeLatchedModifiers()" not in ime_source:
+    sys.exit("One-shot modifiers must be consumed by the shared controller.")
+hardware_dispatch = ime_source.find(
+    "handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);")
+hardware_consume = ime_source.find(
+    "mSoulKeysInputController.consumeLatchedModifiers();", hardware_dispatch)
+if hardware_dispatch < 0 or hardware_consume < hardware_dispatch:
+    sys.exit("Hardware keys must consume one-shot modifiers after every dispatch.")
+touch_dispatch = ime_source.find(
+    "boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);")
+touch_consume = ime_source.find(
+    "mSoulKeysInputController.consumeLatchedModifiers();", touch_dispatch)
+if touch_dispatch < 0 or touch_consume < touch_dispatch:
+    sys.exit("Touch keys must consume one-shot modifiers even when unbound.")
+touch_end = ime_source.find("final boolean distinctMultiTouch", touch_dispatch)
+touch_dispatch_source = ime_source[touch_dispatch:touch_end] if (
+    touch_dispatch >= 0 and touch_end > touch_dispatch) else ""
+if ("mKeyboardSwitcher.onKey(primaryCode);\\n            syncSoulKeysModifiers();"
+        not in touch_dispatch_source):
+    sys.exit("The touch modifier indicator must be restored from controller state after keyboard dispatch.")
+text_start = ime_source.find("public void onText(CharSequence text)")
+text_end = ime_source.find("public void onCancel()", text_start + 1)
+text_callback = ime_source[text_start:text_end] if text_start >= 0 and text_end > text_start else ""
+for marker in (
+    "mSoulKeysInputController.noteOtherKeyPressed()",
+    "mSoulKeysInputController.consumeLatchedModifiers()",
+    "syncSoulKeysModifiers()",
+    "if ((mModCtrl || mModAlt)",
+    "Character.codePointCount(text, 0, text.length()) == 1",
+    "handleSoulKeysEditorCommand(primaryCode)",
+    "mKeyboardSwitcher.onKey(primaryCode)",
+):
+    if marker not in text_callback:
+        sys.exit("Text-backed keys must use shared modifier state and consume lifecycle.")
+hardware_start = ime_source.find("private boolean handleSoulKeysHardwareKeyDown")
+hardware_end = ime_source.find("private boolean handleSoulKeysHardwareKeyUp", hardware_start + 1)
+hardware_source = ime_source[hardware_start:hardware_end] if hardware_start >= 0 and hardware_end > hardware_start else ""
+if ("mSoulKeysInputController.isControlActive()" not in hardware_source
+        or "mSoulKeysInputController.isMetaActive()" not in hardware_source
+        or "mSoulKeysInputController.noteOtherKeyPressed()" not in hardware_source
+        or "mSoulKeysInputController.consumeLatchedModifiers()" not in hardware_source):
+    sys.exit("Hardware command dispatch must use the normalized controller snapshot.")
+if ("boolean control = (metaState &" in hardware_source
+        or "boolean alt = (metaState &" in hardware_source
+        or "boolean meta = (metaState &" in hardware_source):
+    sys.exit("Android modifier masks must be normalized at the hardware adapter boundary.")
+sync_start = ime_source.find("private void syncSoulKeysModifiers()")
+sync_end = ime_source.find("\n    private ", sync_start + 1)
+sync_source = ime_source[sync_start:sync_end] if (
+    sync_start >= 0 and sync_end > sync_start) else ""
+if ("mSoulKeysInputController.isControlActive()" not in sync_source
+        or "mSoulKeysInputController.isMetaActive()" not in sync_source
+        or "setModCtrl(control)" not in sync_source
+        or "setModAlt(meta)" not in sync_source):
+    sys.exit("Modifier indicators must be synchronized from the shared controller snapshot.")
+if ("mSoulKeysSoftInputAdapter.onPress(" not in ime_source
+        or "mSoulKeysSoftInputAdapter.onRelease(" not in ime_source):
+    sys.exit("On-screen modifier press and release are not routed through the adapter.")
+if ("android.os.SystemClock.uptimeMillis()" not in ime_source
+        or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in ime_source):
+    sys.exit("Touch modifier timing must use the monotonic clock and platform double-tap timeout.")
+if "mSoulKeysInputState" in ime_source:
+    sys.exit("Prepared IME must not own a second modifier-state instance.")
+if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
+    sys.exit("Generated IME is not using the shared Emacs dispatcher.")
+
+if "SoulKeysCommandResult handleSoulKeysRegion" not in ime_source:
+    sys.exit("Region operations must expose execution outcomes.")
+
+if "mSoulKeysEmacsCommandExecutor.execute(" not in ime_source:
+    sys.exit("Emacs commands are not routed through the platform-independent executor.")
+if "new SoulKeysEmacsCommandExecutor()" not in ime_source:
+    sys.exit("The generated IME does not own a session-scoped Emacs command executor.")
+if "SoulKeysCommandResult execution" not in ime_source:
+    sys.exit("The generated IME is not consuming explicit Emacs execution outcomes.")
+if "handleSoulKeysExecutorSearch(" not in ime_source:
+    sys.exit("Incremental Emacs search is not routed through the command executor.")
+if "mSoulKeysEmacsCommandExecutor.reset()" not in ime_source:
+    sys.exit("The Emacs executor is not reset at input-session boundaries.")
+
+if 'mSoulKeysGotoLinePromptActive' not in ime_source or 'goToSoulKeysLine' not in ime_source:
+    sys.exit("The M-g g interactive line-navigation command is missing from the generated IME.")
+
+for marker in (
+    'soulkeys_preview_font',
+    'soulkeys_preview_text_color',
+    'soulkeys_preview_background',
+    'soulkeys_preview_position',
+    'soulkeys_preview_entry_direction',
+    'soulkeys_preview_exit_direction',
+    'soulkeys_preview_movement_intensity',
+    'soulkeys_preview_scale_intensity',
+    'soulkeys_preview_hold_visible',
+    'soulkeys_preview_max_duration',
+    'soulkeys_preview_offset_x',
+    'scheduleMaximumPreviewDismiss',
+    'soulPreviewShadow',
+    'soulkeys_hint_scale',
+    'soulkeys_hint_opacity',
+    'soulkeys_hint_offset_y',
+):
+    if marker not in view_source:
+        sys.exit(f"Prepared renderer is missing preview/hint support: {marker}")
+
+for marker in (
+    "soulkeys_key_shape",
+    "soulkeys_key_fill",
+    "soulkeys_key_fill_custom_color",
+    "soulkeys_key_shadow",
+    "soulkeys_key_label_weight",
+    "soulkeys_key_label_alignment",
+    "soulkeys_key_label_opacity",
+    "soulkeys_hint_weight",
+    "soulkeys_hint_color",
+    "soulkeys_hint_alignment",
+    "soulKeyDrawRadius",
+    "soulKeyFillMode",
+    "soulKeyBaseFillColor",
+    "soulKeyShadowPaint",
+    "displayHeight - popupHeight - mWindowY",
+    "getWidth() - popupWidth",
+    "soulConfiguredLabelColor",
+    "soulConfiguredHintColor",
+):
+    if marker not in view_source:
+        sys.exit(f"Prepared renderer is missing keyboard appearance support: {marker}")
