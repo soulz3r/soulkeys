@@ -28,7 +28,7 @@ Install the latest 0.0.7 preview APK and check:
 - Verify the Space key retains its normal pressed feedback, sound and haptic behavior while displaying the compact status line.
 - Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e/{/}, C-d, C-k with positive and negative numeric arguments, C-u, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m/C-Enter, C-i/C-Tab, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t, C-h b and M-g g.
 - Customize an Emacs keymap, create a conflicting mapping and verify the conflict is reported. Reset to the preset and verify the mapping is restored.
-- Test C-x, C-c and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G.
+- Test the built-in C-x and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G. Add a custom C-c sequence, verify that C-c then shows its available next keys, and remove the mapping to confirm the unused reserved prefix no longer appears.
 - Test incremental search, mark and region behavior in supported host editors.
 - In terminal fields, verify canonical Ctrl/Meta sequences are forwarded to the terminal before any text read. Verify terminal history remains terminal-owned.
 - Test password and private fields. Custom commands must not inspect surrounding text or alter protected content.
