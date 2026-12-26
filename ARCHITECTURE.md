@@ -154,3 +154,9 @@ A successful APK build is not evidence that every shortcut works in every editor
 ## Language and native-code policy
 
 Java remains the Android IME and <code>InputConnection</code> integration language. Pure state machines and algorithms should stay plain Java while they are easy to test and fast enough. Native C/C++ should be introduced only for a demonstrated performance or cross-platform need, not as an architectural preference. The existing native dictionary component is upstream functionality, not the SoulKeys editing engine.
+
+## Settings learning references and navigation
+
+The Readline and Emacs learning pages render their command lists from the same keymap registries used by dispatch. Each binding owns a detailed, expandable walkthrough with its own before/after sample. The shared preview registry is checked against both built-in maps so a newly advertised command cannot silently lack an explanation or example. Prefix-only keys such as C-x are documented separately from the completed multi-key commands they begin.
+
+Settings page rendering may rebuild the view after a selection. The Activity stores scroll offsets per page before rebuilding, restores the selected page's previous offset after layout, and includes the current offset in instance state so an in-progress guide is not sent back to the top.

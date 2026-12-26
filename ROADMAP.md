@@ -31,6 +31,8 @@ A milestone is complete only when its behavior is implemented, tested, documente
 - [x] Add an Emacs dispatcher that accepts normalized key names and modifier state.
 - [x] Add a Settings learning page with examples and a practice field.
 - [x] Generate the Emacs binding reference from the active keymap.
+- [x] Give each Readline and Emacs binding its own detailed walkthrough with a before/after text preview; explain multi-key prefix states such as C-x.
+- [x] Preserve Settings scroll position across in-page updates, page navigation, and Activity recreation.
 - [x] Keep disabled custom bindings visible and correctly resolved.
 - [x] Distinguish executed, no-op, unsupported, and failed region copy/kill operations.
 - [x] Add a SoulKeys-owned, device-independent on-screen Ctrl/Alt lifecycle for tap-to-latch, held chords, one-shot consumption, and cancellation.

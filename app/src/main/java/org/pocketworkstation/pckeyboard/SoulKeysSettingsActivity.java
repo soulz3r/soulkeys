@@ -76,6 +76,9 @@ public final class SoulKeysSettingsActivity extends Activity {
     private ControlDeckView homeSignalView;
     private ThemePreviewView themePreviewView;
     private String currentPage = PAGE_HOME;
+    private ScrollView settingsScrollView;
+    private final HashMap<String, Integer> pageScrollPositions =
+            new HashMap<String, Integer>();
     private String appearanceFilter = "All";
     private String soundFilter = "System";
     private String motionDemoKind = "soulkeys_press_animation";
@@ -2628,6 +2631,149 @@ public final class SoulKeysSettingsActivity extends Activity {
         card.addView(keys);
     }
 
+
+    private void addGuideCommandReference(LinearLayout parent, String shortcut,
+            String command, String description, String example) {
+        LinearLayout item = column();
+        item.setPadding(dp(11), dp(10), dp(11), dp(10));
+        item.setBackground(surface(pageBackground(), 12));
+
+        TextView key = text(shortcut, 12, accentColor());
+        key.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        item.addView(key);
+
+        TextView name = text(command.replace('-', ' '), 14, textColor());
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        nameParams.topMargin = dp(2);
+        item.addView(name, nameParams);
+
+        TextView summary = text(description, 12, mutedColor());
+        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        summaryParams.topMargin = dp(4);
+        item.addView(summary, summaryParams);
+
+        TextView sample = text("Example: " + example, 11, mutedColor());
+        LinearLayout.LayoutParams sampleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sampleParams.topMargin = dp(5);
+        item.addView(sample, sampleParams);
+
+        SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
+        LinearLayout details = column();
+        details.setVisibility(View.GONE);
+        details.setPadding(dp(10), dp(9), dp(10), dp(9));
+        details.setBackground(surface(panelColor(), 10));
+
+        TextView whatTitle = text("WHAT THIS COMMAND DOES", 10, accentColor());
+        whatTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        details.addView(whatTitle);
+        TextView what = text(preview.detail, 12, textColor());
+        LinearLayout.LayoutParams whatParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        whatParams.topMargin = dp(4);
+        details.addView(what, whatParams);
+
+        TextView beforeTitle = text("BEFORE", 10, mutedColor());
+        beforeTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams beforeTitleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        beforeTitleParams.topMargin = dp(10);
+        details.addView(beforeTitle, beforeTitleParams);
+
+        TextView before = text(preview.before, 12, textColor());
+        before.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        before.setPadding(dp(8), dp(7), dp(8), dp(7));
+        before.setBackground(surface(pageBackground(), 8));
+        LinearLayout.LayoutParams beforeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        beforeParams.topMargin = dp(4);
+        details.addView(before, beforeParams);
+
+        TextView applied = text("↓  " + shortcut + " applied", 10, accentColor());
+        applied.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams appliedParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        appliedParams.topMargin = dp(7);
+        appliedParams.bottomMargin = dp(3);
+        details.addView(applied, appliedParams);
+
+        TextView afterTitle = text("AFTER", 10, mutedColor());
+        afterTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        details.addView(afterTitle);
+
+        TextView after = text(preview.after, 12, textColor());
+        after.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        after.setPadding(dp(8), dp(7), dp(8), dp(7));
+        after.setBackground(surface(pageBackground(), 8));
+        LinearLayout.LayoutParams afterParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        afterParams.topMargin = dp(4);
+        details.addView(after, afterParams);
+
+        TextView toggle = text("Show walkthrough  ▾", 12, accentColor());
+        toggle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        toggle.setPadding(0, dp(9), 0, dp(2));
+        toggle.setFocusable(true);
+        toggle.setClickable(true);
+        toggle.setOnClickListener(view -> {
+            boolean expanded = details.getVisibility() != View.VISIBLE;
+            details.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            toggle.setText(expanded ? "Hide walkthrough  ▴" : "Show walkthrough  ▾");
+            toggle.setContentDescription((expanded ? "Hide" : "Show")
+                    + " walkthrough for " + shortcut + " " + command);
+        });
+        item.addView(toggle);
+        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailsParams.topMargin = dp(7);
+        item.addView(details, detailsParams);
+
+        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        itemParams.topMargin = dp(6);
+        parent.addView(item, itemParams);
+    }
+
+    private void addGuidePrefixCard(LinearLayout root, boolean emacs) {
+        LinearLayout prefix = section(root, "MULTI-KEY PREFIX: C-x",
+                "Ctrl+X starts a sequence. It is not a complete editing command by itself.");
+        prefix.addView(text(
+                "Press Ctrl+X, release it, then press the next key. SoulKeys keeps the prefix "
+                + "pending while it waits for that second key. Ctrl+G cancels a pending sequence. "
+                + "The second key determines the operation.",
+                12, textColor()));
+        TextView before = text("BEFORE  ·  editor is ready for a command", 12, textColor());
+        before.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        before.setPadding(dp(8), dp(7), dp(8), dp(7));
+        before.setBackground(surface(pageBackground(), 8));
+        prefix.addView(before);
+        TextView pending = text("C-x  ↓  PREFIX PENDING", 11, accentColor());
+        pending.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams pendingParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        pendingParams.topMargin = dp(6);
+        prefix.addView(pending, pendingParams);
+        String continuations = emacs
+                ? "C-x C-x  ·  exchange point and mark\\n"
+                        + "C-x h  ·  select available buffer\\n"
+                        + "C-x u / C-x C-/ / C-x C-_  ·  request undo\\n"
+                        + "C-x C-u / C-x C-l  ·  change region case\\n"
+                        + "C-x C-o  ·  remove adjacent blank lines\\n"
+                        + "C-x C-t  ·  transpose lines"
+                : "C-x C-x  ·  exchange point and mark";
+        TextView after = text("NEXT KEY OPTIONS\\n" + continuations, 11, textColor());
+        after.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        after.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams afterParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        afterParams.topMargin = dp(6);
+        after.setBackground(surface(pageBackground(), 8));
+        prefix.addView(after, afterParams);
+    }
+
     private void buildEmacsGuide(LinearLayout root) {
         addPageHeader(root, "Emacs mode",
                 "A practical guide to the Emacs editing commands available in SoulKeys.");
@@ -2645,6 +2791,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 + "should also resolve to the same command. Physical keyboards use the same "
                 + "command dispatcher after Android key events are normalized.",
                 12, mutedColor()));
+
+        addGuidePrefixCard(root, true);
 
         LinearLayout activation = section(root, "ACTIVE EDITING MODE",
                 "Choose Emacs here. Reopen the keyboard after changing the mode so the IME "
@@ -2761,21 +2909,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             group.addView(categoryTitle, categoryParams);
             for (SoulKeysEmacsGuide.Command command : commands) {
                 if (!category.equals(command.category)) continue;
-                LinearLayout item = column();
-                item.setPadding(dp(10), dp(8), dp(10), dp(8));
-                item.setBackground(surface(pageBackground(), 10));
-                TextView shortcut = text(command.shortcut, 12, accentColor());
-                shortcut.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-                item.addView(shortcut);
-                TextView name = text(command.name.replace('-', ' '), 14, textColor());
-                name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-                item.addView(name);
-                item.addView(text(command.description, 12, mutedColor()));
-                item.addView(text("Example: " + command.example, 11, mutedColor()));
-                LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                itemParams.topMargin = dp(5);
-                group.addView(item, itemParams);
+                addGuideCommandReference(group, command.shortcut, command.name,
+                        command.description, command.example);
             }
             reference.addView(group);
         }
@@ -2813,6 +2948,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 + "perform in Android text fields. Shell history, completion, macro recording, "
                 + "and terminal screen controls are not included as Android editor commands.",
                 12, mutedColor()));
+
+        addGuidePrefixCard(root, false);
 
         LinearLayout activation = section(root, "ACTIVE EDITING MODE",
                 "Select Readline here, then reopen the keyboard to start a fresh input session.");
@@ -2897,21 +3034,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             group.addView(categoryTitle, categoryParams);
             for (SoulKeysReadlineGuide.Command command : commands) {
                 if (!category.equals(command.category)) continue;
-                LinearLayout item = column();
-                item.setPadding(dp(10), dp(8), dp(10), dp(8));
-                item.setBackground(surface(pageBackground(), 10));
-                TextView shortcut = text(command.shortcut, 12, accentColor());
-                shortcut.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-                item.addView(shortcut);
-                TextView name = text(command.name.replace('-', ' '), 14, textColor());
-                name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-                item.addView(name);
-                item.addView(text(command.description, 12, mutedColor()));
-                item.addView(text("Example: " + command.example, 11, mutedColor()));
-                LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                itemParams.topMargin = dp(5);
-                group.addView(item, itemParams);
+                addGuideCommandReference(group, command.shortcut, command.name,
+                        command.description, command.example);
             }
             reference.addView(group);
         }
@@ -3023,6 +3147,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_SEARCH.equals(requestedPage) || PAGE_READLINE.equals(requestedPage)
                 || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage);
         final String page = knownPage ? requestedPage : PAGE_HOME;
+        if (settingsScrollView != null) {
+            pageScrollPositions.put(currentPage, settingsScrollView.getScrollY());
+        }
+        final int restoreScrollY = pageScrollPositions.containsKey(page)
+                ? pageScrollPositions.get(page) : 0;
         if (!PAGE_APPEARANCE.equals(page)) themePreviewView = null;
         if (!PAGE_HOME.equals(page) && homeSignalView != null) {
             homeSignalView.setActive(false);
@@ -3134,6 +3263,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         scroll.setAlpha(0.96f);
         scroll.setTranslationY(dp(5));
         setContentView(scroll);
+        settingsScrollView = scroll;
+        scroll.post(() -> scroll.scrollTo(0, restoreScrollY));
         scroll.requestApplyInsets();
         if (prefs.getBoolean("soulkeys_reduce_motion", false)) {
             scroll.setAlpha(1.0f);
@@ -3161,12 +3292,19 @@ public final class SoulKeysSettingsActivity extends Activity {
         String page = state != null ? state.getString("soulkeys.settings.current_page")
                 : getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
+        if (state != null) {
+            pageScrollPositions.put(page, Math.max(0,
+                    state.getInt("soulkeys.settings.scroll_y", 0)));
+        }
         renderPage(page);
         SoulKeysWindow.applyFullscreen(this);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putString("soulkeys.settings.current_page", currentPage);
+        if (settingsScrollView != null) {
+            state.putInt("soulkeys.settings.scroll_y", settingsScrollView.getScrollY());
+        }
         super.onSaveInstanceState(state);
     }
 

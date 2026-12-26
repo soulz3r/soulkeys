@@ -4,6 +4,12 @@ SoulKeys Readline is a dedicated editing profile for line-oriented text entry. I
 
 This is the SoulKeys Readline-style Android editing profile, not a claim to implement every GNU Readline terminal or shell feature. History navigation, completion, macro recording, and terminal screen controls are not exposed as text-field commands. C-p and C-n move between lines in the current Android editor rather than navigating shell history.
 
+## In-app walkthroughs
+
+Every binding in Settings → Readline guide has its own expandable walkthrough. Open **Show walkthrough** under a shortcut to see what the command does and a before/after example. The vertical caret marker (▏) shows the insertion point; square brackets show a marked region. These are illustrative text-editing examples. Android editors can expose different amounts of text or optional capabilities.
+
+**C-x is a prefix, not a finished command.** Press Ctrl+X, release it, then press the next key. In Readline, C-x C-x exchanges point and mark. Ctrl+G cancels a pending sequence.
+
 ## Shortcut notation
 
 - **C-** means Ctrl.

@@ -729,4 +729,20 @@ if 'addDeckTile(fifthRow, "10", "Readline guide"' not in home_source:
 if "PAGE_READLINE" not in home_source:
     sys.exit("The Settings home Readline guide tile must open the Readline guide page.")
 
-print("Prepared layout, customization renderer, keybinding engine and IME navigation cleanup passed.")
+for marker in (
+    "addGuideCommandReference",
+    "SoulKeysGuidePreview.forCommand(command)",
+    "addGuidePrefixCard(root, true)",
+    "addGuidePrefixCard(root, false)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings guide walkthrough support is missing: {marker}")
+for marker in (
+    "pageScrollPositions.put(currentPage, settingsScrollView.getScrollY())",
+    "scroll.post(() -> scroll.scrollTo(0, restoreScrollY))",
+    "soulkeys.settings.scroll_y",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings navigation does not preserve scroll position: {marker}")
+
+print("Prepared layout, guide walkthroughs, scroll restoration, customization renderer, keybinding engine and IME navigation cleanup passed.")

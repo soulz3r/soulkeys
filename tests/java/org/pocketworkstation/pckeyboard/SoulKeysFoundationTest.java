@@ -40,6 +40,24 @@ public final class SoulKeysFoundationTest {
                 "every built-in Emacs command must have a learning-panel explanation");
         check(SoulKeysEmacsGuide.commands(defaults).size() == defaults.size(),
                 "the learning panel must list every active built-in binding");
+        check(SoulKeysGuidePreview.isComplete(),
+                "every built-in Readline and Emacs command must have its own walkthrough preview");
+        for (String command : defaults.values()) {
+            SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
+            check(preview.detail.length() > 20
+                            && preview.before.length() > 0
+                            && preview.after.length() > 0,
+                    "every Emacs binding must show a detailed before/after preview: " + command);
+        }
+        for (String command : SoulKeysReadlineKeymap.defaultBindings().values()) {
+            SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
+            check(preview.detail.length() > 20
+                            && preview.before.length() > 0
+                            && preview.after.length() > 0,
+                    "every Readline binding must show a detailed before/after preview: " + command);
+        }
+        check(SoulKeysGuidePreview.forCommand("unix-word-rubout").after.contains("one"),
+                "Readline Ctrl+W preview must demonstrate whitespace-boundary deletion");
 
         SoulKeysEmacsEngine.Dispatch dispatch = engine.dispatch(
                 true, null, true, false, "x", 100L);
