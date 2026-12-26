@@ -120,6 +120,52 @@ public final class SoulKeysSettingsActivity extends Activity {
         return drawable;
     }
 
+    private GradientDrawable outlinedButtonSurface(
+            int fillColor, int radius, int strokeColor) {
+        GradientDrawable drawable = surface(fillColor, radius);
+        drawable.setStroke(dp(1), strokeColor);
+        return drawable;
+    }
+
+    private android.graphics.drawable.StateListDrawable buttonBackground(
+            int normalColor, int pressedColor, int radius, int strokeColor) {
+        android.graphics.drawable.StateListDrawable states =
+                new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_pressed},
+                outlinedButtonSurface(pressedColor, radius, strokeColor));
+        states.addState(new int[] {android.R.attr.state_focused},
+                outlinedButtonSurface(pressedColor, radius, strokeColor));
+        states.addState(new int[0],
+                outlinedButtonSurface(normalColor, radius, strokeColor));
+        return states;
+    }
+
+    private int mixButtonColor(int from, int to, float amount) {
+        float p = Math.max(0.0f, Math.min(1.0f, amount));
+        return Color.rgb(
+                Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p),
+                Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p),
+                Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p));
+    }
+
+    private void styleSettingsButton(Button button, boolean highlighted, int radius) {
+        int normal = highlighted ? accentColor()
+                : SoulKeysTheme.functionBackground(currentTheme());
+        int pressed = highlighted
+                ? mixButtonColor(accentColor(), textColor(), 0.18f)
+                : SoulKeysTheme.pressedBackground(currentTheme());
+        styleSettingsButton(button, normal, pressed,
+                highlighted ? pageBackground() : textColor(),
+                accentColor(), radius);
+    }
+
+    private void styleSettingsButton(Button button, int normal, int pressed,
+            int foreground, int outline, int radius) {
+        button.setBackgroundTintList(null);
+        button.setBackground(buttonBackground(normal, pressed, radius, outline));
+        button.setTextColor(foreground);
+    }
+
     private TextView text(String value, int size, int color) {
         TextView view = new TextView(this);
         view.setText(value);
@@ -161,9 +207,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         button.setTextSize(14);
         button.setAllCaps(false);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        button.setTextColor(primary ? pageBackground() : textColor());
+        styleSettingsButton(button, primary, 13);
         button.setPadding(dp(14), dp(10), dp(14), dp(10));
-        button.setBackground(surface(primary ? accentColor() : panelColor(), 13));
         button.setOnClickListener(listener);
         return button;
     }
@@ -234,8 +279,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         select.setAllCaps(false);
         select.setText(label + (selected ? "  ✓" : ""));
         select.setTextSize(13);
-        select.setTextColor(selected ? pageBackground() : textColor());
-        select.setBackground(surface(selected ? accentColor() : pageBackground(), 12));
+        styleSettingsButton(select, selected, 12);
         select.setOnClickListener(view -> {
             prefs.edit().putString("soulkeys_sound_pack", value).apply();
             if (previewSounds != null) previewSounds.configure(prefs);
@@ -248,8 +292,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         preview.setAllCaps(false);
         preview.setText("Preview");
         preview.setTextSize(12);
-        preview.setTextColor(textColor());
-        preview.setBackground(surface(panelColor(), 12));
+        styleSettingsButton(preview, false, 12);
         preview.setOnClickListener(view -> {
             if (previewSounds != null) {
                 previewSounds.configure(prefs);
@@ -555,8 +598,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             chip.setMinHeight(dp(48));
             chip.setMinimumHeight(dp(48));
             chip.setPadding(dp(14), 0, dp(14), 0);
-            chip.setTextColor(active ? pageBackground() : textColor());
-            chip.setBackground(surface(active ? accentColor() : panelColor(), 20));
+            styleSettingsButton(chip, active, 20);
             chip.setOnClickListener(view -> action.choose(value));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
@@ -629,11 +671,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             tile.setMinimumHeight(dp(58));
             tile.setPadding(dp(5), dp(6), dp(5), dp(6));
             tile.setText(palette[1] + (selected ? "\n✓ Selected" : ""));
-            tile.setTextColor(SoulKeysTheme.text(id, FALLBACK_TEXT));
-            GradientDrawable swatch = surface(SoulKeysTheme.background(id), 13);
-            swatch.setStroke(dp(selected ? 2 : 1),
-                    selected ? SoulKeysTheme.accent(id) : SoulKeysTheme.functionBackground(id));
-            tile.setBackground(swatch);
+            styleSettingsButton(tile,
+                    SoulKeysTheme.background(id), SoulKeysTheme.pressedBackground(id),
+                    SoulKeysTheme.text(id, FALLBACK_TEXT),
+                    selected ? SoulKeysTheme.accent(id) : SoulKeysTheme.functionBackground(id),
+                    13);
             tile.setContentDescription(palette[1] + (selected ? ", selected" : ""));
             tile.setOnClickListener(view -> {
                 prefs.edit().putString("soulkeys_theme", id).apply();
@@ -672,8 +714,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             tile.setAllCaps(false);
             tile.setTextSize(13);
             tile.setText(label + (selected ? "  ✓" : ""));
-            tile.setTextColor(selected ? pageBackground() : textColor());
-            tile.setBackground(surface(selected ? accentColor() : pageBackground(), 12));
+            styleSettingsButton(tile, selected, 12);
             tile.setMinHeight(dp(52));
             tile.setMinimumHeight(dp(52));
             tile.setPadding(dp(8), dp(7), dp(8), dp(7));
@@ -3469,8 +3510,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             back.setText("‹");
             back.setTextSize(27);
             back.setAllCaps(false);
-            back.setTextColor(textColor());
-            back.setBackground(surface(panelColor(), 14));
+            styleSettingsButton(back, false, 14);
             back.setMinHeight(dp(48));
             back.setMinimumHeight(dp(48));
             back.setOnClickListener(view -> renderPage(
@@ -3945,9 +3985,18 @@ public final class SoulKeysSettingsActivity extends Activity {
             int speed = Math.max(50, Math.min(150,
                     prefs.getInt("soulkeys_motion_speed", 100)));
             animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-            animator.setDuration(Math.max(1L, 1800L * 100L / speed));
+            animator.setDuration(Math.max(1L, 2200L * 100L / speed));
             animator.setInterpolator(new LinearInterpolator());
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setRepeatMode(ValueAnimator.RESTART);
             animator.addUpdateListener(value -> {
+                android.graphics.Rect visible = new android.graphics.Rect();
+                if (!isShown() || !getGlobalVisibleRect(visible)) {
+                    progress = 0.0f;
+                    stop();
+                    invalidate();
+                    return;
+                }
                 progress = (Float) value.getAnimatedValue();
                 invalidate();
             });
@@ -4254,6 +4303,11 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            if (animator == null && !prefs.getBoolean("soulkeys_reduce_motion", false)
+                    && isShown()) {
+                android.graphics.Rect visible = new android.graphics.Rect();
+                if (getGlobalVisibleRect(visible)) play();
+            }
             String theme = currentTheme();
             int deck = SoulKeysTheme.keyboardBackground(theme);
             int panel = SoulKeysTheme.background(theme);
@@ -4275,7 +4329,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             paint.setStyle(Paint.Style.FILL);
             paint.setAlpha(255);
 
-            drawCaption(canvas, "EDITOR COMMAND  /  LIVE PREVIEW",
+            drawCaption(canvas, "KEY PRESSES  /  LIVE EDITOR PREVIEW",
                     dp(9), dp(12), accent);
             paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
             paint.setTextSize(dp(9));
