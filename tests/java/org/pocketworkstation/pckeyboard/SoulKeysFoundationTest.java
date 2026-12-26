@@ -717,6 +717,12 @@ public final class SoulKeysFoundationTest {
         check(!lifecycle.isControlActive(),
                 "a held Ctrl chord must not turn into a one-shot latch on release");
 
+        soft.onPress(31, "X", 1500L, 350L);
+        SoulKeysInputController.Result softRepeat = soft.onRepeat(31, "X", 1550L);
+        check(softRepeat.accepted && softRepeat.repeated && !softRepeat.firstDown,
+                "legacy renderer repeat callbacks must enter the same held-key lifecycle");
+        soft.onRelease(31, "X", 1600L, 350L);
+
         soft.onPress(-1001, "Ctrl", 2000L, 350L);
         soft.onRelease(-1001, "Ctrl", 2010L, 350L);
         check(lifecycle.isControlActive(),
