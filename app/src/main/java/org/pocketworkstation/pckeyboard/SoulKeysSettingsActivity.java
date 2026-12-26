@@ -3137,7 +3137,9 @@ public final class SoulKeysSettingsActivity extends Activity {
         @Override
         protected void onSelectionChanged(int selStart, int selEnd) {
             super.onSelectionChanged(selStart, selEnd);
-            if (!suppressSelectionTracking && !inputConnectionOperation) {
+            // EditText can dispatch virtual callbacks from its superclass constructor,
+            // before this subclass receives and stores its trace instance.
+            if (trace != null && !suppressSelectionTracking && !inputConnectionOperation) {
                 trace.recordExternalSelectionChange();
                 notifyPracticeChanged();
             }
