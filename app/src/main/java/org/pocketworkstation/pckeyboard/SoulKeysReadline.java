@@ -126,6 +126,57 @@ public final class SoulKeysReadline {
         return valueLast == '\r' ? 1 : 0;
     }
 
+    /** Returns the bounded UTF-16 deletion width for a positive Emacs kill-line argument. */
+    public static int charsToKillLineAfter(
+            String value, int lineCount, int maximumCharacters) {
+        if (value == null || value.isEmpty() || lineCount <= 0 || maximumCharacters <= 0) return 0;
+        int remaining = value.length();
+        int remainingWindow = maximumCharacters;
+        int deleted = 0;
+        int repetitions = Math.min(100, lineCount);
+        for (int i = 0; i < repetitions; i++) {
+            String tail = value.substring(value.length() - remaining);
+            if (!hasCompleteLineAfter(tail, remainingWindow)) break;
+            int lineLength = charsToLineBoundary(tail, false);
+            int terminator = lineTerminatorWidthAfter(tail, lineLength);
+            int step = lineLength;
+            if (step == 0) step = terminator;
+            else if (i + 1 < repetitions) step += terminator;
+            if (step <= 0 || step > remaining) break;
+            deleted += step;
+            remaining -= step;
+            remainingWindow = Math.max(0, remainingWindow - step);
+        }
+        return deleted;
+    }
+
+    /** Returns the bounded UTF-16 deletion width for a negative Emacs kill-line argument. */
+    public static int charsToKillLineBefore(
+            String value, int lineCount, int maximumCharacters) {
+        if (value == null || value.isEmpty() || lineCount >= 0 || maximumCharacters <= 0) return 0;
+        int remaining = value.length();
+        int remainingWindow = maximumCharacters;
+        int deleted = 0;
+        int repetitions = Math.min(100, -lineCount);
+        for (int i = 0; i < repetitions; i++) {
+            String head = value.substring(0, remaining);
+            if (!hasCompleteLineBefore(head, remainingWindow)) break;
+            int lineLength = charsToLineBoundary(head, true);
+            int step = lineLength;
+            if (step == 0) {
+                step = lineTerminatorWidthBefore(head);
+            } else if (i + 1 < repetitions) {
+                String prefix = head.substring(0, head.length() - lineLength);
+                step += lineTerminatorWidthBefore(prefix);
+            }
+            if (step <= 0 || step > remaining) break;
+            deleted += step;
+            remaining -= step;
+            remainingWindow = Math.max(0, remainingWindow - step);
+        }
+        return deleted;
+    }
+
     /** GNU Readline C-k also removes the line terminator when already at EOL. */
     public static int charsToKillLine(String value) {
         if (value == null || value.isEmpty()) return 0;
