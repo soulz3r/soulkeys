@@ -152,6 +152,18 @@ for marker in (
 keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
 readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
+for marker in (
+    "isSoulKeysLanguageControlHit(x)",
+    "toggleLanguage(false, true)",
+    "new Intent(this, InputLanguageSelection.class)",
+    "mLanguageSwitcher.getLocaleCount() > 1",
+    "key.soulKeysModeLineLanguage = languageCode",
+    "key.soulKeysModeLineLanguageCount = languageCount",
+):
+    if marker not in ime_source and marker not in (
+            base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
+        sys.exit(f"The mode-line language control is incomplete: {marker}")
+
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)
 if selection_start < 0 or selection_end < 0 or "updateSoulKeysModeLine();" not in ime_source[selection_start:selection_end]:
@@ -354,10 +366,32 @@ for marker in (
     "Repeat interval",
     "QUICK APPEARANCE PRESETS",
     "Terminal contrast",
-    "Show advanced typography and hints",
+    "Colors & palettes",
+    "Keycap geometry",
+    "Key typography",
+    "Shift & alternate hints",
+    "buildAppearanceDetail",
+    "PAGE_APPEARANCE_COLORS",
+    "PAGE_APPEARANCE_KEYS",
+    "PAGE_APPEARANCE_LABELS",
+    "PAGE_APPEARANCE_HINTS",
+    "installedVersion()",
 ):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
+
+for marker in (
+    'TextView version = text(installedVersion(), 10, mutedColor());',
+    'diagnostics.addView(text("Version  ·  " + installedVersion()',
+    'about.addView(text("Version  ·  " + installedVersion()',
+    'String report = "SoulKeys " + installedVersion()',
+):
+    if marker not in activity:
+        sys.exit(f"Settings version display is not package-driven: {marker}")
+for stale_version in ('text("0.0.7", 10, mutedColor())',
+                      'Version  ·  0.0.6', 'SoulKeys 0.0.6'):
+    if stale_version in activity:
+        sys.exit(f"Settings UI still contains a stale version string: {stale_version}")
 
 profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 if not profile_helper.is_file():
@@ -404,6 +438,11 @@ for marker in (
     "key.soulKeysModeLineEngine",
     "key.soulKeysModeLinePosition",
     "key.soulKeysModeLineSuggestions",
+    "key.soulKeysModeLineLanguage",
+    "key.soulKeysModeLineLanguageCount",
+    "globeCenterX",
+    "canvas.drawCircle(globeCenterX",
+    "canvas.drawOval(longitude",
     "soulkeys_mode_line_layout",
     "key.hint",
     "key.altHint",
@@ -437,8 +476,20 @@ for marker in (
         sys.exit(f"Keyboard switcher is missing live mode-line layout support: {marker}")
 
 keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/Keyboard.java"
-if not keyboard_model_path.is_file() or "soulKeysModeLineEngine" not in keyboard_model_path.read_text(encoding="utf-8"):
-    sys.exit("Keyboard.Key must carry separate mode-line engine metadata.")
+if not keyboard_model_path.is_file():
+    sys.exit("Missing the prepared Keyboard.Key mode-line model.")
+keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
+for marker in ("soulKeysModeLineEngine", "soulKeysModeLineLanguage",
+               "soulKeysModeLineLanguageCount"):
+    if marker not in keyboard_model_source:
+        sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
+
+input_language_activity = application.find(
+    "activity", {"{http://schemas.android.com/apk/res/android}name":
+                 "org.pocketworkstation.pckeyboard.InputLanguageSelection"})
+if input_language_activity is None or input_language_activity.get(
+        "{http://schemas.android.com/apk/res/android}exported") != "false":
+    sys.exit("The built-in language-selection activity must be available internally.")
 
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
