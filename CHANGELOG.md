@@ -10,7 +10,7 @@ All notable SoulKeys changes are documented here.
 - Assert resulting text and cursor positions for representative Readline and Emacs edit operations, including CRLF, supplementary Unicode and paragraph selection.
 - Make paragraph marking cover the complete paragraph, preserve the existing line prefix when joining lines, and keep sentence-end movement at punctuation with Unicode code-point cursor counts.
 - Clear pending search, numeric argument, quoted insertion, line prompt, modifier and yank-rotation state when touch input is cancelled; stop stale yank rotation after unrelated commands.
-- Trigger the version-specific signing workflow from a published GitHub pre-release so `gh release create` starts the build.
+- Trigger the version-specific signing workflow from the `v0.0.7` tag push; the workflow creates the signed GitHub pre-release.
 - Add a release operator guide for persistent signing secrets, local acceptance, the GitHub pre-release and device/editor sign-off.
 
 ### Mode line and main-row redesign

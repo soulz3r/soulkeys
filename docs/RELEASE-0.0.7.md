@@ -6,7 +6,7 @@
 **Git tag:** `v0.0.7`  
 **Distribution:** GitHub pre-release for direct sideloading
 
-This document is the release gate and operator guide for the 0.0.7 tag. Publishing the GitHub pre-release for the tag starts the release workflow. The workflow listens for the `release: published` event so that creating the release with `gh release create` starts the build. Do not publish it until the signing secrets are configured and the final device checklist is complete.
+This document is the release gate and operator guide for the 0.0.7 tag. Pushing the `v0.0.7` Git tag starts the release workflow. It checks out the tagged source, builds and signs the APK with the existing release key, then creates the GitHub pre-release and uploads the APK plus checksum. Do not publish it until the signing secrets are configured and the final device checklist is complete.
 
 ## Scope and known limitations
 
@@ -112,13 +112,16 @@ gh auth status
 gh secret list --repo soulz3r/soulkeys
 ```
 
-Only after the acceptance checklist and signing-secret checks are complete, create the GitHub pre-release. This creates the `v0.0.7` tag and publishes the release; the resulting `release: published` event triggers `.github/workflows/release-0.0.7.yml`:
+Only after the acceptance checklist and signing-secret checks are complete, create and push the annotated tag. The tag push starts `.github/workflows/release-0.0.7.yml`; that workflow builds/signs the APK and creates the GitHub pre-release with the APK and checksum attached.
 
 ```zsh
-gh release create v0.0.7 --repo soulz3r/soulkeys --target 0.0.7 --title "SoulKeys 0.0.7" --notes "SoulKeys 0.0.7 GitHub pre-release. See the repository changelog for scope and limitations." --prerelease
+test "$(scripts/version.sh --tag)" = "v0.0.7"
+test -z "$(git ls-remote origin refs/tags/v0.0.7)"
+git tag -a v0.0.7 -m "SoulKeys 0.0.7"
+git push origin v0.0.7
 ```
 
-Then monitor the release-triggered workflow and confirm the release contains the signed APK and checksum:
+Monitor the tag-triggered workflow and confirm that the GitHub pre-release contains the signed APK and checksum:
 
 ```zsh
 gh run list --repo soulz3r/soulkeys --workflow release-0.0.7.yml --limit 10
@@ -138,5 +141,5 @@ The workflow publishes a **pre-release**, not a Google Play release. If the work
 - [ ] Physical-device and representative-editor checks are recorded.
 - [ ] Persistent signing keystore and all three repository secrets are confirmed.
 - [ ] No uncommitted release-blocking changes remain.
-- [ ] User explicitly approves creating `v0.0.7`.
+- [ ] User explicitly approves pushing the `v0.0.7` tag.
 - [ ] Release-triggered workflow succeeds and uploads the APK plus `SHA256SUMS`.

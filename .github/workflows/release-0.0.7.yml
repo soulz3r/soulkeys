@@ -1,9 +1,9 @@
 name: Release SoulKeys 0.0.7
 
 on:
-  release:
-    types:
-      - published
+  push:
+    tags:
+      - "v0.0.7"
 
 permissions:
   contents: write

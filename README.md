@@ -183,4 +183,4 @@ Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/
 
 ## 0.0.7 release candidate
 
-The release is published as a GitHub pre-release from the `v0.0.7` tag. Creating it with `gh release create` triggers the `release: published` workflow, which builds and signs the APK. It requires a persistent signing keystore and the repository secrets listed in [the 0.0.7 release guide](docs/RELEASE-0.0.7.md). Run `./scripts/test-local.sh` for the full local source, foundation, build, prepared-source and APK-signature gate. A passing CI build does not replace the device/editor acceptance checklist.
+The release is published as a GitHub pre-release from the `v0.0.7` tag. Pushing the `v0.0.7` tag triggers the release workflow, which builds and signs the APK before creating the GitHub pre-release. It requires a persistent signing keystore and the repository secrets listed in [the 0.0.7 release guide](docs/RELEASE-0.0.7.md). Run `./scripts/test-local.sh` for the full local source, foundation, build, prepared-source and APK-signature gate. A passing CI build does not replace the device/editor acceptance checklist.
