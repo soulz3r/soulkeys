@@ -1,0 +1,92 @@
+# SoulKeys learning guide system
+
+## Product intent
+
+The guides are tutorials, not shortcut dictionaries. A first-time learner should be able to open a mode, start at lesson one, understand the key notation, watch the action, try it in an editable field using the real SoulKeys keyboard, check the result, and move to the next lesson without needing prior Emacs, Readline, or Vim knowledge.
+
+## Shared curriculum model
+
+All editing profiles use the same conceptual lesson model:
+
+- **Mode:** Readline, Emacs, or Vim.
+- **Chapter:** a learning goal such as navigation, deletion, selection, search, insertion, or configuration.
+- **Lesson:** one command or a tightly related command group.
+- **Prerequisites:** earlier concepts required by the lesson.
+- **Binding:** effective runtime shortcut, including user overrides and disabled state.
+- **Explanation:** what it does, when to use it, and the plain-language keypress sequence.
+- **Walkthrough:** before state, ordered key presses, intermediate state, and after state.
+- **Practice:** a dedicated editable input with a reset sample and a task prompt.
+- **Self-check:** compares the learner's resulting text with the expected result where the command has a deterministic text result. Cursor-only and host-dependent operations need a behavior-specific check rather than pretending text equality proves success.
+- **Related modes:** explicitly classified as equivalent, similar, different, or unavailable. Never infer equivalence because two modes happen to use the same key.
+
+The curriculum data must remain independent of Android views. The guide UI renders the model; the runtime keymap remains the source of truth for the active shortcut.
+
+## Beginner learning path
+
+### Emacs
+1. Start here: editor, point, mark, region, Ctrl, Meta/Alt, and how to tap, latch, lock, hold, and unlock modifiers.
+2. Move around: character, line, visual line, word, sentence, paragraph, and buffer movement.
+3. Edit text: delete, kill, copy, yank, kill ring, and yank rotation.
+4. Select text: mark, region, exchange point and mark, select buffer, and word/paragraph marking.
+5. Search: forward/reverse incremental search, repeat, backspace, accept, and cancel.
+6. Insert and format: newline, open-line, indentation, quoted insertion, whitespace and joining.
+7. Transform text: transpose and case conversion.
+8. Prefixes and arguments: C-x, M-g, C-u, digits, negative arguments, and C-g cancellation.
+9. Configure Emacs: inspect effective bindings, customize shortcuts, resolve conflicts, disable and restore defaults.
+
+### Readline
+1. Start here: line editing, Ctrl/Meta notation, and modifier use.
+2. Move around: line, character, and word movement.
+3. Remove and restore: C-w whitespace word-rubout, C-u line discard, C-k line kill, and C-y yank.
+4. Search and history-related behavior supported by SoulKeys.
+5. Configure Readline bindings and understand the difference between a keyboard layout and an editing profile.
+
+### Vim
+The shared framework reserves the Vim guide and lesson model, but the guide must clearly say that Vim editing is unavailable until the Vim engine milestone is implemented. Do not show executable-looking practice tasks for commands that cannot run.
+
+## Cross-mode comparison rules
+
+The comparison must teach meaning, not just shortcut spelling.
+
+| Concept | Readline | Emacs | Relationship |
+| --- | --- | --- | --- |
+| Start of line | C-a | C-a | Equivalent |
+| End of line | C-e | C-e | Equivalent |
+| Previous word | M-b | M-b | Equivalent intent |
+| Next word | M-f | M-f | Equivalent intent |
+| Kill next word | M-d | M-d | Equivalent intent |
+| Kill previous word | M-Backspace | M-Backspace | Equivalent intent |
+| Kill to line end | C-k | C-k | Similar; explain edge behavior |
+| Yank newest kill | C-y | C-y | Similar shared workflow |
+| C-w | Delete backward to whitespace | Kill active mark/point region | Same key, different meaning |
+| C-u | Readline line-discard behavior | Start universal numeric argument | Same key, different meaning |
+| M-y | No default yank rotation | Rotate the previous yank | No direct Readline equivalent |
+
+If a command has no real counterpart, say so. If the behavior depends on the Android editor's `InputConnection` capabilities, say that too.
+
+## Lesson page interaction contract
+
+Every lesson page must include, in this order:
+
+1. Breadcrumb and chapter/lesson navigation.
+2. Learning objective and a short prerequisite reminder.
+3. Plain-language explanation with one everyday use case.
+4. Shortcut card showing the effective binding and exactly how to press it.
+5. A step-by-step animated demo with Play, Replay, and Reset. The animation returns to its initial state when complete; pressing Play again starts from the beginning.
+6. A dedicated practice field prefilled with the exact example. It must receive actual SoulKeys IME input, not a fake command simulator.
+7. A task prompt that tells the learner where to place the cursor or selection and which shortcut to try.
+8. A self-check with a clear success/failure explanation. Where a host capability prevents the operation, report unsupported rather than a false failure.
+9. A related Readline/Emacs/Vim comparison when one exists.
+10. A configuration action that opens the binding editor for the lesson's command, showing custom overrides and disabled state.
+
+The learner must be able to move between lesson pages without losing their current lesson, chapter position, or practice text unexpectedly.
+
+## Configuration integration
+
+The lesson's displayed shortcut is resolved from the active keymap, not duplicated in tutorial strings. Show whether the binding is default, customized, disabled, or unavailable. A custom binding changes the shortcut card and demo key sequence. A disabled command remains explainable but its lesson must say that the command is disabled until re-enabled or rebound.
+
+## Current implementation in 0.0.8.4
+
+The initial 0.0.8.4 implementation adds shared cross-mode semantic comparison metadata and per-command live practice fields to the existing generated Readline and Emacs command references. Each command card has a seeded editable field, task instruction, reset, self-check, and animated demo. The Emacs and Readline comparisons explicitly call out C-w and C-u differences.
+
+This is an initial vertical slice, not completion of the entire milestone. Dedicated chapter landing pages, true inner lesson navigation, persisted learning progress, fully behavior-aware checks for cursor-only/host-dependent commands, and direct binding-editor deep links remain to be implemented. The Vim guide remains a non-executable placeholder.
