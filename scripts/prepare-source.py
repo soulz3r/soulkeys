@@ -953,6 +953,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private boolean mSoulKeysArgumentNegative;
     private int mSoulKeysArgumentValue = 1;
     private boolean mSoulKeysQuotedInsertActive;
+    private boolean mSoulKeysGotoLinePromptActive;
 '''
     if text.count(field_anchor) != 1:
         fail("Could not locate LatinIME preference field anchor")
@@ -981,6 +982,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysArgumentNegative = false;
         mSoulKeysArgumentValue = 1;
         mSoulKeysQuotedInsertActive = false;
+        mSoulKeysGotoLinePromptActive = false;
         sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
         fail("Could not locate LatinIME input-view start anchor")
@@ -1150,7 +1152,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         long sequenceNow = android.os.SystemClock.uptimeMillis();
         mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);
         if (!mModCtrl && !mModAlt && !mSoulKeysKeySequence.hasPending()
-                && !mSoulKeysArgumentActive && !mSoulKeysQuotedInsertActive) {
+                && !mSoulKeysArgumentActive && !mSoulKeysQuotedInsertActive
+                && !mSoulKeysGotoLinePromptActive) {
             mSoulKeysCanRotateYank = false;
             mSoulKeysLastYankLength = 0;
             return false;
@@ -1195,6 +1198,37 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
 
+        if (mSoulKeysGotoLinePromptActive && !mModCtrl && !mModAlt) {
+            if ("Enter".equals(keyName)) {
+                int requestedLine = mSoulKeysArgumentHasDigits
+                        ? Math.max(1, mSoulKeysArgumentValue) : 1;
+                mSoulKeysGotoLinePromptActive = false;
+                mSoulKeysArgumentActive = false;
+                mSoulKeysArgumentHasDigits = false;
+                mSoulKeysArgumentNegative = false;
+                mSoulKeysArgumentValue = 1;
+                return goToSoulKeysLine(ic, requestedLine);
+            }
+            if ("Backspace".equals(keyName)) {
+                if (mSoulKeysArgumentHasDigits) {
+                    mSoulKeysArgumentValue /= 10;
+                    if (mSoulKeysArgumentValue == 0) {
+                        mSoulKeysArgumentHasDigits = false;
+                    }
+                }
+                return true;
+            }
+            boolean isDigit = keyName.length() == 1
+                    && keyName.charAt(0) >= '0' && keyName.charAt(0) <= '9';
+            if (!isDigit) {
+                mSoulKeysGotoLinePromptActive = false;
+                mSoulKeysArgumentActive = false;
+                mSoulKeysArgumentHasDigits = false;
+                mSoulKeysArgumentNegative = false;
+                mSoulKeysArgumentValue = 1;
+            }
+        }
+
         if (mSoulKeysArgumentActive && !mModCtrl && !mModAlt
                 && keyName.length() == 1 && keyName.charAt(0) >= '0'
                 && keyName.charAt(0) <= '9') {
@@ -1220,6 +1254,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysArgumentNegative = false;
             mSoulKeysArgumentValue = 1;
             mSoulKeysQuotedInsertActive = false;
+            mSoulKeysGotoLinePromptActive = false;
             if (mSoulKeysSearchActive) clearSoulKeysSearch(ic, true);
             return true;
         }
@@ -1274,6 +1309,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
 
+        boolean hasNumericArgument = mSoulKeysArgumentActive;
         int argument = mSoulKeysArgumentActive
                 ? (mSoulKeysArgumentHasDigits ? mSoulKeysArgumentValue
                         : Math.max(1, mSoulKeysArgumentValue)) : 1;
@@ -1428,22 +1464,16 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("goto-line".equals(command)) {
-            android.view.inputmethod.ExtractedText extracted =
-                    getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null) return false;
-            int wantedLine = Math.max(1, Math.abs(argument));
-            CharSequence text = extracted.text;
-            int offset = 0;
-            for (int line = 1; line < wantedLine && offset < text.length(); line++) {
-                int next = text.toString().indexOf('\n', offset);
-                if (next < 0) {
-                    offset = text.length();
-                    break;
-                }
-                offset = next + 1;
+            if (!hasNumericArgument) {
+                if (getSoulKeysCompleteExtractedText(ic) == null) return false;
+                mSoulKeysGotoLinePromptActive = true;
+                mSoulKeysArgumentActive = true;
+                mSoulKeysArgumentHasDigits = false;
+                mSoulKeysArgumentNegative = false;
+                mSoulKeysArgumentValue = 0;
+                return true;
             }
-            ic.setSelection(extracted.startOffset + offset, extracted.startOffset + offset);
-            return true;
+            return goToSoulKeysLine(ic, Math.max(1, Math.abs(argument)));
         }
         if ("beginning-of-line".equals(command)) {
             if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
@@ -1950,6 +1980,26 @@ def prepare_editor_modes(java_dir: Path) -> None:
         for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(actualCode);
     }
 
+    private boolean goToSoulKeysLine(
+            InputConnection ic, int requestedLine) {
+        android.view.inputmethod.ExtractedText extracted =
+                getSoulKeysCompleteExtractedText(ic);
+        if (extracted == null) return false;
+        CharSequence text = extracted.text;
+        int offset = 0;
+        int wantedLine = Math.max(1, requestedLine);
+        for (int line = 1; line < wantedLine && offset < text.length(); line++) {
+            int next = text.toString().indexOf('\n', offset);
+            if (next < 0) {
+                offset = text.length();
+                break;
+            }
+            offset = next + 1;
+        }
+        return ic.setSelection(extracted.startOffset + offset,
+                extracted.startOffset + offset);
+    }
+
     private void showSoulKeysBindings() {
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
         java.util.Map<String, String> bindings = SoulKeysKeymapStore.effectiveBindings(
@@ -2006,13 +2056,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 cursorPosition = SoulKeysModeLine.cursorPosition(snapshot.text, cursor);
             }
         }
-        String pendingPrefix = mSoulKeysQuotedInsertActive ? "QUOTE"
-                : (mSoulKeysArgumentActive
-                        ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
-                                + Math.max(1, mSoulKeysArgumentValue)
-                        : mSoulKeysKeySequence.pending());
+        String pendingPrefix = mSoulKeysGotoLinePromptActive
+                ? (mSoulKeysArgumentHasDigits
+                        ? "GOTO " + mSoulKeysArgumentValue : "GOTO LINE")
+                : (mSoulKeysQuotedInsertActive ? "QUOTE"
+                        : (mSoulKeysArgumentActive
+                                ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
+                                        + Math.max(1, mSoulKeysArgumentValue)
+                                : mSoulKeysKeySequence.pending()));
         String availableBindings = pendingPrefix == null || pendingPrefix.isEmpty()
                 || mSoulKeysQuotedInsertActive || mSoulKeysArgumentActive
+                || mSoulKeysGotoLinePromptActive
                 ? "" : SoulKeysKeymap.availableBindings(emacsMode,
                         SoulKeysKeymapStore.customBindings(modeLinePreferences), pendingPrefix);
         SoulKeysModeLine.Display display = SoulKeysModeLine.describe(
