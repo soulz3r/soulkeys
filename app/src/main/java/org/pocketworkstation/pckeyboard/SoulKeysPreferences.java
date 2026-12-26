@@ -27,7 +27,9 @@ public final class SoulKeysPreferences {
     public static SoulKeysModes.EditorEngine getEditorEngine(SharedPreferences preferences) {
         String value = readString(preferences, EDITOR_ENGINE);
         if (value == null) value = readString(preferences, LEGACY_EDITOR_MODE);
-        return SoulKeysModes.EditorEngine.fromStorage(value);
+        return value == null
+                ? SoulKeysModes.EditorEngine.defaultEngine()
+                : SoulKeysModes.EditorEngine.fromStorage(value);
     }
 
     public static String getLegacyEditorMode(SharedPreferences preferences) {
@@ -65,7 +67,7 @@ public final class SoulKeysPreferences {
             SharedPreferences preferences, SoulKeysModes.EditorEngine engine) {
         if (preferences == null) return;
         SoulKeysModes.EditorEngine value =
-                engine == null ? SoulKeysModes.EditorEngine.STANDARD : engine;
+                engine == null ? SoulKeysModes.EditorEngine.defaultEngine() : engine;
         preferences.edit()
                 .putString(EDITOR_ENGINE, value.storageValue())
                 .putString(LEGACY_EDITOR_MODE, value.legacyPreferenceValue())
