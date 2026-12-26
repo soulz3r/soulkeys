@@ -521,6 +521,15 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail(f"Expected exactly one backslash key in the compact layout, found {len(backslash_keys)}")
     backslash_keys[0].set(keyboard_attr("shiftLabel"), "|")
 
+    # The forward-slash key keeps only its shifted question-mark hint.
+    slash_keys = [
+        key for key in compact_root.iter("Key")
+        if key.get(keyboard_attr("keyLabel")) == "/"
+    ]
+    if len(slash_keys) != 1:
+        fail(f"Expected exactly one forward-slash key in the compact layout, found {len(slash_keys)}")
+    slash_keys[0].attrib.pop(keyboard_attr("popupCharacters"), None)
+
     compact_rows = [node for node in compact_root if node.tag == "Row"]
     extension_rows = [
         node for node in compact_rows
