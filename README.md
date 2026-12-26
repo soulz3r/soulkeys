@@ -102,7 +102,7 @@ SoulKeys retains selected Hacker's Keyboard components for the Android keyboard 
 - <code>SoulKeysCommandResult</code> distinguishes successful, no-op, unsupported, and failed region operations.
 - <code>LatinIME</code> remains the Android IME lifecycle and text-operation integration point. The command execution layer is being separated incrementally rather than replaced with an untested rewrite.
 
-On-screen and physical keyboard events still enter Android through different callbacks. They are normalized before reaching the same Emacs dispatcher, but the retained upstream keyboard still owns parts of the touch modifier lifecycle. The architecture is being moved toward consistent behavior across devices; build success alone is not proof of identical behavior on every keyboard, editor, or Android build.
+On-screen and physical keyboard events still enter Android through different callbacks. SoulKeys now owns the on-screen Ctrl/Alt lifecycle instead of delegating those modifiers to the upstream distinct-multitouch state machine; physical modifiers are read from Android `KeyEvent` metadata. Both adapters feed the same Emacs dispatcher. Other touch behavior such as Shift, pointer tracking, and repeat remains on the retained upstream foundation. Build success alone is not proof of identical behavior on every keyboard, editor, or Android build.
 
 ### Privacy and editor capabilities
 

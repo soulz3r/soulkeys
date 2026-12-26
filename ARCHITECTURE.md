@@ -28,7 +28,7 @@ Android currently provides two event-entry paths:
 
 These paths are not identical at the raw-event or modifier-lifecycle level. The adapters must normalize the key name and modifier state before dispatch. The Emacs command resolver must not know whether an event came from touch or hardware.
 
-The retained upstream view still owns part of the soft-keyboard modifier lifecycle, including its distinct-multitouch behavior. That is a known integration boundary, not a claim that every device has already been verified. A future input-controller migration should replace this boundary incrementally and keep the existing renderer/touch foundation until tested parity exists.
+`SoulKeysInputState` now owns the soft-keyboard Ctrl/Alt lifecycle. A tap latches the modifier for one key; a held modifier combined with another key forms a chord; releasing a used modifier does not leave it latched. This behavior does not branch on `hasDistinctMultitouch()` or pointer-count capability. The upstream view still owns other touch details such as Shift, pointer tracking, and repeat. Physical keyboard modifiers are read from Android `KeyEvent` metadata. Both adapters pass normalized key names and modifier booleans to `SoulKeysEmacsEngine`. The remaining upstream touch responsibilities should be migrated only with state-machine tests and measured parity.
 
 ### 2. Mode manager and editing engines
 
@@ -38,7 +38,7 @@ Mode selection is a product-level concern, separate from internal mode state:
 - The Emacs profile defines its command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. In 0.0.7, prefix dispatch has moved into a pure engine, while several session states and Android editing operations are still being migrated out of the generated IME handler.
 - Vim will own a separate modal state machine and command grammar. Vim Normal/Insert/Visual states must never be confused with switching between Standard, Emacs, and Vim.
 
-The current 0.0.7 Emacs dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
+The current 0.0.7 touch modifier state is <code>SoulKeysInputState</code>. It is a pure state machine with tests for tap-to-latch, held chords, one-shot consumption, unlock, combined Ctrl/Alt, and cancellation. The Emacs dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
 
 - <code>NOT_HANDLED</code>
 - <code>PREFIX_PENDING</code>

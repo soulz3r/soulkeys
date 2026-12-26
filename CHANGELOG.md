@@ -61,6 +61,11 @@ All notable SoulKeys changes are documented here.
 - Android build and source-bootstrap CI run on branch 0.0.7. Physical-device validation remains required before any 0.0.7 release tag.
 
 
+### Device-independent modifier lifecycle
+- Replace device-capability-dependent on-screen Ctrl/Alt handling with the SoulKeys-owned `SoulKeysInputState` tap-latch and held-chord state machine; reset modifiers on cancellation and input-session changes.
+- Route normalized on-screen and physical modifier state through the shared Emacs command dispatcher.
+- Add host-JVM tests for modifier tap, hold, one-shot consumption, unlock, combined Ctrl/Alt, cancellation, and connection to C-f command resolution.
+
 ### Emacs dispatcher and Settings follow-up
 - Introduce <code>SoulKeysEmacsEngine</code>, a platform-independent dispatcher for normalized touch and hardware chords, prefix composition, prefix expiry, custom overrides, disabled bindings, and unbound sequences.
 - Keep the Emacs Settings reference synchronized with the active keymap through <code>SoulKeysEmacsGuide</code>; document every default binding and expose custom/disabled overrides.

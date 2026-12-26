@@ -150,6 +150,27 @@ for command in sorted(default_commands - {"disabled"}):
 if 'showSoulKeysBindings()' not in ime_source:
     sys.exit("The C-h b Emacs binding reference is missing from the generated IME.")
 
+if "mSoulKeysInputState.otherKeyPressed()" not in ime_source:
+    sys.exit("On-screen Ctrl/Alt events are not using the SoulKeys input state machine.")
+
+if "if (handled) mSoulKeysInputState.consumeLatchedModifiers();" not in ime_source:
+    sys.exit("Hardware commands do not consume a latched on-screen modifier.")
+
+if "mModCtrl = mSoulKeysInputState.isControlActive();" not in ime_source:
+    sys.exit("Hardware modifier cleanup does not restore the shared soft modifier state.")
+
+if "handleSoulKeysSoftModifierPress(primaryCode)" not in ime_source:
+    sys.exit("On-screen modifier press is not normalized by SoulKeys.")
+
+if "handleSoulKeysSoftModifierRelease(primaryCode)" not in ime_source:
+    sys.exit("On-screen modifier release is not normalized by SoulKeys.")
+
+if "if (isSoulKeysSoftModifier(primaryCode))" not in ime_source:
+    sys.exit("On-screen modifier key events are still reaching the upstream modifier switch.")
+
+if "mKeyboardSwitcher.makeKeyboards(false);\n        syncSoulKeysSoftModifiers();" not in ime_source:
+    sys.exit("Soft modifier state is not reset after input-view initialization.")
+
 if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
     sys.exit("Generated IME is not using the shared Emacs dispatcher.")
 
@@ -372,6 +393,12 @@ for marker in (
     '"beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)',
     "SoulKeysEmacsEngine.Dispatch dispatch",
     "mSoulKeysEmacsEngine.dispatch",
+    "SoulKeysInputState mSoulKeysInputState",
+    "handleSoulKeysSoftModifierPress(primaryCode)",
+    "handleSoulKeysSoftModifierRelease(primaryCode)",
+    "mSoulKeysInputState.otherKeyPressed()",
+    "mSoulKeysInputState.consumeLatchedModifiers()",
+    "isSoulKeysSoftModifier(primaryCode)",
     "SoulKeysKeymapStore.customBindings",
     "mSoulKeysEmacsEngine.expire",
     "mSoulKeysEmacsEngine.pending",
@@ -408,6 +435,15 @@ for marker in (
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
+
+input_state_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysInputState.java"
+if not input_state_path.is_file():
+    sys.exit("Missing the device-independent soft modifier state machine.")
+input_state_source = input_state_path.read_text(encoding="utf-8")
+for marker in ("modifierPressed", "modifierReleased", "otherKeyPressed",
+               "consumeLatchedModifiers", "clear"):
+    if marker not in input_state_source:
+        sys.exit(f"Soft modifier state machine is missing: {marker}")
 
 readline_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
 if not readline_path.is_file():

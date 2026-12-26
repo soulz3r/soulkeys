@@ -31,6 +31,8 @@ A milestone is complete only when its behavior is implemented, tested, documente
 - [x] Generate the Emacs binding reference from the active keymap.
 - [x] Keep disabled custom bindings visible and correctly resolved.
 - [x] Distinguish executed, no-op, unsupported, and failed region copy/kill operations.
+- [x] Add a SoulKeys-owned, device-independent on-screen Ctrl/Alt lifecycle for tap-to-latch, held chords, one-shot consumption, and cancellation.
+- [x] Cover the soft modifier state machine and its Emacs dispatcher handoff with host-JVM tests.
 - [ ] Verify the complete default Emacs binding set against the runtime executor.
 - [ ] Verify tap-to-latch and held Ctrl/Alt behavior across touch devices.
 - [ ] Verify physical keyboard modifiers, named keys, repeats, and multi-key sequences.

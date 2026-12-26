@@ -102,6 +102,67 @@ public final class SoulKeysFoundationTest {
                 "normalized touch and hardware chords must resolve identically");
     }
 
+    private static void testSoulKeysInputState() {
+        SoulKeysInputState state = new SoulKeysInputState();
+
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        check(state.isControlActive(),
+                "a physically held Ctrl modifier must be active");
+        state.modifierReleased(SoulKeysInputState.CONTROL);
+        check(state.isControlActive(),
+                "a tap-and-release must latch Ctrl for the next key");
+        SoulKeysEmacsEngine tapEngine = new SoulKeysEmacsEngine();
+        SoulKeysEmacsEngine.Dispatch tapDispatch = tapEngine.dispatch(
+                true, null, state.isControlActive(), false, "f", 50L);
+        check(tapDispatch.status == SoulKeysEmacsEngine.Status.COMMAND
+                        && "forward-char".equals(tapDispatch.command),
+                "a latched touch Ctrl must reach the same Emacs command resolver");
+
+        state.otherKeyPressed();
+        state.consumeLatchedModifiers();
+        check(!state.isControlActive(),
+                "a consumed tap must clear one-shot Ctrl");
+
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.otherKeyPressed();
+        check(state.isControlActive(),
+                "a held Ctrl chord must remain active while its key is down");
+        state.modifierReleased(SoulKeysInputState.CONTROL);
+        check(!state.isControlActive(),
+                "a held Ctrl chord must not become latched after release");
+
+        state.modifierPressed(SoulKeysInputState.META);
+        state.modifierReleased(SoulKeysInputState.META);
+        check(state.isMetaActive(),
+                "a tap-and-release must latch Meta for the next key");
+        state.modifierPressed(SoulKeysInputState.META);
+        state.modifierReleased(SoulKeysInputState.META);
+        check(!state.isMetaActive(),
+                "tapping an already latched modifier must unlock it");
+
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierPressed(SoulKeysInputState.META);
+        state.otherKeyPressed();
+        check(state.isControlActive() && state.isMetaActive(),
+                "Ctrl and Meta must support a combined held chord");
+        state.modifierReleased(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.META);
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "a combined held chord must clear both modifiers after release");
+
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL);
+        state.clearControlLatch();
+        check(!state.isControlActive(),
+                "a normal editor fallback must not leave Ctrl latched");
+
+        state.modifierPressed(SoulKeysInputState.META);
+        state.modifierReleased(SoulKeysInputState.META);
+        state.clear();
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "cancelling the keyboard session must clear every modifier state");
+    }
+
     public static void main(String[] args) {
         check(SoulKeysShiftState.nextTapState(
                         SoulKeysShiftState.SHIFT_OFF, true, false)
@@ -777,6 +838,7 @@ public final class SoulKeysFoundationTest {
         }
         check(rejected, "invalid profile IDs must be rejected");
         testEmacsEngine();
+        testSoulKeysInputState();
         System.out.println("SoulKeys foundation tests passed.");
     }
 }
