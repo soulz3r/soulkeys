@@ -35,6 +35,24 @@ public final class SoulKeysFoundationTest {
         return new AppliedEdit(result, start + edit.replacement.length());
     }
 
+    private static void testEditorModeDefaults() {
+        check(SoulKeysModes.EditorEngine.defaultEngine()
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "Readline must be the default editing engine");
+        check(SoulKeysModes.EditorEngine.fromStorage("readline")
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "saved Readline mode must remain Readline");
+        check(SoulKeysModes.EditorEngine.fromStorage("default")
+                        == SoulKeysModes.EditorEngine.STANDARD,
+                "an explicitly saved legacy Standard choice must remain Standard");
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs")
+                        == SoulKeysModes.EditorEngine.EMACS,
+                "saved Emacs mode must remain Emacs");
+        check(SoulKeysProfile.fromMap(new java.util.HashMap<String, String>())
+                        .getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
+                "a profile without an editor mode must inherit the Readline default");
+    }
+
     private static void testEditorOperations() {
         String value = "one two three";
         int cursor = 7;
@@ -222,6 +240,83 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysGuidePreview.forCommand("unix-word-rubout").after.contains("one"),
                 "Readline Ctrl+W preview must demonstrate whitespace-boundary deletion");
 
+        SoulKeysGuidePreview.Example backwardChar = SoulKeysGuidePreview.forCommand("backward-char");
+        check("The quick▏ brown fox".equals(backwardChar.before)
+                        && "The quic▏k brown fox".equals(backwardChar.after),
+                "backward-char preview must move left by exactly one character");
+        SoulKeysGuidePreview.Example backwardDelete =
+                SoulKeysGuidePreview.forCommand("backward-delete-char");
+        check("The quick▏ brown fox".equals(backwardDelete.before)
+                        && "The quic▏ brown fox".equals(backwardDelete.after),
+                "backward-delete-char preview must remove exactly the character before point");
+        SoulKeysGuidePreview.Example transpose =
+                SoulKeysGuidePreview.forCommand("transpose-chars");
+        check("The quic▏k fox".equals(transpose.before)
+                        && "The quikc▏ fox".equals(transpose.after),
+                "transpose-chars preview must swap the adjacent characters");
+        SoulKeysGuidePreview.Example endSentence =
+                SoulKeysGuidePreview.forCommand("end-of-sentence");
+        check("First sentence.▏ Second sentence.".equals(endSentence.after),
+                "end-of-sentence preview must put point after the punctuation");
+        SoulKeysGuidePreview.Example openLine = SoulKeysGuidePreview.forCommand("open-line");
+        check("first ▏\nline".equals(openLine.after),
+                "open-line preview must leave point before its inserted newline");
+        SoulKeysGuidePreview.Example joinLine =
+                SoulKeysGuidePreview.forCommand("delete-indentation");
+        check("first line ▏second line".equals(joinLine.after),
+                "delete-indentation preview must keep point at the line join");
+        SoulKeysGuidePreview.Example deleteBlankLines =
+                SoulKeysGuidePreview.forCommand("delete-blank-lines");
+        check("first line\n▏last line".equals(deleteBlankLines.after),
+                "delete-blank-lines preview must remove all adjacent blank lines");
+        SoulKeysGuidePreview.Example transposeLines =
+                SoulKeysGuidePreview.forCommand("transpose-lines");
+        check("▏second line\nfirst line".equals(transposeLines.after),
+                "transpose-lines preview must keep point in the moved line at the same column");
+        SoulKeysGuidePreview.Example setMark = SoulKeysGuidePreview.forCommand("set-mark");
+        check("The quick ▏brown fox\nMARK: not set".equals(setMark.before)
+                        && "The quick ▏brown fox\nMARK: saved at cursor".equals(setMark.after)
+                        && setMark.detail.contains("without changing the text"),
+                "set-mark preview must show the saved anchor without moving point or editing text");
+        SoulKeysGuidePreview.Example exchangeMark =
+                SoulKeysGuidePreview.forCommand("exchange-point-and-mark");
+        check("The ▏[quick brown] fox".equals(exchangeMark.after),
+                "exchange-point-and-mark preview must keep the same region and move point");
+        SoulKeysGuidePreview.Example rotateYank =
+                SoulKeysGuidePreview.forCommand("rotate-yank");
+        check("The quick red▏ fox\nLAST YANK: red".equals(rotateYank.after),
+                "rotate-yank preview must replace the text that was actually yanked");
+        SoulKeysGuidePreview.Example previousLine =
+                SoulKeysGuidePreview.forCommand("previous-line");
+        check("first line\nother l▏ine\nthird line".equals(previousLine.before)
+                        && "first l▏ine\nother line\nthird line".equals(previousLine.after),
+                "previous-line preview must preserve the demonstrated horizontal column");
+        SoulKeysGuidePreview.Example nextLine =
+                SoulKeysGuidePreview.forCommand("next-line");
+        check("first l▏ine\nother line\nthird line".equals(nextLine.before)
+                        && "first line\nother l▏ine\nthird line".equals(nextLine.after),
+                "next-line preview must preserve the demonstrated horizontal column");
+        SoulKeysGuidePreview.Example quotedInsert =
+                SoulKeysGuidePreview.forCommand("quoted-insert");
+        check("TEXT: hello▏".equals(quotedInsert.before)
+                        && "TEXT: hellox▏".equals(quotedInsert.after),
+                "quoted-insert preview must show the next printable key as an insertion, not existing document text");
+        check(SoulKeysGuidePreview.forCommand("backward-paragraph").detail
+                        .contains("current paragraph"),
+                "backward-paragraph preview must describe its current-paragraph behavior");
+        check("DOCUMENT: line 12\n▏cursor at line start".equals(
+                        SoulKeysGuidePreview.forCommand("goto-line").after),
+                "goto-line preview must show cursor movement, not a text selection");
+        check(SoulKeysGuidePreview.activeStepNumber(2, 0.10f) == 1
+                        && SoulKeysGuidePreview.activeStepNumber(2, 0.40f) == 2
+                        && SoulKeysGuidePreview.activeStepNumber(4, 0.25f) == 2
+                        && SoulKeysGuidePreview.activeStepNumber(4, 0.34f) == 3
+                        && SoulKeysGuidePreview.activeStepNumber(2, 0.80f) == 2,
+                "guide step counter must advance for each animated key tap and hold the final step");
+        check(SoulKeysGuidePreview.activeStepNumber(0, 0.30f) == 0,
+                "guide step counter must handle commands without a key sequence");
+
+
         assertAllBindingsDispatch(
                 SoulKeysReadlineKeymap.defaultBindings(), "Readline");
         assertAllBindingsDispatch(defaults, "Emacs");
@@ -321,14 +416,15 @@ public final class SoulKeysFoundationTest {
     }
 
     private static void testSoulKeysInputState() {
+        final long timeout = 300L;
         SoulKeysInputState state = new SoulKeysInputState();
 
-        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 1000L);
         check(state.isControlActive(),
                 "a physically held Ctrl modifier must be active");
-        state.modifierReleased(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 1100L, timeout);
         check(state.isControlActive(),
-                "a tap-and-release must latch Ctrl for the next key");
+                "one Ctrl tap must enable a one-shot modifier");
         SoulKeysEmacsEngine tapEngine = new SoulKeysEmacsEngine();
         SoulKeysEmacsEngine.Dispatch tapDispatch = tapEngine.dispatch(
                 true, null, state.isControlActive(), false, "f", 50L);
@@ -336,46 +432,168 @@ public final class SoulKeysFoundationTest {
                         && "forward-char".equals(tapDispatch.command),
                 "a latched touch Ctrl must reach the same Emacs command resolver");
 
+        state.modifierPressed(SoulKeysInputState.CONTROL, 1401L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 1500L, timeout);
+        check(!state.isControlActive(),
+                "a slow second Ctrl tap must cancel one-shot Ctrl like Shift");
+
+        state.modifierPressed(SoulKeysInputState.CONTROL, 2000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 2200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2600L, timeout);
+        check(state.isControlActive(),
+                "a quick second Ctrl key-down must lock Ctrl even if its release is later");
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
+        check(state.isControlActive(),
+                "locked Ctrl must survive ordinary key presses");
+        state.modifierPressed(SoulKeysInputState.CONTROL, 2700L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2800L, timeout);
         check(!state.isControlActive(),
-                "a consumed tap must clear one-shot Ctrl");
+                "tapping locked Ctrl must release it");
+
+        state.modifierPressed(SoulKeysInputState.META, 3000L);
+        state.modifierReleased(SoulKeysInputState.META, 3100L, timeout);
+        check(state.isMetaActive(), "one Alt tap must enable one-shot Alt");
+        state.modifierPressed(SoulKeysInputState.META, 3401L);
+        state.modifierReleased(SoulKeysInputState.META, 3500L, timeout);
+        check(!state.isMetaActive(),
+                "a slow second Alt tap must cancel one-shot Alt like Shift");
+
+        state.modifierPressed(SoulKeysInputState.META, 4000L);
+        state.modifierReleased(SoulKeysInputState.META, 4100L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 4200L);
+        state.modifierReleased(SoulKeysInputState.META, 4300L, timeout);
+        check(state.isMetaActive(), "a quick second Alt tap must lock Alt");
+        state.otherKeyPressed();
+        state.consumeLatchedModifiers();
+        check(state.isMetaActive(), "locked Alt must survive ordinary key presses");
+        state.modifierPressed(SoulKeysInputState.META, 4600L);
+        state.modifierReleased(SoulKeysInputState.META, 4700L, timeout);
+        check(!state.isMetaActive(), "tapping locked Alt must release it");
 
         state.modifierPressed(SoulKeysInputState.CONTROL);
         state.otherKeyPressed();
         check(state.isControlActive(),
                 "a held Ctrl chord must remain active while its key is down");
-        state.modifierReleased(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 5000L, timeout);
         check(!state.isControlActive(),
                 "a held Ctrl chord must not become latched after release");
-
-        state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META);
-        check(state.isMetaActive(),
-                "a tap-and-release must latch Meta for the next key");
-        state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META);
-        check(!state.isMetaActive(),
-                "tapping an already latched modifier must unlock it");
 
         state.modifierPressed(SoulKeysInputState.CONTROL);
         state.modifierPressed(SoulKeysInputState.META);
         state.otherKeyPressed();
         check(state.isControlActive() && state.isMetaActive(),
-                "Ctrl and Meta must support a combined held chord");
-        state.modifierReleased(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.META);
+                "Ctrl and Alt must support a combined held chord");
+        state.modifierReleased(SoulKeysInputState.CONTROL, 5100L, timeout);
+        state.modifierReleased(SoulKeysInputState.META, 5100L, timeout);
         check(!state.isControlActive() && !state.isMetaActive(),
                 "a combined held chord must clear both modifiers after release");
 
-        state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL);
-        state.clearControlLatch();
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 6000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 6100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 6200L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.CONTROL, 6300L, timeout);
         check(!state.isControlActive(),
-                "a normal editor fallback must not leave Ctrl latched");
+                "using a one-shot Ctrl latch for a held chord must consume it on release");
 
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.META, 6400L);
+        state.modifierReleased(SoulKeysInputState.META, 6500L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 6600L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.META, 6700L, timeout);
+        check(!state.isMetaActive(),
+                "using a one-shot Alt latch for a held chord must consume it on release");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7300L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7400L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7500L, timeout);
+        check(state.isControlActive(),
+                "a locked Ctrl modifier must remain locked after a held chord");
+        state.modifierPressed(SoulKeysInputState.CONTROL, 7600L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 7700L, timeout);
+        check(!state.isControlActive(),
+                "a locked Ctrl modifier must still unlock on a later tap");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.META, 7800L);
+        state.modifierReleased(SoulKeysInputState.META, 7900L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 8000L);
+        state.modifierReleased(SoulKeysInputState.META, 8100L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 8200L);
+        state.otherKeyPressed();
+        state.modifierReleased(SoulKeysInputState.META, 8300L, timeout);
+        check(state.isMetaActive(),
+                "a locked Alt modifier must remain locked after a held chord");
+        state.modifierPressed(SoulKeysInputState.META, 8400L);
+        state.modifierReleased(SoulKeysInputState.META, 8500L, timeout);
+        check(!state.isMetaActive(),
+                "a locked Alt modifier must still unlock on a later tap");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 8600L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 8700L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 8800L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 8900L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 9000L);
+        state.modifierReleased(SoulKeysInputState.META, 9100L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 9200L);
+        state.modifierReleased(SoulKeysInputState.META, 9300L, timeout);
+        state.cancelPending();
+        check(state.isControlActive() && state.isMetaActive(),
+                "pointer cancellation must preserve deliberate Ctrl and Alt locks");
+        state.modifierPressed(SoulKeysInputState.CONTROL, 9400L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 9500L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 9600L);
+        state.modifierReleased(SoulKeysInputState.META, 9700L, timeout);
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "locked modifiers preserved through cancellation must still unlock on tap");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 9800L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 9900L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 10000L);
+        state.modifierReleased(SoulKeysInputState.META, 10100L, timeout);
+        state.cancelPending();
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "pointer cancellation must clear one-shot modifiers without locks");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL);
         state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META);
+        state.cancelPending();
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "pointer cancellation must release physically held soft modifiers");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 11000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 11100L, timeout);
+        state.otherKeyPressed();
+        state.consumeLatchedModifiers();
+        check(!state.isControlActive(),
+                "a consumed one-shot Ctrl tap must clear its latch");
+        state.modifierPressed(SoulKeysInputState.CONTROL, 11200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 11300L, timeout);
+        check(state.isControlActive(),
+                "a consumed Ctrl tap must not count toward a later double tap");
+        state.clearControlLatch();
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 12000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 12100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 12200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 12300L, timeout);
+        state.clearControlLatch();
+        check(state.isControlActive(),
+                "clearing a one-shot Ctrl latch must not clear a persistent lock");
         state.clear();
         check(!state.isControlActive() && !state.isMetaActive(),
                 "cancelling the keyboard session must clear every modifier state");
@@ -900,8 +1118,8 @@ public final class SoulKeysFoundationTest {
                 "current geometry defaults");
         check(!defaults.isSoundEnabled() && defaults.isPreviewEnabled(),
                 "current sound and preview defaults");
-        check("gboard".equals(defaults.getSoundPack()),
-                "new installs must use the Gboard-style system sound by default");
+        check("akko-lavenders".equals(defaults.getSoundPack()),
+                "new profiles must use Akko Lavenders by default");
 
         SoulKeysProfile custom = new SoulKeysProfile(
                 "developer", "  Developer  ", SoulKeysModes.KeyboardLayout.TERMINAL,
@@ -1050,7 +1268,7 @@ public final class SoulKeysFoundationTest {
                 && sanitized.getKeyRadius() == 10 && sanitized.getSoundVolume() == 65
                 && sanitized.getKeyboardHeightPortraitPercent() == 30,
                 "malformed profile options must use defaults");
-        check("gboard".equals(sanitized.getSoundPack())
+        check("akko-lavenders".equals(sanitized.getSoundPack())
                 && !sanitized.isHapticsEnabled(),
                 "malformed sound and haptic options must use defaults");
 
@@ -1065,6 +1283,7 @@ public final class SoulKeysFoundationTest {
             rejected = true;
         }
         check(rejected, "invalid profile IDs must be rejected");
+        testEditorModeDefaults();
         testEditorOperations();
         testEmacsEngine();
         testSoulKeysInputState();

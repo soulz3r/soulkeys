@@ -59,6 +59,10 @@ public final class SoulKeysSettingsActivity extends Activity {
     private static final int REQUEST_EXPORT_SETTINGS = 7301;
     private static final int REQUEST_IMPORT_SETTINGS = 7302;
     private static final String PAGE_APPEARANCE = "appearance";
+    private static final String PAGE_APPEARANCE_COLORS = "appearance_colors";
+    private static final String PAGE_APPEARANCE_KEYS = "appearance_keys";
+    private static final String PAGE_APPEARANCE_LABELS = "appearance_labels";
+    private static final String PAGE_APPEARANCE_HINTS = "appearance_hints";
     private static final String PAGE_MOTION = "motion";
     private static final String PAGE_SOUND = "sound";
     private static final String PAGE_FEEDBACK = "feedback";
@@ -80,13 +84,43 @@ public final class SoulKeysSettingsActivity extends Activity {
     private final HashMap<String, Integer> pageScrollPositions =
             new HashMap<String, Integer>();
     private String appearanceFilter = "All";
-    private String soundFilter = "System";
+    private String soundFilter = "Mechanical";
     private String motionDemoKind = "soulkeys_press_animation";
     private boolean keyboardEnabled;
     private boolean keyboardSelected;
 
     private String currentTheme() {
         return prefs.getString("soulkeys_theme", "phosphor");
+    }
+
+    private String installedVersion() {
+        try {
+            android.content.pm.PackageInfo info =
+                    getPackageManager().getPackageInfo(getPackageName(), 0);
+            return info.versionName == null || info.versionName.trim().isEmpty()
+                    ? "unknown" : info.versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            Log.w(TAG, "Could not read the installed package version", error);
+            return "unknown";
+        }
+    }
+
+    private boolean isAppearancePage(String page) {
+        return PAGE_APPEARANCE.equals(page)
+                || PAGE_APPEARANCE_COLORS.equals(page)
+                || PAGE_APPEARANCE_KEYS.equals(page)
+                || PAGE_APPEARANCE_LABELS.equals(page)
+                || PAGE_APPEARANCE_HINTS.equals(page);
+    }
+
+    private void addAppearancePreview(LinearLayout root) {
+        LinearLayout previewCard = section(root, "LIVE KEYBOARD",
+                "Changes appear here immediately, using the same palette and key geometry as the keyboard.");
+        themePreviewView = new ThemePreviewView(this);
+        themePreviewView.setContentDescription(
+                "Live six-row keyboard preview using the selected palette, keycap geometry and label styling.");
+        previewCard.addView(themePreviewView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(158)));
     }
 
     private int pageBackground() {
@@ -118,6 +152,55 @@ public final class SoulKeysSettingsActivity extends Activity {
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
         return drawable;
+    }
+
+    private GradientDrawable outlinedButtonSurface(
+            int fillColor, int radius, int strokeColor) {
+        GradientDrawable drawable = surface(fillColor, radius);
+        drawable.setStroke(dp(1), strokeColor);
+        return drawable;
+    }
+
+    private android.graphics.drawable.StateListDrawable buttonBackground(
+            int normalColor, int pressedColor, int radius, int strokeColor) {
+        android.graphics.drawable.StateListDrawable states =
+                new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_pressed},
+                outlinedButtonSurface(pressedColor, radius, strokeColor));
+        states.addState(new int[] {android.R.attr.state_focused},
+                outlinedButtonSurface(pressedColor, radius, strokeColor));
+        states.addState(new int[0],
+                outlinedButtonSurface(normalColor, radius, strokeColor));
+        return states;
+    }
+
+    private int mixButtonColor(int from, int to, float amount) {
+        float p = Math.max(0.0f, Math.min(1.0f, amount));
+        return Color.rgb(
+                Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p),
+                Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p),
+                Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p));
+    }
+
+    private void styleSettingsButton(Button button, boolean highlighted, int radius) {
+        int normal = highlighted ? accentColor()
+                : SoulKeysTheme.functionBackground(currentTheme());
+        int pressed = highlighted
+                ? mixButtonColor(accentColor(), textColor(), 0.18f)
+                : SoulKeysTheme.pressedBackground(currentTheme());
+        int accent = accentColor();
+        int subtleOutline = Color.argb(132, Color.red(accent),
+                Color.green(accent), Color.blue(accent));
+        styleSettingsButton(button, normal, pressed,
+                highlighted ? pageBackground() : textColor(),
+                subtleOutline, radius);
+    }
+
+    private void styleSettingsButton(Button button, int normal, int pressed,
+            int foreground, int outline, int radius) {
+        button.setBackgroundTintList(null);
+        button.setBackground(buttonBackground(normal, pressed, radius, outline));
+        button.setTextColor(foreground);
     }
 
     private TextView text(String value, int size, int color) {
@@ -161,9 +244,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         button.setTextSize(14);
         button.setAllCaps(false);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        button.setTextColor(primary ? pageBackground() : textColor());
+        styleSettingsButton(button, primary, 13);
         button.setPadding(dp(14), dp(10), dp(14), dp(10));
-        button.setBackground(surface(primary ? accentColor() : panelColor(), 13));
         button.setOnClickListener(listener);
         return button;
     }
@@ -225,7 +307,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void chooseSoundPack(LinearLayout parent, final String value, String label) {
-        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "gboard"));
+        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -234,8 +316,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         select.setAllCaps(false);
         select.setText(label + (selected ? "  ✓" : ""));
         select.setTextSize(13);
-        select.setTextColor(selected ? pageBackground() : textColor());
-        select.setBackground(surface(selected ? accentColor() : pageBackground(), 12));
+        styleSettingsButton(select, selected, 12);
         select.setOnClickListener(view -> {
             prefs.edit().putString("soulkeys_sound_pack", value).apply();
             if (previewSounds != null) previewSounds.configure(prefs);
@@ -248,8 +329,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         preview.setAllCaps(false);
         preview.setText("Preview");
         preview.setTextSize(12);
-        preview.setTextColor(textColor());
-        preview.setBackground(surface(panelColor(), 12));
+        styleSettingsButton(preview, false, 12);
         preview.setOnClickListener(view -> {
             if (previewSounds != null) {
                 previewSounds.configure(prefs);
@@ -293,7 +373,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 int selected = progress + min;
                 value.setText(selected + suffix);
-                if (fromUser && PAGE_APPEARANCE.equals(currentPage)
+                if (fromUser && isAppearancePage(currentPage)
                         && themePreviewView != null) {
                     prefs.edit().putInt(key, selected).apply();
                     themePreviewView.invalidate();
@@ -381,6 +461,36 @@ public final class SoulKeysSettingsActivity extends Activity {
                         .remove("soulkeys_hint_color")
                         .remove("soulkeys_hint_alignment")
                         .remove("soulkeys_hint_custom_color");
+            } else if (PAGE_APPEARANCE_COLORS.equals(page)) {
+                editor.remove("soulkeys_theme").remove("soulkeys_custom_palette");
+            } else if (PAGE_APPEARANCE_KEYS.equals(page)) {
+                editor.remove("soulkeys_key_radius")
+                        .remove("soulkeys_key_gap")
+                        .remove("soulkeys_key_border_width")
+                        .remove("soulkeys_function_key_tint")
+                        .remove("soulkeys_key_shape")
+                        .remove("soulkeys_key_fill")
+                        .remove("soulkeys_key_fill_custom_color")
+                        .remove("soulkeys_key_shadow");
+            } else if (PAGE_APPEARANCE_LABELS.equals(page)) {
+                editor.remove("soulkeys_key_font")
+                        .remove("soulkeys_key_label_scale")
+                        .remove("soulkeys_key_label_weight")
+                        .remove("soulkeys_key_label_color")
+                        .remove("soulkeys_key_label_alignment")
+                        .remove("soulkeys_key_label_custom_color")
+                        .remove("soulkeys_key_label_opacity")
+                        .remove("soulkeys_key_label_offset_y");
+            } else if (PAGE_APPEARANCE_HINTS.equals(page)) {
+                editor.remove("soulkeys_hint_font")
+                        .remove("soulkeys_hint_scale")
+                        .remove("soulkeys_hint_opacity")
+                        .remove("soulkeys_hint_offset_x")
+                        .remove("soulkeys_hint_offset_y")
+                        .remove("soulkeys_hint_weight")
+                        .remove("soulkeys_hint_color")
+                        .remove("soulkeys_hint_alignment")
+                        .remove("soulkeys_hint_custom_color");
             } else if (PAGE_MOTION_SHIFT.equals(page)) {
                 editor.remove("soulkeys_shift_animation").remove("soulkeys_shift_speed");
             } else if (PAGE_MOTION_FN.equals(page)) {
@@ -445,7 +555,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private boolean isPinnablePage(String page) {
-        return PAGE_KEYBOARD.equals(page) || PAGE_APPEARANCE.equals(page)
+        return PAGE_KEYBOARD.equals(page) || isAppearancePage(page)
                 || PAGE_MOTION.equals(page) || PAGE_MOTION_SHIFT.equals(page)
                 || PAGE_MOTION_PRESS.equals(page)
                 || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
@@ -472,6 +582,10 @@ public final class SoulKeysSettingsActivity extends Activity {
     private String pageDisplayName(String page) {
         if (PAGE_KEYBOARD.equals(page)) return "Keyboard";
         if (PAGE_APPEARANCE.equals(page)) return "Appearance";
+        if (PAGE_APPEARANCE_COLORS.equals(page)) return "Colors & palettes";
+        if (PAGE_APPEARANCE_KEYS.equals(page)) return "Keycap geometry";
+        if (PAGE_APPEARANCE_LABELS.equals(page)) return "Key typography";
+        if (PAGE_APPEARANCE_HINTS.equals(page)) return "Shift & alternate hints";
         if (PAGE_MOTION.equals(page)) return "Motion lab";
         if (PAGE_MOTION_SHIFT.equals(page)) return "Shift transition";
         if (PAGE_MOTION_FN.equals(page)) return "Fn transition";
@@ -555,8 +669,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             chip.setMinHeight(dp(48));
             chip.setMinimumHeight(dp(48));
             chip.setPadding(dp(14), 0, dp(14), 0);
-            chip.setTextColor(active ? pageBackground() : textColor());
-            chip.setBackground(surface(active ? accentColor() : panelColor(), 20));
+            styleSettingsButton(chip, active, 20);
             chip.setOnClickListener(view -> action.choose(value));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, dp(48));
@@ -629,15 +742,15 @@ public final class SoulKeysSettingsActivity extends Activity {
             tile.setMinimumHeight(dp(58));
             tile.setPadding(dp(5), dp(6), dp(5), dp(6));
             tile.setText(palette[1] + (selected ? "\n✓ Selected" : ""));
-            tile.setTextColor(SoulKeysTheme.text(id, FALLBACK_TEXT));
-            GradientDrawable swatch = surface(SoulKeysTheme.background(id), 13);
-            swatch.setStroke(dp(selected ? 2 : 1),
-                    selected ? SoulKeysTheme.accent(id) : SoulKeysTheme.functionBackground(id));
-            tile.setBackground(swatch);
+            styleSettingsButton(tile,
+                    SoulKeysTheme.background(id), SoulKeysTheme.pressedBackground(id),
+                    SoulKeysTheme.text(id, FALLBACK_TEXT),
+                    selected ? SoulKeysTheme.accent(id) : SoulKeysTheme.functionBackground(id),
+                    13);
             tile.setContentDescription(palette[1] + (selected ? ", selected" : ""));
             tile.setOnClickListener(view -> {
                 prefs.edit().putString("soulkeys_theme", id).apply();
-                renderPage(PAGE_APPEARANCE);
+                renderPage(currentPage);
             });
 
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
@@ -672,8 +785,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             tile.setAllCaps(false);
             tile.setTextSize(13);
             tile.setText(label + (selected ? "  ✓" : ""));
-            tile.setTextColor(selected ? pageBackground() : textColor());
-            tile.setBackground(surface(selected ? accentColor() : pageBackground(), 12));
+            styleSettingsButton(tile, selected, 12);
             tile.setMinHeight(dp(52));
             tile.setMinimumHeight(dp(52));
             tile.setPadding(dp(8), dp(7), dp(8), dp(7));
@@ -898,7 +1010,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         brand.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         identity.addView(brand, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-        TextView version = text("0.0.7", 10, mutedColor());
+        TextView version = text(installedVersion(), 10, mutedColor());
         version.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
         identity.addView(version);
         hero.addView(identity);
@@ -1118,10 +1230,11 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private String soundSummary() {
-        String pack = prefs.getString("soulkeys_sound_pack", "gboard");
+        String pack = prefs.getString("soulkeys_sound_pack", "akko-lavenders");
+        String packLabel = "akko-lavenders".equals(pack) ? "Akko Lavenders" : pack;
         int volume = Math.max(0, Math.min(100, prefs.getInt("soulkeys_sound_volume", 65)));
         return (prefs.getBoolean("sound_on", false) ? "Enabled" : "Muted")
-                + " · " + pack + " · " + volume + "%";
+                + " · " + packLabel + " · " + volume + "%";
     }
 
     private String feedbackSummary() {
@@ -1152,7 +1265,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
-    private void showCustomPaletteDialog() {
+    private void showCustomPaletteDialog(String returnPage) {
         String[] labels = {"Key and deck base", "Function key", "Pressed key",
                 "Foreground", "Hint text", "Accent", "Cursor"};
         int[] defaults = {
@@ -1208,146 +1321,178 @@ public final class SoulKeysSettingsActivity extends Activity {
                         return;
                     }
                     prefs.edit().putString("soulkeys_theme", encoded.toString()).apply();
-                    renderPage(PAGE_APPEARANCE);
+                    renderPage(returnPage);
                 }).show();
     }
 
     private void buildAppearance(LinearLayout root) {
-        addPageHeader(root, "Appearance", "Shape the keyboard's visual identity.");
+        addPageHeader(root, "Appearance",
+                "A visual workspace for the keyboard. Preview changes, then open a focused panel to tune each part.");
+        addAppearancePreview(root);
 
-        LinearLayout previewCard = section(root, "Live preview",
-                "Your selected palette is reflected on the keyboard itself.");
-        themePreviewView = new ThemePreviewView(this);
-        themePreviewView.setContentDescription(
-                "Live six-row terminal keyboard preview using the selected palette and key geometry.");
-        previewCard.addView(themePreviewView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(158)));
+        LinearLayout active = section(root, "ACTIVE APPEARANCE",
+                "The selected palette and visual settings are applied immediately.");
+        active.addView(text("PALETTE  ·  " + currentThemeLabel(), 13, accentColor()));
+        active.addView(text("KEYCAPS  ·  "
+                + prefs.getString("soulkeys_key_shape", "rounded") + "  /  "
+                + prefs.getInt("soulkeys_key_radius", 10) + " dp radius  /  "
+                + prefs.getInt("soulkeys_key_gap", 2) + " gap", 12, mutedColor()));
+        active.addView(text("TYPE  ·  "
+                + prefs.getString("soulkeys_key_font", "system") + "  /  "
+                + prefs.getString("soulkeys_key_label_weight", "medium"), 12, mutedColor()));
 
-        LinearLayout themes = section(root, "Color palettes",
-                "Browse all 44 palettes. Changes apply immediately.");
-        addFilterChips(themes,
-                new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"},
-                appearanceFilter, value -> {
-                    appearanceFilter = value;
-                    renderPage(PAGE_APPEARANCE);
-                });
-        addPaletteGrid(themes);
-
-        LinearLayout presets = section(root, "QUICK APPEARANCE PRESETS",
-                "Apply a complete keyboard appearance, then fine-tune any individual setting.");
-        presets.addView(action("Minimal", false,
-                view -> applyAppearancePreset("minimal")), new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
-        presets.addView(action("Soft", false,
-                view -> applyAppearancePreset("soft")), new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
-        presets.addView(action("Terminal contrast", false,
-                view -> applyAppearancePreset("terminal")), new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
-
-        LinearLayout custom = section(root, "Custom palette",
-                "Create a local seven-color palette for the keyboard deck, keycaps and labels.");
-        custom.addView(action("Edit custom palette", true,
-                view -> showCustomPaletteDialog()),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
-        Button resetCustom = action("Return to Phosphor", false, view -> {
-            prefs.edit().putString("soulkeys_theme", "phosphor").apply();
-            renderPage(PAGE_APPEARANCE);
-        });
-        LinearLayout.LayoutParams resetCustomParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
-        resetCustomParams.topMargin = dp(7);
-        custom.addView(resetCustom, resetCustomParams);
-
-        LinearLayout geometry = section(root, "Keycap geometry",
-                "Adjust the shape and separation of individual keycaps.");
-        addSlider(geometry, "Corner radius", "soulkeys_key_radius",
-                4, 16, 10, " dp");
-        addSlider(geometry, "Key separation", "soulkeys_key_gap",
-                0, 6, 2, " dp");
-        addSlider(geometry, "Key outline width", "soulkeys_key_border_width",
-                0, 3, 0, " dp");
-        addSlider(geometry, "Function key emphasis", "soulkeys_function_key_tint",
-                0, 100, 100, "%");
-        addOptionTiles(geometry, "soulkeys_key_shape", "rounded",
-                new String[] {"rounded", "square", "pill"},
-                new String[] {"Rounded", "Square", "Pill"});
-        addOptionTiles(geometry, "soulkeys_key_fill", "theme",
-                new String[] {"theme", "accent", "function", "custom"},
-                new String[] {"Theme", "Accent", "Function", "Custom"});
-        geometry.addView(action("Set custom keycap fill", false,
-                view -> promptCustomColor("Custom keycap fill", "soulkeys_key_fill_custom_color",
-                        "soulkeys_key_fill", "#202C24", PAGE_APPEARANCE)),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
-        addSlider(geometry, "Key shadow depth", "soulkeys_key_shadow", 0, 8, 0, " dp");
-
-        LinearLayout advanced = new LinearLayout(this);
-        advanced.setOrientation(LinearLayout.VERTICAL);
-        advanced.setVisibility(View.GONE);
-        final Button[] advancedToggleRef = new Button[1];
-        advancedToggleRef[0] = action("Show advanced typography and hints", false, view -> {
-            boolean expanded = advanced.getVisibility() != View.VISIBLE;
-            advanced.setVisibility(expanded ? View.VISIBLE : View.GONE);
-            advancedToggleRef[0].setText(expanded
-                    ? "Hide advanced typography and hints"
-                    : "Show advanced typography and hints");
-        });
-        LinearLayout.LayoutParams advancedToggleParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
-        advancedToggleParams.topMargin = dp(10);
-        root.addView(advancedToggleRef[0], advancedToggleParams);
-        root.addView(advanced, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout typography = section(advanced, "KEY TYPOGRAPHY",
-                "Choose the typeface used for key labels. The system default preserves platform symbol fallback.");
-        addOptionTiles(typography, "soulkeys_key_font", "system",
-                new String[] {"system", "sans", "serif", "monospace"},
-                new String[] {"System", "Sans", "Serif", "Monospace"});
-        addSlider(typography, "Primary label size", "soulkeys_key_label_scale",
-                80, 120, 100, "%");
-        addOptionTiles(typography, "soulkeys_key_label_weight", "medium",
-                new String[] {"regular", "medium", "bold"},
-                new String[] {"Regular", "Medium", "Bold"});
-        addOptionTiles(typography, "soulkeys_key_label_color", "theme",
-                new String[] {"theme", "accent", "muted", "custom"},
-                new String[] {"Theme", "Accent", "Muted", "Custom"});
-        typography.addView(action("Set custom key-label color", false,
-                view -> promptKeyLabelColor()), new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
-        addOptionTiles(typography, "soulkeys_key_label_alignment", "center",
-                new String[] {"left", "center", "right"},
-                new String[] {"Left", "Center", "Right"});
-        addSlider(typography, "Label opacity", "soulkeys_key_label_opacity",
-                10, 100, 100, "%");
-        addSlider(typography, "Vertical label position", "soulkeys_key_label_offset_y",
-                -10, 10, 0, " dp");
-
-        LinearLayout hints = section(advanced, "SHIFT & ALTERNATE HINTS",
-                "Tune the small corner labels independently from the main key typography.");
-        addOptionTiles(hints, "soulkeys_hint_font", "system",
-                new String[] {"system", "sans", "serif", "monospace"},
-                new String[] {"System", "Sans", "Serif", "Monospace"});
-        addOptionTiles(hints, "soulkeys_hint_weight", "regular",
-                new String[] {"regular", "medium", "bold"},
-                new String[] {"Regular", "Medium", "Bold"});
-        addOptionTiles(hints, "soulkeys_hint_color", "theme",
-                new String[] {"theme", "accent", "muted", "custom"},
-                new String[] {"Theme", "Accent", "Muted", "Custom"});
-        hints.addView(action("Set custom hint color", false,
-                view -> promptHintColor()), new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
-        addOptionTiles(hints, "soulkeys_hint_alignment", "right",
-                new String[] {"left", "right"},
-                new String[] {"Left", "Right"});
-        addSlider(hints, "Hint size", "soulkeys_hint_scale", 60, 140, 100, "%");
-        addSlider(hints, "Hint opacity", "soulkeys_hint_opacity", 10, 100, 75, "%");
-        addSlider(hints, "Horizontal position", "soulkeys_hint_offset_x", -12, 12, 0, " dp");
-        addSlider(hints, "Vertical position", "soulkeys_hint_offset_y", -12, 12, 0, " dp");
-
+        addPageCard(root, "◉", "Colors & palettes",
+                "Browse the palette library, make a custom palette or apply a complete preset.",
+                PAGE_APPEARANCE_COLORS, currentThemeLabel());
+        addPageCard(root, "▦", "Keycap geometry",
+                "Shape, fill, spacing, borders, function-key contrast and shadow.",
+                PAGE_APPEARANCE_KEYS,
+                prefs.getString("soulkeys_key_shape", "rounded") + "  ·  "
+                        + prefs.getInt("soulkeys_key_radius", 10) + " dp");
+        addPageCard(root, "Aa", "Key typography",
+                "Typeface, size, weight, alignment, color and label placement.",
+                PAGE_APPEARANCE_LABELS,
+                prefs.getString("soulkeys_key_font", "system") + "  ·  "
+                        + prefs.getInt("soulkeys_key_label_scale", 100) + "%");
+        addPageCard(root, "˙", "Shift & alternate hints",
+                "Tune the small corner legends independently from primary key labels.",
+                PAGE_APPEARANCE_HINTS,
+                prefs.getString("soulkeys_hint_font", "system") + "  ·  "
+                        + prefs.getInt("soulkeys_hint_scale", 100) + "%");
         addResetButton(root, PAGE_APPEARANCE);
     }
 
+    private void buildAppearanceDetail(LinearLayout root, String page) {
+        String title;
+        String description;
+        if (PAGE_APPEARANCE_COLORS.equals(page)) {
+            title = "Colors & palettes";
+            description = "Choose the keyboard's color identity and build a palette that belongs to you.";
+        } else if (PAGE_APPEARANCE_KEYS.equals(page)) {
+            title = "Keycap geometry";
+            description = "Shape and separate keycaps without changing their touch targets.";
+        } else if (PAGE_APPEARANCE_LABELS.equals(page)) {
+            title = "Key typography";
+            description = "Tune primary legends independently from their smaller alternate hints.";
+        } else {
+            title = "Shift & alternate hints";
+            description = "Control the small secondary legends shown in key corners.";
+        }
+        addPageHeader(root, title, description);
+        addAppearancePreview(root);
+
+        if (PAGE_APPEARANCE_COLORS.equals(page)) {
+            LinearLayout themes = section(root, "COLOR PALETTES",
+                    "Browse all 44 built-in palettes. Selection is applied immediately.");
+            addFilterChips(themes,
+                    new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"},
+                    appearanceFilter, value -> {
+                        appearanceFilter = value;
+                        renderPage(PAGE_APPEARANCE_COLORS);
+                    });
+            addPaletteGrid(themes);
+
+            LinearLayout presets = section(root, "QUICK APPEARANCE PRESETS",
+                    "Apply a complete visual starting point, then fine-tune individual settings.");
+            presets.addView(action("Minimal", false, view -> applyAppearancePreset("minimal")),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+            presets.addView(action("Soft", false, view -> applyAppearancePreset("soft")),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+            presets.addView(action("Terminal contrast", false,
+                    view -> applyAppearancePreset("terminal")),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
+
+            LinearLayout custom = section(root, "CUSTOM PALETTE",
+                    "Create a local seven-color palette for the keyboard deck, keycaps and labels.");
+            custom.addView(action("Edit custom palette", true,
+                    view -> showCustomPaletteDialog(PAGE_APPEARANCE_COLORS)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+            custom.addView(action("Return to Phosphor", false, view -> {
+                prefs.edit().putString("soulkeys_theme", "phosphor").apply();
+                renderPage(PAGE_APPEARANCE_COLORS);
+            }), new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
+        } else if (PAGE_APPEARANCE_KEYS.equals(page)) {
+            LinearLayout geometry = section(root, "KEYCAP GEOMETRY",
+                    "Spacing and radius affect appearance only. The underlying hit areas remain unchanged.");
+            addSlider(geometry, "Corner radius", "soulkeys_key_radius", 4, 16, 10, " dp");
+            addSlider(geometry, "Key separation", "soulkeys_key_gap", 0, 6, 2, " dp");
+            addSlider(geometry, "Key outline width", "soulkeys_key_border_width", 0, 3, 0, " dp");
+            addOptionTiles(geometry, "soulkeys_key_shape", "rounded",
+                    new String[] {"rounded", "square", "pill"},
+                    new String[] {"Rounded", "Square", "Pill"});
+            addSlider(geometry, "Key shadow depth", "soulkeys_key_shadow", 0, 8, 0, " dp");
+
+            LinearLayout fill = section(root, "KEYCAP FILL",
+                    "Choose the surface treatment for primary and function keys.");
+            addOptionTiles(fill, "soulkeys_key_fill", "theme",
+                    new String[] {"theme", "accent", "function", "custom"},
+                    new String[] {"Theme", "Accent", "Function", "Custom"});
+            fill.addView(action("Set custom keycap fill", false,
+                    view -> promptCustomColor("Custom keycap fill",
+                            "soulkeys_key_fill_custom_color", "soulkeys_key_fill",
+                            "#202C24", PAGE_APPEARANCE_KEYS)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+            addSlider(fill, "Function key emphasis", "soulkeys_function_key_tint",
+                    0, 100, 100, "%");
+        } else if (PAGE_APPEARANCE_LABELS.equals(page)) {
+            LinearLayout typography = section(root, "PRIMARY KEY LABELS",
+                    "Choose the typeface used for key legends. System preserves platform symbol fallback.");
+            addOptionTiles(typography, "soulkeys_key_font", "system",
+                    new String[] {"system", "sans", "serif", "monospace"},
+                    new String[] {"System", "Sans", "Serif", "Monospace"});
+            addSlider(typography, "Primary label size", "soulkeys_key_label_scale",
+                    80, 120, 100, "%");
+            addOptionTiles(typography, "soulkeys_key_label_weight", "medium",
+                    new String[] {"regular", "medium", "bold"},
+                    new String[] {"Regular", "Medium", "Bold"});
+            addOptionTiles(typography, "soulkeys_key_label_color", "theme",
+                    new String[] {"theme", "accent", "muted", "custom"},
+                    new String[] {"Theme", "Accent", "Muted", "Custom"});
+            typography.addView(action("Set custom key-label color", false,
+                    view -> promptKeyLabelColor()),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+            addOptionTiles(typography, "soulkeys_key_label_alignment", "center",
+                    new String[] {"left", "center", "right"},
+                    new String[] {"Left", "Center", "Right"});
+            addSlider(typography, "Label opacity", "soulkeys_key_label_opacity",
+                    10, 100, 100, "%");
+            addSlider(typography, "Vertical label position", "soulkeys_key_label_offset_y",
+                    -10, 10, 0, " dp");
+        } else {
+            LinearLayout hints = section(root, "SECONDARY LEGENDS",
+                    "Small shift and alternate characters can use their own type, weight, color and alignment.");
+            addOptionTiles(hints, "soulkeys_hint_font", "system",
+                    new String[] {"system", "sans", "serif", "monospace"},
+                    new String[] {"System", "Sans", "Serif", "Monospace"});
+            addOptionTiles(hints, "soulkeys_hint_weight", "regular",
+                    new String[] {"regular", "medium", "bold"},
+                    new String[] {"Regular", "Medium", "Bold"});
+            addOptionTiles(hints, "soulkeys_hint_color", "theme",
+                    new String[] {"theme", "accent", "muted", "custom"},
+                    new String[] {"Theme", "Accent", "Muted", "Custom"});
+            hints.addView(action("Set custom hint color", false,
+                    view -> promptHintColor()),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+            addOptionTiles(hints, "soulkeys_hint_alignment", "right",
+                    new String[] {"left", "right"},
+                    new String[] {"Left", "Right"});
+            addSlider(hints, "Hint size", "soulkeys_hint_scale", 60, 140, 100, "%");
+            addSlider(hints, "Hint opacity", "soulkeys_hint_opacity", 10, 100, 75, "%");
+            addSlider(hints, "Horizontal position", "soulkeys_hint_offset_x",
+                    -12, 12, 0, " dp");
+            addSlider(hints, "Vertical position", "soulkeys_hint_offset_y",
+                    -12, 12, 0, " dp");
+        }
+        addResetButton(root, page);
+    }
 
 
     private void applyAppearancePreset(String preset) {
@@ -1394,7 +1539,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     .putString("soulkeys_hint_color", "accent");
         }
         editor.apply();
-        renderPage(PAGE_APPEARANCE);
+        renderPage(isAppearancePage(currentPage) ? currentPage : PAGE_APPEARANCE);
     }
 
     private void buildMotion(LinearLayout root) {
@@ -1561,7 +1706,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "soulkeys_sound_modifiers", true);
 
         LinearLayout packs = section(root, "Sound packs",
-                "Preview a pack before selecting it. Only one pack is active at a time.");
+                "Akko Lavenders is selected when no sound pack has been saved. Preview a pack before selecting it.");
         addFilterChips(packs,
                 new String[] {"System", "Classic", "Mechanical", "Synthesized"},
                 soundFilter, value -> {
@@ -1799,12 +1944,12 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void promptKeyLabelColor() {
         promptCustomColor("Custom key-label color", "soulkeys_key_label_custom_color",
-                "soulkeys_key_label_color", "#C6CAD8", PAGE_APPEARANCE);
+                "soulkeys_key_label_color", "#C6CAD8", PAGE_APPEARANCE_LABELS);
     }
 
     private void promptHintColor() {
         promptCustomColor("Custom hint color", "soulkeys_hint_custom_color",
-                "soulkeys_hint_color", "#777D99", PAGE_APPEARANCE);
+                "soulkeys_hint_color", "#777D99", PAGE_APPEARANCE_HINTS);
     }
 
     private void promptCustomColor(String title, String storageKey, String modeKey,
@@ -1924,7 +2069,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Configure the active layout, editing engine and independent screen heights.");
 
         LinearLayout layout = section(root, "KEYBOARD LAYOUT",
-                "Terminal is the active six-row layout in 0.0.6. Standard QWERTY arrives in 0.0.9.");
+                "Terminal is the active six-row layout. Standard QWERTY is planned for a future milestone.");
         LinearLayout activeLayout = new LinearLayout(this);
         activeLayout.setGravity(Gravity.CENTER_VERTICAL);
         TextView terminal = text("⌨   TERMINAL", 15, textColor());
@@ -1944,13 +2089,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         layout.addView(standard, standardParams);
 
         LinearLayout engine = section(root, "EDITING ENGINE",
-                "Choose the command model used for cursor movement and text editing.");
+                "Readline is the default editing profile on fresh installs. Standard and Emacs remain selectable.");
         String selected = SoulKeysPreferences.getLegacyEditorMode(prefs);
         engine.addView(modeChoice("Standard editing", "default".equals(selected), view -> {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.STANDARD);
             renderPage(PAGE_KEYBOARD);
         }));
-        engine.addView(modeChoice("Readline editing", "readline".equals(selected), view -> {
+        engine.addView(modeChoice("Readline editing  ·  default", "readline".equals(selected), view -> {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.READLINE);
             renderPage(PAGE_KEYBOARD);
         }));
@@ -1958,16 +2103,16 @@ public final class SoulKeysSettingsActivity extends Activity {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.EMACS);
             renderPage(PAGE_KEYBOARD);
         }));
-        Button vim = modeChoice("Vim modal editing  ·  planned for 0.0.8", false, null);
+        Button vim = modeChoice("Vim modal editing  ·  planned for a future milestone", false, null);
         vim.setEnabled(false);
         vim.setAlpha(0.52f);
         engine.addView(vim);
 
         LinearLayout modeLine = section(root, "MODE LINE LAYOUT",
-                "Choose where the editor status line lives. Spacebar mode is the compact default.");
-        addOptionTiles(modeLine, "soulkeys_mode_line_layout", "space",
-                new String[] {"space", "seventh"},
-                new String[] {"Spacebar · Compact", "7th row · Full"});
+                "The full seventh row is the default. Switch to the Spacebar layout for a more compact keyboard.");
+        addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh",
+                new String[] {"seventh", "space"},
+                new String[] {"7th row · Full", "Spacebar · Compact"});
 
         addKeybindingEditor(root);
 
@@ -2430,7 +2575,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-0.0.6.json");
+        intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-" + installedVersion() + ".json");
         startActivityForResult(intent, REQUEST_EXPORT_SETTINGS);
     }
 
@@ -2557,7 +2702,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Useful local information for bug reports. No diagnostic data is uploaded.");
         refreshKeyboardStatus();
         String model = Build.MANUFACTURER + " " + Build.MODEL;
-        diagnostics.addView(text("Version  ·  0.0.6", 13, textColor()));
+        diagnostics.addView(text("Version  ·  " + installedVersion(), 13, textColor()));
         diagnostics.addView(text("Android  ·  " + Build.VERSION.RELEASE
                 + "  /  API " + Build.VERSION.SDK_INT, 13, mutedColor()));
         diagnostics.addView(text("Device  ·  " + model, 13, mutedColor()));
@@ -2568,7 +2713,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         diagnostics.addView(text("Profiles  ·  " + SoulKeysProfileStore.list(prefs).size(),
                 13, mutedColor()));
         Button copyDiagnostics = action("Copy diagnostics", false, view -> {
-            String report = "SoulKeys 0.0.6\n"
+            String report = "SoulKeys " + installedVersion() + "\n"
                     + "Android: " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT + "\n"
                     + "Device: " + model + "\n"
                     + "Package: " + getPackageName() + "\n"
@@ -2598,7 +2743,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         LinearLayout about = section(root, "ABOUT SOULKEYS",
                 "A local-first Android keyboard for everyday typing, terminal work and deliberate input.");
-        about.addView(text("Version  ·  0.0.6", 13, textColor()));
+        about.addView(text("Version  ·  " + installedVersion(), 13, textColor()));
         about.addView(text("Application  ·  " + getPackageName(), 12, mutedColor()));
         about.addView(text("App source  ·  MIT", 12, mutedColor()));
         about.addView(text("Hacker's Keyboard engine  ·  Apache-2.0", 12, mutedColor()));
@@ -2607,7 +2752,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 view -> openExternal("https://github.com/soulz3r/soulkeys")),
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
         Button roadmap = action("Roadmap and architecture  ↗", false,
-                view -> openExternal("https://github.com/soulz3r/soulkeys/blob/0.0.6/ROADMAP.md"));
+                view -> openExternal("https://github.com/soulz3r/soulkeys/blob/0.0.8/ROADMAP.md"));
         LinearLayout.LayoutParams roadmapParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
         roadmapParams.topMargin = dp(7);
@@ -2632,8 +2777,308 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+
+    private CharSequence guidePreviewContent(String source) {
+        StringBuilder visible = new StringBuilder();
+        ArrayList<int[]> selections = new ArrayList<int[]>();
+        ArrayList<Integer> cursors = new ArrayList<Integer>();
+        int selectionStart = -1;
+        for (int i = 0; i < source.length(); i++) {
+            char value = source.charAt(i);
+            if (value == '[') {
+                selectionStart = visible.length();
+            } else if (value == ']') {
+                if (selectionStart >= 0 && visible.length() > selectionStart) {
+                    selections.add(new int[] {selectionStart, visible.length()});
+                }
+                selectionStart = -1;
+            } else if (value == '▏') {
+                cursors.add(visible.length());
+                if (i + 1 >= source.length() || source.charAt(i + 1) == '\n') {
+                    visible.append(' ');
+                }
+            } else {
+                visible.append(value);
+            }
+        }
+
+        android.text.SpannableString result =
+                new android.text.SpannableString(visible.toString());
+        for (int[] range : selections) {
+            result.setSpan(new android.text.style.BackgroundColorSpan(
+                    SoulKeysTheme.pressedBackground(currentTheme())),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            result.setSpan(new android.text.style.ForegroundColorSpan(accentColor()),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            result.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        for (Integer cursor : cursors) {
+            if (cursor >= 0 && cursor < result.length()) {
+                result.setSpan(new android.text.style.BackgroundColorSpan(accentColor()),
+                        cursor, cursor + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                result.setSpan(new android.text.style.ForegroundColorSpan(
+                        SoulKeysTheme.background(currentTheme())),
+                        cursor, cursor + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                result.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                        cursor, cursor + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        return result;
+    }
+
+    private String guideTouchInstruction(String shortcut) {
+        if (shortcut == null || shortcut.trim().length() == 0) {
+            return "On-screen: use the shortcut shown by your active custom binding.";
+        }
+        String[] strokes = shortcut.trim().split("\\s+");
+        StringBuilder instruction = new StringBuilder("ON-SCREEN: ");
+        for (int i = 0; i < strokes.length; i++) {
+            String stroke = strokes[i];
+            String modifier = null;
+            String key = stroke;
+            if (stroke.startsWith("C-")) {
+                modifier = "Ctrl";
+                key = stroke.substring(2);
+            } else if (stroke.startsWith("M-")) {
+                modifier = "Alt";
+                key = stroke.substring(2);
+            }
+            if (i > 0) instruction.append("  ·  ");
+            if (strokes.length > 1) instruction.append("Step ").append(i + 1).append(": ");
+            if (modifier != null) {
+                instruction.append("tap ").append(modifier)
+                        .append(" once to enable, then tap ").append(key);
+            } else {
+                instruction.append("tap ").append(key);
+            }
+            if (i + 1 < strokes.length) instruction.append("; release before the next step");
+        }
+        if (strokes.length == 1) {
+            instruction.append(". Hold the modifier and key together on a hardware keyboard.");
+        } else {
+            instruction.append(". The sequence is not one long chord.");
+        }
+        if (instruction.indexOf("Ctrl") >= 0 || instruction.indexOf("Alt") >= 0) {
+            instruction.append(" On-screen Ctrl/Alt: tap once to enable, tap again before the target to cancel,")
+                    .append(" double-tap to lock, and tap again to unlock.");
+        }
+        return instruction.toString();
+    }
+
+    private ArrayList<String[]> guideShortcutSteps(String shortcut) {
+        ArrayList<String[]> result = new ArrayList<String[]>();
+        if (shortcut == null || shortcut.trim().isEmpty()) return result;
+        String[] chords = shortcut.trim().split("\\s+");
+        for (String chord : chords) {
+            String rest = chord;
+            ArrayList<String> tokens = new ArrayList<String>();
+            while (!rest.isEmpty()) {
+                if (rest.regionMatches(true, 0, "Ctrl-", 0, 5)) {
+                    tokens.add("CTRL");
+                    rest = rest.substring(5);
+                } else if (rest.regionMatches(true, 0, "Meta-", 0, 5)) {
+                    tokens.add("ALT");
+                    rest = rest.substring(5);
+                } else if (rest.regionMatches(true, 0, "Alt-", 0, 4)) {
+                    tokens.add("ALT");
+                    rest = rest.substring(4);
+                } else if (rest.length() > 2 && rest.charAt(1) == '-') {
+                    char modifier = Character.toUpperCase(rest.charAt(0));
+                    if (modifier == 'C') tokens.add("CTRL");
+                    else if (modifier == 'M' || modifier == 'A') tokens.add("ALT");
+                    else break;
+                    rest = rest.substring(2);
+                } else {
+                    break;
+                }
+            }
+            tokens.add(guideKeyLabel(rest));
+            result.add(tokens.toArray(new String[0]));
+        }
+        return result;
+    }
+
+    private String guideKeyLabel(String raw) {
+        if (raw == null || raw.isEmpty()) return "KEY";
+        if ("Backspace".equalsIgnoreCase(raw)) return "BKSP";
+        if ("Delete".equalsIgnoreCase(raw)) return "DEL";
+        if ("Space".equalsIgnoreCase(raw)) return "SPACE";
+        if ("Enter".equalsIgnoreCase(raw) || "Return".equalsIgnoreCase(raw)) return "ENTER";
+        if ("Tab".equalsIgnoreCase(raw)) return "TAB";
+        if ("Escape".equalsIgnoreCase(raw) || "Esc".equalsIgnoreCase(raw)) return "ESC";
+        if ("PageUp".equalsIgnoreCase(raw) || "Page-Up".equalsIgnoreCase(raw)) return "PGUP";
+        if ("PageDown".equalsIgnoreCase(raw) || "Page-Down".equalsIgnoreCase(raw)) return "PGDN";
+        if ("Left".equalsIgnoreCase(raw)) return "LEFT";
+        if ("Right".equalsIgnoreCase(raw)) return "RIGHT";
+        if ("Up".equalsIgnoreCase(raw)) return "UP";
+        if ("Down".equalsIgnoreCase(raw)) return "DOWN";
+        return raw.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private CharSequence guideShortcutKeycaps(String shortcut) {
+        ArrayList<String[]> steps = guideShortcutSteps(shortcut);
+        if (steps.isEmpty()) return "NO KEYS  ·  POSITION THE CURSOR";
+        android.text.SpannableStringBuilder result =
+                new android.text.SpannableStringBuilder("TAP  ");
+        ArrayList<int[]> ranges = new ArrayList<int[]>();
+        for (int i = 0; i < steps.size(); i++) {
+            if (i > 0) result.append("   →   ");
+            String[] keys = steps.get(i);
+            for (int j = 0; j < keys.length; j++) {
+                if (j > 0) result.append("  →  ");
+                int start = result.length();
+                result.append('[').append(keys[j]).append(']');
+                ranges.add(new int[] {start, result.length()});
+            }
+        }
+        android.text.SpannableString value =
+                new android.text.SpannableString(result);
+        for (int[] range : ranges) {
+            value.setSpan(new android.text.style.BackgroundColorSpan(
+                    SoulKeysTheme.pressedBackground(currentTheme())),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            value.setSpan(new android.text.style.ForegroundColorSpan(
+                    SoulKeysTheme.text(currentTheme(), FALLBACK_TEXT)),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            value.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return value;
+    }
+
+    private void addGuideQuickStart(LinearLayout root, boolean emacs) {
+        LinearLayout demo = section(root,
+                emacs ? "TRY YOUR FIRST EMACS COMMAND" : "TRY YOUR FIRST READLINE COMMAND",
+                emacs
+                        ? "Follow this small kill-ring example. Each step shows what the editor should look like."
+                        : "Try Readline Ctrl+W, then restore the removed word with Ctrl+Y.");
+        final String[][] steps = emacs
+                ? new String[][] {
+                    {"START", "Put the cursor just before “quick”.",
+                            "The ▏quick brown fox", "No command has run yet.", ""},
+                    {"SET MARK", "Tap Ctrl, then Space to save the mark. The cursor stays where it is.",
+                            "The ▏quick brown fox", "C-Space saves the anchor; it does not select text yet.", "C-Space"},
+                    {"EXTEND REGION", "Tap Alt, then F. Repeat Alt+F once more to move across “quick brown” and extend the region.",
+                            "The [quick brown]▏ fox", "M-f moves forward by word; two strokes select both words.", "M-f M-f"},
+                    {"KILL THE REGION", "Tap Ctrl, then W. The selected text is removed and saved in the kill ring.",
+                            "The ▏ fox\nKILL RING: quick brown", "C-w kills the active region in Emacs mode.", "C-w"},
+                    {"YANK IT BACK", "Tap Ctrl, then Y to insert the newest kill-ring entry at the cursor.",
+                            "The quick brown▏ fox", "C-y restores the saved text. M-y can rotate to another entry.", "C-y"}
+                }
+                : new String[][] {
+                    {"START", "Place the cursor immediately after “two”.",
+                            "one two▏ three", "The cursor is just after the word you want to remove.", ""},
+                    {"KILL BACKWARD", "Tap Ctrl once to enable it, then tap W. Readline removes back to the previous whitespace boundary.",
+                            "one ▏ three\nKILL RING: two", "C-w removes the word but preserves the surrounding whitespace in Readline.", "C-w"},
+                    {"YANK IT BACK", "Tap Ctrl, then Y to restore the text saved by the kill.",
+                            "one two▏ three", "C-y inserts the newest kill-ring entry at the cursor.", "C-y"}
+                };
+        final int[] stepIndex = new int[] {0};
+        TextView progress = text("", 10, accentColor());
+        progress.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        demo.addView(progress);
+        TextView instruction = text("", 13, textColor());
+        LinearLayout.LayoutParams instructionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        instructionParams.topMargin = dp(5);
+        demo.addView(instruction, instructionParams);
+        TextView keySequence = text("", 11, textColor());
+        keySequence.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        keySequence.setPadding(dp(9), dp(7), dp(9), dp(7));
+        keySequence.setBackground(surface(panelColor(), 8));
+        LinearLayout.LayoutParams keySequenceParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        keySequenceParams.topMargin = dp(7);
+        demo.addView(keySequence, keySequenceParams);
+
+        TextView stateTitle = text("", 10, mutedColor());
+        stateTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams stateTitleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        stateTitleParams.topMargin = dp(10);
+        demo.addView(stateTitle, stateTitleParams);
+        TextView editor = text("", 13, textColor());
+        editor.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        editor.setPadding(dp(10), dp(10), dp(10), dp(10));
+        editor.setBackground(surface(pageBackground(), 10));
+        LinearLayout.LayoutParams editorParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        editorParams.topMargin = dp(5);
+        demo.addView(editor, editorParams);
+        TextView modeLine = text("", 10, accentColor());
+        modeLine.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        modeLine.setPadding(dp(9), dp(6), dp(9), dp(6));
+        modeLine.setBackground(surface(panelColor(), 8));
+        LinearLayout.LayoutParams modeLineParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        modeLineParams.topMargin = dp(5);
+        demo.addView(modeLine, modeLineParams);
+
+        TextView keyHelp = text("", 11, accentColor());
+        LinearLayout.LayoutParams keyHelpParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        keyHelpParams.topMargin = dp(6);
+        demo.addView(keyHelp, keyHelpParams);
+
+        Runnable update = () -> {
+            String[] current = steps[stepIndex[0]];
+            progress.setText("STEP " + (stepIndex[0] + 1) + " OF " + steps.length
+                    + "  ·  " + current[0]);
+            instruction.setText(current[1]);
+            keySequence.setText(guideShortcutKeycaps(
+                    current.length > 4 ? current[4] : ""));
+            stateTitle.setText("EDITOR PREVIEW");
+            editor.setText(guidePreviewContent(current[2]));
+            String status = "READY";
+            if ("SET MARK".equals(current[0])) status = "MARK SET";
+            else if ("EXTEND REGION".equals(current[0])) status = "REGION ACTIVE";
+            else if ("KILL THE REGION".equals(current[0])
+                    || "KILL BACKWARD".equals(current[0])) status = "KILLED";
+            else if ("YANK IT BACK".equals(current[0])) status = "YANKED";
+            modeLine.setText((emacs ? "EMACS" : "READLINE") + "   " + status);
+            keyHelp.setText(current[3]);
+        };
+        update.run();
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        controlsParams.topMargin = dp(9);
+        demo.addView(controls, controlsParams);
+        Button[] next = new Button[1];
+        next[0] = action("Next step  →", true, view -> {
+            stepIndex[0] = (stepIndex[0] + 1) % steps.length;
+            update.run();
+            next[0].setText(stepIndex[0] == steps.length - 1
+                    ? "Restart demo  ↺" : "Next step  →");
+        });
+        controls.addView(next[0], new LinearLayout.LayoutParams(
+                0, dp(42), 1.0f));
+        Button reset = action("Start over", false, view -> {
+            stepIndex[0] = 0;
+            update.run();
+            next[0].setText("Next step  →");
+        });
+        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
+                0, dp(42), 1.0f);
+        resetParams.leftMargin = dp(8);
+        controls.addView(reset, resetParams);
+    }
+
+
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
-            String command, String description, String example) {
+            String command, String description, String example, boolean emacs) {
         LinearLayout item = column();
         item.setPadding(dp(11), dp(10), dp(11), dp(10));
         item.setBackground(surface(pageBackground(), 12));
@@ -2662,74 +3107,51 @@ public final class SoulKeysSettingsActivity extends Activity {
         item.addView(sample, sampleParams);
 
         SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
-        LinearLayout details = column();
-        details.setVisibility(View.GONE);
-        details.setPadding(dp(10), dp(9), dp(10), dp(9));
-        details.setBackground(surface(panelColor(), 10));
-
-        TextView whatTitle = text("WHAT THIS COMMAND DOES", 10, accentColor());
-        whatTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        details.addView(whatTitle);
-        TextView what = text(preview.detail, 12, textColor());
-        LinearLayout.LayoutParams whatParams = new LinearLayout.LayoutParams(
+        TextView gesture = text(guideTouchInstruction(shortcut), 11, accentColor());
+        gesture.setPadding(dp(8), dp(7), dp(8), dp(7));
+        gesture.setBackground(surface(panelColor(), 9));
+        LinearLayout.LayoutParams gestureParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        whatParams.topMargin = dp(4);
-        details.addView(what, whatParams);
+        gestureParams.topMargin = dp(8);
+        item.addView(gesture, gestureParams);
 
-        TextView beforeTitle = text("BEFORE", 10, mutedColor());
-        beforeTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        LinearLayout.LayoutParams beforeTitleParams = new LinearLayout.LayoutParams(
+        TextView detail = text(preview.detail, 11, mutedColor());
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        beforeTitleParams.topMargin = dp(10);
-        details.addView(beforeTitle, beforeTitleParams);
+        detailParams.topMargin = dp(6);
+        item.addView(detail, detailParams);
 
-        TextView before = text(preview.before, 12, textColor());
-        before.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        before.setPadding(dp(8), dp(7), dp(8), dp(7));
-        before.setBackground(surface(pageBackground(), 8));
-        LinearLayout.LayoutParams beforeParams = new LinearLayout.LayoutParams(
+        LinearLayout livePreview = column();
+        livePreview.setPadding(dp(9), dp(8), dp(9), dp(8));
+        livePreview.setBackground(surface(panelColor(), 10));
+        LinearLayout.LayoutParams liveParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        beforeParams.topMargin = dp(4);
-        details.addView(before, beforeParams);
+        liveParams.topMargin = dp(8);
+        item.addView(livePreview, liveParams);
 
-        TextView applied = text("↓  " + shortcut + " applied", 10, accentColor());
-        applied.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        LinearLayout.LayoutParams appliedParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        appliedParams.topMargin = dp(7);
-        appliedParams.bottomMargin = dp(3);
-        details.addView(applied, appliedParams);
+        TextView liveTitle = text("ANIMATED EDITOR PREVIEW", 10, accentColor());
+        liveTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        livePreview.addView(liveTitle);
 
-        TextView afterTitle = text("AFTER", 10, mutedColor());
-        afterTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        details.addView(afterTitle);
+        GuideMotionDemoView animatedPreview =
+                new GuideMotionDemoView(this, shortcut, command, preview,
+                        emacs ? "EMACS" : "READLINE");
+        animatedPreview.setContentDescription(
+                "Animated editor demonstration of " + command + " using " + shortcut
+                + ". Tap Ctrl or Alt once to enable it; double-tap to lock and tap again to unlock. "
+                + "Multi-stroke shortcuts animate each key in order.");
+        LinearLayout.LayoutParams animatedPreviewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(190));
+        animatedPreviewParams.topMargin = dp(6);
+        livePreview.addView(animatedPreview, animatedPreviewParams);
 
-        TextView after = text(preview.after, 12, textColor());
-        after.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        after.setPadding(dp(8), dp(7), dp(8), dp(7));
-        after.setBackground(surface(pageBackground(), 8));
-        LinearLayout.LayoutParams afterParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        afterParams.topMargin = dp(4);
-        details.addView(after, afterParams);
-
-        TextView toggle = text("Show walkthrough  ▾", 12, accentColor());
-        toggle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        toggle.setPadding(0, dp(9), 0, dp(2));
-        toggle.setFocusable(true);
-        toggle.setClickable(true);
-        toggle.setOnClickListener(view -> {
-            boolean expanded = details.getVisibility() != View.VISIBLE;
-            details.setVisibility(expanded ? View.VISIBLE : View.GONE);
-            toggle.setText(expanded ? "Hide walkthrough  ▴" : "Show walkthrough  ▾");
-            toggle.setContentDescription((expanded ? "Hide" : "Show")
-                    + " walkthrough for " + shortcut + " " + command);
-        });
-        item.addView(toggle);
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailsParams.topMargin = dp(7);
-        item.addView(details, detailsParams);
+        Button replay = action("Play demo  ▶", true, view -> animatedPreview.play());
+        replay.setContentDescription("Play animated example for " + shortcut
+                + " " + command);
+        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
+        replayParams.topMargin = dp(7);
+        livePreview.addView(replay, replayParams);
 
         LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2786,11 +3208,14 @@ public final class SoulKeysSettingsActivity extends Activity {
                 + "For example, C-x C-x means Ctrl+X, release, then Ctrl+X again.",
                 13, textColor()));
         intro.addView(text(
-                "On the on-screen keyboard, tap Ctrl or Alt to latch the modifier, press the "
-                + "next key, and confirm the modifier indicator clears. A held modifier chord "
-                + "should also resolve to the same command. Physical keyboards use the same "
-                + "command dispatcher after Android key events are normalized.",
+                "On-screen Ctrl and Alt work like Shift: one tap enables the modifier for the "
+                + "next key, a slow second tap cancels it, a quick double-tap locks it, and a "
+                + "tap while locked unlocks it. You can also hold a modifier with another key. "
+                + "Physical keyboards use the same command dispatcher after Android key events "
+                + "are normalized.",
                 12, mutedColor()));
+
+        addGuideQuickStart(root, true);
 
         addGuidePrefixCard(root, true);
 
@@ -2910,7 +3335,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             for (SoulKeysEmacsGuide.Command command : commands) {
                 if (!category.equals(command.category)) continue;
                 addGuideCommandReference(group, command.shortcut, command.name,
-                        command.description, command.example);
+                        command.description, command.example, true);
             }
             reference.addView(group);
         }
@@ -2941,13 +3366,16 @@ public final class SoulKeysSettingsActivity extends Activity {
         intro.addView(text(
                 "Readline and Emacs share familiar navigation commands, but they are separate "
                 + "editing profiles. A shortcut can therefore have a different meaning in each "
-                + "profile.",
+                + "profile. On-screen Ctrl and Alt work like Shift: one tap enables, a slow "
+                + "second tap cancels, a quick double-tap locks, and a tap unlocks.",
                 13, textColor()));
         intro.addView(text(
                 "The guide documents the Readline-style editing commands that SoulKeys can "
                 + "perform in Android text fields. Shell history, completion, macro recording, "
                 + "and terminal screen controls are not included as Android editor commands.",
                 12, mutedColor()));
+
+        addGuideQuickStart(root, false);
 
         addGuidePrefixCard(root, false);
 
@@ -3035,7 +3463,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             for (SoulKeysReadlineGuide.Command command : commands) {
                 if (!category.equals(command.category)) continue;
                 addGuideCommandReference(group, command.shortcut, command.name,
-                        command.description, command.example);
+                        command.description, command.example, false);
             }
             reference.addView(group);
         }
@@ -3053,7 +3481,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     private void buildVimGuide(LinearLayout root) {
         addPageHeader(root, "Vim mode",
                 "The dedicated Vim learning area is reserved for the Vim engine milestone.");
-        LinearLayout status = section(root, "NOT IMPLEMENTED IN 0.0.7",
+        LinearLayout status = section(root, "NOT IMPLEMENTED YET",
                 "Vim's command model is planned, but the current keyboard does not yet execute "
                         + "Vim editing commands. This page intentionally does not advertise "
                         + "unimplemented shortcuts as working.");
@@ -3138,7 +3566,12 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void renderPage(String requestedPage) {
         boolean knownPage = PAGE_HOME.equals(requestedPage) || PAGE_KEYBOARD.equals(requestedPage)
-                || PAGE_APPEARANCE.equals(requestedPage) || PAGE_MOTION.equals(requestedPage)
+                || PAGE_APPEARANCE.equals(requestedPage)
+                || PAGE_APPEARANCE_COLORS.equals(requestedPage)
+                || PAGE_APPEARANCE_KEYS.equals(requestedPage)
+                || PAGE_APPEARANCE_LABELS.equals(requestedPage)
+                || PAGE_APPEARANCE_HINTS.equals(requestedPage)
+                || PAGE_MOTION.equals(requestedPage)
                 || PAGE_MOTION_SHIFT.equals(requestedPage) || PAGE_MOTION_FN.equals(requestedPage)
                 || PAGE_MOTION_PRESS.equals(requestedPage) || PAGE_MOTION_POPUP.equals(requestedPage)
                 || PAGE_SOUND.equals(requestedPage) || PAGE_FEEDBACK.equals(requestedPage)
@@ -3152,7 +3585,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
         final int restoreScrollY = pageScrollPositions.containsKey(page)
                 ? pageScrollPositions.get(page) : 0;
-        if (!PAGE_APPEARANCE.equals(page)) themePreviewView = null;
+        if (!isAppearancePage(page)) themePreviewView = null;
         if (!PAGE_HOME.equals(page) && homeSignalView != null) {
             homeSignalView.setActive(false);
             homeSignalView = null;
@@ -3161,7 +3594,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
         if (enteringSound) {
             soundFilter = soundCategoryForPack(
-                    prefs.getString("soulkeys_sound_pack", "gboard"));
+                    prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         }
         if (PAGE_SOUND.equals(page) && previewSounds == null) {
             previewSounds = new SoulKeysSoundManager(this);
@@ -3188,14 +3621,15 @@ public final class SoulKeysSettingsActivity extends Activity {
             back.setText("‹");
             back.setTextSize(27);
             back.setAllCaps(false);
-            back.setTextColor(textColor());
-            back.setBackground(surface(panelColor(), 14));
+            styleSettingsButton(back, false, 14);
             back.setMinHeight(dp(48));
             back.setMinimumHeight(dp(48));
             back.setOnClickListener(view -> renderPage(
                     PAGE_MOTION_SHIFT.equals(page) || PAGE_MOTION_FN.equals(page)
                     || PAGE_MOTION_PRESS.equals(page) || PAGE_MOTION_POPUP.equals(page)
-                    ? PAGE_MOTION : PAGE_HOME));
+                    ? PAGE_MOTION
+                    : (isAppearancePage(page) && !PAGE_APPEARANCE.equals(page)
+                            ? PAGE_APPEARANCE : PAGE_HOME)));
             LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(48));
             top.addView(back, backParams);
 
@@ -3222,6 +3656,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildKeyboard(root);
         } else if (PAGE_APPEARANCE.equals(page)) {
             buildAppearance(root);
+        } else if (PAGE_APPEARANCE_COLORS.equals(page)
+                || PAGE_APPEARANCE_KEYS.equals(page)
+                || PAGE_APPEARANCE_LABELS.equals(page)
+                || PAGE_APPEARANCE_HINTS.equals(page)) {
+            buildAppearanceDetail(root, page);
         } else if (PAGE_MOTION.equals(page)) {
             buildMotion(root);
         } else if (PAGE_MOTION_SHIFT.equals(page) || PAGE_MOTION_FN.equals(page)
@@ -3260,21 +3699,12 @@ public final class SoulKeysSettingsActivity extends Activity {
             return insets;
         });
         scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
-        scroll.setAlpha(0.96f);
-        scroll.setTranslationY(dp(5));
+        scroll.setAlpha(1.0f);
+        scroll.setTranslationY(0.0f);
         setContentView(scroll);
         settingsScrollView = scroll;
         scroll.post(() -> scroll.scrollTo(0, restoreScrollY));
         scroll.requestApplyInsets();
-        if (prefs.getBoolean("soulkeys_reduce_motion", false)) {
-            scroll.setAlpha(1.0f);
-            scroll.setTranslationY(0.0f);
-        } else {
-            scroll.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(190L)
-                    .setInterpolator(new DecelerateInterpolator(1.5f))
-                    .start();
-        }
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -3638,6 +4068,443 @@ public final class SoulKeysSettingsActivity extends Activity {
                     dp(8), dp(8), paint);
             paint.setAlpha(255);
             paint.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private final class GuideMotionDemoView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String shortcut;
+        private final String command;
+        private final String editorMode;
+        private final SoulKeysGuidePreview.Example example;
+        private final ArrayList<String[]> keyStrokes;
+        private ValueAnimator animator;
+        private float progress;
+        private boolean autoPlayStarted;
+
+        GuideMotionDemoView(android.content.Context context, String shortcut,
+                String command, SoulKeysGuidePreview.Example example, String editorMode) {
+            super(context);
+            this.shortcut = shortcut == null ? "" : shortcut;
+            this.command = command == null ? "editor command" : command;
+            this.example = example;
+            this.editorMode = "EMACS".equals(editorMode) ? "EMACS" : "READLINE";
+            this.keyStrokes = guideShortcutSteps(this.shortcut);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        void play() {
+            stop();
+            progress = 0.0f;
+            if (prefs.getBoolean("soulkeys_reduce_motion", false)) {
+                progress = 1.0f;
+                invalidate();
+                return;
+            }
+            int speed = Math.max(50, Math.min(150,
+                    prefs.getInt("soulkeys_motion_speed", 100)));
+            animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+            animator.setDuration(Math.max(1L, 2200L * 100L / speed));
+            animator.setInterpolator(new LinearInterpolator());
+            animator.setRepeatCount(0);
+            animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator animation) {
+                    if (animator == animation) {
+                        animator = null;
+                        progress = 0.0f;
+                        invalidate();
+                    }
+                }
+            });
+            animator.addUpdateListener(value -> {
+                android.graphics.Rect visible = new android.graphics.Rect();
+                if (!isShown() || !getGlobalVisibleRect(visible)) {
+                    progress = 0.0f;
+                    stop();
+                    invalidate();
+                    return;
+                }
+                progress = (Float) value.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+
+        void stop() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            stop();
+            super.onDetachedFromWindow();
+        }
+
+        private float clamp(float value) {
+            return Math.max(0.0f, Math.min(1.0f, value));
+        }
+
+        private void drawGuideModeLine(Canvas canvas, float top, float bottom,
+                int panel, int foreground, int muted, int accent, float progress) {
+            float left = dp(10);
+            float right = getWidth() - dp(10);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(panel);
+            canvas.drawRoundRect(left, top, right, bottom, dp(5), dp(5), paint);
+
+            float centerY = (top + bottom) * 0.5f;
+            float badgeLeft = left + dp(5);
+            float badgeRight = badgeLeft + ("READLINE".equals(editorMode) ? dp(27) : dp(43));
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.CENTER);
+            if ("READLINE".equals(editorMode)) {
+                paint.setTextSize(dp(12));
+                paint.setColor(accent);
+                canvas.drawText(">_", (badgeLeft + badgeRight) * 0.5f,
+                        centerY + dp(4), paint);
+            } else {
+                paint.setColor(SoulKeysTheme.functionBackground(currentTheme()));
+                canvas.drawRoundRect(badgeLeft, top + dp(3), badgeRight,
+                        bottom - dp(3), dp(3), dp(3), paint);
+                paint.setTextSize(dp(7));
+                paint.setColor(accent);
+                canvas.drawText(editorMode, (badgeLeft + badgeRight) * 0.5f,
+                        centerY + dp(2.5f), paint);
+            }
+
+            float dividerX = badgeRight + dp(6);
+            paint.setColor(muted);
+            paint.setAlpha(90);
+            paint.setStrokeWidth(dp(0.7f));
+            canvas.drawLine(dividerX, top + dp(4), dividerX, bottom - dp(4), paint);
+            paint.setAlpha(255);
+
+            String state = progress < 0.04f ? "READY"
+                    : (progress < 0.64f ? "KEYS"
+                            : (progress < 0.84f ? "RUNNING" : "APPLIED"));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(dp(8));
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            float stateX = dividerX + dp(7);
+            float stateWidth = paint.measureText(state);
+            paint.setColor(Color.argb(48, Color.red(accent),
+                    Color.green(accent), Color.blue(accent)));
+            canvas.drawRoundRect(stateX - dp(3), centerY - dp(7),
+                    stateX + stateWidth + dp(3), centerY + dp(7),
+                    dp(3), dp(3), paint);
+            paint.setColor(foreground);
+            canvas.drawText(state, stateX, centerY + dp(2.5f), paint);
+
+            int totalTokens = 0;
+            for (String[] stroke : keyStrokes) totalTokens += stroke.length;
+            int activeStep = SoulKeysGuidePreview.activeStepNumber(totalTokens, progress);
+            String step = activeStep == 0 ? "READY"
+                    : "STEP " + activeStep + "/" + totalTokens;
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(dp(7));
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setColor(accent);
+            canvas.drawText(step, (left + right) * 0.5f, centerY + dp(2.5f), paint);
+
+            String detail = progress < 0.04f ? "WAITING"
+                    : (progress < 0.64f ? "INPUT"
+                            : (progress < 0.84f ? command.replace('-', ' ').toUpperCase()
+                                    : "DONE"));
+            paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+            paint.setTextSize(dp(7));
+            paint.setTextAlign(Paint.Align.RIGHT);
+            paint.setColor(muted);
+            float available = Math.max(0, right - dp(7) - stateX - stateWidth - dp(12));
+            while (detail.length() > 1 && paint.measureText(detail) > available) {
+                detail = detail.substring(0, detail.length() - 1);
+            }
+            canvas.drawText(detail, right - dp(7), centerY + dp(2.5f), paint);
+        }
+
+        private void drawGuideKeySequence(Canvas canvas, float labelY,
+                float keyTop, float keyBottom, int foreground, int muted, int accent,
+                float progress) {
+            ArrayList<String> labels = new ArrayList<String>();
+            ArrayList<Integer> strokeIds = new ArrayList<Integer>();
+            ArrayList<Boolean> modifiers = new ArrayList<Boolean>();
+            for (int stroke = 0; stroke < keyStrokes.size(); stroke++) {
+                String[] keys = keyStrokes.get(stroke);
+                for (int key = 0; key < keys.length; key++) {
+                    labels.add(keys[key]);
+                    strokeIds.add(stroke);
+                    modifiers.add(key < keys.length - 1);
+                }
+            }
+            if (labels.isEmpty()) {
+                drawCaption(canvas, "NO KEY SEQUENCE", dp(14), labelY, muted);
+                return;
+            }
+
+            int activeToken = -1;
+            int activeStroke = -1;
+            float tokenProgress = 0.0f;
+            if (progress >= 0.04f && progress < 0.64f) {
+                float position = clamp((progress - 0.04f) / 0.60f) * labels.size();
+                activeToken = Math.min(labels.size() - 1, (int) position);
+                tokenProgress = position - activeToken;
+                activeStroke = strokeIds.get(activeToken);
+            }
+
+            String action = "PRESS IN ORDER";
+            if (activeToken >= 0) action = "TAP " + labels.get(activeToken);
+            else if (progress >= 0.64f) action = "KEYS RELEASED";
+            else if (progress > 0.0f) action = "GET READY";
+            drawCaption(canvas, action, dp(14), labelY,
+                    activeToken >= 0 ? accent : muted);
+
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(dp(7));
+            float[] widths = new float[labels.size()];
+            float contentWidth = 0.0f;
+            for (int i = 0; i < labels.size(); i++) {
+                widths[i] = Math.max(dp(19), Math.min(dp(43),
+                        paint.measureText(labels.get(i)) + dp(9)));
+                contentWidth += widths[i];
+                if (i + 1 < labels.size()) {
+                    contentWidth += strokeIds.get(i).equals(strokeIds.get(i + 1))
+                            ? dp(13) : dp(18);
+                }
+            }
+            float right = getWidth() - dp(14);
+            float available = Math.max(dp(36), getWidth() * 0.53f);
+            float scale = Math.min(1.0f, available / Math.max(1.0f, contentWidth));
+            float x = right - contentWidth * scale;
+            float centerY = (keyTop + keyBottom) * 0.5f;
+            for (int i = 0; i < labels.size(); i++) {
+                float capWidth = widths[i] * scale;
+                boolean isCurrent = i == activeToken && tokenProgress < 0.78f;
+                boolean isLatched = modifiers.get(i) && activeStroke >= 0
+                        && strokeIds.get(i) == activeStroke
+                        && (i < activeToken || (i == activeToken && !isCurrent));
+                int fill = isCurrent ? accent
+                        : (isLatched ? SoulKeysTheme.pressedBackground(currentTheme())
+                                : SoulKeysTheme.functionBackground(currentTheme()));
+                int labelColor = isCurrent
+                        ? SoulKeysTheme.background(currentTheme()) : foreground;
+
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(fill);
+                if (isCurrent) {
+                    paint.setShadowLayer(dp(2), 0, dp(1), Color.argb(90,
+                            Color.red(accent), Color.green(accent), Color.blue(accent)));
+                } else {
+                    paint.clearShadowLayer();
+                }
+                RectF cap = new RectF(x, keyTop, x + capWidth, keyBottom);
+                canvas.drawRoundRect(cap, dp(3), dp(3), paint);
+                paint.clearShadowLayer();
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(0.7f));
+                paint.setColor(isCurrent || isLatched ? accent : muted);
+                paint.setAlpha(isCurrent || isLatched ? 220 : 90);
+                canvas.drawRoundRect(cap, dp(3), dp(3), paint);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setAlpha(255);
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(Math.max(dp(5), dp(7) * scale));
+                paint.setColor(labelColor);
+                float baseline = centerY - (paint.ascent() + paint.descent()) * 0.5f;
+                canvas.drawText(labels.get(i), x + capWidth * 0.5f, baseline, paint);
+                x += capWidth;
+
+                if (i + 1 < labels.size()) {
+                    boolean sameStroke = strokeIds.get(i).equals(strokeIds.get(i + 1));
+                    float separatorWidth = (sameStroke ? dp(13) : dp(18)) * scale;
+                    paint.setTextSize(dp(8) * scale);
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    paint.setColor(muted);
+                    canvas.drawText("→", x + separatorWidth * 0.5f,
+                            centerY - (paint.ascent() + paint.descent()) * 0.5f, paint);
+                    x += separatorWidth;
+                }
+            }
+            paint.setAlpha(255);
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        private void drawCaption(Canvas canvas, String value, float x, float y, int color) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(dp(8));
+            paint.setColor(color);
+            paint.setAlpha(225);
+            canvas.drawText(value, x, y, paint);
+            paint.setAlpha(255);
+        }
+
+        private void drawCursor(Canvas canvas, float x, float baseline,
+                float cursorWidth, int accent, float alpha) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(accent);
+            paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
+            float width = Math.max(dp(6), cursorWidth);
+            canvas.drawRoundRect(x, baseline - dp(11), x + width,
+                    baseline + dp(3), dp(1), dp(1), paint);
+            paint.setAlpha(255);
+        }
+
+        private void drawEditorState(Canvas canvas, String source, float top,
+                int foreground, int accent, float alpha) {
+            if (source == null || alpha <= 0.01f) return;
+
+            StringBuilder visible = new StringBuilder();
+            int selectionStart = -1;
+            int selectionEnd = -1;
+            int cursor = -1;
+            for (int i = 0; i < source.length(); i++) {
+                char value = source.charAt(i);
+                if (value == '[') {
+                    selectionStart = visible.length();
+                } else if (value == ']') {
+                    selectionEnd = visible.length();
+                } else if (value == '▏') {
+                    cursor = visible.length();
+                } else {
+                    visible.append(value);
+                }
+            }
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(dp(10));
+            float left = dp(15);
+            float right = getWidth() - dp(15);
+            float x = left;
+            float baseline = top;
+            float lineHeight = dp(15);
+            for (int index = 0; index < visible.length();) {
+                int codePoint = visible.codePointAt(index);
+                int count = Character.charCount(codePoint);
+                String glyph = visible.substring(index, index + count);
+                if (codePoint == '\n') {
+                    if (index == cursor) drawCursor(canvas, x, baseline, dp(7), accent, alpha);
+                    x = left;
+                    baseline += lineHeight;
+                    index += count;
+                    if (baseline > getHeight() - dp(48)) break;
+                    continue;
+                }
+                float glyphWidth = paint.measureText(glyph);
+                if (x + glyphWidth > right && x > left) {
+                    x = left;
+                    baseline += lineHeight;
+                    if (baseline > getHeight() - dp(48)) break;
+                }
+                if (index == cursor) {
+                    drawCursor(canvas, x, baseline, glyphWidth, accent, alpha);
+                }
+                if (index >= selectionStart && index < selectionEnd && index != cursor) {
+                    paint.setColor(accent);
+                    paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 76.0f))));
+                    canvas.drawRoundRect(x - dp(1), baseline - dp(11),
+                            x + glyphWidth + dp(1), baseline + dp(3),
+                            dp(2), dp(2), paint);
+                }
+                paint.setColor(index == cursor
+                        ? SoulKeysTheme.background(currentTheme())
+                        : (index >= selectionStart && index < selectionEnd
+                                ? accent : foreground));
+                paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
+                canvas.drawText(glyph, x, baseline, paint);
+                x += glyphWidth;
+                index += count;
+            }
+            if (cursor == visible.length()) {
+                drawCursor(canvas, x, baseline, dp(7), accent, alpha);
+            }
+            paint.setAlpha(255);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (!autoPlayStarted && animator == null
+                    && !prefs.getBoolean("soulkeys_reduce_motion", false) && isShown()) {
+                android.graphics.Rect visible = new android.graphics.Rect();
+                if (getGlobalVisibleRect(visible)) {
+                    autoPlayStarted = true;
+                    play();
+                }
+            }
+            String theme = currentTheme();
+            int deck = SoulKeysTheme.keyboardBackground(theme);
+            int panel = SoulKeysTheme.background(theme);
+            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int muted = SoulKeysTheme.hint(theme, FALLBACK_MUTED);
+            int accent = SoulKeysTheme.accent(theme);
+            float width = getWidth();
+            float height = getHeight();
+            canvas.drawColor(deck);
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(0.6f));
+            paint.setColor(muted);
+            paint.setAlpha(24);
+            for (int i = 1; i < 5; i++) {
+                float x = width * i / 5.0f;
+                canvas.drawLine(x, dp(19), x, height - dp(12), paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setAlpha(255);
+
+            drawCaption(canvas, "KEY PRESSES  /  LIVE EDITOR PREVIEW",
+                    dp(9), dp(12), accent);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(dp(9));
+            float badgeWidth = Math.min(width * 0.56f,
+                    paint.measureText(shortcut) + dp(16));
+            float badgeLeft = width - badgeWidth - dp(8);
+            paint.setColor(SoulKeysTheme.functionBackground(theme));
+            canvas.drawRoundRect(badgeLeft, dp(17), badgeLeft + badgeWidth, dp(35),
+                    dp(6), dp(6), paint);
+            paint.setColor(accent);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(shortcut, badgeLeft + badgeWidth * 0.5f, dp(29), paint);
+
+            float panelTop = dp(41);
+            float panelBottom = height - dp(14);
+            paint.setColor(panel);
+            canvas.drawRoundRect(dp(7), panelTop, width - dp(7), panelBottom,
+                    dp(9), dp(9), paint);
+
+            float p = clamp(progress);
+            float blend = clamp((p - 0.64f) / 0.20f);
+            float beforeAlpha = 1.0f - blend;
+            float afterAlpha = blend;
+            String state = p < 0.64f ? "BEFORE"
+                    : (p < 0.84f ? "APPLYING COMMAND" : "AFTER");
+            drawCaption(canvas, state + "  /  " + command.replace('-', ' ').toUpperCase(),
+                    dp(14), dp(54), p < 0.84f ? accent : foreground);
+            drawGuideKeySequence(canvas, dp(67), dp(58), dp(76),
+                    foreground, muted, accent, p);
+            drawEditorState(canvas, example.before, dp(88),
+                    foreground, accent, beforeAlpha);
+            drawEditorState(canvas, example.after, dp(88),
+                    foreground, accent, afterAlpha);
+            drawGuideModeLine(canvas, height - dp(42), height - dp(14),
+                    deck, foreground, muted, accent, p);
+
+            float trackLeft = dp(9);
+            float trackRight = width - dp(9);
+            float trackY = height - dp(6);
+            paint.setColor(muted);
+            paint.setAlpha(70);
+            canvas.drawRoundRect(trackLeft, trackY, trackRight, trackY + dp(2),
+                    dp(1), dp(1), paint);
+            paint.setColor(accent);
+            paint.setAlpha(230);
+            canvas.drawRoundRect(trackLeft, trackY,
+                    trackLeft + (trackRight - trackLeft) * p, trackY + dp(2),
+                    dp(1), dp(1), paint);
+            paint.setAlpha(255);
         }
     }
 

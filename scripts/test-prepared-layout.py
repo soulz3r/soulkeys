@@ -15,7 +15,7 @@ layout = ET.parse(root).getroot()
 keys = list(layout.iter("Key"))
 rows = [node for node in layout if node.tag == "Row"]
 if len(rows) != 6 or layout.get(ns + "layoutRows") != "6":
-    sys.exit("Default space mode-line layout must contain six keyboard rows.")
+    sys.exit("The six-row compact base keyboard resource must contain six rows.")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in keys):
     sys.exit("The main keyboard must not expose a permanent Fn key.")
 arrow_codes = {
@@ -33,8 +33,11 @@ bottom_labels = [key.get(ns + "keyLabel") for key in bottom]
 if bottom_labels != ["Ctrl", None, "Alt"] or bottom_codes[1] != "@integer/key_space":
     sys.exit(f"Main bottom row must be Ctrl, Space, Alt; found {bottom_labels}.")
 widths = [float(key.get(ns + "keyWidth").removesuffix("%p")) for key in bottom]
-if widths != [14.0, 72.0, 14.0] or abs(sum(widths) - 100.0) > 0.001:
-    sys.exit(f"Main bottom-row widths must be 14/72/14, found {widths}.")
+if widths != [18.635, 62.73, 18.635] or abs(sum(widths) - 100.0) > 0.001:
+    sys.exit(f"Main bottom-row widths must match Esc/Tab with Space filling the remainder, found {widths}.")
+if widths[0] != 18.635 or widths[2] != 18.635:
+    sys.exit("Ctrl and Alt must match the Esc and Tab key widths.")
+
 
 seventh_path = root.parent / "kbd_compact_seventh.xml"
 if not seventh_path.is_file():
@@ -48,6 +51,8 @@ if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_key
     sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
 if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
     sys.exit("Seventh-row mode line must span the row and remain display-only.")
+if seventh_rows[0].get(ns + "keyHeight") != "30dp":
+    sys.exit("Seventh-row mode line height must be increased to 30dp.")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
@@ -120,6 +125,16 @@ if len(emacs_logo_root.findall("path")) != 1:
     sys.exit("The Emacs logo must be a transparent foreground mark without its purple background.")
 if "R.drawable.soulkeys_editor_emacs" not in view_source or "boolean emacsIdentity" not in view_source:
     sys.exit("The Emacs mode line must draw the transparent GNU Emacs logo asset.")
+if 'boolean readlineIdentity = "READLINE".equals(engine);' not in view_source:
+    sys.exit("The Readline mode line must have its own terminal identity.")
+readline_identity_start = view_source.find("} else if (readlineIdentity) {")
+readline_identity_end = view_source.find("} else {", readline_identity_start + 1)
+if (readline_identity_start < 0 or readline_identity_end < readline_identity_start
+        or 'canvas.drawText(">_", identity.centerX()' not in view_source[
+            readline_identity_start:readline_identity_end]
+        or "canvas.drawRoundRect(identity" in view_source[
+            readline_identity_start:readline_identity_end]):
+    sys.exit("Readline must show a plain terminal prompt mark without a logo badge.")
 if 'identityText = "EMACS".equals(engine)' in view_source:
     sys.exit("The Emacs mode line must not replace its logo with a Unicode lambda.")
 for marker in (
@@ -137,6 +152,21 @@ for marker in (
 keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
 readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
+for marker in (
+    "isSoulKeysLanguageControlHit(x)",
+    "toggleLanguage(false, true)",
+    "new Intent(this, InputLanguageSelection.class)",
+    "mLanguageSwitcher.getLocaleCount() > 1",
+    "key.soulKeysModeLineLanguage = languageCode",
+    "key.soulKeysModeLineLanguageCount = languageCount",
+    "compactLanguageModeLine",
+    "primaryCode == ' '",
+):
+
+    if marker not in ime_source and marker not in (
+            base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
+        sys.exit(f"The mode-line language control is incomplete: {marker}")
+
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)
 if selection_start < 0 or selection_end < 0 or "updateSoulKeysModeLine();" not in ime_source[selection_start:selection_end]:
@@ -171,9 +201,40 @@ if 'showSoulKeysBindings()' not in ime_source:
 
 if "mSoulKeysInputState.otherKeyPressed()" not in ime_source:
     sys.exit("On-screen Ctrl/Alt events are not using the SoulKeys input state machine.")
+if "if (handled) mSoulKeysInputState.consumeLatchedModifiers();" in ime_source:
+    sys.exit("Hardware one-shot modifiers must be consumed even when a key is unbound.")
+hardware_dispatch = ime_source.find(
+    "handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);")
+hardware_consume = ime_source.find(
+    "mSoulKeysInputState.consumeLatchedModifiers();", hardware_dispatch)
+if hardware_dispatch < 0 or hardware_consume < hardware_dispatch:
+    sys.exit("Hardware keys must consume one-shot modifiers after every dispatch.")
+touch_dispatch = ime_source.find(
+    "boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);")
+touch_consume = ime_source.find(
+    "mSoulKeysInputState.consumeLatchedModifiers();", touch_dispatch)
+if touch_dispatch < 0 or touch_consume < touch_dispatch:
+    sys.exit("Touch keys must consume one-shot modifiers even when unbound.")
+text_start = ime_source.find("public void onText(CharSequence text)")
+text_end = ime_source.find("public void onCancel()", text_start + 1)
+text_callback = ime_source[text_start:text_end] if text_start >= 0 and text_end > text_start else ""
+for marker in (
+    "mSoulKeysInputState.otherKeyPressed()",
+    "mSoulKeysInputState.consumeLatchedModifiers()",
+    "syncSoulKeysSoftModifiers()",
+    "if ((mModCtrl || mModAlt)",
+    "Character.codePointCount(text, 0, text.length()) == 1",
+    "handleSoulKeysEditorCommand(primaryCode)",
+    "mKeyboardSwitcher.onKey(primaryCode)",
+):
+    if marker not in text_callback:
+        sys.exit("Text-backed keys must use the shared soft modifier command and consume lifecycle.")
 
-if "if (handled) mSoulKeysInputState.consumeLatchedModifiers();" not in ime_source:
-    sys.exit("Hardware commands do not consume a latched on-screen modifier.")
+hardware_start = ime_source.find("private boolean handleSoulKeysHardwareKeyDown")
+hardware_end = ime_source.find("private boolean handleSoulKeysHardwareKeyUp", hardware_start + 1)
+hardware_source = ime_source[hardware_start:hardware_end] if hardware_start >= 0 and hardware_end > hardware_start else ""
+if "mSoulKeysInputState.otherKeyPressed();" not in hardware_source:
+    sys.exit("Hardware keys must mark a held on-screen modifier as a used chord.")
 
 if "mModCtrl = mSoulKeysInputState.isControlActive();" not in ime_source:
     sys.exit("Hardware modifier cleanup does not restore the shared soft modifier state.")
@@ -183,11 +244,14 @@ if "handleSoulKeysSoftModifierPress(primaryCode)" not in ime_source:
 
 if "handleSoulKeysSoftModifierRelease(primaryCode)" not in ime_source:
     sys.exit("On-screen modifier release is not normalized by SoulKeys.")
+if "android.os.SystemClock.uptimeMillis()" not in ime_source:
+    sys.exit("Ctrl/Alt lock gestures must use the monotonic event clock.")
+
 
 if "if (isSoulKeysSoftModifier(primaryCode))" not in ime_source:
     sys.exit("On-screen modifier key events are still reaching the upstream modifier switch.")
 
-    "if (!\"yank\".equals(command) && !\"rotate-yank\".equals(command))",
+if 'if (!"yank".equals(command) && !"rotate-yank".equals(command))' not in ime_source:
     sys.exit("Soft modifier state is not reset after input-view initialization.")
 
 if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
@@ -259,7 +323,7 @@ for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
                "MOTION INTENSITY", "INTERRUPTION BEHAVIOUR",
                "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
-               "SHIFT & ALTERNATE HINTS"):
+               "Shift & alternate hints"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned customization section: {marker}")
 
@@ -305,10 +369,36 @@ for marker in (
     "Repeat interval",
     "QUICK APPEARANCE PRESETS",
     "Terminal contrast",
-    "Show advanced typography and hints",
+    "Colors & palettes",
+    "Keycap geometry",
+    "Key typography",
+    "Shift & alternate hints",
+    "buildAppearanceDetail",
+    "PAGE_APPEARANCE_COLORS",
+    "PAGE_APPEARANCE_KEYS",
+    "PAGE_APPEARANCE_LABELS",
+    "PAGE_APPEARANCE_HINTS",
+    "installedVersion()",
+    "isAppearancePage(page)",
+    "private void showCustomPaletteDialog(String returnPage)",
+    "renderPage(currentPage)",
 ):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
+
+for marker in (
+    'TextView version = text(installedVersion(), 10, mutedColor());',
+    'diagnostics.addView(text("Version  ·  " + installedVersion()',
+    'about.addView(text("Version  ·  " + installedVersion()',
+    'String report = "SoulKeys " + installedVersion()',
+    'intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-" + installedVersion() + ".json");',
+):
+    if marker not in activity:
+        sys.exit(f"Settings version display is not package-driven: {marker}")
+for stale_version in ('text("0.0.7", 10, mutedColor())',
+                      'Version  ·  0.0.6', 'SoulKeys 0.0.6'):
+    if stale_version in activity:
+        sys.exit(f"Settings UI still contains a stale version string: {stale_version}")
 
 profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 if not profile_helper.is_file():
@@ -355,6 +445,13 @@ for marker in (
     "key.soulKeysModeLineEngine",
     "key.soulKeysModeLinePosition",
     "key.soulKeysModeLineSuggestions",
+    "key.soulKeysModeLineLanguage",
+    "key.soulKeysModeLineLanguageCount",
+    "globeCenterX",
+    "canvas.drawCircle(globeCenterX",
+    "canvas.drawOval(longitude",
+    "canvas.drawText(language, panel.left + 18.0f * unit",
+    "identityLeft = panel.left + 33.0f * unit",
     "soulkeys_mode_line_layout",
     "key.hint",
     "key.altHint",
@@ -388,8 +485,22 @@ for marker in (
         sys.exit(f"Keyboard switcher is missing live mode-line layout support: {marker}")
 
 keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/Keyboard.java"
-if not keyboard_model_path.is_file() or "soulKeysModeLineEngine" not in keyboard_model_path.read_text(encoding="utf-8"):
-    sys.exit("Keyboard.Key must carry separate mode-line engine metadata.")
+if not keyboard_model_path.is_file():
+    sys.exit("Missing the prepared Keyboard.Key mode-line model.")
+keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
+for marker in ("soulKeysModeLineEngine", "soulKeysModeLineLanguage",
+               "soulKeysModeLineLanguageCount"):
+    if marker not in keyboard_model_source:
+        sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
+
+input_language_activity = next(
+    (item for item in application.findall("activity")
+     if item.get("{http://schemas.android.com/apk/res/android}name")
+     == "org.pocketworkstation.pckeyboard.InputLanguageSelection"),
+    None)
+if input_language_activity is None or input_language_activity.get(
+        "{http://schemas.android.com/apk/res/android}exported") != "false":
+    sys.exit("The built-in language-selection activity must be available internally.")
 
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
@@ -459,11 +570,53 @@ input_state_path = base / "build/work/java/org/pocketworkstation/pckeyboard/Soul
 if not input_state_path.is_file():
     sys.exit("Missing the device-independent soft modifier state machine.")
 input_state_source = input_state_path.read_text(encoding="utf-8")
-for marker in ("modifierPressed", "modifierReleased", "otherKeyPressed",
-               "consumeLatchedModifiers", "clear"):
+for marker in (
+    "modifierPressed",
+    "modifierReleased",
+    "otherKeyPressed",
+    "consumeLatchedModifiers",
+    "cancelPending",
+    "clear",
+    "long doubleTapTimeoutMs",
+    "boolean doubleTap",
+    "controlPressTime",
+    "metaPressTime",
+    "modifierPressed(int modifier, long eventTimeMs)",
+    "controlLocked = doubleTap",
+    "metaLocked = doubleTap",
+    "if (controlUsed)",
+    "if (metaUsed)",
+    "controlLatched = false;",
+    "metaLatched = false;",
+):
+
     if marker not in input_state_source:
         sys.exit(f"Soft modifier state machine is missing: {marker}")
 
+cancel_pending_start = input_state_source.find("public void cancelPending()")
+cancel_method_end = input_state_source.find("public void clear()", cancel_pending_start + 1)
+cancel_pending_source = input_state_source[cancel_pending_start:cancel_method_end] if (
+    cancel_pending_start >= 0 and cancel_method_end > cancel_pending_start) else ""
+if ("controlDown = false;" not in cancel_pending_source
+        or "metaDown = false;" not in cancel_pending_source
+        or "controlLocked = false;" in cancel_pending_source
+        or "metaLocked = false;" in cancel_pending_source):
+    sys.exit("Cancelled gestures must clear held state while preserving persistent modifier locks.")
+
+for modifier in ("CONTROL", "META"):
+    press = ime_source.find(
+        "mSoulKeysInputState.modifierPressed(SoulKeysInputState." + modifier)
+    press_end = ime_source.find(");", press)
+    press_source = ime_source[press:press_end + 2] if press >= 0 and press_end >= 0 else ""
+    if "android.os.SystemClock.uptimeMillis()" not in press_source:
+        sys.exit(f"{modifier} must capture Shift's monotonic key-down time.")
+    call = ime_source.find(
+        "mSoulKeysInputState.modifierReleased(SoulKeysInputState." + modifier)
+    call_end = ime_source.find(");", call)
+    call_source = ime_source[call:call_end + 2] if call >= 0 and call_end >= 0 else ""
+    if ("android.os.SystemClock.uptimeMillis()" not in call_source
+            or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in call_source):
+        sys.exit(f"{modifier} must use Shift's monotonic double-tap timing.")
 readline_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
 if not readline_path.is_file():
     sys.exit("Missing prepared Unicode-safe Readline operations.")
@@ -639,6 +792,26 @@ for marker in (
     if marker not in foundation_test_source:
         sys.exit(f"Host-JVM release-candidate coverage is missing: {marker}")
 
+for marker in (
+    "slow second Ctrl tap",
+    "slow second Alt tap",
+    "quick second Ctrl key-down must lock Ctrl even if its release is later",
+    "quick second Alt tap must lock Alt",
+    "tapping locked Ctrl must release it",
+    "tapping locked Alt must release it",
+    "consumed Ctrl tap must not count toward a later double tap",
+    "using a one-shot Ctrl latch for a held chord must consume it on release",
+    "using a one-shot Alt latch for a held chord must consume it on release",
+    "a locked Ctrl modifier must remain locked after a held chord",
+    "a locked Alt modifier must remain locked after a held chord",
+    "pointer cancellation must preserve deliberate Ctrl and Alt locks",
+    "locked modifiers preserved through cancellation must still unlock on tap",
+    "pointer cancellation must clear one-shot modifiers without locks",
+    "pointer cancellation must release physically held soft modifiers",
+):
+    if marker not in foundation_test_source:
+        sys.exit(f"Shift-matching Ctrl/Alt modifier regression coverage is missing: {marker}")
+
 unbound_command_branch = ime_source.find(
     "dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE")
 disabled_command_branch = ime_source.find(
@@ -704,6 +877,24 @@ for marker in ("SoulKeysKeymapStore.PREFERENCES_KEY", "SoulKeysKeymapStore.PROFI
     if marker not in backup_source:
         sys.exit(f"Keymap backup/restore is missing: {marker}")
 
+pointer_tracker_path = base / "build/work/java/org/pocketworkstation/pckeyboard/PointerTracker.java"
+if not pointer_tracker_path.is_file():
+    sys.exit("Missing prepared keyboard pointer tracker.")
+pointer_tracker_source = pointer_tracker_path.read_text(encoding="utf-8")
+cancel_start = pointer_tracker_source.find("public void onCancelEvent(")
+if (cancel_start < 0 or "mListener.onCancel();" not in pointer_tracker_source[
+        cancel_start:cancel_start + 1000]):
+    sys.exit("Pointer cancellation must reach LatinIME to clear modifier state.")
+
+ime_cancel_start = ime_source.find("public void onCancel()")
+ime_cancel_end = ime_source.find("\n    private ", ime_cancel_start + 1)
+ime_cancel_source = ime_source[ime_cancel_start:ime_cancel_end] if (
+    ime_cancel_start >= 0 and ime_cancel_end > ime_cancel_start) else ""
+if "mSoulKeysInputState.cancelPending();" not in ime_cancel_source:
+    sys.exit("Touch cancellation must clear pending modifiers without dropping persistent locks.")
+if "mSoulKeysInputState.clear();" in ime_cancel_source:
+    sys.exit("Touch cancellation must not clear deliberate Ctrl/Alt locks.")
+
 shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not shift_ime_path.is_file():
     sys.exit("Missing prepared input-method Shift handler.")
@@ -765,6 +956,8 @@ settings_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKey
 if not settings_path.is_file():
     sys.exit("Missing prepared SoulKeys Settings activity.")
 settings_source = settings_path.read_text(encoding="utf-8")
+if '"Readline editing  ·  default"' not in settings_source:
+    sys.exit("Settings must identify Readline as the default editing profile.")
 home_start = settings_source.find("private void buildHome(LinearLayout root)")
 home_end = settings_source.find("\n    private void ", home_start + 1)
 if home_start < 0 or home_end < 0:
@@ -832,4 +1025,159 @@ for marker in (
     if marker not in settings_source:
         sys.exit(f"Settings navigation does not preserve scroll position: {marker}")
 
-print("Prepared layout, guide walkthroughs, scroll restoration, customization renderer, keybinding engine and IME navigation cleanup passed.")
+for marker in (
+    "addGuideQuickStart(root, true)",
+    "addGuideQuickStart(root, false)",
+    "private CharSequence guidePreviewContent(",
+    "guideTouchInstruction(shortcut)",
+    "guideShortcutSteps(shortcut)",
+    "private CharSequence guideShortcutKeycaps(String shortcut)",
+    'new android.text.SpannableStringBuilder("TAP  ")',
+    "NO KEYS  ·  POSITION THE CURSOR",
+    "keySequence.setText(guideShortcutKeycaps(",
+    '"C-Space"',
+    '"C-w"',
+    '"C-y"',
+    "new GuideMotionDemoView(this, shortcut, command, preview,",
+    "this.keyStrokes = guideShortcutSteps(this.shortcut)",
+    "private void drawGuideKeySequence(",
+    "drawGuideKeySequence(canvas",
+    'action = "TAP " + labels.get(activeToken);',
+    "boolean isLatched = modifiers.get(i)",
+    'if ("Backspace".equalsIgnoreCase(raw)) return "BKSP";',
+    'if ("Space".equalsIgnoreCase(raw)) return "SPACE";',
+    'canvas.drawText("→", x + separatorWidth * 0.5f,',
+    "KEYS RELEASED",
+    "progress < 0.64f",
+    "ValueAnimator.ofFloat(0.0f, 1.0f)",
+    "drawEditorState(canvas, example.before",
+    "drawEditorState(canvas, example.after",
+    "ANIMATED EDITOR PREVIEW",
+    "Play demo  ▶",
+    "KEY PRESSES  /  LIVE EDITOR PREVIEW",
+    'if ("READLINE".equals(editorMode))',
+    'canvas.drawText(">_", (badgeLeft + badgeRight) * 0.5f',
+    "drawGuideModeLine(canvas, height - dp(42), height - dp(14)",
+    "animator.setRepeatCount(0)",
+    "android.animation.AnimatorListenerAdapter",
+    "if (animator == animation)",
+    "animator.setDuration(Math.max(1L, 2200L * 100L / speed))",
+    "autoPlayStarted",
+    "canvas.drawText(step, (left + right) * 0.5f",
+    "SoulKeysGuidePreview.activeStepNumber(totalTokens, progress)",
+
+    "float right = getWidth() - dp(14)",
+    "float x = right - contentWidth * scale",
+    "drawGuideKeySequence(canvas, dp(67), dp(58), dp(76)",
+    "drawEditorState(canvas, example.before, dp(88)",
+    "getGlobalVisibleRect(visible)",
+    "dp(190)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
+
+guide_demo_start = settings_source.index("private final class GuideMotionDemoView")
+guide_demo_end = settings_source.index("private final class MotionDemoView", guide_demo_start)
+guide_demo_source = settings_source[guide_demo_start:guide_demo_end]
+if "ValueAnimator.INFINITE" in guide_demo_source:
+    sys.exit("Guide demos must play once and return to the beginning, not loop forever.")
+
+if settings_source.count("new Button(this)") != 7:
+    sys.exit("Every Settings button must be included in shared palette styling.")
+
+for marker in (
+    "private android.graphics.drawable.StateListDrawable buttonBackground(",
+    "button.setBackgroundTintList(null)",
+    "button.setBackground(buttonBackground(normal, pressed, radius, outline))",
+    "SoulKeysTheme.functionBackground(currentTheme())",
+    "SoulKeysTheme.pressedBackground(currentTheme())",
+    "styleSettingsButton(button, primary, 13)",
+    "styleSettingsButton(select, selected, 12)",
+    "styleSettingsButton(preview, false, 12)",
+    "styleSettingsButton(chip, active, 20)",
+    "styleSettingsButton(tile, selected, 12)",
+    "styleSettingsButton(back, false, 14)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings buttons are missing visible palette styling: {marker}")
+
+if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in settings_source:
+    sys.exit("Settings navigation must not fade or slide the entire screen on every rebuild.")
+if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
+    sys.exit("Settings content must be laid out at its final position without a transition flash.")
+
+keyboard_defaults_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+keyboard_defaults = keyboard_defaults_path.read_text(encoding="utf-8")
+for marker in (
+    'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
+    'return oneOf(value, "seventh", "seventh", "space");',
+    "MODE_LINE_DEFAULT_MIGRATION_KEY",
+    "public static void migrateDefaults(SharedPreferences preferences)",
+):
+    if marker not in keyboard_defaults:
+        sys.exit(f"Keyboard settings are missing the seventh-row default/migration: {marker}")
+
+preferences_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
+preferences_source = preferences_path.read_text(encoding="utf-8")
+if "SoulKeysKeyboardSettings.migrateDefaults(preferences);" not in preferences_source:
+    sys.exit("Existing installations are not migrated to the seventh-row mode-line default.")
+
+modes_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java"
+modes_source = modes_path.read_text(encoding="utf-8")
+if "public static EditorEngine defaultEngine()" not in modes_source or "return READLINE;" not in modes_source:
+    sys.exit("Readline must be the default editing engine.")
+if "SoulKeysModes.EditorEngine.defaultEngine()" not in preferences_source:
+    sys.exit("Missing editor-mode preferences must fall back to the Readline default.")
+if 'engine == null ? SoulKeysModes.EditorEngine.defaultEngine() : engine' not in preferences_source:
+    sys.exit("Resetting the editor engine must use the Readline default.")
+
+sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+sound_manager_source = sound_manager_path.read_text(encoding="utf-8")
+for marker in (
+    'private String selectedSound = "akko-lavenders";',
+    'preferences.getString("soulkeys_sound_pack", "akko-lavenders")',
+    'return "akko-lavenders";',
+):
+    if marker not in sound_manager_source:
+        sys.exit(f"Akko Lavenders is not the runtime sound fallback: {marker}")
+
+profile_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java"
+profile_source = profile_path.read_text(encoding="utf-8")
+for marker in (
+    'choose(soundPack, "akko-lavenders"',
+    '"akko-lavenders", 65, false, false, true',
+):
+    if marker not in profile_source:
+        sys.exit(f"Default profiles are missing the Akko Lavenders sound pack: {marker}")
+
+profile_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+profile_store_source = profile_store_path.read_text(encoding="utf-8")
+if 'preferences.getString("soulkeys_sound_pack", "akko-lavenders")' not in profile_store_source:
+    sys.exit("New profile captures do not use Akko Lavenders when no pack is saved.")
+
+settings_defaults = (
+    'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
+    'addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh"',
+    'new String[] {"seventh", "space"}',
+    'private String soundFilter = "Mechanical";',
+    '"Akko Lavenders is selected when no sound pack has been saved.',
+)
+for marker in settings_defaults:
+    if marker not in settings_source:
+        sys.exit(f"Settings UI is missing the new default selection: {marker}")
+
+prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
+if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 5:
+    sys.exit("Prepared IME mode-line selection/rendering must default to the seventh row.")
+for marker in (
+    'print("[INFO] Default mode line: dedicated seventh row")',
+    "soulkeys_mode_line_layout",
+):
+    if marker not in prepare_source:
+        sys.exit(f"Prepared build setup is missing the seventh-row default: {marker}")
+
+foundation_test = (base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java").read_text(encoding="utf-8")
+if '"akko-lavenders".equals(defaults.getSoundPack())' not in foundation_test:
+    sys.exit("Host-JVM tests do not assert Akko Lavenders as the default profile sound.")
+
+print("Prepared layout, seventh-row default, Akko sound default, guide walkthroughs, scroll restoration and IME checks passed.")

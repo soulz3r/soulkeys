@@ -2,6 +2,38 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.8
+
+- Audited the Readline and Emacs guide walkthrough examples against their command semantics; corrected next-line column preservation, made the saved mark visible in its preview, and clarified that go-to-line moves the cursor rather than selecting a line.
+- The animated guide mode-line step counter now advances for each individual key tap, including modifier and key presses within one shortcut, instead of counting only shortcut chords.
+
+### Appearance and mode-line controls
+
+- Turn Appearance into a dedicated hub with a live keyboard preview and focused pages for palettes, keycap geometry, primary typography, and alternate hints.
+- Show the installed package version in the home badge, About, Diagnostics, and copied diagnostic reports instead of stale hardcoded versions.
+- Add a real globe control to the mode line. Tap it to cycle configured input languages, or open the language selector when only one or no language is configured; keep it available in both seventh-row and compact Spacebar mode-line layouts.
+
+### Default behavior and learning polish
+
+- Make Readline the default editing profile whenever no editor mode has been saved; preserve an explicitly saved Standard or Emacs choice.
+- Make the dedicated seventh-row editor mode line the default for new installs and migrate the previously persisted compact default once on upgrade; compact Spacebar mode remains selectable.
+- Select the Akko Lavenders sound pack when no sound pack has been saved, including runtime playback, Settings, and newly created profiles. The separate master sound switch remains opt-in.
+- Replace static Readline and Emacs before/after examples with replayable animated editor previews.
+- Audit every built-in guide example against its edit operation; correct cursor direction, deletion results, character and line transposition, sentence and paragraph navigation, blank-line deletion, line joining, mark/region state, quoted insertion, and kill-ring rotation.
+- Make the Emacs quick start demonstrate setting the mark first, extending the region with two M-f commands, then killing and yanking it.
+- Play each visible guide preview once, return its timeline to the beginning when finished, and let the Play demo button restart it on demand.
+- Show the active editor profile and live command state in each guide preview's bottom mode line; use a filled block cursor instead of a pipe.
+- Animate actual shortcut keycaps in every command preview, including latched Ctrl/Alt modifiers and ordered multi-stroke sequences; show the editor result after the key sequence completes.
+- Autoplay each visible guide preview once and return it to the beginning when complete; keep manual replay available and stop playback when a preview leaves the screen.
+- Put the animated key sequence at the preview's upper right and center the current step counter in the bottom mode line.
+- Use filled, palette-based Settings buttons with clear idle, focused, and pressed states.
+- Make on-screen Ctrl/Alt follow Shift's tap lifecycle: one tap enables, a slow second tap cancels, a quick double-tap locks, and a tap unlocks.
+- Increase the dedicated mode-line row to 30dp and give Readline a plain terminal `>_` identity without a separate logo badge.
+- Support held Ctrl/Alt chords alongside one-shot and locked modifier states.
+- Consume one-shot Ctrl/Alt after any next key, including unbound and text-backed keys, and keep their state synchronized through held chords.
+- Cancel pending one-shot or held Ctrl/Alt state when Android cancels a pointer stream, but preserve deliberate locks just as Shift does.
+- Keep explicitly saved sound-pack choices and post-migration mode-line choices intact.
+
 ## 0.0.7 - GNU Readline and Emacs editing engine
 
 ### Release-candidate hardening

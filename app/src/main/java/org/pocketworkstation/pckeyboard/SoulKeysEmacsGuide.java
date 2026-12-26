@@ -53,7 +53,7 @@ public final class SoulKeysEmacsGuide {
                 "M-a moves to a sentence start."},
         {"end-of-sentence", "Word movement", "Move to the end of the current sentence.",
                 "M-e moves to a sentence end."},
-        {"backward-paragraph", "Word movement", "Move to the beginning of the previous paragraph.",
+        {"backward-paragraph", "Word movement", "Move to the beginning of the current paragraph, or the previous paragraph when already at its beginning.",
                 "M-{ moves backward by paragraph."},
         {"forward-paragraph", "Word movement", "Move to the beginning of the next paragraph.",
                 "M-} moves forward by paragraph."},

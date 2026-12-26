@@ -53,7 +53,7 @@ public final class SoulKeysSoundManager {
     private final Map<Integer, SampleInfo> sampleInfo = new HashMap<Integer, SampleInfo>();
 
     private SoundPool soundPool;
-    private String selectedSound = "gboard";
+    private String selectedSound = "akko-lavenders";
     private float volume = 0.65f;
     private boolean soundCharacters = true;
     private boolean soundSpace = true;
@@ -127,7 +127,7 @@ public final class SoulKeysSoundManager {
     public synchronized void configure(SharedPreferences preferences) {
         if (preferences == null || released) return;
         selectedSound = normalizeSound(
-                preferences.getString("soulkeys_sound_pack", "gboard"));
+                preferences.getString("soulkeys_sound_pack", "akko-lavenders"));
         int percent = preferences.getInt("soulkeys_sound_volume", 65);
         volume = Math.max(0, Math.min(100, percent)) / 100.0f;
         soundCharacters = SoulKeysKeyboardSettings.bool(preferences, "soulkeys_sound_characters");
@@ -433,7 +433,7 @@ public final class SoulKeysSoundManager {
     private static String normalizeSound(String sound) {
         if ("gboard".equals(sound) || isTone(sound)) return sound;
         for (String id : PACK_IDS) if (id.equals(sound)) return id;
-        return "gboard";
+        return "akko-lavenders";
     }
 
     private static final class SampleInfo {

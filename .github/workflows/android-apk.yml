@@ -2,7 +2,7 @@ name: Android APK build
 
 on:
   push:
-    branches: [main, '0.0.6', '0.0.7']
+    branches: [main, '0.0.6', '0.0.7', '0.0.8']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -51,14 +51,29 @@ jobs:
           test "$(scripts/version.sh --tag)" = "v$VERSION_NAME"
           test "$(scripts/version.sh --apk)" = "soulkeys-$VERSION_NAME.apk"
           test "$(scripts/version.sh --code)" -gt 0
+          VERSION_CODE="$(scripts/version.sh --code)"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "apk_name=$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
         run: ./build.sh --no-serve
 
-      - name: Verify prepared keyboard and milestone controls
-        run: python3 scripts/test-prepared-layout.py
+      - name: Verify prepared keyboard, package identity and APK integrity
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          APK_NAME: ${{ steps.version.outputs.apk_name }}
+        run: |
+          set -euo pipefail
+          python3 scripts/test-prepared-layout.py
+          apk="build/$APK_NAME"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk")"
+          expected="package: name='com.soulz3r.soulkeys' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
+          grep -Fq "$expected" <<< "$badging"
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4

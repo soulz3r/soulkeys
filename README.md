@@ -2,28 +2,29 @@
 
 **A configurable Android keyboard for deliberate text editing.**
 
-SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
+SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** 0.0.7 is the active development milestone. This is not a 0.1.0 feature-complete release. Some settings and reference screens describe planned modes and are labelled accordingly.
+> **Development status:** 0.0.8 is the active development branch. This is not a 0.1.0 feature-complete release. Some settings and reference screens describe planned modes and are labelled accordingly.
 
 ## Current state
 
-| Area | 0.0.7 status |
+| Area | 0.0.8 status |
 | --- | --- |
 | Terminal-oriented keyboard layout | Available |
-| Standard editing profile | Available as the normal editor path |
-| Readline editing profile and guide | Implemented; release-candidate behavior checks added |
+| Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
+| Standard editing profile | Available as an optional editor path |
 | Emacs editing profile and guide | Implemented; release-candidate behavior checks added |
 | Emacs binding reference and practice screen | Available |
 | Custom Emacs key bindings | Available |
-| Seven-row mode-line layout | Available as a layout option |
-| Compact mode-line layout | Current default |
+| Seven-row mode-line layout | Available and enabled by default |
+| Compact mode-line layout | Available as an optional alternative |
+| Default sound pack | Akko Lavenders (sound output remains opt-in) |
 | Standard QWERTY product layout | Planned for 0.1.0 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.7 |
+| Complete Vim editing engine | Planned; not implemented in 0.0.8 |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Emoji/ASCII/Unicode character panel | Planned for 0.1.0 |
 
-The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an expandable explanation with a before/after text preview for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
+The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an explanation plus a replayable animated editor demonstration for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
 
 ### Readline mode
 
@@ -33,7 +34,7 @@ This is a SoulKeys Readline-style Android text-editing profile, not a promise to
 
 ### Emacs mode
 
-Emacs mode uses Ctrl (<code>C-</code>) and Meta (<code>M-</code>) bindings, multi-chord commands, numeric arguments, mark/point regions, a kill ring, search, navigation, and text transformations.
+Emacs mode uses Ctrl (<code>C-</code>) and Meta (<code>M-</code>) bindings, multi-chord commands, numeric arguments, mark/point regions, a kill ring, search, navigation, and text transformations. On-screen Ctrl and Alt follow Shift's tap lifecycle: tap once to enable, tap again slowly to cancel, double-tap to lock, and tap again to unlock.
 
 A few important examples:
 
@@ -48,11 +49,11 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an expandable walkthrough with a specific explanation and before/after example; both guides explain multi-key prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
+The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an explanation and an animated editor preview. Visible previews autoplay once, return to their initial state when finished, and can be restarted with Play demo. They show the actual keycaps being tapped, modifier activation and locking, multi-key sequence order, and the resulting text change; both guides explain prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
 
 ### Vim mode
 
-The Vim Settings page remains a roadmap/learning placeholder in 0.0.7. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
+The Vim Settings page remains a roadmap/learning placeholder in 0.0.8. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
 
 ## 0.1.0 product target
 
@@ -181,6 +182,8 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-## 0.0.7 release candidate
+## 0.0.8 release candidate
 
-The release is published as a GitHub pre-release from the `v0.0.7` tag. Pushing the `v0.0.7` tag triggers the release workflow, which builds and signs the APK before creating the GitHub pre-release. It requires a persistent signing keystore and the repository secrets listed in [the 0.0.7 release guide](docs/RELEASE-0.0.7.md). Run `./scripts/test-local.sh` for the full local source, foundation, build, prepared-source and APK-signature gate. A passing CI build does not replace the device/editor acceptance checklist.
+SoulKeys 0.0.8 is prepared as a GitHub pre-release for direct APK sideloading, not a Google Play release. The `v0.0.8` tag will trigger `.github/workflows/release-0.0.8.yml`, which rebuilds the tagged source with the persistent release keystore, verifies the APK package identity, signature and alignment, creates `SHA256SUMS`, and publishes both files.
+
+The release gates and physical-device/editor acceptance checklist are documented in [the 0.0.8 release guide](docs/RELEASE-0.0.8.md). Run `./scripts/test-local.sh` for shell/Python checks, host-JVM tests, the Android build, prepared-source audit, APK metadata, signature and alignment checks. A green CI build does not replace testing the keyboard on a real device. The `0.0.8` branch remains separate from `main`; do not publish the tag until the final checks pass and the release is explicitly approved.

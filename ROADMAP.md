@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current development milestone:** 0.0.7  
+**Current development milestone:** 0.0.8  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
@@ -103,7 +103,7 @@ The 0.0.8.x numbers are internal implementation milestone identifiers. They are 
 
 ### 0.0.8.7 — Seventh-row mode line
 
-- Make the seventh row the default mode-line placement.
+- [x] Make the seventh row the default mode-line placement.
 - Add Standard, Emacs, and Vim logo controls that switch editing modes when tapped.
 - Keep the globe control at the far right.
 - Globe tap opens SoulKeys Settings.

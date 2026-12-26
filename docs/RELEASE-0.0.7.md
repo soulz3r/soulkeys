@@ -1,4 +1,4 @@
-# SoulKeys 0.0.7 release candidate
+# Historical release checklist: SoulKeys 0.0.7
 
 **Version:** 0.0.7  
 **Android package:** `com.soulz3r.soulkeys`  
@@ -6,7 +6,7 @@
 **Git tag:** `v0.0.7`  
 **Distribution:** GitHub pre-release for direct sideloading
 
-This document is the release gate and operator guide for the 0.0.7 tag. Pushing the `v0.0.7` Git tag starts the release workflow. It checks out the tagged source, builds and signs the APK with the existing release key, then creates the GitHub pre-release and uploads the APK plus checksum. Do not publish it until the signing secrets are configured and the final device checklist is complete.
+This document is retained as the historical release gate and operator guide for the 0.0.7 tag. Pushing the `v0.0.7` Git tag starts the release workflow. It checks out the tagged source, builds and signs the APK with the existing release key, then creates the GitHub pre-release and uploads the APK plus checksum. Do not publish it until the signing secrets are configured and the final device checklist is complete.
 
 ## Scope and known limitations
 

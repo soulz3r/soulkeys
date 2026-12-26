@@ -271,6 +271,10 @@ def prepare_manifest(path: Path, application_id: str) -> None:
             android:name="{UPSTREAM_PACKAGE}.SoulKeysSettingsActivity"
             android:exported="false"
             android:label="SoulKeys settings" />
+        <activity
+            android:name="{UPSTREAM_PACKAGE}.InputLanguageSelection"
+            android:exported="false"
+            android:label="Input languages" />
     </application>
 </manifest>
 """
@@ -397,7 +401,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Could not locate compact Fn resource constant")
     compact_selector = """    private int compactKeyboardXml() {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "space"))
+        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"))
                 ? R.xml.kbd_compact_seventh : R.xml.kbd_compact;
     }
 
@@ -632,7 +636,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
 
     for key in list(bottom_row.findall("Key")):
         bottom_row.remove(key)
-    widths = {"Ctrl": "14%p", "Space": "72%p", "Alt": "14%p"}
+    widths = {"Ctrl": "18.635%p", "Space": "62.73%p", "Alt": "18.635%p"}
     for label in ("Ctrl", "Space", "Alt"):
         key = bottom_by_label[label]
         key.set(keyboard_attr("keyWidth"), widths[label])
@@ -649,11 +653,11 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
-    # The full mode-line option is a separate layout resource. The default
-    # compact layout keeps the status display on the real Space key.
+    # The full mode-line option is the default separate layout resource.
+    # Space-key compact mode remains available as an alternate.
     seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
     mode_line_row = ET.Element("Row", {
-        keyboard_attr("keyHeight"): "24dp",
+        keyboard_attr("keyHeight"): "30dp",
         keyboard_attr("verticalGap"): "0px",
     })
     mode_line_row.append(ET.Element("Key", {
@@ -1341,12 +1345,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private boolean handleSoulKeysSoftModifierPress(int primaryCode) {
         if (primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT) {
-            mSoulKeysInputState.modifierPressed(SoulKeysInputState.CONTROL);
+            mSoulKeysInputState.modifierPressed(SoulKeysInputState.CONTROL,
+                    android.os.SystemClock.uptimeMillis());
             syncSoulKeysSoftModifiers();
             return true;
         }
         if (primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT) {
-            mSoulKeysInputState.modifierPressed(SoulKeysInputState.META);
+            mSoulKeysInputState.modifierPressed(SoulKeysInputState.META,
+                    android.os.SystemClock.uptimeMillis());
             syncSoulKeysSoftModifiers();
             return true;
         }
@@ -1355,13 +1361,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private boolean handleSoulKeysSoftModifierRelease(int primaryCode) {
         if (primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT) {
-            mSoulKeysInputState.modifierReleased(SoulKeysInputState.CONTROL);
+            mSoulKeysInputState.modifierReleased(SoulKeysInputState.CONTROL,
+                    android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
             syncSoulKeysSoftModifiers();
             updateSoulKeysModeLine();
             return true;
         }
         if (primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT) {
-            mSoulKeysInputState.modifierReleased(SoulKeysInputState.META);
+            mSoulKeysInputState.modifierReleased(SoulKeysInputState.META,
+                    android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
             syncSoulKeysSoftModifiers();
             updateSoulKeysModeLine();
             return true;
@@ -2198,6 +2208,24 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 .show();
     }
 
+    private boolean isSoulKeysLanguageControlHit(int x) {
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null) return false;
+        Keyboard keyboard = view.getKeyboard();
+        if (keyboard == null) return false;
+        boolean compact = "space".equals(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getString("soulkeys_mode_line_layout", "seventh"));
+        int expectedCode = compact ? ' ' : SoulKeysModes.KEYCODE_MODE_LINE;
+        int hitWidth = Math.round(36.0f * getResources().getDisplayMetrics().density);
+        for (Keyboard.Key key : keyboard.getKeys()) {
+            if (key.codes == null || key.codes.length == 0
+                    || key.codes[0] != expectedCode) continue;
+            return x >= key.x && x <= key.x + hitWidth;
+        }
+        return false;
+    }
+
     public void updateSoulKeysModeLine() {
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return;
@@ -2239,10 +2267,16 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 pendingPrefix, mSoulKeysSearchActive, mSoulKeysSearchBackward,
                 mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
                 cursorPosition, availableBindings);
+        java.util.Locale activeLanguage = mLanguageSwitcher == null
+                ? null : mLanguageSwitcher.getInputLocale();
+        String languageCode = activeLanguage == null ? "??"
+                : activeLanguage.getLanguage().toUpperCase(java.util.Locale.ROOT);
+        int languageCount = mLanguageSwitcher == null
+                ? 0 : mLanguageSwitcher.getLocaleCount();
 
         boolean compactModeLine = "space".equals(
                 android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                        .getString("soulkeys_mode_line_layout", "space"));
+                        .getString("soulkeys_mode_line_layout", "seventh"));
         for (Keyboard.Key key : keyboard.getKeys()) {
             if (key.codes == null || key.codes.length == 0) continue;
             int code = key.codes[0];
@@ -2256,6 +2290,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 key.altHint = display.detail;
                 key.soulKeysModeLinePosition = display.position;
                 key.soulKeysModeLineSuggestions = display.suggestions;
+                key.soulKeysModeLineLanguage = languageCode;
+                key.soulKeysModeLineLanguageCount = languageCount;
                 view.invalidateKey(key);
             }
         }
@@ -2358,12 +2394,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return alreadyConsumed;
         }
 
+        mSoulKeysInputState.otherKeyPressed();
         mModCtrl = control || mSoulKeysInputState.isControlActive();
         mModAlt = alt || meta || mSoulKeysInputState.isMetaActive();
         boolean handled;
         try {
             handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);
-            if (handled) mSoulKeysInputState.consumeLatchedModifiers();
+            mSoulKeysInputState.consumeLatchedModifiers();
         } finally {
             mModCtrl = mSoulKeysInputState.isControlActive();
             mModAlt = mSoulKeysInputState.isMetaActive();
@@ -2439,7 +2476,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // User released a finger outside any key.
         InputConnection current = getCurrentInputConnection();
         if (mSoulKeysSearchActive) clearSoulKeysSearch(current, true);
-        mSoulKeysInputState.clear();
+        mSoulKeysInputState.cancelPending();
         syncSoulKeysSoftModifiers();
         mSoulKeysEmacsEngine.cancel();
         mSoulKeysArgumentActive = false;
@@ -2457,6 +2494,58 @@ def prepare_editor_modes(java_dir: Path) -> None:
         fail("Could not reset SoulKeys modifier state on input cancellation")
     text = text.replace(soft_cancel_anchor, soft_cancel_new)
 
+    on_text_start = text.find("    public void onText(CharSequence text) {")
+    on_text_end = text.find("\n    public void onCancel()", on_text_start + 1)
+    if on_text_start < 0 or on_text_end < 0:
+        fail("Could not locate LatinIME.onText callback")
+    on_text_source = text[on_text_start:on_text_end]
+    on_text_start_anchor = """        InputConnection ic = getCurrentInputConnection();
+        if (ic == null)
+            return;"""
+    if on_text_source.count(on_text_start_anchor) != 1:
+        fail("Could not locate text-backed key input lifecycle")
+    on_text_source = on_text_source.replace(
+        on_text_start_anchor,
+        on_text_start_anchor + """
+        mSoulKeysInputState.otherKeyPressed();
+        syncSoulKeysSoftModifiers();
+        if ((mModCtrl || mModAlt)
+                && Character.codePointCount(text, 0, text.length()) == 1) {
+            int primaryCode = Character.codePointAt(text, 0);
+            if (handleSoulKeysEditorCommand(primaryCode)) {
+                mSoulKeysInputState.consumeLatchedModifiers();
+                syncSoulKeysSoftModifiers();
+                updateSoulKeysModeLine();
+                mKeyboardSwitcher.onKey(primaryCode);
+                mEnteredText = null;
+                return;
+            }
+        }""",
+    )
+    text_key_anchor = """                handleCharacter(c, codes);
+                return;"""
+    if on_text_source.count(text_key_anchor) != 1:
+        fail("Could not locate predictive text-backed key completion")
+    on_text_source = on_text_source.replace(
+        text_key_anchor,
+        """                handleCharacter(c, codes);
+                mSoulKeysInputState.consumeLatchedModifiers();
+                syncSoulKeysSoftModifiers();
+                updateSoulKeysModeLine();
+                return;""",
+    )
+    text_commit_anchor = "        mEnteredText = text;"
+    if on_text_source.count(text_commit_anchor) != 1:
+        fail("Could not locate committed text-backed key completion")
+    on_text_source = on_text_source.replace(
+        text_commit_anchor,
+        text_commit_anchor + """
+        mSoulKeysInputState.consumeLatchedModifiers();
+        syncSoulKeysSoftModifiers();
+        updateSoulKeysModeLine();""",
+    )
+    text = text[:on_text_start] + on_text_source + text[on_text_end:]
+
     onkey_anchor = '    public void onKey(int primaryCode, int[] keyCodes, int x, int y) {'
     if text.count(onkey_anchor) != 1:
         fail("Could not locate LatinIME onKey method")
@@ -2465,7 +2554,22 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
-        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+        boolean compactLanguageModeLine = "space".equals(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getString("soulkeys_mode_line_layout", "seventh"));
+        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE
+                || (primaryCode == ' ' && compactLanguageModeLine
+                        && isSoulKeysLanguageControlHit(x))) {
+            if (isSoulKeysLanguageControlHit(x)) {
+                if (mLanguageSwitcher != null
+                        && mLanguageSwitcher.getLocaleCount() > 1) {
+                    toggleLanguage(false, true);
+                } else {
+                    Intent languages = new Intent(this, InputLanguageSelection.class);
+                    languages.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(languages);
+                }
+            }
             updateSoulKeysModeLine();
             return;
         }
@@ -2476,9 +2580,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return;
         }
         syncSoulKeysSoftModifiers();
-        if (handleSoulKeysEditorCommand(primaryCode)) {
-            mSoulKeysInputState.consumeLatchedModifiers();
-            syncSoulKeysSoftModifiers();
+        boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);
+        mSoulKeysInputState.consumeLatchedModifiers();
+        syncSoulKeysSoftModifiers();
+        if (soulKeysCommandHandled) {
             updateSoulKeysModeLine();
             mKeyboardSwitcher.onKey(primaryCode);
             mEnteredText = null;
@@ -2802,6 +2907,32 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "                repeatPreferences.getInt(\"soulkeys_repeat_start_delay\",\n"
         "                        res.getInteger(R.integer.config_delay_before_key_repeat_start))));",
     )
+    cancel_anchor = """    public void onCancelEvent(int x, int y, long eventTime) {
+        if (DEBUG)
+            debugLog("onCancelEvt:", x, y);
+        mHandler.cancelKeyTimers();
+        mHandler.cancelPopupPreview();
+        showKeyPreviewAndUpdateKey(NOT_A_KEY);
+        mIsInSlidingKeyInput = false;
+        int keyIndex = mKeyState.getKeyIndex();
+        if (isValidKeyIndex(keyIndex))
+           mProxy.invalidateKey(mKeys[keyIndex]);
+    }"""
+    cancel_replacement = """    public void onCancelEvent(int x, int y, long eventTime) {
+        if (DEBUG)
+            debugLog("onCancelEvt:", x, y);
+        mHandler.cancelKeyTimers();
+        mHandler.cancelPopupPreview();
+        showKeyPreviewAndUpdateKey(NOT_A_KEY);
+        mIsInSlidingKeyInput = false;
+        int keyIndex = mKeyState.getKeyIndex();
+        if (isValidKeyIndex(keyIndex))
+           mProxy.invalidateKey(mKeys[keyIndex]);
+        if (mListener != null) mListener.onCancel();
+    }"""
+    if tracker_text.count(cancel_anchor) != 1:
+        fail("Could not locate PointerTracker cancellation callback")
+    tracker_text = tracker_text.replace(cancel_anchor, cancel_replacement)
     tracker.write_text(tracker_text, encoding="utf-8")
 
     view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
@@ -3698,7 +3829,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         key_class_anchor + "\n"
         + "        public String soulKeysModeLineEngine;\n"
         + "        public String soulKeysModeLinePosition;\n"
-        + "        public String soulKeysModeLineSuggestions;\n",
+        + "        public String soulKeysModeLineSuggestions;\n"
+        + "        public String soulKeysModeLineLanguage;\n"
+        + "        public int soulKeysModeLineLanguageCount;\n",
     )
     keyboard_path.write_text(keyboard_source, encoding="utf-8")
 
@@ -3752,17 +3885,53 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 Color.green(accentColor), Color.blue(accentColor)));
         canvas.drawRoundRect(panel, radius, radius, edgePaint);
 
+        final float globeCenterX = panel.left + 10.0f * unit;
+        final float globeRadius = 5.6f * unit;
+        Paint globePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        globePaint.setStyle(Paint.Style.STROKE);
+        globePaint.setStrokeWidth(Math.max(1.0f, 1.0f * unit));
+        globePaint.setColor(accentColor);
+        globePaint.setAlpha(key.soulKeysModeLineLanguageCount > 1 ? 245 : 175);
+        canvas.drawCircle(globeCenterX, centerY, globeRadius, globePaint);
+        RectF longitude = new RectF(globeCenterX - globeRadius * 0.48f,
+                centerY - globeRadius, globeCenterX + globeRadius * 0.48f,
+                centerY + globeRadius);
+        canvas.drawOval(longitude, globePaint);
+        canvas.drawLine(globeCenterX - globeRadius * 0.92f, centerY,
+                globeCenterX + globeRadius * 0.92f, centerY, globePaint);
+        RectF latitude = new RectF(globeCenterX - globeRadius,
+                centerY - globeRadius * 0.38f, globeCenterX + globeRadius,
+                centerY + globeRadius * 0.38f);
+        canvas.drawOval(latitude, globePaint);
+        globePaint.setAlpha(255);
+        String language = key.soulKeysModeLineLanguage == null
+                ? "" : key.soulKeysModeLineLanguage.trim();
+        if (!language.isEmpty()) {
+            Paint languagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            languagePaint.setColor(hintColor);
+            languagePaint.setAlpha(key.soulKeysModeLineLanguageCount > 1 ? 235 : 175);
+            languagePaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            languagePaint.setTextAlign(Paint.Align.LEFT);
+            languagePaint.setTextSize((compact ? 6.0f : 6.8f) * unit);
+            float languageBaseline = centerY
+                    - (languagePaint.ascent() + languagePaint.descent()) * 0.5f;
+            canvas.drawText(language, panel.left + 18.0f * unit,
+                    languageBaseline, languagePaint);
+        }
+
         final float blockSize = Math.min(compact ? 21.0f : 23.0f,
                 Math.max(15.0f, key.height / unit - (compact ? 9.0f : 5.0f))) * unit;
         final float blockWidth = blockSize + (compact ? 8.0f : 10.0f) * unit;
-        RectF identity = new RectF(panel.left + 4.0f * unit,
+        final float identityLeft = panel.left + 33.0f * unit;
+        RectF identity = new RectF(identityLeft,
                 centerY - blockSize * 0.5f,
-                panel.left + 4.0f * unit + blockWidth,
+                identityLeft + blockWidth,
                 centerY + blockSize * 0.5f);
 
         String engine = key.soulKeysModeLineEngine == null
                 ? "STANDARD" : key.soulKeysModeLineEngine.trim();
         boolean emacsIdentity = "EMACS".equals(engine);
+        boolean readlineIdentity = "READLINE".equals(engine);
         if (emacsIdentity) {
             android.graphics.drawable.Drawable emacsLogo =
                     getContext().getDrawable(R.drawable.soulkeys_editor_emacs);
@@ -3774,6 +3943,15 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                         logoLeft + logoSize, logoTop + logoSize);
                 emacsLogo.draw(canvas);
             }
+        } else if (readlineIdentity) {
+            Paint terminalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            terminalPaint.setColor(accentColor);
+            terminalPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            terminalPaint.setTextAlign(Paint.Align.CENTER);
+            terminalPaint.setTextSize((compact ? 13.0f : 15.0f) * unit);
+            float terminalBaseline = centerY
+                    - (terminalPaint.ascent() + terminalPaint.descent()) * 0.5f;
+            canvas.drawText(">_", identity.centerX(), terminalBaseline, terminalPaint);
         } else {
             Paint identityPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             identityPaint.setColor(accentColor);
@@ -3871,7 +4049,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             if (key.codes != null && key.codes.length > 0 && key.codes[0] == ' '
                     && "space".equals(android.preference.PreferenceManager
                             .getDefaultSharedPreferences(getContext())
-                            .getString("soulkeys_mode_line_layout", "space"))) {
+                            .getString("soulkeys_mode_line_layout", "seventh"))) {
                 drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
                         soulAccentColor, soulHintColor, soulDensity, soulTheme, true);
                 continue;
@@ -4179,7 +4357,8 @@ def main() -> None:
 
     print("[OK] Prepared SoulKeys application sources.")
     print("[INFO] Package: " + application_id)
-    print("[INFO] Default layout: SoulKeys six-row compact (portrait and landscape)")
+    print("[INFO] Base keyboard: SoulKeys six-row compact (portrait and landscape)")
+    print("[INFO] Default mode line: dedicated seventh row")
     print("[INFO] Former swipe-up extension row: permanently visible at the top")
     print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")

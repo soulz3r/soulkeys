@@ -124,7 +124,7 @@ public final class SoulKeysProfileStore {
                 preferences.getString("soulkeys_fn_animation", "morph"),
                 preferences.getString("soulkeys_press_animation", "spring"),
                 preferences.getString("soulkeys_popup_animation", "bounce"),
-                preferences.getString("soulkeys_sound_pack", "gboard"),
+                preferences.getString("soulkeys_sound_pack", "akko-lavenders"),
                 preferences.getInt("soulkeys_sound_volume", 65),
                 preferences.getBoolean("sound_on", false),
                 preferences.getBoolean("vibrate_on", false),
