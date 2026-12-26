@@ -43,7 +43,20 @@ public final class SoulKeysModeLine {
             Display vim = vim("UNAVAILABLE", pendingPrefix);
             return new Display(vim.label, vim.hint, vim.detail, "", "");
         }
-        if ("emacs".equals(engine) || "readline".equals(engine)) {
+        if ("readline".equals(engine)) {
+            if (restricted) return new Display("READLINE", "PRIVATE", "PROTECTED", "", "");
+            if (terminalOwned) return new Display("READLINE", "HOST", "TERMINAL", "", "");
+            if (searching) return new Display("READLINE",
+                    searchBackward ? "REVERSE" : "SEARCH", compact(searchQuery, 12),
+                    position, "");
+            if (pendingPrefix != null && !pendingPrefix.isEmpty())
+                return new Display("READLINE", pendingPrefix.toUpperCase(), "",
+                        "", suggestions);
+            if (controlHeld) return new Display("READLINE", "CTRL", "HELD", position, "");
+            if (altHeld) return new Display("READLINE", "ALT", "HELD", position, "");
+            return new Display("READLINE", "READY", "", position, "");
+        }
+        if ("emacs".equals(engine)) {
             if (restricted) return new Display("EMACS", "PRIVATE", "PROTECTED", "", "");
             if (terminalOwned) return new Display("EMACS", "HOST", "TERMINAL", "", "");
             if (searching) return new Display("EMACS",

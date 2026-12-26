@@ -135,6 +135,7 @@ for marker in (
         sys.exit(f"Prepared renderer is missing live mode-line support: {marker}")
 
 keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
+readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)
@@ -146,6 +147,24 @@ for command in sorted(default_commands - {"disabled"}):
         "keyboard-quit", "universal-argument", "digit-argument", "negative-argument"
     }:
         sys.exit(f"Default Emacs binding has no generated execution path: {command}")
+
+readline_commands = set(re.findall(
+    r'bind\("[^"]+",\s*"([^"]+)"\)', readline_keymap_source
+))
+if not readline_commands:
+    sys.exit("The Readline preset map must not be empty.")
+for command in sorted(readline_commands):
+    if f'"{command}".equals(command)' not in ime_source and command not in {
+        "keyboard-quit", "negative-argument", "digit-argument"
+    }:
+        sys.exit(f"Readline binding has no generated execution path: {command}")
+
+if 'SoulKeysReadlineKeymap.defaultBindings()' not in ime_source:
+    sys.exit("The generated IME is not selecting the Readline preset map.")
+if 'boolean readlineEnabled = "readline".equals(mSoulKeysEditorMode);' not in ime_source:
+    sys.exit("The generated IME does not distinguish Readline from Emacs mode.")
+if '"unix-word-rubout".equals(command)' not in ime_source:
+    sys.exit("Readline Ctrl+W has no whitespace-delimited deletion implementation.")
 
 if 'showSoulKeysBindings()' not in ime_source:
     sys.exit("The C-h b Emacs binding reference is missing from the generated IME.")

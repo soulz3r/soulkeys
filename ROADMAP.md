@@ -3,13 +3,13 @@
 **Current development milestone:** 0.0.7  
 **First complete product release target:** 0.1.0
 
-SoulKeys is an Android keyboard with three planned editing modes: Standard, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
+SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
 
 A milestone is complete only when its behavior is implemented, tested, documented, and verified on representative Android devices and editors. A successful APK build alone does not complete a feature.
 
 ## Product rules
 
-1. Standard, Emacs, and Vim are selectable editing modes, not separate applications or unrelated keyboard forks.
+1. Standard, Readline, Emacs, and Vim are selectable editing profiles, not separate applications or unrelated keyboard forks.
 2. Touch and physical key events must converge on one normalized input and command-resolution architecture.
 3. Each editing mode owns its command grammar, key bindings, internal state, learning reference, and tests.
 4. Android text operations stay behind a well-defined editor adapter. Do not make the command engine depend directly on Activity or View classes.
@@ -22,9 +22,11 @@ A milestone is complete only when its behavior is implemented, tested, documente
 
 ## 0.0.7 — Emacs reliability and foundation
 
-**Goal:** make the current Emacs/Readline implementation understandable, testable, and reliable enough to serve as the baseline for the larger redesign.
+**Goal:** separate and harden the Readline and Emacs profiles so their shortcut semantics are explicit, testable, and documented.
 
-- [x] Keep keymap definitions in a pure Java registry.
+- [x] Keep editing-profile keymaps in pure Java registries.
+- [x] Separate Readline and Emacs presets and preserve their distinct Ctrl+W semantics.
+- [x] Add a dedicated Readline Settings guide and generated command reference.
 - [x] Normalize multi-chord bindings and support prefix timeout/cancellation.
 - [x] Add an Emacs dispatcher that accepts normalized key names and modifier state.
 - [x] Add a Settings learning page with examples and a practice field.
@@ -33,9 +35,10 @@ A milestone is complete only when its behavior is implemented, tested, documente
 - [x] Distinguish executed, no-op, unsupported, and failed region copy/kill operations.
 - [x] Add a SoulKeys-owned, device-independent on-screen Ctrl/Alt lifecycle for tap-to-latch, held chords, one-shot consumption, and cancellation.
 - [x] Cover the soft modifier state machine and its Emacs dispatcher handoff with host-JVM tests.
-- [ ] Verify the complete default Emacs binding set against the runtime executor.
+- [ ] Verify the complete default Readline and Emacs binding sets against the runtime executor.
 - [ ] Verify tap-to-latch and held Ctrl/Alt behavior across touch devices.
 - [ ] Verify physical keyboard modifiers, named keys, repeats, and multi-key sequences.
+- [ ] Verify Readline whitespace word deletion, line deletion, word movement, Unicode, search, and numeric arguments across representative Android editors.
 - [ ] Verify cursor, selection, region, kill-ring, Unicode, search, and numeric argument behavior across representative Android editors.
 - [ ] Add editor-operation tests beyond command-resolution tests.
 - [ ] Have the user complete physical-device verification before declaring 0.0.7 finished.
@@ -123,7 +126,7 @@ The 0.0.8.x numbers are internal implementation milestone identifiers. They are 
 
 ## 0.0.9 — Integration and quality
 
-- Integrate Standard, Emacs, and Vim with the shared input controller.
+- Integrate Standard, Readline, Emacs, and Vim with the shared input controller.
 - Verify mode-line selectors, globe tap/hold, settings persistence, completion, and character panel.
 - Audit privacy and permissions.
 - Verify TalkBack behavior, touch targets, key sizing, and reduced-motion support.
@@ -137,6 +140,7 @@ The 0.0.8.x numbers are internal implementation milestone identifiers. They are 
 Release only when all 0.1.0 requirements have acceptance tests and have passed user/device verification:
 
 - Standard QWERTY keyboard.
+- Complete documented SoulKeys Readline editing profile.
 - Complete documented SoulKeys Emacs editing profile.
 - Complete documented SoulKeys Vim editing profile.
 - Dedicated Emacs and Vim learning/configuration panels with examples and practice editors.

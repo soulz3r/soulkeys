@@ -221,22 +221,37 @@ public final class SoulKeysKeymap {
 
     public static String resolve(
             boolean emacsEnabled, Map<String, String> customBindings, String shortcut) {
+        return resolve(emacsEnabled ? EMACS_DEFAULTS
+                        : Collections.<String, String>emptyMap(),
+                customBindings, shortcut);
+    }
+
+    public static String resolve(Map<String, String> presetBindings,
+            Map<String, String> customBindings, String shortcut) {
         String normalized = normalizeShortcut(shortcut);
         if (normalized == null) return null;
         if (customBindings != null && customBindings.containsKey(normalized)) {
             String custom = customBindings.get(normalized);
             return custom == null ? null : normalizeCommand(custom);
         }
-        return emacsEnabled ? EMACS_DEFAULTS.get(normalized) : null;
+        if (presetBindings == null) return null;
+        return normalizeCommand(presetBindings.get(normalized));
     }
 
     public static boolean isPrefix(
             boolean emacsEnabled, Map<String, String> customBindings, String prefix) {
+        return isPrefix(emacsEnabled ? EMACS_DEFAULTS
+                        : Collections.<String, String>emptyMap(),
+                customBindings, prefix);
+    }
+
+    public static boolean isPrefix(Map<String, String> presetBindings,
+            Map<String, String> customBindings, String prefix) {
         String normalized = normalizeShortcut(prefix);
         if (normalized == null) return false;
         String start = normalized + " ";
-        if (emacsEnabled) {
-            for (String shortcut : EMACS_DEFAULTS.keySet()) {
+        if (presetBindings != null) {
+            for (String shortcut : presetBindings.keySet()) {
                 if (shortcut.startsWith(start)) return true;
             }
         }

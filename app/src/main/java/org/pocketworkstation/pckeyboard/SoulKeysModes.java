@@ -29,7 +29,8 @@ public final class SoulKeysModes {
 
     public enum EditorEngine {
         STANDARD("standard", "default"),
-        READLINE("readline", "emacs"),
+        READLINE("readline", "readline"),
+        EMACS("emacs", "emacs"),
         VIM("vim", "vim");
 
         private final String storageValue;
@@ -49,9 +50,8 @@ public final class SoulKeysModes {
         }
 
         public static EditorEngine fromStorage(String value) {
-            if ("readline".equalsIgnoreCase(value) || "emacs".equalsIgnoreCase(value)) {
-                return READLINE;
-            }
+            if ("readline".equalsIgnoreCase(value)) return READLINE;
+            if ("emacs".equalsIgnoreCase(value)) return EMACS;
             if ("vim".equalsIgnoreCase(value)) return VIM;
             return STANDARD;
         }

@@ -2,7 +2,7 @@
 
 ## Product and engineering boundaries
 
-SoulKeys is an Android input method with three planned editing modes: Standard, Emacs, and Vim. The 0.1.0 target adds a Standard QWERTY layout, complete supported Emacs and Vim profiles, a configurable default seventh-row mode line, a Standard completion menu, and a user-managed character panel.
+SoulKeys is an Android input method with four planned editing profiles: Standard, Readline, Emacs, and Vim. The 0.1.0 target adds a Standard QWERTY layout, complete supported Emacs and Vim profiles, a configurable default seventh-row mode line, a Standard completion menu, and a user-managed character panel.
 
 The implementation must keep product behavior independent from the retained Hacker's Keyboard foundation. Do not solve a feature by adding another unrelated branch to <code>LatinIME</code> or by making Settings responsible for runtime behavior.
 
@@ -26,19 +26,20 @@ Android currently provides two event-entry paths:
 - Soft-keyboard touch events enter through <code>LatinKeyboardView</code>/<code>PointerTracker</code> and the IME's <code>onPress</code>, <code>onKey</code>, <code>onRelease</code>, and cancellation callbacks.
 - Physical keyboard events enter through <code>InputMethodService</code> key callbacks and Android <code>KeyEvent</code> metadata.
 
-These paths are not identical at the raw-event or modifier-lifecycle level. The adapters must normalize the key name and modifier state before dispatch. The Emacs command resolver must not know whether an event came from touch or hardware.
+These paths are not identical at the raw-event or modifier-lifecycle level. The adapters must normalize the key name and modifier state before dispatch. The selected profile's command resolver must not know whether an event came from touch or hardware.
 
-`SoulKeysInputState` now owns the soft-keyboard Ctrl/Alt lifecycle. A tap latches the modifier for one key; a held modifier combined with another key forms a chord; releasing a used modifier does not leave it latched. This behavior does not branch on `hasDistinctMultitouch()` or pointer-count capability. The upstream view still owns other touch details such as Shift, pointer tracking, and repeat. Physical keyboard modifiers are read from Android `KeyEvent` metadata. Both adapters pass normalized key names and modifier booleans to `SoulKeysEmacsEngine`. The remaining upstream touch responsibilities should be migrated only with state-machine tests and measured parity.
+`SoulKeysInputState` now owns the soft-keyboard Ctrl/Alt lifecycle. A tap latches the modifier for one key; a held modifier combined with another key forms a chord; releasing a used modifier does not leave it latched. This behavior does not branch on `hasDistinctMultitouch()` or pointer-count capability. The upstream view still owns other touch details such as Shift, pointer tracking, and repeat. Physical keyboard modifiers are read from Android `KeyEvent` metadata. Both adapters pass normalized key names and modifier booleans to the shared modifier dispatcher. The dispatcher resolves against the selected Readline or Emacs preset map. The remaining upstream touch responsibilities should be migrated only with state-machine tests and measured parity.
 
 ### 2. Mode manager and editing engines
 
 Mode selection is a product-level concern, separate from internal mode state:
 
 - Standard is the everyday typing engine.
-- The Emacs profile defines its command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. In 0.0.7, prefix dispatch has moved into a pure engine, while several session states and Android editing operations are still being migrated out of the generated IME handler.
+- The Readline profile owns an independent line-editing keymap, including whitespace-delimited `C-w` word rubout, line deletion, word operations, search, and numeric arguments. Its terminal-history and completion functions are not exposed as Android text-field operations.
+- The Emacs profile defines its own command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. `C-w` remains region killing; `M-Backspace` and `M-d` delete words. Prefix dispatch is shared with Readline, while several session states and Android editing operations remain in the generated IME handler.
 - Vim will own a separate modal state machine and command grammar. Vim Normal/Insert/Visual states must never be confused with switching between Standard, Emacs, and Vim.
 
-The current 0.0.7 touch modifier state is <code>SoulKeysInputState</code>. It is a pure state machine with tests for tap-to-latch, held chords, one-shot consumption, unlock, combined Ctrl/Alt, and cancellation. The Emacs dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
+The current 0.0.7 touch modifier state is <code>SoulKeysInputState</code>. It is a pure state machine with tests for tap-to-latch, held chords, one-shot consumption, unlock, combined Ctrl/Alt, and cancellation. The shared modifier dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
 
 - <code>NOT_HANDLED</code>
 - <code>PREFIX_PENDING</code>
@@ -46,13 +47,13 @@ The current 0.0.7 touch modifier state is <code>SoulKeysInputState</code>. It is
 - <code>DISABLED</code>
 - <code>UNBOUND_SEQUENCE</code>
 
-It owns multi-key prefix state and timeout handling. The keymap itself remains in <code>SoulKeysKeymap</code>, and custom preference overrides are supplied by <code>SoulKeysKeymapStore</code>.
+It owns multi-key prefix state and timeout handling. The dispatcher accepts the selected preset map. The Emacs map remains in <code>SoulKeysKeymap</code>; Readline uses <code>SoulKeysReadlineKeymap</code>. Custom preference overrides remain Emacs-specific in <code>SoulKeysKeymapStore</code>.
 
 ### 3. Binding and command registry
 
-<code>SoulKeysKeymap</code> is the canonical source for Emacs default shortcuts. It owns normalization, custom override resolution, prefix detection, conflict validation, and visible next-chord hints.
+<code>SoulKeysKeymap</code> is the canonical source for Emacs default shortcuts. <code>SoulKeysReadlineKeymap</code> is the independent Readline preset. Shared normalization, prefix detection, and conflict validation remain in <code>SoulKeysKeymap</code>; custom preference overrides are Emacs-specific.
 
-<code>SoulKeysEditorCommands</code> validates the known command identifiers. The learning reference is described by <code>SoulKeysEmacsGuide</code>; it derives shortcut strings from the active keymap rather than maintaining a second shortcut list. Every default binding must have a guide entry, and the foundation test enforces that coverage.
+<code>SoulKeysEditorCommands</code> validates the known command identifiers. The Emacs learning reference is described by <code>SoulKeysEmacsGuide</code>, and Readline by <code>SoulKeysReadlineGuide</code>. Both derive shortcut strings from their active preset maps rather than maintaining a second shortcut list. Every default command must have a guide entry, and the foundation test enforces that coverage.
 
 A command is not complete merely because a shortcut resolves. It must also have a reachable on-screen input path, successful editor behavior where supported, an explanation in Settings, and a regression test.
 
@@ -77,7 +78,7 @@ Region operations return <code>SoulKeysCommandResult</code>:
 - <code>UNSUPPORTED</code>: the host did not expose the information required for the operation.
 - <code>FAILED</code>: the host rejected the attempted edit.
 
-The shortcut remains consumed when a valid command is attempted, but failed/unsupported region operations provide visible feedback. A no-region <code>C-w</code> is a valid no-op under Emacs kill-region semantics; word deletion uses <code>M-Backspace</code> or <code>M-d</code>.
+The shortcut remains consumed when a valid command is attempted, but failed/unsupported region operations provide visible feedback. A no-region Emacs <code>C-w</code> is a valid no-op under kill-region semantics; Emacs word deletion uses <code>M-Backspace</code> or <code>M-d</code>. Readline <code>C-w</code> instead performs whitespace-delimited backward word deletion.
 
 ### 5. Terminal and privacy policy
 
@@ -108,7 +109,7 @@ Future settings areas should be isolated by responsibility: layout, mode prefere
 
 The 0.1.0 design target is a default seventh row composed from independently configurable components:
 
-- Mode selectors for Standard, Emacs, and Vim.
+- Mode selectors for Standard, Readline, Emacs, and the planned Vim profile.
 - Mode-specific content.
 - Standard-mode completion/suggestion content.
 - A fixed globe control at the far right: tap opens SoulKeys Settings; hold opens Android's system keyboard picker.

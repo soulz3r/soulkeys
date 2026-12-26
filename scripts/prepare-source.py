@@ -1496,9 +1496,16 @@ def prepare_editor_modes(java_dir: Path) -> None:
         SharedPreferences keymapPreferences =
                 PreferenceManager.getDefaultSharedPreferences(this);
         boolean emacsEnabled = "emacs".equals(mSoulKeysEditorMode);
+        boolean readlineEnabled = "readline".equals(mSoulKeysEditorMode);
+        java.util.Map<String, String> presetBindings = emacsEnabled
+                ? SoulKeysKeymap.defaultBindings()
+                : (readlineEnabled ? SoulKeysReadlineKeymap.defaultBindings()
+                        : java.util.Collections.<String, String>emptyMap());
+        java.util.Map<String, String> customBindings = emacsEnabled
+                ? SoulKeysKeymapStore.customBindings(keymapPreferences)
+                : java.util.Collections.<String, String>emptyMap();
         SoulKeysEmacsEngine.Dispatch dispatch = mSoulKeysEmacsEngine.dispatch(
-                emacsEnabled, SoulKeysKeymapStore.customBindings(keymapPreferences),
-                mModCtrl, mModAlt, keyName, sequenceNow);
+                presetBindings, customBindings, mModCtrl, mModAlt, keyName, sequenceNow);
         if (dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING) {
             scheduleSoulKeysPrefixExpiry(dispatch.pendingPrefix);
             return true;
@@ -1813,6 +1820,43 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (count > 0) {
                 rememberSoulKeysKill(before.substring(before.length() - count));
                 ic.deleteSurroundingText(count, 0);
+            }
+            return true;
+        }
+        if ("unix-word-rubout".equals(command)) {
+            int count = 0;
+            if (argument >= 0) {
+                String remaining = before;
+                int remainingWindow = 2048;
+                for (int i = 0; i < Math.min(100, argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWhitespaceWordBefore(
+                            remaining, remainingWindow)) break;
+                    int step = SoulKeysReadline.previousWhitespaceWordLength(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    count += step;
+                    remaining = remaining.substring(0, remaining.length() - step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
+                }
+                if (count > 0) {
+                    rememberSoulKeysKill(before.substring(before.length() - count));
+                    ic.deleteSurroundingText(count, 0);
+                }
+            } else {
+                String remaining = after;
+                int remainingWindow = 2048;
+                for (int i = 0; i < Math.min(100, -argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWhitespaceWordAfter(
+                            remaining, remainingWindow)) break;
+                    int step = SoulKeysReadline.nextWhitespaceWordLength(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    count += step;
+                    remaining = remaining.substring(step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
+                }
+                if (count > 0) {
+                    rememberSoulKeysKill(after.substring(0, count));
+                    ic.deleteSurroundingText(0, count);
+                }
             }
             return true;
         }

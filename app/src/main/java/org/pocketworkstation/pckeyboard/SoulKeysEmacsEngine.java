@@ -3,7 +3,7 @@ package org.pocketworkstation.pckeyboard;
 import java.util.Map;
 
 /**
- * Platform-independent Emacs/Readline binding dispatcher.
+ * Platform-independent modifier-key dispatcher shared by Readline and Emacs profiles.
  *
  * Both soft-keyboard and hardware-keyboard adapters normalize their events to
  * modifier flags plus a key name, then enter this same state machine. Android
@@ -43,6 +43,19 @@ public final class SoulKeysEmacsEngine {
             boolean meta,
             String keyName,
             long now) {
+        return dispatch(emacsPreset ? SoulKeysKeymap.defaultBindings()
+                        : java.util.Collections.<String, String>emptyMap(),
+                customBindings, control, meta, keyName, now);
+    }
+
+    /** Shared multi-key dispatcher for modifier-key editing profiles. */
+    public Dispatch dispatch(
+            Map<String, String> presetBindings,
+            Map<String, String> customBindings,
+            boolean control,
+            boolean meta,
+            String keyName,
+            long now) {
         sequence.expire(now, SoulKeysKeymap.PREFIX_TIMEOUT_MS);
         boolean wasPending = sequence.hasPending();
 
@@ -57,9 +70,10 @@ public final class SoulKeysEmacsEngine {
         }
 
         String candidate = sequence.candidate(chord);
-        String command = SoulKeysKeymap.resolve(emacsPreset, customBindings, candidate);
-        if (command == null
-                && SoulKeysKeymap.isPrefix(emacsPreset, customBindings, candidate)) {
+        String command = SoulKeysKeymap.resolve(
+                presetBindings, customBindings, candidate);
+        if (command == null && SoulKeysKeymap.isPrefix(
+                presetBindings, customBindings, candidate)) {
             sequence.begin(candidate, now);
             return result(Status.PREFIX_PENDING, null);
         }

@@ -331,6 +331,57 @@ public final class SoulKeysReadline {
         return i;
     }
 
+    /** UTF-16 width removed by Readline C-w, using whitespace as the boundary. */
+    public static int previousWhitespaceWordLength(String value) {
+        if (value == null || value.isEmpty()) return 0;
+        int index = value.length();
+        while (index > 0) {
+            int codePoint = value.codePointBefore(index);
+            if (!Character.isWhitespace(codePoint)) break;
+            index -= Character.charCount(codePoint);
+        }
+        while (index > 0) {
+            int codePoint = value.codePointBefore(index);
+            if (Character.isWhitespace(codePoint)) break;
+            index -= Character.charCount(codePoint);
+        }
+        return value.length() - index;
+    }
+
+    /** UTF-16 width removed by a negative Readline rubout argument. */
+    public static int nextWhitespaceWordLength(String value) {
+        if (value == null || value.isEmpty()) return 0;
+        int index = 0;
+        while (index < value.length()) {
+            int codePoint = value.codePointAt(index);
+            if (!Character.isWhitespace(codePoint)) break;
+            index += Character.charCount(codePoint);
+        }
+        while (index < value.length()) {
+            int codePoint = value.codePointAt(index);
+            if (Character.isWhitespace(codePoint)) break;
+            index += Character.charCount(codePoint);
+        }
+        return index;
+    }
+
+    public static boolean hasCompleteWhitespaceWordBefore(
+            String value, int maximumCharacters) {
+        if (value == null || maximumCharacters <= 0) return false;
+        if (value.length() < maximumCharacters) return true;
+        for (int index = 0; index < value.length();) {
+            int codePoint = value.codePointAt(index);
+            if (Character.isWhitespace(codePoint)) return true;
+            index += Character.charCount(codePoint);
+        }
+        return false;
+    }
+
+    public static boolean hasCompleteWhitespaceWordAfter(
+            String value, int maximumCharacters) {
+        return hasCompleteWhitespaceWordBefore(value, maximumCharacters);
+    }
+
     public static int codePointLengthBeforeEnd(String value) {
         if (value == null || value.isEmpty()) return 0;
         return Character.charCount(value.codePointBefore(value.length()));

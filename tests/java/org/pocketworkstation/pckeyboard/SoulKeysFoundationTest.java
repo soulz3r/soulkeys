@@ -17,6 +17,25 @@ public final class SoulKeysFoundationTest {
         SoulKeysEmacsEngine engine = new SoulKeysEmacsEngine();
         Map<String, String> defaults = SoulKeysKeymap.defaultBindings();
 
+        SoulKeysEmacsEngine.Dispatch readlineCw = engine.dispatch(
+                SoulKeysReadlineKeymap.defaultBindings(), null,
+                true, false, "w", 75L);
+        check(readlineCw.status == SoulKeysEmacsEngine.Status.COMMAND
+                        && "unix-word-rubout".equals(readlineCw.command),
+                "Readline C-w must resolve to whitespace-delimited word deletion");
+        SoulKeysEmacsEngine.Dispatch emacsCw = engine.dispatch(
+                defaults, null, true, false, "w", 76L);
+        check(emacsCw.status == SoulKeysEmacsEngine.Status.COMMAND
+                        && "kill-region".equals(emacsCw.command),
+                "Emacs C-w must remain region killing");
+
+        check(SoulKeysReadlineGuide.isComplete(),
+                "every built-in Readline command must have a learning explanation");
+        check(SoulKeysReadlineGuide.commands(
+                        SoulKeysReadlineKeymap.defaultBindings()).size()
+                        == SoulKeysReadlineKeymap.defaultBindings().size(),
+                "Readline guide must list every built-in shortcut");
+
         check(SoulKeysEmacsGuide.isComplete(),
                 "every built-in Emacs command must have a learning-panel explanation");
         check(SoulKeysEmacsGuide.commands(defaults).size() == defaults.size(),
@@ -212,8 +231,8 @@ public final class SoulKeysFoundationTest {
                         true, true) == SoulKeysShiftState.SHIFT_CAPS,
                 "Android cursor capitalization must remain temporary, not locked");
 
-        check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.READLINE,
-                "legacy Emacs setting must map to Readline");
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.EMACS,
+                "legacy Emacs setting must remain Emacs");
         check(SoulKeysModes.EditorEngine.fromStorage("readline") == SoulKeysModes.EditorEngine.READLINE,
                 "Readline setting must round-trip");
         check(SoulKeysModes.EditorEngine.fromStorage("vim") == SoulKeysModes.EditorEngine.VIM,
@@ -267,6 +286,10 @@ public final class SoulKeysFoundationTest {
         check("VIM".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
                 "shared mode-line model supports Vim modal states");
         modeLine = SoulKeysModeLine.describe(
+                "readline", false, false, "", false, false, "", false, false, false);
+        check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint),
+                "Readline must have a distinct mode-line identity");
+        modeLine = SoulKeysModeLine.describe(
                 "vim", false, false, "", false, false, "", false, false, false);
         check("VIM".equals(modeLine.label) && "NOT READY".equals(modeLine.hint),
                 "mode line never implies the not-yet-implemented Vim engine is active");
@@ -292,6 +315,12 @@ public final class SoulKeysFoundationTest {
                 "null line input");
         check(SoulKeysReadline.previousWordLength("hello world") == 5,
                 "previous word length");
+        check(SoulKeysReadline.previousWhitespaceWordLength("hello world") == 5
+                        && SoulKeysReadline.previousWhitespaceWordLength("hello ") == 6
+                        && SoulKeysReadline.previousWhitespaceWordLength("hello.world") == 11
+                        && SoulKeysReadline.previousWhitespaceWordLength("😀 hello") == 5
+                        && SoulKeysReadline.previousWhitespaceWordLength("😀world") == 7,
+                "Readline C-w uses whitespace boundaries and Unicode-safe offsets");
         check(SoulKeysReadline.previousWordLength("hello ") == 6,
                 "previous word includes separating whitespace");
         check(SoulKeysReadline.nextWordLength("world hello") == 6,
