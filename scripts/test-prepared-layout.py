@@ -930,6 +930,8 @@ for marker in (
     "animator.setDuration(Math.max(1L, 2200L * 100L / speed))",
     "autoPlayStarted",
     "canvas.drawText(step, (left + right) * 0.5f",
+    "SoulKeysGuidePreview.activeStepNumber(totalTokens, progress)",
+
     "float right = getWidth() - dp(14)",
     "float x = right - contentWidth * scale",
     "drawGuideKeySequence(canvas, dp(67), dp(58), dp(76)",
