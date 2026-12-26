@@ -11,8 +11,8 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Area | 0.0.8 status |
 | --- | --- |
 | Terminal-oriented keyboard layout | Available |
-| Standard editing profile | Available as the normal editor path |
-| Readline editing profile and guide | Implemented; release-candidate behavior checks added |
+| Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
+| Standard editing profile | Available as an optional editor path |
 | Emacs editing profile and guide | Implemented; release-candidate behavior checks added |
 | Emacs binding reference and practice screen | Available |
 | Custom Emacs key bindings | Available |
