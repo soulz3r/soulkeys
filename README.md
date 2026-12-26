@@ -4,11 +4,11 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** 0.0.7 is the active development milestone. This is not a 0.1.0 feature-complete release. Some settings and reference screens describe planned modes and are labelled accordingly.
+> **Development status:** 0.0.8 is the active development branch. This is not a 0.1.0 feature-complete release. Some settings and reference screens describe planned modes and are labelled accordingly.
 
 ## Current state
 
-| Area | 0.0.7 status |
+| Area | 0.0.8 status |
 | --- | --- |
 | Terminal-oriented keyboard layout | Available |
 | Standard editing profile | Available as the normal editor path |
@@ -16,14 +16,15 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Emacs editing profile and guide | Implemented; release-candidate behavior checks added |
 | Emacs binding reference and practice screen | Available |
 | Custom Emacs key bindings | Available |
-| Seven-row mode-line layout | Available as a layout option |
-| Compact mode-line layout | Current default |
+| Seven-row mode-line layout | Available and enabled by default |
+| Compact mode-line layout | Available as an optional alternative |
+| Default sound pack | Akko Lavenders (sound output remains opt-in) |
 | Standard QWERTY product layout | Planned for 0.1.0 |
 | Complete Vim editing engine | Planned; not implemented in 0.0.7 |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Emoji/ASCII/Unicode character panel | Planned for 0.1.0 |
 
-The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an expandable explanation with a before/after text preview for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
+The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an explanation plus a replayable animated editor demonstration for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
 
 ### Readline mode
 
@@ -48,7 +49,7 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an expandable walkthrough with a specific explanation and before/after example; both guides explain multi-key prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
+The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an explanation and an animated before-to-after editor preview with a replay control; both guides explain multi-key prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
 
 ### Vim mode
 
