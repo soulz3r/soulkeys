@@ -327,7 +327,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
 
     private static void testCapabilitiesAndExplicitResults() {
         SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
-        FakeEditor editor = new FakeEditor("hello", 2);
+        FakeEditor editor = new FakeEditor("hello", 5);
         result(executor.execute("command-that-does-not-exist", 1, editor),
                 SoulKeysCommandResult.NOT_HANDLED, "unknown command is not handled");
         editor.safe = false;
