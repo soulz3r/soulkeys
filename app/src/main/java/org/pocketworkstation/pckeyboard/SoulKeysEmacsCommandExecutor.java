@@ -230,16 +230,16 @@ public final class SoulKeysEmacsCommandExecutor {
                 end += Character.charCount(text.codePointAt(end));
             }
             if (start == end) return SoulKeysCommandResult.NO_OP;
+            if (!editor.setSelection(start, end)) return SoulKeysCommandResult.FAILED;
             mark = start;
-            return editor.setSelection(start, end)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            return SoulKeysCommandResult.EXECUTED;
         }
         if ("mark-paragraph".equals(command)) {
             SoulKeysReadline.Region region = SoulKeysReadline.paragraphRegion(text, point);
             if (region == null) return SoulKeysCommandResult.NO_OP;
+            if (!editor.setSelection(region.start, region.end)) return SoulKeysCommandResult.FAILED;
             mark = region.start;
-            return editor.setSelection(region.start, region.end)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            return SoulKeysCommandResult.EXECUTED;
         }
         if ("kill-region".equals(command) || "copy-region".equals(command)
                 || "upcase-region".equals(command) || "downcase-region".equals(command)) {
@@ -258,9 +258,9 @@ public final class SoulKeysEmacsCommandExecutor {
             }
             if ("kill-region".equals(command)) {
                 if (!editor.replace(start, end, "")) return SoulKeysCommandResult.FAILED;
+                if (!editor.setSelection(start, start)) return SoulKeysCommandResult.FAILED;
                 mark = -1;
-                return editor.setSelection(start, start)
-                        ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+                return SoulKeysCommandResult.EXECUTED;
             }
             String converted = "upcase-region".equals(command)
                     ? selected.toUpperCase(Locale.ROOT) : selected.toLowerCase(Locale.ROOT);
