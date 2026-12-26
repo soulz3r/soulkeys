@@ -33,8 +33,8 @@ bottom_labels = [key.get(ns + "keyLabel") for key in bottom]
 if bottom_labels != ["Ctrl", None, "Alt"] or bottom_codes[1] != "@integer/key_space":
     sys.exit(f"Main bottom row must be Ctrl, Space, Alt; found {bottom_labels}.")
 widths = [float(key.get(ns + "keyWidth").removesuffix("%p")) for key in bottom]
-if widths != [14.0, 72.0, 14.0] or abs(sum(widths) - 100.0) > 0.001:
-    sys.exit(f"Main bottom-row widths must be 14/72/14, found {widths}.")
+if widths != [18.635, 62.73, 18.635] or abs(sum(widths) - 100.0) > 0.001:
+    sys.exit(f"Main bottom-row widths must match Esc/Tab with Space filling the remainder, found {widths}.")
 
 seventh_path = root.parent / "kbd_compact_seventh.xml"
 if not seventh_path.is_file():

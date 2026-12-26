@@ -632,7 +632,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
 
     for key in list(bottom_row.findall("Key")):
         bottom_row.remove(key)
-    widths = {"Ctrl": "14%p", "Space": "72%p", "Alt": "14%p"}
+    widths = {"Ctrl": "18.635%p", "Space": "62.73%p", "Alt": "18.635%p"}
     for label in ("Ctrl", "Space", "Alt"):
         key = bottom_by_label[label]
         key.set(keyboard_attr("keyWidth"), widths[label])
