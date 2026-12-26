@@ -3093,6 +3093,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         private boolean suppressSelectionTracking;
         private int initialSelectionStart;
         private int initialSelectionEnd;
+        private boolean firstFocusTouch;
 
         GuidePracticeEditText(android.content.Context context,
                 SoulKeysGuidePractice.Trace trace) {
@@ -3112,13 +3113,19 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            boolean hadFocus = hasFocus();
-            boolean handled = super.onTouchEvent(event);
-            if (!hadFocus && event != null && event.getAction() == MotionEvent.ACTION_UP) {
+            if (event != null && event.getAction() == MotionEvent.ACTION_DOWN
+                    && !hasFocus()) {
+                firstFocusTouch = true;
                 suppressSelectionTracking = true;
+            }
+            boolean handled = super.onTouchEvent(event);
+            if (firstFocusTouch && event != null
+                    && (event.getAction() == MotionEvent.ACTION_UP
+                            || event.getAction() == MotionEvent.ACTION_CANCEL)) {
                 setSelection(initialSelectionStart, initialSelectionEnd);
                 trace.reset();
                 suppressSelectionTracking = false;
+                firstFocusTouch = false;
             }
             return handled;
         }
