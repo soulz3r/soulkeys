@@ -2005,14 +2005,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
     }
 
-    @Override
-    public void onUpdateSelection(int oldSelStart, int oldSelEnd,
-            int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd) {
-        super.onUpdateSelection(oldSelStart, oldSelEnd,
-                newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-        updateSoulKeysModeLine();
-    }
-
     private void scheduleSoulKeysPrefixExpiry(final String prefix) {
         final LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null || prefix == null || prefix.isEmpty()) return;
@@ -2098,6 +2090,24 @@ def prepare_editor_modes(java_dir: Path) -> None:
         prefix_anchor,
         prefix_anchor + "\n            scheduleSoulKeysPrefixExpiry(candidate);",
     )
+
+    selection_tail = """            }
+        }
+    }
+
+    /**
+     * This is called when the user has clicked on the extracted text view"""
+    selection_update = """            }
+        }
+        updateSoulKeysModeLine();
+    }
+
+    /**
+     * This is called when the user has clicked on the extracted text view"""
+    if text.count(selection_tail) != 1:
+        fail("Could not locate the existing LatinIME selection callback")
+    text = text.replace(selection_tail, selection_update)
+
     ime.write_text(text, encoding="utf-8")
 
 
