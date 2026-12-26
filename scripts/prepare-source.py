@@ -1855,6 +1855,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 || "delete-char".equals(command) || "backward-delete-char".equals(command);
     }
 
+    private void reportSoulKeysGuidePracticeCommand(
+            InputConnection connection, String command) {
+        if (connection == null || command == null || command.isEmpty()) return;
+        android.os.Bundle data = new android.os.Bundle();
+        data.putString("command", command);
+        connection.performPrivateCommand(
+                "com.soulz3r.soulkeys.GUIDE_PRACTICE_COMMAND", data);
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
         return handleSoulKeysEditorCommand(primaryCode, null);
     }
@@ -2020,6 +2029,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysCanRotateYank = false;
             mSoulKeysLastYankLength = 0;
             if (mSoulKeysSearchActive) clearSoulKeysSearch(ic, true);
+            reportSoulKeysGuidePracticeCommand(ic, "keyboard-quit");
             return reportSoulKeysCommandResult(hadPendingOperation
                     ? SoulKeysCommandResult.CANCELLED : SoulKeysCommandResult.NO_OP,
                     "keyboard quit");
@@ -2049,6 +2059,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if (dispatch.status == SoulKeysEmacsEngine.Status.NOT_HANDLED) return false;
         String command = dispatch.command;
+        reportSoulKeysGuidePracticeCommand(ic, command);
         if (!"yank".equals(command) && !"rotate-yank".equals(command)) {
             mSoulKeysCanRotateYank = false;
             mSoulKeysLastYankLength = 0;
