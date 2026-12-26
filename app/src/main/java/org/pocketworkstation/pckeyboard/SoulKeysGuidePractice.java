@@ -78,32 +78,32 @@ public final class SoulKeysGuidePractice {
         private final java.util.ArrayList<String> commands =
                 new java.util.ArrayList<String>();
 
-        public void recordCommand(String command) {
+        public synchronized void recordCommand(String command) {
             if (command != null && !command.isEmpty()) commands.add(command);
         }
 
-        public java.util.List<String> commands() {
+        public synchronized java.util.List<String> commands() {
             return java.util.Collections.unmodifiableList(
                     new java.util.ArrayList<String>(commands));
         }
 
-        public void recordSelection() {
+        public synchronized void recordSelection() {
             selectionOperations++;
         }
 
-        public void recordTextMutation() {
+        public synchronized void recordTextMutation() {
             textOperations++;
         }
 
-        public void recordKeyEvent() {
+        public synchronized void recordKeyEvent() {
             keyEvents++;
         }
 
-        public void recordExternalSelectionChange() {
+        public synchronized void recordExternalSelectionChange() {
             externalSelectionChanges++;
         }
 
-        public void reset() {
+        public synchronized void reset() {
             selectionOperations = 0;
             textOperations = 0;
             keyEvents = 0;
@@ -111,19 +111,19 @@ public final class SoulKeysGuidePractice {
             commands.clear();
         }
 
-        public boolean hasExternalSelectionChange() {
+        public synchronized boolean hasExternalSelectionChange() {
             return externalSelectionChanges > 0;
         }
 
-        public boolean hasSelectionAction() {
+        public synchronized boolean hasSelectionAction() {
             return selectionOperations > 0 || keyEvents > 0;
         }
 
-        public boolean hasTextAction() {
+        public synchronized boolean hasTextAction() {
             return textOperations > 0 || keyEvents > 0;
         }
 
-        public boolean hasAnyAction() {
+        public synchronized boolean hasAnyAction() {
             return selectionOperations > 0 || textOperations > 0 || keyEvents > 0;
         }
     }
@@ -305,14 +305,17 @@ public final class SoulKeysGuidePractice {
                 + "selection. Tapping or dragging the cursor does not count as running the command.";
 
         if (!initial.text.equals(expected.text)) {
-            return new Scenario(name, instruction, null, CheckType.TEXT_EDIT, initial, expected);
+            return new Scenario(name, instruction, null, CheckType.TEXT_EDIT,
+                    initial, expected, new String[] {name});
         }
         if (initial.selectionStart != expected.selectionStart
                 || initial.selectionEnd != expected.selectionEnd) {
-            return new Scenario(name, instruction, null, CheckType.SELECTION, initial, expected);
+            return new Scenario(name, instruction, null, CheckType.SELECTION,
+                    initial, expected, new String[] {name});
         }
         if (initial.point() != expected.point()) {
-            return new Scenario(name, instruction, null, CheckType.CURSOR_MOVE, initial, expected);
+            return new Scenario(name, instruction, null, CheckType.CURSOR_MOVE,
+                    initial, expected, new String[] {name});
         }
 
         String reason = "This command changes keyboard or host-editor state that cannot be "
