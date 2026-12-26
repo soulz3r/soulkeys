@@ -6,7 +6,9 @@ This is the SoulKeys Readline-style Android editing profile, not a claim to impl
 
 ## In-app walkthroughs
 
-Every binding in Settings → Readline guide has its own expandable walkthrough. Open **Show walkthrough** under a shortcut to see what the command does and a before/after example. The vertical caret marker (▏) shows the insertion point; square brackets show a marked region. These are illustrative text-editing examples. Android editors can expose different amounts of text or optional capabilities.
+The Settings → Readline guide starts with a step-by-step Ctrl+W and Ctrl+Y demonstration. Each live binding card also explains how to press the shortcut on the on-screen keyboard and includes a **Run preview** control that switches between the example's before and after states. The vertical caret marker (▏) shows the insertion point; highlighted text shows a marked region. These examples are instructional previews, not edits to the user's document.
+
+The practice editor is a separate local text field. Focus it and try the real Readline shortcuts with SoulKeys enabled to test the active input engine. Android editors can expose different amounts of text or optional capabilities.
 
 **C-x is a prefix, not a finished command.** Press Ctrl+X, release it, then press the next key. In Readline, C-x C-x exchanges point and mark. Ctrl+G cancels a pending sequence.
 
