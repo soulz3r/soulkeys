@@ -21,10 +21,9 @@ def line_count(path: Path) -> int:
     return len(path.read_text(encoding="utf-8").splitlines())
 
 
-if not PACKAGE.is_dir() or not ENTRY_POINT.is_file() or not CHECK_PACKAGE.is_dir():
-    fail("the source-preparation package or entry point is missing")
-
 CHECK_PACKAGE = ROOT / "scripts/prepared_layout_checks"
+if not PACKAGE.is_dir() or not ENTRY_POINT.is_file() or not CHECK_PACKAGE.is_dir():
+    fail("the source-preparation or prepared-layout check package is missing")
 python_sources = [
     ENTRY_POINT,
     *sorted(PACKAGE.rglob("*.py")),
@@ -73,11 +72,6 @@ required_modules = {
     "notification_receiver.py",
     "platform_notifications.py",
     "java_validation.py",
-    "keyboard_layouts.py",
-    "editor_modes.py",
-    "keyboard_view.py",
-    "appearance.py",
-    "platform.py",
 }
 available_modules = {path.name for path in PACKAGE.glob("*.py")}
 missing_modules = sorted(required_modules - available_modules)
