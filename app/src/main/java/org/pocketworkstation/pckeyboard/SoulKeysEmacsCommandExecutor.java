@@ -503,54 +503,61 @@ public final class SoulKeysEmacsCommandExecutor {
 
     private SoulKeysCommandResult transformWords(
             Editor editor, Snapshot snapshot, String command, int argument) {
-        String text = snapshot.text;
-        int point = snapshot.point();
-        int repetitions = Math.abs(countFor(argument));
+        String working = snapshot.text;
+        int cursor = snapshot.point();
+        int rangeStart = cursor;
+        int rangeEnd = cursor;
+        int repetitions = countFor(argument);
         if (repetitions == 0) return SoulKeysCommandResult.NO_OP;
         boolean backwards = argument < 0;
-        int rangeStart = point;
-        int rangeEnd = point;
-        StringBuilder transformed = new StringBuilder();
-        int cursor = point;
+        boolean changed = false;
         for (int i = 0; i < repetitions; i++) {
             int start;
             int end;
             if (backwards) {
-                String before = text.substring(0, cursor);
+                String before = working.substring(0, cursor);
                 end = SoulKeysReadline.previousWordEnd(before);
                 start = SoulKeysReadline.previousWordStart(before);
-                if (start == end) break;
-                if (i == 0) rangeEnd = end;
-                rangeStart = start;
-                cursor = start;
             } else {
-                String after = text.substring(cursor);
-                int offset = SoulKeysReadline.nextWordStart(after);
-                start = cursor + offset;
+                String after = working.substring(cursor);
+                start = cursor + SoulKeysReadline.nextWordStart(after);
                 end = cursor + SoulKeysReadline.nextWordEnd(after);
-                if (start == end) break;
-                if (i == 0) rangeStart = start;
-                rangeEnd = end;
-                cursor = end;
             }
-            String word = text.substring(start, end);
-            String value;
-            if ("upcase-word".equals(command)) value = word.toUpperCase(Locale.ROOT);
-            else if ("downcase-word".equals(command)) value = word.toLowerCase(Locale.ROOT);
-            else {
+            if (start >= end) break;
+            String word = working.substring(start, end);
+            String converted;
+            if ("upcase-word".equals(command)) {
+                converted = word.toUpperCase(Locale.ROOT);
+            } else if ("downcase-word".equals(command)) {
+                converted = word.toLowerCase(Locale.ROOT);
+            } else {
                 int first = Character.charCount(word.codePointAt(0));
-                value = word.substring(0, first).toUpperCase(Locale.ROOT)
+                converted = word.substring(0, first).toUpperCase(Locale.ROOT)
                         + word.substring(first).toLowerCase(Locale.ROOT);
             }
-            if (backwards) transformed.insert(0, value);
-            else transformed.append(value);
+            working = working.substring(0, start) + converted + working.substring(end);
+            int delta = converted.length() - (end - start);
+            if (!changed) {
+                rangeStart = start;
+                rangeEnd = end + delta;
+            } else if (backwards) {
+                rangeStart = start;
+                rangeEnd += delta;
+            } else {
+                rangeEnd += delta;
+            }
+            cursor = backwards ? start : start + converted.length();
+            changed = true;
         }
-        if (rangeStart == rangeEnd) return SoulKeysCommandResult.NO_OP;
-        String replacement = backwards
-                ? text.substring(rangeStart, rangeEnd).replace(text.substring(rangeStart, rangeEnd), transformed.toString())
-                : transformed.toString();
-        int newPoint = backwards ? rangeStart : rangeStart + replacement.length();
-        return replaceAndSelect(editor, rangeStart, rangeEnd, replacement, newPoint);
+        if (!changed) return SoulKeysCommandResult.NO_OP;
+        String result = working.substring(rangeStart, rangeEnd);
+        String original = snapshot.text.substring(rangeStart,
+                Math.min(snapshot.text.length(), rangeEnd - (working.length() - snapshot.text.length())));
+        if (result.equals(original)) return SoulKeysCommandResult.NO_OP;
+        int newPoint = backwards ? rangeStart : cursor;
+        return replaceAndSelect(editor, rangeStart,
+                Math.min(snapshot.text.length(), rangeEnd - (working.length() - snapshot.text.length())),
+                result, newPoint);
     }
 
     private SoulKeysCommandResult deleteBlankLines(Editor editor, Snapshot snapshot) {
