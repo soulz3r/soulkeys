@@ -21,10 +21,15 @@ def line_count(path: Path) -> int:
     return len(path.read_text(encoding="utf-8").splitlines())
 
 
-if not PACKAGE.is_dir() or not ENTRY_POINT.is_file():
+if not PACKAGE.is_dir() or not ENTRY_POINT.is_file() or not CHECK_PACKAGE.is_dir():
     fail("the source-preparation package or entry point is missing")
 
-python_sources = [ENTRY_POINT, *sorted(PACKAGE.rglob("*.py"))]
+CHECK_PACKAGE = ROOT / "scripts/prepared_layout_checks"
+python_sources = [
+    ENTRY_POINT,
+    *sorted(PACKAGE.rglob("*.py")),
+    *sorted(CHECK_PACKAGE.rglob("*.py")),
+]
 for path in python_sources:
     try:
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -68,6 +73,11 @@ required_modules = {
     "notification_receiver.py",
     "platform_notifications.py",
     "java_validation.py",
+    "keyboard_layouts.py",
+    "editor_modes.py",
+    "keyboard_view.py",
+    "appearance.py",
+    "platform.py",
 }
 available_modules = {path.name for path in PACKAGE.glob("*.py")}
 missing_modules = sorted(required_modules - available_modules)
@@ -138,5 +148,27 @@ ordered_calls = (
 positions = [entry_source.find(name) for name in ordered_calls]
 if any(position < 0 for position in positions) or positions != sorted(positions):
     fail("the source-preparation orchestration order changed")
+
+required_check_modules = {
+    "__init__.py",
+    "common.py",
+    "layout_assets.py",
+    "ime_command_dispatch.py",
+    "runtime_foundation.py",
+    "keyboard_rendering.py",
+    "readline_editor.py",
+    "settings_pages.py",
+    "practice_input.py",
+}
+available_check_modules = {path.name for path in CHECK_PACKAGE.glob("*.py")}
+missing_checks = sorted(required_check_modules - available_check_modules)
+if missing_checks:
+    fail("missing prepared-layout suites: " + ", ".join(missing_checks))
+for path in sorted(CHECK_PACKAGE.glob("*.py")):
+    if line_count(path) > 500:
+        fail(f"{path.name} is still oversized at {line_count(path)} lines")
+runner = ROOT / "scripts/test-prepared-layout.py"
+if line_count(runner) > 80:
+    fail("prepared-layout test entry point should remain a small orchestrator")
 
 print("[OK] Modular source-preparation structure is consistent.")
