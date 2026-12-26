@@ -53,8 +53,6 @@ public final class SoulKeysKeymap {
         bind("C-o", "open-line");
         bind("C-j", "newline-and-indent");
         bind("C-Enter", "newline");
-        bind("C-m", "newline");
-        bind("C-i", "indent-tab");
         bind("C-Tab", "indent-tab");
         bind("C-q", "quoted-insert");
 
@@ -165,6 +163,8 @@ public final class SoulKeysKeymap {
         }
         if (!control && !meta && !allowPlain) return null;
         if (rest.isEmpty()) return null;
+        if (control && "m".equalsIgnoreCase(rest)) rest = "Enter";
+        else if (control && "i".equalsIgnoreCase(rest)) rest = "Tab";
         String key = normalizeKeyName(rest);
         if (key == null) return null;
         StringBuilder result = new StringBuilder();
