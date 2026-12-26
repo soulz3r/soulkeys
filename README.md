@@ -14,7 +14,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
 | Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; beginner tutorial system being rebuilt in 0.0.8.4 |
-| Emacs binding reference and practice screen | Being replaced by chapter-based lessons and per-lesson real practice pages in 0.0.8.4 |
+| Emacs binding reference and practice screen | Per-command live practice fields and cross-mode comparisons added; chapter/inner-page navigation remains in progress |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
@@ -51,7 +51,7 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The 0.0.8.4 learning system is being built around shared, data-driven chapters and lessons for Readline, Emacs and the future Vim guide. Each lesson is intended to combine beginner explanations, a replayable demo, a dedicated editable practice field, a task to try, and a self-check. Emacs lessons also explain which Readline shortcuts are equivalent, similar or intentionally different, with special care around C-w and C-u. Lesson shortcuts and configuration links are generated from the runtime maps so custom bindings cannot silently drift.
+The 0.0.8.4 learning system is being built around shared, data-driven lessons for Readline, Emacs and the future Vim guide. The initial vertical slice adds an editable practice field, task guidance, reset and self-check to each generated Readline/Emacs command card, alongside the replayable demo. Cross-mode notes distinguish equivalent, similar and intentionally different shortcuts, especially C-w and C-u. Dedicated chapter landing pages, inner lesson navigation, persistent progress and direct configuration links are still in progress. See docs/LEARNING-GUIDE-SYSTEM.md.
 
 ### Vim mode
 
