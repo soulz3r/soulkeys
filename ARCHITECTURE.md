@@ -40,10 +40,10 @@ Mode selection is a product-level concern, separate from internal mode state:
 
 - Standard is the everyday typing engine.
 - The Readline profile owns an independent line-editing keymap, including whitespace-delimited `C-w` word rubout, line deletion, word operations, search, and numeric arguments. Its terminal-history and completion functions are not exposed as Android text-field operations.
-- The Emacs profile defines its own command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. `C-w` remains region killing; `M-Backspace` and `M-d` delete words. Prefix dispatch is shared with Readline, while several session states and Android editing operations remain in the generated IME handler.
+- The Emacs profile defines its own command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. `C-w` remains region killing; `M-Backspace` and `M-d` delete words. Prefix dispatch is shared with Readline. `SoulKeysEmacsCommandExecutor` owns platform-independent command semantics through a capability-aware editor interface, while `SoulKeysEditorAdapter` is the Android `InputConnection` boundary. The generated IME routes Emacs commands through that executor and reports its explicit result states.
 - Vim will own a separate modal state machine and command grammar. Vim Normal/Insert/Visual states must never be confused with switching between Standard, Emacs, and Vim.
 
-The current 0.0.8.2 normalized input owner is <code>SoulKeysInputController</code>. It embeds the pure <code>SoulKeysInputState</code> machine for soft Ctrl/Alt tap-to-latch, held chords, one-shot consumption, double-tap locking, unlock, and cancellation. The controller adds source-aware held-key tracking, normalized repeat/release events, hardware modifier snapshots, source-specific cancellation, and full session reset. Host-JVM tests cover those transitions and the adapter boundary.
+The normalized input owner is <code>SoulKeysInputController</code>. It embeds the pure <code>SoulKeysInputState</code> machine for soft Ctrl/Alt tap-to-latch, held chords, one-shot consumption, double-tap locking, unlock, and cancellation. The controller adds source-aware held-key tracking, normalized repeat/release events, hardware modifier snapshots, source-specific cancellation, and full session reset. Host-JVM tests cover those transitions and the adapter boundary.
 
 The shared command-sequence dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
 
@@ -190,3 +190,7 @@ Settings page rendering may rebuild the view after a selection. The Activity sto
 ## Release candidate verification
 
 The prepared-source check extracts the built-in command identifiers from both preset maps and verifies that every identifier has a corresponding runtime executor branch in generated <code>LatinIME</code>. This is a structural completeness check, not proof that every command works in every Android editor. Device acceptance must cover actual <code>InputConnection</code> behavior, hardware key metadata, touch modifier transitions, and host-specific unsupported capabilities. The local and GitHub release gates are documented in <code>docs/RELEASE-0.0.7.md</code>.
+
+## Build identity guard
+
+The public app version is read from the root `VERSION` file. `scripts/version.sh` derives the Android versionCode, Git tag name, and APK filename from that single value. Before any APK build work, `build.sh` identifies the checked-out branch or exact tag and runs `scripts/check-build-ref.sh`; a milestone branch must match `VERSION`, and a release build must use its matching version tag. `main` is allowed to build the version that has actually been merged there. The Android workflow repeats this check immediately after checkout, before installing Android SDK build components.
