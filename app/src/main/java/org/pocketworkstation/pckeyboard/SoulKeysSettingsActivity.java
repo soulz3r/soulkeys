@@ -3042,8 +3042,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         animatedPreviewParams.topMargin = dp(6);
         livePreview.addView(animatedPreview, animatedPreviewParams);
 
-        Button replay = action("Replay demo  ↻", true, view -> animatedPreview.play());
-        replay.setContentDescription("Replay animated example for " + shortcut
+        Button replay = action("Play demo  ▶", true, view -> animatedPreview.play());
+        replay.setContentDescription("Play animated example for " + shortcut
                 + " " + command);
         LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
@@ -3965,6 +3965,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         private final ArrayList<String[]> keyStrokes;
         private ValueAnimator animator;
         private float progress;
+        private boolean autoPlayStarted;
 
         GuideMotionDemoView(android.content.Context context, String shortcut,
                 String command, SoulKeysGuidePreview.Example example, String editorMode) {
@@ -3990,8 +3991,16 @@ public final class SoulKeysSettingsActivity extends Activity {
             animator = ValueAnimator.ofFloat(0.0f, 1.0f);
             animator.setDuration(Math.max(1L, 2200L * 100L / speed));
             animator.setInterpolator(new LinearInterpolator());
-            animator.setRepeatCount(ValueAnimator.INFINITE);
-            animator.setRepeatMode(ValueAnimator.RESTART);
+            animator.setRepeatCount(0);
+            animator.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator animation) {
+                    if (animator == animation) {
+                        animator = null;
+                        progress = 0.0f;
+                        invalidate();
+                    }
+                }
+            });
             animator.addUpdateListener(value -> {
                 android.graphics.Rect visible = new android.graphics.Rect();
                 if (!isShown() || !getGlobalVisibleRect(visible)) {
@@ -4313,10 +4322,13 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            if (animator == null && !prefs.getBoolean("soulkeys_reduce_motion", false)
-                    && isShown()) {
+            if (!autoPlayStarted && animator == null
+                    && !prefs.getBoolean("soulkeys_reduce_motion", false) && isShown()) {
                 android.graphics.Rect visible = new android.graphics.Rect();
-                if (getGlobalVisibleRect(visible)) play();
+                if (getGlobalVisibleRect(visible)) {
+                    autoPlayStarted = true;
+                    play();
+                }
             }
             String theme = currentTheme();
             int deck = SoulKeysTheme.keyboardBackground(theme);
@@ -4367,11 +4379,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                     : (p < 0.84f ? "APPLYING COMMAND" : "AFTER");
             drawCaption(canvas, state + "  /  " + command.replace('-', ' ').toUpperCase(),
                     dp(14), dp(54), p < 0.84f ? accent : foreground);
-            drawGuideKeySequence(canvas, dp(67), dp(73), dp(97),
+            drawGuideKeySequence(canvas, dp(67), dp(58), dp(76),
                     foreground, muted, accent, p);
-            drawEditorState(canvas, example.before, dp(106),
+            drawEditorState(canvas, example.before, dp(88),
                     foreground, accent, beforeAlpha);
-            drawEditorState(canvas, example.after, dp(106),
+            drawEditorState(canvas, example.after, dp(88),
                     foreground, accent, afterAlpha);
             drawGuideModeLine(canvas, height - dp(42), height - dp(14),
                     deck, foreground, muted, accent, p);
