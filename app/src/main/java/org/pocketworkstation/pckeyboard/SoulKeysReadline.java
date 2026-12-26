@@ -111,6 +111,33 @@ public final class SoulKeysReadline {
         return i;
     }
 
+    /**
+     * Resolve a horizontal movement using a bounded InputConnection text window.
+     * Cursor offsets stay absolute; the surrounding text is read only on the side
+     * being traversed, and UTF-16 surrogate pairs are never split.
+     */
+    public static int horizontalMoveTarget(
+            int cursor, CharSequence surrounding, boolean backwards, int count) {
+        if (cursor < 0 || surrounding == null || count < 0) return -1;
+        int offset = backwards ? surrounding.length() : 0;
+        int moved = 0;
+        for (int i = 0; i < count; i++) {
+            if (backwards) {
+                if (offset <= 0) break;
+                int width = Character.charCount(Character.codePointBefore(surrounding, offset));
+                offset -= width;
+                moved += width;
+            } else {
+                if (offset >= surrounding.length()) break;
+                int width = Character.charCount(Character.codePointAt(surrounding, offset));
+                offset += width;
+                moved += width;
+            }
+        }
+        int target = cursor + (backwards ? -moved : moved);
+        return target < 0 ? -1 : target;
+    }
+
     /** Returns the UTF-16 width of the line ending at offset, or zero when absent. */
     public static int lineTerminatorWidthAfter(CharSequence value, int offset) {
         if (value == null || offset < 0 || offset >= value.length()) return 0;

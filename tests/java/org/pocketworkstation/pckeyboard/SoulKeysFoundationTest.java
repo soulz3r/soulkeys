@@ -127,6 +127,13 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysModes.KeyboardLayout.fromStorage("unknown") == SoulKeysModes.KeyboardLayout.TERMINAL,
                 "unknown layout must preserve the current Terminal default");
 
+        check(SoulKeysReadline.horizontalMoveTarget(10, "a😀", true, 1) == 8
+                        && SoulKeysReadline.horizontalMoveTarget(10, "a😀", true, 2) == 7
+                        && SoulKeysReadline.horizontalMoveTarget(10, "😀a", false, 1) == 12
+                        && SoulKeysReadline.horizontalMoveTarget(10, "😀a", false, 2) == 13
+                        && SoulKeysReadline.horizontalMoveTarget(1, "a", true, 8) == 0
+                        && SoulKeysReadline.horizontalMoveTarget(-1, "a", true, 1) == -1,
+                "horizontal cursor movement uses absolute offsets without splitting Unicode code points");
         check(SoulKeysReadline.charsToLineBoundary("alpha\nbeta", true) == 4,
                 "backward line boundary");
         check(SoulKeysReadline.charsToLineBoundary("alpha\nbeta", false) == 5,

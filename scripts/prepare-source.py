@@ -2141,8 +2141,32 @@ def prepare_editor_modes(java_dir: Path) -> None:
         return SoulKeysReadline.nextWordLength(value);
     }
 
+    private boolean moveSoulKeysCursorWithSelection(int keyCode, int count) {
+        if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT
+                && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+        InputConnection ic = getCurrentInputConnection();
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        if (ic == null || !adapter.mayReadText()) return false;
+        int cursor = getSoulKeysCursorOffset(ic);
+        if (cursor < 0) return false;
+        boolean backwards = keyCode == KeyEvent.KEYCODE_DPAD_LEFT;
+        if (count < 0) backwards = !backwards;
+        int bounded = count == Integer.MIN_VALUE
+                ? 2048 : Math.min(Math.abs(count), 2048);
+        CharSequence surrounding = backwards
+                ? ic.getTextBeforeCursor(Math.max(1, bounded * 2), 0)
+                : ic.getTextAfterCursor(Math.max(1, bounded * 2), 0);
+        if (surrounding == null) return false;
+        int target = SoulKeysReadline.horizontalMoveTarget(
+                cursor, surrounding, backwards, bounded);
+        return target >= 0 && ic.setSelection(target, target);
+    }
+
     private void moveSoulKeysCursor(int keyCode, int count) {
-        int bounded = Math.min(Math.abs(count), 2048);
+        if (moveSoulKeysCursorWithSelection(keyCode, count)) return;
+        int bounded = count == Integer.MIN_VALUE
+                ? 2048 : Math.min(Math.abs(count), 2048);
         int actualCode = keyCode;
         if (count < 0) {
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) actualCode = KeyEvent.KEYCODE_DPAD_RIGHT;

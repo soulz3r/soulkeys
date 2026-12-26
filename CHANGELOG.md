@@ -33,6 +33,7 @@ All notable SoulKeys changes are documented here.
 - Keep terminal history in the terminal: Ctrl/Meta control sequences are forwarded, while ordinary text editors retain their own Up/Down behavior.
 - Normalize physical Android Ctrl/Alt/Meta key events through the same Emacs keymap resolver as the on-screen modifiers, including named navigation keys and held-key repeats.
 - Draw the GNU Emacs mode-line logo as a transparent foreground mark with no colored badge behind it.
+- Use bounded InputConnection text windows and absolute setSelection offsets for horizontal Emacs cursor movement, with Android key-event fallback for editors that do not support direct selection.
 - Make C-w region deletion work with both native Android selections and stored Emacs marks, including editors that return null from getSelectedText() or only expose partial ExtractedText windows.
 - Keep text access fail-closed in password and no-personalized-learning fields while allowing safe non-reading editing actions; never use restricted selected text for the kill ring.
 

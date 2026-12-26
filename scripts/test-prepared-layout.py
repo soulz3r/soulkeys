@@ -392,6 +392,9 @@ for marker in (
     "handleSoulKeysEditorCommand(primaryCode, hardwareKeyName)",
     "getSelectedText(0)",
     "deleteSurroundingText",
+    "moveSoulKeysCursorWithSelection",
+    "horizontalMoveTarget",
+    "ic.setSelection(target, target)",
     "mSoulKeysConsumedHardwareKeys",
     "boolean textRestricted",
 ):
