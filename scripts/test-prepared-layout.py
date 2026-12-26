@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the prepared compact keyboard keeps slash and backslash distinct."""
 from pathlib import Path
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -126,6 +127,18 @@ for marker in (
 ):
     if marker not in view_source and marker not in (base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
         sys.exit(f"Prepared renderer is missing live mode-line support: {marker}")
+
+keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
+ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
+default_commands = set(re.findall(r'bind\\("[^"]+",\\s*"([^"]+)"\\)', keymap_source))
+for command in sorted(default_commands - {"disabled"}):
+    if f'"{command}".equals(command)' not in ime_source and command not in {
+        "keyboard-quit", "universal-argument", "digit-argument", "negative-argument"
+    }:
+        sys.exit(f"Default Emacs binding has no generated execution path: {command}")
+
+if 'showSoulKeysBindings()' not in ime_source:
+    sys.exit("The C-h b Emacs binding reference is missing from the generated IME.")
 
 for marker in (
     'soulkeys_preview_font',
