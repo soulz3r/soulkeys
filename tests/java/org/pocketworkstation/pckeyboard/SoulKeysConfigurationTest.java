@@ -1,0 +1,78 @@
+package org.pocketworkstation.pckeyboard;
+
+import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
+
+final class SoulKeysConfigurationTest {
+    private static void testEditorModeDefaults() {
+        check(SoulKeysModes.EditorEngine.defaultEngine()
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "Readline must be the default editing engine");
+        check(SoulKeysModes.EditorEngine.fromStorage("readline")
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "saved Readline mode must remain Readline");
+        check(SoulKeysModes.EditorEngine.fromStorage("default")
+                        == SoulKeysModes.EditorEngine.STANDARD,
+                "an explicitly saved legacy Standard choice must remain Standard");
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs")
+                        == SoulKeysModes.EditorEngine.EMACS,
+                "saved Emacs mode must remain Emacs");
+        check(SoulKeysProfile.fromMap(new java.util.HashMap<String, String>())
+                        .getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
+                "a profile without an editor mode must inherit the Readline default");
+    }
+
+    private static void testKeyboardLayoutSeparation() {
+        check(SoulKeysModes.KeyboardLayout.fromStorage("standard")
+                        == SoulKeysModes.KeyboardLayout.STANDARD,
+                "Standard QWERTY layout preference must resolve independently");
+        check(SoulKeysModes.KeyboardLayout.fromStorage("terminal")
+                        == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "Terminal layout preference must remain independently selectable");
+        check(SoulKeysModes.KeyboardLayout.fromStorage(null)
+                        == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "Existing installs without a saved layout must retain the Terminal layout");
+        check(SoulKeysModes.EditorEngine.defaultEngine()
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "Changing the keyboard layout must not change the default editing engine");
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs")
+                        == SoulKeysModes.EditorEngine.EMACS,
+                "An explicit Emacs editing engine must remain an independent setting");
+    }
+
+    private static void testCharacterPanelCatalog() {
+        check(SoulKeysCharacterPanel.size() >= 32,
+                "the Standard character picker must contain a useful range of characters");
+        String[] labels = SoulKeysCharacterPanel.labels();
+        check(labels.length == SoulKeysCharacterPanel.size(),
+                "every character choice must have a matching readable label");
+        java.util.HashSet<String> unique = new java.util.HashSet<String>();
+        for (int i = 0; i < labels.length; i++) {
+            String character = SoulKeysCharacterPanel.characterAt(i);
+            check(labels[i] != null && !labels[i].trim().isEmpty(),
+                    "every character choice must have a visible label");
+            check(character != null && !character.isEmpty()
+                            && character.codePointCount(0, character.length()) == 1,
+                    "every picker item must insert exactly one Unicode code point");
+            check(unique.add(character),
+                    "the character picker must not contain duplicate entries");
+        }
+        check("Ω".equals(SoulKeysCharacterPanel.characterAt(24))
+                        && "₹".equals(SoulKeysCharacterPanel.characterAt(37)),
+                "the character picker must include Greek and currency symbols");
+        check("".equals(SoulKeysCharacterPanel.characterAt(-1))
+                        && "".equals(SoulKeysCharacterPanel.characterAt(labels.length)),
+                "invalid character-picker indices must be safe no-ops");
+        String[] copy = SoulKeysCharacterPanel.labels();
+        copy[0] = "corrupted";
+        check("©  Copyright".equals(SoulKeysCharacterPanel.labels()[0]),
+                "callers must not be able to mutate the shared character labels");
+        check(SoulKeysModes.KEYCODE_CHARACTER_PANEL == -29002,
+                "character-picker keycode must be stable and distinct from the mode line");
+    }
+
+    static void run() {
+        testEditorModeDefaults;
+        testKeyboardLayoutSeparation;
+        testCharacterPanelCatalog;
+    }
+}
