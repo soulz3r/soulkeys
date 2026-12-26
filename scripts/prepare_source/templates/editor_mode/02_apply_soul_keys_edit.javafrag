@@ -1,0 +1,15 @@
+    private boolean applySoulKeysEdit(
+            InputConnection ic, SoulKeysReadline.Edit edit, boolean rememberKill) {
+        if (ic == null || edit == null) return false;
+        if ((edit.deleteBefore > 0 || edit.deleteAfter > 0)
+                && !ic.deleteSurroundingText(edit.deleteBefore, edit.deleteAfter)) {
+            return false;
+        }
+        if (!edit.replacement.isEmpty() && !ic.commitText(edit.replacement, 1)) {
+            return false;
+        }
+        if (rememberKill && !edit.deletedText.isEmpty()) {
+            rememberSoulKeysKill(edit.deletedText);
+        }
+        return true;
+    }
