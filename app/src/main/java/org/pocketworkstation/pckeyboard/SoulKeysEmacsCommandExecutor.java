@@ -56,19 +56,8 @@ public final class SoulKeysEmacsCommandExecutor {
         boolean redo();
     }
 
-    private final String[] killRing = new String[KILL_RING_CAPACITY];
-    private int killRingIndex = -1;
-    private int mark = -1;
-    private int lastYankStart = -1;
-    private int lastYankEnd = -1;
-    private boolean canRotateYank;
-
-    private boolean searchActive;
-    private boolean searchBackward;
-    private String searchQuery = "";
-    private int searchOriginStart = -1;
-    private int searchOriginEnd = -1;
-    private int searchMatchStart = -1;
+    private final SoulKeysEmacsKillRing killRing = new SoulKeysEmacsKillRing();
+    private final SoulKeysEmacsIncrementalSearch search = new SoulKeysEmacsIncrementalSearch();
 
     public SoulKeysCommandResult execute(String command, int argument, Editor editor) {
         return execute(command, argument, true, editor);
@@ -77,8 +66,8 @@ public final class SoulKeysEmacsCommandExecutor {
     public SoulKeysCommandResult execute(
             String command, int argument, boolean hasNumericArgument, Editor editor) {
         if (command == null || editor == null) return SoulKeysCommandResult.NOT_HANDLED;
-        if ("isearch-forward".equals(command)) return beginSearch(editor, false);
-        if ("isearch-backward".equals(command)) return beginSearch(editor, true);
+        if ("isearch-forward".equals(command)) return search.begin(editor, false);
+        if ("isearch-backward".equals(command)) return search.begin(editor, true);
         if ("quoted-insert".equals(command)) return SoulKeysCommandResult.PENDING;
         if ("goto-line".equals(command) && !hasNumericArgument) {
             if (!editor.isSafeForTextCommands() || !valid(editor.snapshot())) {
@@ -88,14 +77,14 @@ public final class SoulKeysEmacsCommandExecutor {
         }
         if ("keyboard-quit".equals(command)) return cancel(editor);
         if ("undo".equals(command)) {
-            invalidateYank();
+            killRing.invalidateYank();
             if (!editor.isSafeForTextCommands() || !editor.supportsUndo()) {
                 return SoulKeysCommandResult.UNSUPPORTED;
             }
             return editor.undo() ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
         if ("redo".equals(command)) {
-            invalidateYank();
+            killRing.invalidateYank();
             if (!editor.isSafeForTextCommands() || !editor.supportsRedo()) {
                 return SoulKeysCommandResult.UNSUPPORTED;
             }
@@ -112,7 +101,7 @@ public final class SoulKeysEmacsCommandExecutor {
         if (!editor.isSafeForTextCommands()) return SoulKeysCommandResult.UNSUPPORTED;
         Snapshot snapshot = editor.snapshot();
         if (!valid(snapshot)) return SoulKeysCommandResult.UNSUPPORTED;
-        if (!"yank".equals(command) && !"rotate-yank".equals(command)) invalidateYank();
+        if (!"yank".equals(command) && !"rotate-yank".equals(command)) killRing.invalidateYank();
 
         final String text = snapshot.text;
         final int point = snapshot.point();
@@ -134,7 +123,7 @@ public final class SoulKeysEmacsCommandExecutor {
         }
         if ("beginning-of-line".equals(command) || "end-of-line".equals(command)) {
             boolean toStart = "beginning-of-line".equals(command);
-            int target = lineNavigationTarget(text, point, toStart, count);
+            int target = SoulKeysEmacsLineNavigation.lineNavigationTarget(text, point, toStart, count);
             return setPoint(editor, snapshot, target);
         }
         if ("backward-char".equals(command) || "forward-char".equals(command)) {
@@ -205,7 +194,7 @@ public final class SoulKeysEmacsCommandExecutor {
         if ("goto-line".equals(command)) {
             if (!hasNumericArgument) return SoulKeysCommandResult.NOT_HANDLED;
             if (argument <= 0) return SoulKeysCommandResult.NO_OP;
-            int target = lineNumberStart(text, Math.min(argument, 10000));
+            int target = SoulKeysEmacsLineNavigation.lineNumberStart(text, Math.min(argument, 10000));
             return setPoint(editor, snapshot, target);
         }
         if ("select-buffer".equals(command)) {
@@ -253,7 +242,7 @@ public final class SoulKeysEmacsCommandExecutor {
             String selected = text.substring(start, end);
             if (selected.isEmpty()) return SoulKeysCommandResult.NO_OP;
             if ("copy-region".equals(command)) {
-                pushKill(selected);
+                killRing.pushKill(selected);
                 return SoulKeysCommandResult.EXECUTED;
             }
             if ("kill-region".equals(command)) {
@@ -295,8 +284,8 @@ public final class SoulKeysEmacsCommandExecutor {
                     : SoulKeysReadline.deleteCodePointsBefore(text.substring(0, point), repetitions);
             return applyEdit(editor, snapshot, edit, false);
         }
-        if ("yank".equals(command)) return yank(editor, snapshot, count);
-        if ("rotate-yank".equals(command)) return rotateYank(editor, snapshot, count);
+        if ("yank".equals(command)) return killRing.yank(editor, snapshot, count);
+        if ("rotate-yank".equals(command)) return killRing.rotateYank(editor, snapshot, count);
         if ("transpose-chars".equals(command)) {
             return applyEdit(editor, snapshot,
                     SoulKeysReadline.transposeCharacters(text.substring(0, point), text.substring(point)), false);
@@ -320,7 +309,7 @@ public final class SoulKeysEmacsCommandExecutor {
             return replaceAndSelect(editor, point, point, newlines, point + newlines.length());
         }
         if ("newline-and-indent".equals(command)) {
-            int lineStart = lineStart(text, point);
+            int lineStart = SoulKeysEmacsLineNavigation.lineStart(text, point);
             int indentEnd = lineStart;
             while (indentEnd < text.length()
                     && (text.charAt(indentEnd) == ' ' || text.charAt(indentEnd) == '\t')) indentEnd++;
@@ -335,9 +324,9 @@ public final class SoulKeysEmacsCommandExecutor {
         }
         if ("delete-horizontal-space".equals(command)) {
             int start = point;
-            while (start > 0 && isHorizontalSpace(text.charAt(start - 1))) start--;
+            while (start > 0 && SoulKeysEmacsLineNavigation.isHorizontalSpace(text.charAt(start - 1))) start--;
             int end = point;
-            while (end < text.length() && isHorizontalSpace(text.charAt(end))) end++;
+            while (end < text.length() && SoulKeysEmacsLineNavigation.isHorizontalSpace(text.charAt(end))) end++;
             if (start == end) return SoulKeysCommandResult.NO_OP;
             return replaceAndSelect(editor, start, end, "", start);
         }
@@ -379,134 +368,47 @@ public final class SoulKeysEmacsCommandExecutor {
                 || "transpose-lines".equals(command);
     }
 
-    private SoulKeysCommandResult beginSearch(Editor editor, boolean backwards) {
-        if (!editor.isSafeForTextCommands()) return SoulKeysCommandResult.UNSUPPORTED;
-        Snapshot snapshot = editor.snapshot();
-        if (!valid(snapshot)) return SoulKeysCommandResult.UNSUPPORTED;
-        searchActive = true;
-        searchBackward = backwards;
-        searchQuery = "";
-        searchOriginStart = snapshot.selectionStart;
-        searchOriginEnd = snapshot.selectionEnd;
-        searchMatchStart = -1;
-        return SoulKeysCommandResult.PENDING;
-    }
 
-    public boolean isSearching() {
-        return searchActive;
-    }
 
-    public SoulKeysCommandResult searchInput(int codePoint, Editor editor) {
-        if (!searchActive) return SoulKeysCommandResult.NOT_HANDLED;
-        if (!Character.isValidCodePoint(codePoint) || Character.isISOControl(codePoint)
-                || (codePoint <= Character.MAX_VALUE
-                        && Character.isSurrogate((char) codePoint))) return SoulKeysCommandResult.NO_OP;
-        if (searchQuery.codePointCount(0, searchQuery.length()) >= 128) {
-            return SoulKeysCommandResult.NO_OP;
-        }
-        searchQuery += new String(Character.toChars(codePoint));
-        return updateSearch(editor, false);
-    }
 
-    public SoulKeysCommandResult searchBackspace(Editor editor) {
-        if (!searchActive) return SoulKeysCommandResult.NOT_HANDLED;
-        if (!searchQuery.isEmpty()) searchQuery = SoulKeysReadline.removeLastCodePoint(searchQuery);
-        return updateSearch(editor, false);
-    }
 
-    public SoulKeysCommandResult searchRepeat(boolean backwards, Editor editor) {
-        if (!searchActive) return SoulKeysCommandResult.NOT_HANDLED;
-        searchBackward = backwards;
-        return updateSearch(editor, true);
-    }
 
-    public SoulKeysCommandResult acceptSearch(Editor editor) {
-        if (!searchActive) return SoulKeysCommandResult.NOT_HANDLED;
-        boolean changed = searchMatchStart >= 0
-                ? editor.setSelection(searchMatchStart + searchQuery.length(),
-                        searchMatchStart + searchQuery.length())
-                : editor.setSelection(searchOriginStart, searchOriginEnd);
-        clearSearch();
-        return changed ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
-    }
+
+
+
+
+
+
+
+
+
+
+
+
 
     public SoulKeysCommandResult cancel(Editor editor) {
-        invalidateYank();
-        if (!searchActive) return SoulKeysCommandResult.NO_OP;
-        boolean restored = editor.setSelection(searchOriginStart, searchOriginEnd);
-        clearSearch();
-        return restored ? SoulKeysCommandResult.CANCELLED : SoulKeysCommandResult.FAILED;
+        killRing.invalidateYank();
+        return search.cancel(editor);
     }
 
-    private SoulKeysCommandResult updateSearch(Editor editor, boolean advance) {
-        Snapshot snapshot = editor.snapshot();
-        if (!valid(snapshot)) {
-            clearSearch();
-            return SoulKeysCommandResult.UNSUPPORTED;
-        }
-        if (searchQuery.isEmpty()) {
-            boolean restored = editor.setSelection(searchOriginStart, searchOriginEnd);
-            searchMatchStart = -1;
-            return restored ? SoulKeysCommandResult.PENDING : SoulKeysCommandResult.FAILED;
-        }
-        int from;
-        if (advance && searchMatchStart >= 0) {
-            from = searchBackward ? searchMatchStart : searchMatchStart + searchQuery.length();
-        } else {
-            from = searchBackward ? searchOriginStart : searchOriginEnd;
-        }
-        int match = SoulKeysReadline.findMatch(snapshot.text, searchQuery, from, searchBackward);
-        if (match < 0) return SoulKeysCommandResult.PENDING;
-        searchMatchStart = match;
-        boolean selected = editor.setSelection(match, match + searchQuery.length());
-        return selected ? SoulKeysCommandResult.PENDING : SoulKeysCommandResult.FAILED;
-    }
 
-    private void clearSearch() {
-        searchActive = false;
-        searchBackward = false;
-        searchQuery = "";
-        searchOriginStart = -1;
-        searchOriginEnd = -1;
-        searchMatchStart = -1;
-    }
 
-    private SoulKeysCommandResult yank(Editor editor, Snapshot snapshot, int count) {
-        String value = newestKill();
-        if (value == null || value.isEmpty()) return SoulKeysCommandResult.NO_OP;
-        int start = snapshot.selectionLow();
-        int end = snapshot.selectionHigh();
-        String insertion = repeat(value, Math.min(Math.max(1, count), MAX_REPETITIONS));
-        if (!editor.replace(start, end, insertion)) return SoulKeysCommandResult.FAILED;
-        int cursor = start + insertion.length();
-        if (!editor.setSelection(cursor, cursor)) return SoulKeysCommandResult.FAILED;
-        lastYankStart = start;
-        lastYankEnd = cursor;
-        canRotateYank = true;
-        return SoulKeysCommandResult.EXECUTED;
-    }
 
-    private SoulKeysCommandResult rotateYank(Editor editor, Snapshot snapshot, int count) {
-        if (!canRotateYank || lastYankStart < 0 || lastYankEnd > snapshot.text.length()
-                || snapshot.point() != lastYankEnd
-                || !snapshot.text.substring(lastYankStart, lastYankEnd).equals(newestKill())) {
-            return SoulKeysCommandResult.NO_OP;
-        }
-        String next = nextKill(newestKill());
-        if (next == null) return SoulKeysCommandResult.NO_OP;
-        int repetitions = Math.max(1, Math.min(Math.abs(count), MAX_REPETITIONS));
-        String replacement = next;
-        for (int i = 1; i < repetitions; i++) {
-            String candidate = nextKill(replacement);
-            if (candidate == null) break;
-            replacement = candidate;
-        }
-        if (!editor.replace(lastYankStart, lastYankEnd, replacement)) return SoulKeysCommandResult.FAILED;
-        lastYankEnd = lastYankStart + replacement.length();
-        if (!editor.setSelection(lastYankEnd, lastYankEnd)) return SoulKeysCommandResult.FAILED;
-        canRotateYank = true;
-        return SoulKeysCommandResult.EXECUTED;
-    }
+
+
+
+
+
+
+
+
+
+    public boolean isSearching() { return search.isSearching(); }
+    public SoulKeysCommandResult searchInput(int codePoint, Editor editor) { return search.searchInput(codePoint, editor); }
+    public SoulKeysCommandResult searchBackspace(Editor editor) { return search.searchBackspace(editor); }
+    public SoulKeysCommandResult searchRepeat(boolean backwards, Editor editor) { return search.searchRepeat(backwards, editor); }
+    public SoulKeysCommandResult acceptSearch(Editor editor) { return search.acceptSearch(editor); }
+    public List<String> killRingNewestFirst() { return killRing.newestFirst(); }
 
     private SoulKeysCommandResult transformWords(
             Editor editor, Snapshot snapshot, String command, int argument) {
@@ -570,29 +472,29 @@ public final class SoulKeysEmacsCommandExecutor {
     private SoulKeysCommandResult deleteBlankLines(Editor editor, Snapshot snapshot) {
         String text = snapshot.text;
         int point = snapshot.point();
-        int start = lineStart(text, point);
-        int end = lineEndAfterTerminator(text, point);
-        int contentEnd = lineContentEnd(text, point);
+        int start = SoulKeysEmacsLineNavigation.lineStart(text, point);
+        int end = SoulKeysEmacsLineNavigation.lineEndAfterTerminator(text, point);
+        int contentEnd = SoulKeysEmacsLineNavigation.lineContentEnd(text, point);
         boolean blank = text.substring(start, contentEnd).trim().isEmpty();
         if (blank) {
             while (start > 0) {
-                int previousEnd = previousLineContentEnd(text, start);
-                int previousStart = lineStart(text, Math.max(0, start - 1));
+                int previousEnd = SoulKeysEmacsLineNavigation.previousLineContentEnd(text, start);
+                int previousStart = SoulKeysEmacsLineNavigation.lineStart(text, Math.max(0, start - 1));
                 if (!text.substring(previousStart, previousEnd).trim().isEmpty()) break;
                 start = previousStart;
             }
             while (end < text.length()) {
-                int nextContentEnd = lineContentEnd(text, end);
+                int nextContentEnd = SoulKeysEmacsLineNavigation.lineContentEnd(text, end);
                 int nextStart = end;
                 if (!text.substring(nextStart, nextContentEnd).trim().isEmpty()) break;
-                end = lineEndAfterTerminator(text, end);
+                end = SoulKeysEmacsLineNavigation.lineEndAfterTerminator(text, end);
             }
         } else {
             start = end;
             while (end < text.length()) {
-                int nextContentEnd = lineContentEnd(text, end);
+                int nextContentEnd = SoulKeysEmacsLineNavigation.lineContentEnd(text, end);
                 if (!text.substring(end, nextContentEnd).trim().isEmpty()) break;
-                end = lineEndAfterTerminator(text, end);
+                end = SoulKeysEmacsLineNavigation.lineEndAfterTerminator(text, end);
             }
         }
         if (start >= end) return SoulKeysCommandResult.NO_OP;
@@ -602,12 +504,12 @@ public final class SoulKeysEmacsCommandExecutor {
     private SoulKeysCommandResult transposeLines(Editor editor, Snapshot snapshot) {
         String text = snapshot.text;
         int point = snapshot.point();
-        int currentStart = lineStart(text, point);
+        int currentStart = SoulKeysEmacsLineNavigation.lineStart(text, point);
         if (currentStart == 0) return SoulKeysCommandResult.NO_OP;
-        int previousStart = lineStart(text, currentStart - 1);
-        int previousContentEnd = lineContentEnd(text, previousStart);
-        int currentContentEnd = lineContentEnd(text, currentStart);
-        int currentEnd = lineEndAfterTerminator(text, currentStart);
+        int previousStart = SoulKeysEmacsLineNavigation.lineStart(text, currentStart - 1);
+        int previousContentEnd = SoulKeysEmacsLineNavigation.lineContentEnd(text, previousStart);
+        int currentContentEnd = SoulKeysEmacsLineNavigation.lineContentEnd(text, currentStart);
+        int currentEnd = SoulKeysEmacsLineNavigation.lineEndAfterTerminator(text, currentStart);
         int previousEnd = currentStart;
         String previous = text.substring(previousStart, previousContentEnd);
         String current = text.substring(currentStart, currentContentEnd);
@@ -629,7 +531,7 @@ public final class SoulKeysEmacsCommandExecutor {
             return SoulKeysCommandResult.FAILED;
         }
         if (!editor.replace(start, end, edit.replacement)) return SoulKeysCommandResult.FAILED;
-        if (rememberKill && edit.deletedText.length() > 0) pushKill(edit.deletedText);
+        if (rememberKill && edit.deletedText.length() > 0) killRing.pushKill(edit.deletedText);
         int target = start + edit.replacement.length();
         return editor.setSelection(target, target)
                 ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
@@ -651,63 +553,40 @@ public final class SoulKeysEmacsCommandExecutor {
                 ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
     }
 
-    private void pushKill(String text) {
-        if (text == null || text.isEmpty()) return;
-        killRingIndex = (killRingIndex + 1) % KILL_RING_CAPACITY;
-        killRing[killRingIndex] = text;
-    }
 
-    private String newestKill() {
-        return killRingIndex < 0 ? null : killRing[killRingIndex];
-    }
 
-    private String nextKill(String current) {
-        if (killRingIndex < 0) return null;
-        for (int i = 1; i < KILL_RING_CAPACITY; i++) {
-            String candidate = killRing[(killRingIndex - i + KILL_RING_CAPACITY) % KILL_RING_CAPACITY];
-            if (candidate != null && !candidate.equals(current)) return candidate;
-        }
-        return null;
-    }
 
-    private void invalidateYank() {
-        canRotateYank = false;
-        lastYankStart = -1;
-        lastYankEnd = -1;
-    }
+
+
+
+
+
+
+
+
 
     public int mark() {
         return mark;
     }
 
-    public List<String> killRingNewestFirst() {
-        ArrayList<String> values = new ArrayList<String>();
-        for (int i = 0; i < KILL_RING_CAPACITY; i++) {
-            int index = killRingIndex - i;
-            while (index < 0) index += KILL_RING_CAPACITY;
-            String value = killRing[index];
-            if (value != null) values.add(value);
-        }
-        return Collections.unmodifiableList(values);
-    }
+
+
 
     public String searchQuery() {
-        return searchQuery;
+        return search.query();
     }
 
     public void noteOtherInput() {
-        invalidateYank();
+        killRing.invalidateYank();
     }
 
     public void reset() {
         mark = -1;
-        for (int i = 0; i < killRing.length; i++) killRing[i] = null;
-        killRingIndex = -1;
-        invalidateYank();
-        clearSearch();
+        killRing.reset();
+        search.reset();
     }
 
-    private static boolean valid(Snapshot snapshot) {
+    static boolean valid(Snapshot snapshot) {
         return snapshot != null && snapshot.text != null
                 && validOffset(snapshot.selectionStart, snapshot.text.length())
                 && validOffset(snapshot.selectionEnd, snapshot.text.length());
@@ -741,91 +620,29 @@ public final class SoulKeysEmacsCommandExecutor {
         return target;
     }
 
-    private static int lineNavigationTarget(
-            String text, int point, boolean toStart, int argument) {
-        if (argument == 0) return point;
-        int repetitions = Math.min(Math.abs(argument), MAX_REPETITIONS);
-        boolean towardLaterLines = toStart ? argument < 0 : argument > 0;
-        int target;
-        if (toStart) {
-            target = towardLaterLines
-                    ? lineEndAfterTerminator(text, point) : lineStart(text, point);
-        } else {
-            if (towardLaterLines) {
-                target = lineContentEnd(text, point);
-            } else {
-                int currentStart = lineStart(text, point);
-                target = currentStart == 0 ? 0 : previousLineContentEnd(text, currentStart);
-            }
-        }
-        for (int i = 1; i < repetitions; i++) {
-            if (toStart) {
-                if (towardLaterLines) {
-                    if (target >= text.length()) break;
-                    target = lineEndAfterTerminator(text, target);
-                } else {
-                    if (target <= 0) break;
-                    target = lineStart(text, target - 1);
-                }
-            } else if (towardLaterLines) {
-                if (target >= text.length()) break;
-                int nextStart = lineEndAfterTerminator(text, target);
-                target = lineContentEnd(text, nextStart);
-            } else {
-                if (target <= 0) break;
-                int previousStart = lineStart(text, target - 1);
-                target = previousLineContentEnd(text, previousStart);
-            }
-        }
-        return target;
-    }
 
-    private static int lineNumberStart(String text, int lineNumber) {
-        int target = 0;
-        for (int line = 1; line < lineNumber && target < text.length(); line++) {
-            int end = lineContentEnd(text, target);
-            target = Math.min(text.length(), end + lineTerminatorLength(text, end));
-        }
-        return target;
-    }
 
-    private static int lineStart(String text, int point) {
-        int target = Math.max(0, Math.min(point, text.length()));
-        while (target > 0) {
-            char c = text.charAt(target - 1);
-            if (c == '\n' || c == '\r') break;
-            target--;
-        }
-        return target;
-    }
 
-    private static int lineContentEnd(String text, int point) {
-        int target = Math.max(0, Math.min(point, text.length()));
-        while (target < text.length() && text.charAt(target) != '\n' && text.charAt(target) != '\r') target++;
-        return target;
-    }
 
-    private static int lineTerminatorLength(String text, int offset) {
-        if (offset < 0 || offset >= text.length()) return 0;
-        if (text.charAt(offset) == '\r' && offset + 1 < text.length()
-                && text.charAt(offset + 1) == '\n') return 2;
-        return text.charAt(offset) == '\r' || text.charAt(offset) == '\n' ? 1 : 0;
-    }
 
-    private static int lineEndAfterTerminator(String text, int point) {
-        int end = lineContentEnd(text, point);
-        return Math.min(text.length(), end + lineTerminatorLength(text, end));
-    }
 
-    private static int previousLineContentEnd(String text, int lineStart) {
-        int end = Math.max(0, lineStart - 1);
-        if (end > 0 && text.charAt(end - 1) == '\r' && text.charAt(end) == '\n') end--;
-        return end;
-    }
 
-    private static boolean isHorizontalSpace(char c) {
-        return c == ' ' || c == '\t';
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private static String repeat(String value, int count) {
         StringBuilder result = new StringBuilder(value.length() * count);
