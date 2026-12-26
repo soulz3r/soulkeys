@@ -457,18 +457,22 @@ region_branch = ime_source.find('if ("copy-region".equals(command) || "kill-regi
 if region_branch < 0 or "handleSoulKeysRegion(ic," not in ime_source[
         region_branch:region_branch + 300]:
     sys.exit("Copy/kill-region must use the partial-snapshot-compatible region handler.")
-region_handler = ime_source.find("private boolean handleSoulKeysRegion(InputConnection ic, boolean kill)")
+region_handler = ime_source.find("private SoulKeysCommandResult handleSoulKeysRegion(InputConnection ic, boolean kill)")
 if region_handler < 0:
-    sys.exit("Missing the InputConnection region handler.")
-region_handler_source = ime_source[region_handler:region_handler + 3600]
+    sys.exit("Missing the result-based InputConnection region handler.")
+region_handler_source = ime_source[region_handler:region_handler + 5200]
 for marker in (
     "getSelectedText(0)",
     "getSoulKeysActiveRegion(point)",
     "getSoulKeysMarkedText(ic, region, point)",
-    "deleteSurroundingText(before, after)",
-    "getSelectedText(0)",
     "mLastSelectionStart != mLastSelectionEnd",
     "ic.setSelection(start, end)",
+    'ic.commitText("", 1)',
+    "SoulKeysCommandResult.EXECUTED",
+    "SoulKeysCommandResult.NO_OP",
+    "SoulKeysCommandResult.UNSUPPORTED",
+    "SoulKeysCommandResult.FAILED",
+    "if (!adapter.mayReadText())",
     "mSoulKeysMark = -1;",
 ):
     if marker not in region_handler_source:
