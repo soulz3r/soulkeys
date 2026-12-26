@@ -8,6 +8,8 @@
 
 - Extract reusable Settings input and visualization views from the Activity, and divide foundation tests into feature-focused suites with the original runner preserved.
 
+- Split guide page rendering, lesson routing, and command-reference/practice UI into dedicated modules; split prepared-layout verification into feature suites while preserving its original shared execution order.
+
 - Guard the lesson practice editor against selection callbacks during `EditText` superclass construction, before its command trace is initialized.
 
 - Render Standard QWERTY period keys with the normal printable-key surface in every input mode.
