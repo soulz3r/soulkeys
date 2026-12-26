@@ -817,7 +817,8 @@ for marker in (
     "SoulKeysInputController.Source.SOFT",
     "modifierFor(keyCode)",
     "public SoulKeysInputController.Result onRepeat(",
-    "repeatCount" ,
+    "Action.DOWN, SoulKeysInputController.Source.SOFT",
+    "keyName, 1, 0, eventTimeMs",
     "controller.cancel(SoulKeysInputController.Source.SOFT)",
 ):
     if marker not in soft_adapter_source:
