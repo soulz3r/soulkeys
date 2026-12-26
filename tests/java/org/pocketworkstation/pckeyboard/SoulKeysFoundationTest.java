@@ -350,13 +350,26 @@ public final class SoulKeysFoundationTest {
                 "a held Ctrl chord must not become latched after release");
 
         state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META);
-        check(state.isMetaActive(),
-                "a tap-and-release must latch Meta for the next key");
+        state.modifierReleased(SoulKeysInputState.META, 1000L);
+        check(state.isMetaActive(), "a single Alt tap must latch it");
         state.modifierPressed(SoulKeysInputState.META);
-        state.modifierReleased(SoulKeysInputState.META);
-        check(!state.isMetaActive(),
-                "tapping an already latched modifier must unlock it");
+        state.modifierReleased(SoulKeysInputState.META, 1200L);
+        check(state.isMetaActive(), "a quick second Alt tap must lock it");
+        state.otherKeyPressed();
+        state.consumeLatchedModifiers();
+        check(state.isMetaActive(), "locked Alt must survive ordinary key presses");
+        state.modifierPressed(SoulKeysInputState.META);
+        state.modifierReleased(SoulKeysInputState.META, 1600L);
+        check(!state.isMetaActive(), "tapping locked Alt must unlock it");
+
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2000L);
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2200L);
+        check(state.isControlActive(), "a quick second Ctrl tap must lock Ctrl");
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 2600L);
+        check(!state.isControlActive(), "tapping locked Ctrl must unlock it");
 
         state.modifierPressed(SoulKeysInputState.CONTROL);
         state.modifierPressed(SoulKeysInputState.META);

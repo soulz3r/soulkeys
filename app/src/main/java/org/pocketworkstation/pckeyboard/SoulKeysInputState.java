@@ -17,6 +17,11 @@ public final class SoulKeysInputState {
     private boolean metaUsed;
     private boolean controlLatched;
     private boolean metaLatched;
+    private boolean controlLocked;
+    private boolean metaLocked;
+    private long lastControlTap = Long.MIN_VALUE;
+    private long lastMetaTap = Long.MIN_VALUE;
+    private static final long DOUBLE_TAP_TIMEOUT_MS = 350L;
 
     public void modifierPressed(int modifier) {
         if (modifier == CONTROL) {
@@ -29,12 +34,41 @@ public final class SoulKeysInputState {
     }
 
     public void modifierReleased(int modifier) {
+        modifierReleased(modifier, System.currentTimeMillis());
+    }
+
+    /** A quick second tap locks the modifier until it is tapped again. */
+    public void modifierReleased(int modifier, long eventTimeMs) {
         if (modifier == CONTROL && controlDown) {
-            controlLatched = !controlUsed && !controlLatched;
+            if (!controlUsed) {
+                if (controlLocked) {
+                    controlLocked = false;
+                    controlLatched = false;
+                } else if (controlLatched
+                        && eventTimeMs - lastControlTap <= DOUBLE_TAP_TIMEOUT_MS) {
+                    controlLatched = false;
+                    controlLocked = true;
+                } else {
+                    controlLatched = true;
+                    lastControlTap = eventTimeMs;
+                }
+            }
             controlDown = false;
             controlUsed = false;
         } else if (modifier == META && metaDown) {
-            metaLatched = !metaUsed && !metaLatched;
+            if (!metaUsed) {
+                if (metaLocked) {
+                    metaLocked = false;
+                    metaLatched = false;
+                } else if (metaLatched
+                        && eventTimeMs - lastMetaTap <= DOUBLE_TAP_TIMEOUT_MS) {
+                    metaLatched = false;
+                    metaLocked = true;
+                } else {
+                    metaLatched = true;
+                    lastMetaTap = eventTimeMs;
+                }
+            }
             metaDown = false;
             metaUsed = false;
         }
@@ -47,11 +81,11 @@ public final class SoulKeysInputState {
     }
 
     public boolean isControlActive() {
-        return controlDown || controlLatched;
+        return controlDown || controlLatched || controlLocked;
     }
 
     public boolean isMetaActive() {
-        return metaDown || metaLatched;
+        return metaDown || metaLatched || metaLocked;
     }
 
     /** Consume one-shot modifiers after a key has entered the command pipeline. */
@@ -63,11 +97,13 @@ public final class SoulKeysInputState {
     /** Prevent a legacy editor fallback from resurrecting a consumed Ctrl tap. */
     public void clearControlLatch() {
         controlLatched = false;
+        controlLocked = false;
     }
 
     /** Prevent a legacy editor fallback from resurrecting a consumed Alt tap. */
     public void clearMetaLatch() {
         metaLatched = false;
+        metaLocked = false;
     }
 
     public void clear() {
@@ -77,5 +113,9 @@ public final class SoulKeysInputState {
         metaUsed = false;
         controlLatched = false;
         metaLatched = false;
+        controlLocked = false;
+        metaLocked = false;
+        lastControlTap = Long.MIN_VALUE;
+        lastMetaTap = Long.MIN_VALUE;
     }
 }

@@ -35,6 +35,9 @@ if bottom_labels != ["Ctrl", None, "Alt"] or bottom_codes[1] != "@integer/key_sp
 widths = [float(key.get(ns + "keyWidth").removesuffix("%p")) for key in bottom]
 if widths != [18.635, 62.73, 18.635] or abs(sum(widths) - 100.0) > 0.001:
     sys.exit(f"Main bottom-row widths must match Esc/Tab with Space filling the remainder, found {widths}.")
+if widths[0] != 18.635 or widths[2] != 18.635:
+    sys.exit("Ctrl and Alt must match the Esc and Tab key widths.")
+
 
 seventh_path = root.parent / "kbd_compact_seventh.xml"
 if not seventh_path.is_file():
@@ -183,6 +186,9 @@ if "handleSoulKeysSoftModifierPress(primaryCode)" not in ime_source:
 
 if "handleSoulKeysSoftModifierRelease(primaryCode)" not in ime_source:
     sys.exit("On-screen modifier release is not normalized by SoulKeys.")
+if "android.os.SystemClock.uptimeMillis()" not in ime_source:
+    sys.exit("Ctrl/Alt lock gestures must use the monotonic event clock.")
+
 
 if "if (isSoulKeysSoftModifier(primaryCode))" not in ime_source:
     sys.exit("On-screen modifier key events are still reaching the upstream modifier switch.")
