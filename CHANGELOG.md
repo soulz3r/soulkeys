@@ -4,6 +4,15 @@ All notable SoulKeys changes are documented here.
 
 ## 0.0.7 - GNU Readline and Emacs editing engine
 
+### Release-candidate hardening
+- Audit all 57 built-in Readline and Emacs bindings against concrete runtime executor branches in the prepared-source test.
+- Extract bounded Unicode-safe character deletion, word rubout/kills, line kills and line joining into shared edit plans used by the Android handler and host-JVM tests.
+- Assert resulting text and cursor positions for representative Readline and Emacs edit operations, including CRLF, supplementary Unicode and paragraph selection.
+- Make paragraph marking cover the complete paragraph, preserve the existing line prefix when joining lines, and keep sentence-end movement at punctuation with Unicode code-point cursor counts.
+- Clear pending search, numeric argument, quoted insertion, line prompt, modifier and yank-rotation state when touch input is cancelled; stop stale yank rotation after unrelated commands.
+- Trigger the version-specific signing workflow from a published GitHub pre-release so `gh release create` starts the build.
+- Add a release operator guide for persistent signing secrets, local acceptance, the GitHub pre-release and device/editor sign-off.
+
 ### Mode line and main-row redesign
 - Added selectable full seventh-row and compact Space-key mode-line layouts; compact Space mode is the default.
 - Added a live, theme-aware status line with Unicode-safe line/column position, search, mark, pending-prefix, numeric-argument, quoted-insert, terminal and protected-field states.

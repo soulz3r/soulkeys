@@ -12,8 +12,8 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | --- | --- |
 | Terminal-oriented keyboard layout | Available |
 | Standard editing profile | Available as the normal editor path |
-| Readline editing profile and guide | Implemented in part; being hardened |
-| Emacs editing profile and guide | Implemented in part; being hardened |
+| Readline editing profile and guide | Implemented; release-candidate behavior checks added |
+| Emacs editing profile and guide | Implemented; release-candidate behavior checks added |
 | Emacs binding reference and practice screen | Available |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available as a layout option |
@@ -23,7 +23,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Configurable mode-line components | Planned for 0.1.0 |
 | Emoji/ASCII/Unicode character panel | Planned for 0.1.0 |
 
-The Emacs command set is a documented SoulKeys editing profile, not a claim of complete GNU Emacs application compatibility. Android editors expose different capabilities through <code>InputConnection</code>, so operations such as full-buffer search, region manipulation, and undo depend on what the host editor exposes. Region copy/kill now return explicit execution outcomes and report rejected or unsupported operations; the remaining command families are still being hardened.
+The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an expandable explanation with a before/after text preview for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
 
 ### Readline mode
 
@@ -48,7 +48,7 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The Emacs Settings guide is generated from the same active keymap used by the dispatcher. It explains shortcuts, includes practical workflows, and provides a practice text field. Custom bindings and disabled overrides are reflected in the live reference.
+The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an expandable walkthrough with a specific explanation and before/after example; both guides explain multi-key prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
 
 ### Vim mode
 
@@ -180,3 +180,7 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 ## License and third-party notices
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
+
+## 0.0.7 release candidate
+
+The release is published as a GitHub pre-release from the `v0.0.7` tag. Creating it with `gh release create` triggers the `release: published` workflow, which builds and signs the APK. It requires a persistent signing keystore and the repository secrets listed in [the 0.0.7 release guide](docs/RELEASE-0.0.7.md). Run `./scripts/test-local.sh` for the full local source, foundation, build, prepared-source and APK-signature gate. A passing CI build does not replace the device/editor acceptance checklist.

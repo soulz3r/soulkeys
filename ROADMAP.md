@@ -37,15 +37,16 @@ A milestone is complete only when its behavior is implemented, tested, documente
 - [x] Distinguish executed, no-op, unsupported, and failed region copy/kill operations.
 - [x] Add a SoulKeys-owned, device-independent on-screen Ctrl/Alt lifecycle for tap-to-latch, held chords, one-shot consumption, and cancellation.
 - [x] Cover the soft modifier state machine and its Emacs dispatcher handoff with host-JVM tests.
-- [ ] Verify the complete default Readline and Emacs binding sets against the runtime executor.
+- [x] Audit every built-in Readline and Emacs binding against the prepared IME runtime executor; fail prepared-source checks if a binding has no executor branch.
 - [ ] Verify tap-to-latch and held Ctrl/Alt behavior across touch devices.
 - [ ] Verify physical keyboard modifiers, named keys, repeats, and multi-key sequences.
 - [ ] Verify Readline whitespace word deletion, line deletion, word movement, Unicode, search, and numeric arguments across representative Android editors.
 - [ ] Verify cursor, selection, region, kill-ring, Unicode, search, and numeric argument behavior across representative Android editors.
-- [ ] Add editor-operation tests beyond command-resolution tests.
+- [x] Add host-JVM editor-operation tests that apply the same edit plans as the IME and assert resulting text and cursor positions for word rubout/kills, line kills, Unicode deletion, paragraph marks and line joining.
 - [ ] Have the user complete physical-device verification before declaring 0.0.7 finished.
+- [ ] Record device, Android version, input source and editor app results using [the 0.0.7 release checklist](docs/RELEASE-0.0.7.md).
 
-The current dispatcher and learning page are a foundation, not a claim that every Emacs command is already perfect in every Android editor.
+The host audit confirms that every built-in binding has a runtime executor branch. Host-JVM edit-plan tests assert concrete text and cursor results for the operations extracted into the shared pure-Java layer. Touch/hardware event acceptance and cross-editor behavior still require real-device verification; a branch match or passing unit test does not prove every Android host implements the same optional capability.
 
 ## 0.0.8 implementation milestones
 
@@ -170,3 +171,4 @@ AI chat, speech, and translation must have separate service boundaries, clear ne
 - Do not create release tags or public releases before the user approves the release candidate.
 - Build and source checks may run in CI; physical-device verification remains a separate user acceptance step.
 - Never describe a feature as universally compatible without a documented device/editor test matrix.
+- The 0.0.7 release operator checklist and signing-key instructions live in [docs/RELEASE-0.0.7.md](docs/RELEASE-0.0.7.md).

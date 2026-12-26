@@ -187,7 +187,7 @@ if "handleSoulKeysSoftModifierRelease(primaryCode)" not in ime_source:
 if "if (isSoulKeysSoftModifier(primaryCode))" not in ime_source:
     sys.exit("On-screen modifier key events are still reaching the upstream modifier switch.")
 
-if "mKeyboardSwitcher.makeKeyboards(false);\n        syncSoulKeysSoftModifiers();" not in ime_source:
+    "if (!\"yank\".equals(command) && !\"rotate-yank\".equals(command))",
     sys.exit("Soft modifier state is not reset after input-view initialization.")
 
 if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
@@ -500,6 +500,13 @@ for marker in (
     "hasCompleteLineBefore(head, remainingWindow)",
     "lineTerminatorWidthAfter",
     "lineTerminatorWidthBefore",
+    "deleteCodePointsBefore",
+    "deleteCodePointsAfter",
+    "deleteWhitespaceWordsBefore",
+    "deleteWordsBefore",
+    "killToLineStart",
+    "deleteIndentation",
+    "paragraphRegion",
 ):
     if marker not in readline_source:
         sys.exit(f"Numeric Emacs kill-line boundary support is missing: {marker}")
@@ -592,6 +599,23 @@ if forward_word_branch < 0 or "nextWordEnd(remaining)" not in ime_source[forward
 kill_word_branch = ime_source.find('if ("kill-word".equals(command))')
 if kill_word_branch < 0 or "SoulKeysReadline.nextWordEnd(remaining)" not in ime_source[kill_word_branch:kill_word_branch + 1400]:
     sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
+
+foundation_test_path = base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
+if not foundation_test_path.is_file():
+    sys.exit("Missing host-JVM editor-operation tests.")
+foundation_test_source = foundation_test_path.read_text(encoding="utf-8")
+for marker in (
+    "assertAllBindingsDispatch",
+    "testEditorOperations()",
+    "SoulKeysReadline.deleteIndentation(",
+    "SoulKeysReadline.paragraphRegion(",
+    "SoulKeysReadline.beginningOfSentence(before)",
+    "SoulKeysReadline.endOfSentence(after)",
+    "before.codePointCount(target, before.length())",
+    "after.codePointCount(0, boundary)",
+):
+    if marker not in foundation_test_source:
+        sys.exit(f"Host-JVM release-candidate coverage is missing: {marker}")
 
 unbound_command_branch = ime_source.find(
     "dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE")
@@ -728,6 +752,47 @@ if 'addDeckTile(fifthRow, "10", "Readline guide"' not in home_source:
     sys.exit("The Settings home page must expose the Readline guide as a visible module.")
 if "PAGE_READLINE" not in home_source:
     sys.exit("The Settings home Readline guide tile must open the Readline guide page.")
+
+emacs_keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+readline_keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java"
+for keymap_path in (emacs_keymap_path, readline_keymap_path):
+    if not keymap_path.is_file():
+        sys.exit(f"Missing built-in editing keymap: {keymap_path.name}")
+
+built_in_commands = set()
+for keymap_path in (emacs_keymap_path, readline_keymap_path):
+    keymap_source = keymap_path.read_text(encoding="utf-8")
+    built_in_commands.update(re.findall(
+        r'bind\([^,\n]*,\s*"([a-z][a-z0-9-]+)"\)', keymap_source))
+
+runtime_commands = set(re.findall(
+    r'"([a-z][a-z0-9-]+)"\.equals\(command\)', ime_source))
+missing_runtime_commands = sorted(built_in_commands - runtime_commands)
+if missing_runtime_commands:
+    sys.exit("Built-in keymap commands have no runtime executor: "
+             + ", ".join(missing_runtime_commands))
+
+for marker in (
+    "private boolean applySoulKeysEdit(",
+    "SoulKeysReadline.deleteCodePointsBefore(before, -argument)",
+    "SoulKeysReadline.deleteCodePointsAfter(after, argument)",
+    "SoulKeysReadline.deleteWhitespaceWordsBefore(before, argument, 2048)",
+    "SoulKeysReadline.deleteWordsBefore(before, argument, 2048)",
+    "SoulKeysReadline.killLineAfter(after, argument, 2048)",
+    "SoulKeysReadline.deleteIndentation(before, after, 2048)",
+    "SoulKeysReadline.paragraphRegion(value, point)",
+    "SoulKeysReadline.beginningOfSentence(before)",
+    "SoulKeysReadline.endOfSentence(after)",
+    "before.codePointCount(target, before.length())",
+    "after.codePointCount(0, boundary)",
+    "if (!\"yank\".equals(command) && !\"rotate-yank\".equals(command))",
+    "if (mSoulKeysSearchActive) clearSoulKeysSearch(current, true);",
+    "mSoulKeysGotoLinePromptActive = false;",
+    "mSoulKeysQuotedInsertActive = false;",
+    "mSoulKeysCanRotateYank = false;",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared editor runtime is missing an audited behavior: {marker}")
 
 for marker in (
     "addGuideCommandReference",

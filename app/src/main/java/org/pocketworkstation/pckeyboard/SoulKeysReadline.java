@@ -7,11 +7,17 @@ public final class SoulKeysReadline {
         public final int deleteBefore;
         public final int deleteAfter;
         public final String replacement;
+        public final String deletedText;
 
         private Edit(int deleteBefore, int deleteAfter, String replacement) {
+            this(deleteBefore, deleteAfter, replacement, "");
+        }
+
+        private Edit(int deleteBefore, int deleteAfter, String replacement, String deletedText) {
             this.deleteBefore = deleteBefore;
             this.deleteAfter = deleteAfter;
             this.replacement = replacement;
+            this.deletedText = deletedText == null ? "" : deletedText;
         }
     }
 
@@ -380,6 +386,221 @@ public final class SoulKeysReadline {
     public static boolean hasCompleteWhitespaceWordAfter(
             String value, int maximumCharacters) {
         return hasCompleteWhitespaceWordBefore(value, maximumCharacters);
+    }
+
+
+    /** Build an InputConnection edit that removes complete Unicode code points before point. */
+    public static Edit deleteCodePointsBefore(String value, int count) {
+        if (value == null || count <= 0) return null;
+        int offset = value.length();
+        int deleted = 0;
+        for (int i = 0; i < Math.min(100, count) && offset > 0; i++) {
+            int width = Character.charCount(value.codePointBefore(offset));
+            offset -= width;
+            deleted += width;
+        }
+        return deleted == 0 ? null
+                : new Edit(deleted, 0, "", value.substring(value.length() - deleted));
+    }
+
+    /** Build an InputConnection edit that removes complete Unicode code points after point. */
+    public static Edit deleteCodePointsAfter(String value, int count) {
+        if (value == null || count <= 0) return null;
+        int offset = 0;
+        for (int i = 0; i < Math.min(100, count) && offset < value.length(); i++) {
+            offset += Character.charCount(value.codePointAt(offset));
+        }
+        return offset == 0 ? null : new Edit(0, offset, "", value.substring(0, offset));
+    }
+
+    /** Remove Readline whitespace-delimited words before point, respecting truncated windows. */
+    public static Edit deleteWhitespaceWordsBefore(
+            String value, int count, int maximumCharacters) {
+        if (value == null || count <= 0 || maximumCharacters <= 0) return null;
+        int remainingLength = value.length();
+        int remainingWindow = maximumCharacters;
+        int deleted = 0;
+        for (int i = 0; i < Math.min(100, count); i++) {
+            String remaining = value.substring(0, remainingLength);
+            if (!hasCompleteWhitespaceWordBefore(remaining, remainingWindow)) break;
+            int step = previousWhitespaceWordLength(remaining);
+            if (step <= 0 || step > remainingLength) break;
+            deleted += step;
+            remainingLength -= step;
+            remainingWindow = Math.max(0, remainingWindow - step);
+        }
+        return deleted == 0 ? null
+                : new Edit(deleted, 0, "", value.substring(value.length() - deleted));
+    }
+
+    /** Remove Readline whitespace-delimited words after point, respecting truncated windows. */
+    public static Edit deleteWhitespaceWordsAfter(
+            String value, int count, int maximumCharacters) {
+        if (value == null || count <= 0 || maximumCharacters <= 0) return null;
+        int offset = 0;
+        int remainingWindow = maximumCharacters;
+        int deleted = 0;
+        for (int i = 0; i < Math.min(100, count); i++) {
+            String remaining = value.substring(offset);
+            if (!hasCompleteWhitespaceWordAfter(remaining, remainingWindow)) break;
+            int step = nextWhitespaceWordLength(remaining);
+            if (step <= 0 || step > remaining.length()) break;
+            offset += step;
+            deleted += step;
+            remainingWindow = Math.max(0, remainingWindow - step);
+        }
+        return deleted == 0 ? null : new Edit(0, deleted, "", value.substring(0, deleted));
+    }
+
+    /** Remove Emacs-style previous words, including separators between point and the word. */
+    public static Edit deleteWordsBefore(
+            String value, int count, int maximumCharacters) {
+        if (value == null || count <= 0 || maximumCharacters <= 0) return null;
+        int remainingLength = value.length();
+        int remainingWindow = maximumCharacters;
+        int deleted = 0;
+        for (int i = 0; i < Math.min(100, count); i++) {
+            String remaining = value.substring(0, remainingLength);
+            if (!hasCompleteWordBefore(remaining, remainingWindow)) break;
+            int step = previousWordLength(remaining);
+            if (step <= 0 || step > remainingLength) break;
+            deleted += step;
+            remainingLength -= step;
+            remainingWindow = Math.max(0, remainingWindow - step);
+        }
+        return deleted == 0 ? null
+                : new Edit(deleted, 0, "", value.substring(value.length() - deleted));
+    }
+
+    /** Remove Emacs-style next words, including leading separators after point. */
+    public static Edit deleteWordsAfter(
+            String value, int count, int maximumCharacters) {
+        if (value == null || count <= 0 || maximumCharacters <= 0) return null;
+        int offset = 0;
+        int remainingWindow = maximumCharacters;
+        int deleted = 0;
+        for (int i = 0; i < Math.min(100, count); i++) {
+            String remaining = value.substring(offset);
+            if (!hasCompleteWordAfter(remaining, remainingWindow)) break;
+            int step = nextWordEnd(remaining);
+            if (step <= 0 || step > remaining.length()) break;
+            offset += step;
+            deleted += step;
+            remainingWindow = Math.max(0, remainingWindow - step);
+        }
+        return deleted == 0 ? null : new Edit(0, deleted, "", value.substring(0, deleted));
+    }
+
+    /** Remove text from point through the requested number of complete lines. */
+    public static Edit killLineAfter(String value, int lineCount, int maximumCharacters) {
+        if (lineCount <= 0) return null;
+        int deleted = charsToKillLineAfter(value, lineCount, maximumCharacters);
+        if (deleted <= 0) return null;
+        return new Edit(0, deleted, "", value.substring(0, deleted));
+    }
+
+    /** Remove text from the requested line boundary up to point; lineCount is negative. */
+    public static Edit killLineBefore(String value, int lineCount, int maximumCharacters) {
+        if (lineCount >= 0) return null;
+        int deleted = charsToKillLineBefore(value, lineCount, maximumCharacters);
+        if (deleted <= 0) return null;
+        return new Edit(deleted, 0, "", value.substring(value.length() - deleted));
+    }
+
+    /** Remove from the start of the current line to point when the whole line is in view. */
+    public static Edit killToLineStart(String value, int maximumCharacters) {
+        if (!hasCompleteLineBefore(value, maximumCharacters)) return null;
+        int deleted = charsToLineBoundary(value, true);
+        if (deleted <= 0) return null;
+        return new Edit(deleted, 0, "", value.substring(value.length() - deleted));
+    }
+
+    public static int beginningOfSentence(String value) {
+        if (value == null) return 0;
+        int end = value.length();
+        while (end > 0) {
+            int codePoint = value.codePointBefore(end);
+            if (!Character.isWhitespace(codePoint)) break;
+            end -= Character.charCount(codePoint);
+        }
+        boolean cursorAfterSentenceWhitespace = end < value.length();
+        int searchLimit = end - 1;
+        if (!cursorAfterSentenceWhitespace && searchLimit >= 0) {
+            char last = value.charAt(searchLimit);
+            if (last == '.' || last == '!' || last == '?') searchLimit--;
+        }
+        int boundary = Math.max(value.lastIndexOf('.', searchLimit),
+                Math.max(value.lastIndexOf('!', searchLimit),
+                        value.lastIndexOf('?', searchLimit)));
+        int target = boundary + 1;
+        while (target < end
+                && Character.isWhitespace(value.codePointAt(target))) {
+            target += Character.charCount(value.codePointAt(target));
+        }
+        return target;
+    }
+
+    public static int endOfSentence(String value) {
+        if (value == null) return -1;
+        int boundary = -1;
+        for (char punctuation : new char[] {'.', '!', '?'}) {
+            int candidate = value.indexOf(punctuation);
+            if (candidate >= 0 && (boundary < 0 || candidate < boundary)) {
+                boundary = candidate;
+            }
+        }
+        return boundary < 0 ? -1 : boundary + 1;
+    }
+
+    /** Resolve the full paragraph range containing point in a complete text snapshot. */
+    public static Region paragraphRegion(String value, int point) {
+        if (value == null || point < 0 || point > value.length()) return null;
+        int start = value.lastIndexOf("\n\n", Math.max(0, point - 1));
+        start = start < 0 ? 0 : start + 2;
+        int end = value.indexOf("\n\n", point);
+        if (end < 0) end = value.length();
+        return start < end ? new Region(start, end) : null;
+    }
+
+    /** Join the current line to the previous line without dropping text before point. */
+    public static Edit deleteIndentation(
+            String before, String after, int maximumCharacters) {
+        if (before == null || after == null
+                || !hasCompleteLineBefore(before, maximumCharacters)) return null;
+        int newline = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'));
+        if (newline < 0) return null;
+        int lineBreakStart = newline;
+        if (before.charAt(newline) == '\n' && newline > 0
+                && before.charAt(newline - 1) == '\r') {
+            lineBreakStart--;
+        }
+        String prefix = before.substring(newline + 1);
+        String currentLine = prefix + after;
+        if (!hasCompleteLineAfter(currentLine, maximumCharacters)) return null;
+
+        int indentation = 0;
+        while (indentation < currentLine.length()
+                && (currentLine.charAt(indentation) == ' '
+                        || currentLine.charAt(indentation) == '\t')) {
+            indentation++;
+        }
+        int indentationBeforePoint = 0;
+        while (indentationBeforePoint < prefix.length()
+                && indentationBeforePoint < indentation
+                && (prefix.charAt(indentationBeforePoint) == ' '
+                        || prefix.charAt(indentationBeforePoint) == '\t')) {
+            indentationBeforePoint++;
+        }
+        String contentPrefix = prefix.substring(indentationBeforePoint);
+        String previousLine = before.substring(0, lineBreakStart);
+        boolean needSpace = !previousLine.isEmpty()
+                && indentation < currentLine.length()
+                && !Character.isWhitespace(previousLine.charAt(previousLine.length() - 1))
+                && !Character.isWhitespace(currentLine.charAt(indentation));
+        int deleteBefore = before.length() - lineBreakStart;
+        int deleteAfter = indentation - indentationBeforePoint;
+        String replacement = (needSpace ? " " : "") + contentPrefix;
+        return new Edit(deleteBefore, deleteAfter, replacement);
     }
 
     public static int codePointLengthBeforeEnd(String value) {
