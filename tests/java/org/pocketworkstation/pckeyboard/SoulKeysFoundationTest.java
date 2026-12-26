@@ -648,6 +648,64 @@ public final class SoulKeysFoundationTest {
                 "cancelling the keyboard session must clear every modifier state");
     }
 
+    private static void testNormalizedInputController() {
+        SoulKeysInputController controller = new SoulKeysInputController();
+        SoulKeysInputController.KeyEvent down = new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                29, "A", 0, 0, 100L);
+        SoulKeysInputController.Result first = controller.accept(down);
+        check(first.accepted && first.firstDown && !first.repeated,
+                "first soft key-down must be accepted exactly once");
+        check(controller.isHeld(SoulKeysInputController.Source.SOFT, 29, "A"),
+                "normalized soft key-down must enter the held-key set");
+
+        SoulKeysInputController.KeyEvent repeat = new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                29, "A", 1, 0, 150L);
+        SoulKeysInputController.Result repeated = controller.accept(repeat);
+        check(repeated.accepted && !repeated.firstDown && repeated.repeated,
+                "repeated key-down must be distinguished from the initial press");
+
+        SoulKeysInputController.KeyEvent up = new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.UP, SoulKeysInputController.Source.SOFT,
+                29, "A", 0, 0, 180L);
+        SoulKeysInputController.Result released = controller.accept(up);
+        check(released.accepted && released.released
+                        && !controller.isHeld(SoulKeysInputController.Source.SOFT, 29, "A"),
+                "key-up must release the matching source-specific key");
+
+        controller.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                29, "A", 0, 0, 200L));
+        check(!controller.isHeld(SoulKeysInputController.Source.SOFT, 29, "A")
+                        && controller.isHeld(SoulKeysInputController.Source.HARDWARE, 29, "A"),
+                "soft and hardware keys with the same key identity must remain independently tracked");
+
+        long beforeReset = controller.sessionId();
+        controller.resetSession();
+        check(controller.sessionId() == beforeReset + 1
+                        && !controller.isHeld(SoulKeysInputController.Source.HARDWARE, 29, "A"),
+                "new input session must clear all held keys and advance its generation");
+
+        controller.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                30, "B", 0, 0, 300L));
+        controller.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.CANCEL, SoulKeysInputController.Source.HARDWARE,
+                0, "", 0, 0, 320L));
+        check(!controller.isHeld(SoulKeysInputController.Source.HARDWARE, 30, "B"),
+                "cancellation must clear held keys from every input source");
+
+        boolean rejected = false;
+        try {
+            new SoulKeysInputController.KeyEvent(SoulKeysInputController.Action.DOWN,
+                    SoulKeysInputController.Source.SOFT, 1, "A", -1, 0, 0L);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "negative repeat counts must be rejected");
+    }
+
     public static void main(String[] args) {
         check(SoulKeysShiftState.nextTapState(
                         SoulKeysShiftState.SHIFT_OFF, true, false)
@@ -1338,6 +1396,7 @@ public final class SoulKeysFoundationTest {
         testEditorOperations();
         testEmacsEngine();
         testSoulKeysInputState();
+        testNormalizedInputController();
         System.out.println("SoulKeys foundation tests passed.");
     }
 }
