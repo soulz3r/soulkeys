@@ -110,6 +110,7 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [ ] Persist lesson completion and learning progress across Settings sessions.
 - [ ] Give every lesson a beginner explanation of what the command does, when to use it, how to press it on SoulKeys, exact before/after behavior, common mistakes and host-editor limitations.
 - [x] Give every lesson a playable animated demo and an editable practice field using the real SoulKeys IME command path, not a static mock editor.
+- [x] Validate the exact resolved SoulKeys command sequence and exact final text, cursor and selection; reject manual typing/pasting, wrong shortcuts and touch-repositioned cursors.
 - [x] Add a dedicated practice example per lesson, restore-sample action, task prompt and self-check result so learners can try the shortcut before moving on.
 - [ ] Generate the Emacs lesson inventory from the canonical Emacs keymap and command documentation; include custom bindings and visibly explain disabled overrides without inventing unsupported behavior.
 - [x] Explain related Readline shortcuts beside Emacs lessons. Distinguish equivalent behavior, similar workflows with different shortcuts, and deliberately different semantics. At minimum teach Emacs C-w region-kill versus Readline C-w whitespace word-rubout, and Emacs C-u numeric argument versus Readline C-u backward line kill.
@@ -119,6 +120,7 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [ ] Preserve guide chapter/lesson navigation and reading/practice state when navigating back and forth.
 - [ ] Keep on-screen Alt's locked state visibly persistent after a keypress, in parity with the actual modifier controller state and Shift's lock indication.
 - [ ] Add regression coverage for guide registry completeness, cross-mode binding comparisons, lesson navigation metadata and modifier visual-state derivation.
+- [x] Add host-JVM coverage for practice command sequences, text/cursor/selection results, external touch changes, wrong commands and multiline examples.
 
 ### 0.0.8.5 — Vim editing engine
 
