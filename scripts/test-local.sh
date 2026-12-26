@@ -8,7 +8,7 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/Android}"
 BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
 export ANDROID_HOME ANDROID_BUILD_TOOLS="$BUILD_TOOLS"
 
-printf '\n== SoulKeys 0.0.7: local verification ==\n'
+printf '\n== SoulKeys %s: local verification ==\n' "$(scripts/version.sh --name)"
 bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh \
   scripts/smoke-settings-emulator.sh scripts/test-foundation.sh scripts/test-local.sh
 python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py \
