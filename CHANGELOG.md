@@ -7,7 +7,7 @@ All notable SoulKeys changes are documented here.
 ### Mode line and main-row redesign
 - Added selectable full seventh-row and compact Space-key mode-line layouts; compact Space mode is the default.
 - Added a live, theme-aware status line with Unicode-safe line/column position, search, mark, pending-prefix, numeric-argument, quoted-insert, terminal and protected-field states.
-- Replaced the Emacs raster logo with the Unicode λ identity; Standard retains the SoulKeys `>_` mark. Vim remains unavailable until its editing engine exists.
+- Replaced the Emacs badge treatment with a transparent vector logo; Standard retains the SoulKeys terminal identity. Vim remains unavailable until its editing engine exists.
 - Added right-aligned, low-opacity next-key hints generated directly from the active keymap, including custom user bindings.
 - Removed the permanent Fn key and dedicated main-layer arrows. The main bottom row is now Ctrl, Space, Alt.
 - Persisted the mode-line layout choice through named profiles and settings backup/restore.
@@ -47,7 +47,7 @@ All notable SoulKeys changes are documented here.
 
 ### On-keyboard editor mode line
 - Keep the same compact Space-key and full seventh-row layouts, but make the line reflect the actual host editor state rather than a static mode label.
-- Render the Emacs identity as the Unicode λ glyph, Standard as the SoulKeys `>_` mark, and no GUI image for the Emacs identity.
+- Render the Emacs identity as a transparent vector asset and Standard as the SoulKeys terminal identity.
 - Show live line/column position only when the complete host buffer is safely available. Refresh it on Android selection updates and after SoulKeys editing commands.
 - Show pending prefixes as the primary state and dynamically render available next chords at the right edge with reduced opacity. Hints come from the same effective map used to resolve commands.
 - Show incremental-search direction/query, mark state, numeric argument, quoted insertion, Ctrl/Alt modifiers, terminal ownership and protected-field status.
@@ -59,6 +59,15 @@ All notable SoulKeys changes are documented here.
 - Expand host-JVM coverage for command resolution, prefix composition/timeout/cancellation, Unicode search and editing, transpose boundaries, terminal control bytes and editor capability policy.
 - Extend prepared-source checks to verify the Android editor adapter, terminal-before-text-read ordering, keymap profile/backup hooks, prefix cancellation and forward-word behavior.
 - Android build and source-bootstrap CI run on branch 0.0.7. Physical-device validation remains required before any 0.0.7 release tag.
+
+
+### Emacs dispatcher and Settings follow-up
+- Introduce <code>SoulKeysEmacsEngine</code>, a platform-independent dispatcher for normalized touch and hardware chords, prefix composition, prefix expiry, custom overrides, disabled bindings, and unbound sequences.
+- Keep the Emacs Settings reference synchronized with the active keymap through <code>SoulKeysEmacsGuide</code>; document every default binding and expose custom/disabled overrides.
+- Add an Emacs learning page with modifier explanations, workflow examples, and a local practice editor.
+- Add an explicit Vim learning placeholder without presenting the unimplemented Vim engine as functional.
+- Give region copy/kill operations explicit <code>EXECUTED</code>, <code>NO_OP</code>, <code>UNSUPPORTED</code>, and <code>FAILED</code> outcomes; show feedback when an editor rejects or cannot support the operation.
+- Preserve private-field text-access restrictions and correct disabled custom-binding normalization.
 
 ## 0.0.6 - Independent customization and keyboard interaction
 

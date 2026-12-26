@@ -150,6 +150,12 @@ for command in sorted(default_commands - {"disabled"}):
 if 'showSoulKeysBindings()' not in ime_source:
     sys.exit("The C-h b Emacs binding reference is missing from the generated IME.")
 
+if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
+    sys.exit("Generated IME is not using the shared Emacs dispatcher.")
+
+if "SoulKeysCommandResult handleSoulKeysRegion" not in ime_source:
+    sys.exit("Region operations must expose execution outcomes.")
+
 if 'mSoulKeysGotoLinePromptActive' not in ime_source or 'goToSoulKeysLine' not in ime_source:
     sys.exit("The M-g g interactive line-navigation command is missing from the generated IME.")
 

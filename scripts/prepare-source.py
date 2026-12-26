@@ -921,7 +921,7 @@ public final class Main extends Activity {
 
 
 def prepare_editor_modes(java_dir: Path) -> None:
-    """Add persistent editor-mode selection and SoulKeys-owned Emacs commands."""
+    """Add persistent editor-mode selection and the shared SoulKeys Emacs dispatcher."""
     main = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
     main_text = main.read_text(encoding="utf-8")
     if 'SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs)' not in main_text:
@@ -935,7 +935,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
-    private final SoulKeysKeySequence mSoulKeysKeySequence = new SoulKeysKeySequence();
+    private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
     private int mSoulKeysMark = -1;
     private final String[] mSoulKeysKillRing = new String[16];
     private int mSoulKeysKillRingIndex = -1;
@@ -966,7 +966,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         SoulKeysPreferences.migrate(soulKeysPreferences);
         mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         mSoulKeysKillBuffer = "";
-        mSoulKeysKeySequence.clear();
+        mSoulKeysEmacsEngine.clear();
         mSoulKeysMark = -1;
         java.util.Arrays.fill(mSoulKeysKillRing, null);
         mSoulKeysKillRingIndex = -1;
@@ -1065,96 +1065,104 @@ def prepare_editor_modes(java_dir: Path) -> None:
      * mark. This avoids getExtractedText's complete-buffer requirement, which
      * varies between EditText, WebView and third-party editor implementations.
      */
-    private boolean handleSoulKeysRegion(InputConnection ic, boolean kill) {
-        if (ic == null) return true;
+    private SoulKeysCommandResult handleSoulKeysRegion(InputConnection ic, boolean kill) {
+        if (ic == null) return SoulKeysCommandResult.UNSUPPORTED;
         SoulKeysEditorAdapter adapter =
                 new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+
+        // Restricted fields are never read. C-w may delete an explicitly reported
+        // selection, but M-w cannot copy text without violating the privacy boundary.
         if (!adapter.mayReadText()) {
-            // In no-personalized-learning fields, delete explicitly marked text
-            // without ever reading or retaining the selected characters.
-            if (!kill) return true;
-            int point = mLastSelectionEnd;
-            SoulKeysReadline.Region restrictedRegion = getSoulKeysActiveRegion(point);
+            if (!kill) return SoulKeysCommandResult.UNSUPPORTED;
             if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
                     && mLastSelectionStart != mLastSelectionEnd) {
-                boolean deleted = ic.commitText("", 1);
-                if (!deleted && restrictedRegion != null
-                        && ic.setSelection(
-                                restrictedRegion.start, restrictedRegion.end)) {
-                    deleted = ic.commitText("", 1);
+                int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
+                int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
+                if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                    return SoulKeysCommandResult.FAILED;
                 }
-                if (deleted) mSoulKeysMark = -1;
-                return true;
+                mSoulKeysMark = -1;
+                return SoulKeysCommandResult.EXECUTED;
             }
-            if (restrictedRegion != null) {
-                int before = point - restrictedRegion.start;
-                int after = restrictedRegion.end - point;
-                boolean deleted = ic.deleteSurroundingText(before, after);
-                if (!deleted && ic.setSelection(restrictedRegion.start, restrictedRegion.end)) {
-                    deleted = ic.commitText("", 1);
-                }
-                if (deleted) mSoulKeysMark = -1;
+            int point = mLastSelectionEnd;
+            SoulKeysReadline.Region region = getSoulKeysActiveRegion(point);
+            if (region == null) return SoulKeysCommandResult.NO_OP;
+            if (!ic.setSelection(region.start, region.end) || !ic.commitText("", 1)) {
+                return SoulKeysCommandResult.FAILED;
             }
-            return true;
+            mSoulKeysMark = -1;
+            return SoulKeysCommandResult.EXECUTED;
         }
+
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) {
             String value = selected.toString();
             if (!kill) {
                 rememberSoulKeysKill(value);
-                return true;
+                return SoulKeysCommandResult.EXECUTED;
             }
-            boolean deleted = ic.commitText("", 1);
-            if (!deleted && mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
-                    && mLastSelectionStart != mLastSelectionEnd) {
+            if (!ic.commitText("", 1)) {
+                if (mLastSelectionStart < 0 || mLastSelectionEnd < 0
+                        || mLastSelectionStart == mLastSelectionEnd) {
+                    return SoulKeysCommandResult.FAILED;
+                }
                 int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
                 int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
-                if (ic.setSelection(start, end)) deleted = ic.commitText("", 1);
-            }
-            if (deleted) {
-                rememberSoulKeysKill(value);
-                mSoulKeysMark = -1;
-            }
-            return true;
-        }
-
-        // Some editors return null from getSelectedText() even though Android
-        // reports a live selection. C-w must still delete that selection.
-        if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
-                && mLastSelectionStart != mLastSelectionEnd) {
-            if (kill) {
-                int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
-                int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
-                if (ic.setSelection(start, end) && ic.commitText("", 1)) {
-                    mSoulKeysMark = -1;
+                if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                    return SoulKeysCommandResult.FAILED;
                 }
             }
-            return true;
+            rememberSoulKeysKill(value);
+            mSoulKeysMark = -1;
+            return SoulKeysCommandResult.EXECUTED;
+        }
+
+        // Some hosts report selection offsets but return null from getSelectedText().
+        if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
+                && mLastSelectionStart != mLastSelectionEnd) {
+            if (!kill) return SoulKeysCommandResult.UNSUPPORTED;
+            int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
+            int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
+            if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                return SoulKeysCommandResult.FAILED;
+            }
+            mSoulKeysMark = -1;
+            return SoulKeysCommandResult.EXECUTED;
         }
 
         int point = getSoulKeysCursorOffset(ic);
         SoulKeysReadline.Region region = getSoulKeysActiveRegion(point);
-        if (region == null || region.end - region.start > 65536) return true;
+        if (region == null) return SoulKeysCommandResult.NO_OP;
+        if (region.end - region.start > 65536) return SoulKeysCommandResult.UNSUPPORTED;
+
         String value = getSoulKeysMarkedText(ic, region, point);
-        if (value == null || value.isEmpty()) return true;
+        if (value == null) return SoulKeysCommandResult.UNSUPPORTED;
+        if (value.isEmpty()) return SoulKeysCommandResult.NO_OP;
         if (!kill) {
             rememberSoulKeysKill(value);
-            return true;
+            return SoulKeysCommandResult.EXECUTED;
         }
 
-        int before = point - region.start;
-        int after = region.end - point;
-        boolean deleted = ic.deleteSurroundingText(before, after);
-        if (!deleted && ic.setSelection(region.start, region.end)) {
-            deleted = ic.commitText("", 1);
+        if (!ic.setSelection(region.start, region.end) || !ic.commitText("", 1)) {
+            return SoulKeysCommandResult.FAILED;
         }
-        if (deleted) {
-            rememberSoulKeysKill(value);
-            mSoulKeysMark = -1;
-        }
-        return true;
+        rememberSoulKeysKill(value);
+        mSoulKeysMark = -1;
+        return SoulKeysCommandResult.EXECUTED;
     }
 
+    private void reportSoulKeysRegionResult(SoulKeysCommandResult result, boolean kill) {
+        if (result == SoulKeysCommandResult.FAILED) {
+            android.widget.Toast.makeText(this,
+                    "The editor rejected the " + (kill ? "kill" : "copy")
+                            + " region operation.",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (result == SoulKeysCommandResult.UNSUPPORTED) {
+            android.widget.Toast.makeText(this,
+                    "This editor does not expose the text required for this operation.",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
     private boolean handleSoulKeysRegionCase(InputConnection ic, boolean uppercase) {
         if (ic == null) return true;
         SoulKeysEditorAdapter adapter =
@@ -1311,7 +1319,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         boolean terminalOwned = editorAdapter.isTerminalOwned();
         if (editorAdapter.isPasswordField() && !terminalOwned) {
-            mSoulKeysKeySequence.clear();
+            mSoulKeysEmacsEngine.clear();
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
             return false;
         }
@@ -1328,8 +1336,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return handleSoulKeysIncrementalSearch(primaryCode, searchConnection);
         }
         long sequenceNow = android.os.SystemClock.uptimeMillis();
-        mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);
-        if (!mModCtrl && !mModAlt && !mSoulKeysKeySequence.hasPending()
+        mSoulKeysEmacsEngine.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);
+        if (!mModCtrl && !mModAlt && !mSoulKeysEmacsEngine.hasPending()
                 && !mSoulKeysArgumentActive && !mSoulKeysQuotedInsertActive
                 && !mSoulKeysGotoLinePromptActive) {
             mSoulKeysCanRotateYank = false;
@@ -1351,7 +1359,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             keyName = new String(Character.toChars(primaryCode));
         }
         if (keyName == null) {
-            mSoulKeysKeySequence.clear();
+            mSoulKeysEmacsEngine.clear();
             return false;
         }
 
@@ -1359,7 +1367,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // Forward bytes before requesting any surrounding or extracted text.
         if (terminalOwned) {
             if (editorAdapter.forwardTerminalChord(mModCtrl, mModAlt, keyName)) return true;
-            mSoulKeysKeySequence.clear();
+            mSoulKeysEmacsEngine.clear();
             return false;
         }
         if (mSoulKeysQuotedInsertActive) {
@@ -1430,13 +1438,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
 
-        String chord = SoulKeysKeymap.chord(mModCtrl, mModAlt, keyName);
-        if (chord == null) {
-            mSoulKeysKeySequence.clear();
-            return false;
-        }
         if (mModCtrl && "g".equalsIgnoreCase(keyName)) {
-            mSoulKeysKeySequence.cancel();
+            mSoulKeysEmacsEngine.cancel();
             mSoulKeysArgumentActive = false;
             mSoulKeysArgumentHasDigits = false;
             mSoulKeysArgumentNegative = false;
@@ -1446,22 +1449,22 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (mSoulKeysSearchActive) clearSoulKeysSearch(ic, true);
             return true;
         }
-        String candidate = mSoulKeysKeySequence.candidate(chord);
         SharedPreferences keymapPreferences =
                 PreferenceManager.getDefaultSharedPreferences(this);
         boolean emacsEnabled = "emacs".equals(mSoulKeysEditorMode);
-        String command = SoulKeysKeymapStore.resolve(
-                keymapPreferences, emacsEnabled, candidate);
-        if (command == null && SoulKeysKeymapStore.isPrefix(
-                keymapPreferences, emacsEnabled, candidate)) {
-            mSoulKeysKeySequence.begin(candidate, sequenceNow);
+        SoulKeysEmacsEngine.Dispatch dispatch = mSoulKeysEmacsEngine.dispatch(
+                emacsEnabled, SoulKeysKeymapStore.customBindings(keymapPreferences),
+                mModCtrl, mModAlt, keyName, sequenceNow);
+        if (dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING) {
+            scheduleSoulKeysPrefixExpiry(dispatch.pendingPrefix);
             return true;
         }
-        mSoulKeysKeySequence.clear();
-        
-        if (SoulKeysKeymap.DISABLED.equals(command)) return true;
-        if (command == null) return candidate.indexOf(' ') >= 0;
-
+        if (dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE
+                || dispatch.status == SoulKeysEmacsEngine.Status.DISABLED) {
+            return true;
+        }
+        if (dispatch.status == SoulKeysEmacsEngine.Status.NOT_HANDLED) return false;
+        String command = dispatch.command;
         if ("universal-argument".equals(command)) {
             if (mSoulKeysArgumentActive) {
                 mSoulKeysArgumentValue = Math.min(10000,
@@ -1990,7 +1993,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("keyboard-quit".equals(command)) {
-            mSoulKeysKeySequence.clear();
+            mSoulKeysEmacsEngine.clear();
             return true;
         }
         if ("set-mark".equals(command)) {
@@ -2124,7 +2127,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("copy-region".equals(command) || "kill-region".equals(command)) {
-            return handleSoulKeysRegion(ic, "kill-region".equals(command));
+            boolean kill = "kill-region".equals(command);
+            SoulKeysCommandResult result = handleSoulKeysRegion(ic, kill);
+            reportSoulKeysRegionResult(result, kill);
+            return true;
         }
         return false;
     }
@@ -2262,7 +2268,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                         : (mSoulKeysArgumentActive
                                 ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
                                         + Math.max(1, mSoulKeysArgumentValue)
-                                : mSoulKeysKeySequence.pending()));
+                                : mSoulKeysEmacsEngine.pending()));
         String availableBindings = pendingPrefix == null || pendingPrefix.isEmpty()
                 || mSoulKeysQuotedInsertActive || mSoulKeysArgumentActive
                 || mSoulKeysGotoLinePromptActive
@@ -2312,7 +2318,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 | KeyEvent.META_ALT_LEFT_ON | KeyEvent.META_ALT_RIGHT_ON)) != 0;
         boolean meta = (metaState & (KeyEvent.META_META_ON
                 | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON)) != 0;
-        boolean waiting = mSoulKeysKeySequence.hasPending()
+        boolean waiting = mSoulKeysEmacsEngine.hasPending()
                 || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
                 || mSoulKeysGotoLinePromptActive;
         if (!control && !alt && !meta && !waiting) return alreadyConsumed;
@@ -2415,8 +2421,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         view.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (prefix.equals(mSoulKeysKeySequence.pending())
-                        && mSoulKeysKeySequence.expire(
+                if (prefix.equals(mSoulKeysEmacsEngine.pending())
+                        && mSoulKeysEmacsEngine.expire(
                                 SystemClock.uptimeMillis(), SoulKeysKeymap.PREFIX_TIMEOUT_MS)) {
                     updateSoulKeysModeLine();
                 }
@@ -2504,23 +2510,16 @@ def prepare_editor_modes(java_dir: Path) -> None:
     text = text.replace(keyboard_ready_anchor, """        mKeyboardSwitcher.makeKeyboards(false);
         updateSoulKeysModeLine();""")
 
-    expiry_anchor = "        mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);"
+    expiry_anchor = "        mSoulKeysEmacsEngine.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);"
     if text.count(expiry_anchor) != 1:
         fail("Could not locate generated Readline prefix expiry")
     text = text.replace(
         expiry_anchor,
-        "        if (mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS)) {\n"
+        "        if (mSoulKeysEmacsEngine.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS)) {\n"
         "            updateSoulKeysModeLine();\n"
         "        }",
     )
 
-    prefix_anchor = "            mSoulKeysKeySequence.begin(candidate, sequenceNow);"
-    if text.count(prefix_anchor) != 1:
-        fail("Could not locate generated Readline prefix begin")
-    text = text.replace(
-        prefix_anchor,
-        prefix_anchor + "\n            scheduleSoulKeysPrefixExpiry(candidate);",
-    )
 
     selection_tail = """            }
         }

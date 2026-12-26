@@ -112,6 +112,7 @@ public final class SoulKeysKeymap {
     }
 
     public static String normalizeCommand(String command) {
+        if (command != null && DISABLED.equalsIgnoreCase(command.trim())) return DISABLED;
         return SoulKeysEditorCommands.normalize(command);
     }
 

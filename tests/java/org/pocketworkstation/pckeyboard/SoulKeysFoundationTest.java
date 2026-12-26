@@ -13,6 +13,95 @@ public final class SoulKeysFoundationTest {
         return result.toString();
     }
 
+    private static void testEmacsEngine() {
+        SoulKeysEmacsEngine engine = new SoulKeysEmacsEngine();
+        Map<String, String> defaults = SoulKeysKeymap.defaultBindings();
+
+        check(SoulKeysEmacsGuide.isComplete(),
+                "every built-in Emacs command must have a learning-panel explanation");
+        check(SoulKeysEmacsGuide.commands(defaults).size() == defaults.size(),
+                "the learning panel must list every active built-in binding");
+
+        SoulKeysEmacsEngine.Dispatch dispatch = engine.dispatch(
+                true, null, true, false, "x", 100L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING
+                        && "C-x".equals(dispatch.pendingPrefix),
+                "C-x must enter the shared Emacs prefix state");
+
+        dispatch = engine.dispatch(true, null, true, false, "x", 200L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.COMMAND
+                        && "exchange-point-and-mark".equals(dispatch.command)
+                        && !engine.hasPending(),
+                "C-x C-x must resolve and clear the prefix");
+
+        dispatch = engine.dispatch(true, null, true, false, "h", 300L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING,
+                "C-h must enter the help prefix state");
+        dispatch = engine.dispatch(true, null, false, false, "b", 350L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.COMMAND
+                        && "describe-bindings".equals(dispatch.command),
+                "C-h b must resolve when the second chord has no modifier");
+
+        dispatch = engine.dispatch(true, null, false, true, "g", 400L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING,
+                "M-g must enter the goto prefix state");
+        dispatch = engine.dispatch(true, null, false, false, "g", 450L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.COMMAND
+                        && "goto-line".equals(dispatch.command),
+                "M-g g must resolve through the same engine");
+
+        dispatch = engine.dispatch(true, null, true, false, "x", 500L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING,
+                "a new prefix can be started after a completed command");
+        dispatch = engine.dispatch(true, null, false, false, "q", 550L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE
+                        && !engine.hasPending(),
+                "an invalid continuation must be consumed and clear the pending prefix");
+
+        dispatch = engine.dispatch(true, null, true, false, "x", 600L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING,
+                "prefix timeout test must first enter a prefix");
+        dispatch = engine.dispatch(true, null, false, false, "a",
+                600L + SoulKeysKeymap.PREFIX_TIMEOUT_MS + 1L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.NOT_HANDLED
+                        && !engine.hasPending(),
+                "expired prefixes must not swallow the next ordinary character");
+
+        Map<String, String> custom = new java.util.LinkedHashMap<String, String>();
+        custom.put("C-a", "end-of-line");
+        dispatch = engine.dispatch(false, custom, true, false, "a", 4000L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.COMMAND
+                        && "end-of-line".equals(dispatch.command),
+                "custom bindings must work without enabling Emacs defaults");
+
+        custom.put("C-a", SoulKeysKeymap.DISABLED);
+        dispatch = engine.dispatch(true, custom, true, false, "a", 4100L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.DISABLED,
+                "an explicitly disabled binding must remain consumed");
+        boolean disabledIsDocumented = false;
+        for (SoulKeysEmacsGuide.Command command : SoulKeysEmacsGuide.commands(custom)) {
+            if ("disabled".equals(command.name)) disabledIsDocumented = true;
+        }
+        check(disabledIsDocumented,
+                "disabled custom overrides must remain visible in the live guide");
+
+        dispatch = engine.dispatch(true, null, false, false, "z", 4200L);
+        check(dispatch.status == SoulKeysEmacsEngine.Status.NOT_HANDLED,
+                "ordinary unmodified typing must bypass the Emacs command engine");
+
+        Map<String, String> bothSources = SoulKeysKeymap.defaultBindings();
+        SoulKeysEmacsEngine softPath = new SoulKeysEmacsEngine();
+        SoulKeysEmacsEngine hardwarePath = new SoulKeysEmacsEngine();
+        SoulKeysEmacsEngine.Dispatch soft = softPath.dispatch(
+                true, bothSources, true, false, "f", 5000L);
+        SoulKeysEmacsEngine.Dispatch hardware = hardwarePath.dispatch(
+                true, bothSources, true, false, "f", 5000L);
+        check(soft.status == hardware.status
+                        && "forward-char".equals(soft.command)
+                        && soft.command.equals(hardware.command),
+                "normalized touch and hardware chords must resolve identically");
+    }
+
     public static void main(String[] args) {
         check(SoulKeysShiftState.nextTapState(
                         SoulKeysShiftState.SHIFT_OFF, true, false)
@@ -687,6 +776,7 @@ public final class SoulKeysFoundationTest {
             rejected = true;
         }
         check(rejected, "invalid profile IDs must be rejected");
+        testEmacsEngine();
         System.out.println("SoulKeys foundation tests passed.");
     }
 }
