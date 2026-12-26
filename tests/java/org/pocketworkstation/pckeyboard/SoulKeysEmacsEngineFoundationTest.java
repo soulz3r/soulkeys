@@ -4,6 +4,33 @@ import java.util.Map;
 import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
 
 final class SoulKeysEmacsEngineFoundationTest {
+    private static SoulKeysEmacsEngine.Dispatch dispatchShortcut(
+            SoulKeysEmacsEngine engine, Map<String, String> bindings,
+            String shortcut, long now) {
+        String[] chords = shortcut.split(" ");
+        SoulKeysEmacsEngine.Dispatch result = null;
+        for (int i = 0; i < chords.length; i++) {
+            String key = chords[i];
+            boolean control = false;
+            boolean meta = false;
+            boolean parsing = true;
+            while (parsing) {
+                if (key.startsWith("C-")) {
+                    control = true;
+                    key = key.substring(2);
+                } else if (key.startsWith("M-")) {
+                    meta = true;
+                    key = key.substring(2);
+                } else {
+                    parsing = false;
+                }
+            }
+            result = engine.dispatch(
+                    bindings, null, control, meta, key, now + (i * 10L));
+        }
+        return result;
+    }
+
     private static void assertAllBindingsDispatch(
             Map<String, String> bindings, String profile) {
         for (Map.Entry<String, String> binding : bindings.entrySet()) {
