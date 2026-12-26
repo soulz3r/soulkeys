@@ -1857,7 +1857,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private void reportSoulKeysGuidePracticeCommand(
             InputConnection connection, String command) {
-        if (connection == null || command == null || command.isEmpty()) return;
+        android.view.inputmethod.EditorInfo editorInfo = getCurrentInputEditorInfo();
+        if (connection == null || command == null || command.isEmpty()
+                || editorInfo == null
+                || !"com.soulz3r.soulkeys.GUIDE_PRACTICE".equals(editorInfo.privateImeOptions)) {
+            return;
+        }
         android.os.Bundle data = new android.os.Bundle();
         data.putString("command", command);
         connection.performPrivateCommand(
