@@ -2364,6 +2364,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return alreadyConsumed;
         }
 
+        mSoulKeysInputState.otherKeyPressed();
         mModCtrl = control || mSoulKeysInputState.isControlActive();
         mModAlt = alt || meta || mSoulKeysInputState.isMetaActive();
         boolean handled;
@@ -2485,6 +2486,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysInputState.consumeLatchedModifiers();
                 syncSoulKeysSoftModifiers();
                 updateSoulKeysModeLine();
+                mKeyboardSwitcher.onKey(primaryCode);
+                mEnteredText = null;
                 return;
             }
         }""",
