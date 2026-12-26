@@ -1105,18 +1105,29 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 return true;
             }
             boolean deleted = ic.commitText("", 1);
-            if (!deleted && mLastSelectionStart >= 0 && mLastSelectionEnd >= 0) {
-                int point = mLastSelectionEnd;
-                SoulKeysReadline.Region selection =
-                        SoulKeysReadline.resolveAbsoluteRegion(mLastSelectionStart, point);
-                if (selection != null) {
-                    deleted = ic.deleteSurroundingText(
-                            point - selection.start, selection.end - point);
-                }
+            if (!deleted && mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
+                    && mLastSelectionStart != mLastSelectionEnd) {
+                int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
+                int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
+                if (ic.setSelection(start, end)) deleted = ic.commitText("", 1);
             }
             if (deleted) {
                 rememberSoulKeysKill(value);
                 mSoulKeysMark = -1;
+            }
+            return true;
+        }
+
+        // Some editors return null from getSelectedText() even though Android
+        // reports a live selection. C-w must still delete that selection.
+        if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
+                && mLastSelectionStart != mLastSelectionEnd) {
+            if (kill) {
+                int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
+                int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
+                if (ic.setSelection(start, end) && ic.commitText("", 1)) {
+                    mSoulKeysMark = -1;
+                }
             }
             return true;
         }
