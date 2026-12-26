@@ -3074,6 +3074,12 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
+    private String guidePracticeLine(String value) {
+        if (value == null || value.isEmpty()) return "";
+        String firstLine = value.split("\\n", -1)[0];
+        return firstLine.replace("[", "").replace("]", "").replace("▏", "");
+    }
+
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
             String command, String description, String example, boolean emacs) {
         LinearLayout item = column();
@@ -3149,6 +3155,98 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
         replayParams.topMargin = dp(7);
         livePreview.addView(replay, replayParams);
+
+        LinearLayout practice = column();
+        practice.setPadding(dp(9), dp(9), dp(9), dp(9));
+        practice.setBackground(surface(pageBackground(), 10));
+        LinearLayout.LayoutParams practiceParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        practiceParams.topMargin = dp(9);
+        item.addView(practice, practiceParams);
+
+        TextView practiceTitle = text("YOUR TURN · LIVE PRACTICE", 10, accentColor());
+        practiceTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        practice.addView(practiceTitle);
+        practice.addView(text(
+                "Tap the editor below, place the cursor as shown, then use the actual SoulKeys "
+                + "shortcut. The demo above is only a walkthrough; this field lets you try the "
+                + "real keyboard command yourself.",
+                11, mutedColor()));
+
+        String practiceBefore = guidePracticeLine(preview.before);
+        String practiceAfter = guidePracticeLine(preview.after);
+        EditText practiceInput = new EditText(this);
+        practiceInput.setText(practiceBefore);
+        practiceInput.setTextColor(textColor());
+        practiceInput.setHintTextColor(mutedColor());
+        practiceInput.setTextSize(14);
+        practiceInput.setSingleLine(false);
+        practiceInput.setMinLines(2);
+        practiceInput.setMaxLines(4);
+        practiceInput.setGravity(Gravity.TOP | Gravity.START);
+        practiceInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        practiceInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        practiceInput.setPadding(dp(10), dp(9), dp(10), dp(9));
+        practiceInput.setBackground(surface(
+                SoulKeysTheme.functionBackground(currentTheme()), 9));
+        LinearLayout.LayoutParams practiceInputParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        practiceInputParams.topMargin = dp(7);
+        practice.addView(practiceInput, practiceInputParams);
+
+        TextView expected = text("Goal: " + practiceAfter, 11, mutedColor());
+        LinearLayout.LayoutParams expectedParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        expectedParams.topMargin = dp(5);
+        practice.addView(expected, expectedParams);
+
+        TextView relation = text(emacs
+                ? SoulKeysGuideCurriculum.readlineRelation(command)
+                : "Emacs comparison: this Readline lesson is listed separately. "
+                        + "The same-looking shortcut may have a different meaning.",
+                11, accentColor());
+        LinearLayout.LayoutParams relationParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        relationParams.topMargin = dp(6);
+        practice.addView(relation, relationParams);
+
+        TextView result = text("Not checked yet", 11, mutedColor());
+        LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        resultParams.topMargin = dp(5);
+        practice.addView(result, resultParams);
+
+        LinearLayout practiceActions = new LinearLayout(this);
+        practiceActions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams practiceActionsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        practiceActionsParams.topMargin = dp(7);
+        practice.addView(practiceActions, practiceActionsParams);
+        Button check = action("Check my result", true, view -> {
+            String actual = practiceInput.getText().toString().trim();
+            if (actual.equals(practiceAfter.trim())) {
+                result.setText("Correct. You performed the expected edit.");
+                result.setTextColor(accentColor());
+            } else {
+                result.setText("Not quite yet. Compare your text with the goal, then try again.");
+                result.setTextColor(mutedColor());
+            }
+        });
+        practiceActions.addView(check, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+        Button resetPractice = action("Reset", false, view -> {
+            practiceInput.setText(practiceBefore);
+            practiceInput.setSelection(practiceInput.length());
+            result.setText("Reset. Try " + shortcut + ".");
+            result.setTextColor(mutedColor());
+        });
+        LinearLayout.LayoutParams resetPracticeParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 0.55f);
+        resetPracticeParams.leftMargin = dp(7);
+        practiceActions.addView(resetPractice, resetPracticeParams);
 
         LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
