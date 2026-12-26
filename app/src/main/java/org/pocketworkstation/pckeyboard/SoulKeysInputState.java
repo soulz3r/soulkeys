@@ -61,21 +61,24 @@ public final class SoulKeysInputState {
         if (modifier == CONTROL && controlDown) {
             long tapTime = controlPressTime == Long.MIN_VALUE
                     ? eventTimeMs : controlPressTime;
-            if (!controlUsed) {
-                if (controlLocked) {
-                    controlLocked = false;
+            if (controlUsed) {
+                if (!controlLocked) {
                     controlLatched = false;
                     lastControlTap = Long.MIN_VALUE;
-                } else if (controlLatched) {
-                    boolean doubleTap = tapTime >= lastControlTap
-                            && tapTime - lastControlTap <= timeout;
-                    controlLatched = false;
-                    controlLocked = doubleTap;
-                    lastControlTap = Long.MIN_VALUE;
-                } else {
-                    controlLatched = true;
-                    lastControlTap = tapTime;
                 }
+            } else if (controlLocked) {
+                controlLocked = false;
+                controlLatched = false;
+                lastControlTap = Long.MIN_VALUE;
+            } else if (controlLatched) {
+                boolean doubleTap = tapTime >= lastControlTap
+                        && tapTime - lastControlTap <= timeout;
+                controlLatched = false;
+                controlLocked = doubleTap;
+                lastControlTap = Long.MIN_VALUE;
+            } else {
+                controlLatched = true;
+                lastControlTap = tapTime;
             }
             controlDown = false;
             controlUsed = false;
@@ -83,21 +86,24 @@ public final class SoulKeysInputState {
         } else if (modifier == META && metaDown) {
             long tapTime = metaPressTime == Long.MIN_VALUE
                     ? eventTimeMs : metaPressTime;
-            if (!metaUsed) {
-                if (metaLocked) {
-                    metaLocked = false;
+            if (metaUsed) {
+                if (!metaLocked) {
                     metaLatched = false;
                     lastMetaTap = Long.MIN_VALUE;
-                } else if (metaLatched) {
-                    boolean doubleTap = tapTime >= lastMetaTap
-                            && tapTime - lastMetaTap <= timeout;
-                    metaLatched = false;
-                    metaLocked = doubleTap;
-                    lastMetaTap = Long.MIN_VALUE;
-                } else {
-                    metaLatched = true;
-                    lastMetaTap = tapTime;
                 }
+            } else if (metaLocked) {
+                metaLocked = false;
+                metaLatched = false;
+                lastMetaTap = Long.MIN_VALUE;
+            } else if (metaLatched) {
+                boolean doubleTap = tapTime >= lastMetaTap
+                        && tapTime - lastMetaTap <= timeout;
+                metaLatched = false;
+                metaLocked = doubleTap;
+                lastMetaTap = Long.MIN_VALUE;
+            } else {
+                metaLatched = true;
+                lastMetaTap = tapTime;
             }
             metaDown = false;
             metaUsed = false;
