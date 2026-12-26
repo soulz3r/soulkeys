@@ -164,7 +164,7 @@ public final class SoulKeysEmacsCommandExecutor {
                     target = SoulKeysReadline.previousWordStart(before);
                 } else {
                     String after = remaining.substring(target);
-                    int step = SoulKeysReadline.nextWordLength(after);
+                    int step = SoulKeysReadline.nextWordEnd(after);
                     target = Math.min(remaining.length(), target + step);
                 }
             }
