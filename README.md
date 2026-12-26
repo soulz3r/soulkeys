@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.3. SoulKeys 0.0.8.2 is published as a GitHub pre-release, and its shared input-controller migration has been verified on a physical Android device. The 0.0.8.3 milestone is completing the Emacs command contract, execution outcomes and fake-editor behavioral tests. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
+> **Development status:** The current public app version and development branch are 0.0.8.3. SoulKeys 0.0.8.2 is published as a GitHub pre-release, and its shared input-controller migration has been verified on a physical Android device. The 0.0.8.3 Emacs executor contract and fake-editor behavioral tests are implemented; full local and physical-device acceptance remain pending. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
 
 ## Current state
 
