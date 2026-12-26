@@ -595,6 +595,45 @@ public final class SoulKeysEmacsCommandExecutorTest {
         check(executor.mark() == 2, "failed mark-word selection preserves the prior mark");
     }
 
+
+    private static void testDeleteCharReverseLineAndKillArguments() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor unicode = new FakeEditor("A😀B", 1);
+        result(executor.execute("delete-char", 1, unicode), SoulKeysCommandResult.EXECUTED,
+                "delete-char removes the code point at point");
+        check(unicode.text.equals("AB") && unicode.selectionEnd == 1,
+                "delete-char removes a complete supplementary character");
+        result(executor.execute("delete-char", -1, unicode), SoulKeysCommandResult.EXECUTED,
+                "negative delete-char deletes backward");
+        check(unicode.text.equals("B") && unicode.selectionEnd == 0,
+                "negative delete-char reverses direction and updates point");
+
+        FakeEditor vertical = new FakeEditor("a\nbb\nccc", 6);
+        result(executor.execute("previous-line", 1, vertical), SoulKeysCommandResult.EXECUTED,
+                "previous-line delegates vertical movement to the host");
+        check(vertical.selectionEnd == 3,
+                "previous-line preserves the preferred horizontal column");
+
+        FakeEditor reverseKill = new FakeEditor("one\ntwo\nthree", 6);
+        result(executor.execute("kill-line", -1, reverseKill), SoulKeysCommandResult.EXECUTED,
+                "negative kill-line deletes backward to the current line start");
+        check(reverseKill.text.equals("one\no\nthree") && reverseKill.selectionEnd == 4,
+                "negative kill-line preserves the text after point and moves point to the deletion start");
+
+        FakeEditor boundedRing = new FakeEditor("a b", 0);
+        SoulKeysEmacsCommandExecutor ringExecutor = new SoulKeysEmacsCommandExecutor();
+        for (int i = 0; i < 18; i++) {
+            boundedRing.setSelection(i % 2 == 0 ? 0 : 2, i % 2 == 0 ? 1 : 3);
+            result(ringExecutor.execute("copy-region", 1, boundedRing),
+                    SoulKeysCommandResult.EXECUTED, "copy-region adds a kill-ring entry");
+        }
+        List<String> newestFirst = ringExecutor.killRingNewestFirst();
+        check(newestFirst.size() == SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY,
+                "kill ring retains no more than its configured capacity");
+        check(newestFirst.get(0).equals("b") && newestFirst.get(1).equals("a"),
+                "kill ring wraps while retaining newest-first insertion order");
+    }
+
     public static void main(String[] args) {
         testCursorAndUnicode();
         testWordAndLineMovement();
@@ -613,6 +652,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
         testSearchNoMatchAndQueryReset();
         testMarkFallbackAndWordTransformations();
         testMarkSurvivesRejectedEditorOperations();
+        testDeleteCharReverseLineAndKillArguments();
         System.out.println("SoulKeys Emacs executor tests passed.");
     }
 
