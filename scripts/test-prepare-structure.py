@@ -165,4 +165,54 @@ runner = ROOT / "scripts/test-prepared-layout.py"
 if line_count(runner) > 80:
     fail("prepared-layout test entry point should remain a small orchestrator")
 
+JAVA_SOURCE = ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard"
+JAVA_LIMITS = {
+    "SoulKeysSettingsActivity.java": 3400,
+    "SoulKeysGuidePages.java": 800,
+    "SoulKeysGuideCatalog.java": 300,
+    "SoulKeysGuideCommandReference.java": 350,
+    "SoulKeysGuidePractice.java": 450,
+    "SoulKeysGuideScenarioCatalog.java": 350,
+    "SoulKeysReadline.java": 300,
+    "SoulKeysEmacsCommandExecutor.java": 700,
+}
+for filename, limit in JAVA_LIMITS.items():
+    path = JAVA_SOURCE / filename
+    if not path.is_file():
+        fail(f"missing extracted Java module: {filename}")
+    if line_count(path) > limit:
+        fail(f"{filename} is {line_count(path)} lines; the limit is {limit}")
+
+FOUNDATION_TEST = ROOT / "scripts/test-foundation.sh"
+foundation_source = FOUNDATION_TEST.read_text(encoding="utf-8")
+required_foundation_sources = {
+    "SoulKeysReadlineNavigation.java",
+    "SoulKeysReadlineEditing.java",
+    "SoulKeysReadlineSearch.java",
+    "SoulKeysEmacsIncrementalSearch.java",
+    "SoulKeysEmacsKillRing.java",
+    "SoulKeysEmacsLineNavigation.java",
+    "SoulKeysGuideScenarioCatalog.java",
+    "SoulKeysTestSupport.java",
+    "SoulKeysGuidePracticeTest.java",
+    "SoulKeysConfigurationTest.java",
+    "SoulKeysEditorOperationsTest.java",
+    "SoulKeysEmacsEngineFoundationTest.java",
+    "SoulKeysInputControllerTest.java",
+    "SoulKeysModeAndReadlineTest.java",
+    "SoulKeysKeymapTest.java",
+    "SoulKeysProfileThemeSoundTest.java",
+}
+missing_test_sources = sorted(name for name in required_foundation_sources
+                              if name not in foundation_source)
+if missing_test_sources:
+    fail("foundation compiler is missing extracted sources: "
+         + ", ".join(missing_test_sources))
+
+prepared_runner_source = runner.read_text(encoding="utf-8")
+if "namespace = dict(vars(common))" not in prepared_runner_source:
+    fail("prepared-layout suites must share the original sequential test context")
+if 'exec(compile(source, str(path), "exec"), namespace)' not in prepared_runner_source:
+    fail("prepared-layout suites are not executed in their shared namespace")
+
 print("[OK] Modular source-preparation structure is consistent.")
