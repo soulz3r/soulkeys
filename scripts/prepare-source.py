@@ -1284,45 +1284,45 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if ("open-line".equals(command)) {
             for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
-                ic.commitText("\\n", 1);
+                ic.commitText("\n", 1);
                 moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
             }
             return true;
         }
         if ("newline-and-indent".equals(command)) {
-            int lineStart = Math.max(before.lastIndexOf('\\n'), before.lastIndexOf('\\r')) + 1;
+            int lineStart = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r')) + 1;
             int indentEnd = lineStart;
             while (indentEnd < before.length()
-                    && (before.charAt(indentEnd) == ' ' || before.charAt(indentEnd) == '\\t')) {
+                    && (before.charAt(indentEnd) == ' ' || before.charAt(indentEnd) == '\t')) {
                 indentEnd++;
             }
             String indent = before.substring(lineStart, indentEnd);
-            ic.commitText("\\n" + indent, 1);
+            ic.commitText("\n" + indent, 1);
             return true;
         }
         if ("indent-tab".equals(command)) {
-            ic.commitText("\\t", 1);
+            ic.commitText("\t", 1);
             return true;
         }
         if ("delete-horizontal-space".equals(command)) {
             int left = 0;
             for (int i = before.length() - 1; i >= 0; i--) {
                 char c = before.charAt(i);
-                if (c != ' ' && c != '\\t') break;
+                if (c != ' ' && c != '\t') break;
                 left++;
             }
             int right = 0;
             while (right < after.length()
-                    && (after.charAt(right) == ' ' || after.charAt(right) == '\\t')) right++;
+                    && (after.charAt(right) == ' ' || after.charAt(right) == '\t')) right++;
             if (left + right > 0) ic.deleteSurroundingText(left, right);
             return true;
         }
         if ("delete-indentation".equals(command)) {
-            int newline = Math.max(before.lastIndexOf('\\n'), before.lastIndexOf('\\r'));
+            int newline = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r'));
             if (newline >= 0) {
                 int right = 0;
                 while (right < after.length()
-                        && (after.charAt(right) == ' ' || after.charAt(right) == '\\t')) right++;
+                        && (after.charAt(right) == ' ' || after.charAt(right) == '\t')) right++;
                 int leftCount = before.length() - newline;
                 String prior = before.substring(0, newline);
                 boolean needSpace = !prior.isEmpty() && right < after.length()
@@ -1366,7 +1366,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             CharSequence text = extracted.text;
             int offset = 0;
             for (int line = 1; line < wantedLine && offset < text.length(); line++) {
-                int next = text.toString().indexOf('\\n', offset);
+                int next = text.toString().indexOf('\n', offset);
                 if (next < 0) {
                     offset = text.length();
                     break;
@@ -1670,9 +1670,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     end += Character.charCount(value.codePointAt(end));
                 }
             } else {
-                int paragraphStart = value.lastIndexOf("\\n\\n", Math.max(0, point - 1));
+                int paragraphStart = value.lastIndexOf("\n\n", Math.max(0, point - 1));
                 start = paragraphStart < 0 ? 0 : paragraphStart + 2;
-                int paragraphEnd = value.indexOf("\\n\\n", point);
+                int paragraphEnd = value.indexOf("\n\n", point);
                 end = paragraphEnd < 0 ? value.length() : paragraphEnd;
             }
             if (start < end) {
@@ -3023,7 +3023,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             int points = value.codePointCount(0, end);
             if (points <= 1) return "";
             end = value.offsetByCodePoints(0, points - 1);
-            String candidate = value.substring(0, end) + "\\u2026";
+            String candidate = value.substring(0, end) + "\u2026";
             if (paint.measureText(candidate) <= maximumWidth) return candidate;
         }
         return "";
