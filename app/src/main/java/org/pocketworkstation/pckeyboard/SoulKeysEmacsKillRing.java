@@ -8,7 +8,7 @@ import org.pocketworkstation.pckeyboard.SoulKeysEmacsCommandExecutor.Snapshot;
 
 /** Bounded Emacs kill ring with guarded yank rotation. */
 final class SoulKeysEmacsKillRing {
-    private final String[] killRing = new String[SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY];
+    private final String[] killRing = new String[SoulKeysEmacsCommandExecutor.SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY];
     private int killRingIndex = -1;
     private int lastYankStart = -1;
     private int lastYankEnd = -1;
@@ -53,7 +53,7 @@ final class SoulKeysEmacsKillRing {
 
     void pushKill(String text) {
         if (text == null || text.isEmpty()) return;
-        killRingIndex = (killRingIndex + 1) % KILL_RING_CAPACITY;
+        killRingIndex = (killRingIndex + 1) % SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY;
         killRing[killRingIndex] = text;
     }
 
@@ -63,8 +63,8 @@ final class SoulKeysEmacsKillRing {
 
     private String nextKill(String current) {
         if (killRingIndex < 0) return null;
-        for (int i = 1; i < KILL_RING_CAPACITY; i++) {
-            String candidate = killRing[(killRingIndex - i + KILL_RING_CAPACITY) % KILL_RING_CAPACITY];
+        for (int i = 1; i < SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY; i++) {
+            String candidate = killRing[(killRingIndex - i + SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY) % SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY];
             if (candidate != null && !candidate.equals(current)) return candidate;
         }
         return null;
@@ -78,9 +78,9 @@ final class SoulKeysEmacsKillRing {
 
     List<String> newestFirst() {
         ArrayList<String> values = new ArrayList<String>();
-        for (int i = 0; i < KILL_RING_CAPACITY; i++) {
+        for (int i = 0; i < SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY; i++) {
             int index = killRingIndex - i;
-            while (index < 0) index += KILL_RING_CAPACITY;
+            while (index < 0) index += SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY;
             String value = killRing[index];
             if (value != null) values.add(value);
         }
