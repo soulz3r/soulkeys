@@ -15,6 +15,7 @@ public final class SoulKeysGuidePractice {
     public enum CheckStatus {
         PASSED,
         ACTION_NOT_RECEIVED,
+        COMMAND_MISMATCH,
         TEXT_MISMATCH,
         CURSOR_MISMATCH,
         SELECTION_MISMATCH,
@@ -48,15 +49,19 @@ public final class SoulKeysGuidePractice {
         public final CheckType checkType;
         public final EditorState before;
         public final EditorState after;
+        public final String[] expectedCommands;
 
         private Scenario(String command, String instructions, String manualReason,
-                CheckType checkType, EditorState before, EditorState after) {
+                CheckType checkType, EditorState before, EditorState after,
+                String[] expectedCommands) {
             this.command = command;
             this.instructions = instructions;
             this.manualReason = manualReason;
             this.checkType = checkType;
             this.before = before;
             this.after = after;
+            this.expectedCommands = expectedCommands == null
+                    ? new String[0] : expectedCommands.clone();
         }
 
         public boolean isCheckable() {
@@ -70,6 +75,17 @@ public final class SoulKeysGuidePractice {
         private int textOperations;
         private int keyEvents;
         private int externalSelectionChanges;
+        private final java.util.ArrayList<String> commands =
+                new java.util.ArrayList<String>();
+
+        public void recordCommand(String command) {
+            if (command != null && !command.isEmpty()) commands.add(command);
+        }
+
+        public java.util.List<String> commands() {
+            return java.util.Collections.unmodifiableList(
+                    new java.util.ArrayList<String>(commands));
+        }
 
         public void recordSelection() {
             selectionOperations++;
@@ -92,6 +108,7 @@ public final class SoulKeysGuidePractice {
             textOperations = 0;
             keyEvents = 0;
             externalSelectionChanges = 0;
+            commands.clear();
         }
 
         public boolean hasExternalSelectionChange() {
@@ -137,11 +154,13 @@ public final class SoulKeysGuidePractice {
             String sample = "The MARKME91C fox";
             int point = 4;
             String expected = sample + "MARKME91C";
-            return scenario(name,
-                    "Press C-Space to set the mark before “MARKME91C”, press M-f to move past the "
+            return workflowScenario(name,
+                    "Press " + (emacs ? "C-Space" : "C-@")
+                            + " to set the mark before “MARKME91C”, press M-f to move past the "
                             + "word, press M-w to copy the marked region, then C-e and C-y. "
                             + "The copied token should be appended at the end.",
-                    sample, point, point, expected, expected.length(), expected.length());
+                    sample, point, point, expected, expected.length(), expected.length(),
+                    "set-mark", "forward-word", "copy-region", "end-of-line", "yank");
         }
 
         if ("copy-region".equals(name)) {
@@ -149,21 +168,24 @@ public final class SoulKeysGuidePractice {
             int start = 4;
             int end = 13;
             String expected = sample + "COPYME71B";
-            return scenario(name,
+            return workflowScenario(name,
                     "The token is selected for you. Press M-w to copy it, C-e to move to "
                             + "the end of the line, then C-y to insert the copied text. The "
                             + "document should end with “COPYME71B”.",
-                    sample, start, end, expected, expected.length(), expected.length());
+                    sample, start, end, expected, expected.length(), expected.length(),
+                    "copy-region", "end-of-line", "yank");
         }
 
         if ("rotate-yank".equals(name)) {
             String sample = "amber cobalt jade";
             String expected = " amber jade";
-            return scenario(name,
+            return workflowScenario(name,
                     "Build two kill-ring entries, then rotate the latest yank: press M-Backspace "
                             + "after “amber”, M-f, M-Backspace, C-y, then M-y. The final "
                             + "yanked word should change from “cobalt” to “amber”.",
-                    sample, 5, 5, expected, 6, 6);
+                    sample, 5, 5, expected, 6, 6,
+                    "backward-kill-word", "forward-word", "backward-kill-word",
+                    "yank", "rotate-yank");
         }
 
         if ("universal-argument".equals(name)) {
@@ -273,7 +295,7 @@ public final class SoulKeysGuidePractice {
             }
 
             return new Scenario(name, instructions, manualReason,
-                    CheckType.MANUAL, initial, expected);
+                    CheckType.MANUAL, initial, expected, new String[0]);
         }
 
         EditorState initial = parse(before);
@@ -318,11 +340,24 @@ public final class SoulKeysGuidePractice {
                             + "position, then run the shortcut without dragging the cursor.");
         }
 
-        if (trace == null || !trace.hasAnyAction()) {
+        if (trace == null || trace.commands().isEmpty()) {
             return new CheckResult(CheckStatus.ACTION_NOT_RECEIVED,
-                    "No editing action reached this practice field. Simply tapping the field "
-                            + "or moving its cursor cannot pass. Reset the exercise and run the "
-                            + "shortcut with the SoulKeys keyboard.");
+                    "No SoulKeys command reached this practice field. Typing, pasting, or "
+                            + "moving the cursor manually cannot complete the exercise. Reset "
+                            + "and run the displayed shortcut with the SoulKeys keyboard.");
+        }
+
+        if (!java.util.Arrays.equals(scenario.expectedCommands,
+                trace.commands().toArray(new String[0]))) {
+            return new CheckResult(CheckStatus.COMMAND_MISMATCH,
+                    "The editor did not receive the expected SoulKeys command sequence. "
+                            + "Reset the exercise and follow the shortcut steps in order.");
+        }
+
+        if (!trace.hasAnyAction()) {
+            return new CheckResult(CheckStatus.ACTION_NOT_RECEIVED,
+                    "The expected command was received, but it produced no editor operation. "
+                            + "Check the active profile and editor support, then reset and retry.");
         }
 
         String text = actualText == null ? "" : actualText;
@@ -379,9 +414,16 @@ public final class SoulKeysGuidePractice {
     private static Scenario scenario(String command, String instructions,
             String beforeText, int beforeStart, int beforeEnd,
             String afterText, int afterStart, int afterEnd) {
+        return workflowScenario(command, instructions, beforeText, beforeStart, beforeEnd,
+                afterText, afterStart, afterEnd, command);
+    }
+
+    private static Scenario workflowScenario(String command, String instructions,
+            String beforeText, int beforeStart, int beforeEnd,
+            String afterText, int afterStart, int afterEnd, String... expectedCommands) {
         return new Scenario(command, instructions, null, CheckType.TEXT_EDIT,
                 new EditorState(beforeText, beforeStart, beforeEnd),
-                new EditorState(afterText, afterStart, afterEnd));
+                new EditorState(afterText, afterStart, afterEnd), expectedCommands);
     }
 
     private static Scenario cursorScenario(String command, String instructions,
@@ -389,7 +431,8 @@ public final class SoulKeysGuidePractice {
             String afterText, int afterStart, int afterEnd) {
         return new Scenario(command, instructions, null, CheckType.CURSOR_MOVE,
                 new EditorState(beforeText, beforeStart, beforeEnd),
-                new EditorState(afterText, afterStart, afterEnd));
+                new EditorState(afterText, afterStart, afterEnd),
+                new String[] {command});
     }
 
     public static String describeState(EditorState state) {
