@@ -704,6 +704,57 @@ public final class SoulKeysFoundationTest {
             rejected = true;
         }
         check(rejected, "negative repeat counts must be rejected");
+
+        SoulKeysInputController lifecycle = new SoulKeysInputController();
+        SoulKeysSoftInputAdapter soft = new SoulKeysSoftInputAdapter(lifecycle, -1001, -1002);
+        soft.onPress(-1001, "Ctrl", 1000L, 350L);
+        check(lifecycle.isControlActive(),
+                "soft Ctrl down must enter the controller-owned modifier lifecycle");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                29, "A", 0, 0, 1010L));
+        soft.onRelease(-1001, "Ctrl", 1020L, 350L);
+        check(!lifecycle.isControlActive(),
+                "a held Ctrl chord must not turn into a one-shot latch on release");
+
+        soft.onPress(-1001, "Ctrl", 2000L, 350L);
+        soft.onRelease(-1001, "Ctrl", 2010L, 350L);
+        check(lifecycle.isControlActive(),
+                "a soft Ctrl tap must latch inside the shared controller");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                30, "B", 0, 0, 2020L));
+        lifecycle.consumeLatchedModifiers();
+        check(!lifecycle.isControlActive(),
+                "the controller must consume a one-shot modifier after the next key");
+
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                29, "A", 0, SoulKeysInputController.META_CONTROL, 3000L));
+        check(lifecycle.isControlActive(),
+                "normalized hardware modifier metadata must activate Ctrl in the same state snapshot");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.UP, SoulKeysInputController.Source.HARDWARE,
+                29, "A", 0, 0, 3010L));
+        check(!lifecycle.isControlActive(),
+                "hardware key-up metadata must release the normalized Ctrl state");
+
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                31, "C", 0, SoulKeysInputController.META_ALT, 3100L));
+        check(lifecycle.isMetaActive(),
+                "normalized hardware Alt metadata must share the controller snapshot");
+        lifecycle.cancelPending();
+        check(!lifecycle.isMetaActive(),
+                "cancellation must clear hardware modifiers as well as touch latches");
+
+        soft.onPress(-1002, "Alt", 4000L, 350L);
+        soft.onRelease(-1002, "Alt", 4010L, 350L);
+        check(lifecycle.isMetaActive(),
+                "soft Alt tap must use the same controller-owned latch lifecycle");
+        lifecycle.resetSession();
+        check(!lifecycle.isMetaActive(),
+                "session reset must clear locked and latched modifiers");
     }
 
     public static void main(String[] args) {
