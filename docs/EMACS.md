@@ -19,7 +19,7 @@ The practice editor is a separate local text field. Focus it and try the real Em
 
 - **C-** means Ctrl.
 - **M-** means Meta, provided by Alt on the SoulKeys keyboard.
-- On the on-screen keyboard, tap Ctrl or Alt to latch the modifier, then tap the key. For a multi-key sequence, release after the first chord and press the next chord separately.
+- On-screen Ctrl and Alt behave like Shift: one tap enables the modifier for the next key, a slow second tap cancels it, a quick double-tap locks it, and a tap while locked unlocks it. For a multi-key sequence, release after the first chord and press the next chord separately.
 - A held modifier chord on a physical keyboard uses the same command dispatcher.
 
 ## Emacs-specific behavior
