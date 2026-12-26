@@ -28,6 +28,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePreview.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideCurriculum.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePractice.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideScenarioCatalog.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCommandResult.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsIncrementalSearch.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsKillRing.java" \
