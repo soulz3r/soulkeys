@@ -3824,7 +3824,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         key_class_anchor + "\n"
         + "        public String soulKeysModeLineEngine;\n"
         + "        public String soulKeysModeLinePosition;\n"
-        + "        public String soulKeysModeLineSuggestions;\n",
+        + "        public String soulKeysModeLineSuggestions;\n"
+        + "        public String soulKeysModeLineLanguage;\n"
+        + "        public int soulKeysModeLineLanguageCount;\n",
     )
     keyboard_path.write_text(keyboard_source, encoding="utf-8")
 
@@ -3878,12 +3880,33 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 Color.green(accentColor), Color.blue(accentColor)));
         canvas.drawRoundRect(panel, radius, radius, edgePaint);
 
+        final float globeCenterX = panel.left + 10.0f * unit;
+        final float globeRadius = 5.6f * unit;
+        Paint globePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        globePaint.setStyle(Paint.Style.STROKE);
+        globePaint.setStrokeWidth(Math.max(1.0f, 1.0f * unit));
+        globePaint.setColor(accentColor);
+        globePaint.setAlpha(key.soulKeysModeLineLanguageCount > 1 ? 245 : 175);
+        canvas.drawCircle(globeCenterX, centerY, globeRadius, globePaint);
+        RectF longitude = new RectF(globeCenterX - globeRadius * 0.48f,
+                centerY - globeRadius, globeCenterX + globeRadius * 0.48f,
+                centerY + globeRadius);
+        canvas.drawOval(longitude, globePaint);
+        canvas.drawLine(globeCenterX - globeRadius * 0.92f, centerY,
+                globeCenterX + globeRadius * 0.92f, centerY, globePaint);
+        RectF latitude = new RectF(globeCenterX - globeRadius,
+                centerY - globeRadius * 0.38f, globeCenterX + globeRadius,
+                centerY + globeRadius * 0.38f);
+        canvas.drawOval(latitude, globePaint);
+        globePaint.setAlpha(255);
+
         final float blockSize = Math.min(compact ? 21.0f : 23.0f,
                 Math.max(15.0f, key.height / unit - (compact ? 9.0f : 5.0f))) * unit;
         final float blockWidth = blockSize + (compact ? 8.0f : 10.0f) * unit;
-        RectF identity = new RectF(panel.left + 4.0f * unit,
+        final float identityLeft = panel.left + 21.0f * unit;
+        RectF identity = new RectF(identityLeft,
                 centerY - blockSize * 0.5f,
-                panel.left + 4.0f * unit + blockWidth,
+                identityLeft + blockWidth,
                 centerY + blockSize * 0.5f);
 
         String engine = key.soulKeysModeLineEngine == null
