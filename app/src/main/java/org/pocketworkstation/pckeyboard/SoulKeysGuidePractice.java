@@ -147,20 +147,33 @@ public final class SoulKeysGuidePractice {
 
     public static Scenario forCommand(
             String command, boolean emacs, String before, String after) {
+        java.util.Map<String, String> bindings = emacs
+                ? SoulKeysKeymap.defaultBindings()
+                : SoulKeysReadlineKeymap.defaultBindings();
+        String name = SoulKeysKeymap.normalizeCommand(command);
+        String shortcut = shortcutFor(bindings, name, "");
+        return forCommand(command, emacs, shortcut, before, after);
+    }
+
+    public static Scenario forCommand(String command, boolean emacs,
+            String shortcut, String before, String after) {
         String name = SoulKeysKeymap.normalizeCommand(command);
         if (name == null) name = "custom-command";
+        if (shortcut == null || shortcut.trim().isEmpty()) shortcut = name;
 
         if ("set-mark".equals(name)) {
             String sample = "The MARKME91C fox";
             int point = 4;
             String expected = sample + "MARKME91C";
             return workflowScenario(name,
-                    "Press " + (emacs ? "C-Space" : "C-@")
-                            + " to set the mark before “MARKME91C”, press M-f to move past the "
-                            + "word, press M-w to copy the marked region, then C-e and C-y. "
-                            + "The copied token should be appended at the end.",
+                    "Press " + shortcut + " to set the mark before “MARKME91C”, press M-f "
+                            + "to move past the token, press M-w to copy the marked region, "
+                            + "then C-e and C-y. The copied token should be appended at the end.",
                     sample, point, point, expected, expected.length(), expected.length(),
-                    "set-mark", "forward-word", "copy-region", "end-of-line", "yank");
+                    commandSequence(
+                            new String[] {shortcut, "M-f", "M-w", "C-e", "C-y"},
+                            new String[] {"set-mark", "forward-word", "copy-region",
+                                    "end-of-line", "yank"}));
         }
 
         if ("copy-region".equals(name)) {
@@ -169,55 +182,68 @@ public final class SoulKeysGuidePractice {
             int end = 13;
             String expected = sample + "COPYME71B";
             return workflowScenario(name,
-                    "The token is selected for you. Press M-w to copy it, C-e to move to "
-                            + "the end of the line, then C-y to insert the copied text. The "
-                            + "document should end with “COPYME71B”.",
+                    "The token is selected for you. Press " + shortcut
+                            + " to copy it, C-e to move to the end of the line, then C-y "
+                            + "to insert the copied text. The document should end with "
+                            + "“COPYME71B”.",
                     sample, start, end, expected, expected.length(), expected.length(),
-                    "copy-region", "end-of-line", "yank");
+                    commandSequence(new String[] {shortcut, "C-e", "C-y"},
+                            new String[] {"copy-region", "end-of-line", "yank"}));
         }
 
         if ("rotate-yank".equals(name)) {
             String sample = "amber cobalt jade";
             String expected = " amber jade";
             return workflowScenario(name,
-                    "Build two kill-ring entries, then rotate the latest yank: press M-Backspace "
-                            + "after “amber”, M-f, M-Backspace, C-y, then M-y. The final "
-                            + "yanked word should change from “cobalt” to “amber”.",
+                    "Build two kill-ring entries, then rotate the latest yank: press "
+                            + "M-Backspace after “amber”, M-f, M-Backspace, C-y, then "
+                            + shortcut + ". The final yanked word should change from "
+                            + "“cobalt” to “amber”.",
                     sample, 5, 5, expected, 6, 6,
-                    "backward-kill-word", "forward-word", "backward-kill-word",
-                    "yank", "rotate-yank");
+                    commandSequence(
+                            new String[] {"M-Backspace", "M-f", "M-Backspace", "C-y", shortcut},
+                            new String[] {"backward-kill-word", "forward-word",
+                                    "backward-kill-word", "yank", "rotate-yank"}));
         }
 
         if ("universal-argument".equals(name)) {
             String sample = "four moves";
             return cursorScenario(name,
-                    "Press C-u, then C-f. The universal argument should make the cursor move "
-                            + "forward four characters.",
-                    sample, 0, 0, sample, 4, 4);
+                    "Press " + shortcut + ", then C-f. The universal argument should make "
+                            + "the cursor move forward four characters.",
+                    sample, 0, 0, sample, 4, 4,
+                    commandSequence(new String[] {shortcut, "C-f"},
+                            new String[] {"universal-argument", "forward-char"}));
         }
 
         if ("digit-argument".equals(name)) {
             String sample = "four moves";
             return cursorScenario(name,
-                    "Press M-4, then C-f. The numeric argument should move the cursor forward "
-                            + "four characters.",
-                    sample, 0, 0, sample, 4, 4);
+                    "Press " + shortcut + ", then C-f. The numeric argument should move "
+                            + "the cursor forward four characters.",
+                    sample, 0, 0, sample, 4, 4,
+                    commandSequence(new String[] {shortcut, "C-f"},
+                            new String[] {"digit-argument", "forward-char"}));
         }
 
         if ("negative-argument".equals(name)) {
             String sample = "abcde";
             return cursorScenario(name,
-                    "Place the cursor after “c”. Press M--, then C-f. The negative argument "
-                            + "should move one character to the left.",
-                    sample, 3, 3, sample, 2, 2);
+                    "Place the cursor after “c”. Press " + shortcut
+                            + ", then C-f. The negative argument should move one character "
+                            + "to the left.",
+                    sample, 3, 3, sample, 2, 2,
+                    commandSequence(new String[] {shortcut, "C-f"},
+                            new String[] {"negative-argument", "forward-char"}));
         }
 
         if ("keyboard-quit".equals(name)) {
-            return scenario(name,
-                    "Press C-x to start a prefix, press C-g to cancel it, then type X. "
-                            + "The X should be inserted normally, proving the pending command "
-                            + "was cancelled.",
-                    "ready", 5, 5, "readyx", 6, 6);
+            return workflowScenario(name,
+                    "Press C-x to start a prefix, press " + shortcut
+                            + " to cancel it, then type X. The X should be inserted normally, "
+                            + "proving the pending command was cancelled.",
+                    "ready", 5, 5, "readyx", 6, 6,
+                    "prefix:C-x", "keyboard-quit");
         }
 
         if ("goto-line".equals(name)) {
@@ -229,9 +255,10 @@ public final class SoulKeysGuidePractice {
             String value = sample.toString();
             int lineStart = value.lastIndexOf("line 12");
             return cursorScenario(name,
-                    "Press M-g g, enter 12 in the line prompt, and confirm. The cursor should "
-                            + "land at the beginning of line 12.",
-                    value, 0, 0, value, lineStart, lineStart);
+                    "Press " + shortcut + ", enter 12 in the line prompt, and confirm. "
+                            + "The cursor should land at the beginning of line 12.",
+                    value, 0, 0, value, lineStart, lineStart,
+                    commandSequence(new String[] {shortcut}, new String[] {"goto-line"}));
         }
 
         if ("isearch-forward".equals(name) || "isearch-backward".equals(name)) {
@@ -239,12 +266,12 @@ public final class SoulKeysGuidePractice {
             int point = "isearch-forward".equals(name) ? 0 : sample.length();
             int expectedPoint = sample.indexOf("fox") + "fox".length();
             String direction = "isearch-forward".equals(name) ? "forward" : "reverse";
-            String shortcut = "isearch-forward".equals(name) ? "C-s" : "C-r";
             return cursorScenario(name,
                     "Start " + direction + " search with " + shortcut
                             + ", type fox, then press Enter to accept the match. The text "
                             + "must stay unchanged and the cursor must finish just after “fox”.",
-                    sample, point, point, sample, expectedPoint, expectedPoint);
+                    sample, point, point, sample, expectedPoint, expectedPoint,
+                    commandSequence(new String[] {shortcut}, new String[] {name}));
         }
 
         String manualReason = manualReason(name);
@@ -304,18 +331,20 @@ public final class SoulKeysGuidePractice {
                 + "the SoulKeys shortcut. The check verifies the exact text and final cursor or "
                 + "selection. Tapping or dragging the cursor does not count as running the command.";
 
+        String[] requiredCommands = commandSequence(new String[] {shortcut},
+                new String[] {name});
         if (!initial.text.equals(expected.text)) {
             return new Scenario(name, instruction, null, CheckType.TEXT_EDIT,
-                    initial, expected, new String[] {name});
+                    initial, expected, requiredCommands);
         }
         if (initial.selectionStart != expected.selectionStart
                 || initial.selectionEnd != expected.selectionEnd) {
             return new Scenario(name, instruction, null, CheckType.SELECTION,
-                    initial, expected, new String[] {name});
+                    initial, expected, requiredCommands);
         }
         if (initial.point() != expected.point()) {
             return new Scenario(name, instruction, null, CheckType.CURSOR_MOVE,
-                    initial, expected, new String[] {name});
+                    initial, expected, requiredCommands);
         }
 
         String reason = "This command changes keyboard or host-editor state that cannot be "
@@ -325,6 +354,42 @@ public final class SoulKeysGuidePractice {
                 "Follow the walkthrough and try the shortcut in an editor where this behavior "
                         + "is observable. This practice field will not award an automatic pass.",
                 reason, CheckType.MANUAL, initial, expected, new String[0]);
+    }
+
+    private static String[] commandSequence(String[] shortcuts, String[] commands) {
+        java.util.ArrayList<String> sequence = new java.util.ArrayList<String>();
+        int count = Math.min(shortcuts == null ? 0 : shortcuts.length,
+                commands == null ? 0 : commands.length);
+        for (int i = 0; i < count; i++) {
+            String shortcut = shortcuts[i] == null ? "" : shortcuts[i].trim();
+            if (!shortcut.isEmpty()) {
+                String[] parts = shortcut.split("\\s+");
+                StringBuilder prefix = new StringBuilder();
+                for (int part = 0; part + 1 < parts.length; part++) {
+                    if (prefix.length() > 0) prefix.append(' ');
+                    prefix.append(parts[part]);
+                    sequence.add("prefix:" + prefix.toString());
+                }
+            }
+            sequence.add(commands[i]);
+        }
+        return sequence.toArray(new String[0]);
+    }
+
+    private static Scenario workflowScenario(String command, String instructions,
+            String beforeText, int beforeStart, int beforeEnd,
+            String afterText, int afterStart, int afterEnd, String... expectedCommands) {
+        return new Scenario(command, instructions, null, CheckType.TEXT_EDIT,
+                new EditorState(beforeText, beforeStart, beforeEnd),
+                new EditorState(afterText, afterStart, afterEnd), expectedCommands);
+    }
+
+    private static Scenario cursorScenario(String command, String instructions,
+            String beforeText, int beforeStart, int beforeEnd,
+            String afterText, int afterStart, int afterEnd, String... expectedCommands) {
+        return new Scenario(command, instructions, null, CheckType.CURSOR_MOVE,
+                new EditorState(beforeText, beforeStart, beforeEnd),
+                new EditorState(afterText, afterStart, afterEnd), expectedCommands);
     }
 
     public static CheckResult check(Scenario scenario, String actualText,
