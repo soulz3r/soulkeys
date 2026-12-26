@@ -7,6 +7,12 @@ All notable SoulKeys changes are documented here.
 - Audited the Readline and Emacs guide walkthrough examples against their command semantics; corrected next-line column preservation, made the saved mark visible in its preview, and clarified that go-to-line moves the cursor rather than selecting a line.
 - The animated guide mode-line step counter now advances for each individual key tap, including modifier and key presses within one shortcut, instead of counting only shortcut chords.
 
+### Appearance and mode-line controls
+
+- Turn Appearance into a dedicated hub with a live keyboard preview and focused pages for palettes, keycap geometry, primary typography, and alternate hints.
+- Show the installed package version in the home badge, About, Diagnostics, and copied diagnostic reports instead of stale hardcoded versions.
+- Add a real globe control to the mode line. Tap it to cycle configured input languages, or open the language selector when only one or no language is configured; keep it available in both seventh-row and compact Spacebar mode-line layouts.
+
 ### Default behavior and learning polish
 
 - Make Readline the default editing profile whenever no editor mode has been saved; preserve an explicitly saved Standard or Emacs choice.
