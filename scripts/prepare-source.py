@@ -397,7 +397,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Could not locate compact Fn resource constant")
     compact_selector = """    private int compactKeyboardXml() {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "space"))
+        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"))
                 ? R.xml.kbd_compact_seventh : R.xml.kbd_compact;
     }
 
@@ -649,8 +649,8 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
 
-    # The full mode-line option is a separate layout resource. The default
-    # compact layout keeps the status display on the real Space key.
+    # The full mode-line option is the default separate layout resource.
+    # Space-key compact mode remains available as an alternate.
     seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
     mode_line_row = ET.Element("Row", {
         keyboard_attr("keyHeight"): "24dp",
@@ -2242,7 +2242,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
         boolean compactModeLine = "space".equals(
                 android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                        .getString("soulkeys_mode_line_layout", "space"));
+                        .getString("soulkeys_mode_line_layout", "seventh"));
         for (Keyboard.Key key : keyboard.getKeys()) {
             if (key.codes == null || key.codes.length == 0) continue;
             int code = key.codes[0];
@@ -3871,7 +3871,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             if (key.codes != null && key.codes.length > 0 && key.codes[0] == ' '
                     && "space".equals(android.preference.PreferenceManager
                             .getDefaultSharedPreferences(getContext())
-                            .getString("soulkeys_mode_line_layout", "space"))) {
+                            .getString("soulkeys_mode_line_layout", "seventh"))) {
                 drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
                         soulAccentColor, soulHintColor, soulDensity, soulTheme, true);
                 continue;
@@ -4179,7 +4179,8 @@ def main() -> None:
 
     print("[OK] Prepared SoulKeys application sources.")
     print("[INFO] Package: " + application_id)
-    print("[INFO] Default layout: SoulKeys six-row compact (portrait and landscape)")
+    print("[INFO] Base keyboard: SoulKeys six-row compact (portrait and landscape)")
+    print("[INFO] Default mode line: dedicated seventh row")
     print("[INFO] Former swipe-up extension row: permanently visible at the top")
     print("[INFO] Printable character keys: hold-to-repeat; modifiers excluded")
     print("[INFO] Ampersand: Shift+7; no dedicated ampersand key")
