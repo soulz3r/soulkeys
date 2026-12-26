@@ -6,12 +6,13 @@ SoulKeys Emacs is an editor-focused command profile with its own keymap and a sh
 
 Open Settings → Emacs guide. Start with **Try your first Emacs command** and move through the region and kill-ring example:
 
-1. Place the cursor before the phrase you want to edit.
-2. Tap Ctrl, then Space to set the mark. Move the cursor to the end of the phrase.
-3. Tap Ctrl, then W to kill the active region.
-4. Tap Ctrl, then Y to yank the saved text back.
+1. Place the cursor just before **quick**.
+2. Tap Ctrl, then Space to save the mark. The cursor stays in place.
+3. Tap Alt, then F twice. The two **M-f** commands move across **quick brown** and extend the region.
+4. Tap Ctrl, then W to kill the active region.
+5. Tap Ctrl, then Y to yank the saved text back.
 
-Every live binding card includes the on-screen key sequence and a **Run preview** control. The preview shows the example before and after the command. The vertical caret marker (▏) shows point; highlighted text shows the active region.
+Every live binding card includes the on-screen key sequence and an animated editor preview. Visible previews play once, return to the beginning when finished, and can be replayed with **Play demo**. The vertical caret marker (▏) shows point; highlighted text shows the active region.
 
 The practice editor is a separate local text field. Focus it and try the real Emacs shortcuts with SoulKeys enabled to test the active input engine.
 
