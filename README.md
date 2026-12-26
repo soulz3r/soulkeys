@@ -14,7 +14,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
 | Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; beginner tutorial system being rebuilt in 0.0.8.4 |
-| Emacs binding reference and practice screen | Chaptered guide with dedicated command lesson pages, live demos, editable practice and cross-mode comparisons; progress tracking and configuration links remain in progress |
+| Emacs binding reference and practice screen | Chaptered guide with dedicated command lesson pages, live demos, command-aware practice checks for text/cursor/selection, and cross-mode comparisons; progress tracking and configuration links remain in progress |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
@@ -51,7 +51,7 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The 0.0.8.4 learning system is being built around shared, data-driven lessons for Readline, Emacs and the future Vim guide. The guide now follows an overview → chapter → individual lesson flow for both Readline and Emacs. Each lesson has its own active shortcut, explanation, animated demo, editable practice field, reset, self-check and cross-mode comparison. Persistent learning progress and direct configuration links remain in progress. See docs/LEARNING-GUIDE-SYSTEM.md.
+The 0.0.8.4 learning system is being built around shared, data-driven lessons for Readline, Emacs and the future Vim guide. The guide now follows an overview → chapter → individual lesson flow for both Readline and Emacs. Each lesson has its own active shortcut, explanation, animated demo, editable practice field and cross-mode comparison. Practice checks require the exact SoulKeys command sequence and expected text/cursor/selection; manual cursor repositioning, typing or pasting cannot produce a pass. Unobservable host-dependent operations are guided-only. Persistent learning progress and direct configuration links remain in progress. See docs/LEARNING-GUIDE-SYSTEM.md.
 
 ### Vim mode
 
