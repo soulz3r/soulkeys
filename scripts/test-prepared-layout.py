@@ -51,6 +51,8 @@ if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_key
     sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
 if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
     sys.exit("Seventh-row mode line must span the row and remain display-only.")
+if seventh_rows[0].get(ns + "keyHeight") != "28dp":
+    sys.exit("Seventh-row mode line height must be increased to 28dp.")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
@@ -123,6 +125,16 @@ if len(emacs_logo_root.findall("path")) != 1:
     sys.exit("The Emacs logo must be a transparent foreground mark without its purple background.")
 if "R.drawable.soulkeys_editor_emacs" not in view_source or "boolean emacsIdentity" not in view_source:
     sys.exit("The Emacs mode line must draw the transparent GNU Emacs logo asset.")
+if 'boolean readlineIdentity = "READLINE".equals(engine);' not in view_source:
+    sys.exit("The Readline mode line must have its own terminal identity.")
+readline_identity_start = view_source.find("} else if (readlineIdentity) {")
+readline_identity_end = view_source.find("} else {", readline_identity_start + 1)
+if (readline_identity_start < 0 or readline_identity_end < readline_identity_start
+        or 'canvas.drawText(">_", identity.centerX()' not in view_source[
+            readline_identity_start:readline_identity_end]
+        or "canvas.drawRoundRect(identity" in view_source[
+            readline_identity_start:readline_identity_end]):
+    sys.exit("Readline must show a plain terminal prompt mark without a logo badge.")
 if 'identityText = "EMACS".equals(engine)' in view_source:
     sys.exit("The Emacs mode line must not replace its logo with a Unicode lambda.")
 for marker in (
@@ -465,10 +477,22 @@ input_state_path = base / "build/work/java/org/pocketworkstation/pckeyboard/Soul
 if not input_state_path.is_file():
     sys.exit("Missing the device-independent soft modifier state machine.")
 input_state_source = input_state_path.read_text(encoding="utf-8")
-for marker in ("modifierPressed", "modifierReleased", "otherKeyPressed",
-               "consumeLatchedModifiers", "clear"):
+for marker in (
+    "modifierPressed",
+    "modifierReleased",
+    "otherKeyPressed",
+    "consumeLatchedModifiers",
+    "clear",
+    "long doubleTapTimeoutMs",
+    "boolean doubleTap",
+    "controlLocked = doubleTap",
+    "metaLocked = doubleTap",
+):
+
     if marker not in input_state_source:
         sys.exit(f"Soft modifier state machine is missing: {marker}")
+if "slow second Ctrl tap" not in foundation_test_source if "foundation_test_source" in globals() else False:
+    sys.exit("Modifier tests must cover Shift-matching slow-second-tap cancellation.")
 
 readline_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
 if not readline_path.is_file():
