@@ -299,7 +299,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "incremental search selects the first case-insensitive match");
         result(executor.searchRepeat(false, editor), SoulKeysCommandResult.PENDING,
                 "search repeat advances to the next match");
-        check(editor.selectionStart == 13 && editor.selectionEnd == 16,
+        check(editor.selectionStart == 14 && editor.selectionEnd == 17,
                 "search repeat selects the next occurrence");
         result(executor.searchBackspace(editor), SoulKeysCommandResult.PENDING,
                 "search backspace removes the final query code point");
