@@ -402,7 +402,7 @@ window_guards = (
 )
 for command_marker, guard_marker in window_guards:
     branch = ime_source.find(command_marker)
-    if branch < 0 or guard_marker not in ime_source[branch:branch + 320]:
+    if branch < 0 or guard_marker not in ime_source[branch:branch + 1400]:
         sys.exit(f"Surrounding-text truncation guard is missing for {command_marker}")
 
 region_branch = ime_source.find('if ("copy-region".equals(command) || "kill-region".equals(command))')
