@@ -1078,10 +1078,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
                     && mLastSelectionStart != mLastSelectionEnd) {
                 boolean deleted = ic.commitText("", 1);
-                if (!deleted) {
-                    int before = point - restrictedRegion.start;
-                    int after = restrictedRegion.end - point;
-                    deleted = ic.deleteSurroundingText(before, after);
+                if (!deleted && restrictedRegion != null
+                        && ic.setSelection(
+                                restrictedRegion.start, restrictedRegion.end)) {
+                    deleted = ic.commitText("", 1);
                 }
                 if (deleted) mSoulKeysMark = -1;
                 return true;
