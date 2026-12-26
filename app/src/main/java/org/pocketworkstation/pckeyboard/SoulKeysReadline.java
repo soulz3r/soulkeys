@@ -55,6 +55,12 @@ public final class SoulKeysReadline {
         return start < end ? new Region(start, end) : null;
     }
 
+    /** Resolves a mark and point already expressed as absolute editor offsets. */
+    public static Region resolveAbsoluteRegion(int mark, int point) {
+        if (mark < 0 || point < 0 || mark == point) return null;
+        return new Region(Math.min(mark, point), Math.max(mark, point));
+    }
+
     private SoulKeysReadline() {
     }
 
