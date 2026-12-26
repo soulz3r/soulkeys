@@ -181,6 +181,12 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysReadline.hasCompleteLineBefore("x\n" + fullWindowWord.substring(0, 2046), 2048)
                         && SoulKeysReadline.hasCompleteLineAfter("x\r" + fullWindowWord.substring(0, 2046), 2048),
                 "a line separator proves the active line boundary is inside the window");
+
+        String paragraphs = "one\n\ntwo\n\nthree";
+        check(SoulKeysReadline.paragraphStart(paragraphs, 6) == 5
+                        && SoulKeysReadline.paragraphStart(paragraphs, 5) == 0
+                        && SoulKeysReadline.paragraphEnd(paragraphs, 6) == 10,
+                "Emacs paragraph movement crosses separators in both directions, including paragraph starts");
         check(!SoulKeysReadline.hasCompleteWordBefore(fullWindowWord, 2048)
                         && !SoulKeysReadline.hasCompleteWordAfter(fullWindowWord, 2048),
                 "a word reaching the edge of a full window is treated as truncated");
