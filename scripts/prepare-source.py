@@ -1340,6 +1340,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private String mSoulKeysKillBuffer = "";
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
     private final SoulKeysInputState mSoulKeysInputState = new SoulKeysInputState();
+    private final SoulKeysInputController mSoulKeysInputController =
+            new SoulKeysInputController(mSoulKeysInputState);
     private int mSoulKeysMark = -1;
     private final String[] mSoulKeysKillRing = new String[16];
     private int mSoulKeysKillRingIndex = -1;
@@ -1371,7 +1373,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         mSoulKeysKillBuffer = "";
         mSoulKeysEmacsEngine.clear();
-        mSoulKeysInputState.clear();
+        mSoulKeysInputController.resetSession();
         mSoulKeysMark = -1;
         java.util.Arrays.fill(mSoulKeysKillRing, null);
         mSoulKeysKillRingIndex = -1;
@@ -2840,6 +2842,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             vibrate();
             playKeyClick(primaryCode);
         }
+        mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                primaryCode, Integer.toString(primaryCode), 0, 0,
+                android.os.SystemClock.uptimeMillis()));
         if (handleSoulKeysSoftModifierPress(primaryCode)) return;
         mSoulKeysInputState.otherKeyPressed();
         syncSoulKeysSoftModifiers();
@@ -2857,6 +2863,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
         InputConnection ic = getCurrentInputConnection();"""
     soft_release_new = """        ((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())
                 .keyReleased();
+        mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.UP, SoulKeysInputController.Source.SOFT,
+                primaryCode, Integer.toString(primaryCode), 0, 0,
+                android.os.SystemClock.uptimeMillis()));
         // SoulKeys owns Ctrl/Alt release semantics on every touch device.
         if (handleSoulKeysSoftModifierRelease(primaryCode)) return;
         // vibrate();
@@ -2875,7 +2885,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // User released a finger outside any key.
         InputConnection current = getCurrentInputConnection();
         if (mSoulKeysSearchActive) clearSoulKeysSearch(current, true);
-        mSoulKeysInputState.cancelPending();
+        mSoulKeysInputController.cancelPending();
         syncSoulKeysSoftModifiers();
         mSoulKeysEmacsEngine.cancel();
         mSoulKeysArgumentActive = false;
@@ -3003,6 +3013,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
         hardware_down_anchor,
         '''    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                keyCode, KeyEvent.keyCodeToString(keyCode), event.getRepeatCount(),
+                event.getMetaState(), event.getEventTime()));
         if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;
         switch (keyCode) {''',
     )
@@ -3016,6 +3030,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
         hardware_up_anchor,
         '''    @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
+        mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.UP, SoulKeysInputController.Source.HARDWARE,
+                keyCode, KeyEvent.keyCodeToString(keyCode), 0,
+                event.getMetaState(), event.getEventTime()));
         if (handleSoulKeysHardwareKeyUp(keyCode)) return true;
         switch (keyCode) {''',
     )
