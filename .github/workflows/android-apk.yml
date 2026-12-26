@@ -19,6 +19,13 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Verify checked-out ref matches app version
+        shell: bash
+        run: |
+          VERSION_NAME="$(scripts/version.sh --name)"
+          BUILD_REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-}}"
+          bash scripts/check-build-ref.sh "$VERSION_NAME" "$BUILD_REF"
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
