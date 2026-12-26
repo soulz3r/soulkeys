@@ -1167,7 +1167,7 @@ for marker in settings_defaults:
         sys.exit(f"Settings UI is missing the new default selection: {marker}")
 
 prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
-if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 3:
+if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 5:
     sys.exit("Prepared IME mode-line selection/rendering must default to the seventh row.")
 for marker in (
     'print("[INFO] Default mode line: dedicated seventh row")',
