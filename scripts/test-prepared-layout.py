@@ -553,6 +553,9 @@ for marker in (
     "if (handleSoulKeysHardwareKeyUp(keyCode)) return true;",
     "mModCtrl = control || mSoulKeysInputState.isControlActive();",
     "mModAlt = alt || meta || mSoulKeysInputState.isMetaActive();",
+    "boolean softModifierLatched = mSoulKeysInputState.isControlActive()",
+    "|| mSoulKeysInputState.isMetaActive()",
+    "!waiting && !softModifierLatched",
     "mSoulKeysConsumedHardwareKeys.add(keyCode);",
 ):
     if marker not in ime_source:

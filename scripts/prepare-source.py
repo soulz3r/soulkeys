@@ -2365,7 +2365,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
         boolean waiting = mSoulKeysEmacsEngine.hasPending()
                 || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
                 || mSoulKeysGotoLinePromptActive;
-        if (!control && !alt && !meta && !waiting) return alreadyConsumed;
+        boolean softModifierLatched = mSoulKeysInputState.isControlActive()
+                || mSoulKeysInputState.isMetaActive();
+        if (!control && !alt && !meta && !waiting && !softModifierLatched) {
+            return alreadyConsumed;
+        }
 
         String hardwareKeyName = null;
         int primaryCode = 0;
