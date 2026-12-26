@@ -374,7 +374,7 @@ public final class SoulKeysGuidePractice {
         }
 
         if (regionStart >= 0 && regionEnd >= regionStart) {
-            if (point >= 0 && point < regionStart) {
+            if (point >= 0 && point <= regionStart) {
                 return new EditorState(document.toString(), regionEnd, regionStart);
             }
             if (point >= 0 && point > regionEnd) {
