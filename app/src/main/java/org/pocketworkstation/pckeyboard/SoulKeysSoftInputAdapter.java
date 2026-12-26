@@ -44,7 +44,7 @@ public final class SoulKeysSoftInputAdapter {
     }
 
     public void cancel() {
-        controller.cancelPending();
+        controller.cancel(SoulKeysInputController.Source.SOFT);
     }
 
     private int modifierFor(int keyCode) {
