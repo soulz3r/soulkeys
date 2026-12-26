@@ -80,7 +80,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     private final HashMap<String, Integer> pageScrollPositions =
             new HashMap<String, Integer>();
     private String appearanceFilter = "All";
-    private String soundFilter = "System";
+    private String soundFilter = "Mechanical";
     private String motionDemoKind = "soulkeys_press_animation";
     private boolean keyboardEnabled;
     private boolean keyboardSelected;
@@ -225,7 +225,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void chooseSoundPack(LinearLayout parent, final String value, String label) {
-        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "gboard"));
+        boolean selected = value.equals(prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1118,10 +1118,11 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private String soundSummary() {
-        String pack = prefs.getString("soulkeys_sound_pack", "gboard");
+        String pack = prefs.getString("soulkeys_sound_pack", "akko-lavenders");
+        String packLabel = "akko-lavenders".equals(pack) ? "Akko Lavenders" : pack;
         int volume = Math.max(0, Math.min(100, prefs.getInt("soulkeys_sound_volume", 65)));
         return (prefs.getBoolean("sound_on", false) ? "Enabled" : "Muted")
-                + " · " + pack + " · " + volume + "%";
+                + " · " + packLabel + " · " + volume + "%";
     }
 
     private String feedbackSummary() {
@@ -1561,7 +1562,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "soulkeys_sound_modifiers", true);
 
         LinearLayout packs = section(root, "Sound packs",
-                "Preview a pack before selecting it. Only one pack is active at a time.");
+                "Akko Lavenders is selected when no sound pack has been saved. Preview a pack before selecting it.");
         addFilterChips(packs,
                 new String[] {"System", "Classic", "Mechanical", "Synthesized"},
                 soundFilter, value -> {
@@ -1964,10 +1965,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         engine.addView(vim);
 
         LinearLayout modeLine = section(root, "MODE LINE LAYOUT",
-                "Choose where the editor status line lives. Spacebar mode is the compact default.");
-        addOptionTiles(modeLine, "soulkeys_mode_line_layout", "space",
-                new String[] {"space", "seventh"},
-                new String[] {"Spacebar · Compact", "7th row · Full"});
+                "The full seventh row is the default. Switch to the Spacebar layout for a more compact keyboard.");
+        addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh",
+                new String[] {"seventh", "space"},
+                new String[] {"7th row · Full", "Spacebar · Compact"});
 
         addKeybindingEditor(root);
 
@@ -3316,7 +3317,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
         if (enteringSound) {
             soundFilter = soundCategoryForPack(
-                    prefs.getString("soulkeys_sound_pack", "gboard"));
+                    prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         }
         if (PAGE_SOUND.equals(page) && previewSounds == null) {
             previewSounds = new SoulKeysSoundManager(this);
