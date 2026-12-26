@@ -1488,11 +1488,37 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-line".equals(command)) {
-            if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
-            int count = SoulKeysReadline.charsToKillLine(after);
-            if (count > 0) {
-                rememberSoulKeysKill(after.substring(0, count));
-                ic.deleteSurroundingText(0, count);
+            if (argument >= 0) {
+                int count = 0;
+                String remaining = after;
+                for (int i = 0; i < Math.min(100, argument); i++) {
+                    int step = SoulKeysReadline.charsToKillLine(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    count += step;
+                    remaining = remaining.substring(step);
+                }
+                if (count > 0) {
+                    rememberSoulKeysKill(after.substring(0, count));
+                    ic.deleteSurroundingText(0, count);
+                }
+            } else {
+                int count = 0;
+                String remaining = before;
+                for (int i = 0; i < Math.min(100, -argument); i++) {
+                    int step = charsToLineBoundary(remaining, true);
+                    if (step == 0 && !remaining.isEmpty()
+                            && (remaining.charAt(remaining.length() - 1) == '\n'
+                                    || remaining.charAt(remaining.length() - 1) == '\r')) {
+                        step = 1;
+                    }
+                    if (step <= 0 || step > remaining.length()) break;
+                    count += step;
+                    remaining = remaining.substring(0, remaining.length() - step);
+                }
+                if (count > 0) {
+                    rememberSoulKeysKill(before.substring(before.length() - count));
+                    ic.deleteSurroundingText(count, 0);
+                }
             }
             return true;
         }
@@ -1506,8 +1532,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("backward-kill-word".equals(command)) {
-            if (!SoulKeysReadline.hasCompleteWordBefore(before, 2048)) return true;
-            int count = previousWordLength(before);
+            int count = 0;
+            String remaining = before;
+            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
+                if (!SoulKeysReadline.hasCompleteWordBefore(remaining, 2048)) break;
+                int step = previousWordLength(remaining);
+                if (step <= 0 || step > remaining.length()) break;
+                count += step;
+                remaining = remaining.substring(0, remaining.length() - step);
+            }
             if (count > 0) {
                 rememberSoulKeysKill(before.substring(before.length() - count));
                 ic.deleteSurroundingText(count, 0);
@@ -1515,11 +1548,33 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-word".equals(command)) {
-            if (!SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return true;
-            int count = SoulKeysReadline.nextWordEnd(after);
-            if (count > 0) {
-                rememberSoulKeysKill(after.substring(0, count));
-                ic.deleteSurroundingText(0, count);
+            int count = 0;
+            String remaining = after;
+            if (argument >= 0) {
+                for (int i = 0; i < Math.min(100, argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordAfter(remaining, 2048)) break;
+                    int step = SoulKeysReadline.nextWordEnd(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    count += step;
+                    remaining = remaining.substring(step);
+                }
+                if (count > 0) {
+                    rememberSoulKeysKill(after.substring(0, count));
+                    ic.deleteSurroundingText(0, count);
+                }
+            } else {
+                remaining = before;
+                for (int i = 0; i < Math.min(100, -argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordBefore(remaining, 2048)) break;
+                    int step = previousWordLength(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    count += step;
+                    remaining = remaining.substring(0, remaining.length() - step);
+                }
+                if (count > 0) {
+                    rememberSoulKeysKill(before.substring(before.length() - count));
+                    ic.deleteSurroundingText(count, 0);
+                }
             }
             return true;
         }
@@ -1561,17 +1616,45 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
         if ("backward-word".equals(command)) {
-            if (!SoulKeysReadline.hasCompleteWordBefore(before, 2048)) return true;
-            int chars = previousWordLength(before);
+            String remaining = before;
+            int chars = 0;
+            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
+                if (!SoulKeysReadline.hasCompleteWordBefore(remaining, 2048)) break;
+                int step = previousWordLength(remaining);
+                if (step <= 0 || step > remaining.length()) break;
+                chars += step;
+                remaining = remaining.substring(0, remaining.length() - step);
+            }
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
-                    before.codePointCount(before.length() - chars, before.length()));
+                    before.codePointCount(before.length() - chars, before.length())
+                            * (argument < 0 ? -1 : 1));
             return true;
         }
         if ("forward-word".equals(command)) {
-            if (!SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return true;
-            int chars = SoulKeysReadline.nextWordEnd(after);
-            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
-                    after.codePointCount(0, chars));
+            String remaining = after;
+            int chars = 0;
+            if (argument >= 0) {
+                for (int i = 0; i < Math.min(100, argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordAfter(remaining, 2048)) break;
+                    int step = SoulKeysReadline.nextWordEnd(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    chars += step;
+                    remaining = remaining.substring(step);
+                }
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                        after.codePointCount(0, chars));
+            } else {
+                remaining = before;
+                for (int i = 0; i < Math.min(100, -argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordBefore(remaining, 2048)) break;
+                    int step = previousWordLength(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    chars += step;
+                    remaining = remaining.substring(0, remaining.length() - step);
+                }
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                        before.codePointCount(before.length() - chars, before.length()));
+            }
             return true;
         }
         if ("transpose-chars".equals(command)) {
