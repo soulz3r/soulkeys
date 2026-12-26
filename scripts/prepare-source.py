@@ -1379,6 +1379,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     ? extracted.selectionEnd : extracted.selectionStart;
             if (point < 0 || point > value.length()) return false;
             boolean backwards = "backward-paragraph".equals(command);
+            if (argument < 0) backwards = !backwards;
             int target = point;
             for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
                 if (backwards) {
@@ -1394,7 +1395,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 if (target < 0) target = 0;
                 if (target > value.length()) target = value.length();
             }
-            if (argument < 0) backwards = !backwards;
             ic.setSelection(extracted.startOffset + target, extracted.startOffset + target);
             return true;
         }
