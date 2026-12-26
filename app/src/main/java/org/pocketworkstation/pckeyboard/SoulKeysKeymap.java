@@ -256,7 +256,7 @@ public final class SoulKeysKeymap {
         for (Map.Entry<String, String> entry : effective.entrySet()) {
             if (!entry.getKey().startsWith(start)) continue;
             if (DISABLED.equals(entry.getValue())) continue;
-            if (shown == 5) break;
+            if (shown == 9) break;
             if (result.length() > 0) result.append("  ·  ");
             result.append(entry.getKey());
             shown++;
