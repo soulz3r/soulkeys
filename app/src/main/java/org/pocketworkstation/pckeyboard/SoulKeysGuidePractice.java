@@ -134,37 +134,36 @@ public final class SoulKeysGuidePractice {
         if (name == null) name = "custom-command";
 
         if ("set-mark".equals(name)) {
-            String sample = "The quick brown fox";
+            String sample = "The MARKME91C fox";
             int point = 4;
-            String expected = "The quick brown foxquick";
+            String expected = sample + "MARKME91C";
             return scenario(name,
-                    "Press C-Space to set the mark before “quick”, press M-f to move past the "
+                    "Press C-Space to set the mark before “MARKME91C”, press M-f to move past the "
                             + "word, press M-w to copy the marked region, then C-e and C-y. "
-                            + "The copied word should be appended at the end.",
+                            + "The copied token should be appended at the end.",
                     sample, point, point, expected, expected.length(), expected.length());
         }
 
         if ("copy-region".equals(name)) {
-            String sample = "The quick brown fox";
+            String sample = "The COPYME71B fox";
             int start = 4;
-            int end = 15;
-            String expected = sample + "quick brown";
+            int end = 13;
+            String expected = sample + "COPYME71B";
             return scenario(name,
-                    "The word pair is selected for you. Press M-w to copy it, C-e to move to "
+                    "The token is selected for you. Press M-w to copy it, C-e to move to "
                             + "the end of the line, then C-y to insert the copied text. The "
-                            + "document should end with “quick brown”.",
+                            + "document should end with “COPYME71B”.",
                     sample, start, end, expected, expected.length(), expected.length());
         }
 
         if ("rotate-yank".equals(name)) {
-            String sample = "red blue green";
-            String expected = " red green";
+            String sample = "amber cobalt jade";
+            String expected = " amber jade";
             return scenario(name,
-                    "Build two kill-ring entries, then rotate the latest yank: press "
-                            + (emacs ? "M-Backspace" : "M-Backspace")
-                            + " after “red”, M-f, M-Backspace, C-y, then M-y. The final "
-                            + "yanked word should change from “blue” to “red”.",
-                    sample, 3, 3, expected, 4, 4);
+                    "Build two kill-ring entries, then rotate the latest yank: press M-Backspace "
+                            + "after “amber”, M-f, M-Backspace, C-y, then M-y. The final "
+                            + "yanked word should change from “cobalt” to “amber”.",
+                    sample, 5, 5, expected, 6, 6);
         }
 
         if ("universal-argument".equals(name)) {
@@ -230,8 +229,10 @@ public final class SoulKeysGuidePractice {
         if (manualReason != null) {
             EditorState initial = parse(before);
             EditorState expected = parse(after);
-            return new Scenario(name, manualReason, manualReason, CheckType.MANUAL,
-                    initial, expected);
+            return new Scenario(name,
+                    "Follow the walkthrough and try the shortcut in an editor where this behavior "
+                            + "is observable. This practice field will not award an automatic pass.",
+                    manualReason, CheckType.MANUAL, initial, expected);
         }
 
         EditorState initial = parse(before);
@@ -254,7 +255,10 @@ public final class SoulKeysGuidePractice {
         String reason = "This command changes keyboard or host-editor state that cannot be "
                 + "proved by comparing this text field. The guide will not award a false pass. "
                 + "Use the walkthrough and verify the described behavior in the active editor.";
-        return new Scenario(name, reason, reason, CheckType.MANUAL, initial, expected);
+        return new Scenario(name,
+                "Follow the walkthrough and try the shortcut in an editor where this behavior "
+                        + "is observable. This practice field will not award an automatic pass.",
+                reason, CheckType.MANUAL, initial, expected);
     }
 
     public static CheckResult check(Scenario scenario, String actualText,
