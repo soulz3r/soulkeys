@@ -3148,6 +3148,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (isSoulKeysSoftModifier(primaryCode)) {
             updateSoulKeysModeLine();
             mKeyboardSwitcher.onKey(primaryCode);
+            syncSoulKeysModifiers();
+            updateSoulKeysModeLine();
             mEnteredText = null;
             return;
         }
@@ -3158,6 +3160,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (soulKeysCommandHandled) {
             updateSoulKeysModeLine();
             mKeyboardSwitcher.onKey(primaryCode);
+            syncSoulKeysModifiers();
+            updateSoulKeysModeLine();
             mEnteredText = null;
             return;
         }
