@@ -241,7 +241,7 @@ for name in (
         sys.exit(f"Standard symbols seventh-row mode-line geometry is invalid: {name}")
 
 
-icon_source = base / "assets/icons/app_icon.png"
+icon_source = base / "assets/icons/app_icon.jpg"
 if not icon_source.is_file():
     sys.exit("Missing the canonical SoulKeys launcher icon source.")
 icon_data = icon_source.read_bytes()
