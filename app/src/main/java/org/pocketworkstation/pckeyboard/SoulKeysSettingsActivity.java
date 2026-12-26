@@ -31,7 +31,11 @@ import android.util.Log;
 import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -3082,35 +3086,74 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
 
-    private String guidePracticeLine(String value) {
-        if (value == null || value.isEmpty()) return "";
-        String firstLine = value.split("\\n", -1)[0];
-        return firstLine.replace("[", "").replace("]", "").replace("▏", "");
-    }
+    private final class GuidePracticeEditText extends EditText {
+        private final SoulKeysGuidePractice.Trace trace;
 
-    private int[] guidePracticeSelection(String value) {
-        String firstLine = value == null ? "" : value.split("\\n", -1)[0];
-        StringBuilder clean = new StringBuilder();
-        int selectionStart = -1;
-        int selectionEnd = -1;
-        int cursor = -1;
-        for (int i = 0; i < firstLine.length(); i++) {
-            char current = firstLine.charAt(i);
-            if (current == '[') {
-                selectionStart = clean.length();
-            } else if (current == ']') {
-                selectionEnd = clean.length();
-            } else if (current == '▏') {
-                cursor = clean.length();
-            } else {
-                clean.append(current);
-            }
+        GuidePracticeEditText(android.content.Context context,
+                SoulKeysGuidePractice.Trace trace) {
+            super(context);
+            this.trace = trace;
         }
-        if (selectionStart >= 0 && selectionEnd >= selectionStart) {
-            return new int[] {selectionStart, selectionEnd};
+
+        @Override
+        public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+            InputConnection target = super.onCreateInputConnection(outAttrs);
+            if (target == null) return null;
+            return new InputConnectionWrapper(target, false) {
+                @Override
+                public boolean setSelection(int start, int end) {
+                    boolean accepted = super.setSelection(start, end);
+                    if (accepted) trace.recordSelection();
+                    return accepted;
+                }
+
+                @Override
+                public boolean commitText(CharSequence text, int newCursorPosition) {
+                    boolean accepted = super.commitText(text, newCursorPosition);
+                    if (accepted) trace.recordTextMutation();
+                    return accepted;
+                }
+
+                @Override
+                public boolean setComposingText(CharSequence text, int newCursorPosition) {
+                    boolean accepted = super.setComposingText(text, newCursorPosition);
+                    if (accepted) trace.recordTextMutation();
+                    return accepted;
+                }
+
+                @Override
+                public boolean deleteSurroundingText(int beforeLength, int afterLength) {
+                    boolean accepted = super.deleteSurroundingText(beforeLength, afterLength);
+                    if (accepted) trace.recordTextMutation();
+                    return accepted;
+                }
+
+                @Override
+                public boolean deleteSurroundingTextInCodePoints(
+                        int beforeLength, int afterLength) {
+                    boolean accepted = super.deleteSurroundingTextInCodePoints(
+                            beforeLength, afterLength);
+                    if (accepted) trace.recordTextMutation();
+                    return accepted;
+                }
+
+                @Override
+                public boolean sendKeyEvent(KeyEvent event) {
+                    boolean accepted = super.sendKeyEvent(event);
+                    if (accepted && event != null && event.getAction() == KeyEvent.ACTION_DOWN) {
+                        trace.recordKeyEvent();
+                    }
+                    return accepted;
+                }
+
+                @Override
+                public boolean performContextMenuAction(int id) {
+                    boolean accepted = super.performContextMenuAction(id);
+                    if (accepted) trace.recordTextMutation();
+                    return accepted;
+                }
+            };
         }
-        int point = cursor >= 0 ? cursor : clean.length();
-        return new int[] {point, point};
     }
 
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
@@ -3206,26 +3249,25 @@ public final class SoulKeysSettingsActivity extends Activity {
                 + "real keyboard command yourself.",
                 11, mutedColor()));
 
-        String practiceBefore = guidePracticeLine(preview.before);
-        String practiceAfter = guidePracticeLine(preview.after);
-        EditText practiceInput = new EditText(this);
-        practiceInput.setText(practiceBefore);
-        int[] initialSelection = guidePracticeSelection(preview.before);
+        SoulKeysGuidePractice.Scenario scenario =
+                SoulKeysGuidePractice.forCommand(command, emacs, preview.before, preview.after);
+        SoulKeysGuidePractice.Trace practiceTrace = new SoulKeysGuidePractice.Trace();
+        GuidePracticeEditText practiceInput = new GuidePracticeEditText(this, practiceTrace);
+        practiceInput.setText(scenario.before.text);
         practiceInput.setSelection(
-                Math.min(practiceInput.length(), initialSelection[0]),
-                Math.min(practiceInput.length(), initialSelection[1]));
+                scenario.before.selectionStart, scenario.before.selectionEnd);
         practiceInput.setTextColor(textColor());
         practiceInput.setHintTextColor(mutedColor());
         practiceInput.setTextSize(14);
         practiceInput.setSingleLine(false);
-        practiceInput.setMinLines(2);
-        practiceInput.setMaxLines(4);
+        practiceInput.setMinLines(scenario.before.text.indexOf('\n') >= 0 ? 4 : 2);
+        practiceInput.setMaxLines(6);
         practiceInput.setGravity(Gravity.TOP | Gravity.START);
         practiceInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        practiceInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE
-                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        practiceInput.setImeOptions(EditorInfo.IME_ACTION_NONE
+                | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         practiceInput.setPadding(dp(10), dp(9), dp(10), dp(9));
         practiceInput.setBackground(surface(
                 SoulKeysTheme.functionBackground(currentTheme()), 9));
@@ -3234,10 +3276,22 @@ public final class SoulKeysSettingsActivity extends Activity {
         practiceInputParams.topMargin = dp(7);
         practice.addView(practiceInput, practiceInputParams);
 
-        TextView expected = text("Goal: " + practiceAfter, 11, mutedColor());
+        TextView instruction = text("YOUR TASK\n" + scenario.instructions,
+                12, textColor());
+        instruction.setLineSpacing(dp(2), 1.0f);
+        LinearLayout.LayoutParams instructionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        instructionParams.topMargin = dp(6);
+        practice.addView(instruction, instructionParams);
+
+        TextView expected = text("EXPECTED EDITOR STATE\n"
+                + SoulKeysGuidePractice.describeState(scenario.after), 11, mutedColor());
+        expected.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        expected.setPadding(dp(9), dp(8), dp(9), dp(8));
+        expected.setBackground(surface(panelColor(), 8));
         LinearLayout.LayoutParams expectedParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        expectedParams.topMargin = dp(5);
+        expectedParams.topMargin = dp(7);
         practice.addView(expected, expectedParams);
 
         TextView relation = text(emacs
@@ -3249,10 +3303,14 @@ public final class SoulKeysSettingsActivity extends Activity {
         relationParams.topMargin = dp(6);
         practice.addView(relation, relationParams);
 
-        TextView result = text("Not checked yet", 11, mutedColor());
+        TextView result = text(scenario.isCheckable()
+                ? "Ready. Run the shortcut on this field, then check the exercise."
+                : "GUIDED CHECK ONLY\n" + scenario.manualReason,
+                11, mutedColor());
+        result.setLineSpacing(dp(2), 1.0f);
         LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        resultParams.topMargin = dp(5);
+        resultParams.topMargin = dp(7);
         practice.addView(result, resultParams);
 
         LinearLayout practiceActions = new LinearLayout(this);
@@ -3261,33 +3319,40 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
         practiceActionsParams.topMargin = dp(7);
         practice.addView(practiceActions, practiceActionsParams);
-        Button check = action("Check my result", true, view -> {
-            String actual = practiceInput.getText().toString().trim();
-            if (actual.equals(practiceAfter.trim())) {
-                if (practiceBefore.equals(practiceAfter)) {
-                    result.setText("Text is unchanged as expected. Confirm the cursor or viewport moved as shown; this check cannot inspect cursor position.");
-                } else {
-                    result.setText("Correct. The text matches the expected result.");
-                }
-                result.setTextColor(accentColor());
-            } else {
-                result.setText("Not quite yet. Compare your text with the goal, then try again.");
-                result.setTextColor(mutedColor());
-            }
-        });
-        practiceActions.addView(check, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
-        Button resetPractice = action("Reset", false, view -> {
-            practiceInput.setText(practiceBefore);
-            int[] selection = guidePracticeSelection(preview.before);
+        if (scenario.isCheckable()) {
+            Button check = action("Check exercise", true, view -> {
+                SoulKeysGuidePractice.CheckResult checkResult =
+                        SoulKeysGuidePractice.check(scenario,
+                                practiceInput.getText().toString(),
+                                practiceInput.getSelectionStart(),
+                                practiceInput.getSelectionEnd(),
+                                practiceTrace);
+                result.setText(checkResult.message);
+                result.setTextColor(checkResult.passed() ? accentColor() : mutedColor());
+            });
+            practiceActions.addView(check, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+        } else {
+            TextView guided = text("No automatic pass is shown for this exercise.",
+                    10, mutedColor());
+            guided.setGravity(Gravity.CENTER_VERTICAL);
+            practiceActions.addView(guided, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+        }
+
+        Button resetPractice = action("Reset exercise", false, view -> {
+            practiceInput.setText(scenario.before.text);
             practiceInput.setSelection(
-                    Math.min(practiceInput.length(), selection[0]),
-                    Math.min(practiceInput.length(), selection[1]));
-            result.setText("Reset. Try " + shortcut + ".");
+                    scenario.before.selectionStart, scenario.before.selectionEnd);
+            practiceTrace.reset();
+            result.setText(scenario.isCheckable()
+                    ? "Reset. Start from the marked cursor/selection and use " + shortcut + "."
+                    : "Reset. " + scenario.manualReason);
             result.setTextColor(mutedColor());
         });
         LinearLayout.LayoutParams resetPracticeParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.MATCH_PARENT, 0.55f);
+                0, LinearLayout.LayoutParams.MATCH_PARENT,
+                scenario.isCheckable() ? 0.55f : 0.75f);
         resetPracticeParams.leftMargin = dp(7);
         practiceActions.addView(resetPractice, resetPracticeParams);
 
