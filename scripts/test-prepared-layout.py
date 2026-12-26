@@ -1458,7 +1458,7 @@ for marker in (
     "trace.hasExternalSelectionChange()",
     "CheckStatus.COMMAND_MISMATCH",
     '"digit-argument".equals(name) ? "M-4"',
-    "prefix:M-g",
+    'sequence.add("prefix:" + prefix.toString());',
 ):
     if marker not in practice_source:
         sys.exit(f"Guide practice validation is missing: {marker}")
