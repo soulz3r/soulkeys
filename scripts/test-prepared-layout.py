@@ -208,7 +208,7 @@ for marker in (
     "mSoulKeysInputState.consumeLatchedModifiers()",
     "syncSoulKeysSoftModifiers()",
     "if ((mModCtrl || mModAlt)",
-    "text.codePointCount(0, text.length()) == 1",
+    "Character.codePointCount(text, 0, text.length()) == 1",
     "handleSoulKeysEditorCommand(primaryCode)",
 ):
     if marker not in text_callback:
