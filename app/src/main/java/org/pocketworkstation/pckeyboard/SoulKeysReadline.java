@@ -109,10 +109,10 @@ public final class SoulKeysReadline {
     public static int lineTerminatorWidthAfter(CharSequence value, int offset) {
         if (value == null || offset < 0 || offset >= value.length()) return 0;
         char first = value.charAt(offset);
-        if (first == '\\r') {
-            return offset + 1 < value.length() && value.charAt(offset + 1) == '\\n' ? 2 : 1;
+        if (first == '\r') {
+            return offset + 1 < value.length() && value.charAt(offset + 1) == '\n' ? 2 : 1;
         }
-        return first == '\\n' ? 1 : 0;
+        return first == '\n' ? 1 : 0;
     }
 
     /** Returns the UTF-16 width of the line ending immediately before the cursor. */
@@ -120,10 +120,10 @@ public final class SoulKeysReadline {
         if (value == null || value.length() == 0) return 0;
         int last = value.length() - 1;
         char valueLast = value.charAt(last);
-        if (valueLast == '\\n') {
-            return last > 0 && value.charAt(last - 1) == '\\r' ? 2 : 1;
+        if (valueLast == '\n') {
+            return last > 0 && value.charAt(last - 1) == '\r' ? 2 : 1;
         }
-        return valueLast == '\\r' ? 1 : 0;
+        return valueLast == '\r' ? 1 : 0;
     }
 
     /** GNU Readline C-k also removes the line terminator when already at EOL. */
