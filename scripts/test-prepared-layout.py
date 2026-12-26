@@ -392,8 +392,6 @@ for marker in (
 window_guards = (
     ('if ("beginning-of-line".equals(command))', "hasCompleteLineBefore(before, 2048)"),
     ('if ("end-of-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
-    ('if ("kill-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
-    ('if ("backward-kill-line".equals(command))', "hasCompleteLineBefore(before, 2048)"),
     ('if ("backward-kill-word".equals(command))', "hasCompleteWordBefore(remaining, remainingWindow)"),
     ('if ("kill-word".equals(command))', "hasCompleteWordAfter(remaining, remainingWindow)"),
     ('if ("backward-word".equals(command))', "hasCompleteWordBefore(remaining, remainingWindow)"),
@@ -404,6 +402,23 @@ for command_marker, guard_marker in window_guards:
     branch = ime_source.find(command_marker)
     if branch < 0 or guard_marker not in ime_source[branch:branch + 1400]:
         sys.exit(f"Surrounding-text truncation guard is missing for {command_marker}")
+
+readline_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
+readline_source = readline_path.read_text(encoding="utf-8")
+for marker in (
+    "charsToKillLineAfter",
+    "charsToKillLineBefore",
+    "hasCompleteLineAfter(tail, remainingWindow)",
+    "hasCompleteLineBefore(head, remainingWindow)",
+    "lineTerminatorWidthAfter",
+    "lineTerminatorWidthBefore",
+):
+    if marker not in readline_source:
+        sys.exit(f"Numeric Emacs kill-line boundary support is missing: {marker}")
+if "charsToKillLineAfter(after, argument, 2048)" not in ime_source:
+    sys.exit("Positive numeric C-k does not use the tested bounded line helper.")
+if "charsToKillLineBefore(before, argument, 2048)" not in ime_source:
+    sys.exit("Negative numeric C-k does not use the tested bounded line helper.")
 
 region_branch = ime_source.find('if ("copy-region".equals(command) || "kill-region".equals(command))')
 if region_branch < 0 or "SoulKeysReadline.resolveRegion(" not in ime_source[
