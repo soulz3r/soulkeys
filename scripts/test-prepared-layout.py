@@ -8,7 +8,6 @@ import xml.etree.ElementTree as ET
 base = Path(__file__).resolve().parents[1]
 
 prepare_source_package = base / "scripts/prepare_source"
-prepare_source = prepare_source
 for prepare_path in sorted(prepare_source_package.rglob("*.py")):
     prepare_source += "\n" + prepare_path.read_text(encoding="utf-8")
 for template_path in sorted(
@@ -1041,7 +1040,7 @@ kill_word_branch = ime_source.find('if ("kill-word".equals(command))')
 if kill_word_branch < 0 or "SoulKeysReadline.deleteWordsAfter(after, argument, 2048)" not in ime_source[
         kill_word_branch:kill_word_branch + 700]:
     sys.exit("Kill-word must use the shared, bounded editor-operation helper.")
-kill_word_operation = readline_source.find("public static Edit deleteWordsAfter(")
+kill_word_operation = readline_source.find("static Edit deleteWordsAfter(")
 if kill_word_operation < 0 or "nextWordEnd(remaining)" not in readline_source[
         kill_word_operation:kill_word_operation + 1800]:
     sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
@@ -1336,7 +1335,7 @@ for marker in (
     '"C-w"',
     '"C-y"',
     "new SoulKeysGuideMotionDemoView(this, shortcut, command, preview,",
-    "this.keyStrokes = guideShortcutSteps(this.shortcut)",
+    "this.keyStrokes = host.guideShortcutSteps(this.shortcut)",
     "private void drawGuideKeySequence(",
     "drawGuideKeySequence(canvas",
     'action = "TAP " + labels.get(activeToken);',
@@ -1354,7 +1353,7 @@ for marker in (
     "KEY PRESSES  /  LIVE EDITOR PREVIEW",
     'if ("READLINE".equals(editorMode))',
     'canvas.drawText(">_", (badgeLeft + badgeRight) * 0.5f',
-    "drawGuideModeLine(canvas, height - dp(42), height - dp(14)",
+    "drawGuideModeLine(canvas, height - host.dp(42), height - host.dp(14)",
     "animator.setRepeatCount(0)",
     "android.animation.AnimatorListenerAdapter",
     "if (animator == animation)",
