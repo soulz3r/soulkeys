@@ -307,6 +307,14 @@ public final class SoulKeysFoundationTest {
         check("DOCUMENT: line 12\n▏cursor at line start".equals(
                         SoulKeysGuidePreview.forCommand("goto-line").after),
                 "goto-line preview must show cursor movement, not a text selection");
+        check(SoulKeysGuidePreview.activeStepNumber(2, 0.10f) == 1
+                        && SoulKeysGuidePreview.activeStepNumber(2, 0.40f) == 2
+                        && SoulKeysGuidePreview.activeStepNumber(4, 0.34f) == 2
+                        && SoulKeysGuidePreview.activeStepNumber(2, 0.80f) == 2,
+                "guide step counter must advance for each animated key tap and hold the final step");
+        check(SoulKeysGuidePreview.activeStepNumber(0, 0.30f) == 0,
+                "guide step counter must handle commands without a key sequence");
+
 
         assertAllBindingsDispatch(
                 SoulKeysReadlineKeymap.defaultBindings(), "Readline");
