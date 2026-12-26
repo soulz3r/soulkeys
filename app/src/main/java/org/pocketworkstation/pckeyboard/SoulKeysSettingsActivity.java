@@ -2069,7 +2069,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Configure the active layout, editing engine and independent screen heights.");
 
         LinearLayout layout = section(root, "KEYBOARD LAYOUT",
-                "Terminal is the active six-row layout in 0.0.6. Standard QWERTY arrives in 0.0.9.");
+                "Terminal is the active six-row layout. Standard QWERTY is planned for a future milestone.");
         LinearLayout activeLayout = new LinearLayout(this);
         activeLayout.setGravity(Gravity.CENTER_VERTICAL);
         TextView terminal = text("⌨   TERMINAL", 15, textColor());
@@ -2103,7 +2103,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.EMACS);
             renderPage(PAGE_KEYBOARD);
         }));
-        Button vim = modeChoice("Vim modal editing  ·  planned for 0.0.8", false, null);
+        Button vim = modeChoice("Vim modal editing  ·  planned for a future milestone", false, null);
         vim.setEnabled(false);
         vim.setAlpha(0.52f);
         engine.addView(vim);
@@ -2575,7 +2575,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-0.0.6.json");
+        intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-" + installedVersion() + ".json");
         startActivityForResult(intent, REQUEST_EXPORT_SETTINGS);
     }
 
