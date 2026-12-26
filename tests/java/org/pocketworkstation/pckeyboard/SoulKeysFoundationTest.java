@@ -63,9 +63,9 @@ public final class SoulKeysFoundationTest {
 
         SoulKeysGuidePractice.Scenario multiline = SoulKeysGuidePractice.forCommand(
                 "next-line", true,
-                "first l▏ine\\nother line\\nthird line",
-                "first line\\nother l▏ine\\nthird line");
-        check(multiline.before.text.equals("first line\\nother line\\nthird line")
+                "first l▏ine\nother line\nthird line",
+                "first line\nother l▏ine\nthird line");
+        check(multiline.before.text.equals("first line\nother line\nthird line")
                         && multiline.after.text.equals(multiline.before.text)
                         && multiline.after.point() > multiline.before.point(),
                 "multiline navigation samples must preserve the full document and target cursor");
