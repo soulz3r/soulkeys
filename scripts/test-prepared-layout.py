@@ -1437,10 +1437,17 @@ for marker in (
 for marker in (
     "private final class GuidePracticeEditText extends EditText",
     'trace.recordCommand(data.getString("command"))',
-    "scenario.expectedCommands",
-    "trace.hasExternalSelectionChange()",
 ):
     if marker not in settings_source:
+        sys.exit(f"Guide practice UI is missing: {marker}")
+practice_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePractice.java"
+practice_source = practice_path.read_text(encoding="utf-8")
+for marker in (
+    "scenario.expectedCommands",
+    "trace.hasExternalSelectionChange()",
+    "CheckStatus.COMMAND_MISMATCH",
+):
+    if marker not in practice_source:
         sys.exit(f"Guide practice validation is missing: {marker}")
 if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 7:
     sys.exit("Prepared IME layout and mode-line selection/rendering must default to the seventh row.")
