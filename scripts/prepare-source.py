@@ -1847,6 +1847,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         return reportSoulKeysCommandResult(result, "incremental search");
     }
 
+    private boolean canUseSoulKeysRestrictedFallback(String command) {
+        return "beginning-of-line".equals(command) || "end-of-line".equals(command)
+                || "backward-char".equals(command) || "forward-char".equals(command)
+                || "previous-line".equals(command) || "next-line".equals(command)
+                || "scroll-up".equals(command) || "scroll-down".equals(command)
+                || "delete-char".equals(command) || "backward-delete-char".equals(command);
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
         return handleSoulKeysEditorCommand(primaryCode, null);
     }
@@ -1867,6 +1875,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         boolean textRestricted = !terminalOwned && !editorAdapter.mayReadText();
         if (textRestricted && mSoulKeysSearchActive) {
             clearSoulKeysSearch(null, false);
+        }
+        if (mSoulKeysEmacsCommandExecutor.isSearching()) {
+            if (!editorAdapter.isSafeForTextCommands()) {
+                mSoulKeysEmacsCommandExecutor.reset();
+                return true;
+            }
+            return handleSoulKeysExecutorSearch(
+                    primaryCode, hardwareKeyName, controlActive, editorAdapter);
         }
         if (mSoulKeysSearchActive) {
             InputConnection searchConnection = getCurrentInputConnection();
