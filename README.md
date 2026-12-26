@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.1. Standard QWERTY is included in this build, but this is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
+> **Development status:** The current public app version and development branch are 0.0.8.1. The 0.0.8.1 feature implementation and automated source/APK checks are in place. Release publication is still gated on final physical-device verification of Standard QWERTY touch targets, typing, Shift behavior, and layout switching. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
 
 ## Current state
 
@@ -19,7 +19,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
-| Standard QWERTY keyboard layout | Available as an optional layout; Terminal remains the default |
+| Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
 | Complete Vim editing engine | Planned; not implemented in 0.0.8.1 |
 | Configurable mode-line components | Planned for 0.1.0 |
@@ -185,7 +185,7 @@ Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/
 
 ## 0.0.8.1 release candidate
 
-SoulKeys 0.0.8.1 is the current app version and release candidate for direct APK sideloading, not a Google Play release. Its Android versionName is `0.0.8.1`, versionCode is `8001`, and local APK name is `soulkeys-0.0.8.1.apk`. The `v0.0.8.1` tag will trigger `.github/workflows/release-0.0.8.1.yml`, which rebuilds the tagged source with the existing persistent release keystore, verifies package identity, signature and alignment, creates `SHA256SUMS`, and publishes both files.
+SoulKeys 0.0.8.1 is the current release candidate for direct APK sideloading, not a Google Play release. Its Android versionName is `0.0.8.1`, versionCode is `8001`, and local APK name is `soulkeys-0.0.8.1.apk`. The `v0.0.8.1` tag will trigger `.github/workflows/release-0.0.8.1.yml`, which rebuilds the tagged source with the existing persistent release keystore, verifies package identity, signature and alignment, creates `SHA256SUMS`, and publishes both files. Do not create the tag until the Standard QWERTY device acceptance checklist in [the release guide](docs/RELEASE-0.0.8.1.md) is complete and the final candidate has passed local acceptance.
 
 The release gates and physical-device/editor acceptance checklist are documented in [the 0.0.8.1 release guide](docs/RELEASE-0.0.8.1.md). Run `./scripts/test-local.sh` for version regression checks, shell/Python checks, host-JVM tests, the Android build, prepared-source audit, APK metadata, signature and alignment checks. A green CI build does not replace testing the keyboard on a real device. The `0.0.8.1` branch remains separate from `main`; do not publish the tag until the final checks pass and the release is explicitly approved.
 
