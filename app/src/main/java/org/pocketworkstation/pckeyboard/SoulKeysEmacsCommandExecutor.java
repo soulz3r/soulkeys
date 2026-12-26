@@ -79,6 +79,13 @@ public final class SoulKeysEmacsCommandExecutor {
         if (command == null || editor == null) return SoulKeysCommandResult.NOT_HANDLED;
         if ("isearch-forward".equals(command)) return beginSearch(editor, false);
         if ("isearch-backward".equals(command)) return beginSearch(editor, true);
+        if ("quoted-insert".equals(command)) return SoulKeysCommandResult.PENDING;
+        if ("goto-line".equals(command) && !hasNumericArgument) {
+            if (!editor.isSafeForTextCommands() || !valid(editor.snapshot())) {
+                return SoulKeysCommandResult.UNSUPPORTED;
+            }
+            return SoulKeysCommandResult.PENDING;
+        }
         if ("keyboard-quit".equals(command)) return cancel(editor);
         if ("undo".equals(command)) {
             invalidateYank();
@@ -97,7 +104,7 @@ public final class SoulKeysEmacsCommandExecutor {
         if ("describe-bindings".equals(command) || "disabled".equals(command)
                 || "unix-word-rubout".equals(command)
                 || "universal-argument".equals(command) || "digit-argument".equals(command)
-                || "negative-argument".equals(command) || "quoted-insert".equals(command)) {
+                || "negative-argument".equals(command)) {
             return SoulKeysCommandResult.NOT_HANDLED;
         }
 
@@ -686,6 +693,10 @@ public final class SoulKeysEmacsCommandExecutor {
 
     public String searchQuery() {
         return searchQuery;
+    }
+
+    public void noteOtherInput() {
+        invalidateYank();
     }
 
     public void reset() {
