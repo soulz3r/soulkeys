@@ -130,8 +130,8 @@ public final class SoulKeysGuidePreview {
                 "Swaps neighboring words while keeping their separator, allowing two words to be corrected without retyping them.",
                 "red ▏blue green", "blue red▏ green");
         add(examples, "transpose-lines",
-                "Swaps the current line with the previous line.",
-                "first line\n▏second line", "second line\n▏first line");
+                "Swaps the current line with the previous line and keeps point at the same column in the moved line.",
+                "first line\n▏second line", "▏second line\nfirst line");
         add(examples, "upcase-word",
                 "Converts the next word to uppercase while leaving surrounding text unchanged.",
                 "make ▏this bold", "make THIS▏ bold");
@@ -170,7 +170,7 @@ public final class SoulKeysGuidePreview {
                 "first line\n▏second line", "first line ▏second line");
         add(examples, "delete-blank-lines",
                 "Removes adjacent blank lines around point while leaving the surrounding nonblank lines in place.",
-                "first line\n\n▏\n\nlast line", "first line\n▏\nlast line");
+                "first line\n\n▏\n\nlast line", "first line\n▏last line");
         add(examples, "isearch-forward",
                 "Starts incremental forward search. As a query is typed, the current match moves through the available document text.",
                 "QUERY: fox\nThe quick brown fox jumps.", "MATCH: fox\nThe quick brown [fox] jumps.");
