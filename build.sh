@@ -76,6 +76,23 @@ require_cmd() { command -v "$1" >/dev/null 2>&1 || die "Missing command: $1"; }
 require_file() { [[ -f "$1" ]] || die "Missing file: $1"; }
 require_exec() { [[ -x "$1" ]] || die "Missing executable: $1"; }
 
+verify_build_ref() {
+  require_cmd git
+  local current_ref
+  current_ref="$(git -C "$ROOT" symbolic-ref --quiet --short HEAD || true)"
+  if [[ -z "$current_ref" ]]; then
+    current_ref="$(git -C "$ROOT" describe --tags --exact-match 2>/dev/null || true)"
+  fi
+  [[ -n "$current_ref" ]] || die "Cannot identify the checked-out Git branch or exact release tag."
+  if [[ "$current_ref" == "main" ]]; then
+    info "Verified build ref: main (VERSION $VERSION_NAME)"
+  elif [[ "$current_ref" == "$VERSION_NAME" || "$current_ref" == "v$VERSION_NAME" ]]; then
+    info "Verified build ref: $current_ref matches VERSION $VERSION_NAME"
+  else
+    die "Build ref '$current_ref' does not match VERSION '$VERSION_NAME'. Switch to '$VERSION_NAME' before building."
+  fi
+}
+
 on_error() {
   local line="$1" status="$2"
   trap - ERR
@@ -317,6 +334,7 @@ main() {
     shift
   fi
   (("$#" == 0)) || die "Usage: ./build.sh [--no-serve]"
+  verify_build_ref
   check_host
   prepare_ndk
   prepare_source
