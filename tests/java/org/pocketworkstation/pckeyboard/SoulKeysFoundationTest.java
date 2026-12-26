@@ -240,6 +240,61 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysGuidePreview.forCommand("unix-word-rubout").after.contains("one"),
                 "Readline Ctrl+W preview must demonstrate whitespace-boundary deletion");
 
+        SoulKeysGuidePreview.Example backwardChar = SoulKeysGuidePreview.forCommand("backward-char");
+        check("The quick▏ brown fox".equals(backwardChar.before)
+                        && "The quic▏k brown fox".equals(backwardChar.after),
+                "backward-char preview must move left by exactly one character");
+        SoulKeysGuidePreview.Example backwardDelete =
+                SoulKeysGuidePreview.forCommand("backward-delete-char");
+        check("The quick▏ brown fox".equals(backwardDelete.before)
+                        && "The quic▏ brown fox".equals(backwardDelete.after),
+                "backward-delete-char preview must remove exactly the character before point");
+        SoulKeysGuidePreview.Example transpose =
+                SoulKeysGuidePreview.forCommand("transpose-chars");
+        check("The quic▏k fox".equals(transpose.before)
+                        && "The quikc▏ fox".equals(transpose.after),
+                "transpose-chars preview must swap the adjacent characters");
+        SoulKeysGuidePreview.Example endSentence =
+                SoulKeysGuidePreview.forCommand("end-of-sentence");
+        check("First sentence.▏ Second sentence.".equals(endSentence.after),
+                "end-of-sentence preview must put point after the punctuation");
+        SoulKeysGuidePreview.Example openLine = SoulKeysGuidePreview.forCommand("open-line");
+        check("first ▏\nline".equals(openLine.after),
+                "open-line preview must leave point before its inserted newline");
+        SoulKeysGuidePreview.Example joinLine =
+                SoulKeysGuidePreview.forCommand("delete-indentation");
+        check("first line ▏second line".equals(joinLine.after),
+                "delete-indentation preview must keep point at the line join");
+        SoulKeysGuidePreview.Example setMark = SoulKeysGuidePreview.forCommand("set-mark");
+        check("The quick ▏brown fox".equals(setMark.before)
+                        && setMark.before.equals(setMark.after)
+                        && setMark.detail.contains("without changing the text"),
+                "set-mark preview must save an anchor without changing text or point");
+        SoulKeysGuidePreview.Example exchangeMark =
+                SoulKeysGuidePreview.forCommand("exchange-point-and-mark");
+        check("The ▏[quick brown] fox".equals(exchangeMark.after),
+                "exchange-point-and-mark preview must keep the same region and move point");
+        SoulKeysGuidePreview.Example rotateYank =
+                SoulKeysGuidePreview.forCommand("rotate-yank");
+        check("The quick red▏ fox\nLAST YANK: red".equals(rotateYank.after),
+                "rotate-yank preview must replace the text that was actually yanked");
+        SoulKeysGuidePreview.Example previousLine =
+                SoulKeysGuidePreview.forCommand("previous-line");
+        check("first l▏ine\nother line\nthird line".equals(previousLine.after),
+                "previous-line preview must preserve the demonstrated horizontal column");
+        SoulKeysGuidePreview.Example nextLine =
+                SoulKeysGuidePreview.forCommand("next-line");
+        check("first line\nother l▏ine\nthird line".equals(nextLine.after),
+                "next-line preview must preserve the demonstrated horizontal column");
+        SoulKeysGuidePreview.Example quotedInsert =
+                SoulKeysGuidePreview.forCommand("quoted-insert");
+        check("TEXT: hello▏".equals(quotedInsert.before)
+                        && "TEXT: hellox▏".equals(quotedInsert.after),
+                "quoted-insert preview must show the next printable key as an insertion, not existing document text");
+        check(SoulKeysGuidePreview.forCommand("backward-paragraph").detail
+                        .contains("current paragraph"),
+                "backward-paragraph preview must describe its current-paragraph behavior");
+
         assertAllBindingsDispatch(
                 SoulKeysReadlineKeymap.defaultBindings(), "Readline");
         assertAllBindingsDispatch(defaults, "Emacs");
