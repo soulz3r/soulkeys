@@ -838,7 +838,7 @@ for marker in (
     "private CharSequence guidePreviewContent(",
     "guideTouchInstruction(shortcut)",
     "guidePreviewContent(preview.before)",
-    "guidePreviewContent(preview.after)",
+    "guidePreviewContent(applied[0] ? preview.after : preview.before)",
     "LIVE PREVIEW  ·  BEFORE",
     "Run preview",
 ):
