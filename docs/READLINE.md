@@ -14,6 +14,7 @@ The practice editor is a separate local text field. Focus it and try the real Re
 
 ## Shortcut notation
 
+- On-screen Ctrl and Alt work like Shift: one tap enables the modifier for the next key, a slow second tap cancels it, a quick double-tap locks it, and a tap while locked unlocks it. Holding a modifier with another key still works.
 - **C-** means Ctrl.
 - **M-** means Meta, provided by Alt in SoulKeys.
 - Meta digits build a numeric argument. For example, **M-4 C-f** moves four characters forward.
