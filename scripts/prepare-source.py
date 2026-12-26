@@ -1550,49 +1550,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-line".equals(command)) {
-            int count = 0;
-            if (argument >= 0) {
-                if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
-                String remaining = after;
-                int remainingWindow = 2048;
-                int repetitions = Math.min(100, argument);
-                for (int i = 0; i < repetitions; i++) {
-                    if (!SoulKeysReadline.hasCompleteLineAfter(remaining, remainingWindow)) break;
-                    int lineLength = charsToLineBoundary(remaining, false);
-                    int terminator = SoulKeysReadline.lineTerminatorWidthAfter(
-                            remaining, lineLength);
-                    int step = lineLength;
-                    if (step == 0) step = terminator;
-                    else if (i + 1 < repetitions) step += terminator;
-                    if (step <= 0 || step > remaining.length()) break;
-                    count += step;
-                    remaining = remaining.substring(step);
-                    remainingWindow = Math.max(0, remainingWindow - step);
-                }
-                if (count > 0) {
-                    rememberSoulKeysKill(after.substring(0, count));
-                    ic.deleteSurroundingText(0, count);
-                }
-            } else {
-                if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
-                String remaining = before;
-                int remainingWindow = 2048;
-                int repetitions = Math.min(100, -argument);
-                for (int i = 0; i < repetitions; i++) {
-                    if (!SoulKeysReadline.hasCompleteLineBefore(remaining, remainingWindow)) break;
-                    int lineLength = charsToLineBoundary(remaining, true);
-                    int terminator = SoulKeysReadline.lineTerminatorWidthBefore(remaining);
-                    int step = lineLength;
-                    if (i + 1 < repetitions) step += terminator;
-                    if (step <= 0 || step > remaining.length()) break;
-                    count += step;
-                    remaining = remaining.substring(0, remaining.length() - step);
-                    remainingWindow = Math.max(0, remainingWindow - step);
-                }
-                if (count > 0) {
-                    rememberSoulKeysKill(before.substring(before.length() - count));
-                    ic.deleteSurroundingText(count, 0);
-                }
+            int count = argument >= 0
+                    ? SoulKeysReadline.charsToKillLineAfter(after, argument, 2048)
+                    : SoulKeysReadline.charsToKillLineBefore(before, argument, 2048);
+            String killed = argument >= 0 ? after.substring(0, count)
+                    : before.substring(before.length() - count);
+            if (count > 0) {
+                rememberSoulKeysKill(killed);
+                ic.deleteSurroundingText(argument >= 0 ? 0 : count,
+                        argument >= 0 ? count : 0);
             }
             return true;
         }
