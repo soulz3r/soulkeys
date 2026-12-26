@@ -2877,11 +2877,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                 }
                 : new String[][] {
                     {"START", "Place the cursor immediately after “two”.",
-                            "one two▏three", "The cursor is just after the word you want to remove.", ""},
+                            "one two▏ three", "The cursor is just after the word you want to remove.", ""},
                     {"KILL BACKWARD", "Tap Ctrl once to enable it, then tap W. Readline removes back to the previous whitespace boundary.",
-                            "one ▏three\nKILL RING: two", "C-w is whitespace-boundary word deletion in Readline.", "C-w"},
+                            "one ▏ three\nKILL RING: two", "C-w removes the word but preserves the surrounding whitespace in Readline.", "C-w"},
                     {"YANK IT BACK", "Tap Ctrl, then Y to restore the text saved by the kill.",
-                            "one two▏three", "C-y inserts the newest kill-ring entry at the cursor.", "C-y"}
+                            "one two▏ three", "C-y inserts the newest kill-ring entry at the cursor.", "C-y"}
                 };
         final int[] stepIndex = new int[] {0};
         TextView progress = text("", 10, accentColor());
