@@ -3080,6 +3080,31 @@ public final class SoulKeysSettingsActivity extends Activity {
         return firstLine.replace("[", "").replace("]", "").replace("▏", "");
     }
 
+    private int[] guidePracticeSelection(String value) {
+        String firstLine = value == null ? "" : value.split("\\n", -1)[0];
+        StringBuilder clean = new StringBuilder();
+        int selectionStart = -1;
+        int selectionEnd = -1;
+        int cursor = -1;
+        for (int i = 0; i < firstLine.length(); i++) {
+            char current = firstLine.charAt(i);
+            if (current == '[') {
+                selectionStart = clean.length();
+            } else if (current == ']') {
+                selectionEnd = clean.length();
+            } else if (current == '▏') {
+                cursor = clean.length();
+            } else {
+                clean.append(current);
+            }
+        }
+        if (selectionStart >= 0 && selectionEnd >= selectionStart) {
+            return new int[] {selectionStart, selectionEnd};
+        }
+        int point = cursor >= 0 ? cursor : clean.length();
+        return new int[] {point, point};
+    }
+
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
             String command, String description, String example, boolean emacs) {
         LinearLayout item = column();
@@ -3177,6 +3202,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         String practiceAfter = guidePracticeLine(preview.after);
         EditText practiceInput = new EditText(this);
         practiceInput.setText(practiceBefore);
+        int[] initialSelection = guidePracticeSelection(preview.before);
+        practiceInput.setSelection(
+                Math.min(practiceInput.length(), initialSelection[0]),
+                Math.min(practiceInput.length(), initialSelection[1]));
         practiceInput.setTextColor(textColor());
         practiceInput.setHintTextColor(mutedColor());
         practiceInput.setTextSize(14);
@@ -3227,7 +3256,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         Button check = action("Check my result", true, view -> {
             String actual = practiceInput.getText().toString().trim();
             if (actual.equals(practiceAfter.trim())) {
-                result.setText("Correct. You performed the expected edit.");
+                if (practiceBefore.equals(practiceAfter)) {
+                    result.setText("Text is unchanged as expected. Confirm the cursor or viewport moved as shown; this check cannot inspect cursor position.");
+                } else {
+                    result.setText("Correct. The text matches the expected result.");
+                }
                 result.setTextColor(accentColor());
             } else {
                 result.setText("Not quite yet. Compare your text with the goal, then try again.");
@@ -3238,7 +3271,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
         Button resetPractice = action("Reset", false, view -> {
             practiceInput.setText(practiceBefore);
-            practiceInput.setSelection(practiceInput.length());
+            int[] selection = guidePracticeSelection(preview.before);
+            practiceInput.setSelection(
+                    Math.min(practiceInput.length(), selection[0]),
+                    Math.min(practiceInput.length(), selection[1]));
             result.setText("Reset. Try " + shortcut + ".");
             result.setTextColor(mutedColor());
         });
