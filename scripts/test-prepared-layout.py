@@ -68,8 +68,10 @@ if backslashes[0].get(ns + "shiftLabel") != "|":
     sys.exit("Terminal Backslash must show a pipe hint and output | while Shift is active")
 if len(slashes) != 1:
     sys.exit(f"Expected one forward-slash key, found {len(slashes)}")
-if not slashes[0].get(ns + "shiftLabel"):
-    sys.exit("Forward slash must retain its shifted question-mark hint")
+if slashes[0].get(ns + "shiftLabel") not in ("?", r"\\?"):
+    sys.exit("Forward slash must retain only its shifted question-mark hint")
+if slashes[0].get(ns + "popupCharacters") is not None:
+    sys.exit("Forward slash must not show the backslash as a faded alternate hint")
 
 
 modes_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java"
