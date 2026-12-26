@@ -493,30 +493,6 @@ public final class SoulKeysGuidePractice {
                         + "cursor/selection match the expected result.");
     }
 
-    private static Scenario scenario(String command, String instructions,
-            String beforeText, int beforeStart, int beforeEnd,
-            String afterText, int afterStart, int afterEnd) {
-        return workflowScenario(command, instructions, beforeText, beforeStart, beforeEnd,
-                afterText, afterStart, afterEnd, command);
-    }
-
-    private static Scenario workflowScenario(String command, String instructions,
-            String beforeText, int beforeStart, int beforeEnd,
-            String afterText, int afterStart, int afterEnd, String... expectedCommands) {
-        return new Scenario(command, instructions, null, CheckType.TEXT_EDIT,
-                new EditorState(beforeText, beforeStart, beforeEnd),
-                new EditorState(afterText, afterStart, afterEnd), expectedCommands);
-    }
-
-    private static Scenario cursorScenario(String command, String instructions,
-            String beforeText, int beforeStart, int beforeEnd,
-            String afterText, int afterStart, int afterEnd) {
-        return new Scenario(command, instructions, null, CheckType.CURSOR_MOVE,
-                new EditorState(beforeText, beforeStart, beforeEnd),
-                new EditorState(afterText, afterStart, afterEnd),
-                new String[] {command});
-    }
-
     public static String describeState(EditorState state) {
         if (state == null) return "";
         String value = state.text;
