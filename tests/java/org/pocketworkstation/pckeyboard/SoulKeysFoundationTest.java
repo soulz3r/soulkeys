@@ -71,7 +71,7 @@ public final class SoulKeysFoundationTest {
                     "the character picker must not contain duplicate entries");
         }
         check("Ω".equals(SoulKeysCharacterPanel.characterAt(24))
-                        && "₹".equals(SoulKeysCharacterPanel.characterAt(36)),
+                        && "₹".equals(SoulKeysCharacterPanel.characterAt(37)),
                 "the character picker must include Greek and currency symbols");
         check("".equals(SoulKeysCharacterPanel.characterAt(-1))
                         && "".equals(SoulKeysCharacterPanel.characterAt(labels.length)),
