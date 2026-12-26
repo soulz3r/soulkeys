@@ -8,9 +8,11 @@ All notable SoulKeys changes are documented here.
 - Make the dedicated seventh-row editor mode line the default for new installs and migrate the previously persisted compact default once on upgrade; compact Spacebar mode remains selectable.
 - Select the Akko Lavenders sound pack when no sound pack has been saved, including runtime playback, Settings, and newly created profiles. The separate master sound switch remains opt-in.
 - Replace static Readline and Emacs before/after examples with replayable animated editor previews.
+- Play each visible guide preview once, return its timeline to the beginning when finished, and let the Play demo button restart it on demand.
 - Show the active editor profile and live command state in each guide preview's bottom mode line; use a filled block cursor instead of a pipe.
 - Animate actual shortcut keycaps in every command preview, including latched Ctrl/Alt modifiers and ordered multi-stroke sequences; show the editor result after the key sequence completes.
-- Autoplay visible guide previews, loop them back to the start, and pause them while scrolled off-screen.
+- Autoplay each visible guide preview once and return it to the beginning when complete; keep manual replay available and stop playback when a preview leaves the screen.
+- Put the animated key sequence at the preview's upper right and center the current step counter in the bottom mode line.
 - Use filled, palette-based Settings buttons with clear idle, focused, and pressed states.
 - Make on-screen Ctrl/Alt follow Shift's tap lifecycle: one tap enables, a slow second tap cancels, a quick double-tap locks, and a tap unlocks.
 - Increase the dedicated mode-line row to 30dp and give Readline a plain terminal `>_` identity without a separate logo badge.
