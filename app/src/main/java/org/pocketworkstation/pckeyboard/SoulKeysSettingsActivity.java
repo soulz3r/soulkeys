@@ -2724,6 +2724,90 @@ public final class SoulKeysSettingsActivity extends Activity {
         return instruction.toString();
     }
 
+    private ArrayList<String[]> guideShortcutSteps(String shortcut) {
+        ArrayList<String[]> result = new ArrayList<String[]>();
+        if (shortcut == null || shortcut.trim().isEmpty()) return result;
+        String[] chords = shortcut.trim().split("\\s+");
+        for (String chord : chords) {
+            String rest = chord;
+            ArrayList<String> tokens = new ArrayList<String>();
+            while (!rest.isEmpty()) {
+                if (rest.regionMatches(true, 0, "Ctrl-", 0, 5)) {
+                    tokens.add("CTRL");
+                    rest = rest.substring(5);
+                } else if (rest.regionMatches(true, 0, "Meta-", 0, 5)) {
+                    tokens.add("ALT");
+                    rest = rest.substring(5);
+                } else if (rest.regionMatches(true, 0, "Alt-", 0, 4)) {
+                    tokens.add("ALT");
+                    rest = rest.substring(4);
+                } else if (rest.length() > 2 && rest.charAt(1) == '-') {
+                    char modifier = Character.toUpperCase(rest.charAt(0));
+                    if (modifier == 'C') tokens.add("CTRL");
+                    else if (modifier == 'M' || modifier == 'A') tokens.add("ALT");
+                    else break;
+                    rest = rest.substring(2);
+                } else {
+                    break;
+                }
+            }
+            tokens.add(guideKeyLabel(rest));
+            result.add(tokens.toArray(new String[0]));
+        }
+        return result;
+    }
+
+    private String guideKeyLabel(String raw) {
+        if (raw == null || raw.isEmpty()) return "KEY";
+        if ("Backspace".equalsIgnoreCase(raw)) return "BKSP";
+        if ("Delete".equalsIgnoreCase(raw)) return "DEL";
+        if ("Space".equalsIgnoreCase(raw)) return "SPACE";
+        if ("Enter".equalsIgnoreCase(raw) || "Return".equalsIgnoreCase(raw)) return "ENTER";
+        if ("Tab".equalsIgnoreCase(raw)) return "TAB";
+        if ("Escape".equalsIgnoreCase(raw) || "Esc".equalsIgnoreCase(raw)) return "ESC";
+        if ("PageUp".equalsIgnoreCase(raw) || "Page-Up".equalsIgnoreCase(raw)) return "PGUP";
+        if ("PageDown".equalsIgnoreCase(raw) || "Page-Down".equalsIgnoreCase(raw)) return "PGDN";
+        if ("Left".equalsIgnoreCase(raw)) return "LEFT";
+        if ("Right".equalsIgnoreCase(raw)) return "RIGHT";
+        if ("Up".equalsIgnoreCase(raw)) return "UP";
+        if ("Down".equalsIgnoreCase(raw)) return "DOWN";
+        return raw.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private CharSequence guideShortcutKeycaps(String shortcut) {
+        ArrayList<String[]> steps = guideShortcutSteps(shortcut);
+        if (steps.isEmpty()) return "PRESS  ·  POSITION THE CURSOR";
+        android.text.SpannableStringBuilder result =
+                new android.text.SpannableStringBuilder("PRESS  ");
+        ArrayList<int[]> ranges = new ArrayList<int[]>();
+        for (int i = 0; i < steps.size(); i++) {
+            if (i > 0) result.append("   →   ");
+            String[] keys = steps.get(i);
+            for (int j = 0; j < keys.length; j++) {
+                if (j > 0) result.append(" + ");
+                int start = result.length();
+                result.append('[').append(keys[j]).append(']');
+                ranges.add(new int[] {start, result.length()});
+            }
+        }
+        android.text.SpannableString value =
+                new android.text.SpannableString(result);
+        for (int[] range : ranges) {
+            value.setSpan(new android.text.style.BackgroundColorSpan(
+                    SoulKeysTheme.pressedBackground(currentTheme())),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            value.setSpan(new android.text.style.ForegroundColorSpan(
+                    SoulKeysTheme.text(currentTheme(), FALLBACK_TEXT)),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            value.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                    range[0], range[1],
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return value;
+    }
+
     private void addGuideQuickStart(LinearLayout root, boolean emacs) {
         LinearLayout demo = section(root,
                 emacs ? "TRY YOUR FIRST EMACS COMMAND" : "TRY YOUR FIRST READLINE COMMAND",
@@ -2733,21 +2817,21 @@ public final class SoulKeysSettingsActivity extends Activity {
         final String[][] steps = emacs
                 ? new String[][] {
                     {"START", "Put the cursor just before the words you want to work with.",
-                            "The ▏quick brown fox", "No command has run yet."},
+                            "The ▏quick brown fox", "No command has run yet.", ""},
                     {"SET A REGION", "Tap Ctrl, then Space to set the mark. Move the cursor to the end of “quick brown”.",
-                            "The [quick brown]▏ fox", "C-Space sets the anchor; moving the cursor creates the region."},
+                            "The [quick brown]▏ fox", "C-Space sets the anchor; moving the cursor creates the region.", "C-Space"},
                     {"KILL THE REGION", "Tap Ctrl, then W. The selected text is removed and saved in the kill ring.",
-                            "The ▏ fox\nKILL RING: quick brown", "C-w kills the active region in Emacs mode."},
+                            "The ▏ fox\nKILL RING: quick brown", "C-w kills the active region in Emacs mode.", "C-w"},
                     {"YANK IT BACK", "Tap Ctrl, then Y to insert the newest kill-ring entry at the cursor.",
-                            "The quick brown▏ fox", "C-y restores the saved text. M-y can rotate to another entry."}
+                            "The quick brown▏ fox", "C-y restores the saved text. M-y can rotate to another entry.", "C-y"}
                 }
                 : new String[][] {
                     {"START", "Place the cursor immediately after “two”.",
-                            "one two▏ three", "The cursor is just after the word you want to remove."},
+                            "one two▏ three", "The cursor is just after the word you want to remove.", ""},
                     {"KILL BACKWARD", "Tap Ctrl to latch it, then tap W. Readline removes back to the previous whitespace boundary.",
-                            "one ▏ three\nKILL RING: two", "C-w is whitespace-boundary word deletion in Readline."},
+                            "one ▏ three\nKILL RING: two", "C-w is whitespace-boundary word deletion in Readline.", "C-w"},
                     {"YANK IT BACK", "Tap Ctrl, then Y to restore the text saved by the kill.",
-                            "one two▏ three", "C-y inserts the newest kill-ring entry at the cursor."}
+                            "one two▏ three", "C-y inserts the newest kill-ring entry at the cursor.", "C-y"}
                 };
         final int[] stepIndex = new int[] {0};
         TextView progress = text("", 10, accentColor());
@@ -2758,6 +2842,15 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         instructionParams.topMargin = dp(5);
         demo.addView(instruction, instructionParams);
+        TextView keySequence = text("", 11, textColor());
+        keySequence.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        keySequence.setPadding(dp(9), dp(7), dp(9), dp(7));
+        keySequence.setBackground(surface(panelColor(), 8));
+        LinearLayout.LayoutParams keySequenceParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        keySequenceParams.topMargin = dp(7);
+        demo.addView(keySequence, keySequenceParams);
+
         TextView stateTitle = text("", 10, mutedColor());
         stateTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         LinearLayout.LayoutParams stateTitleParams = new LinearLayout.LayoutParams(
@@ -2792,6 +2885,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             progress.setText("STEP " + (stepIndex[0] + 1) + " OF " + steps.length
                     + "  ·  " + current[0]);
             instruction.setText(current[1]);
+            keySequence.setText(guideShortcutKeycaps(
+                    current.length > 4 ? current[4] : ""));
             stateTitle.setText("EDITOR PREVIEW");
             editor.setText(guidePreviewContent(current[2]));
             String status = "READY";
@@ -2891,9 +2986,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                 new GuideMotionDemoView(this, shortcut, command, preview,
                         emacs ? "EMACS" : "READLINE");
         animatedPreview.setContentDescription(
-                "Animated editor demonstration of " + command + " using " + shortcut);
+                "Animated editor demonstration of " + command + " using " + shortcut
+                + ". Individual Ctrl and Alt modifier keys latch before the target key; "
+                + "multi-stroke shortcuts animate each key in order.");
         LinearLayout.LayoutParams animatedPreviewParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(148));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(190));
         animatedPreviewParams.topMargin = dp(6);
         livePreview.addView(animatedPreview, animatedPreviewParams);
 
@@ -3816,6 +3913,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         private final String command;
         private final String editorMode;
         private final SoulKeysGuidePreview.Example example;
+        private final ArrayList<String[]> keyStrokes;
         private ValueAnimator animator;
         private float progress;
 
@@ -3826,6 +3924,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             this.command = command == null ? "editor command" : command;
             this.example = example;
             this.editorMode = "EMACS".equals(editorMode) ? "EMACS" : "READLINE";
+            this.keyStrokes = guideShortcutSteps(this.shortcut);
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
@@ -3893,8 +3992,9 @@ public final class SoulKeysSettingsActivity extends Activity {
             canvas.drawLine(dividerX, top + dp(4), dividerX, bottom - dp(4), paint);
             paint.setAlpha(255);
 
-            String state = progress < 0.34f ? "READY"
-                    : (progress < 0.68f ? "RUNNING" : "APPLIED");
+            String state = progress < 0.04f ? "READY"
+                    : (progress < 0.64f ? "KEYS"
+                            : (progress < 0.84f ? "RUNNING" : "APPLIED"));
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(dp(8));
             paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -3908,9 +4008,10 @@ public final class SoulKeysSettingsActivity extends Activity {
             paint.setColor(foreground);
             canvas.drawText(state, stateX, centerY + dp(2.5f), paint);
 
-            String detail = progress < 0.34f ? "WAITING"
-                    : (progress < 0.68f ? command.replace('-', ' ').toUpperCase()
-                            : "DONE");
+            String detail = progress < 0.04f ? "WAITING"
+                    : (progress < 0.64f ? "INPUT"
+                            : (progress < 0.84f ? command.replace('-', ' ').toUpperCase()
+                                    : "DONE"));
             paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
             paint.setTextSize(dp(7));
             paint.setTextAlign(Paint.Align.RIGHT);
@@ -3920,6 +4021,134 @@ public final class SoulKeysSettingsActivity extends Activity {
                 detail = detail.substring(0, detail.length() - 1);
             }
             canvas.drawText(detail, right - dp(7), centerY + dp(2.5f), paint);
+        }
+
+        private void drawGuideKeySequence(Canvas canvas, float labelY,
+                float keyTop, float keyBottom, int foreground, int muted, int accent,
+                float progress) {
+            ArrayList<String> labels = new ArrayList<String>();
+            ArrayList<Integer> strokeIds = new ArrayList<Integer>();
+            ArrayList<Boolean> modifiers = new ArrayList<Boolean>();
+            int total = 0;
+            for (int stroke = 0; stroke < keyStrokes.size(); stroke++) {
+                String[] keys = keyStrokes.get(stroke);
+                for (int key = 0; key < keys.length; key++) {
+                    labels.add(keys[key]);
+                    strokeIds.add(stroke);
+                    modifiers.add(key < keys.length - 1);
+                    total++;
+                }
+            }
+            if (total == 0) {
+                drawCaption(canvas, "NO KEY SEQUENCE", dp(14), labelY, muted);
+                return;
+            }
+
+            final float sequenceStart = 0.04f;
+            final float sequenceEnd = 0.64f;
+            int activeToken = -1;
+            int activeStroke = -1;
+            float tokenProgress = 0.0f;
+            if (progress >= sequenceStart && progress < sequenceEnd) {
+                float sequenceProgress = clamp(
+                        (progress - sequenceStart) / (sequenceEnd - sequenceStart));
+                float position = sequenceProgress * total;
+                activeToken = Math.min(total - 1, (int) position);
+                tokenProgress = position - activeToken;
+                activeStroke = strokeIds.get(activeToken);
+            }
+            String action = "PRESS IN ORDER";
+            String step = "";
+            if (activeToken >= 0) {
+                String label = labels.get(activeToken);
+                action = (modifiers.get(activeToken) ? "TAP " : "PRESS ") + label;
+                step = "STEP " + (activeStroke + 1) + "/" + keyStrokes.size();
+            } else if (progress >= sequenceEnd) {
+                action = "KEYS RELEASED";
+            } else if (progress > 0.0f) {
+                action = "GET READY";
+            }
+            drawCaption(canvas, action, dp(14), labelY, activeToken >= 0 ? accent : muted);
+            if (!step.isEmpty()) {
+                paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+                paint.setTextSize(dp(7));
+                paint.setTextAlign(Paint.Align.RIGHT);
+                paint.setColor(muted);
+                canvas.drawText(step, getWidth() - dp(14), labelY, paint);
+            }
+
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(dp(8));
+            float[] widths = new float[total];
+            float contentWidth = 0.0f;
+            for (int i = 0; i < total; i++) {
+                widths[i] = Math.max(dp(24), Math.min(dp(58),
+                        paint.measureText(labels.get(i)) + dp(12)));
+                contentWidth += widths[i];
+                if (i + 1 < total) {
+                    contentWidth += strokeIds.get(i).equals(strokeIds.get(i + 1))
+                            ? dp(13) : dp(19);
+                }
+            }
+            float available = Math.max(dp(40), getWidth() - dp(28));
+            float scale = Math.min(1.0f, available / Math.max(1.0f, contentWidth));
+            float centerY = (keyTop + keyBottom) * 0.5f;
+            float x = (getWidth() - contentWidth * scale) * 0.5f;
+            for (int i = 0; i < total; i++) {
+                float capWidth = widths[i] * scale;
+                boolean isCurrent = i == activeToken && tokenProgress < 0.78f;
+                boolean isLatched = modifiers.get(i)
+                        && activeStroke >= 0
+                        && strokeIds.get(i) == activeStroke
+                        && (i < activeToken || (i == activeToken && !isCurrent));
+                float capTop = keyTop + (isCurrent ? dp(1) : 0);
+                float capBottom = keyBottom + (isCurrent ? dp(1) : 0);
+                int fill = isCurrent ? accent
+                        : (isLatched ? SoulKeysTheme.pressedBackground(currentTheme())
+                                : SoulKeysTheme.functionBackground(currentTheme()));
+                int labelColor = isCurrent
+                        ? SoulKeysTheme.background(currentTheme()) : foreground;
+
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(fill);
+                paint.setAlpha(255);
+                if (isCurrent) {
+                    paint.setShadowLayer(dp(2), 0, dp(1), Color.argb(90, accent));
+                } else {
+                    paint.clearShadowLayer();
+                }
+                RectF cap = new RectF(x, capTop, x + capWidth, capBottom);
+                canvas.drawRoundRect(cap, dp(4), dp(4), paint);
+                paint.clearShadowLayer();
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(0.7f));
+                paint.setColor(isCurrent || isLatched ? accent : muted);
+                paint.setAlpha(isCurrent || isLatched ? 220 : 90);
+                canvas.drawRoundRect(cap, dp(4), dp(4), paint);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setAlpha(255);
+                paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(Math.max(dp(6), dp(8) * scale));
+                paint.setColor(labelColor);
+                float baseline = centerY - (paint.ascent() + paint.descent()) * 0.5f;
+                canvas.drawText(labels.get(i), x + capWidth * 0.5f, baseline, paint);
+                x += capWidth;
+
+                if (i + 1 < total) {
+                    boolean sameStroke = strokeIds.get(i).equals(strokeIds.get(i + 1));
+                    String separator = sameStroke ? "+" : "→";
+                    float separatorWidth = (sameStroke ? dp(13) : dp(19)) * scale;
+                    paint.setTextSize(dp(9) * scale);
+                    paint.setTextAlign(Paint.Align.CENTER);
+                    paint.setColor(muted);
+                    canvas.drawText(separator, x + separatorWidth * 0.5f,
+                            centerY - (paint.ascent() + paint.descent()) * 0.5f, paint);
+                    x += separatorWidth;
+                }
+            }
+            paint.setAlpha(255);
+            paint.setStyle(Paint.Style.FILL);
         }
 
         private void drawCaption(Canvas canvas, String value, float x, float y, int color) {
@@ -4061,16 +4290,18 @@ public final class SoulKeysSettingsActivity extends Activity {
                     dp(9), dp(9), paint);
 
             float p = clamp(progress);
-            float blend = clamp((p - 0.34f) / 0.34f);
+            float blend = clamp((p - 0.64f) / 0.20f);
             float beforeAlpha = 1.0f - blend;
             float afterAlpha = blend;
-            String state = p < 0.34f ? "BEFORE"
-                    : (p < 0.68f ? "APPLYING COMMAND" : "AFTER");
+            String state = p < 0.64f ? "BEFORE"
+                    : (p < 0.84f ? "APPLYING COMMAND" : "AFTER");
             drawCaption(canvas, state + "  /  " + command.replace('-', ' ').toUpperCase(),
-                    dp(14), dp(54), p < 0.68f ? accent : foreground);
-            drawEditorState(canvas, example.before, dp(75),
+                    dp(14), dp(54), p < 0.84f ? accent : foreground);
+            drawGuideKeySequence(canvas, dp(67), dp(73), dp(97),
+                    foreground, muted, accent, p);
+            drawEditorState(canvas, example.before, dp(109),
                     foreground, accent, beforeAlpha);
-            drawEditorState(canvas, example.after, dp(75),
+            drawEditorState(canvas, example.after, dp(109),
                     foreground, accent, afterAlpha);
             drawGuideModeLine(canvas, height - dp(38), height - dp(14),
                     deck, foreground, muted, accent, p);
