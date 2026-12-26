@@ -71,6 +71,11 @@ public final class SoulKeysEmacsCommandExecutor {
     private int searchMatchStart = -1;
 
     public SoulKeysCommandResult execute(String command, int argument, Editor editor) {
+        return execute(command, argument, true, editor);
+    }
+
+    public SoulKeysCommandResult execute(
+            String command, int argument, boolean hasNumericArgument, Editor editor) {
         if (command == null || editor == null) return SoulKeysCommandResult.NOT_HANDLED;
         if ("isearch-forward".equals(command)) return beginSearch(editor, false);
         if ("isearch-backward".equals(command)) return beginSearch(editor, true);
@@ -92,8 +97,7 @@ public final class SoulKeysEmacsCommandExecutor {
         if ("describe-bindings".equals(command) || "disabled".equals(command)
                 || "unix-word-rubout".equals(command)
                 || "universal-argument".equals(command) || "digit-argument".equals(command)
-                || "negative-argument".equals(command) || "quoted-insert".equals(command)
-                || "goto-line".equals(command)) {
+                || "negative-argument".equals(command) || "quoted-insert".equals(command)) {
             return SoulKeysCommandResult.NOT_HANDLED;
         }
 
@@ -198,6 +202,7 @@ public final class SoulKeysEmacsCommandExecutor {
             return setPoint(editor, snapshot, target);
         }
         if ("goto-line".equals(command)) {
+            if (!hasNumericArgument) return SoulKeysCommandResult.NOT_HANDLED;
             if (argument <= 0) return SoulKeysCommandResult.NO_OP;
             int target = lineNumberStart(text, Math.min(argument, 10000));
             return setPoint(editor, snapshot, target);
@@ -424,10 +429,10 @@ public final class SoulKeysEmacsCommandExecutor {
     }
 
     public SoulKeysCommandResult cancel(Editor editor) {
+        invalidateYank();
         if (!searchActive) return SoulKeysCommandResult.NO_OP;
         boolean restored = editor.setSelection(searchOriginStart, searchOriginEnd);
         clearSearch();
-        invalidateYank();
         return restored ? SoulKeysCommandResult.CANCELLED : SoulKeysCommandResult.FAILED;
     }
 
