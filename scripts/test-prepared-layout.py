@@ -498,6 +498,14 @@ if "soulkeys_repeat_start_delay" not in pointer_source:
 if "soulkeys_repeat_interval" not in view_source:
     sys.exit("Key repeat interval is not preference-driven.")
 
+for marker in (
+    "interface OnRepeatKeyListener",
+    "onKeyRepeat(key.getPrimaryCode())",
+    "mIsRepeatableKey && mListener instanceof OnRepeatKeyListener",
+):
+    if marker not in pointer_source:
+        sys.exit(f"Legacy touch repeat is not routed into the normalized controller: {marker}")
+
 activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 activity = activity_path.read_text(encoding="utf-8")
 for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
@@ -719,8 +727,11 @@ for marker in (
     "mSoulKeysEmacsEngine.dispatch",
     "SoulKeysSoftInputAdapter mSoulKeysSoftInputAdapter",
     "mSoulKeysSoftInputAdapter.onPress(",
+    "mSoulKeysSoftInputAdapter.onRepeat(",
     "mSoulKeysSoftInputAdapter.onRelease(",
-    "mSoulKeysInputController.noteOtherKeyPressed()",
+    "PointerTracker.OnRepeatKeyListener",
+    "public void onKeyRepeat(int primaryCode)",
+    "mSoulKeysInputController.noteOtherKeyPressed()"
     "mSoulKeysInputController.consumeLatchedModifiers()",
     "isSoulKeysSoftModifier(primaryCode)",
     "SoulKeysKeymapStore.customBindings",
@@ -805,6 +816,8 @@ for marker in (
     "controller.accept(",
     "SoulKeysInputController.Source.SOFT",
     "modifierFor(keyCode)",
+    "public SoulKeysInputController.Result onRepeat(",
+    "repeatCount" ,
     "controller.cancelPending()",
 ):
     if marker not in soft_adapter_source:
@@ -1094,6 +1107,22 @@ if "mSoulKeysSoftInputAdapter.cancel();" not in ime_cancel_source:
     sys.exit("Touch cancellation must clear transient modifiers through the shared controller.")
 if "mSoulKeysInputController.resetSession();" in ime_cancel_source:
     sys.exit("Pointer cancellation must not reset the complete input session.")
+
+finish_input_start = ime_source.find("public void onFinishInput()")
+finish_input_end = ime_source.find("\n    public void onFinishInputView", finish_input_start + 1)
+finish_input_source = ime_source[finish_input_start:finish_input_end] if (
+    finish_input_start >= 0 and finish_input_end > finish_input_start) else ""
+if ("mSoulKeysInputController.resetSession();" not in finish_input_source
+        or "syncSoulKeysModifiers();" not in finish_input_source):
+    sys.exit("Finishing the editor input must reset held and latched controller state.")
+
+finish_view_start = ime_source.find("public void onFinishInputView(boolean finishingInput)")
+finish_view_end = ime_source.find("\n    public ", finish_view_start + 1)
+finish_view_source = ime_source[finish_view_start:finish_view_end] if (
+    finish_view_start >= 0 and finish_view_end > finish_view_start) else ""
+if ("mSoulKeysInputController.resetSession();" not in finish_view_source
+        or "syncSoulKeysModifiers();" not in finish_view_source):
+    sys.exit("Dismissing the keyboard view must reset held and latched controller state.")
 
 shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not shift_ime_path.is_file():
