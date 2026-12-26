@@ -7,6 +7,12 @@ public final class SoulKeysFoundationTest {
         if (!condition) throw new AssertionError(message);
     }
 
+    private static String repeat(char value, int count) {
+        StringBuilder result = new StringBuilder(count);
+        for (int i = 0; i < count; i++) result.append(value);
+        return result.toString();
+    }
+
     public static void main(String[] args) {
         check(SoulKeysShiftState.nextTapState(
                         SoulKeysShiftState.SHIFT_OFF, true, false)
@@ -194,6 +200,21 @@ public final class SoulKeysFoundationTest {
                         && SoulKeysReadline.lineTerminatorWidthBefore("one\r\n") == 2
                         && SoulKeysReadline.lineTerminatorWidthBefore("one\n") == 1,
                 "numeric kill-line counts CRLF as one line boundary");
+        check(SoulKeysReadline.charsToKillLineAfter("current\nnext\nlast", 1, 2048) == 7
+                        && SoulKeysReadline.charsToKillLineAfter("current\nnext\nlast", 2, 2048) == 12
+                        && SoulKeysReadline.charsToKillLineAfter("curr\r\nnext", 2, 2048) == 10
+                        && SoulKeysReadline.charsToKillLineAfter("\nnext", 1, 2048) == 1,
+                "positive numeric C-k counts lines and handles LF and CRLF");
+        check(SoulKeysReadline.charsToKillLineBefore("prev\ncurrent", -1, 2048) == 7
+                        && SoulKeysReadline.charsToKillLineBefore("prev\ncurrent", -2, 2048) == 12
+                        && SoulKeysReadline.charsToKillLineBefore("prev\r\ncurrent", -2, 2048) == 13
+                        && SoulKeysReadline.charsToKillLineBefore("prev\n", -1, 2048) == 1,
+                "negative numeric C-k counts previous lines and handles LF and CRLF");
+        String longTail = "a\n" + repeat('b', 2046);
+        String longHead = repeat('a', 2046) + "\nb";
+        check(SoulKeysReadline.charsToKillLineAfter(longTail, 2, 2048) == 2
+                        && SoulKeysReadline.charsToKillLineBefore(longHead, -2, 2048) == 2,
+                "numeric C-k stops at a truncated second line instead of deleting the partial window");
         check(!SoulKeysReadline.hasCompleteWordBefore(fullWindowWord, 2048)
                         && !SoulKeysReadline.hasCompleteWordAfter(fullWindowWord, 2048),
                 "a word reaching the edge of a full window is treated as truncated");
