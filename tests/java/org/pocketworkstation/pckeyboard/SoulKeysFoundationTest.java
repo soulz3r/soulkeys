@@ -98,6 +98,7 @@ public final class SoulKeysFoundationTest {
                         && selection.after.selectionEnd == 4,
                 "region practice must preserve the active end of a reversed selection");
         SoulKeysGuidePractice.Trace selectionTrace = new SoulKeysGuidePractice.Trace();
+        selectionTrace.recordCommand("prefix:C-x");
         selectionTrace.recordCommand("exchange-point-and-mark");
         selectionTrace.recordSelection();
         result = SoulKeysGuidePractice.check(selection, selection.after.text,
