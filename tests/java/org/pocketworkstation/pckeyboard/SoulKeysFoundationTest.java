@@ -440,6 +440,13 @@ public final class SoulKeysFoundationTest {
                 new java.util.LinkedHashMap<String, String>();
         customBindings.put("C-b", "end-of-line");
         customBindings.put("M-q", "disabled");
+        customBindings.put("C-x C-z", "yank");
+        customBindings.put("C-x C-x", "disabled");
+        String customPrefixHints = SoulKeysKeymap.availableBindings(
+                true, customBindings, "C-x");
+        check(customPrefixHints.contains("C-x C-z")
+                        && !customPrefixHints.contains("C-x C-x"),
+                "prefix hints reflect custom additions and hide explicitly disabled commands");
         check("end-of-line".equals(SoulKeysKeymap.resolve(true, customBindings, "C-b")),
                 "custom bindings override preset commands");
         check("disabled".equals(SoulKeysKeymap.resolve(true, customBindings, "M-q")),
