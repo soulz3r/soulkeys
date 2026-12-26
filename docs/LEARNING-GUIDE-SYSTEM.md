@@ -87,6 +87,16 @@ The lesson's displayed shortcut is resolved from the active keymap, not duplicat
 
 ## Current implementation in 0.0.8.4
 
-The initial 0.0.8.4 implementation adds shared cross-mode semantic comparison metadata and per-command live practice fields to the existing generated Readline and Emacs command references. Each command card has a seeded editable field, task instruction, reset, self-check, and animated demo. The Emacs and Readline comparisons explicitly call out C-w and C-u differences.
+The guide now uses a three-level page structure for both Emacs and Readline:
 
-This is an initial vertical slice, not completion of the entire milestone. Dedicated chapter landing pages, true inner lesson navigation, persisted learning progress, fully behavior-aware checks for cursor-only/host-dependent commands, and direct binding-editor deep links remain to be implemented. The Vim guide remains a non-executable placeholder.
+1. **Overview:** explains the key notation and learning flow, then lists the available chapters.
+2. **Chapter:** shows a focused list of lessons for one topic, with the effective shortcut and a short description.
+3. **Lesson:** opens one command at a time. The page shows the active shortcut, beginner-facing explanation, practical example, common warning where relevant, animated editor walkthrough, dedicated editable practice field, expected result, self-check, reset, and related-mode explanation.
+
+The lesson lists are generated from the active Emacs binding map and the built-in Readline map. A lesson displays the binding currently associated with that command rather than keeping a second, stale shortcut list in the UI. The page header back action returns to its parent, and the lesson footer provides previous, chapter, and next navigation.
+
+Each practice field is an actual Android text input connected to the SoulKeys IME. It is not a simulated command executor. Learners must select the matching editing profile and use the shortcut on the real field. Text-changing commands can be checked against the expected result. Cursor-only and host-dependent operations still require the learner to confirm the cursor or viewport movement because a text comparison cannot verify those effects.
+
+The Emacs and Readline guides remain separate profiles. Related-mode notes explain when commands are equivalent, merely similar, or intentionally different, especially C-w and C-u. The Vim guide remains a clearly marked non-executable placeholder until the Vim editing engine exists.
+
+The following parts of the larger milestone are still incomplete: persistent lesson completion and progress, richer prerequisite tracking, direct links from lessons to the binding editor, and behavior-aware automated checks for cursor-only or host-dependent operations. The current page structure is a usable tutorial navigation layer, not yet the final framework-independent curriculum model described above.
