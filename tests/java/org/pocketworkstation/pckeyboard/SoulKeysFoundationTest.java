@@ -539,7 +539,42 @@ public final class SoulKeysFoundationTest {
                 "a locked Alt modifier must still unlock on a later tap");
 
         state.clear();
-        state.modifierPressed(SoulKeysInputState.CONTROL, 9000L);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 8600L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 8700L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 8800L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 8900L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 9000L);
+        state.modifierReleased(SoulKeysInputState.META, 9100L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 9200L);
+        state.modifierReleased(SoulKeysInputState.META, 9300L, timeout);
+        state.cancelPending();
+        check(state.isControlActive() && state.isMetaActive(),
+                "pointer cancellation must preserve deliberate Ctrl and Alt locks");
+        state.modifierPressed(SoulKeysInputState.CONTROL, 9400L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 9500L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 9600L);
+        state.modifierReleased(SoulKeysInputState.META, 9700L, timeout);
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "locked modifiers preserved through cancellation must still unlock on tap");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 9800L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 9900L, timeout);
+        state.modifierPressed(SoulKeysInputState.META, 10000L);
+        state.modifierReleased(SoulKeysInputState.META, 10100L, timeout);
+        state.cancelPending();
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "pointer cancellation must clear one-shot modifiers without locks");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierPressed(SoulKeysInputState.META);
+        state.cancelPending();
+        check(!state.isControlActive() && !state.isMetaActive(),
+                "pointer cancellation must release physically held soft modifiers");
+
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 11000L);
         state.modifierReleased(SoulKeysInputState.CONTROL, 9100L, timeout);
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
