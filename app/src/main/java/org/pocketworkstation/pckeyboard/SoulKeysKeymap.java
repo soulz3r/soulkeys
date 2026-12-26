@@ -92,6 +92,7 @@ public final class SoulKeysKeymap {
         bind("C-x C-o", "delete-blank-lines");
         bind("C-x C-t", "transpose-lines");
 
+        bind("C-h b", "describe-bindings");
         bind("M-g g", "goto-line");
         bind("M-g M-g", "goto-line");
         bind("M-g n", "goto-line");
