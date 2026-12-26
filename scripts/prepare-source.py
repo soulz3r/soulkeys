@@ -1353,6 +1353,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
+    private final SoulKeysEmacsCommandExecutor mSoulKeysEmacsCommandExecutor =
+            new SoulKeysEmacsCommandExecutor();
     private final SoulKeysInputController mSoulKeysInputController =
             new SoulKeysInputController();
     private final SoulKeysSoftInputAdapter mSoulKeysSoftInputAdapter =
@@ -1389,6 +1391,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         mSoulKeysKillBuffer = "";
         mSoulKeysEmacsEngine.clear();
+        mSoulKeysEmacsCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysMark = -1;
         java.util.Arrays.fill(mSoulKeysKillRing, null);
@@ -1418,6 +1421,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInput();"""
     finish_input_new = """    public void onFinishInput() {
         super.onFinishInput();
+        mSoulKeysEmacsCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
@@ -1428,6 +1432,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInputView(finishingInput);"""
     finish_view_new = """    public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        mSoulKeysEmacsCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         syncSoulKeysModifiers();"""
     if text.count(finish_view_anchor) != 1:
