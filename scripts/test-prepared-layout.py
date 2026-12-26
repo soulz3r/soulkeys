@@ -130,7 +130,7 @@ for marker in (
 keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 selection_start = ime_source.find("public void onUpdateSelection")
-selection_end = ime_source.find("\\n    }\\n", selection_start)
+selection_end = ime_source.find("\n    }\n", selection_start)
 if selection_start < 0 or selection_end < 0 or "updateSoulKeysModeLine();" not in ime_source[selection_start:selection_end]:
     sys.exit("The existing Android selection callback is not refreshing the mode line.")
 default_commands = set(re.findall(r'bind\("[^"]+",\s*"([^"]+)"\)', keymap_source))
