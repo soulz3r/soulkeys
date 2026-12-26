@@ -1283,6 +1283,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysArgumentNegative = false;
         mSoulKeysArgumentValue = 1;
 
+        if ("describe-bindings".equals(command)) {
+            showSoulKeysBindings();
+            return true;
+        }
         if ("isearch-backward".equals(command)) {
             return beginSoulKeysSearch(ic, true);
         }
@@ -1944,6 +1948,39 @@ def prepare_editor_modes(java_dir: Path) -> None:
             else if (keyCode == KeyEvent.KEYCODE_PAGE_DOWN) actualCode = KeyEvent.KEYCODE_PAGE_UP;
         }
         for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(actualCode);
+    }
+
+    private void showSoulKeysBindings() {
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        java.util.Map<String, String> bindings = SoulKeysKeymapStore.effectiveBindings(
+                preferences, "emacs".equals(mSoulKeysEditorMode));
+        StringBuilder content = new StringBuilder();
+        for (java.util.Map.Entry<String, String> entry : bindings.entrySet()) {
+            String command = entry.getValue();
+            if (SoulKeysKeymap.DISABLED.equals(command)) continue;
+            content.append(entry.getKey())
+                    .append("    ")
+                    .append(SoulKeysKeymap.bindingLabel(command))
+                    .append('\n');
+        }
+        if (content.length() == 0) content.append("No active Emacs bindings.");
+        float density = getResources().getDisplayMetrics().density;
+        android.widget.TextView text = new android.widget.TextView(this);
+        text.setText(content.toString());
+        text.setTextSize(14.0f);
+        text.setTypeface(android.graphics.Typeface.MONOSPACE);
+        text.setTextIsSelectable(true);
+        int padding = Math.round(16.0f * density);
+        text.setPadding(padding, padding, padding, padding);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(text, new android.widget.ScrollView.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Emacs key bindings")
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     public void updateSoulKeysModeLine() {
