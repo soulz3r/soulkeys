@@ -116,7 +116,7 @@ jobs:
 
             ### Editor-first keyboard
             - Adaptive status line with a compact Space-key presentation by default and an optional dedicated seventh row.
-            - Bundled GNU Emacs and Vim logos, plus the SoulKeys terminal mark for Standard mode.
+            - Emacs uses the Unicode λ identity; Standard uses the SoulKeys `>_` mark. Vim mode is not enabled in 0.0.7.
             - Theme-aware status colors and contextual state for prefixes, search, selection, terminal ownership and protected fields.
             - Main bottom row is Ctrl, Space, Alt. The permanent Fn key and dedicated main-layer arrows are removed.
 
