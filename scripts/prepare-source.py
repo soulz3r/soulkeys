@@ -1566,10 +1566,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 for (int i = 0; i < Math.min(100, -argument); i++) {
                     if (!SoulKeysReadline.hasCompleteLineBefore(remaining, remainingWindow)) break;
                     int step = charsToLineBoundary(remaining, true);
-                    if (step == 0 && !remaining.isEmpty()
-                            && (remaining.charAt(remaining.length() - 1) == '\n'
-                                    || remaining.charAt(remaining.length() - 1) == '\r')) {
-                        step = 1;
+                    if (step == 0 && !remaining.isEmpty()) {
+                        char last = remaining.charAt(remaining.length() - 1);
+                        if (last == '\n') {
+                            step = remaining.length() > 1
+                                    && remaining.charAt(remaining.length() - 2) == '\r' ? 2 : 1;
+                        } else if (last == '\r') {
+                            step = 1;
+                        }
                     }
                     if (step <= 0 || step > remaining.length()) break;
                     count += step;
