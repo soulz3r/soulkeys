@@ -6,8 +6,9 @@ All notable SoulKeys changes are documented here.
 
 ### Mode line and main-row redesign
 - Added selectable full seventh-row and compact Space-key mode-line layouts; compact Space mode is the default.
-- Added a logo-led, theme-aware status strip with adaptive editor state and command context.
-- Added locally bundled GNU Emacs and Vim editor logos with attribution and license notices; Standard mode uses the SoulKeys terminal mark.
+- Added a live, theme-aware status line with Unicode-safe line/column position, search, mark, pending-prefix, numeric-argument, quoted-insert, terminal and protected-field states.
+- Replaced the Emacs raster logo with the Unicode λ identity; Standard retains the SoulKeys `>_` mark. Vim remains unavailable until its editing engine exists.
+- Added right-aligned, low-opacity next-key hints generated directly from the active keymap, including custom user bindings.
 - Removed the permanent Fn key and dedicated main-layer arrows. The main bottom row is now Ctrl, Space, Alt.
 - Persisted the mode-line layout choice through named profiles and settings backup/restore.
 - Added a version-specific signed GitHub pre-release workflow and a 0.0.7 physical-device release checklist.
@@ -18,8 +19,11 @@ All notable SoulKeys changes are documented here.
 - Keep custom command text access disabled in password, visible-password, web-password, numeric-password and no-personalized-learning fields.
 - Defer surrounding-text reads until a supported command has been resolved.
 
-### Readline and Emacs operations
-- Implement line and buffer movement, character and word navigation, forward/backward deletion, line and word kills, yank and kill-ring rotation.
+### Emacs editing operations
+- Add the common Emacs editing map: character/line/buffer movement, page scrolling, word and sentence navigation, deletion, line/word kills, yank and kill-ring rotation.
+- Match Emacs region semantics: C-w kills the active region, M-w copies it, C-Space sets the mark, and C-x C-x exchanges point and mark.
+- Add universal and numeric arguments (C-u, M--, M-0 through M-9), repeated movement and kill operations, quoted insertion (C-q), open-line/newline/indentation, horizontal-space and indentation cleanup, blank-line deletion and line transposition.
+- Add C-x region case conversion, M-g g line navigation, and the standard C-m/C-Enter and C-i/C-Tab soft-key aliases.
 - Add mark, exchange-point-and-mark, select-buffer, copy-region and kill-region operations, guarded by complete host text snapshots. Copy/kill-region resolve the stored mark against the active cursor even when Android has collapsed the visible selection.
 - Refuse line/word navigation, deletion, transpose and case-conversion edits when the 2,048-character surrounding-text window cannot prove the relevant line or word boundary is complete.
 - Add incremental forward/reverse search with repeat, cancellation and acceptance. It is available only when a non-sensitive editor supplies the complete text buffer within the 65,536-character cap.
@@ -36,11 +40,14 @@ All notable SoulKeys changes are documented here.
 - Keep unsupported multi-key undo/redo commands from leaking their final chord into the text field.
 
 ### On-keyboard editor mode line
-- Replace the four dedicated arrows on the main layer with a flat, theme-aware status strip; keep all four arrows on the Fn layer.
-- Use the fixed SoulKeys terminal prompt mark (`>_`) as the left brand segment, followed by a small engine label and a live status segment instead of a large EMACS key label.
-- Show pending prefixes, incremental-search direction/query, mark state, Ctrl/Alt modifiers, terminal ownership and protected-field status.
+- Keep the same compact Space-key and full seventh-row layouts, but make the line reflect the actual host editor state rather than a static mode label.
+- Render the Emacs identity as the Unicode λ glyph, Standard as the SoulKeys `>_` mark, and no GUI image for the Emacs identity.
+- Show live line/column position only when the complete host buffer is safely available. Refresh it on Android selection updates and after SoulKeys editing commands.
+- Show pending prefixes as the primary state and dynamically render available next chords at the right edge with reduced opacity. Hints come from the same effective map used to resolve commands.
+- Show incremental-search direction/query, mark state, numeric argument, quoted insertion, Ctrl/Alt modifiers, terminal ownership and protected-field status.
 - Render the mode line independently from ordinary key labels and ignore taps on its display-only keycode.
 - Keep one shared display model for Readline/Emacs and future Vim modal states; identify Vim as unavailable until the Vim editing engine is implemented.
+- Desktop-only operations that require Emacs Lisp, files, windows, or application-owned buffers remain outside the IME command set; those operations belong to the host application.
 
 ### Verification
 - Expand host-JVM coverage for command resolution, prefix composition/timeout/cancellation, Unicode search and editing, transpose boundaries, terminal control bytes and editor capability policy.
