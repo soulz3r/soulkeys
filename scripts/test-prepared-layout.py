@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 base = Path(__file__).resolve().parents[1]
 
 prepare_source_package = base / "scripts/prepare_source"
+prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
 for prepare_path in sorted(prepare_source_package.rglob("*.py")):
     prepare_source += "\n" + prepare_path.read_text(encoding="utf-8")
 for template_path in sorted(
@@ -346,7 +347,7 @@ for marker in (
     'SoulKeysModeLine.cursorPosition',
     'SoulKeysKeymap.availableBindings',
 ):
-    if marker not in view_source and marker not in (base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
+    if marker not in view_source and marker not in prepare_source:
         sys.exit(f"Prepared renderer is missing live mode-line support: {marker}")
 
 keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
@@ -363,8 +364,7 @@ for marker in (
     "primaryCode == ' '",
 ):
 
-    if marker not in ime_source and marker not in (
-            base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
+    if marker not in ime_source and marker not in prepare_source:
         sys.exit(f"The mode-line language control is incomplete: {marker}")
 
 selection_start = ime_source.find("public void onUpdateSelection")
@@ -1472,7 +1472,6 @@ for marker in settings_defaults:
     if marker not in settings_source:
         sys.exit(f"Settings UI is missing the new default selection: {marker}")
 
-prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
 for marker in (
     "reportSoulKeysGuidePracticeCommand(ic, command);",
     'ic, "prefix:" + dispatch.pendingPrefix',
