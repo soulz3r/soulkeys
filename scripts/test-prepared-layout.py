@@ -1419,7 +1419,9 @@ hardware_end = ime_source.find("private boolean handleSoulKeysHardwareKeyUp", ha
 if hardware_start < 0 or hardware_end < 0:
     sys.exit("Prepared IME is missing its hardware input adapter.")
 hardware_handler = ime_source[hardware_start:hardware_end]
-if "event.getMetaState()" in hardware_handler or "KeyEvent.META_CTRL_ON" in hardware_handler:
+if ("boolean control = (metaState &" in hardware_handler
+        or "boolean alt = (metaState &" in hardware_handler
+        or "boolean meta = (metaState &" in hardware_handler):
     sys.exit("Editing command resolution must consume normalized controller state, not Android modifier masks.")
 
 controller_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysInputController.java"
