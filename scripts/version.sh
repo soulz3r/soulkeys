@@ -13,7 +13,7 @@ die() {
 IFS= read -r VERSION_NAME < "$VERSION_FILE" || true
 
 [[ "$VERSION_NAME" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$ ]] ||
-  die "VERSION must contain one semantic version in MAJOR.MINOR.PATCH[.REVISION] form."
+  die "VERSION must use MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH.REVISION form."
 
 major=$((10#${BASH_REMATCH[1]}))
 minor=$((10#${BASH_REMATCH[2]}))
@@ -25,6 +25,7 @@ revision=$((10#${BASH_REMATCH[5]:-0}))
 (( patch <= 999 )) || die "Patch version must be between 0 and 999."
 (( revision <= 999 )) || die "Revision version must be between 0 and 999."
 
+# Fixed decimal slots keep Android versionCode monotonic across all four components.
 VERSION_CODE=$((major * 100000000 + minor * 1000000 + patch * 1000 + revision))
 (( VERSION_CODE > 0 && VERSION_CODE <= 2100000000 )) ||
   die "Derived Android versionCode is outside Android's supported range."
