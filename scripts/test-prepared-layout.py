@@ -446,6 +446,8 @@ for marker in (
     "globeCenterX",
     "canvas.drawCircle(globeCenterX",
     "canvas.drawOval(longitude",
+    "canvas.drawText(language, panel.left + 18.0f * unit",
+    "identityLeft = panel.left + 33.0f * unit",
     "soulkeys_mode_line_layout",
     "key.hint",
     "key.altHint",
