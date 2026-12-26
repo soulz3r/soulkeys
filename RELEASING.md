@@ -27,6 +27,9 @@ Install the latest 0.0.7 preview APK and check:
 - Verify tapping the status display does not insert text, trigger a command or steal focus.
 - Verify the Space key retains its normal pressed feedback, sound and haptic behavior while displaying the compact status line.
 - Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e/{/}, C-d, C-k with positive and negative numeric arguments, C-u, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m/C-Enter, C-i/C-Tab, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t, C-h b and M-g g.
+- Test C-w in at least three different editor implementations: select text with the app's native selection handles and kill it; then set the Emacs mark with C-Space, move the cursor, and kill the marked region. Verify C-w is not expected to delete a word when no region is active; M-Backspace and M-d are the word-kill commands.
+- Test editor commands in fields with and without IME_FLAG_NO_PERSONALIZED_LEARNING. Verify password fields block editor commands, no-personalized-learning fields never expose surrounding/selected text to SoulKeys, and safe selection deletion still works.
+- Test both the on-screen Ctrl key and an attached hardware keyboard's Ctrl/Alt chords where available. Include at least one editor that returns null from getSelectedText() while still reporting a selection.
 - Customize an Emacs keymap, create a conflicting mapping and verify the conflict is reported. Reset to the preset and verify the mapping is restored.
 - Test the built-in C-x and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G. Add a custom C-c sequence, verify that C-c then shows its available next keys, and remove the mapping to confirm the unused reserved prefix no longer appears.
 - Test incremental search, mark and region behavior in supported host editors.
