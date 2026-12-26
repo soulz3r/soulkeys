@@ -2479,7 +2479,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysInputState.otherKeyPressed();
         syncSoulKeysSoftModifiers();
         if ((mModCtrl || mModAlt)
-                && text.codePointCount(0, text.length()) == 1) {
+                && Character.codePointCount(text, 0, text.length()) == 1) {
             int primaryCode = Character.codePointAt(text, 0);
             if (handleSoulKeysEditorCommand(primaryCode)) {
                 mSoulKeysInputState.consumeLatchedModifiers();
