@@ -1015,6 +1015,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
      * entire document. ExtractedText is often only a window on mobile editors.
      */
     private int getSoulKeysCursorOffset(InputConnection ic) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        if (!adapter.mayReadText()) {
+            return mLastSelectionEnd >= 0 ? mLastSelectionEnd : -1;
+        }
         if (ic != null) {
             android.view.inputmethod.ExtractedTextRequest request =
                     new android.view.inputmethod.ExtractedTextRequest();
@@ -1050,6 +1055,31 @@ def prepare_editor_modes(java_dir: Path) -> None:
      */
     private boolean handleSoulKeysRegion(InputConnection ic, boolean kill) {
         if (ic == null) return true;
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        if (!adapter.mayReadText()) {
+            // In no-personalized-learning fields, delete explicitly marked text
+            // without ever reading or retaining the selected characters.
+            if (!kill) return true;
+            if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
+                    && mLastSelectionStart != mLastSelectionEnd) {
+                if (ic.commitText("", 1)) mSoulKeysMark = -1;
+                return true;
+            }
+            int point = mLastSelectionEnd;
+            SoulKeysReadline.Region restrictedRegion =
+                    SoulKeysReadline.resolveAbsoluteRegion(mSoulKeysMark, point);
+            if (restrictedRegion != null) {
+                int before = point - restrictedRegion.start;
+                int after = restrictedRegion.end - point;
+                boolean deleted = ic.deleteSurroundingText(before, after);
+                if (!deleted && ic.setSelection(restrictedRegion.start, restrictedRegion.end)) {
+                    deleted = ic.commitText("", 1);
+                }
+                if (deleted) mSoulKeysMark = -1;
+            }
+            return true;
+        }
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) {
             String value = selected.toString();
@@ -1090,6 +1120,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private boolean handleSoulKeysRegionCase(InputConnection ic, boolean uppercase) {
         if (ic == null) return true;
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        if (!adapter.mayReadText()) return true;
         CharSequence selected = ic.getSelectedText(0);
         if (selected != null && selected.length() > 0) {
             String value = selected.toString();
@@ -1236,16 +1269,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final SoulKeysEditorAdapter editorAdapter =
                 new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         boolean terminalOwned = editorAdapter.isTerminalOwned();
-        if (editorAdapter.isSensitive() && !terminalOwned) {
+        if (editorAdapter.isPasswordField() && !terminalOwned) {
             mSoulKeysKeySequence.clear();
-            
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
             return false;
         }
-        if (!terminalOwned && !editorAdapter.mayReadText()) {
-            mSoulKeysKeySequence.clear();
-            if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
-            return false;
+        boolean textRestricted = !terminalOwned && !editorAdapter.mayReadText();
+        if (textRestricted && mSoulKeysSearchActive) {
+            clearSoulKeysSearch(null, false);
         }
         if (mSoulKeysSearchActive) {
             InputConnection searchConnection = getCurrentInputConnection();
@@ -1439,30 +1470,27 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("isearch-backward".equals(command)) {
-            beginSoulKeysSearch(ic, true);
+            if (!textRestricted) beginSoulKeysSearch(ic, true);
             return true;
         }
         if ("isearch-forward".equals(command)) {
-            beginSoulKeysSearch(ic, false);
+            if (!textRestricted) beginSoulKeysSearch(ic, false);
             return true;
         }
         if ("undo".equals(command)) {
-            if (editorAdapter.supportsUndo()) {
-                editorAdapter.performUndo();
-                return true;
-            }
-            return candidate.indexOf(' ') >= 0;
+            if (editorAdapter.supportsUndo()) editorAdapter.performUndo();
+            return true;
         }
         if ("redo".equals(command)) {
-            if (editorAdapter.supportsRedo()) {
-                editorAdapter.performRedo();
-                return true;
-            }
-            return candidate.indexOf(' ') >= 0;
+            if (editorAdapter.supportsRedo()) editorAdapter.performRedo();
+            return true;
+        }
+        if (textRestricted && ("yank".equals(command) || "rotate-yank".equals(command))) {
+            return true;
         }
 
-        final String before = editorAdapter.textBeforeCursor(2048);
-        final String after = editorAdapter.textAfterCursor(2048);
+        final String before = textRestricted ? "" : editorAdapter.textBeforeCursor(2048);
+        final String after = textRestricted ? "" : editorAdapter.textAfterCursor(2048);
         if ("scroll-up".equals(command) || "scroll-down".equals(command)) {
             moveSoulKeysCursor("scroll-up".equals(command)
                     ? KeyEvent.KEYCODE_PAGE_DOWN : KeyEvent.KEYCODE_PAGE_UP, argument);
@@ -1572,8 +1600,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("goto-line".equals(command)) {
+            if (textRestricted) return true;
             if (!hasNumericArgument) {
-                if (getSoulKeysCompleteExtractedText(ic) == null) return false;
+                if (getSoulKeysCompleteExtractedText(ic) == null) return true;
                 mSoulKeysGotoLinePromptActive = true;
                 mSoulKeysArgumentActive = true;
                 mSoulKeysArgumentHasDigits = false;
@@ -1581,9 +1610,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysArgumentValue = 0;
                 return true;
             }
-            return goToSoulKeysLine(ic, Math.max(1, Math.abs(argument)));
+            goToSoulKeysLine(ic, Math.max(1, Math.abs(argument)));
+            return true;
         }
         if ("beginning-of-line".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(KeyEvent.KEYCODE_MOVE_HOME, argument);
+                return true;
+            }
             if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
             int chars = charsToLineBoundary(before, true);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
@@ -1591,6 +1625,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("end-of-line".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(KeyEvent.KEYCODE_MOVE_END, argument);
+                return true;
+            }
             if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
             int chars = charsToLineBoundary(after, false);
             moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
@@ -1614,6 +1652,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("delete-char".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(KeyEvent.KEYCODE_FORWARD_DEL, argument);
+                return true;
+            }
             int count = 0;
             int offset = 0;
             for (int i = 0; i < Math.min(100, argument); i++) {
@@ -1889,9 +1931,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)) {
+            if (textRestricted) return true;
             android.view.inputmethod.ExtractedText extracted =
                     getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null) return false;
+            if (extracted == null) return true;
             int target = "beginning-of-buffer".equals(command)
                     ? extracted.startOffset
                     : extracted.startOffset + extracted.text.length();
@@ -1995,9 +2038,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     ic, "upcase-region".equals(command));
         }
         if ("mark-word".equals(command) || "mark-paragraph".equals(command)) {
+            if (textRestricted) return true;
             android.view.inputmethod.ExtractedText extracted =
                     getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null) return false;
+            if (extracted == null) return true;
             int point = extracted.selectionEnd >= 0
                     ? extracted.selectionEnd : extracted.selectionStart;
             if (point < 0 || point > extracted.text.length()) return false;
