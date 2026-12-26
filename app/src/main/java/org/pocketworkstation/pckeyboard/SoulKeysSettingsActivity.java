@@ -3424,15 +3424,17 @@ public final class SoulKeysSettingsActivity extends Activity {
         instructionParams.topMargin = dp(6);
         practice.addView(instruction, instructionParams);
 
-        TextView expected = text("EXPECTED EDITOR STATE\n"
-                + SoulKeysGuidePractice.describeState(scenario.after), 11, mutedColor());
-        expected.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        expected.setPadding(dp(9), dp(8), dp(9), dp(8));
-        expected.setBackground(surface(panelColor(), 8));
-        LinearLayout.LayoutParams expectedParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        expectedParams.topMargin = dp(7);
-        practice.addView(expected, expectedParams);
+        if (scenario.isCheckable()) {
+            TextView expected = text("EXPECTED EDITOR STATE\n"
+                    + SoulKeysGuidePractice.describeState(scenario.after), 11, mutedColor());
+            expected.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+            expected.setPadding(dp(9), dp(8), dp(9), dp(8));
+            expected.setBackground(surface(panelColor(), 8));
+            LinearLayout.LayoutParams expectedParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            expectedParams.topMargin = dp(7);
+            practice.addView(expected, expectedParams);
+        }
 
         TextView relation = text(emacs
                 ? SoulKeysGuideCurriculum.readlineRelation(command)
