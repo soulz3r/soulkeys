@@ -3128,7 +3128,25 @@ public final class SoulKeysSettingsActivity extends Activity {
             super.onSelectionChanged(selStart, selEnd);
             if (!suppressSelectionTracking && !inputConnectionOperation) {
                 trace.recordExternalSelectionChange();
+                notifyPracticeChanged();
             }
+        }
+
+        @Override
+        protected void onTextChanged(CharSequence text, int start, int lengthBefore,
+                int lengthAfter) {
+            super.onTextChanged(text, start, lengthBefore, lengthAfter);
+            if (!suppressSelectionTracking) notifyPracticeChanged();
+        }
+
+        private Runnable practiceChangeListener;
+
+        void setPracticeChangeListener(Runnable listener) {
+            practiceChangeListener = listener;
+        }
+
+        private void notifyPracticeChanged() {
+            if (practiceChangeListener != null) practiceChangeListener.run();
         }
 
         @Override
@@ -3145,7 +3163,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     } finally {
                         inputConnectionOperation = false;
                     }
-                    if (accepted) trace.recordSelection();
+                    if (accepted) {
+                        trace.recordSelection();
+                        notifyPracticeChanged();
+                    }
                     return accepted;
                 }
 
@@ -3158,7 +3179,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     } finally {
                         inputConnectionOperation = false;
                     }
-                    if (accepted) trace.recordTextMutation();
+                    if (accepted) {
+                        trace.recordTextMutation();
+                        notifyPracticeChanged();
+                    }
                     return accepted;
                 }
 
@@ -3171,7 +3195,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     } finally {
                         inputConnectionOperation = false;
                     }
-                    if (accepted) trace.recordTextMutation();
+                    if (accepted) {
+                        trace.recordTextMutation();
+                        notifyPracticeChanged();
+                    }
                     return accepted;
                 }
 
@@ -3184,7 +3211,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     } finally {
                         inputConnectionOperation = false;
                     }
-                    if (accepted) trace.recordTextMutation();
+                    if (accepted) {
+                        trace.recordTextMutation();
+                        notifyPracticeChanged();
+                    }
                     return accepted;
                 }
 
@@ -3199,7 +3229,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     } finally {
                         inputConnectionOperation = false;
                     }
-                    if (accepted) trace.recordTextMutation();
+                    if (accepted) {
+                        trace.recordTextMutation();
+                        notifyPracticeChanged();
+                    }
                     return accepted;
                 }
 
@@ -3214,8 +3247,20 @@ public final class SoulKeysSettingsActivity extends Activity {
                     }
                     if (accepted && event != null && event.getAction() == KeyEvent.ACTION_DOWN) {
                         trace.recordKeyEvent();
+                        notifyPracticeChanged();
                     }
                     return accepted;
+                }
+
+                @Override
+                public boolean performPrivateCommand(
+                        String action, android.os.Bundle data) {
+                    if ("com.soulz3r.soulkeys.GUIDE_PRACTICE_COMMAND".equals(action)
+                            && data != null) {
+                        trace.recordCommand(data.getString("command"));
+                        return true;
+                    }
+                    return super.performPrivateCommand(action, data);
                 }
 
                 @Override
@@ -3227,7 +3272,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                     } finally {
                         inputConnectionOperation = false;
                     }
-                    if (accepted) trace.recordTextMutation();
+                    if (accepted) {
+                        trace.recordTextMutation();
+                        notifyPracticeChanged();
+                    }
                     return accepted;
                 }
             };
@@ -3353,7 +3401,9 @@ public final class SoulKeysSettingsActivity extends Activity {
         practiceInputParams.topMargin = dp(7);
         practice.addView(practiceInput, practiceInputParams);
 
-        TextView instruction = text("YOUR TASK\n" + scenario.instructions,
+        TextView instruction = text("YOUR TASK\n" + scenario.instructions
+                + (scenario.isCheckable() ? "" : "\n\nWHY THIS IS GUIDED ONLY\n"
+                        + scenario.manualReason),
                 12, textColor());
         instruction.setLineSpacing(dp(2), 1.0f);
         LinearLayout.LayoutParams instructionParams = new LinearLayout.LayoutParams(
@@ -3389,6 +3439,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         resultParams.topMargin = dp(7);
         practice.addView(result, resultParams);
+
+        practiceInput.setPracticeChangeListener(() -> {
+            result.setText("Practice state changed. Check the exercise when you finish.");
+            result.setTextColor(mutedColor());
+        });
 
         LinearLayout practiceActions = new LinearLayout(this);
         practiceActions.setGravity(Gravity.CENTER_VERTICAL);
