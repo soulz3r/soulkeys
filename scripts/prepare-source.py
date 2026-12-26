@@ -1897,6 +1897,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (!controlActive && !metaActive && !mSoulKeysEmacsEngine.hasPending()
                 && !mSoulKeysArgumentActive && !mSoulKeysQuotedInsertActive
                 && !mSoulKeysGotoLinePromptActive) {
+            mSoulKeysEmacsCommandExecutor.noteOtherInput();
             mSoulKeysCanRotateYank = false;
             mSoulKeysLastYankLength = 0;
             return false;
@@ -1938,8 +1939,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
                             && Character.isSurrogate((char) primaryCode))) {
                 literal = new String(Character.toChars(primaryCode));
             }
-            if (literal != null) ic.commitText(literal, 1);
-            return true;
+            SoulKeysCommandResult quoteResult = literal == null
+                    ? SoulKeysCommandResult.NO_OP
+                    : (ic.commitText(literal, 1)
+                            ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
+            return reportSoulKeysCommandResult(quoteResult, "quoted insertion");
         }
 
         if (mSoulKeysGotoLinePromptActive && !controlActive && !metaActive) {
@@ -1951,7 +1955,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysArgumentHasDigits = false;
                 mSoulKeysArgumentNegative = false;
                 mSoulKeysArgumentValue = 1;
-                return goToSoulKeysLine(ic, requestedLine);
+                return reportSoulKeysCommandResult(
+                        goToSoulKeysLine(ic, requestedLine)
+                                ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED,
+                        "goto line");
             }
             if ("Backspace".equals(keyName)) {
                 if (mSoulKeysArgumentHasDigits) {
@@ -1960,7 +1967,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                         mSoulKeysArgumentHasDigits = false;
                     }
                 }
-                return true;
+                return reportSoulKeysCommandResult(
+                        SoulKeysCommandResult.PENDING, "goto line");
             }
             boolean isDigit = keyName.length() == 1
                     && keyName.charAt(0) >= '0' && keyName.charAt(0) <= '9';
@@ -1992,10 +2000,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
             }
             mSoulKeysArgumentValue = Math.min(10000,
                     mSoulKeysArgumentValue * 10 + digit);
-            return true;
+            return reportSoulKeysCommandResult(
+                    SoulKeysCommandResult.PENDING, "numeric argument");
         }
 
         if (controlActive && "g".equalsIgnoreCase(keyName)) {
+            boolean hadPendingOperation = mSoulKeysEmacsEngine.hasPending()
+                    || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
+                    || mSoulKeysGotoLinePromptActive || mSoulKeysSearchActive;
             mSoulKeysEmacsCommandExecutor.cancel(editorAdapter);
             mSoulKeysMark = mSoulKeysEmacsCommandExecutor.mark();
             mSoulKeysEmacsEngine.cancel();
@@ -2008,7 +2020,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysCanRotateYank = false;
             mSoulKeysLastYankLength = 0;
             if (mSoulKeysSearchActive) clearSoulKeysSearch(ic, true);
-            return true;
+            return reportSoulKeysCommandResult(hadPendingOperation
+                    ? SoulKeysCommandResult.CANCELLED : SoulKeysCommandResult.NO_OP,
+                    "keyboard quit");
         }
         SharedPreferences keymapPreferences =
                 PreferenceManager.getDefaultSharedPreferences(this);
@@ -2025,11 +2039,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 presetBindings, customBindings, controlActive, metaActive, keyName, sequenceNow);
         if (dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING) {
             scheduleSoulKeysPrefixExpiry(dispatch.pendingPrefix);
-            return true;
+            return reportSoulKeysCommandResult(
+                    SoulKeysCommandResult.PENDING, "key prefix");
         }
         if (dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE
                 || dispatch.status == SoulKeysEmacsEngine.Status.DISABLED) {
-            return true;
+            return reportSoulKeysCommandResult(
+                    SoulKeysCommandResult.NO_OP, "key sequence");
         }
         if (dispatch.status == SoulKeysEmacsEngine.Status.NOT_HANDLED) return false;
         String command = dispatch.command;
@@ -2046,7 +2062,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysArgumentValue = 4;
             }
             mSoulKeysArgumentHasDigits = false;
-            return true;
+            return reportSoulKeysCommandResult(
+                    SoulKeysCommandResult.PENDING, "numeric argument");
         }
         if ("digit-argument".equals(command)) {
             int digit = keyName.charAt(0) - '0';
@@ -2060,7 +2077,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysArgumentHasDigits = true;
             mSoulKeysArgumentValue = Math.min(10000,
                     mSoulKeysArgumentValue * 10 + digit);
-            return true;
+            return reportSoulKeysCommandResult(
+                    SoulKeysCommandResult.PENDING, "numeric argument");
         }
         if ("negative-argument".equals(command)) {
             if (!mSoulKeysArgumentActive) {
@@ -2069,7 +2087,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysArgumentHasDigits = false;
             }
             mSoulKeysArgumentNegative = !mSoulKeysArgumentNegative;
-            return true;
+            return reportSoulKeysCommandResult(
+                    SoulKeysCommandResult.PENDING, "numeric argument");
         }
 
         boolean hasNumericArgument = mSoulKeysArgumentActive;
@@ -2087,6 +2106,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     command, argument, hasNumericArgument, editorAdapter);
             mSoulKeysMark = mSoulKeysEmacsCommandExecutor.mark();
             if (execution != SoulKeysCommandResult.NOT_HANDLED) {
+                if (execution == SoulKeysCommandResult.PENDING
+                        && "quoted-insert".equals(command)) {
+                    mSoulKeysQuotedInsertActive = true;
+                } else if (execution == SoulKeysCommandResult.PENDING
+                        && "goto-line".equals(command)) {
+                    mSoulKeysGotoLinePromptActive = true;
+                    mSoulKeysArgumentActive = true;
+                    mSoulKeysArgumentHasDigits = false;
+                    mSoulKeysArgumentNegative = false;
+                    mSoulKeysArgumentValue = 0;
+                }
                 if (execution == SoulKeysCommandResult.UNSUPPORTED && textRestricted
                         && canUseSoulKeysRestrictedFallback(command)) {
                     // These operations use Android cursor/delete key events and never read text.
@@ -2098,7 +2128,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
         if ("describe-bindings".equals(command)) {
             showSoulKeysBindings();
-            return true;
+            return reportSoulKeysCommandResult(
+                    SoulKeysCommandResult.EXECUTED, "describe bindings");
         }
         if ("isearch-backward".equals(command)) {
             if (!textRestricted) beginSoulKeysSearch(ic, true);
