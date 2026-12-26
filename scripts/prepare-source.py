@@ -1808,6 +1808,45 @@ def prepare_editor_modes(java_dir: Path) -> None:
         return result != SoulKeysCommandResult.NOT_HANDLED;
     }
 
+    private boolean handleSoulKeysExecutorSearch(
+            int primaryCode, String hardwareKeyName, boolean controlActive,
+            SoulKeysEditorAdapter editorAdapter) {
+        String keyName = hardwareKeyName;
+        if (keyName == null && primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
+        else if (keyName == null && primaryCode == ' ') keyName = "Space";
+        else if (keyName == null && primaryCode == 10) keyName = "Enter";
+        else if (keyName == null && primaryCode == 27) keyName = "Esc";
+        else if (keyName == null && primaryCode >= 0 && Character.isValidCodePoint(primaryCode)
+                && !(primaryCode <= Character.MAX_VALUE
+                        && Character.isSurrogate((char) primaryCode))
+                && !Character.isISOControl(primaryCode)) {
+            keyName = new String(Character.toChars(primaryCode));
+        }
+
+        SoulKeysCommandResult result;
+        if ((controlActive && "g".equalsIgnoreCase(keyName)) || "Esc".equals(keyName)) {
+            result = mSoulKeysEmacsCommandExecutor.cancel(editorAdapter);
+        } else if (controlActive && "r".equalsIgnoreCase(keyName)) {
+            result = mSoulKeysEmacsCommandExecutor.searchRepeat(true, editorAdapter);
+        } else if (controlActive && "s".equalsIgnoreCase(keyName)) {
+            result = mSoulKeysEmacsCommandExecutor.searchRepeat(false, editorAdapter);
+        } else if ("Enter".equals(keyName)) {
+            result = mSoulKeysEmacsCommandExecutor.acceptSearch(editorAdapter);
+        } else if ("Backspace".equals(keyName)) {
+            result = mSoulKeysEmacsCommandExecutor.searchBackspace(editorAdapter);
+        } else if ("Space".equals(keyName)) {
+            result = mSoulKeysEmacsCommandExecutor.searchInput(' ', editorAdapter);
+        } else if (keyName != null && keyName.codePointCount(0, keyName.length()) == 1
+                && !controlActive) {
+            result = mSoulKeysEmacsCommandExecutor.searchInput(
+                    keyName.codePointAt(0), editorAdapter);
+        } else {
+            result = mSoulKeysEmacsCommandExecutor.cancel(editorAdapter);
+        }
+        mSoulKeysMark = mSoulKeysEmacsCommandExecutor.mark();
+        return reportSoulKeysCommandResult(result, "incremental search");
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
         return handleSoulKeysEditorCommand(primaryCode, null);
     }
