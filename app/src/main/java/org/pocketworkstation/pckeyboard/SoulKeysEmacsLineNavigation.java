@@ -7,7 +7,7 @@ final class SoulKeysEmacsLineNavigation {
     int lineNavigationTarget(
             String text, int point, boolean toStart, int argument) {
         if (argument == 0) return point;
-        int repetitions = Math.min(Math.abs(argument), MAX_REPETITIONS);
+        int repetitions = Math.min(Math.abs(argument), SoulKeysEmacsCommandExecutor.MAX_REPETITIONS);
         boolean towardLaterLines = toStart ? argument < 0 : argument > 0;
         int target;
         if (toStart) {
