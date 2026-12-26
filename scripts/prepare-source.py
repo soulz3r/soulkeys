@@ -510,7 +510,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
         fail(f"Cannot parse {compact}: {exc}")
     compact_root = compact_tree.getroot()
 
-    # Backslash has no useful shifted hint in the compact utility row.
+    # Shift+Backslash must produce a pipe for shell pipelines and logical OR.
     # Keep the forward-slash key and its shifted question-mark hint unchanged.
     backslash_label = chr(92)
     backslash_keys = [
@@ -519,7 +519,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     ]
     if len(backslash_keys) != 1:
         fail(f"Expected exactly one backslash key in the compact layout, found {len(backslash_keys)}")
-    backslash_keys[0].attrib.pop(keyboard_attr("shiftLabel"), None)
+    backslash_keys[0].set(keyboard_attr("shiftLabel"), "|")
 
     compact_rows = [node for node in compact_root if node.tag == "Row"]
     extension_rows = [
