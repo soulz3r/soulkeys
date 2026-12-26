@@ -1945,13 +1945,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         layout.addView(standard, standardParams);
 
         LinearLayout engine = section(root, "EDITING ENGINE",
-                "Choose the command model used for cursor movement and text editing.");
+                "Readline is the default editing profile on fresh installs. Standard and Emacs remain selectable.");
         String selected = SoulKeysPreferences.getLegacyEditorMode(prefs);
         engine.addView(modeChoice("Standard editing", "default".equals(selected), view -> {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.STANDARD);
             renderPage(PAGE_KEYBOARD);
         }));
-        engine.addView(modeChoice("Readline editing", "readline".equals(selected), view -> {
+        engine.addView(modeChoice("Readline editing  ·  default", "readline".equals(selected), view -> {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.READLINE);
             renderPage(PAGE_KEYBOARD);
         }));
