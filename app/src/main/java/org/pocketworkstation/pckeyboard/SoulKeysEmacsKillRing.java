@@ -6,7 +6,7 @@ import java.util.List;
 import org.pocketworkstation.pckeyboard.SoulKeysEmacsCommandExecutor.Editor;
 import org.pocketworkstation.pckeyboard.SoulKeysEmacsCommandExecutor.Snapshot;
 
-/** Owns the bounded kill ring and validates whether a previous yank may rotate. */
+/** Bounded Emacs kill ring with guarded yank rotation. */
 final class SoulKeysEmacsKillRing {
     private final String[] killRing = new String[SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY];
     private int killRingIndex = -1;
@@ -14,78 +14,78 @@ final class SoulKeysEmacsKillRing {
     private int lastYankEnd = -1;
     private boolean canRotateYank;
 
-        private SoulKeysCommandResult undefined(Editor editor, Snapshot snapshot, int count) {
-            String value = newestKill();
-            if (value == null || value.isEmpty()) return SoulKeysCommandResult.NO_OP;
-            int start = snapshot.selectionLow();
-            int end = snapshot.selectionHigh();
-            String insertion = repeat(value, Math.min(Math.max(1, count), SoulKeysEmacsCommandExecutor.MAX_REPETITIONS));
-            if (!editor.replace(start, end, insertion)) return SoulKeysCommandResult.FAILED;
-            int cursor = start + insertion.length();
-            if (!editor.setSelection(cursor, cursor)) return SoulKeysCommandResult.FAILED;
-            lastYankStart = start;
-            lastYankEnd = cursor;
-            canRotateYank = true;
-            return SoulKeysCommandResult.EXECUTED;
+    SoulKeysCommandResult yank(Editor editor, Snapshot snapshot, int count) {
+        String value = newestKill();
+        if (value == null || value.isEmpty()) return SoulKeysCommandResult.NO_OP;
+        int start = snapshot.selectionLow();
+        int end = snapshot.selectionHigh();
+        String insertion = repeat(value, Math.min(Math.max(1, count), MAX_REPETITIONS));
+        if (!editor.replace(start, end, insertion)) return SoulKeysCommandResult.FAILED;
+        int cursor = start + insertion.length();
+        if (!editor.setSelection(cursor, cursor)) return SoulKeysCommandResult.FAILED;
+        lastYankStart = start;
+        lastYankEnd = cursor;
+        canRotateYank = true;
+        return SoulKeysCommandResult.EXECUTED;
+    }
+
+    SoulKeysCommandResult rotateYank(Editor editor, Snapshot snapshot, int count) {
+        if (!canRotateYank || lastYankStart < 0 || lastYankEnd > snapshot.text.length()
+                || snapshot.point() != lastYankEnd
+                || !snapshot.text.substring(lastYankStart, lastYankEnd).equals(newestKill())) {
+            return SoulKeysCommandResult.NO_OP;
         }
-    
-        private SoulKeysCommandResult undefined(Editor editor, Snapshot snapshot, int count) {
-            if (!canRotateYank || lastYankStart < 0 || lastYankEnd > snapshot.text.length()
-                    || snapshot.point() != lastYankEnd
-                    || !snapshot.text.substring(lastYankStart, lastYankEnd).equals(newestKill())) {
-                return SoulKeysCommandResult.NO_OP;
-            }
-            String next = nextKill(newestKill());
-            if (next == null) return SoulKeysCommandResult.NO_OP;
-            int repetitions = Math.max(1, Math.min(Math.abs(count), SoulKeysEmacsCommandExecutor.MAX_REPETITIONS));
-            String replacement = next;
-            for (int i = 1; i < repetitions; i++) {
-                String candidate = nextKill(replacement);
-                if (candidate == null) break;
-                replacement = candidate;
-            }
-            if (!editor.replace(lastYankStart, lastYankEnd, replacement)) return SoulKeysCommandResult.FAILED;
-            lastYankEnd = lastYankStart + replacement.length();
-            if (!editor.setSelection(lastYankEnd, lastYankEnd)) return SoulKeysCommandResult.FAILED;
-            canRotateYank = true;
-            return SoulKeysCommandResult.EXECUTED;
+        String next = nextKill(newestKill());
+        if (next == null) return SoulKeysCommandResult.NO_OP;
+        int repetitions = Math.max(1, Math.min(Math.abs(count), MAX_REPETITIONS));
+        String replacement = next;
+        for (int i = 1; i < repetitions; i++) {
+            String candidate = nextKill(replacement);
+            if (candidate == null) break;
+            replacement = candidate;
         }
-    
-        private void undefined(String text) {
-            if (text == null || text.isEmpty()) return;
-            killRingIndex = (killRingIndex + 1) % SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY;
-            killRing[killRingIndex] = text;
+        if (!editor.replace(lastYankStart, lastYankEnd, replacement)) return SoulKeysCommandResult.FAILED;
+        lastYankEnd = lastYankStart + replacement.length();
+        if (!editor.setSelection(lastYankEnd, lastYankEnd)) return SoulKeysCommandResult.FAILED;
+        canRotateYank = true;
+        return SoulKeysCommandResult.EXECUTED;
+    }
+
+    void pushKill(String text) {
+        if (text == null || text.isEmpty()) return;
+        killRingIndex = (killRingIndex + 1) % KILL_RING_CAPACITY;
+        killRing[killRingIndex] = text;
+    }
+
+    private String newestKill() {
+        return killRingIndex < 0 ? null : killRing[killRingIndex];
+    }
+
+    private String nextKill(String current) {
+        if (killRingIndex < 0) return null;
+        for (int i = 1; i < KILL_RING_CAPACITY; i++) {
+            String candidate = killRing[(killRingIndex - i + KILL_RING_CAPACITY) % KILL_RING_CAPACITY];
+            if (candidate != null && !candidate.equals(current)) return candidate;
         }
-    
-        private String undefined() {
-            return killRingIndex < 0 ? null : killRing[killRingIndex];
+        return null;
+    }
+
+    void invalidateYank() {
+        canRotateYank = false;
+        lastYankStart = -1;
+        lastYankEnd = -1;
+    }
+
+    List<String> newestFirst() {
+        ArrayList<String> values = new ArrayList<String>();
+        for (int i = 0; i < KILL_RING_CAPACITY; i++) {
+            int index = killRingIndex - i;
+            while (index < 0) index += KILL_RING_CAPACITY;
+            String value = killRing[index];
+            if (value != null) values.add(value);
         }
-    
-        private String undefined(String current) {
-            if (killRingIndex < 0) return null;
-            for (int i = 1; i < SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY; i++) {
-                String candidate = killRing[(killRingIndex - i + SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY) % SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY];
-                if (candidate != null && !candidate.equals(current)) return candidate;
-            }
-            return null;
-        }
-    
-        private void undefined() {
-            canRotateYank = false;
-            lastYankStart = -1;
-            lastYankEnd = -1;
-        }
-    
-        public List<String> killRingNewestFirst() {
-            ArrayList<String> values = new ArrayList<String>();
-            for (int i = 0; i < SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY; i++) {
-                int index = killRingIndex - i;
-                while (index < 0) index += SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY;
-                String value = killRing[index];
-                if (value != null) values.add(value);
-            }
-            return Collections.unmodifiableList(values);
-        }
+        return Collections.unmodifiableList(values);
+    }
 
     void reset() {
         for (int i = 0; i < killRing.length; i++) killRing[i] = null;
