@@ -51,10 +51,12 @@ import android.widget.TextView;
 final class SoulKeysGuidePages {
     private final SoulKeysSettingsActivity host;
     private final SoulKeysGuideCommandReference commandReference;
+    private final SoulKeysGuideCatalog catalog;
 
     SoulKeysGuidePages(SoulKeysSettingsActivity host) {
         this.host = host;
         this.commandReference = new SoulKeysGuideCommandReference(host, this);
+        this.catalog = new SoulKeysGuideCatalog(host);
     }
 
     private void addEmacsExample(
@@ -247,6 +249,28 @@ final class SoulKeysGuidePages {
         return value;
     }
 
+
+    boolean isEmacsChapterPage(String page) { return catalog.isEmacsChapterPage(page); }
+    boolean isReadlineChapterPage(String page) { return catalog.isReadlineChapterPage(page); }
+    boolean isEmacsLessonPage(String page) { return catalog.isEmacsLessonPage(page); }
+    boolean isReadlineLessonPage(String page) { return catalog.isReadlineLessonPage(page); }
+    boolean isGuideSubPage(String page) { return catalog.isGuideSubPage(page); }
+    String guideChapterPage(boolean emacs, String category) { return catalog.guideChapterPage(emacs, category); }
+    String guideLessonPage(boolean emacs, String category, String command) {
+        return catalog.guideLessonPage(emacs, category, command);
+    }
+    String guideLessonCategory(String page) { return catalog.guideLessonCategory(page); }
+    String guideLessonCommand(String page) { return catalog.guideLessonCommand(page); }
+    String guideParentPage(String page) { return catalog.guideParentPage(page); }
+    private String guideCategoryDescription(String category) { return catalog.guideCategoryDescription(category); }
+    private String preferredGuideShortcut(String command, boolean emacs) {
+        return catalog.preferredGuideShortcut(command, emacs);
+    }
+    private ArrayList<String[]> guideLessons(boolean emacs, String category) {
+        return catalog.guideLessons(emacs, category);
+    }
+    private ArrayList<String> guideCategories(boolean emacs) { return catalog.guideCategories(emacs); }
+
     private void addGuideQuickStart(LinearLayout root, boolean emacs) {
         LinearLayout demo = host.section(root,
                 emacs ? "TRY YOUR FIRST EMACS COMMAND" : "TRY YOUR FIRST READLINE COMMAND",
@@ -414,136 +438,47 @@ final class SoulKeysGuidePages {
     }
 
 
-    boolean isEmacsChapterPage(String page) {
-        return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_EMACS_CHAPTER_PREFIX);
-    }
 
-    boolean isReadlineChapterPage(String page) {
-        return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_READLINE_CHAPTER_PREFIX);
-    }
 
-    boolean isEmacsLessonPage(String page) {
-        return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX);
-    }
 
-    boolean isReadlineLessonPage(String page) {
-        return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX);
-    }
 
-    boolean isGuideSubPage(String page) {
-        return isEmacsChapterPage(page) || isReadlineChapterPage(page)
-                || isEmacsLessonPage(page) || isReadlineLessonPage(page);
-    }
 
-    String guideChapterPage(boolean emacs, String category) {
-        return (emacs ? SoulKeysSettingsActivity.PAGE_EMACS_CHAPTER_PREFIX : SoulKeysSettingsActivity.PAGE_READLINE_CHAPTER_PREFIX)
-                + category;
-    }
 
-    String guideLessonPage(boolean emacs, String category, String command) {
-        return (emacs ? SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX : SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX)
-                + category + ":" + command;
-    }
 
-    String guideLessonCategory(String page) {
-        String prefix = isEmacsLessonPage(page) ? SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX
-                : isReadlineLessonPage(page) ? SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX : "";
-        if (prefix.isEmpty()) return "";
-        int separator = page.indexOf(':', prefix.length());
-        return separator < 0 ? "" : page.substring(prefix.length(), separator);
-    }
 
-    String guideLessonCommand(String page) {
-        String prefix = isEmacsLessonPage(page) ? SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX
-                : isReadlineLessonPage(page) ? SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX : "";
-        if (prefix.isEmpty()) return "";
-        int separator = page.indexOf(':', prefix.length());
-        return separator < 0 ? "" : page.substring(separator + 1);
-    }
 
-    String guideParentPage(String page) {
-        if (isEmacsChapterPage(page)) return SoulKeysSettingsActivity.PAGE_EMACS;
-        if (isEmacsLessonPage(page)) return guideChapterPage(true, guideLessonCategory(page));
-        if (isReadlineChapterPage(page)) return SoulKeysSettingsActivity.PAGE_READLINE;
-        if (isReadlineLessonPage(page)) return guideChapterPage(false, guideLessonCategory(page));
-        return null;
-    }
 
-    private String guideCategoryDescription(String category) {
-        if ("Movement".equals(category)) return "Move through characters, lines and the document.";
-        if ("Word movement".equals(category)) return "Navigate words, sentences and paragraphs.";
-        if ("Document navigation".equals(category)) return "Jump to useful positions in the text.";
-        if ("Selection and regions".equals(category)) return "Set marks and work with selected text.";
-        if ("Kill ring and deletion".equals(category)
-                || "Deletion and kill ring".equals(category)) {
-            return "Remove, save, restore and rotate text.";
-        }
-        if ("Search and history".equals(category)
-                || "Search and control".equals(category)) {
-            return "Find text, undo supported edits and cancel commands.";
-        }
-        if ("Text transformation".equals(category)) return "Change case and rearrange text.";
-        if ("Insertion and formatting".equals(category)
-                || "Insertion and selection".equals(category)) {
-            return "Insert characters, format lines and manage selections.";
-        }
-        if ("Arguments and control".equals(category) || "Arguments".equals(category)) {
-            return "Repeat commands and control pending operations.";
-        }
-        if ("Custom commands".equals(category)) return "Review custom bindings and disabled shortcuts.";
-        return "Learn the commands in this part of the editing workflow.";
-    }
 
-    private String preferredGuideShortcut(String command, boolean emacs) {
-        if ("set-mark".equals(command)) return "C-Space";
-        if ("digit-argument".equals(command)) return "M-4";
-        if ("goto-line".equals(command)) return "M-g g";
-        if ("undo".equals(command) && emacs) return "C-x u";
-        if ("newline".equals(command)) return emacs ? "C-Enter" : "C-j";
-        if ("quoted-insert".equals(command)) return "C-q";
-        return null;
-    }
 
-    private ArrayList<String[]> guideLessons(boolean emacs, String category) {
-        java.util.LinkedHashMap<String, String[]> unique =
-                new java.util.LinkedHashMap<String, String[]>();
-        if (emacs) {
-            java.util.Map<String, String> bindings =
-                    SoulKeysKeymapStore.effectiveBindings(host.settingsPreferences(), true);
-            for (SoulKeysEmacsGuide.Command command : SoulKeysEmacsGuide.commands(bindings)) {
-                if (category != null && !category.equals(command.category)) continue;
-                String[] lesson = new String[] {
-                        command.shortcut, command.name, command.description, command.example
-                };
-                String[] existing = unique.get(command.name);
-                String preferred = preferredGuideShortcut(command.name, true);
-                if (existing == null || (preferred != null
-                        && preferred.equals(command.shortcut))) {
-                    unique.put(command.name, lesson);
-                }
-            }
-        } else {
-            for (SoulKeysReadlineGuide.Command command :
-                    SoulKeysReadlineGuide.commands(SoulKeysReadlineKeymap.defaultBindings())) {
-                if (category != null && !category.equals(command.category)) continue;
-                String[] lesson = new String[] {
-                        command.shortcut, command.name, command.description, command.example
-                };
-                String[] existing = unique.get(command.name);
-                String preferred = preferredGuideShortcut(command.name, false);
-                if (existing == null || (preferred != null
-                        && preferred.equals(command.shortcut))) {
-                    unique.put(command.name, lesson);
-                }
-            }
-        }
-        return new ArrayList<String[]>(unique.values());
-    }
 
-    private ArrayList<String> guideCategories(boolean emacs) {
-        return new ArrayList<String>(emacs
-                ? SoulKeysEmacsGuide.categories() : SoulKeysReadlineGuide.categories());
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     private void addGuideModeActivation(LinearLayout root, boolean emacs) {
         String mode = emacs ? "Emacs" : "Readline";
