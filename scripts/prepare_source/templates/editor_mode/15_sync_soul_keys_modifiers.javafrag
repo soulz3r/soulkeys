@@ -1,0 +1,8 @@
+    private void syncSoulKeysModifiers() {
+        boolean control = mSoulKeysInputController.isControlActive();
+        boolean meta = mSoulKeysInputController.isMetaActive();
+        if (mModCtrl != control) setModCtrl(control);
+        if (mModAlt != meta) setModAlt(meta);
+    }
+
+    @Override
