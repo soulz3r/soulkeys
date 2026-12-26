@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.0.8.2 — Shared input controller (development)
+## 0.0.8.3 — Complete Emacs editing profile (development)
+
+- Align the public app version, Android versionCode 8003, APK filename and development branch.
+- Specify the complete supported Emacs command surface and exact cursor, text, mark, kill-ring, search, argument, insertion, transformation and cancellation behavior.
+- Return explicit command outcomes for pending, executed, no-op, unsupported, failed and cancelled operations.
+- Preserve terminal ownership and never inspect password or no-personalized-learning text.
+- Add fake-editor behavioral tests for resulting text, cursor, mark, selection and kill-ring state.
+ 
+
+## 0.0.8.2 — Shared input controller
 
 - Keep app version 0.0.8.2, Android versionCode 8002 and APK name `soulkeys-0.0.8.2.apk` aligned across the milestone.
 - Make the normalized input controller the sole owner of touch modifier lifecycle, hardware modifier snapshots, held-key identity, repeat state, cancellation and session reset.
@@ -9,7 +18,7 @@
 - Keep soft and physical cancellation source-isolated so cancelling a touch gesture cannot clear a physically held modifier.
 - Reset all held and latched input state when the editor input or keyboard view finishes.
 - Add host-JVM lifecycle tests and prepared-source checks for adapter boundaries, repeat routing, source-isolated cancellation and session cleanup.
-- Physical-device retest and the full local build/acceptance suite remain required before release approval.
+- Published as the signed GitHub pre-release `v0.0.8.2`; the user confirmed physical-device acceptance.
 
 # Changelog
 
