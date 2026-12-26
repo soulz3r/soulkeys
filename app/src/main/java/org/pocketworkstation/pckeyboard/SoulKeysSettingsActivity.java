@@ -3939,7 +3939,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             int speed = Math.max(50, Math.min(150,
                     prefs.getInt("soulkeys_motion_speed", 100)));
             animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-            animator.setDuration(Math.max(1L, 1380L * 100L / speed));
+            animator.setDuration(Math.max(1L, 1800L * 100L / speed));
             animator.setInterpolator(new LinearInterpolator());
             animator.addUpdateListener(value -> {
                 progress = (Float) value.getAnimatedValue();
@@ -4202,7 +4202,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             float right = getWidth() - dp(15);
             float x = left;
             float baseline = top;
-            float lineHeight = dp(17);
+            float lineHeight = dp(15);
             for (int index = 0; index < visible.length();) {
                 int codePoint = visible.codePointAt(index);
                 int count = Character.charCount(codePoint);
@@ -4299,9 +4299,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                     dp(14), dp(54), p < 0.84f ? accent : foreground);
             drawGuideKeySequence(canvas, dp(67), dp(73), dp(97),
                     foreground, muted, accent, p);
-            drawEditorState(canvas, example.before, dp(109),
+            drawEditorState(canvas, example.before, dp(106),
                     foreground, accent, beforeAlpha);
-            drawEditorState(canvas, example.after, dp(109),
+            drawEditorState(canvas, example.after, dp(106),
                     foreground, accent, afterAlpha);
             drawGuideModeLine(canvas, height - dp(38), height - dp(14),
                     deck, foreground, muted, accent, p);
