@@ -49,7 +49,7 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an explanation and an animated editor preview with a replay control. Previews autoplay while visible and loop from the beginning. They show the actual keycaps being tapped, modifier activation and locking, multi-key sequence order, and the resulting text change; both guides explain prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
+The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an explanation and an animated editor preview. Visible previews autoplay once, return to their initial state when finished, and can be restarted with Play demo. They show the actual keycaps being tapped, modifier activation and locking, multi-key sequence order, and the resulting text change; both guides explain prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
 
 ### Vim mode
 
