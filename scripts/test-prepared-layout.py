@@ -162,6 +162,26 @@ if (len(normal_keys) != 5
         or abs(sum(normal_widths) - 100.0) > 0.001):
     sys.exit("Standard QWERTY punctuation, Space, Return or bottom-row hit targets are incorrect.")
 
+period_keys = [
+    key
+    for row in standard_rows
+    if row.get(ns + "keyboardMode") is not None
+    for key in row.findall("Key")
+    if key.get(ns + "keyLabel") == "."
+]
+if (not period_keys
+        or any(
+            key.get(ns + "isModifier") is not None
+            or key.get(ns + "isSticky") is not None
+            or key.get(ns + "isRepeatable") is not None
+            or key.get(ns + "keyIcon") is not None
+            or key.get(ns + "iconPreview") is not None
+            or key.get(ns + "shiftLabel") != ">"
+            or key.get(ns + "popupKeyboard") != "@xml/popup_punctuation"
+            for key in period_keys
+        )):
+    sys.exit("Standard QWERTY period keys must use normal printable-key styling in every input mode.")
+
 for row in standard_rows[4:]:
     mode = row.get(ns + "keyboardMode", "")
     if mode:
