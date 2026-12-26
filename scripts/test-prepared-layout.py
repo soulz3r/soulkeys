@@ -845,15 +845,25 @@ for marker in (
     "addGuideQuickStart(root, false)",
     "private CharSequence guidePreviewContent(",
     "guideTouchInstruction(shortcut)",
-    "new GuideMotionDemoView(this, shortcut, command, preview)",
+    "guideShortcutSteps(shortcut)",
+    "guideShortcutKeycaps(shortcut)",
+    "keySequence.setText(guideShortcutKeycaps(",
+    "new GuideMotionDemoView(this, shortcut, command, preview,",
+    "this.keyStrokes = guideShortcutSteps(this.shortcut)",
+    "private void drawGuideKeySequence(",
+    "drawGuideKeySequence(canvas",
+    "String separator = sameStroke ? "+" : \"→\"",
+    "KEYS RELEASED",
+    "sequenceEnd = 0.64f",
     "ValueAnimator.ofFloat(0.0f, 1.0f)",
     "drawEditorState(canvas, example.before",
     "drawEditorState(canvas, example.after",
     "ANIMATED EDITOR PREVIEW",
     "Replay demo  ↻",
+    "dp(190)",
 ):
     if marker not in settings_source:
-        sys.exit(f"Interactive guide teaching support is missing: {marker}")
+        sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
 if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in settings_source:
     sys.exit("Settings navigation must not fade or slide the entire screen on every rebuild.")
 if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
