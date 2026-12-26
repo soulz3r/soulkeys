@@ -107,6 +107,20 @@ view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboa
 if not view_path.is_file():
     sys.exit("Missing prepared keyboard renderer.")
 view_source = view_path.read_text(encoding="utf-8")
+if 'mSoulKeysEmacsLogo' in view_source or 'soulkeys_editor_emacs' in view_source:
+    sys.exit("The Emacs status identity must be rendered as Unicode text, not a GUI image.")
+for marker in (
+    'identityText = "EMACS".equals(engine) ? "λ"',
+    'Paint.Align.RIGHT',
+    'soulKeysModeLinePosition',
+    'soulKeysModeLineSuggestions',
+    'SoulKeysModeLine.cursorPosition',
+    'SoulKeysKeymap.availableBindings',
+    'onUpdateSelection',
+):
+    if marker not in view_source and marker not in (base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
+        sys.exit(f"Prepared renderer is missing live mode-line support: {marker}")
+
 for marker in (
     'soulkeys_preview_font',
     'soulkeys_preview_text_color',
