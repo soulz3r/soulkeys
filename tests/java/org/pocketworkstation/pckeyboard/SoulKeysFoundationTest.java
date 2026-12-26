@@ -423,6 +423,7 @@ public final class SoulKeysFoundationTest {
         state.modifierReleased(SoulKeysInputState.CONTROL, 6100L, timeout);
         check(state.isControlActive(),
                 "a consumed Ctrl tap must not count toward a later double tap");
+        state.clearControlLatch();
 
         state.modifierPressed(SoulKeysInputState.CONTROL);
         state.modifierReleased(SoulKeysInputState.CONTROL, 7000L, timeout);
