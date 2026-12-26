@@ -185,7 +185,7 @@ public final class SoulKeysGuidePreview {
                 "Text: quick▏\nREDO AVAILABLE", "Text: quick brown▏");
         add(examples, "goto-line",
                 "Opens a line-number prompt. Enter a line number to move the cursor to that line.",
-                "PROMPT: Line number = 12", "DOCUMENT: line 12 selected");
+                "PROMPT: Line number = 12", "DOCUMENT: line 12\n▏cursor at line start");
         add(examples, "universal-argument",
                 "Starts an Emacs universal argument. Repeating Ctrl+U multiplies the argument by four before the next command.",
                 "ARGUMENT: none", "ARGUMENT: 4 (next command repeats four times)");
