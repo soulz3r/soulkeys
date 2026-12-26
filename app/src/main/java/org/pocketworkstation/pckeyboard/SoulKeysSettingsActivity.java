@@ -3618,29 +3618,50 @@ public final class SoulKeysSettingsActivity extends Activity {
         return "Learn the commands in this part of the editing workflow.";
     }
 
+    private String preferredGuideShortcut(String command, boolean emacs) {
+        if ("set-mark".equals(command)) return "C-Space";
+        if ("digit-argument".equals(command)) return "M-4";
+        if ("goto-line".equals(command)) return "M-g g";
+        if ("undo".equals(command) && emacs) return "C-x u";
+        if ("newline".equals(command)) return emacs ? "C-Enter" : "C-j";
+        if ("quoted-insert".equals(command)) return "C-q";
+        return null;
+    }
+
     private ArrayList<String[]> guideLessons(boolean emacs, String category) {
-        ArrayList<String[]> lessons = new ArrayList<String[]>();
+        java.util.LinkedHashMap<String, String[]> unique =
+                new java.util.LinkedHashMap<String, String[]>();
         if (emacs) {
             java.util.Map<String, String> bindings =
                     SoulKeysKeymapStore.effectiveBindings(prefs, true);
             for (SoulKeysEmacsGuide.Command command : SoulKeysEmacsGuide.commands(bindings)) {
-                if (category == null || category.equals(command.category)) {
-                    lessons.add(new String[] {
-                            command.shortcut, command.name, command.description, command.example
-                    });
+                if (category != null && !category.equals(command.category)) continue;
+                String[] lesson = new String[] {
+                        command.shortcut, command.name, command.description, command.example
+                };
+                String[] existing = unique.get(command.name);
+                String preferred = preferredGuideShortcut(command.name, true);
+                if (existing == null || (preferred != null
+                        && preferred.equals(command.shortcut))) {
+                    unique.put(command.name, lesson);
                 }
             }
         } else {
             for (SoulKeysReadlineGuide.Command command :
                     SoulKeysReadlineGuide.commands(SoulKeysReadlineKeymap.defaultBindings())) {
-                if (category == null || category.equals(command.category)) {
-                    lessons.add(new String[] {
-                            command.shortcut, command.name, command.description, command.example
-                    });
+                if (category != null && !category.equals(command.category)) continue;
+                String[] lesson = new String[] {
+                        command.shortcut, command.name, command.description, command.example
+                };
+                String[] existing = unique.get(command.name);
+                String preferred = preferredGuideShortcut(command.name, false);
+                if (existing == null || (preferred != null
+                        && preferred.equals(command.shortcut))) {
+                    unique.put(command.name, lesson);
                 }
             }
         }
-        return lessons;
+        return new ArrayList<String[]>(unique.values());
     }
 
     private ArrayList<String> guideCategories(boolean emacs) {
