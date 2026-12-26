@@ -411,6 +411,15 @@ public final class SoulKeysFoundationTest {
                         && "quoted-insert".equals(SoulKeysKeymap.resolve(true, null, "C-q"))
                         && "newline".equals(SoulKeysKeymap.resolve(true, null, "C-Enter")),
                 "Emacs extended navigation and insertion commands are registered");
+        check("newline".equals(SoulKeysKeymap.resolve(true, null, "C-m"))
+                        && "indent-tab".equals(SoulKeysKeymap.resolve(true, null, "C-Tab"))
+                        && "indent-tab".equals(SoulKeysKeymap.resolve(true, null, "C-i")),
+                "Emacs control-byte and Android soft-key aliases resolve consistently");
+        for (Map.Entry<String, String> binding : SoulKeysKeymap.defaultBindings().entrySet()) {
+            check(SoulKeysKeymap.commands().contains(binding.getValue()),
+                    "every built-in Emacs binding must resolve to a registered command: "
+                            + binding.getKey());
+        }
         String nextBindings = SoulKeysKeymap.availableBindings(true, null, "C-x");
         check(nextBindings.contains("C-x C-x") && nextBindings.contains("C-x h")
                         && nextBindings.contains("C-x C-u"),
