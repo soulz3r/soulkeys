@@ -1,0 +1,15 @@
+    private void moveSoulKeysCursor(int keyCode, int count) {
+        if (moveSoulKeysCursorWithSelection(keyCode, count)) return;
+        int bounded = count == Integer.MIN_VALUE
+                ? 2048 : Math.min(Math.abs(count), 2048);
+        int actualCode = keyCode;
+        if (count < 0) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) actualCode = KeyEvent.KEYCODE_DPAD_RIGHT;
+            else if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) actualCode = KeyEvent.KEYCODE_DPAD_LEFT;
+            else if (keyCode == KeyEvent.KEYCODE_DPAD_UP) actualCode = KeyEvent.KEYCODE_DPAD_DOWN;
+            else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) actualCode = KeyEvent.KEYCODE_DPAD_UP;
+            else if (keyCode == KeyEvent.KEYCODE_PAGE_UP) actualCode = KeyEvent.KEYCODE_PAGE_DOWN;
+            else if (keyCode == KeyEvent.KEYCODE_PAGE_DOWN) actualCode = KeyEvent.KEYCODE_PAGE_UP;
+        }
+        for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(actualCode);
+    }
