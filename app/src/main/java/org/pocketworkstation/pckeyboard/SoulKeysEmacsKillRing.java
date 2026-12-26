@@ -19,7 +19,7 @@ final class SoulKeysEmacsKillRing {
         if (value == null || value.isEmpty()) return SoulKeysCommandResult.NO_OP;
         int start = snapshot.selectionLow();
         int end = snapshot.selectionHigh();
-        String insertion = repeat(value, Math.min(Math.max(1, count), MAX_REPETITIONS));
+        String insertion = repeat(value, Math.min(Math.max(1, count), SoulKeysEmacsCommandExecutor.MAX_REPETITIONS));
         if (!editor.replace(start, end, insertion)) return SoulKeysCommandResult.FAILED;
         int cursor = start + insertion.length();
         if (!editor.setSelection(cursor, cursor)) return SoulKeysCommandResult.FAILED;
@@ -37,7 +37,7 @@ final class SoulKeysEmacsKillRing {
         }
         String next = nextKill(newestKill());
         if (next == null) return SoulKeysCommandResult.NO_OP;
-        int repetitions = Math.max(1, Math.min(Math.abs(count), MAX_REPETITIONS));
+        int repetitions = Math.max(1, Math.min(Math.abs(count), SoulKeysEmacsCommandExecutor.MAX_REPETITIONS));
         String replacement = next;
         for (int i = 1; i < repetitions; i++) {
             String candidate = nextKill(replacement);
