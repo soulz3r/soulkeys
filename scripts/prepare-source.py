@@ -2554,7 +2554,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
-        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+        boolean compactLanguageModeLine = "space".equals(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getString("soulkeys_mode_line_layout", "seventh"));
+        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE
+                || (primaryCode == ' ' && compactLanguageModeLine
+                        && isSoulKeysLanguageControlHit(x))) {
             if (isSoulKeysLanguageControlHit(x)) {
                 if (mLanguageSwitcher != null
                         && mLanguageSwitcher.getLocaleCount() > 1) {
