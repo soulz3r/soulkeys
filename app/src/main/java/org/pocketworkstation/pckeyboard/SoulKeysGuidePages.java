@@ -339,7 +339,7 @@ final class SoulKeysGuidePages {
         };
         update.run();
 
-        LinearLayout controls = new LinearLayout(this);
+        LinearLayout controls = new LinearLayout(host);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -426,7 +426,7 @@ final class SoulKeysGuidePages {
         livePreview.addView(liveTitle);
 
         SoulKeysGuideMotionDemoView animatedPreview =
-                new SoulKeysGuideMotionDemoView(this, shortcut, command, preview,
+                new SoulKeysGuideMotionDemoView(host, shortcut, command, preview,
                         emacs ? "EMACS" : "READLINE");
         animatedPreview.setContentDescription(
                 "Animated editor demonstration of " + command + " using " + shortcut
@@ -467,7 +467,7 @@ final class SoulKeysGuidePages {
                 SoulKeysGuidePractice.forCommand(command, emacs, shortcut,
                         preview.before, preview.after);
         SoulKeysGuidePractice.Trace practiceTrace = new SoulKeysGuidePractice.Trace();
-        SoulKeysGuidePracticeEditText practiceInput = new SoulKeysGuidePracticeEditText(this, practiceTrace);
+        SoulKeysGuidePracticeEditText practiceInput = new SoulKeysGuidePracticeEditText(host, practiceTrace);
         practiceInput.setTextColor(host.textColor());
         practiceInput.setHintTextColor(mutedColor());
         practiceInput.setTextSize(14);
@@ -535,7 +535,7 @@ final class SoulKeysGuidePages {
             result.setTextColor(mutedColor());
         });
 
-        LinearLayout practiceActions = new LinearLayout(this);
+        LinearLayout practiceActions = new LinearLayout(host);
         practiceActions.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams practiceActionsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
@@ -890,7 +890,7 @@ final class SoulKeysGuidePages {
             String category, ArrayList<String[]> lessons, int currentIndex) {
         LinearLayout navigation = host.section(root, "LESSON NAVIGATION",
                 "Move through this chapter without returning to the overview.");
-        LinearLayout buttons = new LinearLayout(this);
+        LinearLayout buttons = new LinearLayout(host);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
