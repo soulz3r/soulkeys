@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.8.2 — Shared input controller (development)
+
+- Start the shared input-controller milestone with app version 0.0.8.2, Android versionCode 8002 and APK name `soulkeys-0.0.8.2.apk`.
+- Consolidate soft and physical keyboard events into a normalized lifecycle with deterministic modifier, repeat, release, cancellation and session-reset behavior.
+- Preserve the existing Hacker's Keyboard renderer behind a compatibility adapter while migrating event routing.
+- Add host-side event-sequence regression tests and Android integration checks.
+
+# Changelog
+
 All notable SoulKeys changes are documented here.
 
 ## 0.0.8.1
