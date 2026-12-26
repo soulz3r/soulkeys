@@ -169,6 +169,8 @@ The mobile Emacs editing map implements these commands in normal, non-sensitive 
 
 C-u, M-- and M-0 through M-9 provide universal and numeric arguments for repeatable commands. C-g cancels a pending prefix, numeric argument, quoted insert or search. C-x and C-h prefixes show their next available chords on the status line; the hints reflect the active customized keymap. C-c is reserved for application-specific/custom multi-key bindings and shows hints only after such a binding is added.
 
+C-w follows Emacs region semantics: first select text in the app or press C-Space to set the mark, move the cursor, then press C-w. It does not mean “delete the previous word”; use M-Backspace or M-d for word deletion. M-w copies the active region. In apps that do not expose selected text through Android's InputConnection, deleting a visible selection still uses its reported selection range, while copying requires readable selected text.
+
 This is the complete set of editing commands SoulKeys owns at the Android IME boundary, not a port of desktop Emacs. File operations, Lisp evaluation, window management, and application-owned buffer switching remain the responsibility of the focused app. In terminal fields, SoulKeys forwards Ctrl/Meta sequences to the terminal, so Readline or the shell handles its own editing and history. The editor mode preference is shared between the launcher/settings screen and the IME and persists across restarts.
 
 ## Current scope: keyboard foundation
