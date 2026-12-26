@@ -1252,10 +1252,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if ("digit-argument".equals(command)) {
             int digit = keyName.charAt(0) - '0';
-            if (!mSoulKeysArgumentActive || !mSoulKeysArgumentHasDigits) {
+            if (!mSoulKeysArgumentActive) {
                 mSoulKeysArgumentActive = true;
                 mSoulKeysArgumentValue = 0;
                 mSoulKeysArgumentNegative = false;
+            } else if (!mSoulKeysArgumentHasDigits) {
+                mSoulKeysArgumentValue = 0;
             }
             mSoulKeysArgumentHasDigits = true;
             mSoulKeysArgumentValue = Math.min(10000,
@@ -1273,7 +1275,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
 
         int argument = mSoulKeysArgumentActive
-                ? Math.max(1, mSoulKeysArgumentValue) : 1;
+                ? (mSoulKeysArgumentHasDigits ? mSoulKeysArgumentValue
+                        : Math.max(1, mSoulKeysArgumentValue)) : 1;
         if (mSoulKeysArgumentNegative) argument = -argument;
         mSoulKeysArgumentActive = false;
         mSoulKeysArgumentHasDigits = false;
@@ -1666,7 +1669,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             String value = extracted.text.toString();
             int point = extracted.selectionEnd >= 0 ? extracted.selectionEnd : extracted.selectionStart;
             if (point < 0 || point > value.length()) return false;
-            int lineStart = value.lastIndexOf('\n', Math.max(0, point - 1)) + 1;
+            int lineStart = value.lastIndexOf('\n', point - 1) + 1;
             int lineEnd = value.indexOf('\n', point);
             if (lineEnd < 0) lineEnd = value.length();
             int start = lineStart;
@@ -1675,7 +1678,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (blank) {
                 while (start > 0) {
                     int previousEnd = start - 1;
-                    int previousStart = value.lastIndexOf('\n', Math.max(0, previousEnd - 1)) + 1;
+                    int previousStart = value.lastIndexOf('\n', previousEnd - 1) + 1;
                     if (!value.substring(previousStart, previousEnd).trim().isEmpty()) break;
                     start = previousStart;
                 }
@@ -1707,9 +1710,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (extracted == null) return false;
             String value = extracted.text.toString();
             int point = extracted.selectionEnd >= 0 ? extracted.selectionEnd : extracted.selectionStart;
-            int lineStart = value.lastIndexOf('\n', Math.max(0, point - 1)) + 1;
+            int lineStart = value.lastIndexOf('\n', point - 1) + 1;
             if (lineStart > 0 && point >= 0 && point <= value.length()) {
-                int previousStart = value.lastIndexOf('\n', Math.max(0, lineStart - 2)) + 1;
+                int previousStart = value.lastIndexOf('\n', lineStart - 2) + 1;
                 int previousEnd = lineStart - 1;
                 int currentEnd = value.indexOf('\n', lineStart);
                 if (currentEnd < 0) currentEnd = value.length();
@@ -1771,7 +1774,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     end += Character.charCount(value.codePointAt(end));
                 }
             } else {
-                int paragraphStart = value.lastIndexOf("\n\n", Math.max(0, point - 1));
+                int paragraphStart = value.lastIndexOf("\n\n", point - 1);
                 start = paragraphStart < 0 ? 0 : paragraphStart + 2;
                 int paragraphEnd = value.indexOf("\n\n", point);
                 end = paragraphEnd < 0 ? value.length() : paragraphEnd;
