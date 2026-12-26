@@ -1001,6 +1001,11 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
             )
             if period is None:
                 fail(f"{description} bottom row is missing its period key")
+            # Period is printable punctuation, not a modifier/function key.
+            # Remove the upstream modifier state and popup glyph so it receives
+            # the same normal keycap surface as letters and other characters.
+            for attribute in ("isModifier", "isSticky", "isRepeatable", "keyIcon", "iconPreview"):
+                period.attrib.pop(keyboard_attr(attribute), None)
             period.set(keyboard_attr("shiftLabel"), ">")
             if "@integer/key_tab" in by_code:
                 by_code["@integer/key_tab"].set(keyboard_attr("keyWidth"), "10%p")
