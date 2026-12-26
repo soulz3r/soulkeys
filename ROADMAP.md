@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current milestone:** 0.0.6 implementation (device verification pending)  
+**Current milestone:** 0.0.7 implementation (automated verification pending; physical-device verification required)  
 **Target:** 0.1.0, the first complete public release
 
 SoulKeys is a customizable Android keyboard combining everyday typing, terminal productivity and modal text editing.
@@ -200,7 +200,7 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 
 **Goal:** provide a dependable, configurable editing-command engine without pretending an Android IME is a full Emacs editor.
 
-**Implementation status:** completed on branch `0.0.7`. Host-JVM tests, prepared-source checks and Android CI are the automated acceptance gate. Real-device IME and terminal regression checks remain required before creating a release tag.
+**Implementation status:** in final verification on branch `0.0.7`. Host-JVM tests, prepared-source checks and Android CI are the automated acceptance gate. Real-device IME and terminal regression checks remain required before creating a release tag.
 
 - [x] Separate keymap resolution, command registration, editor adapters and host-application forwarding.
 - [x] Support Emacs/Readline movement, word and line navigation, deletion, kill/yank, mark and region operations.
@@ -215,6 +215,9 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 - [x] Add a logo-led, theme-aware adaptive mode line with full seventh-row and compact Space-key layouts; compact mode is the default.
 - [x] Remove the permanent Fn key and main-layer arrow keys; use a Ctrl, Space, Alt bottom row.
 - [x] Persist the mode-line layout preference through profiles and settings backup/restore.
+- [x] Add a live status line with Unicode Emacs identity, safe line/column position, editor/search/mark/argument states and dynamic right-aligned prefix hints.
+- [x] Generate prefix hints from the same active keymap used for command resolution, including custom bindings.
+- [x] Expand the Emacs editing map with region semantics, numeric arguments, quoted insertion, sentence/word movement and line editing commands.
 - [ ] Complete physical-device regression for terminal forwarding, incremental search, selection/region operations and host-specific undo/redo opt-in.
 
 **Automated acceptance criteria**
@@ -260,6 +263,8 @@ The canonical Home experience is part of the 0.0.5 release surface. Keep the exi
 ## 0.1.0 — Intelligent typing, polish and public release
 
 **Goal:** deliver the first complete SoulKeys experience with useful local typing assistance and release-quality reliability.
+
+**First follow-up after 0.1.0:** make the keyboard status line customizable from the Settings app. Allow users to choose visible segments, ordering, position display, prefix-hint visibility, identity glyph and compact/full presentation, and persist those choices through profiles and settings backup/restore.
 
 - Add an English dictionary, suggestions, configurable autocorrection and a personal dictionary.
 - Add custom words, abbreviation expansion, emoji suggestions and optional next-word prediction.
