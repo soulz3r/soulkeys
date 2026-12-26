@@ -487,6 +487,7 @@ for marker in (
     "boolean doubleTap",
     "controlPressTime",
     "metaPressTime",
+    "modifierPressed(int modifier, long eventTimeMs)",
     "controlLocked = doubleTap",
     "metaLocked = doubleTap",
 ):
