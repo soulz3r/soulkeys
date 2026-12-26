@@ -23,7 +23,9 @@ printf '\n== SoulKeys %s: local verification ==\n' "$(scripts/version.sh --name)
 bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh \
   scripts/check-build-ref.sh scripts/test-version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh scripts/test-local.sh
 python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py \
-  scripts/soulkeys_sound.py scripts/test-prepared-layout.py
+  scripts/soulkeys_sound.py scripts/test-prepared-layout.py scripts/test-prepare-structure.py
+python3 -m compileall -q scripts/prepare_source
+python3 scripts/test-prepare-structure.py
 
 printf '\n== Version tests ==\n'
 bash scripts/test-version.sh
