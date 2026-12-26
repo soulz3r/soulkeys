@@ -2710,7 +2710,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             if (strokes.length > 1) instruction.append("Step ").append(i + 1).append(": ");
             if (modifier != null) {
                 instruction.append("tap ").append(modifier)
-                        .append(" to latch, then tap ").append(key);
+                        .append(" once to enable, then tap ").append(key);
             } else {
                 instruction.append("tap ").append(key);
             }
@@ -2720,6 +2720,10 @@ public final class SoulKeysSettingsActivity extends Activity {
             instruction.append(". Hold the modifier and key together on a hardware keyboard.");
         } else {
             instruction.append(". The sequence is not one long chord.");
+        }
+        if (instruction.indexOf("Ctrl") >= 0 || instruction.indexOf("Alt") >= 0) {
+            instruction.append(" On-screen Ctrl/Alt: tap once to enable, tap again before the target to cancel,")
+                    .append(" double-tap to lock, and tap again to unlock.");
         }
         return instruction.toString();
     }
@@ -2828,7 +2832,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 : new String[][] {
                     {"START", "Place the cursor immediately after “two”.",
                             "one two▏ three", "The cursor is just after the word you want to remove.", ""},
-                    {"KILL BACKWARD", "Tap Ctrl to latch it, then tap W. Readline removes back to the previous whitespace boundary.",
+                    {"KILL BACKWARD", "Tap Ctrl once to enable it, then tap W. Readline removes back to the previous whitespace boundary.",
                             "one ▏ three\nKILL RING: two", "C-w is whitespace-boundary word deletion in Readline.", "C-w"},
                     {"YANK IT BACK", "Tap Ctrl, then Y to restore the text saved by the kill.",
                             "one two▏ three", "C-y inserts the newest kill-ring entry at the cursor.", "C-y"}
@@ -2987,8 +2991,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                         emacs ? "EMACS" : "READLINE");
         animatedPreview.setContentDescription(
                 "Animated editor demonstration of " + command + " using " + shortcut
-                + ". Individual Ctrl and Alt modifier keys latch before the target key; "
-                + "multi-stroke shortcuts animate each key in order.");
+                + ". Tap Ctrl or Alt once to enable it; double-tap to lock and tap again to unlock. "
+                + "Multi-stroke shortcuts animate each key in order.");
         LinearLayout.LayoutParams animatedPreviewParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(190));
         animatedPreviewParams.topMargin = dp(6);
@@ -3057,10 +3061,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                 + "For example, C-x C-x means Ctrl+X, release, then Ctrl+X again.",
                 13, textColor()));
         intro.addView(text(
-                "On the on-screen keyboard, tap Ctrl or Alt to latch the modifier, press the "
-                + "next key, and confirm the modifier indicator clears. A held modifier chord "
-                + "should also resolve to the same command. Physical keyboards use the same "
-                + "command dispatcher after Android key events are normalized.",
+                "On-screen Ctrl and Alt work like Shift: one tap enables the modifier for the "
+                + "next key, a slow second tap cancels it, a quick double-tap locks it, and a "
+                + "tap while locked unlocks it. You can also hold a modifier with another key. "
+                + "Physical keyboards use the same command dispatcher after Android key events "
+                + "are normalized.",
                 12, mutedColor()));
 
         addGuideQuickStart(root, true);
