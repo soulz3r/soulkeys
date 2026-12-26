@@ -420,6 +420,9 @@ public final class SoulKeysFoundationTest {
                         && "forward-paragraph".equals(SoulKeysKeymap.resolve(true, null, "M-}"))
                         && "goto-line".equals(SoulKeysKeymap.resolve(true, null, "M-g n")),
                 "Emacs paragraph navigation and goto-line aliases are registered");
+        check("describe-bindings".equals(SoulKeysKeymap.resolve(true, null, "C-h b"))
+                        && SoulKeysKeymap.availableBindings(true, null, "C-h").contains("C-h b"),
+                "C-h b opens the active Emacs binding reference and appears in prefix hints");
         check("newline".equals(SoulKeysKeymap.resolve(true, null, "C-m"))
                         && "indent-tab".equals(SoulKeysKeymap.resolve(true, null, "C-Tab"))
                         && "indent-tab".equals(SoulKeysKeymap.resolve(true, null, "C-i")),
