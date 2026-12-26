@@ -442,11 +442,11 @@ for marker in (
         sys.exit(f"Android host editor adapter is missing capability handling: {marker}")
 
 forward_word_branch = ime_source.find('if ("forward-word".equals(command))')
-if forward_word_branch < 0 or "nextWordEnd(after)" not in ime_source[forward_word_branch:forward_word_branch + 220]:
+if forward_word_branch < 0 or "nextWordEnd(remaining)" not in ime_source[forward_word_branch:forward_word_branch + 420]:
     sys.exit("Forward-word must land at the end of the next word.")
 
 kill_word_branch = ime_source.find('if ("kill-word".equals(command))')
-if kill_word_branch < 0 or "SoulKeysReadline.nextWordEnd(after)" not in ime_source[kill_word_branch:kill_word_branch + 220]:
+if kill_word_branch < 0 or "SoulKeysReadline.nextWordEnd(remaining)" not in ime_source[kill_word_branch:kill_word_branch + 420]:
     sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
 
 disabled_command_branch = ime_source.find(
