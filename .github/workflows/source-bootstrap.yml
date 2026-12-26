@@ -2,7 +2,7 @@ name: Source bootstrap
 
 on:
   push:
-    branches: [main, '0.0.3', '0.0.6', '0.0.7', '0.0.8']
+    branches: [main, '0.0.3', '0.0.6', '0.0.7', '0.0.8', '0.0.8.1']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,11 +19,12 @@ jobs:
         run: |
           bash -n setup.sh
           bash -n scripts/fetch-upstream.sh
-          bash -n scripts/version.sh
+          bash -n scripts/version.sh scripts/test-version.sh
       - name: Validate project version
         run: |
           VERSION_NAME="$(scripts/version.sh --name)"
           test "$VERSION_NAME" = "$(cat VERSION)"
+          bash scripts/test-version.sh
           test "$(scripts/version.sh --tag)" = "v$VERSION_NAME"
           test "$(scripts/version.sh --apk)" = "soulkeys-$VERSION_NAME.apk"
           test "$(scripts/version.sh --code)" -gt 0
