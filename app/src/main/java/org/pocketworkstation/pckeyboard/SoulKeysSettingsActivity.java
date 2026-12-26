@@ -3219,7 +3219,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         intro.addView(text(
                 "Readline and Emacs share familiar navigation commands, but they are separate "
                 + "editing profiles. A shortcut can therefore have a different meaning in each "
-                + "profile.",
+                + "profile. On-screen Ctrl and Alt work like Shift: one tap enables, a slow "
+                + "second tap cancels, a quick double-tap locks, and a tap unlocks.",
                 13, textColor()));
         intro.addView(text(
                 "The guide documents the Readline-style editing commands that SoulKeys can "
