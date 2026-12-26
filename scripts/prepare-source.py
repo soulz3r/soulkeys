@@ -1793,6 +1793,21 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 android.os.SystemClock.uptimeMillis());
     }
 
+    private boolean reportSoulKeysCommandResult(
+            SoulKeysCommandResult result, String command) {
+        if (result == SoulKeysCommandResult.FAILED) {
+            android.widget.Toast.makeText(this,
+                    "The editor rejected " + command.replace('-', ' ') + ".",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        } else if (result == SoulKeysCommandResult.UNSUPPORTED) {
+            android.widget.Toast.makeText(this,
+                    "This editor does not expose the safe capabilities required for "
+                            + command.replace('-', ' ') + ".",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        return result != SoulKeysCommandResult.NOT_HANDLED;
+    }
+
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
         return handleSoulKeysEditorCommand(primaryCode, null);
     }
