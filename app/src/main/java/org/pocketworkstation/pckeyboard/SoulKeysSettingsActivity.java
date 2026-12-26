@@ -3657,27 +3657,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 mode + "  ·  " + category + "  ·  LESSON "
                         + (currentIndex + 1) + " OF " + lessons.size());
 
-        LinearLayout focus = section(root, "THE SHORTCUT",
-                "Use the key sequence shown here with the " + (emacs ? "Emacs" : "Readline")
-                        + " profile active.");
-        TextView key = text(selected[0], 18, accentColor());
-        key.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        key.setPadding(dp(12), dp(10), dp(12), dp(10));
-        key.setBackground(surface(pageBackground(), 10));
-        focus.addView(key);
-        focus.addView(text(selected[2], 13, textColor()));
-        TextView example = text("TRY THIS  ·  " + selected[3], 12, mutedColor());
-        LinearLayout.LayoutParams exampleParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        exampleParams.topMargin = dp(8);
-        focus.addView(example, exampleParams);
-
         LinearLayout tip = section(root, "REMEMBER",
                 guideLessonTip(emacs, commandName));
-        tip.addView(text(emacs
-                ? SoulKeysGuideCurriculum.readlineRelation(commandName)
-                : SoulKeysGuideCurriculum.emacsRelation(commandName),
-                12, accentColor()));
 
         addGuideCommandReference(root, selected[0], selected[1],
                 selected[2], selected[3], emacs);
