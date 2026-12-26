@@ -555,7 +555,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private boolean isPinnablePage(String page) {
-        return PAGE_KEYBOARD.equals(page) || PAGE_APPEARANCE.equals(page)
+        return PAGE_KEYBOARD.equals(page) || isAppearancePage(page)
                 || PAGE_MOTION.equals(page) || PAGE_MOTION_SHIFT.equals(page)
                 || PAGE_MOTION_PRESS.equals(page)
                 || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
@@ -1539,7 +1539,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     .putString("soulkeys_hint_color", "accent");
         }
         editor.apply();
-        renderPage(PAGE_APPEARANCE);
+        renderPage(isAppearancePage(currentPage) ? currentPage : PAGE_APPEARANCE);
     }
 
     private void buildMotion(LinearLayout root) {
