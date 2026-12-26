@@ -954,6 +954,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private int mSoulKeysArgumentValue = 1;
     private boolean mSoulKeysQuotedInsertActive;
     private boolean mSoulKeysGotoLinePromptActive;
+    private final java.util.HashSet<Integer> mSoulKeysConsumedHardwareKeys =
+            new java.util.HashSet<Integer>();
 '''
     if text.count(field_anchor) != 1:
         fail("Could not locate LatinIME preference field anchor")
@@ -983,6 +985,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysArgumentValue = 1;
         mSoulKeysQuotedInsertActive = false;
         mSoulKeysGotoLinePromptActive = false;
+        mSoulKeysConsumedHardwareKeys.clear();
         sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
         fail("Could not locate LatinIME input-view start anchor")
@@ -2245,6 +2248,71 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
     }
 
+    /**
+     * Normalize Android hardware-key events through the same command resolver
+     * used by the touch keyboard. Some Android builds deliver physical Ctrl/
+     * Alt chords to InputMethodService instead of the soft-key listener.
+     */
+    private boolean handleSoulKeysHardwareKeyDown(int keyCode, KeyEvent event) {
+        if (event == null || event.getAction() != KeyEvent.ACTION_DOWN) return false;
+        if (mSoulKeysConsumedHardwareKeys.contains(keyCode)) return true;
+
+        int metaState = event.getMetaState();
+        boolean control = (metaState & (KeyEvent.META_CTRL_ON
+                | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON)) != 0;
+        boolean alt = (metaState & (KeyEvent.META_ALT_ON
+                | KeyEvent.META_ALT_LEFT_ON | KeyEvent.META_ALT_RIGHT_ON)) != 0;
+        boolean meta = (metaState & (KeyEvent.META_META_ON
+                | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON)) != 0;
+        boolean waiting = mSoulKeysKeySequence.hasPending()
+                || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
+                || mSoulKeysGotoLinePromptActive;
+        if (!control && !alt && !meta && !waiting) return false;
+
+        int primaryCode;
+        if (keyCode == KeyEvent.KEYCODE_DEL) {
+            primaryCode = Keyboard.KEYCODE_DELETE;
+        } else if (keyCode == KeyEvent.KEYCODE_ENTER) {
+            primaryCode = 10;
+        } else if (keyCode == KeyEvent.KEYCODE_TAB) {
+            primaryCode = 9;
+        } else if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            primaryCode = 27;
+        } else {
+            int characterMeta = metaState & ~(KeyEvent.META_CTRL_ON
+                    | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON
+                    | KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON
+                    | KeyEvent.META_ALT_RIGHT_ON | KeyEvent.META_META_ON
+                    | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON);
+            primaryCode = event.getUnicodeChar(characterMeta);
+        }
+        if (primaryCode <= 0 || !Character.isValidCodePoint(primaryCode)
+                || (primaryCode <= Character.MAX_VALUE
+                        && Character.isSurrogate((char) primaryCode))) {
+            return false;
+        }
+
+        boolean previousCtrl = mModCtrl;
+        boolean previousAlt = mModAlt;
+        mModCtrl = control;
+        mModAlt = alt || meta;
+        boolean handled;
+        try {
+            handled = handleSoulKeysEditorCommand(primaryCode);
+        } finally {
+            mModCtrl = previousCtrl;
+            mModAlt = previousAlt;
+        }
+        if (!handled) return false;
+        mSoulKeysConsumedHardwareKeys.add(keyCode);
+        if (mKeyboardSwitcher != null) updateSoulKeysModeLine();
+        return true;
+    }
+
+    private boolean handleSoulKeysHardwareKeyUp(int keyCode) {
+        return mSoulKeysConsumedHardwareKeys.remove(keyCode);
+    }
+
     private void scheduleSoulKeysPrefixExpiry(final String prefix) {
         final LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null || prefix == null || prefix.isEmpty()) return;
@@ -2287,6 +2355,33 @@ def prepare_editor_modes(java_dir: Path) -> None:
     if text.count(onkey_body_anchor) != 1:
         fail("Could not hook SoulKeys editor commands into LatinIME.onKey")
     text = text.replace(onkey_body_anchor, onkey_body_new)
+
+    hardware_down_anchor = '''    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        switch (keyCode) {'''
+    if text.count(hardware_down_anchor) != 1:
+        fail("Could not locate LatinIME hardware onKeyDown callback")
+    text = text.replace(
+        hardware_down_anchor,
+        '''    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;
+        switch (keyCode) {''',
+    )
+
+    hardware_up_anchor = '''    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        switch (keyCode) {'''
+    if text.count(hardware_up_anchor) != 1:
+        fail("Could not locate LatinIME hardware onKeyUp callback")
+    text = text.replace(
+        hardware_up_anchor,
+        '''    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (handleSoulKeysHardwareKeyUp(keyCode)) return true;
+        switch (keyCode) {''',
+    )
+
     ctrl_anchor = """        mKeyboardSwitcher.setCtrlIndicator(val);
         mModCtrl = val;
     }"""
