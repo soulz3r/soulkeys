@@ -1,0 +1,18 @@
+    private String getSoulKeysMarkedText(
+            InputConnection ic, SoulKeysReadline.Region region, int point) {
+        if (ic == null || region == null || point < region.start || point > region.end) return null;
+        int before = point - region.start;
+        int after = region.end - point;
+        CharSequence left = before == 0 ? "" : ic.getTextBeforeCursor(before, 0);
+        CharSequence right = after == 0 ? "" : ic.getTextAfterCursor(after, 0);
+        if (left == null || right == null || left.length() != before || right.length() != after) {
+            return null;
+        }
+        return left.toString() + right.toString();
+    }
+
+    /**
+     * Apply C-w/M-w to either Android's native selection or the stored Emacs
+     * mark. This avoids getExtractedText's complete-buffer requirement, which
+     * varies between EditText, WebView and third-party editor implementations.
+     */
