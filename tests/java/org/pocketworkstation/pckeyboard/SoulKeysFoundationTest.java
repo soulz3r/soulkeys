@@ -352,6 +352,12 @@ public final class SoulKeysFoundationTest {
         region = SoulKeysReadline.resolveRegion(0, 20, 25, 7, 7);
         check(region == null,
                 "stale marks outside the extracted buffer are rejected");
+        region = SoulKeysReadline.resolveAbsoluteRegion(25, 10);
+        check(region != null && region.start == 10 && region.end == 25,
+                "region editing can use absolute Android cursor offsets without a full extracted buffer");
+        check(SoulKeysReadline.resolveAbsoluteRegion(-1, 10) == null
+                        && SoulKeysReadline.resolveAbsoluteRegion(10, 10) == null,
+                "absolute region ranges reject missing marks and collapsed selections");
 
         check("C-M-k".equals(SoulKeysKeymap.normalizeShortcut("M-C-K")),
                 "keymap shortcuts normalize modifier order and case");
