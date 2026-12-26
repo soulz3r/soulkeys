@@ -1341,12 +1341,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private boolean handleSoulKeysSoftModifierPress(int primaryCode) {
         if (primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT) {
-            mSoulKeysInputState.modifierPressed(SoulKeysInputState.CONTROL);
+            mSoulKeysInputState.modifierPressed(SoulKeysInputState.CONTROL,
+                    android.os.SystemClock.uptimeMillis());
             syncSoulKeysSoftModifiers();
             return true;
         }
         if (primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT) {
-            mSoulKeysInputState.modifierPressed(SoulKeysInputState.META);
+            mSoulKeysInputState.modifierPressed(SoulKeysInputState.META,
+                    android.os.SystemClock.uptimeMillis());
             syncSoulKeysSoftModifiers();
             return true;
         }
