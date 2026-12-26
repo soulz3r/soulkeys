@@ -1,0 +1,4 @@
+    public void onKeyRepeat(int primaryCode) {
+        mSoulKeysSoftInputAdapter.onRepeat(primaryCode, Integer.toString(primaryCode),
+                android.os.SystemClock.uptimeMillis());
+    }
