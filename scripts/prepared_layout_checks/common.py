@@ -15,8 +15,18 @@ for template_path in sorted(
     prepare_source += "\n" + template_path.read_text(encoding="utf-8")
 
 ns = "{http://schemas.android.com/apk/res-auto}"
-view_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java").read_text(encoding="utf-8")
-renderer_source = view_source
+root = base / "build/work/res/xml/kbd_compact.xml"
+layout = ET.parse(root).getroot()
+keys = list(layout.iter("Key"))
+rows = [node for node in layout if node.tag == "Row"]
+
+view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+view_source = view_path.read_text(encoding="utf-8")
+renderer_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+renderer_source = renderer_path.read_text(encoding="utf-8")
+manifest_path = base / "build/work/AndroidManifest.xml"
+manifest = ET.parse(manifest_path).getroot()
+application = manifest.find("application")
 activity = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
