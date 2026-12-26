@@ -1034,6 +1034,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         return mLastSelectionEnd >= 0 ? mLastSelectionEnd : -1;
     }
 
+    private SoulKeysReadline.Region getSoulKeysActiveRegion(int point) {
+        if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
+                && mLastSelectionStart != mLastSelectionEnd) {
+            return SoulKeysReadline.resolveAbsoluteRegion(
+                    mLastSelectionStart, mLastSelectionEnd);
+        }
+        return SoulKeysReadline.resolveAbsoluteRegion(mSoulKeysMark, point);
+    }
+
     /** Read just the marked range, rather than requiring a complete document snapshot. */
     private String getSoulKeysMarkedText(
             InputConnection ic, SoulKeysReadline.Region region, int point) {
@@ -1061,14 +1070,19 @@ def prepare_editor_modes(java_dir: Path) -> None:
             // In no-personalized-learning fields, delete explicitly marked text
             // without ever reading or retaining the selected characters.
             if (!kill) return true;
+            int point = mLastSelectionEnd;
+            SoulKeysReadline.Region restrictedRegion = getSoulKeysActiveRegion(point);
             if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
                     && mLastSelectionStart != mLastSelectionEnd) {
-                if (ic.commitText("", 1)) mSoulKeysMark = -1;
+                boolean deleted = ic.commitText("", 1);
+                if (!deleted) {
+                    int before = point - restrictedRegion.start;
+                    int after = restrictedRegion.end - point;
+                    deleted = ic.deleteSurroundingText(before, after);
+                }
+                if (deleted) mSoulKeysMark = -1;
                 return true;
             }
-            int point = mLastSelectionEnd;
-            SoulKeysReadline.Region restrictedRegion =
-                    SoulKeysReadline.resolveAbsoluteRegion(mSoulKeysMark, point);
             if (restrictedRegion != null) {
                 int before = point - restrictedRegion.start;
                 int after = restrictedRegion.end - point;
@@ -1087,7 +1101,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 rememberSoulKeysKill(value);
                 return true;
             }
-            if (ic.commitText("", 1)) {
+            boolean deleted = ic.commitText("", 1);
+            if (!deleted && mLastSelectionStart >= 0 && mLastSelectionEnd >= 0) {
+                int point = mLastSelectionEnd;
+                SoulKeysReadline.Region selection =
+                        SoulKeysReadline.resolveAbsoluteRegion(mLastSelectionStart, point);
+                if (selection != null) {
+                    deleted = ic.deleteSurroundingText(
+                            point - selection.start, selection.end - point);
+                }
+            }
+            if (deleted) {
                 rememberSoulKeysKill(value);
                 mSoulKeysMark = -1;
             }
@@ -1095,8 +1119,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
 
         int point = getSoulKeysCursorOffset(ic);
-        SoulKeysReadline.Region region =
-                SoulKeysReadline.resolveAbsoluteRegion(mSoulKeysMark, point);
+        SoulKeysReadline.Region region = getSoulKeysActiveRegion(point);
         if (region == null || region.end - region.start > 65536) return true;
         String value = getSoulKeysMarkedText(ic, region, point);
         if (value == null || value.isEmpty()) return true;
@@ -1134,8 +1157,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
 
         int point = getSoulKeysCursorOffset(ic);
-        SoulKeysReadline.Region region =
-                SoulKeysReadline.resolveAbsoluteRegion(mSoulKeysMark, point);
+        SoulKeysReadline.Region region = getSoulKeysActiveRegion(point);
         if (region == null || region.end - region.start > 65536) return true;
         String value = getSoulKeysMarkedText(ic, region, point);
         if (value == null || value.isEmpty()) return true;
