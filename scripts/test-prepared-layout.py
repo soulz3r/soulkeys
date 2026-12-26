@@ -186,9 +186,30 @@ if 'showSoulKeysBindings()' not in ime_source:
 
 if "mSoulKeysInputState.otherKeyPressed()" not in ime_source:
     sys.exit("On-screen Ctrl/Alt events are not using the SoulKeys input state machine.")
-
-if "if (handled) mSoulKeysInputState.consumeLatchedModifiers();" not in ime_source:
-    sys.exit("Hardware commands do not consume a latched on-screen modifier.")
+if "if (handled) mSoulKeysInputState.consumeLatchedModifiers();" in ime_source:
+    sys.exit("Hardware one-shot modifiers must be consumed even when a key is unbound.")
+hardware_dispatch = ime_source.find(
+    "handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);")
+hardware_consume = ime_source.find(
+    "mSoulKeysInputState.consumeLatchedModifiers();", hardware_dispatch)
+if hardware_dispatch < 0 or hardware_consume < hardware_dispatch:
+    sys.exit("Hardware keys must consume one-shot modifiers after every dispatch.")
+touch_dispatch = ime_source.find(
+    "boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);")
+touch_consume = ime_source.find(
+    "mSoulKeysInputState.consumeLatchedModifiers();", touch_dispatch)
+if touch_dispatch < 0 or touch_consume < touch_dispatch:
+    sys.exit("Touch keys must consume one-shot modifiers even when unbound.")
+text_start = ime_source.find("public void onText(CharSequence text)")
+text_end = ime_source.find("public void onCancel()", text_start + 1)
+text_callback = ime_source[text_start:text_end] if text_start >= 0 and text_end > text_start else ""
+for marker in (
+    "mSoulKeysInputState.otherKeyPressed()",
+    "mSoulKeysInputState.consumeLatchedModifiers()",
+    "syncSoulKeysSoftModifiers()",
+):
+    if marker not in text_callback:
+        sys.exit("Text-backed keys must participate in the soft modifier lifecycle.")
 
 if "mModCtrl = mSoulKeysInputState.isControlActive();" not in ime_source:
     sys.exit("Hardware modifier cleanup does not restore the shared soft modifier state.")
@@ -490,6 +511,10 @@ for marker in (
     "modifierPressed(int modifier, long eventTimeMs)",
     "controlLocked = doubleTap",
     "metaLocked = doubleTap",
+    "if (controlUsed)",
+    "if (metaUsed)",
+    "controlLatched = false;",
+    "metaLatched = false;",
 ):
 
     if marker not in input_state_source:
@@ -692,6 +717,10 @@ for marker in (
     "tapping locked Ctrl must release it",
     "tapping locked Alt must release it",
     "consumed Ctrl tap must not count toward a later double tap",
+    "using a one-shot Ctrl latch for a held chord must consume it on release",
+    "using a one-shot Alt latch for a held chord must consume it on release",
+    "a locked Ctrl modifier must remain locked after a held chord",
+    "a locked Alt modifier must remain locked after a held chord",
 ):
     if marker not in foundation_test_source:
         sys.exit(f"Shift-matching Ctrl/Alt modifier regression coverage is missing: {marker}")
@@ -760,6 +789,15 @@ backup_source = backup_path.read_text(encoding="utf-8")
 for marker in ("SoulKeysKeymapStore.PREFERENCES_KEY", "SoulKeysKeymapStore.PROFILE_MAP_KEY"):
     if marker not in backup_source:
         sys.exit(f"Keymap backup/restore is missing: {marker}")
+
+pointer_tracker_path = base / "build/work/java/org/pocketworkstation/pckeyboard/PointerTracker.java"
+if not pointer_tracker_path.is_file():
+    sys.exit("Missing prepared keyboard pointer tracker.")
+pointer_tracker_source = pointer_tracker_path.read_text(encoding="utf-8")
+cancel_start = pointer_tracker_source.find("public void onCancelEvent(")
+if (cancel_start < 0 or "mListener.onCancel();" not in pointer_tracker_source[
+        cancel_start:cancel_start + 1000]):
+    sys.exit("Pointer cancellation must reach LatinIME to clear modifier state.")
 
 shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not shift_ime_path.is_file():
