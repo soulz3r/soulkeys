@@ -6,6 +6,14 @@ import sys
 import xml.etree.ElementTree as ET
 
 base = Path(__file__).resolve().parents[1]
+
+prepare_source_package = base / "scripts/prepare_source"
+prepare_source = prepare_source
+for prepare_path in sorted(prepare_source_package.rglob("*.py")):
+    prepare_source += "\n" + prepare_path.read_text(encoding="utf-8")
+for template_path in sorted(
+        (prepare_source_package / "templates" / "editor_mode").glob("*.javafrag")):
+    prepare_source += "\n" + template_path.read_text(encoding="utf-8")
 root = base / "build/work/res/xml/kbd_compact.xml"
 if not root.is_file():
     sys.exit("Missing prepared compact keyboard. Run ./build.sh --no-serve first.")
@@ -904,6 +912,12 @@ for command_marker, guard_marker in window_guards:
 
 readline_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
 readline_source = readline_path.read_text(encoding="utf-8")
+for helper_name in (
+        "SoulKeysReadlineNavigation.java",
+        "SoulKeysReadlineEditing.java",
+        "SoulKeysReadlineSearch.java"):
+    helper_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard" / helper_name
+    readline_source += "\n" + helper_path.read_text(encoding="utf-8")
 for marker in (
     "charsToKillLineAfter",
     "charsToKillLineBefore",
@@ -923,10 +937,10 @@ for marker in (
         sys.exit(f"Numeric Emacs kill-line boundary support is missing: {marker}")
 
 word_edit_guards = (
-    ("public static Edit deleteWhitespaceWordsBefore(", "hasCompleteWhitespaceWordBefore(remaining, remainingWindow)"),
-    ("public static Edit deleteWhitespaceWordsAfter(", "hasCompleteWhitespaceWordAfter(remaining, remainingWindow)"),
-    ("public static Edit deleteWordsBefore(", "hasCompleteWordBefore(remaining, remainingWindow)"),
-    ("public static Edit deleteWordsAfter(", "hasCompleteWordAfter(remaining, remainingWindow)"),
+    ("static Edit deleteWhitespaceWordsBefore(", "hasCompleteWhitespaceWordBefore(remaining, remainingWindow)"),
+    ("static Edit deleteWhitespaceWordsAfter(", "hasCompleteWhitespaceWordAfter(remaining, remainingWindow)"),
+    ("static Edit deleteWordsBefore(", "hasCompleteWordBefore(remaining, remainingWindow)"),
+    ("static Edit deleteWordsAfter(", "hasCompleteWordAfter(remaining, remainingWindow)"),
 )
 for method_marker, guard_marker in word_edit_guards:
     method = readline_source.find(method_marker)
@@ -1229,6 +1243,16 @@ settings_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKey
 if not settings_path.is_file():
     sys.exit("Missing prepared SoulKeys Settings activity.")
 settings_source = settings_path.read_text(encoding="utf-8")
+for widget_name in (
+        "SoulKeysGuidePracticeEditText.java",
+        "SoulKeysControlDeckView.java",
+        "SoulKeysThemePreviewView.java",
+        "SoulKeysGuideMotionDemoView.java",
+        "SoulKeysMotionDemoView.java"):
+    widget_path = base / "build/work/java/org/pocketworkstation/pckeyboard" / widget_name
+    if not widget_path.is_file():
+        sys.exit(f"Missing extracted Settings UI module: {widget_name}")
+    settings_source += "\n" + widget_path.read_text(encoding="utf-8")
 if '"Readline editing  ·  default"' not in settings_source:
     sys.exit("Settings must identify Readline as the default editing profile.")
 home_start = settings_source.find("private void buildHome(LinearLayout root)")
@@ -1311,7 +1335,7 @@ for marker in (
     '"C-Space"',
     '"C-w"',
     '"C-y"',
-    "new GuideMotionDemoView(this, shortcut, command, preview,",
+    "new SoulKeysGuideMotionDemoView(this, shortcut, command, preview,",
     "this.keyStrokes = guideShortcutSteps(this.shortcut)",
     "private void drawGuideKeySequence(",
     "drawGuideKeySequence(canvas",
@@ -1339,19 +1363,18 @@ for marker in (
     "canvas.drawText(step, (left + right) * 0.5f",
     "SoulKeysGuidePreview.activeStepNumber(totalTokens, progress)",
 
-    "float right = getWidth() - dp(14)",
+    "float right = getWidth() - host.dp(14)",
     "float x = right - contentWidth * scale",
-    "drawGuideKeySequence(canvas, dp(67), dp(58), dp(76)",
-    "drawEditorState(canvas, example.before, dp(88)",
+    "drawGuideKeySequence(canvas, host.dp(67), host.dp(58), host.dp(76)",
+    "drawEditorState(canvas, example.before, host.dp(88)",
     "getGlobalVisibleRect(visible)",
-    "dp(190)",
+    "host.dp(190)",
 ):
     if marker not in settings_source:
         sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
 
-guide_demo_start = settings_source.index("private final class GuideMotionDemoView")
-guide_demo_end = settings_source.index("private final class MotionDemoView", guide_demo_start)
-guide_demo_source = settings_source[guide_demo_start:guide_demo_end]
+guide_demo_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysGuideMotionDemoView.java"
+guide_demo_source = guide_demo_path.read_text(encoding="utf-8")
 if "ValueAnimator.INFINITE" in guide_demo_source:
     sys.exit("Guide demos must play once and return to the beginning, not loop forever.")
 
@@ -1461,7 +1484,7 @@ for marker in (
     if marker not in prepare_source:
         sys.exit(f"Prepared IME is missing practice command signaling: {marker}")
 for marker in (
-    "private final class GuidePracticeEditText extends EditText",
+    "final class SoulKeysGuidePracticeEditText extends EditText",
     "if (trace != null && !suppressSelectionTracking && !inputConnectionOperation)",
     'outAttrs.privateImeOptions = "com.soulz3r.soulkeys.GUIDE_PRACTICE"',
     'trace.recordCommand(data.getString("command"))',
@@ -1474,6 +1497,8 @@ for marker in (
         sys.exit(f"Guide practice UI is missing: {marker}")
 practice_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePractice.java"
 practice_source = practice_path.read_text(encoding="utf-8")
+scenario_catalog_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideScenarioCatalog.java"
+practice_source += "\n" + scenario_catalog_path.read_text(encoding="utf-8")
 for marker in (
     "scenario.expectedCommands",
     "trace.hasExternalSelectionChange()",
