@@ -416,6 +416,10 @@ public final class SoulKeysFoundationTest {
                         && "quoted-insert".equals(SoulKeysKeymap.resolve(true, null, "C-q"))
                         && "newline".equals(SoulKeysKeymap.resolve(true, null, "C-Enter")),
                 "Emacs extended navigation and insertion commands are registered");
+        check("backward-paragraph".equals(SoulKeysKeymap.resolve(true, null, "M-{"))
+                        && "forward-paragraph".equals(SoulKeysKeymap.resolve(true, null, "M-}"))
+                        && "goto-line".equals(SoulKeysKeymap.resolve(true, null, "M-g n")),
+                "Emacs paragraph navigation and goto-line aliases are registered");
         check("newline".equals(SoulKeysKeymap.resolve(true, null, "C-m"))
                         && "indent-tab".equals(SoulKeysKeymap.resolve(true, null, "C-Tab"))
                         && "indent-tab".equals(SoulKeysKeymap.resolve(true, null, "C-i")),
