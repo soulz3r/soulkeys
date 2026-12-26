@@ -96,6 +96,7 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Add a fake editor with observable text, point, mark, selection, kill ring, and undo/redo history.
 - [x] Assert resulting text, cursor, mark, selection, kill ring and state transitions for every command family, not only registry lookup.
 - [x] Verify prepared IME routing uses the same command executor and report contract tested by the host-JVM suite.
+- [x] Add the version-specific release acceptance checklist and persistent-key GitHub pre-release workflow.
 - [ ] Verify the completed Emacs workflow on representative Android editors and record capabilities that remain host-dependent.
 
 ### 0.0.8.4 — Emacs learning and configuration
