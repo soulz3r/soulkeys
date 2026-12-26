@@ -271,6 +271,10 @@ def prepare_manifest(path: Path, application_id: str) -> None:
             android:name="{UPSTREAM_PACKAGE}.SoulKeysSettingsActivity"
             android:exported="false"
             android:label="SoulKeys settings" />
+        <activity
+            android:name="{UPSTREAM_PACKAGE}.InputLanguageSelection"
+            android:exported="false"
+            android:label="Input languages" />
     </application>
 </manifest>
 """
@@ -2204,6 +2208,24 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 .show();
     }
 
+    private boolean isSoulKeysLanguageControlHit(int x) {
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null) return false;
+        Keyboard keyboard = view.getKeyboard();
+        if (keyboard == null) return false;
+        boolean compact = "space".equals(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getString("soulkeys_mode_line_layout", "seventh"));
+        int expectedCode = compact ? ' ' : SoulKeysModes.KEYCODE_MODE_LINE;
+        int hitWidth = Math.round(36.0f * getResources().getDisplayMetrics().density);
+        for (Keyboard.Key key : keyboard.getKeys()) {
+            if (key.codes == null || key.codes.length == 0
+                    || key.codes[0] != expectedCode) continue;
+            return x >= key.x && x <= key.x + hitWidth;
+        }
+        return false;
+    }
+
     public void updateSoulKeysModeLine() {
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return;
@@ -2245,6 +2267,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 pendingPrefix, mSoulKeysSearchActive, mSoulKeysSearchBackward,
                 mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
                 cursorPosition, availableBindings);
+        java.util.Locale activeLanguage = mLanguageSwitcher == null
+                ? null : mLanguageSwitcher.getInputLocale();
+        String languageCode = activeLanguage == null ? "??"
+                : activeLanguage.getLanguage().toUpperCase(java.util.Locale.ROOT);
+        int languageCount = mLanguageSwitcher == null
+                ? 0 : mLanguageSwitcher.getLocaleCount();
 
         boolean compactModeLine = "space".equals(
                 android.preference.PreferenceManager.getDefaultSharedPreferences(this)
@@ -2262,6 +2290,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 key.altHint = display.detail;
                 key.soulKeysModeLinePosition = display.position;
                 key.soulKeysModeLineSuggestions = display.suggestions;
+                key.soulKeysModeLineLanguage = languageCode;
+                key.soulKeysModeLineLanguageCount = languageCount;
                 view.invalidateKey(key);
             }
         }
@@ -2525,6 +2555,16 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
         if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+            if (isSoulKeysLanguageControlHit(x)) {
+                if (mLanguageSwitcher != null
+                        && mLanguageSwitcher.getLocaleCount() > 1) {
+                    toggleLanguage(false, true);
+                } else {
+                    Intent languages = new Intent(this, InputLanguageSelection.class);
+                    languages.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(languages);
+                }
+            }
             updateSoulKeysModeLine();
             return;
         }
