@@ -23,6 +23,7 @@ Install the latest 0.0.7 preview APK and check:
 - In Emacs mode, verify the Unicode λ identity appears and no raster Emacs logo is drawn. Standard mode must use the SoulKeys `>_` mark. Vim is not enabled in 0.0.7.
 - Exercise status transitions: ready, pending prefix, search/reverse search, mark, numeric argument, quoted insertion, terminal-owned and protected-field states. Verify line/column refreshes when the cursor moves and long text truncates without overlap.
 - Press C-x and verify the next-key hints are dynamically derived from active bindings, aligned to the right and visibly faded. Add/remove a custom C-x binding and verify the hints update. Press C-g and let the prefix time out to verify the hints disappear.
+- Press C-h b and verify the scrollable binding reference lists the active preset and custom commands.
 - Verify tapping the status display does not insert text, trigger a command or steal focus.
 - Verify the Space key retains its normal pressed feedback, sound and haptic behavior while displaying the compact status line.
 - Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e, C-d, C-k, C-u numeric arguments, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m, C-i, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t and M-g g.
