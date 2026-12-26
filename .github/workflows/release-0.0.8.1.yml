@@ -126,8 +126,8 @@ jobs:
             ### Scope
             - This is a GitHub pre-release for direct APK sideloading, not a Google Play release.
             - Standard QWERTY is available as an optional layout, independent of the selected editing profile.
-- The permanent number row, shifted number symbols, comma/period punctuation, seventh-row and compact mode-line variants, symbol pages and Unicode picker are included.
-- The Vim editing engine remains planned work and is not advertised as implemented.
+            - The permanent number row, shifted number symbols, comma/period punctuation, seventh-row and compact mode-line variants, symbol pages and Unicode picker are included.
+            - The Vim editing engine remains planned work and is not advertised as implemented.
           files: |
             build/soulkeys-0.0.8.1.apk
             build/SHA256SUMS
