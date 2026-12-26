@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.8.4 — Emacs learning and configuration (development)
+
+- Replace the shortcut-reference-first learning experience with a beginner-oriented, chapter-based tutorial system.
+- Add reusable lesson and comparison metadata designed for Readline, Emacs and the future Vim guide.
+- Give each lesson an inner page with plain-language explanations, key sequence, guided demo, dedicated real practice input, reset sample and self-check challenge.
+- Explain equivalent, related and intentionally different bindings across editing modes, including the important Emacs/Readline differences for C-w and C-u.
+- Keep lesson shortcuts and configuration links synchronized with the active runtime keymaps and custom overrides.
+- Keep a shared modifier-state visual model so locked Alt remains visibly locked after ordinary key input.
+
 ## 0.0.8.3 — Complete Emacs editing profile (development)
 
 - Align the public app version, Android versionCode 8003, APK filename and development branch.
