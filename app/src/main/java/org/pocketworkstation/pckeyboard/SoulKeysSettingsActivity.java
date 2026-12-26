@@ -2861,35 +2861,26 @@ public final class SoulKeysSettingsActivity extends Activity {
         liveParams.topMargin = dp(8);
         item.addView(livePreview, liveParams);
 
-        TextView liveTitle = text("LIVE PREVIEW  ·  BEFORE", 10, accentColor());
+        TextView liveTitle = text("ANIMATED EDITOR PREVIEW", 10, accentColor());
         liveTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         livePreview.addView(liveTitle);
 
-        TextView liveText = text("", 12, textColor());
-        liveText.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        liveText.setText(guidePreviewContent(preview.before));
-        liveText.setPadding(dp(8), dp(8), dp(8), dp(8));
-        liveText.setBackground(surface(pageBackground(), 8));
-        LinearLayout.LayoutParams liveTextParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        liveTextParams.topMargin = dp(5);
-        livePreview.addView(liveText, liveTextParams);
+        GuideMotionDemoView animatedPreview =
+                new GuideMotionDemoView(this, shortcut, command, preview);
+        animatedPreview.setContentDescription(
+                "Animated editor demonstration of " + command + " using " + shortcut);
+        LinearLayout.LayoutParams animatedPreviewParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(148));
+        animatedPreviewParams.topMargin = dp(6);
+        livePreview.addView(animatedPreview, animatedPreviewParams);
 
-        final boolean[] applied = new boolean[] {false};
-        final Button[] previewButton = new Button[1];
-        previewButton[0] = action("Run preview  ▶", false, view -> {
-            applied[0] = !applied[0];
-            liveTitle.setText(applied[0] ? "LIVE PREVIEW  ·  AFTER" : "LIVE PREVIEW  ·  BEFORE");
-            liveText.setText(guidePreviewContent(applied[0] ? preview.after : preview.before));
-            previewButton[0].setText(applied[0] ? "Reset preview  ↺" : "Run preview  ▶");
-            previewButton[0].setContentDescription(
-                    (applied[0] ? "Reset" : "Run") + " example for " + shortcut
-                            + " " + command);
-        });
-        LinearLayout.LayoutParams previewButtonParams = new LinearLayout.LayoutParams(
+        Button replay = action("Replay demo  ↻", true, view -> animatedPreview.play());
+        replay.setContentDescription("Replay animated example for " + shortcut
+                + " " + command);
+        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(40));
-        previewButtonParams.topMargin = dp(7);
-        livePreview.addView(previewButton[0], previewButtonParams);
+        replayParams.topMargin = dp(7);
+        livePreview.addView(replay, replayParams);
 
         LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -3793,6 +3784,224 @@ public final class SoulKeysSettingsActivity extends Activity {
                     dp(8), dp(8), paint);
             paint.setAlpha(255);
             paint.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private final class GuideMotionDemoView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String shortcut;
+        private final String command;
+        private final SoulKeysGuidePreview.Example example;
+        private ValueAnimator animator;
+        private float progress;
+
+        GuideMotionDemoView(android.content.Context context, String shortcut,
+                String command, SoulKeysGuidePreview.Example example) {
+            super(context);
+            this.shortcut = shortcut == null ? "" : shortcut;
+            this.command = command == null ? "editor command" : command;
+            this.example = example;
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        void play() {
+            stop();
+            progress = 0.0f;
+            if (prefs.getBoolean("soulkeys_reduce_motion", false)) {
+                progress = 1.0f;
+                invalidate();
+                return;
+            }
+            int speed = Math.max(50, Math.min(150,
+                    prefs.getInt("soulkeys_motion_speed", 100)));
+            animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+            animator.setDuration(Math.max(1L, 1380L * 100L / speed));
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(value -> {
+                progress = (Float) value.getAnimatedValue();
+                invalidate();
+            });
+            animator.start();
+        }
+
+        void stop() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            stop();
+            super.onDetachedFromWindow();
+        }
+
+        private float clamp(float value) {
+            return Math.max(0.0f, Math.min(1.0f, value));
+        }
+
+        private void drawCaption(Canvas canvas, String value, float x, float y, int color) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(dp(8));
+            paint.setColor(color);
+            paint.setAlpha(225);
+            canvas.drawText(value, x, y, paint);
+            paint.setAlpha(255);
+        }
+
+        private void drawCursor(Canvas canvas, float x, float baseline,
+                int accent, float alpha) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.5f));
+            paint.setColor(accent);
+            paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
+            canvas.drawLine(x, baseline - dp(11), x, baseline + dp(3), paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setAlpha(255);
+        }
+
+        private void drawEditorState(Canvas canvas, String source, float top,
+                int foreground, int accent, float alpha) {
+            if (source == null || alpha <= 0.01f) return;
+
+            StringBuilder visible = new StringBuilder();
+            int selectionStart = -1;
+            int selectionEnd = -1;
+            int cursor = -1;
+            for (int i = 0; i < source.length(); i++) {
+                char value = source.charAt(i);
+                if (value == '[') {
+                    selectionStart = visible.length();
+                } else if (value == ']') {
+                    selectionEnd = visible.length();
+                } else if (value == '▏') {
+                    cursor = visible.length();
+                } else {
+                    visible.append(value);
+                }
+            }
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(dp(10));
+            float left = dp(15);
+            float right = getWidth() - dp(15);
+            float x = left;
+            float baseline = top;
+            float lineHeight = dp(17);
+            for (int index = 0; index < visible.length();) {
+                if (index == cursor) {
+                    drawCursor(canvas, x, baseline, accent, alpha);
+                }
+                int codePoint = visible.codePointAt(index);
+                int count = Character.charCount(codePoint);
+                String glyph = visible.substring(index, index + count);
+                if (codePoint == '\n') {
+                    x = left;
+                    baseline += lineHeight;
+                    index += count;
+                    if (baseline > getHeight() - dp(24)) break;
+                    continue;
+                }
+                float glyphWidth = paint.measureText(glyph);
+                if (x + glyphWidth > right && x > left) {
+                    x = left;
+                    baseline += lineHeight;
+                    if (baseline > getHeight() - dp(24)) break;
+                    if (index == cursor) drawCursor(canvas, x, baseline, accent, alpha);
+                }
+                if (index >= selectionStart && index < selectionEnd) {
+                    paint.setColor(accent);
+                    paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 76.0f))));
+                    canvas.drawRoundRect(x - dp(1), baseline - dp(11),
+                            x + glyphWidth + dp(1), baseline + dp(3),
+                            dp(2), dp(2), paint);
+                }
+                paint.setColor(index >= selectionStart && index < selectionEnd
+                        ? accent : foreground);
+                paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
+                canvas.drawText(glyph, x, baseline, paint);
+                x += glyphWidth;
+                index += count;
+            }
+            if (cursor == visible.length()) {
+                drawCursor(canvas, x, baseline, accent, alpha);
+            }
+            paint.setAlpha(255);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            String theme = currentTheme();
+            int deck = SoulKeysTheme.keyboardBackground(theme);
+            int panel = SoulKeysTheme.background(theme);
+            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int muted = SoulKeysTheme.hint(theme, FALLBACK_MUTED);
+            int accent = SoulKeysTheme.accent(theme);
+            float width = getWidth();
+            float height = getHeight();
+            canvas.drawColor(deck);
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(0.6f));
+            paint.setColor(muted);
+            paint.setAlpha(24);
+            for (int i = 1; i < 5; i++) {
+                float x = width * i / 5.0f;
+                canvas.drawLine(x, dp(19), x, height - dp(12), paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setAlpha(255);
+
+            drawCaption(canvas, "EDITOR COMMAND  /  LIVE PREVIEW",
+                    dp(9), dp(12), accent);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(dp(9));
+            float badgeWidth = Math.min(width * 0.56f,
+                    paint.measureText(shortcut) + dp(16));
+            float badgeLeft = width - badgeWidth - dp(8);
+            paint.setColor(SoulKeysTheme.functionBackground(theme));
+            canvas.drawRoundRect(badgeLeft, dp(17), badgeLeft + badgeWidth, dp(35),
+                    dp(6), dp(6), paint);
+            paint.setColor(accent);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(shortcut, badgeLeft + badgeWidth * 0.5f, dp(29), paint);
+
+            float panelTop = dp(41);
+            float panelBottom = height - dp(14);
+            paint.setColor(panel);
+            canvas.drawRoundRect(dp(7), panelTop, width - dp(7), panelBottom,
+                    dp(9), dp(9), paint);
+
+            float p = clamp(progress);
+            float blend = clamp((p - 0.34f) / 0.34f);
+            float beforeAlpha = 1.0f - blend;
+            float afterAlpha = blend;
+            String state = p < 0.34f ? "BEFORE"
+                    : (p < 0.68f ? "APPLYING COMMAND" : "AFTER");
+            drawCaption(canvas, state + "  /  " + command.replace('-', ' ').toUpperCase(),
+                    dp(14), dp(54), p < 0.68f ? accent : foreground);
+            drawEditorState(canvas, example.before, dp(75),
+                    foreground, accent, beforeAlpha);
+            drawEditorState(canvas, example.after, dp(75),
+                    foreground, accent, afterAlpha);
+
+            float trackLeft = dp(9);
+            float trackRight = width - dp(9);
+            float trackY = height - dp(6);
+            paint.setColor(muted);
+            paint.setAlpha(70);
+            canvas.drawRoundRect(trackLeft, trackY, trackRight, trackY + dp(2),
+                    dp(1), dp(1), paint);
+            paint.setColor(accent);
+            paint.setAlpha(230);
+            canvas.drawRoundRect(trackLeft, trackY,
+                    trackLeft + (trackRight - trackLeft) * p, trackY + dp(2),
+                    dp(1), dp(1), paint);
+            paint.setAlpha(255);
         }
     }
 
