@@ -2784,7 +2784,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             if (i > 0) result.append("   →   ");
             String[] keys = steps.get(i);
             for (int j = 0; j < keys.length; j++) {
-                if (j > 0) result.append(" + ");
+                if (j > 0) result.append("  →  ");
                 int start = result.length();
                 result.append('[').append(keys[j]).append(']');
                 ranges.add(new int[] {start, result.length()});
@@ -4087,7 +4087,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 contentWidth += widths[i];
                 if (i + 1 < total) {
                     contentWidth += strokeIds.get(i).equals(strokeIds.get(i + 1))
-                            ? dp(13) : dp(19);
+                            ? dp(19) : dp(25);
                 }
             }
             float available = Math.max(dp(40), getWidth() - dp(28));
@@ -4137,8 +4137,8 @@ public final class SoulKeysSettingsActivity extends Activity {
 
                 if (i + 1 < total) {
                     boolean sameStroke = strokeIds.get(i).equals(strokeIds.get(i + 1));
-                    String separator = sameStroke ? "+" : "→";
-                    float separatorWidth = (sameStroke ? dp(13) : dp(19)) * scale;
+                    String separator = "→";
+                    float separatorWidth = (sameStroke ? dp(19) : dp(25)) * scale;
                     paint.setTextSize(dp(9) * scale);
                     paint.setTextAlign(Paint.Align.CENTER);
                     paint.setColor(muted);
