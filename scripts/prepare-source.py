@@ -2759,9 +2759,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         boolean waiting = mSoulKeysEmacsEngine.hasPending()
                 || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
                 || mSoulKeysGotoLinePromptActive;
-        boolean softModifierActive = mSoulKeysInputController.isControlActive()
-                || mSoulKeysInputController.isMetaActive();
-        if (!control && !alt && !waiting && !softModifierActive) {
+        if (!control && !alt && !waiting) {
             return alreadyConsumed;
         }
 
@@ -3059,7 +3057,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
                 SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
                 keyCode, KeyEvent.keyCodeToString(keyCode), event.getRepeatCount(),
-                normalizeSoulKeysHardwareMetaState(event.getMetaState(), keyCode, event.getAction() == KeyEvent.ACTION_DOWN), event.getEventTime()));
+                normalizeSoulKeysHardwareMetaState(event.getMetaState(), keyCode, true), event.getEventTime()));
         if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;
         switch (keyCode) {''',
     )
@@ -3076,7 +3074,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
                 SoulKeysInputController.Action.UP, SoulKeysInputController.Source.HARDWARE,
                 keyCode, KeyEvent.keyCodeToString(keyCode), 0,
-                normalizeSoulKeysHardwareMetaState(event.getMetaState(), keyCode, event.getAction() == KeyEvent.ACTION_DOWN), event.getEventTime()));
+                normalizeSoulKeysHardwareMetaState(event.getMetaState(), keyCode, false), event.getEventTime()));
         if (handleSoulKeysHardwareKeyUp(keyCode)) return true;
         switch (keyCode) {''',
     )
