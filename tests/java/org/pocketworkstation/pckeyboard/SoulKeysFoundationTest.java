@@ -759,12 +759,18 @@ public final class SoulKeysFoundationTest {
                 0, "cancel", 0, 0, 3110L));
         check(lifecycle.isMetaActive(),
                 "a soft cancellation must not erase a physical Alt modifier");
+        soft.onPress(-1001, "Ctrl", 3125L, 350L);
+        soft.onRelease(-1001, "Ctrl", 3130L, 350L);
+        check(lifecycle.isControlActive(),
+                "soft Ctrl tap must remain independently latched beside physical Alt");
+
         lifecycle.accept(new SoulKeysInputController.KeyEvent(
                 SoulKeysInputController.Action.CANCEL, SoulKeysInputController.Source.HARDWARE,
-                0, "cancel", 0, 0, 3120L));
-        check(!lifecycle.isMetaActive(),
-                "hardware cancellation must clear hardware modifiers without touching soft locks");
+                0, "cancel", 0, 0, 3140L));
+        check(!lifecycle.isMetaActive() && lifecycle.isControlActive(),
+                "hardware cancellation must clear hardware Alt without clearing a soft Ctrl latch");
 
+        lifecycle.resetSession();
         soft.onPress(-1002, "Alt", 4000L, 350L);
         soft.onRelease(-1002, "Alt", 4010L, 350L);
         check(lifecycle.isMetaActive(),
