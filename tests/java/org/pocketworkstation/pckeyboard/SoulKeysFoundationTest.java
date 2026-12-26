@@ -274,10 +274,10 @@ public final class SoulKeysFoundationTest {
         check("▏second line\nfirst line".equals(transposeLines.after),
                 "transpose-lines preview must keep point in the moved line at the same column");
         SoulKeysGuidePreview.Example setMark = SoulKeysGuidePreview.forCommand("set-mark");
-        check("The quick ▏brown fox".equals(setMark.before)
-                        && setMark.before.equals(setMark.after)
+        check("The quick ▏brown fox\nMARK: not set".equals(setMark.before)
+                        && "The quick ▏brown fox\nMARK: saved at cursor".equals(setMark.after)
                         && setMark.detail.contains("without changing the text"),
-                "set-mark preview must save an anchor without changing text or point");
+                "set-mark preview must show the saved anchor without moving point or editing text");
         SoulKeysGuidePreview.Example exchangeMark =
                 SoulKeysGuidePreview.forCommand("exchange-point-and-mark");
         check("The ▏[quick brown] fox".equals(exchangeMark.after),
@@ -304,6 +304,9 @@ public final class SoulKeysFoundationTest {
         check(SoulKeysGuidePreview.forCommand("backward-paragraph").detail
                         .contains("current paragraph"),
                 "backward-paragraph preview must describe its current-paragraph behavior");
+        check("DOCUMENT: line 12\n▏cursor at line start".equals(
+                        SoulKeysGuidePreview.forCommand("goto-line").after),
+                "goto-line preview must show cursor movement, not a text selection");
 
         assertAllBindingsDispatch(
                 SoulKeysReadlineKeymap.defaultBindings(), "Readline");
