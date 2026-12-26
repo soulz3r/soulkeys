@@ -943,6 +943,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private boolean mSoulKeysArgumentHasDigits;
     private boolean mSoulKeysArgumentNegative;
     private int mSoulKeysArgumentValue = 1;
+    private boolean mSoulKeysQuotedInsertActive;
 '''
     if text.count(field_anchor) != 1:
         fail("Could not locate LatinIME preference field anchor")
@@ -970,6 +971,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysArgumentHasDigits = false;
         mSoulKeysArgumentNegative = false;
         mSoulKeysArgumentValue = 1;
+        mSoulKeysQuotedInsertActive = false;
         sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
         fail("Could not locate LatinIME input-view start anchor")
@@ -1139,7 +1141,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         long sequenceNow = android.os.SystemClock.uptimeMillis();
         mSoulKeysKeySequence.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);
         if (!mModCtrl && !mModAlt && !mSoulKeysKeySequence.hasPending()
-                && !mSoulKeysArgumentActive) {
+                && !mSoulKeysArgumentActive && !mSoulKeysQuotedInsertActive) {
             mSoulKeysCanRotateYank = false;
             mSoulKeysLastYankLength = 0;
             return false;
@@ -1150,6 +1152,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
         else if (primaryCode == ' ') keyName = "Space";
         else if (primaryCode == 10) keyName = "Enter";
+        else if (primaryCode == 9 || primaryCode == KeyEvent.KEYCODE_TAB) keyName = "Tab";
         else if (primaryCode == 27) keyName = "Esc";
         else if (primaryCode >= 0 && Character.isValidCodePoint(primaryCode)
                 && !(primaryCode <= Character.MAX_VALUE
@@ -1166,8 +1169,21 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (terminalOwned) {
             if (editorAdapter.forwardTerminalChord(mModCtrl, mModAlt, keyName)) return true;
             mSoulKeysKeySequence.clear();
-            
             return false;
+        }
+        if (mSoulKeysQuotedInsertActive) {
+            mSoulKeysQuotedInsertActive = false;
+            String literal = null;
+            if ("Enter".equals(keyName)) literal = "\n";
+            else if ("Tab".equals(keyName)) literal = "\t";
+            else if (primaryCode >= 0 && Character.isValidCodePoint(primaryCode)
+                    && !Character.isISOControl(primaryCode)
+                    && !(primaryCode <= Character.MAX_VALUE
+                            && Character.isSurrogate((char) primaryCode))) {
+                literal = new String(Character.toChars(primaryCode));
+            }
+            if (literal != null) ic.commitText(literal, 1);
+            return true;
         }
 
         if (mSoulKeysArgumentActive && !mModCtrl && !mModAlt
@@ -1194,6 +1210,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysArgumentHasDigits = false;
             mSoulKeysArgumentNegative = false;
             mSoulKeysArgumentValue = 1;
+            mSoulKeysQuotedInsertActive = false;
             if (mSoulKeysSearchActive) clearSoulKeysSearch(ic, true);
             return true;
         }
@@ -1287,6 +1304,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 ic.commitText("\n", 1);
                 moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
             }
+            return true;
+        }
+        if ("newline".equals(command)) {
+            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) ic.commitText("\n", 1);
+            return true;
+        }
+        if ("quoted-insert".equals(command)) {
+            mSoulKeysQuotedInsertActive = true;
             return true;
         }
         if ("newline-and-indent".equals(command)) {
@@ -1624,6 +1649,73 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysMark = extracted.startOffset;
             ic.setSelection(extracted.startOffset,
                     extracted.startOffset + extracted.text.length());
+            return true;
+        }
+        if ("delete-blank-lines".equals(command)) {
+            android.view.inputmethod.ExtractedText extracted = getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null) return false;
+            String value = extracted.text.toString();
+            int point = extracted.selectionEnd >= 0 ? extracted.selectionEnd : extracted.selectionStart;
+            if (point < 0 || point > value.length()) return false;
+            int lineStart = value.lastIndexOf('\n', Math.max(0, point - 1)) + 1;
+            int lineEnd = value.indexOf('\n', point);
+            if (lineEnd < 0) lineEnd = value.length();
+            int start = lineStart;
+            int end = lineEnd < value.length() ? lineEnd + 1 : lineEnd;
+            boolean blank = value.substring(lineStart, lineEnd).trim().isEmpty();
+            if (blank) {
+                while (start > 0) {
+                    int previousEnd = start - 1;
+                    int previousStart = value.lastIndexOf('\n', Math.max(0, previousEnd - 1)) + 1;
+                    if (!value.substring(previousStart, previousEnd).trim().isEmpty()) break;
+                    start = previousStart;
+                }
+                while (end < value.length()) {
+                    int nextEnd = value.indexOf('\n', end);
+                    if (nextEnd < 0) nextEnd = value.length();
+                    if (!value.substring(end, nextEnd).trim().isEmpty()) {
+                        end = nextEnd < value.length() ? nextEnd + 1 : nextEnd;
+                    } else break;
+                }
+            } else {
+                start = end;
+                while (end < value.length()) {
+                    int nextEnd = value.indexOf('\n', end);
+                    if (nextEnd < 0) nextEnd = value.length();
+                    if (!value.substring(end, nextEnd).trim().isEmpty()) {
+                        end = nextEnd < value.length() ? nextEnd + 1 : nextEnd;
+                    } else break;
+                }
+            }
+            if (end > start) {
+                ic.setSelection(extracted.startOffset + start, extracted.startOffset + end);
+                ic.commitText("", 1);
+            }
+            return true;
+        }
+        if ("transpose-lines".equals(command)) {
+            android.view.inputmethod.ExtractedText extracted = getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null) return false;
+            String value = extracted.text.toString();
+            int point = extracted.selectionEnd >= 0 ? extracted.selectionEnd : extracted.selectionStart;
+            int lineStart = value.lastIndexOf('\n', Math.max(0, point - 1)) + 1;
+            if (lineStart > 0 && point >= 0 && point <= value.length()) {
+                int previousStart = value.lastIndexOf('\n', Math.max(0, lineStart - 2)) + 1;
+                int previousEnd = lineStart - 1;
+                int currentEnd = value.indexOf('\n', lineStart);
+                if (currentEnd < 0) currentEnd = value.length();
+                boolean hasTrailingNewline = currentEnd < value.length();
+                String previousLine = value.substring(previousStart, previousEnd);
+                String currentLine = value.substring(lineStart, currentEnd);
+                String replacement = currentLine + "\n" + previousLine
+                        + (hasTrailingNewline ? "\n" : "");
+                int newPoint = previousStart + Math.max(0, point - lineStart);
+                ic.setSelection(extracted.startOffset + previousStart,
+                        extracted.startOffset + currentEnd + (hasTrailingNewline ? 1 : 0));
+                ic.commitText(replacement, 1);
+                ic.setSelection(extracted.startOffset + newPoint,
+                        extracted.startOffset + newPoint);
+            }
             return true;
         }
         if ("upcase-region".equals(command) || "downcase-region".equals(command)) {
