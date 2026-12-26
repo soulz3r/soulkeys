@@ -7,14 +7,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Pure, validated keymap rules. Platform key events and preference storage live in adapters.
- * This keeps bindings testable without Android and keeps the editing engine independent of layout.
+ * Pure, validated Emacs keymap rules. Android-specific execution stays in LatinIME.
+ * Unsupported desktop-only actions are deliberately not registered.
  */
 public final class SoulKeysKeymap {
     public static final String DISABLED = "disabled";
     public static final long PREFIX_TIMEOUT_MS = 1500L;
 
-    private static final LinkedHashMap<String, String> READLINE_DEFAULTS =
+    private static final LinkedHashMap<String, String> EMACS_DEFAULTS =
             new LinkedHashMap<String, String>();
     private static final Set<String> PREFIX_ROOTS;
 
@@ -23,6 +23,7 @@ public final class SoulKeysKeymap {
         roots.add("C-x");
         roots.add("C-c");
         roots.add("C-h");
+        roots.add("M-g");
         PREFIX_ROOTS = Collections.unmodifiableSet(roots);
 
         bind("C-a", "beginning-of-line");
@@ -31,11 +32,13 @@ public final class SoulKeysKeymap {
         bind("C-f", "forward-char");
         bind("C-p", "previous-line");
         bind("C-n", "next-line");
+        bind("C-v", "scroll-up");
+        bind("M-v", "scroll-down");
         bind("C-d", "delete-char");
         bind("C-Backspace", "backward-delete-char");
         bind("C-k", "kill-line");
-        bind("C-u", "backward-kill-line");
-        bind("C-w", "backward-kill-word");
+        bind("C-u", "universal-argument");
+        bind("C-w", "kill-region");
         bind("C-y", "yank");
         bind("M-y", "rotate-yank");
         bind("C-t", "transpose-chars");
@@ -44,10 +47,13 @@ public final class SoulKeysKeymap {
         bind("C-s", "isearch-forward");
         bind("C-/", "undo");
         bind("C-_", "undo");
-        bind("C-x u", "undo");
+        bind("C-?", "undo");
         bind("C-Space", "set-mark");
-        bind("C-x C-x", "exchange-point-and-mark");
-        bind("C-x h", "select-buffer");
+        bind("C-@", "set-mark");
+        bind("C-o", "open-line");
+        bind("C-j", "newline-and-indent");
+        bind("C-i", "indent-tab");
+
         bind("M-b", "backward-word");
         bind("M-f", "forward-word");
         bind("M-d", "kill-word");
@@ -57,15 +63,37 @@ public final class SoulKeysKeymap {
         bind("M-l", "downcase-word");
         bind("M-c", "capitalize-word");
         bind("M-w", "copy-region");
+        bind("M-@", "mark-word");
+        bind("M-h", "mark-paragraph");
+        bind("M-a", "beginning-of-sentence");
+        bind("M-e", "end-of-sentence");
+        bind("M-\\", "delete-horizontal-space");
+        bind("M-^", "delete-indentation");
         bind("M-<", "beginning-of-buffer");
         bind("M->", "end-of-buffer");
+        bind("M--", "negative-argument");
+        for (int digit = 0; digit <= 9; digit++) {
+            bind("M-" + digit, "digit-argument");
+        }
+
+        bind("C-x C-x", "exchange-point-and-mark");
+        bind("C-x h", "select-buffer");
+        bind("C-x u", "undo");
+        bind("C-x C-_", "undo");
+        bind("C-x C-/", "undo");
+        bind("C-x C-u", "upcase-region");
+        bind("C-x C-l", "downcase-region");
+        bind("C-x C-o", "delete-blank-lines");
+        bind("C-x C-t", "transpose-lines");
+
+        bind("M-g g", "goto-line");
     }
 
     private SoulKeysKeymap() {
     }
 
     private static void bind(String shortcut, String command) {
-        READLINE_DEFAULTS.put(shortcut, command);
+        EMACS_DEFAULTS.put(shortcut, command);
     }
 
     public static Set<String> commands() {
@@ -73,7 +101,7 @@ public final class SoulKeysKeymap {
     }
 
     public static Map<String, String> defaultBindings() {
-        return Collections.unmodifiableMap(new LinkedHashMap<String, String>(READLINE_DEFAULTS));
+        return Collections.unmodifiableMap(new LinkedHashMap<String, String>(EMACS_DEFAULTS));
     }
 
     public static String normalizeCommand(String command) {
@@ -184,7 +212,7 @@ public final class SoulKeysKeymap {
             String custom = customBindings.get(normalized);
             return custom == null ? null : normalizeCommand(custom);
         }
-        return emacsEnabled ? READLINE_DEFAULTS.get(normalized) : null;
+        return emacsEnabled ? EMACS_DEFAULTS.get(normalized) : null;
     }
 
     public static boolean isPrefix(
@@ -193,7 +221,7 @@ public final class SoulKeysKeymap {
         if (normalized == null) return false;
         String start = normalized + " ";
         if (emacsEnabled) {
-            for (String shortcut : READLINE_DEFAULTS.keySet()) {
+            for (String shortcut : EMACS_DEFAULTS.keySet()) {
                 if (shortcut.startsWith(start)) return true;
             }
         }
@@ -206,6 +234,46 @@ public final class SoulKeysKeymap {
         return false;
     }
 
+    /** Returns visible, actionable next chords from the same map used by resolve(). */
+    public static String availableBindings(
+            boolean emacsEnabled, Map<String, String> customBindings, String prefix) {
+        String normalized = normalizeShortcut(prefix);
+        if (normalized == null) return "";
+        LinkedHashMap<String, String> effective = new LinkedHashMap<String, String>();
+        if (emacsEnabled) effective.putAll(EMACS_DEFAULTS);
+        if (customBindings != null) {
+            for (Map.Entry<String, String> entry : customBindings.entrySet()) {
+                String key = normalizeShortcut(entry.getKey());
+                String value = normalizeCommand(entry.getValue());
+                if (key != null && value != null) effective.put(key, value);
+            }
+        }
+        String start = normalized + " ";
+        StringBuilder result = new StringBuilder();
+        int shown = 0;
+        for (Map.Entry<String, String> entry : effective.entrySet()) {
+            if (!entry.getKey().startsWith(start)) continue;
+            if (DISABLED.equals(entry.getValue())) continue;
+            if (shown == 5) break;
+            if (result.length() > 0) result.append("  ·  ");
+            result.append(entry.getKey());
+            shown++;
+        }
+        return result.toString();
+    }
+
+    public static String bindingLabel(String command) {
+        if ("exchange-point-and-mark".equals(command)) return "Mark";
+        if ("select-buffer".equals(command)) return "Mark all";
+        if ("upcase-region".equals(command)) return "Upper";
+        if ("downcase-region".equals(command)) return "Lower";
+        if ("delete-blank-lines".equals(command)) return "Blanks";
+        if ("transpose-lines".equals(command)) return "Transpose";
+        if ("undo".equals(command)) return "Undo";
+        if ("goto-line".equals(command)) return "Line";
+        return command == null ? "" : command.replace('-', ' ');
+    }
+
     /**
      * Returns a conflict description when a binding shadows or is shadowed by a prefix.
      * Exact matches are allowed so users can intentionally override preset commands.
@@ -216,7 +284,7 @@ public final class SoulKeysKeymap {
         if (PREFIX_ROOTS.contains(normalized)) {
             return normalized + " is a prefix key and cannot also be a command";
         }
-        for (String existing : READLINE_DEFAULTS.keySet()) {
+        for (String existing : EMACS_DEFAULTS.keySet()) {
             String conflict = prefixConflict(normalized, existing);
             if (conflict != null) return conflict;
         }
