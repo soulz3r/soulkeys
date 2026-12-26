@@ -41,7 +41,7 @@ Run the full local gate from the repository root:
 ./scripts/test-local.sh
 ```
 
-The script checks shell/Python syntax, runs host-JVM foundation and editor-operation tests, prepares upstream source, builds the Android APK, checks prepared-source integration and verifies the APK signature.
+The script checks shell/Python syntax, runs host-JVM foundation and editor-operation tests, prepares upstream source, builds the Android APK, checks prepared-source integration, verifies package identity and versionCode, checks 16 KB APK alignment, and verifies the APK signature.
 
 The release workflow repeats the source and foundation checks, imports the persistent release key, builds the signed APK, verifies its package identity and 16 KB native alignment, runs prepared-source checks, creates `SHA256SUMS`, and attaches both files to the GitHub pre-release.
 
@@ -66,9 +66,11 @@ Complete these checks on the exact release-candidate commit, not on an earlier b
 - [ ] On-screen Ctrl/Alt tap-to-latch, held chords, one-shot consumption, unlock and cancellation work consistently.
 - [ ] Physical keyboard Ctrl/Alt/Meta, named keys, repeats and multi-key sequences work when a hardware keyboard is available.
 - [ ] Settings guides show the per-command walkthroughs, including before/after previews and the C-x prefix explanation.
-- [ ] Changing Settings options and navigating between sections does not reset the scroll position unexpectedly.\n- [ ] Appearance subpage navigation, pinned state, quick presets, custom color dialogs and resets return to the expected page.
+- [ ] Changing Settings options and navigating between sections does not reset the scroll position unexpectedly.
+- [ ] Appearance subpage navigation, pinned state, quick presets, custom color dialogs and resets return to the expected page.
 - [ ] Verify Readline and Emacs in more than one Android editor. Record which editor does not expose search, selection, undo or complete-buffer features.
-- [ ] Confirm protected fields are not read and terminal-owned input remains terminal-owned.\n- [ ] Verify all new 0.0.8-specific acceptance checks above on the release-candidate APK.
+- [ ] Confirm protected fields are not read and terminal-owned input remains terminal-owned.
+- [ ] Verify all new 0.0.8-specific acceptance checks above on the release-candidate APK.
 
 Record the Android version, device model, keyboard source and editor app for the checks that were actually completed. Do not describe an untested editor as supported.
 

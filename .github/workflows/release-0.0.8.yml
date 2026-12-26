@@ -55,7 +55,7 @@ jobs:
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py
           bash scripts/test-foundation.sh
           test "$(scripts/version.sh --name)" = "0.0.8"
-          test "$(scripts/version.sh --code)" = "7"
+          test "$(scripts/version.sh --code)" = "8"
           test "$(scripts/version.sh --tag)" = "v0.0.8"
           test "$GITHUB_REF_NAME" = "$(scripts/version.sh --tag)"
           grep -Fq "## 0.0.8" CHANGELOG.md
