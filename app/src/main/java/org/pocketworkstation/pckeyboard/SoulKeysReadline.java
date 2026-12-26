@@ -58,6 +58,32 @@ public final class SoulKeysReadline {
     private SoulKeysReadline() {
     }
 
+    /** Finds the start of the paragraph before the cursor, skipping separator whitespace. */
+    public static int paragraphStart(String value, int cursor) {
+        if (value == null || value.isEmpty()) return 0;
+        int point = Math.max(0, Math.min(cursor, value.length()));
+        int before = point;
+        while (before > 0 && Character.isWhitespace(value.charAt(before - 1))) before--;
+        int boundary = value.lastIndexOf("\n\n", before - 1);
+        int target = boundary < 0 ? 0 : boundary + 2;
+        if (target >= before && boundary >= 0) {
+            int previous = value.lastIndexOf("\n\n", boundary - 1);
+            target = previous < 0 ? 0 : previous + 2;
+        }
+        while (target < value.length() && Character.isWhitespace(value.charAt(target))) target++;
+        return Math.min(target, value.length());
+    }
+
+    /** Finds the start of the next paragraph after the cursor. */
+    public static int paragraphEnd(String value, int cursor) {
+        if (value == null || value.isEmpty()) return 0;
+        int point = Math.max(0, Math.min(cursor, value.length()));
+        int boundary = value.indexOf("\n\n", point);
+        int target = boundary < 0 ? value.length() : boundary + 2;
+        while (target < value.length() && Character.isWhitespace(value.charAt(target))) target++;
+        return Math.min(target, value.length());
+    }
+
     /** Returns a UTF-16 length suitable for InputConnection.deleteSurroundingText. */
     public static int charsToLineBoundary(String value, boolean backwards) {
         if (value == null || value.isEmpty()) return 0;
