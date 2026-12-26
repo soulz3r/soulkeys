@@ -27,11 +27,9 @@ public final class SoulKeysEditorAdapter {
         return editorInfo != null && editorInfo.inputType == InputType.TYPE_NULL;
     }
 
-    public boolean isSensitive() {
+    /** Password fields are a hard no-command boundary. */
+    public boolean isPasswordField() {
         if (editorInfo == null) return false;
-        if ((editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
-            return true;
-        }
         int inputClass = editorInfo.inputType & InputType.TYPE_MASK_CLASS;
         int variation = editorInfo.inputType & InputType.TYPE_MASK_VARIATION;
         if (inputClass == InputType.TYPE_CLASS_TEXT) {
@@ -41,6 +39,12 @@ public final class SoulKeysEditorAdapter {
         }
         return inputClass == InputType.TYPE_CLASS_NUMBER
                 && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
+    /** A no-personalized-learning field is editable, but its text must never be read. */
+    public boolean isSensitive() {
+        return isPasswordField() || (editorInfo != null
+                && (editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
     }
 
     public boolean mayReadText() {
