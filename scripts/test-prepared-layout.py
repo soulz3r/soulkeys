@@ -207,9 +207,12 @@ for marker in (
     "mSoulKeysInputState.otherKeyPressed()",
     "mSoulKeysInputState.consumeLatchedModifiers()",
     "syncSoulKeysSoftModifiers()",
+    "if ((mModCtrl || mModAlt)",
+    "text.codePointCount(0, text.length()) == 1",
+    "handleSoulKeysEditorCommand(primaryCode)",
 ):
     if marker not in text_callback:
-        sys.exit("Text-backed keys must participate in the soft modifier lifecycle.")
+        sys.exit("Text-backed keys must use the shared soft modifier command and consume lifecycle.")
 
 if "mModCtrl = mSoulKeysInputState.isControlActive();" not in ime_source:
     sys.exit("Hardware modifier cleanup does not restore the shared soft modifier state.")
@@ -226,7 +229,7 @@ if "android.os.SystemClock.uptimeMillis()" not in ime_source:
 if "if (isSoulKeysSoftModifier(primaryCode))" not in ime_source:
     sys.exit("On-screen modifier key events are still reaching the upstream modifier switch.")
 
-    "if (!\"yank\".equals(command) && !\"rotate-yank\".equals(command))",
+if 'if (!"yank".equals(command) && !"rotate-yank".equals(command))' not in ime_source:
     sys.exit("Soft modifier state is not reset after input-view initialization.")
 
 if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
