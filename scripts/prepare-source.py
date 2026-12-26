@@ -1010,6 +1010,112 @@ def prepare_editor_modes(java_dir: Path) -> None:
         return adapter.completeText(65536);
     }
 
+    /**
+     * Get the absolute cursor position without requiring the host to expose its
+     * entire document. ExtractedText is often only a window on mobile editors.
+     */
+    private int getSoulKeysCursorOffset(InputConnection ic) {
+        if (ic != null) {
+            android.view.inputmethod.ExtractedTextRequest request =
+                    new android.view.inputmethod.ExtractedTextRequest();
+            android.view.inputmethod.ExtractedText extracted =
+                    ic.getExtractedText(request, 0);
+            if (extracted != null && extracted.text != null && extracted.startOffset >= 0
+                    && extracted.selectionEnd >= 0
+                    && extracted.selectionEnd <= extracted.text.length()) {
+                return extracted.startOffset + extracted.selectionEnd;
+            }
+        }
+        return mLastSelectionEnd >= 0 ? mLastSelectionEnd : -1;
+    }
+
+    /** Read just the marked range, rather than requiring a complete document snapshot. */
+    private String getSoulKeysMarkedText(
+            InputConnection ic, SoulKeysReadline.Region region, int point) {
+        if (ic == null || region == null || point < region.start || point > region.end) return null;
+        int before = point - region.start;
+        int after = region.end - point;
+        CharSequence left = before == 0 ? "" : ic.getTextBeforeCursor(before, 0);
+        CharSequence right = after == 0 ? "" : ic.getTextAfterCursor(after, 0);
+        if (left == null || right == null || left.length() != before || right.length() != after) {
+            return null;
+        }
+        return left.toString() + right.toString();
+    }
+
+    /**
+     * Apply C-w/M-w to either Android's native selection or the stored Emacs
+     * mark. This avoids getExtractedText's complete-buffer requirement, which
+     * varies between EditText, WebView and third-party editor implementations.
+     */
+    private boolean handleSoulKeysRegion(InputConnection ic, boolean kill) {
+        if (ic == null) return true;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            String value = selected.toString();
+            if (!kill) {
+                rememberSoulKeysKill(value);
+                return true;
+            }
+            if (ic.commitText("", 1)) {
+                rememberSoulKeysKill(value);
+                mSoulKeysMark = -1;
+            }
+            return true;
+        }
+
+        int point = getSoulKeysCursorOffset(ic);
+        SoulKeysReadline.Region region =
+                SoulKeysReadline.resolveAbsoluteRegion(mSoulKeysMark, point);
+        if (region == null || region.end - region.start > 65536) return true;
+        String value = getSoulKeysMarkedText(ic, region, point);
+        if (value == null || value.isEmpty()) return true;
+        if (!kill) {
+            rememberSoulKeysKill(value);
+            return true;
+        }
+
+        int before = point - region.start;
+        int after = region.end - point;
+        boolean deleted = ic.deleteSurroundingText(before, after);
+        if (!deleted && ic.setSelection(region.start, region.end)) {
+            deleted = ic.commitText("", 1);
+        }
+        if (deleted) {
+            rememberSoulKeysKill(value);
+            mSoulKeysMark = -1;
+        }
+        return true;
+    }
+
+    private boolean handleSoulKeysRegionCase(InputConnection ic, boolean uppercase) {
+        if (ic == null) return true;
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            String value = selected.toString();
+            String converted = uppercase
+                    ? value.toUpperCase(java.util.Locale.ROOT)
+                    : value.toLowerCase(java.util.Locale.ROOT);
+            if (ic.commitText(converted, 1)) mSoulKeysMark = -1;
+            return true;
+        }
+
+        int point = getSoulKeysCursorOffset(ic);
+        SoulKeysReadline.Region region =
+                SoulKeysReadline.resolveAbsoluteRegion(mSoulKeysMark, point);
+        if (region == null || region.end - region.start > 65536) return true;
+        String value = getSoulKeysMarkedText(ic, region, point);
+        if (value == null || value.isEmpty()) return true;
+        String converted = uppercase
+                ? value.toUpperCase(java.util.Locale.ROOT)
+                : value.toLowerCase(java.util.Locale.ROOT);
+        if (ic.setSelection(region.start, region.end)
+                && ic.commitText(converted, 1)) {
+            mSoulKeysMark = -1;
+        }
+        return true;
+    }
+
     private void clearSoulKeysSearch(InputConnection ic, boolean restoreOrigin) {
         if (ic != null && mSoulKeysSearchActive) {
             if (restoreOrigin && mSoulKeysSearchOriginStart >= 0
@@ -1333,10 +1439,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("isearch-backward".equals(command)) {
-            return beginSoulKeysSearch(ic, true);
+            beginSoulKeysSearch(ic, true);
+            return true;
         }
         if ("isearch-forward".equals(command)) {
-            return beginSoulKeysSearch(ic, false);
+            beginSoulKeysSearch(ic, false);
+            return true;
         }
         if ("undo".equals(command)) {
             if (editorAdapter.supportsUndo()) {
@@ -1795,27 +1903,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("set-mark".equals(command)) {
-            android.view.inputmethod.ExtractedText extracted =
-                    getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null) return false;
-            int point = extracted.selectionEnd >= 0
-                    ? extracted.selectionEnd : extracted.selectionStart;
-            if (point < 0 || point > extracted.text.length()) return false;
-            mSoulKeysMark = extracted.startOffset + point;
+            int point = getSoulKeysCursorOffset(ic);
+            if (point >= 0) mSoulKeysMark = point;
             return true;
         }
         if ("exchange-point-and-mark".equals(command)) {
-            android.view.inputmethod.ExtractedText extracted =
-                    getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null || mSoulKeysMark < extracted.startOffset
-                    || mSoulKeysMark > extracted.startOffset + extracted.text.length()) {
-                return false;
-            }
-            int relativePoint = extracted.selectionEnd >= 0
-                    ? extracted.selectionEnd : extracted.selectionStart;
-            if (relativePoint < 0 || relativePoint > extracted.text.length()) return false;
-            int point = extracted.startOffset + relativePoint;
-            if (ic.setSelection(point, mSoulKeysMark)) {
+            int point = getSoulKeysCursorOffset(ic);
+            if (point >= 0 && mSoulKeysMark >= 0 && ic.setSelection(point, mSoulKeysMark)) {
                 mSoulKeysMark = point;
             }
             return true;
@@ -1897,22 +1991,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("upcase-region".equals(command) || "downcase-region".equals(command)) {
-            android.view.inputmethod.ExtractedText extracted =
-                    getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null) return false;
-            SoulKeysReadline.Region region = SoulKeysReadline.resolveRegion(
-                    extracted.startOffset, extracted.text.length(), mSoulKeysMark,
-                    extracted.selectionStart, extracted.selectionEnd);
-            if (region != null) {
-                String selected = extracted.text.subSequence(region.start, region.end).toString();
-                String converted = "upcase-region".equals(command)
-                        ? selected.toUpperCase(java.util.Locale.ROOT)
-                        : selected.toLowerCase(java.util.Locale.ROOT);
-                ic.setSelection(extracted.startOffset + region.start,
-                        extracted.startOffset + region.end);
-                ic.commitText(converted, 1);
-            }
-            return true;
+            return handleSoulKeysRegionCase(
+                    ic, "upcase-region".equals(command));
         }
         if ("mark-word".equals(command) || "mark-paragraph".equals(command)) {
             android.view.inputmethod.ExtractedText extracted =
@@ -1952,25 +2032,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("copy-region".equals(command) || "kill-region".equals(command)) {
-            android.view.inputmethod.ExtractedText extracted =
-                    getSoulKeysCompleteExtractedText(ic);
-            if (extracted == null) return false;
-            SoulKeysReadline.Region region = SoulKeysReadline.resolveRegion(
-                    extracted.startOffset, extracted.text.length(), mSoulKeysMark,
-                    extracted.selectionStart, extracted.selectionEnd);
-            if (region != null) {
-                rememberSoulKeysKill(
-                        extracted.text.subSequence(region.start, region.end).toString());
-                if ("kill-region".equals(command)) {
-                    int absoluteStart = extracted.startOffset + region.start;
-                    int absoluteEnd = extracted.startOffset + region.end;
-                    if (ic.setSelection(absoluteStart, absoluteEnd)) {
-                        ic.commitText("", 1);
-                        mSoulKeysMark = -1;
-                    }
-                }
-            }
-            return true;
+            return handleSoulKeysRegion(ic, "kill-region".equals(command));
         }
         return false;
     }
