@@ -4073,7 +4073,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             drawEditorState(canvas, example.after, dp(75),
                     foreground, accent, afterAlpha);
             drawGuideModeLine(canvas, height - dp(38), height - dp(14),
-                    panel, foreground, muted, accent, p);
+                    deck, foreground, muted, accent, p);
 
             float trackLeft = dp(9);
             float trackRight = width - dp(9);
