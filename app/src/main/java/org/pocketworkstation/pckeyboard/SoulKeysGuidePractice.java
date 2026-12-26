@@ -257,7 +257,7 @@ public final class SoulKeysGuidePractice {
             if ("scroll-up".equals(name) || "scroll-down".equals(name)) {
                 StringBuilder document = new StringBuilder();
                 for (int line = 1; line <= 24; line++) {
-                    if (line > 1) document.append('\\n');
+                    if (line > 1) document.append('\n');
                     document.append("Practice line ").append(line);
                 }
                 String value = document.toString();
@@ -324,7 +324,7 @@ public final class SoulKeysGuidePractice {
         return new Scenario(name,
                 "Follow the walkthrough and try the shortcut in an editor where this behavior "
                         + "is observable. This practice field will not award an automatic pass.",
-                reason, CheckType.MANUAL, initial, expected);
+                reason, CheckType.MANUAL, initial, expected, new String[0]);
     }
 
     public static CheckResult check(Scenario scenario, String actualText,
