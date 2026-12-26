@@ -2864,10 +2864,12 @@ public final class SoulKeysSettingsActivity extends Activity {
                         : "Try Readline Ctrl+W, then restore the removed word with Ctrl+Y.");
         final String[][] steps = emacs
                 ? new String[][] {
-                    {"START", "Put the cursor just before the words you want to work with.",
+                    {"START", "Put the cursor just before “quick”.",
                             "The ▏quick brown fox", "No command has run yet.", ""},
-                    {"SET A REGION", "Tap Ctrl, then Space to set the mark. Move the cursor to the end of “quick brown”.",
-                            "The [quick brown]▏ fox", "C-Space sets the anchor; moving the cursor creates the region.", "C-Space"},
+                    {"SET MARK", "Tap Ctrl, then Space to save the mark. The cursor stays where it is.",
+                            "The ▏quick brown fox", "C-Space saves the anchor; it does not select text yet.", "C-Space"},
+                    {"EXTEND REGION", "Tap Alt, then F. Repeat Alt+F once more to move across “quick brown” and extend the region.",
+                            "The [quick brown]▏ fox", "M-f moves forward by word; two strokes select both words.", "M-f M-f"},
                     {"KILL THE REGION", "Tap Ctrl, then W. The selected text is removed and saved in the kill ring.",
                             "The ▏ fox\nKILL RING: quick brown", "C-w kills the active region in Emacs mode.", "C-w"},
                     {"YANK IT BACK", "Tap Ctrl, then Y to insert the newest kill-ring entry at the cursor.",
@@ -2875,11 +2877,11 @@ public final class SoulKeysSettingsActivity extends Activity {
                 }
                 : new String[][] {
                     {"START", "Place the cursor immediately after “two”.",
-                            "one two▏ three", "The cursor is just after the word you want to remove.", ""},
+                            "one two▏three", "The cursor is just after the word you want to remove.", ""},
                     {"KILL BACKWARD", "Tap Ctrl once to enable it, then tap W. Readline removes back to the previous whitespace boundary.",
-                            "one ▏ three\nKILL RING: two", "C-w is whitespace-boundary word deletion in Readline.", "C-w"},
+                            "one ▏three\nKILL RING: two", "C-w is whitespace-boundary word deletion in Readline.", "C-w"},
                     {"YANK IT BACK", "Tap Ctrl, then Y to restore the text saved by the kill.",
-                            "one two▏ three", "C-y inserts the newest kill-ring entry at the cursor.", "C-y"}
+                            "one two▏three", "C-y inserts the newest kill-ring entry at the cursor.", "C-y"}
                 };
         final int[] stepIndex = new int[] {0};
         TextView progress = text("", 10, accentColor());
@@ -2938,7 +2940,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             stateTitle.setText("EDITOR PREVIEW");
             editor.setText(guidePreviewContent(current[2]));
             String status = "READY";
-            if ("SET A REGION".equals(current[0])) status = "MARK SET";
+            if ("SET MARK".equals(current[0])) status = "MARK SET";
+            else if ("EXTEND REGION".equals(current[0])) status = "REGION ACTIVE";
             else if ("KILL THE REGION".equals(current[0])
                     || "KILL BACKWARD".equals(current[0])) status = "KILLED";
             else if ("YANK IT BACK".equals(current[0])) status = "YANKED";
