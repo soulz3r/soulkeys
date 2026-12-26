@@ -97,13 +97,11 @@ public final class SoulKeysInputState {
     /** Prevent a legacy editor fallback from resurrecting a consumed Ctrl tap. */
     public void clearControlLatch() {
         controlLatched = false;
-        controlLocked = false;
     }
 
     /** Prevent a legacy editor fallback from resurrecting a consumed Alt tap. */
     public void clearMetaLatch() {
         metaLatched = false;
-        metaLocked = false;
     }
 
     public void clear() {

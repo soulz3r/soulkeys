@@ -382,10 +382,18 @@ public final class SoulKeysFoundationTest {
                 "a combined held chord must clear both modifiers after release");
 
         state.modifierPressed(SoulKeysInputState.CONTROL);
-        state.modifierReleased(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 3000L);
         state.clearControlLatch();
         check(!state.isControlActive(),
-                "a normal editor fallback must not leave Ctrl latched");
+                "a normal editor fallback must not leave one-shot Ctrl latched");
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 3200L);
+        state.modifierPressed(SoulKeysInputState.CONTROL);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 3300L);
+        state.clearControlLatch();
+        check(state.isControlActive(),
+                "clearing a one-shot Ctrl latch must not clear a persistent lock");
+        state.clear();
 
         state.modifierPressed(SoulKeysInputState.META);
         state.modifierReleased(SoulKeysInputState.META);
