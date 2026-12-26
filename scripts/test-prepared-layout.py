@@ -443,6 +443,9 @@ for marker in (
     "getSoulKeysActiveRegion(point)",
     "getSoulKeysMarkedText(ic, region, point)",
     "deleteSurroundingText(before, after)",
+    "getSelectedText(0)",
+    "mLastSelectionStart != mLastSelectionEnd",
+    "ic.setSelection(start, end)",
     "mSoulKeysMark = -1;",
 ):
     if marker not in region_handler_source:
