@@ -123,7 +123,7 @@ import android.widget.TextView;
             int key = SoulKeysTheme.background(theme);
             int function = SoulKeysTheme.functionBackground(theme);
             int accent = SoulKeysTheme.accent(theme);
-            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int foreground = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
             float width = getWidth();
             float height = getHeight();
             canvas.drawColor(deck);
