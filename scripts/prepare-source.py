@@ -995,6 +995,13 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
                 keyboard_attr("keyWidth"), "30%p" if has_settings_key or is_web_row else "40%p"
             )
             comma.set(keyboard_attr("keyWidth"), "10%p")
+            period = next(
+                (key for key in row_keys if key.get(keyboard_attr("keyLabel")) == "."),
+                None,
+            )
+            if period is None:
+                fail(f"{description} bottom row is missing its period key")
+            period.set(keyboard_attr("shiftLabel"), ">")
             if "@integer/key_tab" in by_code:
                 by_code["@integer/key_tab"].set(keyboard_attr("keyWidth"), "10%p")
             if "@integer/key_return" in by_code:
