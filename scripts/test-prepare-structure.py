@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Guard the modular source-preparation architecture against regressions."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "scripts/prepare_source"
+ENTRY_POINT = ROOT / "scripts/prepare-source.py"
+TEMPLATE_DIR = PACKAGE / "templates/editor_mode"
+
+
+def fail(message: str) -> None:
+    sys.exit(f"Preparation structure check failed: {message}")
+
+
+def line_count(path: Path) -> int:
+    return len(path.read_text(encoding="utf-8").splitlines())
+
+
+if not PACKAGE.is_dir() or not ENTRY_POINT.is_file():
+    fail("the source-preparation package or entry point is missing")
+
+python_sources = [ENTRY_POINT, *sorted(PACKAGE.rglob("*.py"))]
+for path in python_sources:
+    try:
+        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except SyntaxError as error:
+        fail(f"{path.relative_to(ROOT)} has invalid Python syntax: {error}")
+
+module_limits = {
+    "entry point": (ENTRY_POINT, 130),
+}
+for path in sorted(PACKAGE.rglob("*.py")):
+    module_limits[path.relative_to(ROOT).as_posix()] = (path, 600)
+for name, (path, limit) in module_limits.items():
+    if line_count(path) > limit:
+        fail(f"{name} is {line_count(path)} lines; the limit is {limit}")
+
+required_modules = {
+    "__init__.py",
+    "common.py",
+    "resources.py",
+    "keyboard_defaults.py",
+    "standard_layouts.py",
+    "editor_activity.py",
+    "editor_mode_pipeline.py",
+    "repeatable_keys.py",
+    "shift_behavior.py",
+    "pointer_tracker.py",
+    "keyboard_view_surface.py",
+    "keyboard_base_view.py",
+    "keyboard_base_setup.py",
+    "keyboard_key_rendering.py",
+    "keyboard_popup_preview.py",
+    "ime_navigation_bar.py",
+    "keyboard_appearance.py",
+    "mode_line_renderer.py",
+    "haptics.py",
+    "notification_receiver.py",
+    "platform_notifications.py",
+    "java_validation.py",
+}
+available_modules = {path.name for path in PACKAGE.glob("*.py")}
+missing_modules = sorted(required_modules - available_modules)
+if missing_modules:
+    fail("missing focused modules: " + ", ".join(missing_modules))
+
+if not TEMPLATE_DIR.is_dir():
+    fail("the ordered editor-mode Java template directory is missing")
+fragments = sorted(TEMPLATE_DIR.glob("*.javafrag"))
+if len(fragments) != 40:
+    fail(f"expected 40 ordered Java fragments, found {len(fragments)}")
+fragment_names = {path.name for path in fragments}
+for number in range(1, 36):
+    prefix = f"{number:02d}_"
+    if not any(name.startswith(prefix) for name in fragment_names):
+        fail(f"missing original editor-mode fragment group {prefix}")
+for suffix in (
+    "22a_editor_navigation.javafrag",
+    "22b_editor_text_edits.javafrag",
+    "22c_editor_word_operations.javafrag",
+    "22d_editor_buffer_operations.javafrag",
+    "22e_editor_region_operations.javafrag",
+):
+    if suffix not in fragment_names:
+        fail(f"missing extracted command-family template {suffix}")
+for path in fragments:
+    if line_count(path) > 350:
+        fail(f"{path.name} is still oversized at {line_count(path)} lines")
+
+common_source = (PACKAGE / "common.py").read_text(encoding="utf-8")
+pipeline_source = (PACKAGE / "editor_mode_pipeline.py").read_text(encoding="utf-8")
+if "sorted(directory.glob(\"*.javafrag\"))" not in common_source:
+    fail("Java template fragments are not loaded in deterministic order")
+if 'load_template_fragments("editor_mode")' not in pipeline_source:
+    fail("editor-mode preparation does not use the fragment loader")
+
+required_command_helpers = {
+    "handleSoulKeysEditorNavigationCommand",
+    "handleSoulKeysEditorTextCommand",
+    "handleSoulKeysEditorWordCommand",
+    "handleSoulKeysEditorBufferCommand",
+    "handleSoulKeysEditorRegionCommand",
+}
+template_source = "\n".join(path.read_text(encoding="utf-8") for path in fragments)
+missing_helpers = sorted(name for name in required_command_helpers if name not in template_source)
+if missing_helpers:
+    fail("missing editor command-family helpers: " + ", ".join(missing_helpers))
+
+entry_source = ENTRY_POINT.read_text(encoding="utf-8")
+ordered_calls = (
+    "prepare_keyboard_defaults(",
+    "prepare_standard_layouts(",
+    "prepare_repeatable_character_keys(",
+    "prepare_main_activity(",
+    "prepare_editor_modes(",
+    "prepare_shift_behavior(",
+    "prepare_keyboard_view(",
+    "prepare_motion(",
+    "prepare_keyboard_appearance(",
+    "prepare_mode_line_renderer(",
+    "prepare_sound(",
+    "prepare_haptics(",
+    "prepare_ime_navigation_bar(",
+    "prepare_notification_receiver(",
+    "prepare_platform_notifications(",
+    "validate_java_braces(",
+)
+positions = [entry_source.find(name) for name in ordered_calls]
+if any(position < 0 for position in positions) or positions != sorted(positions):
+    fail("the source-preparation orchestration order changed")
+
+print("[OK] Modular source-preparation structure is consistent.")
