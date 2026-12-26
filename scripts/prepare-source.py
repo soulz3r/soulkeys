@@ -2053,6 +2053,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         SoulKeysEmacsEngine.Dispatch dispatch = mSoulKeysEmacsEngine.dispatch(
                 presetBindings, customBindings, controlActive, metaActive, keyName, sequenceNow);
         if (dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING) {
+            reportSoulKeysGuidePracticeCommand(
+                    ic, "prefix:" + dispatch.pendingPrefix);
             scheduleSoulKeysPrefixExpiry(dispatch.pendingPrefix);
             return reportSoulKeysCommandResult(
                     SoulKeysCommandResult.PENDING, "key prefix");
