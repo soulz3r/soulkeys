@@ -356,6 +356,19 @@ public final class SoulKeysGuidePractice {
                 reason, CheckType.MANUAL, initial, expected, new String[0]);
     }
 
+    private static String shortcutFor(java.util.Map<String, String> bindings,
+            String command, String fallback) {
+        String normalized = SoulKeysKeymap.normalizeCommand(command);
+        if (normalized == null || bindings == null) return fallback;
+        for (java.util.Map.Entry<String, String> entry : bindings.entrySet()) {
+            if (normalized.equals(SoulKeysKeymap.normalizeCommand(entry.getValue()))) {
+                String candidate = SoulKeysKeymap.normalizeShortcut(entry.getKey());
+                if (candidate != null && !candidate.isEmpty()) return candidate;
+            }
+        }
+        return fallback;
+    }
+
     private static String[] commandSequence(String[] shortcuts, String[] commands) {
         java.util.ArrayList<String> sequence = new java.util.ArrayList<String>();
         int count = Math.min(shortcuts == null ? 0 : shortcuts.length,
