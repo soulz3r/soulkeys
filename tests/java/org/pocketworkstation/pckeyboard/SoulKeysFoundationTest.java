@@ -86,9 +86,11 @@ public final class SoulKeysFoundationTest {
                 "Ln 8 · Col 14", "");
         check("Ln 8 · Col 14".equals(modeLine.position),
                 "normal status state retains the live cursor position");
-        check("Ln 2 · Col 3".equals(SoulKeysModeLine.cursorPosition("one\n😀x", 7))
+        check("Ln 2 · Col 4".equals(SoulKeysModeLine.cursorPosition("one\n😀x", 7))
+                        && "Ln 1 · Col 9".equals(SoulKeysModeLine.cursorPosition("a\tx", 2))
+                        && "Ln 1 · Col 2".equals(SoulKeysModeLine.cursorPosition("e\u0301x", 2))
                         && "".equals(SoulKeysModeLine.cursorPosition("one", 4)),
-                "cursor position is Unicode-aware and rejects offsets outside the snapshot");
+                "cursor position follows visual tab, wide-codepoint and combining-mark columns");
         modeLine = SoulKeysModeLine.describe(
                 "emacs", false, false, "", true, true, "find", false, false, false);
         check("REVERSE".equals(modeLine.hint) && "find".equals(modeLine.detail),
