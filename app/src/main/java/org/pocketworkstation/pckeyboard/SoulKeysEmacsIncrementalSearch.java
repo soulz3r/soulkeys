@@ -8,7 +8,7 @@ final class SoulKeysEmacsIncrementalSearch {
     SoulKeysCommandResult beginSearch(Editor editor, boolean backwards) {
         if (!editor.isSafeForTextCommands()) return SoulKeysCommandResult.UNSUPPORTED;
         Snapshot snapshot = editor.snapshot();
-        if (!valid(snapshot)) return SoulKeysCommandResult.UNSUPPORTED;
+        if (!SoulKeysEmacsCommandExecutor.valid(snapshot)) return SoulKeysCommandResult.UNSUPPORTED;
         searchActive = true;
         searchBackward = backwards;
         searchQuery = "";
@@ -58,7 +58,7 @@ final class SoulKeysEmacsIncrementalSearch {
 
     private SoulKeysCommandResult updateSearch(Editor editor, boolean advance) {
         Snapshot snapshot = editor.snapshot();
-        if (!valid(snapshot)) {
+        if (!SoulKeysEmacsCommandExecutor.valid(snapshot)) {
             clearSearch();
             return SoulKeysCommandResult.UNSUPPORTED;
         }
