@@ -940,7 +940,10 @@ for marker in (
     if marker not in settings_source:
         sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
 
-if "ValueAnimator.INFINITE" in settings_source:
+guide_demo_start = settings_source.index("private final class GuideMotionDemoView")
+guide_demo_end = settings_source.index("private final class MotionDemoView", guide_demo_start)
+guide_demo_source = settings_source[guide_demo_start:guide_demo_end]
+if "ValueAnimator.INFINITE" in guide_demo_source:
     sys.exit("Guide demos must play once and return to the beginning, not loop forever.")
 
 if settings_source.count("new Button(this)") != 7:
