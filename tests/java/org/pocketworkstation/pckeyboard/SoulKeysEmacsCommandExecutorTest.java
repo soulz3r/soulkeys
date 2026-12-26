@@ -314,9 +314,9 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "C-g cancels search");
         check(editor.selectionStart == 0 && editor.selectionEnd == 0 && !executor.isSearching(),
                 "search cancellation restores the original cursor");
-        result(executor.execute("isearch-backward", 1, editor), SoulKeysCommandResult.PENDING,
-                "reverse search enters pending state");
         editor.setSelection(8, 8);
+        result(executor.execute("isearch-backward", 1, editor), SoulKeysCommandResult.PENDING,
+                "reverse search enters pending state from the current point");
         result(executor.searchInput('t', editor), SoulKeysCommandResult.PENDING,
                 "reverse search accepts input");
         result(executor.acceptSearch(editor), SoulKeysCommandResult.EXECUTED,
