@@ -372,61 +372,62 @@ if '"unix-word-rubout".equals(command)' not in ime_source:
 if 'showSoulKeysBindings()' not in ime_source:
     sys.exit("The C-h b Emacs binding reference is missing from the generated IME.")
 
-if "mSoulKeysInputState.otherKeyPressed()" not in ime_source:
-    sys.exit("On-screen Ctrl/Alt events are not using the SoulKeys input state machine.")
-if "if (handled) mSoulKeysInputState.consumeLatchedModifiers();" in ime_source:
-    sys.exit("Hardware one-shot modifiers must be consumed even when a key is unbound.")
+if "mSoulKeysSoftInputAdapter.onPress(" not in ime_source:
+    sys.exit("The legacy touch renderer is not routed through the normalized soft-input adapter.")
+if "mSoulKeysSoftInputAdapter.onRelease(" not in ime_source:
+    sys.exit("Touch key release is not routed through the normalized soft-input adapter.")
+if "mSoulKeysSoftInputAdapter.cancel()" not in ime_source:
+    sys.exit("Touch cancellation is not routed through the normalized soft-input adapter.")
+if "mSoulKeysInputController.noteOtherKeyPressed()" not in ime_source:
+    sys.exit("Text-backed and hardware inputs must notify the shared controller.")
+if "mSoulKeysInputController.consumeLatchedModifiers()" not in ime_source:
+    sys.exit("One-shot modifiers must be consumed by the shared controller.")
 hardware_dispatch = ime_source.find(
     "handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);")
 hardware_consume = ime_source.find(
-    "mSoulKeysInputState.consumeLatchedModifiers();", hardware_dispatch)
+    "mSoulKeysInputController.consumeLatchedModifiers();", hardware_dispatch)
 if hardware_dispatch < 0 or hardware_consume < hardware_dispatch:
     sys.exit("Hardware keys must consume one-shot modifiers after every dispatch.")
 touch_dispatch = ime_source.find(
     "boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);")
 touch_consume = ime_source.find(
-    "mSoulKeysInputState.consumeLatchedModifiers();", touch_dispatch)
+    "mSoulKeysInputController.consumeLatchedModifiers();", touch_dispatch)
 if touch_dispatch < 0 or touch_consume < touch_dispatch:
     sys.exit("Touch keys must consume one-shot modifiers even when unbound.")
 text_start = ime_source.find("public void onText(CharSequence text)")
 text_end = ime_source.find("public void onCancel()", text_start + 1)
 text_callback = ime_source[text_start:text_end] if text_start >= 0 and text_end > text_start else ""
 for marker in (
-    "mSoulKeysInputState.otherKeyPressed()",
-    "mSoulKeysInputState.consumeLatchedModifiers()",
-    "syncSoulKeysSoftModifiers()",
+    "mSoulKeysInputController.noteOtherKeyPressed()",
+    "mSoulKeysInputController.consumeLatchedModifiers()",
+    "syncSoulKeysModifiers()",
     "if ((mModCtrl || mModAlt)",
     "Character.codePointCount(text, 0, text.length()) == 1",
     "handleSoulKeysEditorCommand(primaryCode)",
     "mKeyboardSwitcher.onKey(primaryCode)",
 ):
     if marker not in text_callback:
-        sys.exit("Text-backed keys must use the shared soft modifier command and consume lifecycle.")
-
+        sys.exit("Text-backed keys must use shared modifier state and consume lifecycle.")
 hardware_start = ime_source.find("private boolean handleSoulKeysHardwareKeyDown")
 hardware_end = ime_source.find("private boolean handleSoulKeysHardwareKeyUp", hardware_start + 1)
 hardware_source = ime_source[hardware_start:hardware_end] if hardware_start >= 0 and hardware_end > hardware_start else ""
-if "mSoulKeysInputState.otherKeyPressed();" not in hardware_source:
-    sys.exit("Hardware keys must mark a held on-screen modifier as a used chord.")
-
-if "mModCtrl = mSoulKeysInputState.isControlActive();" not in ime_source:
-    sys.exit("Hardware modifier cleanup does not restore the shared soft modifier state.")
-
-if "handleSoulKeysSoftModifierPress(primaryCode)" not in ime_source:
-    sys.exit("On-screen modifier press is not normalized by SoulKeys.")
-
-if "handleSoulKeysSoftModifierRelease(primaryCode)" not in ime_source:
-    sys.exit("On-screen modifier release is not normalized by SoulKeys.")
-if "android.os.SystemClock.uptimeMillis()" not in ime_source:
-    sys.exit("Ctrl/Alt lock gestures must use the monotonic event clock.")
-
-
-if "if (isSoulKeysSoftModifier(primaryCode))" not in ime_source:
-    sys.exit("On-screen modifier key events are still reaching the upstream modifier switch.")
-
-if 'if (!"yank".equals(command) && !"rotate-yank".equals(command))' not in ime_source:
-    sys.exit("Soft modifier state is not reset after input-view initialization.")
-
+if ("mSoulKeysInputController.isControlActive()" not in hardware_source
+        or "mSoulKeysInputController.isMetaActive()" not in hardware_source
+        or "mSoulKeysInputController.noteOtherKeyPressed()" not in hardware_source
+        or "mSoulKeysInputController.consumeLatchedModifiers()" not in hardware_source):
+    sys.exit("Hardware command dispatch must use the normalized controller snapshot.")
+if "event.getMetaState()" in hardware_source or "KeyEvent.META_CTRL_ON" in hardware_source:
+    sys.exit("Android modifier masks must be normalized at the hardware adapter boundary.")
+if "mModCtrl = mSoulKeysInputController.isControlActive();" not in ime_source:
+    sys.exit("Modifier indicators are not synchronized from the shared controller.")
+if ("mSoulKeysSoftInputAdapter.onPress(" not in ime_source
+        or "mSoulKeysSoftInputAdapter.onRelease(" not in ime_source):
+    sys.exit("On-screen modifier press and release are not routed through the adapter.")
+if ("android.os.SystemClock.uptimeMillis()" not in ime_source
+        or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in ime_source):
+    sys.exit("Touch modifier timing must use the monotonic clock and platform double-tap timeout.")
+if "mSoulKeysInputState" in ime_source:
+    sys.exit("Prepared IME must not own a second modifier-state instance.")
 if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
     sys.exit("Generated IME is not using the shared Emacs dispatcher.")
 
@@ -709,11 +710,11 @@ for marker in (
     '"beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)',
     "SoulKeysEmacsEngine.Dispatch dispatch",
     "mSoulKeysEmacsEngine.dispatch",
-    "SoulKeysInputState mSoulKeysInputState",
-    "handleSoulKeysSoftModifierPress(primaryCode)",
-    "handleSoulKeysSoftModifierRelease(primaryCode)",
-    "mSoulKeysInputState.otherKeyPressed()",
-    "mSoulKeysInputState.consumeLatchedModifiers()",
+    "SoulKeysSoftInputAdapter mSoulKeysSoftInputAdapter",
+    "mSoulKeysSoftInputAdapter.onPress(",
+    "mSoulKeysSoftInputAdapter.onRelease(",
+    "mSoulKeysInputController.noteOtherKeyPressed()",
+    "mSoulKeysInputController.consumeLatchedModifiers()",
     "isSoulKeysSoftModifier(primaryCode)",
     "SoulKeysKeymapStore.customBindings",
     "mSoulKeysEmacsEngine.expire",
@@ -789,20 +790,25 @@ if ("controlDown = false;" not in cancel_pending_source
         or "metaLocked = false;" in cancel_pending_source):
     sys.exit("Cancelled gestures must clear held state while preserving persistent modifier locks.")
 
-for modifier in ("CONTROL", "META"):
-    press = ime_source.find(
-        "mSoulKeysInputState.modifierPressed(SoulKeysInputState." + modifier)
-    press_end = ime_source.find(");", press)
-    press_source = ime_source[press:press_end + 2] if press >= 0 and press_end >= 0 else ""
-    if "android.os.SystemClock.uptimeMillis()" not in press_source:
-        sys.exit(f"{modifier} must capture Shift's monotonic key-down time.")
-    call = ime_source.find(
-        "mSoulKeysInputState.modifierReleased(SoulKeysInputState." + modifier)
-    call_end = ime_source.find(");", call)
-    call_source = ime_source[call:call_end + 2] if call >= 0 and call_end >= 0 else ""
-    if ("android.os.SystemClock.uptimeMillis()" not in call_source
-            or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in call_source):
-        sys.exit(f"{modifier} must use Shift's monotonic double-tap timing.")
+soft_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSoftInputAdapter.java"
+if not soft_adapter_path.is_file():
+    sys.exit("Missing the legacy renderer's normalized input adapter.")
+soft_adapter_source = soft_adapter_path.read_text(encoding="utf-8")
+for marker in (
+    "controller.accept(",
+    "SoulKeysInputController.Source.SOFT",
+    "modifierFor(keyCode)",
+    "controller.cancelPending()",
+):
+    if marker not in soft_adapter_source:
+        sys.exit(f"Soft renderer adapter is missing: {marker}")
+for callback in ("mSoulKeysSoftInputAdapter.onPress(", "mSoulKeysSoftInputAdapter.onRelease("):
+    start = ime_source.find(callback)
+    end = ime_source.find(");", start)
+    call = ime_source[start:end + 2] if start >= 0 and end >= 0 else ""
+    if ("android.os.SystemClock.uptimeMillis()" not in call
+            or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in call):
+        sys.exit(f"Soft modifier callback must preserve monotonic tap timing: {callback}")
 readline_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
 if not readline_path.is_file():
     sys.exit("Missing prepared Unicode-safe Readline operations.")
@@ -1076,10 +1082,10 @@ ime_cancel_start = ime_source.find("public void onCancel()")
 ime_cancel_end = ime_source.find("\n    private ", ime_cancel_start + 1)
 ime_cancel_source = ime_source[ime_cancel_start:ime_cancel_end] if (
     ime_cancel_start >= 0 and ime_cancel_end > ime_cancel_start) else ""
-if "mSoulKeysInputState.cancelPending();" not in ime_cancel_source:
-    sys.exit("Touch cancellation must clear pending modifiers without dropping persistent locks.")
-if "mSoulKeysInputState.clear();" in ime_cancel_source:
-    sys.exit("Touch cancellation must not clear deliberate Ctrl/Alt locks.")
+if "mSoulKeysSoftInputAdapter.cancel();" not in ime_cancel_source:
+    sys.exit("Touch cancellation must clear transient modifiers through the shared controller.")
+if "mSoulKeysInputController.resetSession();" in ime_cancel_source:
+    sys.exit("Pointer cancellation must not reset the complete input session.")
 
 shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not shift_ime_path.is_file():
