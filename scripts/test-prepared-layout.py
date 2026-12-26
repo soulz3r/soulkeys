@@ -939,11 +939,12 @@ for marker in (
 for marker in (
     "if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;",
     "if (handleSoulKeysHardwareKeyUp(keyCode)) return true;",
-    "mModCtrl = control || mSoulKeysInputState.isControlActive();",
-    "mModAlt = alt || meta || mSoulKeysInputState.isMetaActive();",
-    "boolean softModifierLatched = mSoulKeysInputState.isControlActive()",
-    "|| mSoulKeysInputState.isMetaActive()",
-    "!waiting && !softModifierLatched",
+    "boolean control = mSoulKeysInputController.isControlActive();",
+    "boolean alt = mSoulKeysInputController.isMetaActive();",
+    "boolean softModifierActive = mSoulKeysInputController.isControlActive()",
+    "mSoulKeysInputController.noteOtherKeyPressed();",
+    "mSoulKeysInputController.consumeLatchedModifiers();",
+    "syncSoulKeysModifiers();",
     "mSoulKeysConsumedHardwareKeys.add(keyCode);",
 ):
     if marker not in ime_source:
