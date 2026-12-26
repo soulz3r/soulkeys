@@ -49,6 +49,10 @@ public final class SoulKeysModes {
             return legacyPreferenceValue;
         }
 
+        public static EditorEngine defaultEngine() {
+            return READLINE;
+        }
+
         public static EditorEngine fromStorage(String value) {
             if ("readline".equalsIgnoreCase(value)) return READLINE;
             if ("emacs".equalsIgnoreCase(value)) return EMACS;
