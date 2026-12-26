@@ -1444,6 +1444,10 @@ for marker in (
     "private final class GuidePracticeEditText extends EditText",
     'outAttrs.privateImeOptions = "com.soulz3r.soulkeys.GUIDE_PRACTICE"',
     'trace.recordCommand(data.getString("command"))',
+    "firstPracticeTouch = true;",
+    "firstPracticeTouch = false;",
+    "private String preferredGuideShortcut(",
+    "LinkedHashMap<String, String[]> unique",
 ):
     if marker not in settings_source:
         sys.exit(f"Guide practice UI is missing: {marker}")
@@ -1453,6 +1457,8 @@ for marker in (
     "scenario.expectedCommands",
     "trace.hasExternalSelectionChange()",
     "CheckStatus.COMMAND_MISMATCH",
+    '"digit-argument".equals(name) ? "M-4"',
+    "prefix:M-g",
 ):
     if marker not in practice_source:
         sys.exit(f"Guide practice validation is missing: {marker}")
