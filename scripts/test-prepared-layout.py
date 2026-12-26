@@ -1396,7 +1396,7 @@ controller_source = controller_path.read_text(encoding="utf-8")
 for marker in (
     "enum Action { DOWN, UP, CANCEL }",
     "enum Source { SOFT, HARDWARE }",
-    "event.repeatCount > 0",
+    "repeatCount > 0",
     "public synchronized void resetSession()",
 ):
     if marker not in controller_source:
