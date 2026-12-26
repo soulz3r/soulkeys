@@ -999,9 +999,9 @@ public final class SoulKeysSettingsActivity extends Activity {
         addDeckTile(fifthRow, "09", "Emacs guide",
                 "Learn every built-in binding and practise editing.",
                 "COMMAND REFERENCE", PAGE_EMACS);
-        addDeckTile(fifthRow, "10", "Vim guide",
-                "Learn the planned modal-editing model.",
-                "IN DEVELOPMENT", PAGE_VIM);
+        addDeckTile(fifthRow, "10", "Readline guide",
+                "Learn Readline bindings and practise line editing.",
+                "COMMAND REFERENCE", PAGE_READLINE);
         root.addView(fifthRow, fifthRowParams);
 
         LinearLayout pinned = section(root, "PINNED SETTINGS",

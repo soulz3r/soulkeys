@@ -715,4 +715,18 @@ for marker in ("KEYBINDINGS", "addKeybindingEditor", "promptForKeyBinding"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing custom keybinding support: {marker}")
 
+settings_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+if not settings_path.is_file():
+    sys.exit("Missing prepared SoulKeys Settings activity.")
+settings_source = settings_path.read_text(encoding="utf-8")
+home_start = settings_source.find("private void buildHome(LinearLayout root)")
+home_end = settings_source.find("\\n    private void ", home_start + 1)
+if home_start < 0 or home_end < 0:
+    sys.exit("Could not inspect the Settings home navigation.")
+home_source = settings_source[home_start:home_end]
+if 'addDeckTile(fifthRow, "10", "Readline guide"' not in home_source:
+    sys.exit("The Settings home page must expose the Readline guide as a visible module.")
+if "PAGE_READLINE" not in home_source:
+    sys.exit("The Settings home Readline guide tile must open the Readline guide page.")
+
 print("Prepared layout, customization renderer, keybinding engine and IME navigation cleanup passed.")
