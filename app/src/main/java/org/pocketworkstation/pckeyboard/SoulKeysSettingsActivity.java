@@ -4103,80 +4103,60 @@ public final class SoulKeysSettingsActivity extends Activity {
             ArrayList<String> labels = new ArrayList<String>();
             ArrayList<Integer> strokeIds = new ArrayList<Integer>();
             ArrayList<Boolean> modifiers = new ArrayList<Boolean>();
-            int total = 0;
             for (int stroke = 0; stroke < keyStrokes.size(); stroke++) {
                 String[] keys = keyStrokes.get(stroke);
                 for (int key = 0; key < keys.length; key++) {
                     labels.add(keys[key]);
                     strokeIds.add(stroke);
                     modifiers.add(key < keys.length - 1);
-                    total++;
                 }
             }
-            if (total == 0) {
+            if (labels.isEmpty()) {
                 drawCaption(canvas, "NO KEY SEQUENCE", dp(14), labelY, muted);
                 return;
             }
 
-            final float sequenceStart = 0.04f;
-            final float sequenceEnd = 0.64f;
             int activeToken = -1;
             int activeStroke = -1;
             float tokenProgress = 0.0f;
-            if (progress >= sequenceStart && progress < sequenceEnd) {
-                float sequenceProgress = clamp(
-                        (progress - sequenceStart) / (sequenceEnd - sequenceStart));
-                float position = sequenceProgress * total;
-                activeToken = Math.min(total - 1, (int) position);
+            if (progress >= 0.04f && progress < 0.64f) {
+                float position = clamp((progress - 0.04f) / 0.60f) * labels.size();
+                activeToken = Math.min(labels.size() - 1, (int) position);
                 tokenProgress = position - activeToken;
                 activeStroke = strokeIds.get(activeToken);
             }
+
             String action = "PRESS IN ORDER";
-            String step = "";
-            if (activeToken >= 0) {
-                String label = labels.get(activeToken);
-                action = "TAP " + label;
-                step = "STEP " + (activeStroke + 1) + "/" + keyStrokes.size();
-            } else if (progress >= sequenceEnd) {
-                action = "KEYS RELEASED";
-            } else if (progress > 0.0f) {
-                action = "GET READY";
-            }
-            drawCaption(canvas, action, dp(14), labelY, activeToken >= 0 ? accent : muted);
-            if (!step.isEmpty()) {
-                paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-                paint.setTextSize(dp(7));
-                paint.setTextAlign(Paint.Align.RIGHT);
-                paint.setColor(muted);
-                canvas.drawText(step, getWidth() - dp(14), labelY, paint);
-            }
+            if (activeToken >= 0) action = "TAP " + labels.get(activeToken);
+            else if (progress >= 0.64f) action = "KEYS RELEASED";
+            else if (progress > 0.0f) action = "GET READY";
+            drawCaption(canvas, action, dp(14), labelY,
+                    activeToken >= 0 ? accent : muted);
 
             paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-            paint.setTextSize(dp(8));
-            float[] widths = new float[total];
+            paint.setTextSize(dp(7));
+            float[] widths = new float[labels.size()];
             float contentWidth = 0.0f;
-            for (int i = 0; i < total; i++) {
-                widths[i] = Math.max(dp(24), Math.min(dp(58),
-                        paint.measureText(labels.get(i)) + dp(12)));
+            for (int i = 0; i < labels.size(); i++) {
+                widths[i] = Math.max(dp(19), Math.min(dp(43),
+                        paint.measureText(labels.get(i)) + dp(9)));
                 contentWidth += widths[i];
-                if (i + 1 < total) {
+                if (i + 1 < labels.size()) {
                     contentWidth += strokeIds.get(i).equals(strokeIds.get(i + 1))
-                            ? dp(19) : dp(25);
+                            ? dp(13) : dp(18);
                 }
             }
-            float available = Math.max(dp(40), getWidth() - dp(28));
+            float right = getWidth() - dp(14);
+            float available = Math.max(dp(36), getWidth() * 0.53f);
             float scale = Math.min(1.0f, available / Math.max(1.0f, contentWidth));
+            float x = right - contentWidth * scale;
             float centerY = (keyTop + keyBottom) * 0.5f;
-            float x = (getWidth() - contentWidth * scale) * 0.5f;
-            for (int i = 0; i < total; i++) {
+            for (int i = 0; i < labels.size(); i++) {
                 float capWidth = widths[i] * scale;
                 boolean isCurrent = i == activeToken && tokenProgress < 0.78f;
-                boolean isLatched = modifiers.get(i)
-                        && activeStroke >= 0
+                boolean isLatched = modifiers.get(i) && activeStroke >= 0
                         && strokeIds.get(i) == activeStroke
                         && (i < activeToken || (i == activeToken && !isCurrent));
-                float capTop = keyTop + (isCurrent ? dp(1) : 0);
-                float capBottom = keyBottom + (isCurrent ? dp(1) : 0);
                 int fill = isCurrent ? accent
                         : (isLatched ? SoulKeysTheme.pressedBackground(currentTheme())
                                 : SoulKeysTheme.functionBackground(currentTheme()));
@@ -4185,38 +4165,36 @@ public final class SoulKeysSettingsActivity extends Activity {
 
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(fill);
-                paint.setAlpha(255);
                 if (isCurrent) {
-                    paint.setShadowLayer(dp(2), 0, dp(1), Color.argb(90, Color.red(accent), Color.green(accent), Color.blue(accent)));
+                    paint.setShadowLayer(dp(2), 0, dp(1), Color.argb(90,
+                            Color.red(accent), Color.green(accent), Color.blue(accent)));
                 } else {
                     paint.clearShadowLayer();
                 }
-                RectF cap = new RectF(x, capTop, x + capWidth, capBottom);
-                canvas.drawRoundRect(cap, dp(4), dp(4), paint);
+                RectF cap = new RectF(x, keyTop, x + capWidth, keyBottom);
+                canvas.drawRoundRect(cap, dp(3), dp(3), paint);
                 paint.clearShadowLayer();
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(dp(0.7f));
                 paint.setColor(isCurrent || isLatched ? accent : muted);
                 paint.setAlpha(isCurrent || isLatched ? 220 : 90);
-                canvas.drawRoundRect(cap, dp(4), dp(4), paint);
+                canvas.drawRoundRect(cap, dp(3), dp(3), paint);
                 paint.setStyle(Paint.Style.FILL);
                 paint.setAlpha(255);
-                paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
                 paint.setTextAlign(Paint.Align.CENTER);
-                paint.setTextSize(Math.max(dp(6), dp(8) * scale));
+                paint.setTextSize(Math.max(dp(5), dp(7) * scale));
                 paint.setColor(labelColor);
                 float baseline = centerY - (paint.ascent() + paint.descent()) * 0.5f;
                 canvas.drawText(labels.get(i), x + capWidth * 0.5f, baseline, paint);
                 x += capWidth;
 
-                if (i + 1 < total) {
+                if (i + 1 < labels.size()) {
                     boolean sameStroke = strokeIds.get(i).equals(strokeIds.get(i + 1));
-                    String separator = "→";
-                    float separatorWidth = (sameStroke ? dp(19) : dp(25)) * scale;
-                    paint.setTextSize(dp(9) * scale);
+                    float separatorWidth = (sameStroke ? dp(13) : dp(18)) * scale;
+                    paint.setTextSize(dp(8) * scale);
                     paint.setTextAlign(Paint.Align.CENTER);
                     paint.setColor(muted);
-                    canvas.drawText(separator, x + separatorWidth * 0.5f,
+                    canvas.drawText("→", x + separatorWidth * 0.5f,
                             centerY - (paint.ascent() + paint.descent()) * 0.5f, paint);
                     x += separatorWidth;
                 }
