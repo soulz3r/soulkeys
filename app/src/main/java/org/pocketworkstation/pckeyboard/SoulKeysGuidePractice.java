@@ -151,7 +151,8 @@ public final class SoulKeysGuidePractice {
                 ? SoulKeysKeymap.defaultBindings()
                 : SoulKeysReadlineKeymap.defaultBindings();
         String name = SoulKeysKeymap.normalizeCommand(command);
-        String shortcut = shortcutFor(bindings, name, "");
+        String shortcut = "digit-argument".equals(name) ? "M-4"
+                : shortcutFor(bindings, name, "");
         return forCommand(command, emacs, shortcut, before, after);
     }
 
