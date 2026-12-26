@@ -69,6 +69,7 @@ public final class SoulKeysGuidePractice {
         private int selectionOperations;
         private int textOperations;
         private int keyEvents;
+        private int externalSelectionChanges;
 
         public void recordSelection() {
             selectionOperations++;
@@ -82,10 +83,19 @@ public final class SoulKeysGuidePractice {
             keyEvents++;
         }
 
+        public void recordExternalSelectionChange() {
+            externalSelectionChanges++;
+        }
+
         public void reset() {
             selectionOperations = 0;
             textOperations = 0;
             keyEvents = 0;
+            externalSelectionChanges = 0;
+        }
+
+        public boolean hasExternalSelectionChange() {
+            return externalSelectionChanges > 0;
         }
 
         public boolean hasSelectionAction() {
@@ -254,6 +264,13 @@ public final class SoulKeysGuidePractice {
                     ? "This lesson has no automatic practice check."
                     : scenario.manualReason;
             return new CheckResult(CheckStatus.NOT_AUTOMATICALLY_CHECKABLE, message);
+        }
+
+        if (trace != null && trace.hasExternalSelectionChange()) {
+            return new CheckResult(CheckStatus.ACTION_NOT_RECEIVED,
+                    "The cursor or selection was moved by touching the editor after the exercise "
+                            + "started. Press Reset exercise to restore the required starting "
+                            + "position, then run the shortcut without dragging the cursor.");
         }
 
         if (trace == null || !trace.hasAnyAction()) {
