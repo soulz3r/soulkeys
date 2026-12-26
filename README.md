@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.3. SoulKeys 0.0.8.2 is published as a GitHub pre-release, and its shared input-controller migration has been verified on a physical Android device. The 0.0.8.3 Emacs executor contract and fake-editor behavioral tests are implemented; full local and physical-device acceptance remain pending. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
+> **Development status:** The current public app version and development branch are 0.0.8.4. SoulKeys 0.0.8.3 is published as a signed GitHub pre-release. The 0.0.8.3 Emacs command executor and behavioral tests are complete; 0.0.8.4 is rebuilding the learning experience into a beginner-friendly tutorial system with dedicated practice pages and cross-mode comparisons. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
 
 ## Current state
 
@@ -13,8 +13,8 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Terminal-oriented keyboard layout | Available |
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
-| Emacs editing profile and guide | Specified executor and fake-editor behavior tests implemented in 0.0.8.3; device/editor acceptance pending |
-| Emacs binding reference and practice screen | Available |
+| Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; beginner tutorial system being rebuilt in 0.0.8.4 |
+| Emacs binding reference and practice screen | Being replaced by chapter-based lessons and per-lesson real practice pages in 0.0.8.4 |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
@@ -51,7 +51,7 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an explanation and an animated editor preview. Visible previews autoplay once, return to their initial state when finished, and can be restarted with Play demo. They show the actual keycaps being tapped, modifier activation and locking, multi-key sequence order, and the resulting text change; both guides explain prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
+The 0.0.8.4 learning system is being built around shared, data-driven chapters and lessons for Readline, Emacs and the future Vim guide. Each lesson is intended to combine beginner explanations, a replayable demo, a dedicated editable practice field, a task to try, and a self-check. Emacs lessons also explain which Readline shortcuts are equivalent, similar or intentionally different, with special care around C-w and C-u. Lesson shortcuts and configuration links are generated from the runtime maps so custom bindings cannot silently drift.
 
 ### Vim mode
 
