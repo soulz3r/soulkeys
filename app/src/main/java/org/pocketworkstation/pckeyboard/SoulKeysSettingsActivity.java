@@ -154,9 +154,12 @@ public final class SoulKeysSettingsActivity extends Activity {
         int pressed = highlighted
                 ? mixButtonColor(accentColor(), textColor(), 0.18f)
                 : SoulKeysTheme.pressedBackground(currentTheme());
+        int accent = accentColor();
+        int subtleOutline = Color.argb(132, Color.red(accent),
+                Color.green(accent), Color.blue(accent));
         styleSettingsButton(button, normal, pressed,
                 highlighted ? pageBackground() : textColor(),
-                accentColor(), radius);
+                subtleOutline, radius);
     }
 
     private void styleSettingsButton(Button button, int normal, int pressed,
