@@ -64,8 +64,8 @@ slashes = [key for key in keys if key.get(ns + "keyLabel") == "/"]
 
 if len(backslashes) != 1:
     sys.exit(f"Expected one backslash key, found {len(backslashes)}")
-if backslashes[0].get(ns + "shiftLabel") is not None:
-    sys.exit("Backslash must not have a shifted hint")
+if backslashes[0].get(ns + "shiftLabel") != "|":
+    sys.exit("Terminal Backslash must show a pipe hint and output | while Shift is active")
 if len(slashes) != 1:
     sys.exit(f"Expected one forward-slash key, found {len(slashes)}")
 if not slashes[0].get(ns + "shiftLabel"):
