@@ -733,7 +733,7 @@ for marker in (
     "mSoulKeysSoftInputAdapter.onRelease(",
     "PointerTracker.OnRepeatKeyListener",
     "public void onKeyRepeat(int primaryCode)",
-    "mSoulKeysInputController.noteOtherKeyPressed()"
+    "mSoulKeysInputController.noteOtherKeyPressed()",
     "mSoulKeysInputController.consumeLatchedModifiers()",
     "isSoulKeysSoftModifier(primaryCode)",
     "SoulKeysKeymapStore.customBindings",
