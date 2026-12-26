@@ -416,7 +416,9 @@ if ("mSoulKeysInputController.isControlActive()" not in hardware_source
         or "mSoulKeysInputController.noteOtherKeyPressed()" not in hardware_source
         or "mSoulKeysInputController.consumeLatchedModifiers()" not in hardware_source):
     sys.exit("Hardware command dispatch must use the normalized controller snapshot.")
-if "event.getMetaState()" in hardware_source or "KeyEvent.META_CTRL_ON" in hardware_source:
+if ("boolean control = (metaState &" in hardware_source
+        or "boolean alt = (metaState &" in hardware_source
+        or "boolean meta = (metaState &" in hardware_source):
     sys.exit("Android modifier masks must be normalized at the hardware adapter boundary.")
 sync_start = ime_source.find("private void syncSoulKeysModifiers()")
 sync_end = ime_source.find("\n    private ", sync_start + 1)
@@ -1473,7 +1475,14 @@ for marker in (
 
 soft_adapter_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoftInputAdapter.java"
 soft_adapter_source = soft_adapter_path.read_text(encoding="utf-8")
-for marker in ("controller.accept(", "Source.SOFT", "modifierFor(keyCode)", "controller.cancelPending()"):
+for marker in (
+    "controller.accept(",
+    "Source.SOFT",
+    "modifierFor(keyCode)",
+    "public SoulKeysInputController.Result onRepeat(",
+    "keyName, 1, 0, eventTimeMs",
+    "controller.cancel(SoulKeysInputController.Source.SOFT)",
+):
     if marker not in soft_adapter_source:
         sys.exit(f"Legacy renderer adapter is missing normalized event routing: {marker}")
 
