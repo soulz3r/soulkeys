@@ -149,12 +149,12 @@ public final class SoulKeysEmacsCommandExecutorTest {
         result(executor.execute("forward-char", 1, editor), SoulKeysCommandResult.EXECUTED,
                 "forward-char executes");
         check(editor.selectionEnd == 3, "forward-char never leaves the cursor inside a surrogate pair");
-        result(executor.execute("forward-char", 99, editor), SoulKeysCommandResult.EXECUTED,
-                "forward-char clamps at the document end");
-        check(editor.selectionEnd == editor.text.length(), "cursor is clamped to document end");
         result(executor.execute("backward-char", -2, editor), SoulKeysCommandResult.EXECUTED,
                 "negative backward-char reverses direction");
-        check(editor.selectionEnd == 5, "negative backward-char moves right and clamps at document end");
+        check(editor.selectionEnd == 5, "negative backward-char moves right two code points");
+        result(executor.execute("forward-char", 99, editor), SoulKeysCommandResult.NO_OP,
+                "forward-char at the document end is a no-op");
+        check(editor.selectionEnd == editor.text.length(), "cursor remains at document end");
     }
 
     private static void testWordAndLineMovement() {
