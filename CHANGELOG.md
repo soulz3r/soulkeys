@@ -25,7 +25,7 @@ All notable SoulKeys changes are documented here.
 - Increase the dedicated mode-line row to 30dp and give Readline a plain terminal `>_` identity without a separate logo badge.
 - Support held Ctrl/Alt chords alongside one-shot and locked modifier states.
 - Consume one-shot Ctrl/Alt after any next key, including unbound and text-backed keys, and keep their state synchronized through held chords.
-- Clear on-screen modifier state when Android cancels a pointer stream; preserve a locked modifier across held chords.
+- Cancel pending one-shot or held Ctrl/Alt state when Android cancels a pointer stream, but preserve deliberate locks just as Shift does.
 - Keep explicitly saved sound-pack choices and post-migration mode-line choices intact.
 
 ## 0.0.7 - GNU Readline and Emacs editing engine
