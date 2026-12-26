@@ -156,6 +156,7 @@ if (len(normal_keys) != 5
         or normal_keys[1].get(ns + "shiftLabel") != "<"
         or normal_codes[2] != "@integer/key_space"
         or normal_labels[3] != "."
+        or normal_keys[3].get(ns + "shiftLabel") != ">"
         or normal_codes[4] != "@integer/key_return"
         or normal_widths != [20.0, 10.0, 40.0, 10.0, 20.0]
         or abs(sum(normal_widths) - 100.0) > 0.001):
