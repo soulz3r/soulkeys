@@ -84,7 +84,7 @@ The registry also accepts custom bindings for `redo` and `backward-kill-line`. `
 | `yank` | Insert the newest kill-ring entry at point. Empty ring returns NO_OP. | Positive count repeats insertion, bounded to 100. |
 | `rotate-yank` | Immediately after a successful yank, replace exactly that yank with the next distinct older ring entry. Otherwise return NO_OP. | Repeated rotation bounded to 100; any unrelated command invalidates the target. |
 
-The kill ring holds 16 entries. New kills become newest. Copy and kill preserve Unicode text. Rotation replaces only the prior yank, not later text.
+The kill ring holds 16 entries. New kills become newest. Duplicate contents remain separate entries in insertion order, while yank rotation skips entries equal to the current yank and selects the next distinct older string. Copy and kill preserve Unicode text. Rotation replaces only the prior yank, not later text.
 
 ## Search
 
