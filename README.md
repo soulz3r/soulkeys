@@ -20,7 +20,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
 | Standard QWERTY product layout | Planned for 0.1.0 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.7 |
+| Complete Vim editing engine | Planned; not implemented in 0.0.8 |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Emoji/ASCII/Unicode character panel | Planned for 0.1.0 |
 
@@ -53,7 +53,7 @@ The Readline and Emacs Settings guides are generated from the maps used by the d
 
 ### Vim mode
 
-The Vim Settings page remains a roadmap/learning placeholder in 0.0.7. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
+The Vim Settings page remains a roadmap/learning placeholder in 0.0.8. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
 
 ## 0.1.0 product target
 
@@ -182,6 +182,8 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-## 0.0.7 release candidate
+## 0.0.8 release candidate
 
-The release is published as a GitHub pre-release from the `v0.0.7` tag. Pushing the `v0.0.7` tag triggers the release workflow, which builds and signs the APK before creating the GitHub pre-release. It requires a persistent signing keystore and the repository secrets listed in [the 0.0.7 release guide](docs/RELEASE-0.0.7.md). Run `./scripts/test-local.sh` for the full local source, foundation, build, prepared-source and APK-signature gate. A passing CI build does not replace the device/editor acceptance checklist.
+SoulKeys 0.0.8 is prepared as a GitHub pre-release for direct APK sideloading, not a Google Play release. The `v0.0.8` tag will trigger `.github/workflows/release-0.0.8.yml`, which rebuilds the tagged source with the persistent release keystore, verifies the APK package identity, signature and alignment, creates `SHA256SUMS`, and publishes both files.
+
+The release gates and physical-device/editor acceptance checklist are documented in [the 0.0.8 release guide](docs/RELEASE-0.0.8.md). Run `./scripts/test-local.sh` for shell/Python checks, host-JVM tests, the Android build, prepared-source audit, APK metadata, signature and alignment checks. A green CI build does not replace testing the keyboard on a real device. The `0.0.8` branch remains separate from `main`; do not publish the tag until the final checks pass and the release is explicitly approved.

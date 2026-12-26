@@ -26,7 +26,17 @@ python3 scripts/test-prepared-layout.py
 APK="build/$(scripts/version.sh --apk)"
 test -s "$APK"
 test -x "$BUILD_TOOLS/apksigner"
+test -x "$BUILD_TOOLS/aapt2"
+test -x "$BUILD_TOOLS/zipalign"
 "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+"$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK"
+
+BADGING="$("$BUILD_TOOLS/aapt2" dump badging "$APK")"
+EXPECTED_PACKAGE="package: name='com.soulz3r.soulkeys' versionCode='$(scripts/version.sh --code)' versionName='$(scripts/version.sh --name)'"
+if ! grep -Fq "$EXPECTED_PACKAGE" <<< "$BADGING"; then
+  printf '[ERROR] APK package metadata does not match %s.\n' "$(scripts/version.sh --name)" >&2
+  exit 1
+fi
 
 printf '\nPASS: local source, foundation, layout and APK verification.\n'
 printf 'APK: %s\n' "$APK"
