@@ -69,10 +69,16 @@ icon_source = base / "assets/icons/app_icon.png"
 if not icon_source.is_file():
     sys.exit("Missing the canonical SoulKeys launcher icon source.")
 icon_data = icon_source.read_bytes()
+if icon_data.startswith(b"\x89PNG\r\n\x1a\n"):
+    icon_extension = "png"
+elif icon_data.startswith(b"\xff\xd8\xff"):
+    icon_extension = "jpg"
+else:
+    sys.exit("The canonical SoulKeys launcher artwork must be a valid PNG or JPEG image.")
 icon_res = base / "build/work/res"
 for generated_icon in (
-    icon_res / "drawable-nodpi/soulkeys_launcher.png",
-    icon_res / "mipmap-nodpi/ic_launcher.png",
+    icon_res / ("drawable-nodpi/soulkeys_launcher." + icon_extension),
+    icon_res / ("mipmap-nodpi/ic_launcher." + icon_extension),
 ):
     if not generated_icon.is_file():
         sys.exit(f"Missing generated launcher icon: {generated_icon.relative_to(base)}")
