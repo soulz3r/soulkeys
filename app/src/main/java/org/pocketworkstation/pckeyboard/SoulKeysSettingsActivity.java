@@ -4085,25 +4085,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             paint.setColor(foreground);
             canvas.drawText(state, stateX, centerY + dp(2.5f), paint);
 
-            int activeStroke = 0;
             int totalTokens = 0;
             for (String[] stroke : keyStrokes) totalTokens += stroke.length;
-            if (totalTokens > 0 && progress >= 0.04f && progress < 0.64f) {
-                int activeToken = Math.min(totalTokens - 1, (int) (
-                        clamp((progress - 0.04f) / 0.60f) * totalTokens));
-                int tokenOffset = 0;
-                for (int i = 0; i < keyStrokes.size(); i++) {
-                    tokenOffset += keyStrokes.get(i).length;
-                    if (activeToken < tokenOffset) {
-                        activeStroke = i;
-                        break;
-                    }
-                }
-            } else if (progress >= 0.64f && !keyStrokes.isEmpty()) {
-                activeStroke = keyStrokes.size() - 1;
-            }
-            String step = keyStrokes.isEmpty() ? "READY"
-                    : "STEP " + (activeStroke + 1) + "/" + keyStrokes.size();
+            int activeStep = SoulKeysGuidePreview.activeStepNumber(totalTokens, progress);
+            String step = activeStep == 0 ? "READY"
+                    : "STEP " + activeStep + "/" + totalTokens;
             paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
             paint.setTextSize(dp(7));
             paint.setTextAlign(Paint.Align.CENTER);
