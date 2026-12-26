@@ -617,10 +617,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         if (PAGE_READLINE.equals(page)) return "Readline guide";
         if (PAGE_EMACS.equals(page)) return "Emacs guide";
         if (PAGE_VIM.equals(page)) return "Vim guide";
-        if (isEmacsChapterPage(page)) return page.substring(PAGE_EMACS_CHAPTER_PREFIX.length());
-        if (isReadlineChapterPage(page)) return page.substring(PAGE_READLINE_CHAPTER_PREFIX.length());
-        if (isEmacsLessonPage(page)) return guideLessonCommand(page).replace('-', ' ');
-        if (isReadlineLessonPage(page)) return guideLessonCommand(page).replace('-', ' ');
+        if (guidePages.isEmacsChapterPage(page)) return page.substring(PAGE_EMACS_CHAPTER_PREFIX.length());
+        if (guidePages.isReadlineChapterPage(page)) return page.substring(PAGE_READLINE_CHAPTER_PREFIX.length());
+        if (guidePages.isEmacsLessonPage(page)) return guidePages.guideLessonCommand(page).replace('-', ' ');
+        if (guidePages.isReadlineLessonPage(page)) return guidePages.guideLessonCommand(page).replace('-', ' ');
         return "System";
     }
 
@@ -2868,7 +2868,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_SYSTEM.equals(requestedPage) || PAGE_ACCESSIBILITY.equals(requestedPage)
                 || PAGE_SEARCH.equals(requestedPage) || PAGE_READLINE.equals(requestedPage)
                 || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage)
-                || isGuideSubPage(requestedPage);
+                || guidePages.isGuideSubPage(requestedPage);
         final String page = knownPage ? requestedPage : PAGE_HOME;
         if (settingsScrollView != null) {
             pageScrollPositions.put(currentPage, settingsScrollView.getScrollY());
@@ -2915,7 +2915,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             back.setMinHeight(dp(48));
             back.setMinimumHeight(dp(48));
             back.setOnClickListener(view -> {
-                String guideParent = guideParentPage(page);
+                String guideParent = guidePages.guideParentPage(page);
                 if (guideParent != null) {
                     renderPage(guideParent);
                 } else {
@@ -2946,14 +2946,14 @@ public final class SoulKeysSettingsActivity extends Activity {
             guidePages.buildReadlineGuide(root);
         } else if (PAGE_EMACS.equals(page)) {
             guidePages.buildEmacsGuide(root);
-        } else if (isEmacsChapterPage(page)) {
+        } else if (guidePages.isEmacsChapterPage(page)) {
             buildGuideChapter(root, true, page.substring(PAGE_EMACS_CHAPTER_PREFIX.length()));
-        } else if (isReadlineChapterPage(page)) {
+        } else if (guidePages.isReadlineChapterPage(page)) {
             buildGuideChapter(root, false, page.substring(PAGE_READLINE_CHAPTER_PREFIX.length()));
-        } else if (isEmacsLessonPage(page)) {
-            buildGuideLesson(root, true, guideLessonCategory(page), guideLessonCommand(page));
-        } else if (isReadlineLessonPage(page)) {
-            buildGuideLesson(root, false, guideLessonCategory(page), guideLessonCommand(page));
+        } else if (guidePages.isEmacsLessonPage(page)) {
+            buildGuideLesson(root, true, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
+        } else if (guidePages.isReadlineLessonPage(page)) {
+            buildGuideLesson(root, false, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
         } else if (PAGE_VIM.equals(page)) {
             guidePages.buildVimGuide(root);
         } else if (PAGE_KEYBOARD.equals(page)) {
