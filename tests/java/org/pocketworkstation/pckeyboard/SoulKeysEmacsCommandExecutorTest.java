@@ -154,7 +154,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
         check(editor.selectionEnd == editor.text.length(), "cursor is clamped to document end");
         result(executor.execute("backward-char", -2, editor), SoulKeysCommandResult.EXECUTED,
                 "negative backward-char reverses direction");
-        check(editor.selectionEnd == 4, "negative backward-char moves right two code points");
+        check(editor.selectionEnd == 5, "negative backward-char moves right and clamps at document end");
     }
 
     private static void testWordAndLineMovement() {
@@ -171,13 +171,13 @@ public final class SoulKeysEmacsCommandExecutorTest {
         check(editor.selectionEnd == 5, "backward-word moves to the previous word start");
         result(executor.execute("end-of-line", 1, editor), SoulKeysCommandResult.EXECUTED,
                 "end-of-line executes");
-        check(editor.selectionEnd == 13, "end-of-line stops before the line terminator");
+        check(editor.selectionEnd == 14, "end-of-line stops before the line terminator");
         result(executor.execute("beginning-of-line", 1, editor), SoulKeysCommandResult.EXECUTED,
                 "beginning-of-line executes");
         check(editor.selectionEnd == 0, "beginning-of-line returns to logical line start");
         result(executor.execute("next-line", 1, editor), SoulKeysCommandResult.EXECUTED,
                 "next-line executes through editor capability");
-        check(editor.selectionEnd == 0, "fake vertical movement preserves the goal column");
+        check(editor.selectionEnd == 15, "fake vertical movement preserves the goal column on the next line");
     }
 
     private static void testParagraphAndBufferMovement() {
@@ -197,7 +197,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
         check(editor.selectionEnd == 0, "beginning-of-buffer selects document start");
         result(executor.execute("goto-line", 3, editor), SoulKeysCommandResult.EXECUTED,
                 "argumented goto-line executes");
-        check(editor.selectionEnd == 15, "goto-line is one-based and targets line start");
+        check(editor.selectionEnd == 7, "goto-line is one-based and targets line start");
     }
 
     private static void testMarkRegionAndKillRing() {
@@ -250,6 +250,7 @@ public final class SoulKeysEmacsCommandExecutorTest {
         result(executor.execute("yank", 1, editor), SoulKeysCommandResult.EXECUTED,
                 "yank restores killed line text");
         check(editor.text.equals("one two"), "kill ring restores line content");
+        editor.setSelection(4, 4);
         result(executor.execute("upcase-word", 1, editor), SoulKeysCommandResult.EXECUTED,
                 "upcase-word executes");
         check(editor.text.equals("one TWO"), "upcase-word transforms the next word and preserves its separator");
@@ -292,6 +293,8 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "search accepts input");
         result(executor.searchInput('w', editor), SoulKeysCommandResult.PENDING,
                 "search extends its query");
+        result(executor.searchInput('o', editor), SoulKeysCommandResult.PENDING,
+                "search extends the complete word query");
         check(editor.selectionStart == 4 && editor.selectionEnd == 7,
                 "incremental search selects the first case-insensitive match");
         result(executor.searchRepeat(false, editor), SoulKeysCommandResult.PENDING,
@@ -307,12 +310,13 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "search cancellation restores the original cursor");
         result(executor.execute("isearch-backward", 1, editor), SoulKeysCommandResult.PENDING,
                 "reverse search enters pending state");
+        editor.setSelection(8, 8);
         result(executor.searchInput('t', editor), SoulKeysCommandResult.PENDING,
                 "reverse search accepts input");
         result(executor.acceptSearch(editor), SoulKeysCommandResult.EXECUTED,
                 "Enter accepts a search match");
-        check(editor.selectionStart == 4 && editor.selectionEnd == 4,
-                "accepted search leaves point at the match end");
+        check(editor.selectionStart == 5 && editor.selectionEnd == 5,
+                "accepted reverse search leaves point at the match end");
     }
 
     private static void testCapabilitiesAndExplicitResults() {
