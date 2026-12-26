@@ -159,7 +159,7 @@ public final class SoulKeysGuidePractice {
 
         if ("universal-argument".equals(name)) {
             String sample = "four moves";
-            return scenario(name,
+            return cursorScenario(name,
                     "Press C-u, then C-f. The universal argument should make the cursor move "
                             + "forward four characters.",
                     sample, 0, 0, sample, 4, 4);
@@ -167,7 +167,7 @@ public final class SoulKeysGuidePractice {
 
         if ("digit-argument".equals(name)) {
             String sample = "four moves";
-            return scenario(name,
+            return cursorScenario(name,
                     "Press M-4, then C-f. The numeric argument should move the cursor forward "
                             + "four characters.",
                     sample, 0, 0, sample, 4, 4);
@@ -175,7 +175,7 @@ public final class SoulKeysGuidePractice {
 
         if ("negative-argument".equals(name)) {
             String sample = "abcde";
-            return scenario(name,
+            return cursorScenario(name,
                     "Place the cursor after “c”. Press M--, then C-f. The negative argument "
                             + "should move one character to the left.",
                     sample, 3, 3, sample, 2, 2);
@@ -197,7 +197,7 @@ public final class SoulKeysGuidePractice {
             }
             String value = sample.toString();
             int lineStart = value.lastIndexOf("line 12");
-            return scenario(name,
+            return cursorScenario(name,
                     "Press M-g g, enter 12 in the line prompt, and confirm. The cursor should "
                             + "land at the beginning of line 12.",
                     value, 0, 0, value, lineStart, lineStart);
@@ -209,20 +209,11 @@ public final class SoulKeysGuidePractice {
             int expectedPoint = sample.indexOf("fox") + "fox".length();
             String direction = "isearch-forward".equals(name) ? "forward" : "reverse";
             String shortcut = "isearch-forward".equals(name) ? "C-s" : "C-r";
-            return scenario(name,
+            return cursorScenario(name,
                     "Start " + direction + " search with " + shortcut
                             + ", type fox, then press Enter to accept the match. The text "
                             + "must stay unchanged and the cursor must finish just after “fox”.",
                     sample, point, point, sample, expectedPoint, expectedPoint);
-        }
-
-        if ("scroll-up".equals(name) || "scroll-down".equals(name)
-                || "set-mark".equals(name) || "copy-region".equals(name)
-                || "rotate-yank".equals(name) || "universal-argument".equals(name)
-                || "digit-argument".equals(name) || "negative-argument".equals(name)
-                || "keyboard-quit".equals(name) || "goto-line".equals(name)
-                || "isearch-forward".equals(name) || "isearch-backward".equals(name)) {
-            return null;
         }
 
         String manualReason = manualReason(name);
@@ -329,6 +320,30 @@ public final class SoulKeysGuidePractice {
         return new Scenario(command, instructions, null, CheckType.TEXT_EDIT,
                 new EditorState(beforeText, beforeStart, beforeEnd),
                 new EditorState(afterText, afterStart, afterEnd));
+    }
+
+    private static Scenario cursorScenario(String command, String instructions,
+            String beforeText, int beforeStart, int beforeEnd,
+            String afterText, int afterStart, int afterEnd) {
+        return new Scenario(command, instructions, null, CheckType.CURSOR_MOVE,
+                new EditorState(beforeText, beforeStart, beforeEnd),
+                new EditorState(afterText, afterStart, afterEnd));
+    }
+
+    public static String describeState(EditorState state) {
+        if (state == null) return "";
+        String value = state.text;
+        int start = state.selectionStart;
+        int end = state.selectionEnd;
+        if (start == end) {
+            return value.substring(0, end) + "▏" + value.substring(end);
+        }
+        if (start < end) {
+            return value.substring(0, start) + "["
+                    + value.substring(start, end) + "]▏" + value.substring(end);
+        }
+        return value.substring(0, end) + "▏["
+                + value.substring(end, start) + "]" + value.substring(start);
     }
 
     private static EditorState parse(String marked) {
