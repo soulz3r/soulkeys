@@ -32,6 +32,7 @@ import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -3090,6 +3091,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         private final SoulKeysGuidePractice.Trace trace;
         private boolean inputConnectionOperation;
         private boolean suppressSelectionTracking;
+        private int initialSelectionStart;
+        private int initialSelectionEnd;
 
         GuidePracticeEditText(android.content.Context context,
                 SoulKeysGuidePractice.Trace trace) {
@@ -3098,11 +3101,26 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
 
         void resetPracticeState(SoulKeysGuidePractice.EditorState state) {
+            initialSelectionStart = state.selectionStart;
+            initialSelectionEnd = state.selectionEnd;
             suppressSelectionTracking = true;
             setText(state.text);
             setSelection(state.selectionStart, state.selectionEnd);
             trace.reset();
             suppressSelectionTracking = false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            boolean hadFocus = hasFocus();
+            boolean handled = super.onTouchEvent(event);
+            if (!hadFocus && event != null && event.getAction() == MotionEvent.ACTION_UP) {
+                suppressSelectionTracking = true;
+                setSelection(initialSelectionStart, initialSelectionEnd);
+                trace.reset();
+                suppressSelectionTracking = false;
+            }
+            return handled;
         }
 
         @Override
