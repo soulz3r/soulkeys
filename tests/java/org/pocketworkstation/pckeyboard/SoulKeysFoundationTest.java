@@ -189,6 +189,11 @@ public final class SoulKeysFoundationTest {
                         && SoulKeysReadline.paragraphStart(paragraphs, 5) == 0
                         && SoulKeysReadline.paragraphEnd(paragraphs, 6) == 10,
                 "Emacs paragraph movement crosses separators in both directions, including paragraph starts");
+        check(SoulKeysReadline.lineTerminatorWidthAfter("one\\r\\ntwo", 3) == 2
+                        && SoulKeysReadline.lineTerminatorWidthAfter("one\\ntwo", 3) == 1
+                        && SoulKeysReadline.lineTerminatorWidthBefore("one\\r\\n") == 2
+                        && SoulKeysReadline.lineTerminatorWidthBefore("one\\n") == 1,
+                "numeric kill-line counts CRLF as one line boundary");
         check(!SoulKeysReadline.hasCompleteWordBefore(fullWindowWord, 2048)
                         && !SoulKeysReadline.hasCompleteWordAfter(fullWindowWord, 2048),
                 "a word reaching the edge of a full window is treated as truncated");
