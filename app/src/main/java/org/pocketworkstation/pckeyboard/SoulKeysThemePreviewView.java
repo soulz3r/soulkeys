@@ -97,7 +97,7 @@ import android.widget.TextView;
             int keyColor = SoulKeysTheme.background(theme);
             int functionColor = SoulKeysTheme.functionBackground(theme);
             int pressedColor = SoulKeysTheme.pressedBackground(theme);
-            int labelColor = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int labelColor = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
             int accent = SoulKeysTheme.accent(theme);
             int outlineWidth = Math.max(0, Math.min(3,
                     host.settingsPreferences().getInt("soulkeys_key_border_width", 0)));
