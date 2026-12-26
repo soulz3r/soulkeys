@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.2. The 0.0.8.2 development milestone is focused on a shared normalized input controller. The 0.0.8.1 Standard QWERTY device-acceptance gate remains tracked separately. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
+> **Development status:** The current public app version and development branch are 0.0.8.2. The shared input-controller implementation now owns normalized touch and hardware modifier lifecycle, repeat, cancellation and session reset. Full local build acceptance and post-migration physical-device verification are still pending. The 0.0.8.1 Standard QWERTY device-acceptance gate remains tracked separately. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
 
 ## Current state
 
@@ -19,6 +19,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
+| Shared normalized input controller | Implemented on 0.0.8.2; local build and post-migration device acceptance pending |
 | Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
 | Complete Vim editing engine | Planned; not implemented in 0.0.8.2 |
