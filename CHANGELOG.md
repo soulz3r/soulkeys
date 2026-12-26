@@ -12,6 +12,7 @@ All notable SoulKeys changes are documented here.
 - Add prepared-resource and host-JVM checks for row order, stagger, touch-target geometry, punctuation output, picker access and Unicode catalog validity.
 - The character-library panel entry point remains part of the later 0.0.8.9 character-panel milestone.
 - Restore the Terminal utility-row Shift + backslash mapping to insert `|`, with the matching faded alternate hint and no layout-width changes.
+- Keep the Terminal forward-slash key's faded `?` hint while removing the extra faded backslash hint.
 - Keep the public app version at 0.0.8; this is an internal implementation milestone.
 
 ## 0.0.8
