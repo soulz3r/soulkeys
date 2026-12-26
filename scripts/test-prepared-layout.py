@@ -51,8 +51,8 @@ if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_key
     sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
 if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
     sys.exit("Seventh-row mode line must span the row and remain display-only.")
-if seventh_rows[0].get(ns + "keyHeight") != "28dp":
-    sys.exit("Seventh-row mode line height must be increased to 28dp.")
+if seventh_rows[0].get(ns + "keyHeight") != "30dp":
+    sys.exit("Seventh-row mode line height must be increased to 30dp.")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
