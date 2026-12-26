@@ -43,7 +43,7 @@ public final class SoulKeysGuidePreview {
                 "first line\nother l▏ine\nthird line", "first l▏ine\nother line\nthird line");
         add(examples, "next-line",
                 "Moves to the visual line below and tries to keep the same horizontal column.",
-                "first ▏line\nsecond line\nthird line", "first line\nsecond ▏line\nthird line");
+                "first l▏ine\nother line\nthird line", "first line\nother l▏ine\nthird line");
         add(examples, "scroll-up",
                 "Moves the editor view down by approximately one page. It changes the viewport, not the document text.",
                 "VIEWPORT\n> line 1\n  line 2\n  line 3", "VIEWPORT\n  line 8\n> line 9\n  line 10");
