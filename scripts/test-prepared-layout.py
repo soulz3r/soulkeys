@@ -15,7 +15,7 @@ layout = ET.parse(root).getroot()
 keys = list(layout.iter("Key"))
 rows = [node for node in layout if node.tag == "Row"]
 if len(rows) != 6 or layout.get(ns + "layoutRows") != "6":
-    sys.exit("Default space mode-line layout must contain six keyboard rows.")
+    sys.exit("The six-row compact base keyboard resource must contain six rows.")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in keys):
     sys.exit("The main keyboard must not expose a permanent Fn key.")
 arrow_codes = {
@@ -851,4 +851,69 @@ if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in se
 if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
     sys.exit("Settings content must be laid out at its final position without a transition flash.")
 
-print("Prepared layout, guide walkthroughs, scroll restoration, customization renderer, keybinding engine and IME navigation cleanup passed.")
+keyboard_defaults_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+keyboard_defaults = keyboard_defaults_path.read_text(encoding="utf-8")
+for marker in (
+    'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
+    'return oneOf(value, "seventh", "seventh", "space");',
+    "MODE_LINE_DEFAULT_MIGRATION_KEY",
+    "public static void migrateDefaults(SharedPreferences preferences)",
+):
+    if marker not in keyboard_defaults:
+        sys.exit(f"Keyboard settings are missing the seventh-row default/migration: {marker}")
+
+preferences_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
+preferences_source = preferences_path.read_text(encoding="utf-8")
+if "SoulKeysKeyboardSettings.migrateDefaults(preferences);" not in preferences_source:
+    sys.exit("Existing installations are not migrated to the seventh-row mode-line default.")
+
+sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+sound_manager_source = sound_manager_path.read_text(encoding="utf-8")
+for marker in (
+    'private String selectedSound = "akko-lavenders";',
+    'preferences.getString("soulkeys_sound_pack", "akko-lavenders")',
+    'return "akko-lavenders";',
+):
+    if marker not in sound_manager_source:
+        sys.exit(f"Akko Lavenders is not the runtime sound fallback: {marker}")
+
+profile_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java"
+profile_source = profile_path.read_text(encoding="utf-8")
+for marker in (
+    'choose(soundPack, "akko-lavenders"',
+    '"akko-lavenders", 65, false, false, true',
+):
+    if marker not in profile_source:
+        sys.exit(f"Default profiles are missing the Akko Lavenders sound pack: {marker}")
+
+profile_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+profile_store_source = profile_store_path.read_text(encoding="utf-8")
+if 'preferences.getString("soulkeys_sound_pack", "akko-lavenders")' not in profile_store_source:
+    sys.exit("New profile captures do not use Akko Lavenders when no pack is saved.")
+
+settings_defaults = (
+    'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
+    'addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh"',
+    'new String[] {"seventh", "space"}',
+    'private String soundFilter = "Mechanical";',
+    '"Akko Lavenders is selected when no sound pack has been saved.',
+)
+for marker in settings_defaults:
+    if marker not in settings_source:
+        sys.exit(f"Settings UI is missing the new default selection: {marker}")
+
+prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
+if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 3:
+    sys.exit("Prepared IME mode-line selection/rendering must default to the seventh row.")
+for marker in (
+    'print("[INFO] Default mode line: dedicated seventh row")',
+    "soulkeys_mode_line_layout",
+):
+    if marker not in prepare_source:
+        sys.exit(f"Prepared build setup is missing the seventh-row default: {marker}")
+
+foundation_test = (base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java").read_text(encoding="utf-8")
+if '"akko-lavenders".equals(defaults.getSoundPack())' not in foundation_test:
+    sys.exit("Host-JVM tests do not assert Akko Lavenders as the default profile sound.")
+
+print("Prepared layout, seventh-row default, Akko sound default, guide walkthroughs, scroll restoration and IME checks passed.")
