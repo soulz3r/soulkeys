@@ -9,7 +9,7 @@ import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 
 /** Android host adapter. It is the only SoulKeys layer that inspects InputConnection capabilities. */
-public final class SoulKeysEditorAdapter {
+public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor.Editor {
     public static final String EXTRA_SUPPORTS_UNDO =
             "com.soulz3r.soulkeys.extra.SUPPORTS_UNDO";
     public static final String EXTRA_SUPPORTS_REDO =
@@ -21,6 +21,61 @@ public final class SoulKeysEditorAdapter {
     public SoulKeysEditorAdapter(InputConnection connection, EditorInfo editorInfo) {
         this.connection = connection;
         this.editorInfo = editorInfo;
+    }
+
+    @Override
+    public boolean isSafeForTextCommands() {
+        return mayReadText();
+    }
+
+    @Override
+    public SoulKeysEmacsCommandExecutor.Snapshot snapshot() {
+        ExtractedText extracted = completeText(65536);
+        if (extracted == null || extracted.selectionStart < 0 || extracted.selectionEnd < 0) {
+            return null;
+        }
+        return new SoulKeysEmacsCommandExecutor.Snapshot(
+                extracted.text.toString(), extracted.selectionStart, extracted.selectionEnd);
+    }
+
+    @Override
+    public boolean setSelection(int start, int end) {
+        if (!mayReadText() || start < 0 || end < 0) return false;
+        return connection.setSelection(start, end);
+    }
+
+    @Override
+    public boolean replace(int start, int end, String replacement) {
+        if (!mayReadText() || start < 0 || end < start || replacement == null) return false;
+        if (!connection.setSelection(start, end)) return false;
+        return connection.commitText(replacement, 1);
+    }
+
+    @Override
+    public boolean moveVertical(int direction, int count) {
+        return sendNavigationKey(direction < 0 ? KeyEvent.KEYCODE_DPAD_UP
+                : KeyEvent.KEYCODE_DPAD_DOWN, count);
+    }
+
+    @Override
+    public boolean movePage(int direction, int count) {
+        return sendNavigationKey(direction < 0 ? KeyEvent.KEYCODE_PAGE_UP
+                : KeyEvent.KEYCODE_PAGE_DOWN, count);
+    }
+
+    private boolean sendNavigationKey(int keyCode, int count) {
+        if (connection == null || count <= 0) return false;
+        int repetitions = Math.min(count, SoulKeysEmacsCommandExecutor.MAX_REPETITIONS);
+        for (int i = 0; i < repetitions; i++) {
+            long now = SystemClock.uptimeMillis();
+            KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0);
+            boolean downSent = connection.sendKeyEvent(down);
+            long upTime = Math.max(now, SystemClock.uptimeMillis());
+            KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, 0);
+            boolean upSent = connection.sendKeyEvent(up);
+            if (!downSent || !upSent) return false;
+        }
+        return true;
     }
 
     public boolean isTerminalOwned() {
@@ -82,6 +137,7 @@ public final class SoulKeysEditorAdapter {
     }
 
     /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
+    @Override
     public boolean supportsUndo() {
         return editorInfo != null && mayReadText() && editorInfo.extras != null
                 && SoulKeysEditorCapabilities.supportsUndoRedo(
@@ -89,18 +145,29 @@ public final class SoulKeysEditorAdapter {
     }
 
     /** Host opt-in: generic redo shortcuts are sent only when explicitly advertised. */
+    @Override
     public boolean supportsRedo() {
         return editorInfo != null && mayReadText() && editorInfo.extras != null
                 && SoulKeysEditorCapabilities.supportsUndoRedo(
                         editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false));
     }
 
-    public boolean performUndo() {
+    @Override
+    public boolean undo() {
         return supportsUndo() && sendControlKey(KeyEvent.KEYCODE_Z, false);
     }
 
-    public boolean performRedo() {
+    public boolean performUndo() {
+        return undo();
+    }
+
+    @Override
+    public boolean redo() {
         return supportsRedo() && sendControlKey(KeyEvent.KEYCODE_Z, true);
+    }
+
+    public boolean performRedo() {
+        return redo();
     }
 
     private boolean sendControlKey(int keyCode, boolean shift) {
