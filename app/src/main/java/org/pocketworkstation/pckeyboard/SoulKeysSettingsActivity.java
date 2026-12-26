@@ -103,6 +103,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         return prefs;
     }
 
+    ArrayList<String[]> guideShortcutSteps(String shortcut) {
+        return guidePages.guideShortcutSteps(shortcut);
+    }
+
     String currentTheme() {
         return prefs.getString("soulkeys_theme", "phosphor");
     }
