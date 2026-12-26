@@ -2477,7 +2477,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
         on_text_start_anchor,
         on_text_start_anchor + """
         mSoulKeysInputState.otherKeyPressed();
-        syncSoulKeysSoftModifiers();""",
+        syncSoulKeysSoftModifiers();
+        if ((mModCtrl || mModAlt)
+                && text.codePointCount(0, text.length()) == 1) {
+            int primaryCode = Character.codePointAt(text, 0);
+            if (handleSoulKeysEditorCommand(primaryCode)) {
+                mSoulKeysInputState.consumeLatchedModifiers();
+                syncSoulKeysSoftModifiers();
+                updateSoulKeysModeLine();
+                return;
+            }
+        }""",
     )
     text_key_anchor = """                handleCharacter(c, codes);
                 return;"""
