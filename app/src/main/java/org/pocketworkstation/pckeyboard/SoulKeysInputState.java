@@ -149,6 +149,23 @@ public final class SoulKeysInputState {
         lastMetaTap = Long.MIN_VALUE;
     }
 
+    /**
+     * Cancel an in-progress touch gesture without turning off a deliberate lock.
+     * Shift's Caps Lock survives pointer cancellation; Ctrl and Alt locks do too.
+     */
+    public void cancelPending() {
+        controlDown = false;
+        metaDown = false;
+        controlUsed = false;
+        metaUsed = false;
+        controlLatched = false;
+        metaLatched = false;
+        controlPressTime = Long.MIN_VALUE;
+        metaPressTime = Long.MIN_VALUE;
+        lastControlTap = Long.MIN_VALUE;
+        lastMetaTap = Long.MIN_VALUE;
+    }
+
     public void clear() {
         controlDown = false;
         metaDown = false;
