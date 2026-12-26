@@ -72,6 +72,14 @@ if not slashes[0].get(ns + "shiftLabel"):
     sys.exit("Forward slash must retain its shifted question-mark hint")
 
 
+modes_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java"
+modes_source = modes_path.read_text(encoding="utf-8")
+keycodes_path = base / "app/src/main/res/values/soulkeys_keycodes.xml"
+keycodes_source = keycodes_path.read_text(encoding="utf-8")
+if ("KEYCODE_CHARACTER_PANEL = -29002" not in modes_source
+        or '<integer name="soulkeys_keycode_character_panel">-29002</integer>' not in keycodes_source):
+    sys.exit("The Standard character-picker keycode is missing or inconsistent.")
+
 standard_path = base / "build/work/res/xml/soulkeys_standard.xml"
 standard_seventh_path = base / "build/work/res/xml/soulkeys_standard_seventh.xml"
 if not standard_path.is_file() or not standard_seventh_path.is_file():
@@ -195,6 +203,25 @@ for name in (
         for row in symbol_root.findall("Row")
     ):
         sys.exit(f"Standard symbols page has no normal symbol mode: {name}")
+
+for name in (
+    "soulkeys_standard_symbols.xml",
+    "soulkeys_standard_symbols_shift.xml",
+):
+    symbol_path = base / "build/work/res/xml" / name
+    symbol_root = ET.parse(symbol_path).getroot()
+    symbol_row = next(
+        row for row in symbol_root.findall("Row")
+        if row.get(ns + "keyboardMode") == "@+id/mode_symbols"
+    )
+    picker_keys = [
+        key for key in symbol_row.findall("Key")
+        if key.get(ns + "codes") == "@integer/soulkeys_keycode_character_panel"
+    ]
+    if (len(picker_keys) != 1
+            or picker_keys[0].get(ns + "keyLabel") != "Ω"
+            or picker_keys[0].get(ns + "keyWidth") != "10%p"):
+        sys.exit(f"Standard symbol page is missing its Ω character-picker key: {name}")
 
 for name in (
     "soulkeys_standard_symbols_seventh.xml",
@@ -670,6 +697,10 @@ for marker in (
     'key.label = "Editor status"',
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
+    "KEYCODE_CHARACTER_PANEL",
+    "showSoulKeysCharacterPanel()",
+    "SoulKeysCharacterPanel.labels()",
+    "SoulKeysCharacterPanel.characterAt(which)",
     '"capitalize-word".equals(command)',
     '"copy-region".equals(command) || "kill-region".equals(command)',
     '"beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)',

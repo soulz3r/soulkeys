@@ -3,6 +3,7 @@ package org.pocketworkstation.pckeyboard;
 /** Stable identifiers for keyboard layouts and text-editing engines. */
 public final class SoulKeysModes {
     public static final int KEYCODE_MODE_LINE = -29001;
+    public static final int KEYCODE_CHARACTER_PANEL = -29002;
 
     private SoulKeysModes() {
     }

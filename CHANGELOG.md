@@ -8,7 +8,8 @@ All notable SoulKeys changes are documented here.
 - Add an optional Standard QWERTY keyboard with a permanent number row, conventional shifted number symbols, comma and period punctuation, and standard Shift, Backspace, Space and Return controls.
 - Keep keyboard layout selection independent from the Readline, Standard and Emacs editing-engine preference.
 - Preserve the dedicated seventh-row and compact Spacebar mode-line arrangements on Standard QWERTY and its symbol pages.
-- Add prepared-resource checks for row order, stagger, touch-target geometry, punctuation output and mode-line routing.
+- Add an Ω entry point on both Standard symbol pages for a Unicode character picker; persistent favorites remain planned for 0.0.8.9.
+- Add prepared-resource and host-JVM checks for row order, stagger, touch-target geometry, punctuation output, picker access and Unicode catalog validity.
 - The character-library panel entry point remains part of the later 0.0.8.9 character-panel milestone.
 - Keep the public app version at 0.0.8; this is an internal implementation milestone.
 

@@ -62,7 +62,7 @@ The 0.0.8.x numbers are internal implementation milestone identifiers. They are 
 - [x] Preserve independent portrait and landscape sizing controls.
 - [x] Keep the dedicated seventh-row and compact Spacebar mode-line options available on Standard QWERTY and its symbol pages.
 - [x] Add prepared-layout checks for row geometry, stagger, hit-target widths, punctuation output and mode-line resources.
-- [ ] Add the character-library panel entry point with the panel itself in 0.0.8.9.
+- [x] Add a character-picker entry point to both Standard symbol pages; keep persistent favorites in the 0.0.8.9 character-panel milestone.
 - [ ] Verify actual touch hit targets, typing, Shift behavior and layout switching on a physical Android device.
 
 ### 0.0.8.2 — Shared input controller

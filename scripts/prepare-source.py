@@ -1058,6 +1058,33 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
         ):
             fail(f"Symbol resource has no normal symbol keyboard mode: {source_path}")
         symbol_root.set(keyboard_attr("layoutRows"), "4")
+        symbol_rows_for_picker = [
+            row for row in symbol_rows
+            if row.get(keyboard_attr("keyboardMode")) == "@+id/mode_symbols"
+        ]
+        if len(symbol_rows_for_picker) != 1:
+            fail(f"Expected one Standard symbol input row in {source_path}")
+        symbol_bottom = symbol_rows_for_picker[0]
+        if output_name == "soulkeys_standard_symbols.xml":
+            picker_candidates = [
+                key for key in symbol_bottom.findall("Key")
+                if key.get(keyboard_attr("codes")) == "@integer/key_f1"
+            ]
+        else:
+            picker_candidates = [
+                key for key in symbol_bottom.findall("Key")
+                if key.get(keyboard_attr("keyLabel")) == "„"
+            ]
+        if len(picker_candidates) != 1:
+            fail(f"Could not find the Standard character-picker key slot in {source_path}")
+        picker_key = picker_candidates[0]
+        picker_key.set(keyboard_attr("codes"), "@integer/soulkeys_keycode_character_panel")
+        picker_key.set(keyboard_attr("keyLabel"), "Ω")
+        picker_key.set(keyboard_attr("keyWidth"), "10%p")
+        picker_key.attrib.pop(keyboard_attr("keyIcon"), None)
+        picker_key.attrib.pop(keyboard_attr("iconPreview"), None)
+        picker_key.attrib.pop(keyboard_attr("popupKeyboard"), None)
+        picker_key.attrib.pop(keyboard_attr("popupCharacters"), None)
         write_layout(xml_dir / output_name, symbol_root)
         write_layout(
             xml_dir / output_name.replace(".xml", "_seventh.xml"),
@@ -1186,6 +1213,60 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
         if marker not in source:
             fail(f"Standard QWERTY runtime routing is incomplete: {marker}")
     switcher.write_text(source, encoding="utf-8")
+
+    ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
+    ime_source = ime.read_text(encoding="utf-8")
+    ime_source = replace_once(
+        ime_source,
+        "        switch (primaryCode) {\n        case Keyboard.KEYCODE_DELETE:",
+        """        switch (primaryCode) {
+        case SoulKeysModes.KEYCODE_CHARACTER_PANEL:
+            showSoulKeysCharacterPanel();
+            break;
+        case Keyboard.KEYCODE_DELETE:""",
+        "Standard character-picker key dispatch",
+    )
+    picker_method = '''    private void showSoulKeysCharacterPanel() {
+        if (mKeyboardSwitcher == null || mKeyboardSwitcher.getInputView() == null
+                || mKeyboardSwitcher.getInputView().getWindowToken() == null) {
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Characters");
+        builder.setCancelable(true);
+        builder.setItems(SoulKeysCharacterPanel.labels(),
+                new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        dialog.dismiss();
+                        String character = SoulKeysCharacterPanel.characterAt(which);
+                        if (character.isEmpty()) return;
+                        InputConnection connection = getCurrentInputConnection();
+                        if (connection != null && connection.commitText(character, 1)) {
+                            updateShiftKeyState(getCurrentInputEditorInfo());
+                        }
+                    }
+                });
+        builder.setNegativeButton(android.R.string.cancel, null);
+        AlertDialog dialog = builder.create();
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        WindowManager.LayoutParams params = window.getAttributes();
+        params.token = mKeyboardSwitcher.getInputView().getWindowToken();
+        params.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
+        window.setAttributes(params);
+        window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        dialog.show();
+    }
+
+'''
+    ime_source = replace_once(
+        ime_source,
+        "    public void onText(CharSequence text) {",
+        picker_method + "    public void onText(CharSequence text) {",
+        "Standard character-picker dialog method",
+    )
+    ime.write_text(ime_source, encoding="utf-8")
 
 
 def prepare_main_activity(java_dir: Path) -> None:

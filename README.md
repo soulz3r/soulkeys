@@ -20,9 +20,10 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
 | Standard QWERTY keyboard layout | Available as an optional layout; Terminal remains the default |
+| Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
 | Complete Vim editing engine | Planned; not implemented in 0.0.8 |
 | Configurable mode-line components | Planned for 0.1.0 |
-| Emoji/ASCII/Unicode character panel | Planned for 0.1.0 |
+| Saved character favorites and custom character sets | Planned for 0.0.8.9 |
 
 The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an explanation plus a replayable animated editor demonstration for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
 
