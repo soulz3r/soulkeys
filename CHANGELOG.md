@@ -5,7 +5,9 @@ All notable SoulKeys changes are documented here.
 ## 0.0.8
 
 - Audited the Readline and Emacs guide walkthrough examples against their command semantics; corrected next-line column preservation, made the saved mark visible in its preview, and clarified that go-to-line moves the cursor rather than selecting a line.
-- The animated guide mode-line step counter now advances for each individual key tap, including modifier and key presses within one shortcut, instead of counting only shortcut chords. - Default behavior and learning polish
+- The animated guide mode-line step counter now advances for each individual key tap, including modifier and key presses within one shortcut, instead of counting only shortcut chords.
+
+### Default behavior and learning polish
 
 - Make Readline the default editing profile whenever no editor mode has been saved; preserve an explicitly saved Standard or Emacs choice.
 - Make the dedicated seventh-row editor mode line the default for new installs and migrate the previously persisted compact default once on upgrade; compact Spacebar mode remains selectable.
@@ -22,6 +24,8 @@ All notable SoulKeys changes are documented here.
 - Make on-screen Ctrl/Alt follow Shift's tap lifecycle: one tap enables, a slow second tap cancels, a quick double-tap locks, and a tap unlocks.
 - Increase the dedicated mode-line row to 30dp and give Readline a plain terminal `>_` identity without a separate logo badge.
 - Support held Ctrl/Alt chords alongside one-shot and locked modifier states.
+- Consume one-shot Ctrl/Alt after any next key, including unbound and text-backed keys, and keep their state synchronized through held chords.
+- Clear on-screen modifier state when Android cancels a pointer stream; preserve a locked modifier across held chords.
 - Keep explicitly saved sound-pack choices and post-migration mode-line choices intact.
 
 ## 0.0.7 - GNU Readline and Emacs editing engine
