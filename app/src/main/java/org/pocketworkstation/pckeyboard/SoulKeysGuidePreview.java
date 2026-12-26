@@ -98,7 +98,8 @@ public final class SoulKeysGuidePreview {
                 "The quick red▏ fox\nLAST YANK: red");
         add(examples, "set-mark",
                 "Stores the current cursor position as an anchor without changing the text or moving point. Move point afterward to create a region.",
-                "The quick ▏brown fox", "The quick ▏brown fox");
+                "The quick ▏brown fox\nMARK: not set",
+                "The quick ▏brown fox\nMARK: saved at cursor");
         add(examples, "exchange-point-and-mark",
                 "Swaps the active cursor position and the saved mark. The same region remains selected, but point moves to its opposite end.",
                 "The [quick brown]▏ fox", "The ▏[quick brown] fox");
