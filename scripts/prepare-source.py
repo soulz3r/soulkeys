@@ -1545,12 +1545,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
                 int count = 0;
                 String remaining = after;
+                int remainingWindow = 2048;
                 for (int i = 0; i < Math.min(100, argument); i++) {
-                    if (!SoulKeysReadline.hasCompleteLineAfter(remaining, 2048)) break;
+                    if (!SoulKeysReadline.hasCompleteLineAfter(remaining, remainingWindow)) break;
                     int step = SoulKeysReadline.charsToKillLine(remaining);
                     if (step <= 0 || step > remaining.length()) break;
                     count += step;
                     remaining = remaining.substring(step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
                 }
                 if (count > 0) {
                     rememberSoulKeysKill(after.substring(0, count));
@@ -1560,8 +1562,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
                 int count = 0;
                 String remaining = before;
+                int remainingWindow = 2048;
                 for (int i = 0; i < Math.min(100, -argument); i++) {
-                    if (!SoulKeysReadline.hasCompleteLineBefore(remaining, 2048)) break;
+                    if (!SoulKeysReadline.hasCompleteLineBefore(remaining, remainingWindow)) break;
                     int step = charsToLineBoundary(remaining, true);
                     if (step == 0 && !remaining.isEmpty()
                             && (remaining.charAt(remaining.length() - 1) == '\n'
@@ -1571,6 +1574,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     if (step <= 0 || step > remaining.length()) break;
                     count += step;
                     remaining = remaining.substring(0, remaining.length() - step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
                 }
                 if (count > 0) {
                     rememberSoulKeysKill(before.substring(before.length() - count));
