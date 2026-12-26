@@ -20,11 +20,12 @@ Install the latest 0.0.7 preview APK and check:
 - Switch to the seventh-row mode-line option. Verify the status row appears at the top, the normal Space key still works, and the layout does not clip or make the typing keys uncomfortably small.
 - Switch between compact and seventh-row mode lines while the keyboard is open. Verify the layout changes immediately and the correct editor status remains visible.
 - Change themes and verify the mode-line panel, accent block, text and Standard `>_` mark remain legible.
-- In Emacs mode, verify the official Emacs logo appears without a textual EMACS label. Standard mode must use the SoulKeys `>_` mark. Vim is not enabled in 0.0.7.
-- Exercise status transitions: ready, pending prefix, search/reverse search, mark, terminal-owned and protected-field states. Verify long queries and details truncate without overlapping.
+- In Emacs mode, verify the Unicode λ identity appears and no raster Emacs logo is drawn. Standard mode must use the SoulKeys `>_` mark. Vim is not enabled in 0.0.7.
+- Exercise status transitions: ready, pending prefix, search/reverse search, mark, numeric argument, quoted insertion, terminal-owned and protected-field states. Verify line/column refreshes when the cursor moves and long text truncates without overlap.
+- Press C-x and verify the next-key hints are dynamically derived from active bindings, aligned to the right and visibly faded. Add/remove a custom C-x binding and verify the hints update. Press C-g and let the prefix time out to verify the hints disappear.
 - Verify tapping the status display does not insert text, trigger a command or steal focus.
 - Verify the Space key retains its normal pressed feedback, sound and haptic behavior while displaying the compact status line.
-- Test Emacs/Readline movement and editing: Ctrl+A/E, Ctrl+B/F, Meta+B/F, Ctrl+K, Ctrl+Y, Meta+Y kill-ring rotation, Ctrl+W, word/line deletion, transpose and case commands.
+- Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e, C-d, C-k, C-u numeric arguments, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m, C-i, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t and M-g g.
 - Customize an Emacs keymap, create a conflicting mapping and verify the conflict is reported. Reset to the preset and verify the mapping is restored.
 - Test C-x, C-c and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G.
 - Test incremental search, mark and region behavior in supported host editors.
