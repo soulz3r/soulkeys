@@ -8,7 +8,7 @@ import org.pocketworkstation.pckeyboard.SoulKeysEmacsCommandExecutor.Snapshot;
 
 /** Bounded Emacs kill ring with guarded yank rotation. */
 final class SoulKeysEmacsKillRing {
-    private final String[] killRing = new String[SoulKeysEmacsCommandExecutor.SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY];
+    private final String[] killRing = new String[SoulKeysEmacsCommandExecutor.KILL_RING_CAPACITY];
     private int killRingIndex = -1;
     private int lastYankStart = -1;
     private int lastYankEnd = -1;
