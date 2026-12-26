@@ -2,12 +2,12 @@
 
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
-- Replace the shortcut-reference-first learning experience with a beginner-oriented, chapter-based tutorial system.
-- Add reusable lesson and comparison metadata designed for Readline, Emacs and the future Vim guide.
-- Give each lesson an inner page with plain-language explanations, key sequence, guided demo, dedicated real practice input, reset sample and self-check challenge.
-- Explain equivalent, related and intentionally different bindings across editing modes, including the important Emacs/Readline differences for C-w and C-u.
-- Keep lesson shortcuts and configuration links synchronized with the active runtime keymaps and custom overrides.
-- Keep a shared modifier-state visual model so locked Alt remains visibly locked after ordinary key input.
+- Add shared Readline/Emacs semantic comparison metadata, including explicit warnings that C-w and C-u have different meanings between the two profiles.
+- Add per-command editable practice fields to the generated Readline and Emacs command references, with seeded examples, reset, task guidance and self-check.
+- Keep the existing animated command walkthrough beside each practice field.
+- Add the shared learning-system specification for chapter structure, beginner lesson flow, real-IME practice, behavior-aware self-checks, configuration links and the future Vim guide.
+- Re-synchronize on-screen modifier indicators after keyboard dispatch so the visual state is refreshed from the controller after a key is used.
+- Dedicated chapter landing pages, inner lesson navigation, persistent progress and direct configuration deep links remain in progress.
 
 ## 0.0.8.3 — Complete Emacs editing profile (development)
 
