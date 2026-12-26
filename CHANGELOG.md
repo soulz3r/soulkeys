@@ -31,6 +31,9 @@ All notable SoulKeys changes are documented here.
 - Add case conversion and Unicode-aware character/word transposition, including cursor-at-buffer-boundary and cursor-inside-word handling.
 - Use code-point-safe scanning for supplementary Unicode characters and combining marks; handle LF and CRLF line endings.
 - Keep terminal history in the terminal: Ctrl/Meta control sequences are forwarded, while ordinary text editors retain their own Up/Down behavior.
+- Normalize physical Android Ctrl/Alt/Meta key events through the same Emacs keymap resolver as the on-screen modifiers.
+- Make C-w region deletion work with both native Android selections and stored Emacs marks, including editors that return null from getSelectedText() or only expose partial ExtractedText windows.
+- Keep text access fail-closed in password and no-personalized-learning fields while allowing safe non-reading editing actions; never use restricted selected text for the kill ring.
 
 ### Keymaps and safety
 - Add C-x, C-c and C-h multi-key prefix support with a 1.5-second timeout and C-g cancellation.
