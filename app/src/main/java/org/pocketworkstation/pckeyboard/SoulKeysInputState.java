@@ -21,7 +21,7 @@ public final class SoulKeysInputState {
     private boolean metaLocked;
     private long lastControlTap = Long.MIN_VALUE;
     private long lastMetaTap = Long.MIN_VALUE;
-    private static final long DOUBLE_TAP_TIMEOUT_MS = 350L;
+    private static final long DEFAULT_DOUBLE_TAP_TIMEOUT_MS = 350L;
 
     public void modifierPressed(int modifier) {
         if (modifier == CONTROL) {
@@ -34,21 +34,33 @@ public final class SoulKeysInputState {
     }
 
     public void modifierReleased(int modifier) {
-        modifierReleased(modifier, System.currentTimeMillis());
+        modifierReleased(modifier,
+                System.nanoTime() / 1000000L, DEFAULT_DOUBLE_TAP_TIMEOUT_MS);
     }
 
-    /** A quick second tap locks the modifier until it is tapped again. */
     public void modifierReleased(int modifier, long eventTimeMs) {
+        modifierReleased(modifier, eventTimeMs, DEFAULT_DOUBLE_TAP_TIMEOUT_MS);
+    }
+
+    /**
+     * Matches Shift: first tap latches, a quick second tap locks, a slow second
+     * tap cancels the one-shot latch, and a tap while locked unlocks it.
+     */
+    public void modifierReleased(
+            int modifier, long eventTimeMs, long doubleTapTimeoutMs) {
+        long timeout = Math.max(0L, doubleTapTimeoutMs);
         if (modifier == CONTROL && controlDown) {
             if (!controlUsed) {
                 if (controlLocked) {
                     controlLocked = false;
                     controlLatched = false;
-                } else if (controlLatched
-                        && eventTimeMs >= lastControlTap
-                        && eventTimeMs - lastControlTap <= DOUBLE_TAP_TIMEOUT_MS) {
+                    lastControlTap = Long.MIN_VALUE;
+                } else if (controlLatched) {
+                    boolean doubleTap = eventTimeMs >= lastControlTap
+                            && eventTimeMs - lastControlTap <= timeout;
                     controlLatched = false;
-                    controlLocked = true;
+                    controlLocked = doubleTap;
+                    lastControlTap = Long.MIN_VALUE;
                 } else {
                     controlLatched = true;
                     lastControlTap = eventTimeMs;
@@ -61,11 +73,13 @@ public final class SoulKeysInputState {
                 if (metaLocked) {
                     metaLocked = false;
                     metaLatched = false;
-                } else if (metaLatched
-                        && eventTimeMs >= lastMetaTap
-                        && eventTimeMs - lastMetaTap <= DOUBLE_TAP_TIMEOUT_MS) {
+                    lastMetaTap = Long.MIN_VALUE;
+                } else if (metaLatched) {
+                    boolean doubleTap = eventTimeMs >= lastMetaTap
+                            && eventTimeMs - lastMetaTap <= timeout;
                     metaLatched = false;
-                    metaLocked = true;
+                    metaLocked = doubleTap;
+                    lastMetaTap = Long.MIN_VALUE;
                 } else {
                     metaLatched = true;
                     lastMetaTap = eventTimeMs;
@@ -92,18 +106,26 @@ public final class SoulKeysInputState {
 
     /** Consume one-shot modifiers after a key has entered the command pipeline. */
     public void consumeLatchedModifiers() {
-        if (!controlDown) controlLatched = false;
-        if (!metaDown) metaLatched = false;
+        if (!controlDown) {
+            controlLatched = false;
+            lastControlTap = Long.MIN_VALUE;
+        }
+        if (!metaDown) {
+            metaLatched = false;
+            lastMetaTap = Long.MIN_VALUE;
+        }
     }
 
     /** Prevent a legacy editor fallback from resurrecting a consumed Ctrl tap. */
     public void clearControlLatch() {
         controlLatched = false;
+        lastControlTap = Long.MIN_VALUE;
     }
 
     /** Prevent a legacy editor fallback from resurrecting a consumed Alt tap. */
     public void clearMetaLatch() {
         metaLatched = false;
+        lastMetaTap = Long.MIN_VALUE;
     }
 
     public void clear() {
