@@ -3332,7 +3332,6 @@ public final class SoulKeysSettingsActivity extends Activity {
                 SoulKeysGuidePractice.forCommand(command, emacs, preview.before, preview.after);
         SoulKeysGuidePractice.Trace practiceTrace = new SoulKeysGuidePractice.Trace();
         GuidePracticeEditText practiceInput = new GuidePracticeEditText(this, practiceTrace);
-        practiceInput.resetPracticeState(scenario.before);
         practiceInput.setTextColor(textColor());
         practiceInput.setHintTextColor(mutedColor());
         practiceInput.setTextSize(14);
@@ -3343,6 +3342,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         practiceInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        practiceInput.resetPracticeState(scenario.before);
         practiceInput.setImeOptions(EditorInfo.IME_ACTION_NONE
                 | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         practiceInput.setPadding(dp(10), dp(9), dp(10), dp(9));
@@ -3382,7 +3382,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         TextView result = text(scenario.isCheckable()
                 ? "Ready. Run the shortcut on this field, then check the exercise."
-                : "GUIDED CHECK ONLY\n" + scenario.manualReason,
+                : "NOT AUTOMATICALLY GRADED · See the explanation above.",
                 11, mutedColor());
         result.setLineSpacing(dp(2), 1.0f);
         LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(
