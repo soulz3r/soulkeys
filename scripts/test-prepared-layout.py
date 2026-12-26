@@ -485,6 +485,8 @@ for marker in (
     "clear",
     "long doubleTapTimeoutMs",
     "boolean doubleTap",
+    "controlPressTime",
+    "metaPressTime",
     "controlLocked = doubleTap",
     "metaLocked = doubleTap",
 ):
@@ -493,6 +495,12 @@ for marker in (
         sys.exit(f"Soft modifier state machine is missing: {marker}")
 
 for modifier in ("CONTROL", "META"):
+    press = ime_source.find(
+        "mSoulKeysInputState.modifierPressed(SoulKeysInputState." + modifier)
+    press_end = ime_source.find(");", press)
+    press_source = ime_source[press:press_end + 2] if press >= 0 and press_end >= 0 else ""
+    if "android.os.SystemClock.uptimeMillis()" not in press_source:
+        sys.exit(f"{modifier} must capture Shift's monotonic key-down time.")
     call = ime_source.find(
         "mSoulKeysInputState.modifierReleased(SoulKeysInputState." + modifier)
     call_end = ime_source.find(");", call)
@@ -678,7 +686,7 @@ for marker in (
 for marker in (
     "slow second Ctrl tap",
     "slow second Alt tap",
-    "quick second Ctrl tap must lock Ctrl",
+    "quick second Ctrl key-down must lock Ctrl even if its release is later",
     "quick second Alt tap must lock Alt",
     "tapping locked Ctrl must release it",
     "tapping locked Alt must release it",
