@@ -72,9 +72,18 @@ public final class SoulKeysFoundationTest {
                 "Emacs mode line starts in a clear ready state");
         modeLine = SoulKeysModeLine.describe(
                 "emacs", false, false, "C-x", false, false, "", false, false, false);
-        check("EMACS".equals(modeLine.label) && "NEXT".equals(modeLine.hint)
-                        && "C-x".equals(modeLine.detail),
-                "mode line explains that a prefix is waiting for its next chord");
+        check("EMACS".equals(modeLine.label) && "C-X".equals(modeLine.hint)
+                        && modeLine.detail.isEmpty(),
+                "mode line promotes a pending Emacs prefix to the primary state chip");
+        modeLine = SoulKeysModeLine.describe(
+                "emacs", false, false, "C-x", false, false, "", false, false, false,
+                "Ln 8 · Col 14", "C-x C-x  ·  C-x h  ·  C-x u");
+        check("Ln 8 · Col 14".equals(modeLine.position)
+                        && "C-x C-x  ·  C-x h  ·  C-x u".equals(modeLine.suggestions),
+                "mode line keeps cursor position and dynamic prefix suggestions as separate fields");
+        check("Ln 2 · Col 3".equals(SoulKeysModeLine.cursorPosition("one\\n😀x", 7))
+                        && "".equals(SoulKeysModeLine.cursorPosition("one", 4)),
+                "cursor position is Unicode-aware and rejects offsets outside the snapshot");
         modeLine = SoulKeysModeLine.describe(
                 "emacs", false, false, "", true, true, "find", false, false, false);
         check("REVERSE".equals(modeLine.hint) && "find".equals(modeLine.detail),
@@ -386,6 +395,26 @@ public final class SoulKeysFoundationTest {
         check("rotate-yank".equals(
                 SoulKeysKeymap.resolve(true, null, "M-y")),
                 "kill-ring rotation has a default binding");
+        check("kill-region".equals(SoulKeysKeymap.resolve(true, null, "C-w"))
+                        && "copy-region".equals(SoulKeysKeymap.resolve(true, null, "M-w")),
+                "Emacs C-w and M-w operate on the active region");
+        check("universal-argument".equals(SoulKeysKeymap.resolve(true, null, "C-u"))
+                        && "negative-argument".equals(SoulKeysKeymap.resolve(true, null, "M--"))
+                        && "digit-argument".equals(SoulKeysKeymap.resolve(true, null, "M-4")),
+                "Emacs numeric prefix arguments have their standard bindings");
+        check("upcase-region".equals(SoulKeysKeymap.resolve(true, null, "C-x C-u"))
+                        && "downcase-region".equals(SoulKeysKeymap.resolve(true, null, "C-x C-l"))
+                        && "delete-blank-lines".equals(SoulKeysKeymap.resolve(true, null, "C-x C-o"))
+                        && "transpose-lines".equals(SoulKeysKeymap.resolve(true, null, "C-x C-t")),
+                "common Emacs C-x editing commands resolve to implemented operations");
+        check("goto-line".equals(SoulKeysKeymap.resolve(true, null, "M-g g"))
+                        && "quoted-insert".equals(SoulKeysKeymap.resolve(true, null, "C-q"))
+                        && "newline".equals(SoulKeysKeymap.resolve(true, null, "C-Enter")),
+                "Emacs extended navigation and insertion commands are registered");
+        String nextBindings = SoulKeysKeymap.availableBindings(true, null, "C-x");
+        check(nextBindings.contains("C-x C-x") && nextBindings.contains("C-x h")
+                        && nextBindings.contains("C-x C-u"),
+                "prefix hints are generated from the same built-in keymap as command resolution");
         java.util.Map<String, String> customBindings =
                 new java.util.LinkedHashMap<String, String>();
         customBindings.put("C-b", "end-of-line");
