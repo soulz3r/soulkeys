@@ -28,6 +28,13 @@ public final class SoulKeysSoftInputAdapter {
                 doubleTapTimeoutMs));
     }
 
+    public SoulKeysInputController.Result onRepeat(
+            int keyCode, String keyName, long eventTimeMs) {
+        return controller.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                keyCode, keyName, 1, 0, eventTimeMs, modifierFor(keyCode), 0L));
+    }
+
     public SoulKeysInputController.Result onRelease(
             int keyCode, String keyName, long eventTimeMs, long doubleTapTimeoutMs) {
         return controller.accept(new SoulKeysInputController.KeyEvent(
