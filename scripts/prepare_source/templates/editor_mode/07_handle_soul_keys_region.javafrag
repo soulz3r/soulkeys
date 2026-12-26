@@ -1,0 +1,85 @@
+    private SoulKeysCommandResult handleSoulKeysRegion(InputConnection ic, boolean kill) {
+        if (ic == null) return SoulKeysCommandResult.UNSUPPORTED;
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+
+        // Restricted fields are never read. C-w may delete an explicitly reported
+        // selection, but M-w cannot copy text without violating the privacy boundary.
+        if (!adapter.mayReadText()) {
+            if (!kill) return SoulKeysCommandResult.UNSUPPORTED;
+            if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
+                    && mLastSelectionStart != mLastSelectionEnd) {
+                int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
+                int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
+                if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                    return SoulKeysCommandResult.FAILED;
+                }
+                mSoulKeysMark = -1;
+                return SoulKeysCommandResult.EXECUTED;
+            }
+            int point = mLastSelectionEnd;
+            SoulKeysReadline.Region region = getSoulKeysActiveRegion(point);
+            if (region == null) return SoulKeysCommandResult.NO_OP;
+            if (!ic.setSelection(region.start, region.end) || !ic.commitText("", 1)) {
+                return SoulKeysCommandResult.FAILED;
+            }
+            mSoulKeysMark = -1;
+            return SoulKeysCommandResult.EXECUTED;
+        }
+
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            String value = selected.toString();
+            if (!kill) {
+                rememberSoulKeysKill(value);
+                return SoulKeysCommandResult.EXECUTED;
+            }
+            if (!ic.commitText("", 1)) {
+                if (mLastSelectionStart < 0 || mLastSelectionEnd < 0
+                        || mLastSelectionStart == mLastSelectionEnd) {
+                    return SoulKeysCommandResult.FAILED;
+                }
+                int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
+                int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
+                if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                    return SoulKeysCommandResult.FAILED;
+                }
+            }
+            rememberSoulKeysKill(value);
+            mSoulKeysMark = -1;
+            return SoulKeysCommandResult.EXECUTED;
+        }
+
+        // Some hosts report selection offsets but return null from getSelectedText().
+        if (mLastSelectionStart >= 0 && mLastSelectionEnd >= 0
+                && mLastSelectionStart != mLastSelectionEnd) {
+            if (!kill) return SoulKeysCommandResult.UNSUPPORTED;
+            int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
+            int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
+            if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                return SoulKeysCommandResult.FAILED;
+            }
+            mSoulKeysMark = -1;
+            return SoulKeysCommandResult.EXECUTED;
+        }
+
+        int point = getSoulKeysCursorOffset(ic);
+        SoulKeysReadline.Region region = getSoulKeysActiveRegion(point);
+        if (region == null) return SoulKeysCommandResult.NO_OP;
+        if (region.end - region.start > 65536) return SoulKeysCommandResult.UNSUPPORTED;
+
+        String value = getSoulKeysMarkedText(ic, region, point);
+        if (value == null) return SoulKeysCommandResult.UNSUPPORTED;
+        if (value.isEmpty()) return SoulKeysCommandResult.NO_OP;
+        if (!kill) {
+            rememberSoulKeysKill(value);
+            return SoulKeysCommandResult.EXECUTED;
+        }
+
+        if (!ic.setSelection(region.start, region.end) || !ic.commitText("", 1)) {
+            return SoulKeysCommandResult.FAILED;
+        }
+        rememberSoulKeysKill(value);
+        mSoulKeysMark = -1;
+        return SoulKeysCommandResult.EXECUTED;
+    }
