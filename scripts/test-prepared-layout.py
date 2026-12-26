@@ -934,10 +934,13 @@ for marker in (
     if marker not in settings_source:
         sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
 
+if settings_source.count("new Button(this)") != 7:
+    sys.exit("Every Settings button must be included in shared palette styling.")
+
 for marker in (
     "private android.graphics.drawable.StateListDrawable buttonBackground(",
     "button.setBackgroundTintList(null)",
-    "button.setBackground(buttonBackground(normalColor, pressedColor, radius, strokeColor))",
+    "button.setBackground(buttonBackground(normal, pressed, radius, outline))",
     "SoulKeysTheme.functionBackground(currentTheme())",
     "SoulKeysTheme.pressedBackground(currentTheme())",
     "styleSettingsButton(button, primary, 13)",
