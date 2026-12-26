@@ -376,8 +376,12 @@ for marker in (
     "getSoulKeysMarkedText",
     "handleSoulKeysRegion",
     "handleSoulKeysRegionCase",
+    "handleSoulKeysHardwareKeyDown",
+    "handleSoulKeysHardwareKeyUp",
     "getSelectedText(0)",
     "deleteSurroundingText",
+    "mSoulKeysConsumedHardwareKeys",
+    "boolean textRestricted",
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
@@ -455,6 +459,7 @@ editor_adapter = editor_adapter_path.read_text(encoding="utf-8")
 for marker in (
     "isTerminalOwned",
     "isSensitive",
+    "isPasswordField",
     "editorInfo != null",
     "mayReadText",
     "textBeforeCursor",
@@ -472,6 +477,21 @@ for marker in (
 ):
     if marker not in editor_adapter:
         sys.exit(f"Android host editor adapter is missing capability handling: {marker}")
+
+for marker in (
+    "if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;",
+    "if (handleSoulKeysHardwareKeyUp(keyCode)) return true;",
+    "mModCtrl = control;",
+    "mModAlt = alt || meta;",
+    "mSoulKeysConsumedHardwareKeys.add(keyCode);",
+):
+    if marker not in ime_source:
+        sys.exit(f"Hardware Emacs modifier normalization is missing: {marker}")
+
+if "if (editorAdapter.isPasswordField() && !terminalOwned)" not in ime_source:
+    sys.exit("Password fields must remain a hard boundary for Emacs commands.")
+if "textRestricted ? \"\" : editorAdapter.textBeforeCursor(2048)" not in ime_source:
+    sys.exit("No-personalized-learning fields must not read surrounding text.")
 
 forward_word_branch = ime_source.find('if ("forward-word".equals(command))')
 if forward_word_branch < 0 or "nextWordEnd(remaining)" not in ime_source[forward_word_branch:forward_word_branch + 1400]:
