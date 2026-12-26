@@ -6,10 +6,9 @@
 - Split the Emacs and Readline guides into overview, chapter and individual lesson pages, with parent-aware back navigation and previous/next lesson controls.
 - Give every command lesson its own shortcut explanation, animated walkthrough, editable practice field, reset, self-check and cross-mode comparison.
 - Generate lesson lists from the active Emacs bindings and the built-in Readline map so the guide follows the effective shortcuts.
-- Keep the existing animated command walkthrough beside each practice field.
 - Add the shared learning-system specification for chapter structure, beginner lesson flow, real-IME practice, behavior-aware self-checks, configuration links and the future Vim guide.
 - Re-synchronize on-screen modifier indicators after keyboard dispatch so the visual state is refreshed from the controller after a key is used.
-- Dedicated chapter landing pages, inner lesson navigation, persistent progress and direct configuration deep links remain in progress.
+- Persistent lesson progress and direct configuration deep links remain in progress.
 
 ## 0.0.8.3 — Complete Emacs editing profile (development)
 
