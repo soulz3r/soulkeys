@@ -1678,7 +1678,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if ("delete-char".equals(command)) {
             if (textRestricted) {
-                moveSoulKeysCursor(KeyEvent.KEYCODE_FORWARD_DEL, argument);
+                moveSoulKeysCursor(argument < 0
+                        ? KeyEvent.KEYCODE_DEL : KeyEvent.KEYCODE_FORWARD_DEL, argument);
                 return true;
             }
             int count = 0;
@@ -1703,6 +1704,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("backward-delete-char".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(argument < 0
+                        ? KeyEvent.KEYCODE_FORWARD_DEL : KeyEvent.KEYCODE_DEL, argument);
+                return true;
+            }
             int count = 0;
             int cursor = before.length();
             for (int i = 0; i < Math.min(100, argument); i++) {
