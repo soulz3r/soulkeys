@@ -1427,6 +1427,21 @@ for marker in settings_defaults:
         sys.exit(f"Settings UI is missing the new default selection: {marker}")
 
 prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
+for marker in (
+    "reportSoulKeysGuidePracticeCommand(ic, command);",
+    'reportSoulKeysGuidePracticeCommand(ic, "keyboard-quit");',
+    "GUIDE_PRACTICE_COMMAND",
+):
+    if marker not in prepare_source:
+        sys.exit(f"Prepared IME is missing practice command signaling: {marker}")
+for marker in (
+    "private final class GuidePracticeEditText extends EditText",
+    'trace.recordCommand(data.getString("command"))',
+    "scenario.expectedCommands",
+    "trace.hasExternalSelectionChange()",
+):
+    if marker not in settings_source:
+        sys.exit(f"Guide practice validation is missing: {marker}")
 if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 7:
     sys.exit("Prepared IME layout and mode-line selection/rendering must default to the seventh row.")
 for marker in (
