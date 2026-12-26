@@ -323,7 +323,7 @@ for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
                "MOTION INTENSITY", "INTERRUPTION BEHAVIOUR",
                "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
-               "SHIFT & ALTERNATE HINTS"):
+               "Shift & alternate hints"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned customization section: {marker}")
 
