@@ -214,6 +214,20 @@ public final class SoulKeysGuidePreview {
         examples.put(command, new Example(detail, before, after));
     }
 
+    /**
+     * Returns the one-based animated key-tap step for the current demo progress.
+     * The key sequence occupies [0.04, 0.64] of the timeline; the final step
+     * remains active while the command result is applied.
+     */
+    public static int activeStepNumber(int totalSteps, float progress) {
+        if (totalSteps <= 0) return 0;
+        if (progress <= 0.04f) return 1;
+        if (progress >= 0.64f) return totalSteps;
+        float keyProgress = Math.max(0.0f,
+                Math.min(1.0f, (progress - 0.04f) / 0.60f));
+        return Math.min(totalSteps, (int) (keyProgress * totalSteps) + 1);
+    }
+
     public static Example forCommand(String command) {
         String name = SoulKeysKeymap.normalizeCommand(command);
         Example example = EXAMPLES.get(name);
