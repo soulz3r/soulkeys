@@ -5,6 +5,8 @@
 - Add shared Readline/Emacs semantic comparison metadata, including explicit warnings that C-w and C-u have different meanings between the two profiles.
 - Split the Emacs and Readline guides into overview, chapter and individual lesson pages, with parent-aware back navigation and previous/next lesson controls.
 - Give every command lesson its own shortcut explanation, animated walkthrough, editable practice field, reset, self-check and cross-mode comparison.
+- Replace text-only practice checks with exact command-sequence signaling from the IME dispatcher, full-text checks, cursor/selection checks and touch-change rejection.
+- Turn mark/copy/yank rotation into complete multi-command drills; keep viewport and host-dependent lessons guided-only instead of awarding false passes.
 - Generate lesson lists from the active Emacs bindings and the built-in Readline map so the guide follows the effective shortcuts.
 - Add the shared learning-system specification for chapter structure, beginner lesson flow, real-IME practice, behavior-aware self-checks, configuration links and the future Vim guide.
 - Re-synchronize on-screen modifier indicators after keyboard dispatch so the visual state is refreshed from the controller after a key is used.
