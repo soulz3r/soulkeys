@@ -147,6 +147,14 @@ public final class SoulKeysFoundationTest {
         check(emacsMark.instructions.contains("C-Space"),
                 "Emacs mark practice must teach C-Space instead of the Readline alias");
 
+        SoulKeysGuidePractice.Scenario digitArgument = SoulKeysGuidePractice.forCommand(
+                "digit-argument", true, "", "");
+        check(digitArgument.instructions.contains("M-4")
+                        && digitArgument.after.point() == 4
+                        && java.util.Arrays.equals(digitArgument.expectedCommands,
+                                new String[] {"digit-argument", "forward-char"}),
+                "the numeric argument lesson must display M-4 and verify a four-character move");
+
         SoulKeysGuidePractice.Scenario gotoLine = SoulKeysGuidePractice.forCommand(
                 "goto-line", true, "", "");
         check(java.util.Arrays.equals(gotoLine.expectedCommands,
