@@ -71,6 +71,8 @@ public final class SoulKeysKeymap {
         bind("M-h", "mark-paragraph");
         bind("M-a", "beginning-of-sentence");
         bind("M-e", "end-of-sentence");
+        bind("M-{", "backward-paragraph");
+        bind("M-}", "forward-paragraph");
         bind("M-\\", "delete-horizontal-space");
         bind("M-^", "delete-indentation");
         bind("M-<", "beginning-of-buffer");
@@ -91,6 +93,8 @@ public final class SoulKeysKeymap {
         bind("C-x C-t", "transpose-lines");
 
         bind("M-g g", "goto-line");
+        bind("M-g M-g", "goto-line");
+        bind("M-g n", "goto-line");
     }
 
     private SoulKeysKeymap() {
