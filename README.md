@@ -4,25 +4,25 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.2. The shared input-controller implementation now owns normalized touch and hardware modifier lifecycle, repeat, cancellation and session reset. Full local build acceptance and post-migration physical-device verification are still pending. The 0.0.8.1 Standard QWERTY device-acceptance gate remains tracked separately. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
+> **Development status:** The current public app version and development branch are 0.0.8.3. SoulKeys 0.0.8.2 is published as a GitHub pre-release, and its shared input-controller migration has been verified on a physical Android device. The 0.0.8.3 milestone is completing the Emacs command contract, execution outcomes and fake-editor behavioral tests. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
 
 ## Current state
 
-| Area | 0.0.8.2 status |
+| Area | Current status |
 | --- | --- |
 | Terminal-oriented keyboard layout | Available |
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
-| Emacs editing profile and guide | Implemented; release-candidate behavior checks added |
+| Emacs editing profile and guide | Existing command paths; 0.0.8.3 behavior audit and executor migration in progress |
 | Emacs binding reference and practice screen | Available |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
-| Shared normalized input controller | Implemented on 0.0.8.2; local build and post-migration device acceptance pending |
+| Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
 | Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.8.2 |
+| Complete Vim editing engine | Planned; not implemented in 0.0.8.3 |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Saved character favorites and custom character sets | Planned for 0.0.8.9 |
 
