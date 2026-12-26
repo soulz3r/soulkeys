@@ -4,11 +4,11 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.1. The 0.0.8.1 feature implementation and automated source/APK checks are in place. Release publication is still gated on final physical-device verification of Standard QWERTY touch targets, typing, Shift behavior, and layout switching. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
+> **Development status:** The current public app version and development branch are 0.0.8.2. The shared input-controller implementation now owns normalized touch and hardware modifier lifecycle, repeat, cancellation and session reset. Full local build acceptance and post-migration physical-device verification are still pending. The 0.0.8.1 Standard QWERTY device-acceptance gate remains tracked separately. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
 
 ## Current state
 
-| Area | 0.0.8.1 status |
+| Area | 0.0.8.2 status |
 | --- | --- |
 | Terminal-oriented keyboard layout | Available |
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
@@ -19,9 +19,10 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
+| Shared normalized input controller | Implemented on 0.0.8.2; local build and post-migration device acceptance pending |
 | Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.8.1 |
+| Complete Vim editing engine | Planned; not implemented in 0.0.8.2 |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Saved character favorites and custom character sets | Planned for 0.0.8.9 |
 
@@ -54,7 +55,7 @@ The Readline and Emacs Settings guides are generated from the maps used by the d
 
 ### Vim mode
 
-The Vim Settings page remains a roadmap/learning placeholder in 0.0.8.1. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
+The Vim Settings page remains a roadmap/learning placeholder in 0.0.8.2. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
 
 ## 0.1.0 product target
 
@@ -115,7 +116,7 @@ SoulKeys retains selected Hacker's Keyboard components for the Android keyboard 
 - <code>SoulKeysCommandResult</code> distinguishes successful, no-op, unsupported, and failed region operations.
 - <code>LatinIME</code> remains the Android IME lifecycle and text-operation integration point. The command execution layer is being separated incrementally rather than replaced with an untested rewrite.
 
-On-screen and physical keyboard events still enter Android through different callbacks. SoulKeys now owns the on-screen Ctrl/Alt lifecycle instead of delegating those modifiers to the upstream distinct-multitouch state machine; physical modifiers are read from Android `KeyEvent` metadata. Both adapters feed the same modifier-key dispatcher, which resolves against the selected Readline or Emacs map. Other touch behavior such as Shift, pointer tracking, and repeat remains on the retained upstream foundation. Build success alone is not proof of identical behavior on every keyboard, editor, or Android build.
+On-screen and physical keyboard events enter Android through different callbacks, then pass through `SoulKeysInputController` as normalized source-aware key events. The controller tracks key-down, repeat, key-up, cancellation, and input-session reset while the existing Ctrl/Alt modifier state machine and command dispatcher remain behind their compatibility boundaries. The Hacker's Keyboard renderer and touch tracking are retained during migration. This milestone is the first step toward making all modifier and repeat behavior originate from the same controller; physical-device parity remains an acceptance requirement. Build success alone is not proof of identical behavior on every keyboard, editor, or Android build.
 
 ### Privacy and editor capabilities
 
@@ -183,10 +184,10 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-## 0.0.8.1 release candidate
+## 0.0.8.2 development milestone
 
-SoulKeys 0.0.8.1 is the current release candidate for direct APK sideloading, not a Google Play release. Its Android versionName is `0.0.8.1`, versionCode is `8001`, and local APK name is `soulkeys-0.0.8.1.apk`. The `v0.0.8.1` tag will trigger `.github/workflows/release-0.0.8.1.yml`, which rebuilds the tagged source with the existing persistent release keystore, verifies package identity, signature and alignment, creates `SHA256SUMS`, and publishes both files. Do not create the tag until the Standard QWERTY device acceptance checklist in [the release guide](docs/RELEASE-0.0.8.1.md) is complete and the final candidate has passed local acceptance.
+SoulKeys 0.0.8.2 is the shared-input-controller development milestone. Its Android versionName is `0.0.8.2`, versionCode is `8002`, and local APK name is `soulkeys-0.0.8.2.apk`. This is an internal development branch and is not a release candidate. Do not create a release tag until implementation, automated verification, and physical-device acceptance are complete and the user explicitly approves publication.
 
-The release gates and physical-device/editor acceptance checklist are documented in [the 0.0.8.1 release guide](docs/RELEASE-0.0.8.1.md). Run `./scripts/test-local.sh` for version regression checks, shell/Python checks, host-JVM tests, the Android build, prepared-source audit, APK metadata, signature and alignment checks. A green CI build does not replace testing the keyboard on a real device. The `0.0.8.1` branch remains separate from `main`; do not publish the tag until the final checks pass and the release is explicitly approved.
+The controller introduces a platform-independent normalized event representation for soft and hardware key down, repeat, up, and cancellation. The prepared IME routes both callback families through the controller while retaining the existing modifier state machine and Hacker's Keyboard renderer behind their current boundaries. Host-side tests cover source-specific key tracking, repeat distinction, release, cancellation, session reset, and invalid repeat counts.
 
-The previous `0.0.8` release and its historical checks remain documented in [the 0.0.8 release guide](docs/RELEASE-0.0.8.md).
+Run `./scripts/test-local.sh` for version regression checks, shell/Python checks, host-JVM tests, the Android build, prepared-source audit, APK metadata, signature and alignment checks. The physical-device acceptance pass must additionally verify held and latched modifiers, chords, repeat, release, focus changes, keyboard dismissal, and switching between soft and hardware input. The `0.0.8.2` branch remains separate from `main`; no release tag has been created.

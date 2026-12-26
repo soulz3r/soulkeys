@@ -648,6 +648,138 @@ public final class SoulKeysFoundationTest {
                 "cancelling the keyboard session must clear every modifier state");
     }
 
+    private static void testNormalizedInputController() {
+        SoulKeysInputController controller = new SoulKeysInputController();
+        SoulKeysInputController.KeyEvent down = new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                29, "A", 0, 0, 100L);
+        SoulKeysInputController.Result first = controller.accept(down);
+        check(first.accepted && first.firstDown && !first.repeated,
+                "first soft key-down must be accepted exactly once");
+        check(controller.isHeld(SoulKeysInputController.Source.SOFT, 29, "A"),
+                "normalized soft key-down must enter the held-key set");
+
+        SoulKeysInputController.KeyEvent repeat = new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                29, "A", 1, 0, 150L);
+        SoulKeysInputController.Result repeated = controller.accept(repeat);
+        check(repeated.accepted && !repeated.firstDown && repeated.repeated,
+                "repeated key-down must be distinguished from the initial press");
+
+        SoulKeysInputController.KeyEvent up = new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.UP, SoulKeysInputController.Source.SOFT,
+                29, "A", 0, 0, 180L);
+        SoulKeysInputController.Result released = controller.accept(up);
+        check(released.accepted && released.released
+                        && !controller.isHeld(SoulKeysInputController.Source.SOFT, 29, "A"),
+                "key-up must release the matching source-specific key");
+
+        controller.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                29, "A", 0, 0, 200L));
+        check(!controller.isHeld(SoulKeysInputController.Source.SOFT, 29, "A")
+                        && controller.isHeld(SoulKeysInputController.Source.HARDWARE, 29, "A"),
+                "soft and hardware keys with the same key identity must remain independently tracked");
+
+        long beforeReset = controller.sessionId();
+        controller.resetSession();
+        check(controller.sessionId() == beforeReset + 1
+                        && !controller.isHeld(SoulKeysInputController.Source.HARDWARE, 29, "A"),
+                "new input session must clear all held keys and advance its generation");
+
+        controller.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                30, "B", 0, 0, 300L));
+        controller.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.CANCEL, SoulKeysInputController.Source.HARDWARE,
+                0, "", 0, 0, 320L));
+        check(!controller.isHeld(SoulKeysInputController.Source.HARDWARE, 30, "B"),
+                "cancellation must clear held keys from every input source");
+
+        boolean rejected = false;
+        try {
+            new SoulKeysInputController.KeyEvent(SoulKeysInputController.Action.DOWN,
+                    SoulKeysInputController.Source.SOFT, 1, "A", -1, 0, 0L);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        check(rejected, "negative repeat counts must be rejected");
+
+        SoulKeysInputController lifecycle = new SoulKeysInputController();
+        SoulKeysSoftInputAdapter soft = new SoulKeysSoftInputAdapter(lifecycle, -1001, -1002);
+        soft.onPress(-1001, "Ctrl", 1000L, 350L);
+        check(lifecycle.isControlActive(),
+                "soft Ctrl down must enter the controller-owned modifier lifecycle");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                29, "A", 0, 0, 1010L));
+        soft.onRelease(-1001, "Ctrl", 1020L, 350L);
+        check(!lifecycle.isControlActive(),
+                "a held Ctrl chord must not turn into a one-shot latch on release");
+
+        soft.onPress(31, "X", 1500L, 350L);
+        SoulKeysInputController.Result softRepeat = soft.onRepeat(31, "X", 1550L);
+        check(softRepeat.accepted && softRepeat.repeated && !softRepeat.firstDown,
+                "legacy renderer repeat callbacks must enter the same held-key lifecycle");
+        soft.onRelease(31, "X", 1600L, 350L);
+
+        soft.onPress(-1001, "Ctrl", 2000L, 350L);
+        soft.onRelease(-1001, "Ctrl", 2010L, 350L);
+        check(lifecycle.isControlActive(),
+                "a soft Ctrl tap must latch inside the shared controller");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
+                30, "B", 0, 0, 2020L));
+        lifecycle.consumeLatchedModifiers();
+        check(!lifecycle.isControlActive(),
+                "the controller must consume a one-shot modifier after the next key");
+
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                29, "A", 0, SoulKeysInputController.META_CONTROL, 3000L));
+        check(lifecycle.isControlActive(),
+                "normalized hardware modifier metadata must activate Ctrl in the same state snapshot");
+        soft.onPress(-1001, "Ctrl", 3005L, 350L);
+        soft.cancel();
+        check(lifecycle.isControlActive(),
+                "cancelling touch input must not erase a still-held physical Ctrl modifier");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.UP, SoulKeysInputController.Source.HARDWARE,
+                29, "A", 0, 0, 3010L));
+        check(!lifecycle.isControlActive(),
+                "hardware key-up metadata must release the normalized Ctrl state");
+
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
+                31, "C", 0, SoulKeysInputController.META_ALT, 3100L));
+        check(lifecycle.isMetaActive(),
+                "normalized hardware Alt metadata must share the controller snapshot");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.CANCEL, SoulKeysInputController.Source.SOFT,
+                0, "cancel", 0, 0, 3110L));
+        check(lifecycle.isMetaActive(),
+                "a soft cancellation must not erase a physical Alt modifier");
+        soft.onPress(-1001, "Ctrl", 3125L, 350L);
+        soft.onRelease(-1001, "Ctrl", 3130L, 350L);
+        check(lifecycle.isControlActive(),
+                "soft Ctrl tap must remain independently latched beside physical Alt");
+
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.CANCEL, SoulKeysInputController.Source.HARDWARE,
+                0, "cancel", 0, 0, 3140L));
+        check(!lifecycle.isMetaActive() && lifecycle.isControlActive(),
+                "hardware cancellation must clear hardware Alt without clearing a soft Ctrl latch");
+
+        lifecycle.resetSession();
+        soft.onPress(-1002, "Alt", 4000L, 350L);
+        soft.onRelease(-1002, "Alt", 4010L, 350L);
+        check(lifecycle.isMetaActive(),
+                "soft Alt tap must use the same controller-owned latch lifecycle");
+        lifecycle.resetSession();
+        check(!lifecycle.isMetaActive(),
+                "session reset must clear locked and latched modifiers");
+    }
+
     public static void main(String[] args) {
         check(SoulKeysShiftState.nextTapState(
                         SoulKeysShiftState.SHIFT_OFF, true, false)
@@ -1338,6 +1470,7 @@ public final class SoulKeysFoundationTest {
         testEditorOperations();
         testEmacsEngine();
         testSoulKeysInputState();
+        testNormalizedInputController();
         System.out.println("SoulKeys foundation tests passed.");
     }
 }

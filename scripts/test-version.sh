@@ -37,6 +37,7 @@ expect_invalid() {
 expect_version "0.0.8" "8000"
 expect_version "0.0.8.0" "8000"
 expect_version "0.0.8.1" "8001"
+expect_version "0.0.8.2" "8002"
 expect_version "0.0.8.9" "8009"
 expect_version "0.0.9" "9000"
 expect_version "0.1.0" "1000000"

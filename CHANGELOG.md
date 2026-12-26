@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.8.2 — Shared input controller (development)
+
+- Keep app version 0.0.8.2, Android versionCode 8002 and APK name `soulkeys-0.0.8.2.apk` aligned across the milestone.
+- Make the normalized input controller the sole owner of touch modifier lifecycle, hardware modifier snapshots, held-key identity, repeat state, cancellation and session reset.
+- Add a narrow soft-input adapter around the legacy Hacker's Keyboard renderer; route touch down, repeat, up and cancellation through normalized controller events.
+- Normalize Android hardware Ctrl/Alt/Meta masks at the hardware adapter boundary; command handling reads modifier snapshots from the shared controller.
+- Keep soft and physical cancellation source-isolated so cancelling a touch gesture cannot clear a physically held modifier.
+- Reset all held and latched input state when the editor input or keyboard view finishes.
+- Add host-JVM lifecycle tests and prepared-source checks for adapter boundaries, repeat routing, source-isolated cancellation and session cleanup.
+- Physical-device retest and the full local build/acceptance suite remain required before release approval.
+
+# Changelog
+
 All notable SoulKeys changes are documented here.
 
 ## 0.0.8.1

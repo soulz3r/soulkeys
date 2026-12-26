@@ -28,7 +28,11 @@ Android currently provides two event-entry paths:
 
 These paths are not identical at the raw-event or modifier-lifecycle level. The adapters must normalize the key name and modifier state before dispatch. The selected profile's command resolver must not know whether an event came from touch or hardware.
 
-`SoulKeysInputState` now owns the soft-keyboard Ctrl/Alt lifecycle. A tap latches the modifier for one key; a held modifier combined with another key forms a chord; releasing a used modifier does not leave it latched. This behavior does not branch on `hasDistinctMultitouch()` or pointer-count capability. The upstream view still owns other touch details such as Shift, pointer tracking, and repeat. Physical keyboard modifiers are read from Android `KeyEvent` metadata. Both adapters pass normalized key names and modifier booleans to the shared modifier dispatcher. The dispatcher resolves against the selected Readline or Emacs preset map. The remaining upstream touch responsibilities should be migrated only with state-machine tests and measured parity.
+`SoulKeysInputController` is the normalized event and Ctrl/Alt modifier owner. It tracks source-specific held keys and down/repeat/up/cancel events, owns the soft Ctrl/Alt tap-to-latch and lock lifecycle through its internal `SoulKeysInputState`, combines that state with normalized hardware Ctrl/Alt snapshots, and clears state at input-session boundaries. Cancellation is source-isolated: a cancelled touch gesture cannot clear a modifier that is still held on a physical keyboard.
+
+`SoulKeysSoftInputAdapter` is the narrow compatibility boundary around the retained touch renderer. It translates renderer press, repeat, release, and cancellation callbacks into normalized controller events. The repeat callback is emitted by the patched `PointerTracker` only for actual timed repeat events. The hardware adapter at the `LatinIME` key callback boundary converts Android key codes and Meta masks into normalized controller events; Android-specific masks are not used by editing command resolution. Command handling reads the controller's modifier snapshot, while the existing `SoulKeysEmacsEngine` resolves normalized key names against the selected Readline or Emacs preset map.
+
+The legacy view still owns drawing, hit testing, swipe detection, and pointer tracking. Shift keeps its existing dedicated shift state machine; the shared controller centralizes the Ctrl/Alt lifecycle targeted by 0.0.8.2. The renderer remains an adapter, not a second owner of Ctrl/Alt state.
 
 ### 2. Mode manager and editing engines
 
@@ -39,7 +43,9 @@ Mode selection is a product-level concern, separate from internal mode state:
 - The Emacs profile defines its own command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. `C-w` remains region killing; `M-Backspace` and `M-d` delete words. Prefix dispatch is shared with Readline, while several session states and Android editing operations remain in the generated IME handler.
 - Vim will own a separate modal state machine and command grammar. Vim Normal/Insert/Visual states must never be confused with switching between Standard, Emacs, and Vim.
 
-The current 0.0.7 touch modifier state is <code>SoulKeysInputState</code>. It is a pure state machine with tests for tap-to-latch, held chords, one-shot consumption, unlock, combined Ctrl/Alt, and cancellation. The shared modifier dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
+The current 0.0.8.2 normalized input owner is <code>SoulKeysInputController</code>. It embeds the pure <code>SoulKeysInputState</code> machine for soft Ctrl/Alt tap-to-latch, held chords, one-shot consumption, double-tap locking, unlock, and cancellation. The controller adds source-aware held-key tracking, normalized repeat/release events, hardware modifier snapshots, source-specific cancellation, and full session reset. Host-JVM tests cover those transitions and the adapter boundary.
+
+The shared command-sequence dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
 
 - <code>NOT_HANDLED</code>
 - <code>PREFIX_PENDING</code>
