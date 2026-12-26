@@ -1,0 +1,97 @@
+    private Boolean handleSoulKeysEditorTextCommand(
+            InputConnection ic, String command, int argument, boolean hasNumericArgument,
+            boolean textRestricted, String before, String after) {
+        if ("delete-char".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(argument < 0
+                        ? KeyEvent.KEYCODE_DEL : KeyEvent.KEYCODE_FORWARD_DEL, argument);
+                return Boolean.TRUE;
+            }
+            SoulKeysReadline.Edit edit = argument >= 0
+                    ? SoulKeysReadline.deleteCodePointsAfter(after, argument)
+                    : SoulKeysReadline.deleteCodePointsBefore(before, -argument);
+            applySoulKeysEdit(ic, edit, false);
+            return Boolean.TRUE;
+        }
+        if ("backward-delete-char".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(argument < 0
+                        ? KeyEvent.KEYCODE_FORWARD_DEL : KeyEvent.KEYCODE_DEL, argument);
+                return Boolean.TRUE;
+            }
+            SoulKeysReadline.Edit edit = argument >= 0
+                    ? SoulKeysReadline.deleteCodePointsBefore(before, argument)
+                    : SoulKeysReadline.deleteCodePointsAfter(after, -argument);
+            applySoulKeysEdit(ic, edit, false);
+            return Boolean.TRUE;
+        }
+        if ("kill-line".equals(command)) {
+            SoulKeysReadline.Edit edit = argument >= 0
+                    ? SoulKeysReadline.killLineAfter(after, argument, 2048)
+                    : SoulKeysReadline.killLineBefore(before, argument, 2048);
+            applySoulKeysEdit(ic, edit, true);
+            return Boolean.TRUE;
+        }
+        if ("backward-kill-line".equals(command)) {
+            SoulKeysReadline.Edit edit = SoulKeysReadline.killToLineStart(before, 2048);
+            applySoulKeysEdit(ic, edit, true);
+            return Boolean.TRUE;
+        }
+        if ("unix-word-rubout".equals(command)) {
+            SoulKeysReadline.Edit edit = argument >= 0
+                    ? SoulKeysReadline.deleteWhitespaceWordsBefore(before, argument, 2048)
+                    : SoulKeysReadline.deleteWhitespaceWordsAfter(after, -argument, 2048);
+            applySoulKeysEdit(ic, edit, true);
+            return Boolean.TRUE;
+        }
+        if ("backward-kill-word".equals(command)) {
+            SoulKeysReadline.Edit edit = argument >= 0
+                    ? SoulKeysReadline.deleteWordsBefore(before, argument, 2048)
+                    : SoulKeysReadline.deleteWordsAfter(after, -argument, 2048);
+            applySoulKeysEdit(ic, edit, true);
+            return Boolean.TRUE;
+        }
+        if ("kill-word".equals(command)) {
+            SoulKeysReadline.Edit edit = argument >= 0
+                    ? SoulKeysReadline.deleteWordsAfter(after, argument, 2048)
+                    : SoulKeysReadline.deleteWordsBefore(before, -argument, 2048);
+            applySoulKeysEdit(ic, edit, true);
+            return Boolean.TRUE;
+        }
+        if ("yank".equals(command)) {
+            if (!mSoulKeysKillBuffer.isEmpty()) {
+                ic.commitText(mSoulKeysKillBuffer, 1);
+                mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
+                mSoulKeysCanRotateYank = true;
+            }
+            return Boolean.TRUE;
+        }
+        if ("rotate-yank".equals(command)) {
+            if (mSoulKeysCanRotateYank && mSoulKeysLastYankLength > 0
+                    && mSoulKeysKillRingIndex >= 0) {
+                int availableEntries = 0;
+                for (String entry : mSoulKeysKillRing) {
+                    if (entry != null) availableEntries++;
+                }
+                if (availableEntries > 1) {
+                    for (int i = 1; i < mSoulKeysKillRing.length; i++) {
+                        int ringCandidate = (mSoulKeysKillRingIndex + i)
+                                % mSoulKeysKillRing.length;
+                        if (mSoulKeysKillRing[ringCandidate] != null) {
+                            String replacement = mSoulKeysKillRing[ringCandidate];
+                            if (!replacement.equals(mSoulKeysKillBuffer)) {
+                                mSoulKeysKillRingIndex = ringCandidate;
+                                mSoulKeysKillBuffer = replacement;
+                                ic.deleteSurroundingText(mSoulKeysLastYankLength, 0);
+                                ic.commitText(mSoulKeysKillBuffer, 1);
+                                mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            return Boolean.TRUE;
+        }
+        return null;
+    }
