@@ -535,11 +535,12 @@ kill_word_branch = ime_source.find('if ("kill-word".equals(command))')
 if kill_word_branch < 0 or "SoulKeysReadline.nextWordEnd(remaining)" not in ime_source[kill_word_branch:kill_word_branch + 1400]:
     sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
 
+unbound_command_branch = ime_source.find(
+    "dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE")
 disabled_command_branch = ime_source.find(
-    "if (SoulKeysKeymap.DISABLED.equals(command)) return true;")
-unbound_command_branch = ime_source.find("if (command == null) return candidate.indexOf(' ') >= 0;")
-if disabled_command_branch < 0 or unbound_command_branch < disabled_command_branch:
-    sys.exit("Explicitly disabled bindings must be consumed separately from unbound shortcuts.")
+    "dispatch.status == SoulKeysEmacsEngine.Status.DISABLED", unbound_command_branch)
+if unbound_command_branch < 0 or disabled_command_branch < unbound_command_branch:
+    sys.exit("Explicitly disabled bindings and unbound prefix sequences must be consumed by the shared dispatcher.")
 
 handler_start = ime_source.find("private boolean handleSoulKeysEditorCommand")
 password_policy_guard = ime_source.find(
@@ -547,9 +548,10 @@ password_policy_guard = ime_source.find(
 text_policy_guard = ime_source.find(
     "boolean textRestricted = !terminalOwned && !editorAdapter.mayReadText()", handler_start)
 search_state_branch = ime_source.find("if (mSoulKeysSearchActive) {", handler_start)
+region_handler_start = ime_source.find(
+    "private SoulKeysCommandResult handleSoulKeysRegion(InputConnection ic, boolean kill)")
 restricted_region_guard = ime_source.find(
-    "if (!adapter.mayReadText())", ime_source.find(
-        "private boolean handleSoulKeysRegion(InputConnection ic, boolean kill)"))
+    "if (!adapter.mayReadText())", region_handler_start)
 if (handler_start < 0 or password_policy_guard < handler_start
         or text_policy_guard < password_policy_guard
         or search_state_branch < text_policy_guard
