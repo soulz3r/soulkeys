@@ -1996,6 +1996,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
 
         if (controlActive && "g".equalsIgnoreCase(keyName)) {
+            mSoulKeysEmacsCommandExecutor.cancel(editorAdapter);
+            mSoulKeysMark = mSoulKeysEmacsCommandExecutor.mark();
             mSoulKeysEmacsEngine.cancel();
             mSoulKeysArgumentActive = false;
             mSoulKeysArgumentHasDigits = false;
@@ -2079,6 +2081,20 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysArgumentHasDigits = false;
         mSoulKeysArgumentNegative = false;
         mSoulKeysArgumentValue = 1;
+
+        if (emacsEnabled) {
+            SoulKeysCommandResult execution = mSoulKeysEmacsCommandExecutor.execute(
+                    command, argument, hasNumericArgument, editorAdapter);
+            mSoulKeysMark = mSoulKeysEmacsCommandExecutor.mark();
+            if (execution != SoulKeysCommandResult.NOT_HANDLED) {
+                if (execution == SoulKeysCommandResult.UNSUPPORTED && textRestricted
+                        && canUseSoulKeysRestrictedFallback(command)) {
+                    // These operations use Android cursor/delete key events and never read text.
+                } else {
+                    return reportSoulKeysCommandResult(execution, command);
+                }
+            }
+        }
 
         if ("describe-bindings".equals(command)) {
             showSoulKeysBindings();
