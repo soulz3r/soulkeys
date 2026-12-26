@@ -852,7 +852,7 @@ for marker in (
     "this.keyStrokes = guideShortcutSteps(this.shortcut)",
     "private void drawGuideKeySequence(",
     "drawGuideKeySequence(canvas",
-    "String separator = sameStroke ? "+" : \"→\"",
+    'String separator = sameStroke ? "+" : "→"',
     "KEYS RELEASED",
     "sequenceEnd = 0.64f",
     "ValueAnimator.ofFloat(0.0f, 1.0f)",
