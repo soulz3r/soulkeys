@@ -2776,9 +2776,9 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private CharSequence guideShortcutKeycaps(String shortcut) {
         ArrayList<String[]> steps = guideShortcutSteps(shortcut);
-        if (steps.isEmpty()) return "PRESS  ·  POSITION THE CURSOR";
+        if (steps.isEmpty()) return "NO KEYS  ·  POSITION THE CURSOR";
         android.text.SpannableStringBuilder result =
-                new android.text.SpannableStringBuilder("PRESS  ");
+                new android.text.SpannableStringBuilder("TAP  ");
         ArrayList<int[]> ranges = new ArrayList<int[]>();
         for (int i = 0; i < steps.size(); i++) {
             if (i > 0) result.append("   →   ");
