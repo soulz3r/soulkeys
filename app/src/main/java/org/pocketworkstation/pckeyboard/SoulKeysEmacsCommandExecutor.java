@@ -126,14 +126,8 @@ public final class SoulKeysEmacsCommandExecutor {
             return setPoint(editor, snapshot, target);
         }
         if ("beginning-of-line".equals(command) || "end-of-line".equals(command)) {
-            int target = point;
-            boolean start = "beginning-of-line".equals(command);
-            boolean backwards = start;
-            if (argument < 0) backwards = !backwards;
-            int repetitions = Math.abs(count);
-            for (int i = 0; i < repetitions; i++) {
-                target = lineTarget(text, target, backwards);
-            }
+            boolean toStart = "beginning-of-line".equals(command);
+            int target = lineNavigationTarget(text, point, toStart, count);
             return setPoint(editor, snapshot, target);
         }
         if ("backward-char".equals(command) || "forward-char".equals(command)) {
@@ -421,9 +415,10 @@ public final class SoulKeysEmacsCommandExecutor {
 
     public SoulKeysCommandResult acceptSearch(Editor editor) {
         if (!searchActive) return SoulKeysCommandResult.NOT_HANDLED;
-        int target = searchMatchStart >= 0 ? searchMatchStart + searchQuery.length()
-                : searchOriginEnd;
-        boolean changed = editor.setSelection(target, target);
+        boolean changed = searchMatchStart >= 0
+                ? editor.setSelection(searchMatchStart + searchQuery.length(),
+                        searchMatchStart + searchQuery.length())
+                : editor.setSelection(searchOriginStart, searchOriginEnd);
         clearSearch();
         return changed ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
     }
@@ -735,14 +730,43 @@ public final class SoulKeysEmacsCommandExecutor {
         return target;
     }
 
-    private static int lineTarget(String text, int point, boolean backwards) {
-        if (backwards) {
-            int start = lineStart(text, point);
-            return start == point && start > 0 ? lineStart(text, start - 1) : start;
+    private static int lineNavigationTarget(
+            String text, int point, boolean toStart, int argument) {
+        if (argument == 0) return point;
+        int repetitions = Math.min(Math.abs(argument), MAX_REPETITIONS);
+        boolean towardLaterLines = toStart ? argument < 0 : argument > 0;
+        int target;
+        if (toStart) {
+            target = towardLaterLines
+                    ? lineEndAfterTerminator(text, point) : lineStart(text, point);
+        } else {
+            if (towardLaterLines) {
+                target = lineContentEnd(text, point);
+            } else {
+                int currentStart = lineStart(text, point);
+                target = currentStart == 0 ? 0 : previousLineContentEnd(text, currentStart);
+            }
         }
-        int end = lineContentEnd(text, point);
-        if (end == point && end < text.length()) return lineContentEnd(text, end + lineTerminatorLength(text, end));
-        return end;
+        for (int i = 1; i < repetitions; i++) {
+            if (toStart) {
+                if (towardLaterLines) {
+                    if (target >= text.length()) break;
+                    target = lineEndAfterTerminator(text, target);
+                } else {
+                    if (target <= 0) break;
+                    target = lineStart(text, target - 1);
+                }
+            } else if (towardLaterLines) {
+                if (target >= text.length()) break;
+                int nextStart = lineEndAfterTerminator(text, target);
+                target = lineContentEnd(text, nextStart);
+            } else {
+                if (target <= 0) break;
+                int previousStart = lineStart(text, target - 1);
+                target = previousLineContentEnd(text, previousStart);
+            }
+        }
+        return target;
     }
 
     private static int lineNumberStart(String text, int lineNumber) {
