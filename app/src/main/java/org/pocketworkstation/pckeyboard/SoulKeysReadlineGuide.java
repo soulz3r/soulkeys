@@ -50,7 +50,7 @@ public final class SoulKeysReadlineGuide {
                 "C-k kills to the line end."},
         {"backward-kill-line", "Deletion and kill ring", "Delete from the beginning of the current line to the cursor.",
                 "C-u removes text before the cursor on the current line."},
-        {"unix-word-rubout", "Deletion and kill ring", "Delete backward to a whitespace boundary.",
+        {"unix-word-rubout", "Deletion and kill ring", "Delete the previous word up to, but not through, the preceding whitespace boundary.",
                 "C-w removes the previous whitespace-delimited word; this is not Emacs region killing."},
         {"kill-word", "Deletion and kill ring", "Delete forward through the next word.",
                 "M-d kills the next word."},
