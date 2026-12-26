@@ -533,7 +533,7 @@ public final class SoulKeysReadline {
                 Math.max(value.lastIndexOf('!', searchLimit),
                         value.lastIndexOf('?', searchLimit)));
         int target = boundary + 1;
-        while (target < end
+        while (target < value.length()
                 && Character.isWhitespace(value.codePointAt(target))) {
             target += Character.charCount(value.codePointAt(target));
         }
