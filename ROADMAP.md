@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current development milestone and public app version:** 0.0.8.3  
+**Current development milestone and public app version:** 0.0.8.4  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
@@ -50,7 +50,7 @@ The host audit confirms that every built-in binding has a runtime executor branc
 
 ## 0.0.8.x implementation milestones
 
-The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.3 build uses versionName 0.0.8.3, versionCode 8003 and APK name soulkeys-0.0.8.3.apk.
+The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.4 development build uses versionName 0.0.8.4, versionCode 8004 and APK name soulkeys-0.0.8.4.apk.
 
 ### 0.0.8.1 — Standard QWERTY layout
 
@@ -99,14 +99,23 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Add the version-specific release acceptance checklist and persistent-key GitHub pre-release workflow.
 - [ ] Verify the completed Emacs workflow on representative Android editors and record capabilities that remain host-dependent.
 
-### 0.0.8.4 — Emacs learning and configuration
+### 0.0.8.4 — Beginner-friendly editing tutorials and configuration
 
-- Complete the Emacs guide and command reference.
-- Show every built-in and custom binding, including disabled overrides.
-- Explain Ctrl/Meta conventions and multi-key sequences.
-- Add interactive examples and a practice editor.
-- Add binding customization, reset, and conflict feedback.
-- Generate the reference from the same binding registry used at runtime.
+**Goal:** turn the command reference into a guided learning product that teaches someone how to use an editing mode from zero, while keeping lessons synchronized with the runtime keymaps.
+
+- [ ] Build one reusable, data-driven tutorial framework for Readline, Emacs and the future Vim guide; the framework owns chapters, lessons, prerequisites, key sequences, explanations, demos, practice samples, self-checks and related-mode comparisons.
+- [ ] Give each guide a landing page with a clear learning path, progress through chapters, and dedicated inner pages for individual lessons.
+- [ ] Give every lesson a beginner explanation of what the command does, when to use it, how to press it on SoulKeys, exact before/after behavior, common mistakes and host-editor limitations.
+- [ ] Give every lesson a playable step-by-step demo with replay/reset controls and an actual editable practice field using the real SoulKeys IME command path, not a static mock editor.
+- [ ] Add a dedicated practice example per lesson, restore-sample action, task prompt and self-check result so learners can try the shortcut before moving on.
+- [ ] Generate the Emacs lesson inventory from the canonical Emacs keymap and command documentation; include custom bindings and visibly explain disabled overrides without inventing unsupported behavior.
+- [ ] Explain related Readline shortcuts beside Emacs lessons. Distinguish equivalent behavior, similar workflows with different shortcuts, and deliberately different semantics. At minimum teach Emacs C-w region-kill versus Readline C-w whitespace word-rubout, and Emacs C-u numeric argument versus Readline C-u backward line kill.
+- [ ] Build Readline lessons on the same framework and make cross-mode comparisons useful in both directions.
+- [ ] Keep Vim represented as a future guide mode in the shared architecture, but do not present it as executable until the Vim editing engine exists.
+- [ ] Integrate each lesson with Emacs keybinding configuration: show the effective shortcut, custom override, conflict/disabled state and direct route to edit/reset the binding.
+- [ ] Preserve guide chapter/lesson navigation and reading/practice state when navigating back and forth.
+- [ ] Keep on-screen Alt's locked state visibly persistent after a keypress, in parity with the actual modifier controller state and Shift's lock indication.
+- [ ] Add regression coverage for guide registry completeness, cross-mode binding comparisons, lesson navigation metadata and modifier visual-state derivation.
 
 ### 0.0.8.5 — Vim editing engine
 
