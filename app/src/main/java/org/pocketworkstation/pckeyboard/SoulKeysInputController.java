@@ -98,7 +98,7 @@ public final class SoulKeysInputController {
     public synchronized Result accept(KeyEvent event) {
         if (event == null) throw new IllegalArgumentException("event");
         if (event.action == Action.CANCEL) {
-            cancelPending();
+            cancel(event.source);
             return snapshot(true, false, false, false);
         }
 
@@ -159,7 +159,23 @@ public final class SoulKeysInputController {
         return heldKeys.contains(identity);
     }
 
-    /** Cancels transient modifiers and all held keys without preserving a stale hardware chord. */
+    /** Cancel only one adapter's held keys without disturbing the other source. */
+    public synchronized void cancel(Source source) {
+        if (source == null) throw new IllegalArgumentException("source");
+        String prefix = source.name() + ":";
+        java.util.Iterator<String> iterator = heldKeys.iterator();
+        while (iterator.hasNext()) {
+            if (iterator.next().startsWith(prefix)) iterator.remove();
+        }
+        if (source == Source.SOFT) {
+            modifiers.cancelPending();
+        } else {
+            hardwareControl = false;
+            hardwareMeta = false;
+        }
+    }
+
+    /** Full cancellation when the owner has lost the entire input session. */
     public synchronized void cancelPending() {
         heldKeys.clear();
         hardwareControl = false;
