@@ -418,8 +418,15 @@ if ("mSoulKeysInputController.isControlActive()" not in hardware_source
     sys.exit("Hardware command dispatch must use the normalized controller snapshot.")
 if "event.getMetaState()" in hardware_source or "KeyEvent.META_CTRL_ON" in hardware_source:
     sys.exit("Android modifier masks must be normalized at the hardware adapter boundary.")
-if "mModCtrl = mSoulKeysInputController.isControlActive();" not in ime_source:
-    sys.exit("Modifier indicators are not synchronized from the shared controller.")
+sync_start = ime_source.find("private void syncSoulKeysModifiers()")
+sync_end = ime_source.find("\n    private ", sync_start + 1)
+sync_source = ime_source[sync_start:sync_end] if (
+    sync_start >= 0 and sync_end > sync_start) else ""
+if ("mSoulKeysInputController.isControlActive()" not in sync_source
+        or "mSoulKeysInputController.isMetaActive()" not in sync_source
+        or "setModCtrl(control)" not in sync_source
+        or "setModAlt(meta)" not in sync_source):
+    sys.exit("Modifier indicators must be synchronized from the shared controller snapshot.")
 if ("mSoulKeysSoftInputAdapter.onPress(" not in ime_source
         or "mSoulKeysSoftInputAdapter.onRelease(" not in ime_source):
     sys.exit("On-screen modifier press and release are not routed through the adapter.")
