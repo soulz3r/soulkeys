@@ -739,6 +739,10 @@ public final class SoulKeysFoundationTest {
                 29, "A", 0, SoulKeysInputController.META_CONTROL, 3000L));
         check(lifecycle.isControlActive(),
                 "normalized hardware modifier metadata must activate Ctrl in the same state snapshot");
+        soft.onPress(-1001, "Ctrl", 3005L, 350L);
+        soft.cancel();
+        check(lifecycle.isControlActive(),
+                "cancelling touch input must not erase a still-held physical Ctrl modifier");
         lifecycle.accept(new SoulKeysInputController.KeyEvent(
                 SoulKeysInputController.Action.UP, SoulKeysInputController.Source.HARDWARE,
                 29, "A", 0, 0, 3010L));
@@ -750,9 +754,16 @@ public final class SoulKeysFoundationTest {
                 31, "C", 0, SoulKeysInputController.META_ALT, 3100L));
         check(lifecycle.isMetaActive(),
                 "normalized hardware Alt metadata must share the controller snapshot");
-        lifecycle.cancelPending();
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.CANCEL, SoulKeysInputController.Source.SOFT,
+                0, "cancel", 0, 0, 3110L));
+        check(lifecycle.isMetaActive(),
+                "a soft cancellation must not erase a physical Alt modifier");
+        lifecycle.accept(new SoulKeysInputController.KeyEvent(
+                SoulKeysInputController.Action.CANCEL, SoulKeysInputController.Source.HARDWARE,
+                0, "cancel", 0, 0, 3120L));
         check(!lifecycle.isMetaActive(),
-                "cancellation must clear hardware modifiers as well as touch latches");
+                "hardware cancellation must clear hardware modifiers without touching soft locks");
 
         soft.onPress(-1002, "Alt", 4000L, 350L);
         soft.onRelease(-1002, "Alt", 4010L, 350L);
