@@ -290,7 +290,7 @@ import android.widget.TextView;
             int keyColor = SoulKeysTheme.background(theme);
             int pressed = SoulKeysTheme.pressedBackground(theme);
             int accent = SoulKeysTheme.accent(theme);
-            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int foreground = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
 
             for (int i = 0; i < before.length; i++) {
                 float centerX = gap + keyWidth * 0.5f + i * (keyWidth + gap);
@@ -390,7 +390,7 @@ import android.widget.TextView;
             int key = SoulKeysTheme.background(theme);
             int pressed = SoulKeysTheme.pressedBackground(theme);
             int accent = SoulKeysTheme.accent(theme);
-            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int foreground = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
 
             long downDuration = pressDownDuration(style);
             long holdDuration = 180L;
@@ -510,7 +510,7 @@ import android.widget.TextView;
             int deck = SoulKeysTheme.keyboardBackground(theme);
             int key = SoulKeysTheme.background(theme);
             int accent = SoulKeysTheme.accent(theme);
-            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int foreground = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
             String exitStyle = host.settingsPreferences().getString("soulkeys_preview_exit_animation", "fade");
             long entryDuration = Math.max(60L, Math.min(400L,
                     host.settingsPreferences().getInt("soulkeys_preview_entry_duration",
