@@ -6,6 +6,14 @@ cd "$ROOT"
 
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Android}"
 BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
+HOST_OS="$(uname -s)"
+if [[ -n "${LINUX_BASH:-}" ]]; then
+  LINUX_BASH="$LINUX_BASH"
+elif [[ "$HOST_OS" == "FreeBSD" ]]; then
+  LINUX_BASH=/compat/linux/bin/bash
+else
+  LINUX_BASH="$(command -v bash)"
+fi
 export ANDROID_HOME ANDROID_BUILD_TOOLS="$BUILD_TOOLS"
 
 printf '\n== SoulKeys %s: local verification ==\n' "$(scripts/version.sh --name)"
@@ -25,10 +33,11 @@ python3 scripts/test-prepared-layout.py
 
 APK="build/$(scripts/version.sh --apk)"
 test -s "$APK"
-test -x "$BUILD_TOOLS/apksigner"
+test -f "$BUILD_TOOLS/apksigner"
+test -x "$LINUX_BASH"
 test -x "$BUILD_TOOLS/aapt2"
 test -x "$BUILD_TOOLS/zipalign"
-"$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+"$LINUX_BASH" "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
 "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK"
 
 BADGING="$("$BUILD_TOOLS/aapt2" dump badging "$APK")"
