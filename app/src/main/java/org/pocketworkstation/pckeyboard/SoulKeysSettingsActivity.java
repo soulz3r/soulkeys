@@ -2650,7 +2650,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                 selectionStart = -1;
             } else if (value == '▏') {
                 cursors.add(visible.length());
-                visible.append('▏');
+                if (i + 1 >= source.length() || source.charAt(i + 1) == '\n') {
+                    visible.append(' ');
+                }
             } else {
                 visible.append(value);
             }
@@ -2672,7 +2674,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
         for (Integer cursor : cursors) {
             if (cursor >= 0 && cursor < result.length()) {
-                result.setSpan(new android.text.style.ForegroundColorSpan(accentColor()),
+                result.setSpan(new android.text.style.BackgroundColorSpan(accentColor()),
+                        cursor, cursor + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                result.setSpan(new android.text.style.ForegroundColorSpan(
+                        SoulKeysTheme.background(currentTheme())),
                         cursor, cursor + 1,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 result.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
@@ -2811,7 +2817,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
-            String command, String description, String example) {
+            String command, String description, String example, boolean emacs) {
         LinearLayout item = column();
         item.setPadding(dp(11), dp(10), dp(11), dp(10));
         item.setBackground(surface(pageBackground(), 12));
@@ -2867,7 +2873,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         livePreview.addView(liveTitle);
 
         GuideMotionDemoView animatedPreview =
-                new GuideMotionDemoView(this, shortcut, command, preview);
+                new GuideMotionDemoView(this, shortcut, command, preview,
+                        emacs ? "EMACS" : "READLINE");
         animatedPreview.setContentDescription(
                 "Animated editor demonstration of " + command + " using " + shortcut);
         LinearLayout.LayoutParams animatedPreviewParams = new LinearLayout.LayoutParams(
@@ -3064,7 +3071,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             for (SoulKeysEmacsGuide.Command command : commands) {
                 if (!category.equals(command.category)) continue;
                 addGuideCommandReference(group, command.shortcut, command.name,
-                        command.description, command.example);
+                        command.description, command.example, true);
             }
             reference.addView(group);
         }
@@ -3191,7 +3198,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             for (SoulKeysReadlineGuide.Command command : commands) {
                 if (!category.equals(command.category)) continue;
                 addGuideCommandReference(group, command.shortcut, command.name,
-                        command.description, command.example);
+                        command.description, command.example, false);
             }
             reference.addView(group);
         }
@@ -3792,16 +3799,18 @@ public final class SoulKeysSettingsActivity extends Activity {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final String shortcut;
         private final String command;
+        private final String editorMode;
         private final SoulKeysGuidePreview.Example example;
         private ValueAnimator animator;
         private float progress;
 
         GuideMotionDemoView(android.content.Context context, String shortcut,
-                String command, SoulKeysGuidePreview.Example example) {
+                String command, SoulKeysGuidePreview.Example example, String editorMode) {
             super(context);
             this.shortcut = shortcut == null ? "" : shortcut;
             this.command = command == null ? "editor command" : command;
             this.example = example;
+            this.editorMode = "EMACS".equals(editorMode) ? "EMACS" : "READLINE";
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
@@ -3841,6 +3850,63 @@ public final class SoulKeysSettingsActivity extends Activity {
             return Math.max(0.0f, Math.min(1.0f, value));
         }
 
+        private void drawGuideModeLine(Canvas canvas, float top, float bottom,
+                int panel, int foreground, int muted, int accent, float progress) {
+            float left = dp(10);
+            float right = getWidth() - dp(10);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(panel);
+            canvas.drawRoundRect(left, top, right, bottom, dp(5), dp(5), paint);
+
+            float centerY = (top + bottom) * 0.5f;
+            float badgeLeft = left + dp(5);
+            float badgeRight = badgeLeft + dp(43);
+            paint.setColor(SoulKeysTheme.functionBackground(currentTheme()));
+            canvas.drawRoundRect(badgeLeft, top + dp(3), badgeRight,
+                    bottom - dp(3), dp(3), dp(3), paint);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(dp(7));
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setColor(accent);
+            canvas.drawText(editorMode, (badgeLeft + badgeRight) * 0.5f,
+                    centerY + dp(2.5f), paint);
+
+            float dividerX = badgeRight + dp(6);
+            paint.setColor(muted);
+            paint.setAlpha(90);
+            paint.setStrokeWidth(dp(0.7f));
+            canvas.drawLine(dividerX, top + dp(4), dividerX, bottom - dp(4), paint);
+            paint.setAlpha(255);
+
+            String state = progress < 0.34f ? "READY"
+                    : (progress < 0.68f ? "RUNNING" : "APPLIED");
+            paint.setTextAlign(Paint.Align.LEFT);
+            paint.setTextSize(dp(8));
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            float stateX = dividerX + dp(7);
+            float stateWidth = paint.measureText(state);
+            paint.setColor(Color.argb(48, Color.red(accent),
+                    Color.green(accent), Color.blue(accent)));
+            canvas.drawRoundRect(stateX - dp(3), centerY - dp(7),
+                    stateX + stateWidth + dp(3), centerY + dp(7),
+                    dp(3), dp(3), paint);
+            paint.setColor(foreground);
+            canvas.drawText(state, stateX, centerY + dp(2.5f), paint);
+
+            String detail = progress < 0.34f ? "WAITING"
+                    : (progress < 0.68f ? command.replace('-', ' ').toUpperCase()
+                            : "DONE");
+            paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+            paint.setTextSize(dp(7));
+            paint.setTextAlign(Paint.Align.RIGHT);
+            paint.setColor(muted);
+            float available = Math.max(0, right - dp(7) - stateX - stateWidth - dp(12));
+            while (detail.length() > 1 && paint.measureText(detail) > available) {
+                detail = detail.substring(0, detail.length() - 1);
+            }
+            canvas.drawText(detail, right - dp(7), centerY + dp(2.5f), paint);
+        }
+
         private void drawCaption(Canvas canvas, String value, float x, float y, int color) {
             paint.setStyle(Paint.Style.FILL);
             paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
@@ -3853,13 +3919,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
 
         private void drawCursor(Canvas canvas, float x, float baseline,
-                int accent, float alpha) {
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(1.5f));
+                float cursorWidth, int accent, float alpha) {
+            paint.setStyle(Paint.Style.FILL);
             paint.setColor(accent);
             paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
-            canvas.drawLine(x, baseline - dp(11), x, baseline + dp(3), paint);
-            paint.setStyle(Paint.Style.FILL);
+            float width = Math.max(dp(6), cursorWidth);
+            canvas.drawRoundRect(x, baseline - dp(11), x + width,
+                    baseline + dp(3), dp(1), dp(1), paint);
             paint.setAlpha(255);
         }
 
@@ -3894,25 +3960,25 @@ public final class SoulKeysSettingsActivity extends Activity {
             float baseline = top;
             float lineHeight = dp(17);
             for (int index = 0; index < visible.length();) {
-                if (index == cursor) {
-                    drawCursor(canvas, x, baseline, accent, alpha);
-                }
                 int codePoint = visible.codePointAt(index);
                 int count = Character.charCount(codePoint);
                 String glyph = visible.substring(index, index + count);
                 if (codePoint == '\n') {
+                    if (index == cursor) drawCursor(canvas, x, baseline, dp(7), accent, alpha);
                     x = left;
                     baseline += lineHeight;
                     index += count;
-                    if (baseline > getHeight() - dp(24)) break;
+                    if (baseline > getHeight() - dp(48)) break;
                     continue;
                 }
                 float glyphWidth = paint.measureText(glyph);
                 if (x + glyphWidth > right && x > left) {
                     x = left;
                     baseline += lineHeight;
-                    if (baseline > getHeight() - dp(24)) break;
-                    if (index == cursor) drawCursor(canvas, x, baseline, accent, alpha);
+                    if (baseline > getHeight() - dp(48)) break;
+                }
+                if (index == cursor) {
+                    drawCursor(canvas, x, baseline, glyphWidth, accent, alpha);
                 }
                 if (index >= selectionStart && index < selectionEnd) {
                     paint.setColor(accent);
@@ -3929,7 +3995,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 index += count;
             }
             if (cursor == visible.length()) {
-                drawCursor(canvas, x, baseline, accent, alpha);
+                drawCursor(canvas, x, baseline, dp(7), accent, alpha);
             }
             paint.setAlpha(255);
         }
@@ -3989,6 +4055,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                     foreground, accent, beforeAlpha);
             drawEditorState(canvas, example.after, dp(75),
                     foreground, accent, afterAlpha);
+            drawGuideModeLine(canvas, height - dp(38), height - dp(14),
+                    panel, foreground, muted, accent, p);
 
             float trackLeft = dp(9);
             float trackRight = width - dp(9);
