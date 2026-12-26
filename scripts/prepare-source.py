@@ -14,7 +14,8 @@ from prepare_source.editor_modes import (
     prepare_main_activity, prepare_editor_modes, prepare_repeatable_character_keys,
     prepare_shift_behavior,
 )
-from prepare_source.keyboard_view import prepare_keyboard_view, prepare_ime_navigation_bar
+from prepare_source.keyboard_view import prepare_keyboard_view
+from prepare_source.ime_navigation_bar import prepare_ime_navigation_bar
 from prepare_source.appearance import prepare_keyboard_appearance, prepare_mode_line_renderer
 from prepare_source.platform import (
     prepare_haptics, prepare_notification_receiver, prepare_platform_notifications,
