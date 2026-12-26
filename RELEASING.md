@@ -20,7 +20,7 @@ Install the latest 0.0.7 preview APK and check:
 - Switch to the seventh-row mode-line option. Verify the status row appears at the top, the normal Space key still works, and the layout does not clip or make the typing keys uncomfortably small.
 - Switch between compact and seventh-row mode lines while the keyboard is open. Verify the layout changes immediately and the correct editor status remains visible.
 - Change themes and verify the mode-line panel, accent block, text and Standard `>_` mark remain legible.
-- In Emacs mode, verify the Unicode λ identity appears and no raster Emacs logo is drawn. Standard mode must use the SoulKeys `>_` mark. Vim is not enabled in 0.0.7.
+- In Emacs mode, verify the GNU Emacs logo appears without a colored badge or background behind the logo. Standard mode must use the SoulKeys `>_` mark. Vim is not enabled in 0.0.7.
 - Exercise status transitions: ready, pending prefix, search/reverse search, mark, numeric argument, quoted insertion, terminal-owned and protected-field states. Verify line/column refreshes when the cursor moves and long text truncates without overlap.
 - Press C-x and verify the next-key hints are dynamically derived from active bindings, aligned to the right and visibly faded. Add/remove a custom C-x binding and verify the hints update. Press C-g and let the prefix time out to verify the hints disappear.
 - Press C-h b and verify the scrollable binding reference lists the active preset and custom commands.
@@ -29,7 +29,7 @@ Install the latest 0.0.7 preview APK and check:
 - Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e/{/}, C-d, C-k with positive and negative numeric arguments, C-u, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m/C-Enter, C-i/C-Tab, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t, C-h b and M-g g.
 - Test C-w in at least three different editor implementations: select text with the app's native selection handles and kill it; then set the Emacs mark with C-Space, move the cursor, and kill the marked region. Verify C-w is not expected to delete a word when no region is active; M-Backspace and M-d are the word-kill commands.
 - Test editor commands in fields with and without IME_FLAG_NO_PERSONALIZED_LEARNING. Verify password fields block editor commands, no-personalized-learning fields never expose surrounding/selected text to SoulKeys, and safe selection deletion still works.
-- Test both the on-screen Ctrl key and an attached hardware keyboard's Ctrl/Alt chords where available. Include at least one editor that returns null from getSelectedText() while still reporting a selection.
+- Test both the on-screen Ctrl key and an attached hardware keyboard's Ctrl/Alt chords where available. Hold C-f, C-b, M-f and M-b to verify hardware key repeat; test Backspace, Delete, Enter, Tab, Space, arrows, Home, End, PageUp and PageDown through the shared chord resolver. Include at least one editor that returns null from getSelectedText() while still reporting a selection.
 - Customize an Emacs keymap, create a conflicting mapping and verify the conflict is reported. Reset to the preset and verify the mapping is restored.
 - Test the built-in C-x and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G. Add a custom C-c sequence, verify that C-c then shows its available next keys, and remove the mapping to confirm the unused reserved prefix no longer appears.
 - Test incremental search, mark and region behavior in supported host editors.

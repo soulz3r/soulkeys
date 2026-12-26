@@ -186,6 +186,11 @@ public final class SoulKeysKeymap {
         if ("right".equalsIgnoreCase(raw)) return "Right";
         if ("up".equalsIgnoreCase(raw)) return "Up";
         if ("down".equalsIgnoreCase(raw)) return "Down";
+        if ("home".equalsIgnoreCase(raw)) return "Home";
+        if ("end".equalsIgnoreCase(raw)) return "End";
+        if ("pageup".equalsIgnoreCase(raw) || "page-up".equalsIgnoreCase(raw)) return "PageUp";
+        if ("pagedown".equalsIgnoreCase(raw) || "page-down".equalsIgnoreCase(raw)) return "PageDown";
+        if ("insert".equalsIgnoreCase(raw) || "ins".equalsIgnoreCase(raw)) return "Insert";
         int codePoint = raw.codePointAt(0);
         if (Character.charCount(codePoint) == raw.length()
                 && !Character.isISOControl(codePoint)

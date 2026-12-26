@@ -114,10 +114,17 @@ view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboa
 if not view_path.is_file():
     sys.exit("Missing prepared keyboard renderer.")
 view_source = view_path.read_text(encoding="utf-8")
-if 'mSoulKeysEmacsLogo' in view_source or 'soulkeys_editor_emacs' in view_source:
-    sys.exit("The Emacs status identity must be rendered as Unicode text, not a GUI image.")
+emacs_logo = base / "app/src/main/res/drawable/soulkeys_editor_emacs.xml"
+emacs_logo_root = ET.parse(emacs_logo).getroot()
+if len(emacs_logo_root.findall("path")) != 1:
+    sys.exit("The Emacs logo must be a transparent foreground mark without its purple background.")
+if "R.drawable.soulkeys_editor_emacs" not in view_source or "boolean emacsIdentity" not in view_source:
+    sys.exit("The Emacs mode line must draw the transparent GNU Emacs logo asset.")
+if 'identityText = "EMACS".equals(engine)' in view_source:
+    sys.exit("The Emacs mode line must not replace its logo with a Unicode lambda.")
 for marker in (
-    'identityText = "EMACS".equals(engine) ? "λ"',
+    "boolean emacsIdentity",
+    "emacsLogo.draw(canvas)",
     'Paint.Align.RIGHT',
     'soulKeysModeLinePosition',
     'soulKeysModeLineSuggestions',
@@ -378,6 +385,11 @@ for marker in (
     "handleSoulKeysRegionCase",
     "handleSoulKeysHardwareKeyDown",
     "handleSoulKeysHardwareKeyUp",
+    "event.getRepeatCount() == 0",
+    "event.getDisplayLabel()",
+    "hardwareKeyName = \"Delete\"",
+    "hardwareKeyName = \"PageUp\"",
+    "handleSoulKeysEditorCommand(primaryCode, hardwareKeyName)",
     "getSelectedText(0)",
     "deleteSurroundingText",
     "mSoulKeysConsumedHardwareKeys",

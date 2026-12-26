@@ -1301,6 +1301,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }
 
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
+        return handleSoulKeysEditorCommand(primaryCode, null);
+    }
+
+    private boolean handleSoulKeysEditorCommand(
+            int primaryCode, String hardwareKeyName) {
         final InputConnection ic = getCurrentInputConnection();
         final SoulKeysEditorAdapter editorAdapter =
                 new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
@@ -1333,18 +1338,19 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if (ic == null) return false;
 
-        String keyName;
-        if (primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
-        else if (primaryCode == ' ') keyName = "Space";
-        else if (primaryCode == 10) keyName = "Enter";
-        else if (primaryCode == 9 || primaryCode == KeyEvent.KEYCODE_TAB) keyName = "Tab";
-        else if (primaryCode == 27) keyName = "Esc";
-        else if (primaryCode >= 0 && Character.isValidCodePoint(primaryCode)
+        String keyName = hardwareKeyName;
+        if (keyName == null && primaryCode == Keyboard.KEYCODE_DELETE) keyName = "Backspace";
+        else if (keyName == null && primaryCode == ' ') keyName = "Space";
+        else if (keyName == null && primaryCode == 10) keyName = "Enter";
+        else if (keyName == null && (primaryCode == 9 || primaryCode == KeyEvent.KEYCODE_TAB)) keyName = "Tab";
+        else if (keyName == null && primaryCode == 27) keyName = "Esc";
+        else if (keyName == null && primaryCode >= 0 && Character.isValidCodePoint(primaryCode)
                 && !(primaryCode <= Character.MAX_VALUE
                         && Character.isSurrogate((char) primaryCode))
                 && !Character.isISOControl(primaryCode)) {
             keyName = new String(Character.toChars(primaryCode));
-        } else {
+        }
+        if (keyName == null) {
             mSoulKeysKeySequence.clear();
             return false;
         }
@@ -2272,7 +2278,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
      */
     private boolean handleSoulKeysHardwareKeyDown(int keyCode, KeyEvent event) {
         if (event == null || event.getAction() != KeyEvent.ACTION_DOWN) return false;
-        if (mSoulKeysConsumedHardwareKeys.contains(keyCode)) return true;
+        boolean alreadyConsumed = mSoulKeysConsumedHardwareKeys.contains(keyCode);
+        if (alreadyConsumed && event.getRepeatCount() == 0) return true;
 
         int metaState = event.getMetaState();
         boolean control = (metaState & (KeyEvent.META_CTRL_ON
@@ -2284,29 +2291,77 @@ def prepare_editor_modes(java_dir: Path) -> None:
         boolean waiting = mSoulKeysKeySequence.hasPending()
                 || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
                 || mSoulKeysGotoLinePromptActive;
-        if (!control && !alt && !meta && !waiting) return false;
+        if (!control && !alt && !meta && !waiting) return alreadyConsumed;
 
-        int primaryCode;
-        if (keyCode == KeyEvent.KEYCODE_DEL) {
+        String hardwareKeyName = null;
+        int primaryCode = 0;
+        switch (keyCode) {
+        case KeyEvent.KEYCODE_DEL:
+            hardwareKeyName = "Backspace";
             primaryCode = Keyboard.KEYCODE_DELETE;
-        } else if (keyCode == KeyEvent.KEYCODE_ENTER) {
+            break;
+        case KeyEvent.KEYCODE_FORWARD_DEL:
+            hardwareKeyName = "Delete";
+            break;
+        case KeyEvent.KEYCODE_ENTER:
+            hardwareKeyName = "Enter";
             primaryCode = 10;
-        } else if (keyCode == KeyEvent.KEYCODE_TAB) {
+            break;
+        case KeyEvent.KEYCODE_TAB:
+            hardwareKeyName = "Tab";
             primaryCode = 9;
-        } else if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            break;
+        case KeyEvent.KEYCODE_ESCAPE:
+            hardwareKeyName = "Esc";
             primaryCode = 27;
-        } else {
+            break;
+        case KeyEvent.KEYCODE_SPACE:
+            hardwareKeyName = "Space";
+            primaryCode = ' ';
+            break;
+        case KeyEvent.KEYCODE_DPAD_LEFT:
+            hardwareKeyName = "Left";
+            break;
+        case KeyEvent.KEYCODE_DPAD_RIGHT:
+            hardwareKeyName = "Right";
+            break;
+        case KeyEvent.KEYCODE_DPAD_UP:
+            hardwareKeyName = "Up";
+            break;
+        case KeyEvent.KEYCODE_DPAD_DOWN:
+            hardwareKeyName = "Down";
+            break;
+        case KeyEvent.KEYCODE_MOVE_HOME:
+            hardwareKeyName = "Home";
+            break;
+        case KeyEvent.KEYCODE_MOVE_END:
+            hardwareKeyName = "End";
+            break;
+        case KeyEvent.KEYCODE_PAGE_UP:
+            hardwareKeyName = "PageUp";
+            break;
+        case KeyEvent.KEYCODE_PAGE_DOWN:
+            hardwareKeyName = "PageDown";
+            break;
+        case KeyEvent.KEYCODE_INSERT:
+            hardwareKeyName = "Insert";
+            break;
+        default:
             int characterMeta = metaState & ~(KeyEvent.META_CTRL_ON
                     | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON
                     | KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON
                     | KeyEvent.META_ALT_RIGHT_ON | KeyEvent.META_META_ON
                     | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON);
             primaryCode = event.getUnicodeChar(characterMeta);
+            if (primaryCode == 0) primaryCode = event.getDisplayLabel();
+            break;
         }
-        if (primaryCode <= 0 || !Character.isValidCodePoint(primaryCode)
+
+        if (hardwareKeyName == null && (primaryCode <= 0
+                || !Character.isValidCodePoint(primaryCode)
                 || (primaryCode <= Character.MAX_VALUE
-                        && Character.isSurrogate((char) primaryCode))) {
-            return false;
+                        && Character.isSurrogate((char) primaryCode)))) {
+            return alreadyConsumed;
         }
 
         boolean previousCtrl = mModCtrl;
@@ -2315,12 +2370,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mModAlt = alt || meta;
         boolean handled;
         try {
-            handled = handleSoulKeysEditorCommand(primaryCode);
+            handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);
         } finally {
             mModCtrl = previousCtrl;
             mModAlt = previousAlt;
         }
-        if (!handled) return false;
+        if (!handled) return alreadyConsumed;
         mSoulKeysConsumedHardwareKeys.add(keyCode);
         if (mKeyboardSwitcher != null) updateSoulKeysModeLine();
         return true;
@@ -3646,22 +3701,34 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 centerY - blockSize * 0.5f,
                 panel.left + 4.0f * unit + blockWidth,
                 centerY + blockSize * 0.5f);
-        Paint identityPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        identityPaint.setColor(accentColor);
-        canvas.drawRoundRect(identity, 4.0f * unit, 4.0f * unit, identityPaint);
 
         String engine = key.soulKeysModeLineEngine == null
                 ? "STANDARD" : key.soulKeysModeLineEngine.trim();
-        String identityText = "EMACS".equals(engine) ? "λ"
-                : ("VIM".equals(engine) ? "V" : ">_");
-        Paint brandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        brandPaint.setColor(SoulKeysTheme.text(theme, Color.WHITE));
-        brandPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        brandPaint.setTextAlign(Paint.Align.CENTER);
-        brandPaint.setTextSize(("λ".equals(identityText) ? 13.0f
-                : (compact ? 8.5f : 9.0f)) * unit);
-        float brandBaseline = centerY - (brandPaint.ascent() + brandPaint.descent()) * 0.5f;
-        canvas.drawText(identityText, identity.centerX(), brandBaseline, brandPaint);
+        boolean emacsIdentity = "EMACS".equals(engine);
+        if (emacsIdentity) {
+            android.graphics.drawable.Drawable emacsLogo =
+                    getContext().getDrawable(R.drawable.soulkeys_editor_emacs);
+            if (emacsLogo != null) {
+                int logoSize = Math.max(1, Math.round(blockSize));
+                int logoLeft = Math.round(identity.centerX() - logoSize * 0.5f);
+                int logoTop = Math.round(centerY - logoSize * 0.5f);
+                emacsLogo.setBounds(logoLeft, logoTop,
+                        logoLeft + logoSize, logoTop + logoSize);
+                emacsLogo.draw(canvas);
+            }
+        } else {
+            Paint identityPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            identityPaint.setColor(accentColor);
+            canvas.drawRoundRect(identity, 4.0f * unit, 4.0f * unit, identityPaint);
+            String identityText = "VIM".equals(engine) ? "V" : ">_";
+            Paint brandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            brandPaint.setColor(SoulKeysTheme.text(theme, Color.WHITE));
+            brandPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            brandPaint.setTextAlign(Paint.Align.CENTER);
+            brandPaint.setTextSize((compact ? 8.5f : 9.0f) * unit);
+            float brandBaseline = centerY - (brandPaint.ascent() + brandPaint.descent()) * 0.5f;
+            canvas.drawText(identityText, identity.centerX(), brandBaseline, brandPaint);
+        }
 
         final float dividerX = identity.right + 6.0f * unit;
         Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

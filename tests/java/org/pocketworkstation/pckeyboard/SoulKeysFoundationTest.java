@@ -363,6 +363,12 @@ public final class SoulKeysFoundationTest {
                 "keymap shortcuts normalize modifier order and case");
         check("M-Backspace".equals(SoulKeysKeymap.normalizeShortcut("Alt-Backspace")),
                 "Alt and Meta aliases normalize consistently");
+        check("C-Home".equals(SoulKeysKeymap.normalizeShortcut("Ctrl-Home"))
+                        && "M-End".equals(SoulKeysKeymap.normalizeShortcut("Meta-End"))
+                        && "C-PageUp".equals(SoulKeysKeymap.normalizeShortcut("C-Page-Up"))
+                        && "M-PageDown".equals(SoulKeysKeymap.normalizeShortcut("M-PageDown"))
+                        && "C-Insert".equals(SoulKeysKeymap.normalizeShortcut("C-Ins")),
+                "hardware navigation key names normalize through the shared keymap");
         SoulKeysKeySequence sequence = new SoulKeysKeySequence();
         check(!sequence.hasPending() && "C-x".equals(sequence.candidate("C-x")),
                 "empty prefix state starts a standalone chord");
