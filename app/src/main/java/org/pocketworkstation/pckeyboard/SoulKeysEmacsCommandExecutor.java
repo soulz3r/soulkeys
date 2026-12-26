@@ -58,6 +58,7 @@ public final class SoulKeysEmacsCommandExecutor {
 
     private final SoulKeysEmacsKillRing killRing = new SoulKeysEmacsKillRing();
     private final SoulKeysEmacsIncrementalSearch search = new SoulKeysEmacsIncrementalSearch();
+    private int mark = -1;
 
     public SoulKeysCommandResult execute(String command, int argument, Editor editor) {
         return execute(command, argument, true, editor);
@@ -66,8 +67,8 @@ public final class SoulKeysEmacsCommandExecutor {
     public SoulKeysCommandResult execute(
             String command, int argument, boolean hasNumericArgument, Editor editor) {
         if (command == null || editor == null) return SoulKeysCommandResult.NOT_HANDLED;
-        if ("isearch-forward".equals(command)) return search.begin(editor, false);
-        if ("isearch-backward".equals(command)) return search.begin(editor, true);
+        if ("isearch-forward".equals(command)) return search.beginSearch(editor, false);
+        if ("isearch-backward".equals(command)) return search.beginSearch(editor, true);
         if ("quoted-insert".equals(command)) return SoulKeysCommandResult.PENDING;
         if ("goto-line".equals(command) && !hasNumericArgument) {
             if (!editor.isSafeForTextCommands() || !valid(editor.snapshot())) {
@@ -368,6 +369,13 @@ public final class SoulKeysEmacsCommandExecutor {
                 || "transpose-lines".equals(command);
     }
 
+    public boolean isSearching() { return search.isSearching(); }
+    public SoulKeysCommandResult searchInput(int codePoint, Editor editor) { return search.searchInput(codePoint, editor); }
+    public SoulKeysCommandResult searchBackspace(Editor editor) { return search.searchBackspace(editor); }
+    public SoulKeysCommandResult searchRepeat(boolean backwards, Editor editor) { return search.searchRepeat(backwards, editor); }
+    public SoulKeysCommandResult acceptSearch(Editor editor) { return search.acceptSearch(editor); }
+    public List<String> killRingNewestFirst() { return killRing.newestFirst(); }
+
 
 
 
@@ -402,13 +410,6 @@ public final class SoulKeysEmacsCommandExecutor {
 
 
 
-
-    public boolean isSearching() { return search.isSearching(); }
-    public SoulKeysCommandResult searchInput(int codePoint, Editor editor) { return search.searchInput(codePoint, editor); }
-    public SoulKeysCommandResult searchBackspace(Editor editor) { return search.searchBackspace(editor); }
-    public SoulKeysCommandResult searchRepeat(boolean backwards, Editor editor) { return search.searchRepeat(backwards, editor); }
-    public SoulKeysCommandResult acceptSearch(Editor editor) { return search.acceptSearch(editor); }
-    public List<String> killRingNewestFirst() { return killRing.newestFirst(); }
 
     private SoulKeysCommandResult transformWords(
             Editor editor, Snapshot snapshot, String command, int argument) {
