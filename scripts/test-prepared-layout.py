@@ -1377,4 +1377,29 @@ foundation_test = (base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysF
 if '"akko-lavenders".equals(defaults.getSoundPack())' not in foundation_test:
     sys.exit("Host-JVM tests do not assert Akko Lavenders as the default profile sound.")
 
-print("Prepared layout, seventh-row default, Akko sound default, guide walkthroughs, scroll restoration and IME checks passed.")
+ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
+if not ime_path.is_file():
+    sys.exit("Missing prepared LatinIME source for normalized input-controller checks.")
+ime_source = ime_path.read_text(encoding="utf-8")
+for marker in (
+    "new SoulKeysInputController(mSoulKeysInputState)",
+    "SoulKeysInputController.Source.SOFT",
+    "SoulKeysInputController.Source.HARDWARE",
+    "mSoulKeysInputController.resetSession()",
+    "mSoulKeysInputController.cancelPending()",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared IME is missing shared input-controller integration: {marker}")
+
+controller_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysInputController.java"
+controller_source = controller_path.read_text(encoding="utf-8")
+for marker in (
+    "enum Action { DOWN, UP, CANCEL }",
+    "enum Source { SOFT, HARDWARE }",
+    "event.repeatCount > 0",
+    "public synchronized void resetSession()",
+):
+    if marker not in controller_source:
+        sys.exit(f"Shared input controller is missing lifecycle support: {marker}")
+
+print("Prepared layout, input controller, seventh-row default, Akko sound default, guide walkthroughs, scroll restoration and IME checks passed.")
