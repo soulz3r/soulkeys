@@ -631,10 +631,10 @@ for marker in (
     "testEditorOperations()",
     "SoulKeysReadline.deleteIndentation(",
     "SoulKeysReadline.paragraphRegion(",
-    "SoulKeysReadline.beginningOfSentence(before)",
-    "SoulKeysReadline.endOfSentence(after)",
-    "before.codePointCount(target, before.length())",
-    "after.codePointCount(0, boundary)",
+    "SoulKeysReadline.beginningOfSentence(sentenceBefore)",
+    "SoulKeysReadline.endOfSentence(sentenceAfter)",
+    "sentenceBefore.codePointCount(sentenceStart, sentenceBefore.length())",
+    "sentenceAfter.codePointCount(0, sentenceEnd)",
 ):
     if marker not in foundation_test_source:
         sys.exit(f"Host-JVM release-candidate coverage is missing: {marker}")
