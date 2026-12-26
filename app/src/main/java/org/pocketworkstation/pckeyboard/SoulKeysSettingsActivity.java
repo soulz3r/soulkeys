@@ -2772,6 +2772,15 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         editorParams.topMargin = dp(5);
         demo.addView(editor, editorParams);
+        TextView modeLine = text("", 10, accentColor());
+        modeLine.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        modeLine.setPadding(dp(9), dp(6), dp(9), dp(6));
+        modeLine.setBackground(surface(panelColor(), 8));
+        LinearLayout.LayoutParams modeLineParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        modeLineParams.topMargin = dp(5);
+        demo.addView(modeLine, modeLineParams);
+
         TextView keyHelp = text("", 11, accentColor());
         LinearLayout.LayoutParams keyHelpParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2785,6 +2794,12 @@ public final class SoulKeysSettingsActivity extends Activity {
             instruction.setText(current[1]);
             stateTitle.setText("EDITOR PREVIEW");
             editor.setText(guidePreviewContent(current[2]));
+            String status = "READY";
+            if ("SET A REGION".equals(current[0])) status = "MARK SET";
+            else if ("KILL THE REGION".equals(current[0])
+                    || "KILL BACKWARD".equals(current[0])) status = "KILLED";
+            else if ("YANK IT BACK".equals(current[0])) status = "YANKED";
+            modeLine.setText((emacs ? "EMACS" : "READLINE") + "   " + status);
             keyHelp.setText(current[3]);
         };
         update.run();
@@ -3980,15 +3995,17 @@ public final class SoulKeysSettingsActivity extends Activity {
                 if (index == cursor) {
                     drawCursor(canvas, x, baseline, glyphWidth, accent, alpha);
                 }
-                if (index >= selectionStart && index < selectionEnd) {
+                if (index >= selectionStart && index < selectionEnd && index != cursor) {
                     paint.setColor(accent);
                     paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 76.0f))));
                     canvas.drawRoundRect(x - dp(1), baseline - dp(11),
                             x + glyphWidth + dp(1), baseline + dp(3),
                             dp(2), dp(2), paint);
                 }
-                paint.setColor(index >= selectionStart && index < selectionEnd
-                        ? accent : foreground);
+                paint.setColor(index == cursor
+                        ? SoulKeysTheme.background(currentTheme())
+                        : (index >= selectionStart && index < selectionEnd
+                                ? accent : foreground));
                 paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
                 canvas.drawText(glyph, x, baseline, paint);
                 x += glyphWidth;
