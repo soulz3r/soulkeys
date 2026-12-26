@@ -653,7 +653,7 @@ def prepare_keyboard_defaults(java_dir: Path, res_dir: Path) -> None:
     # Space-key compact mode remains available as an alternate.
     seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
     mode_line_row = ET.Element("Row", {
-        keyboard_attr("keyHeight"): "28dp",
+        keyboard_attr("keyHeight"): "30dp",
         keyboard_attr("verticalGap"): "0px",
     })
     mode_line_row.append(ET.Element("Key", {
