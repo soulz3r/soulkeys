@@ -26,7 +26,7 @@ public final class SoulKeysEditorCommands {
                 "open-line", "newline", "newline-and-indent", "indent-tab", "quoted-insert",
                 "delete-horizontal-space", "delete-indentation", "delete-blank-lines",
                 "transpose-lines", "mark-word", "mark-paragraph",
-                "isearch-backward", "isearch-forward",
+                "isearch-backward", "isearch-forward", "describe-bindings",
                 "undo", "redo", "keyboard-quit", "universal-argument",
                 "digit-argument", "negative-argument", "goto-line",
                 "set-mark", "exchange-point-and-mark", "select-buffer",
