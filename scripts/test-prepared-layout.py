@@ -1462,6 +1462,7 @@ for marker in (
         sys.exit(f"Prepared IME is missing practice command signaling: {marker}")
 for marker in (
     "private final class GuidePracticeEditText extends EditText",
+    "if (trace != null && !suppressSelectionTracking && !inputConnectionOperation)",
     'outAttrs.privateImeOptions = "com.soulz3r.soulkeys.GUIDE_PRACTICE"',
     'trace.recordCommand(data.getString("command"))',
     "firstPracticeTouch = true;",
