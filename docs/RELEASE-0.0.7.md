@@ -139,4 +139,4 @@ The workflow publishes a **pre-release**, not a Google Play release. If the work
 - [ ] Persistent signing keystore and all three repository secrets are confirmed.
 - [ ] No uncommitted release-blocking changes remain.
 - [ ] User explicitly approves creating `v0.0.7`.
-- [ ] Tag-triggered release workflow succeeds and uploads the APK plus `SHA256SUMS`.
+- [ ] Release-triggered workflow succeeds and uploads the APK plus `SHA256SUMS`.
