@@ -23,6 +23,7 @@ All notable SoulKeys changes are documented here.
 - Add the common Emacs editing map: character/line/buffer movement, page scrolling, word and sentence navigation, deletion, line/word kills, yank and kill-ring rotation.
 - Match Emacs region semantics: C-w kills the active region, M-w copies it, C-Space sets the mark, and C-x C-x exchanges point and mark.
 - Add universal and numeric arguments (C-u, M--, M-0 through M-9), repeated movement and kill operations, quoted insertion (C-q), open-line/newline/indentation, horizontal-space and indentation cleanup, blank-line deletion and line transposition.
+- Add C-h b, a scrollable reference of the active built-in and user-defined bindings.
 - Add C-x region case conversion, M-g g line navigation, and the standard C-m/C-Enter and C-i/C-Tab soft-key aliases.
 - Add mark, exchange-point-and-mark, select-buffer, copy-region and kill-region operations, guarded by complete host text snapshots. Copy/kill-region resolve the stored mark against the active cursor even when Android has collapsed the visible selection.
 - Refuse line/word navigation, deletion, transpose and case-conversion edits when the 2,048-character surrounding-text window cannot prove the relevant line or word boundary is complete.
