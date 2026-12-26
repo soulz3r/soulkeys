@@ -2,7 +2,7 @@ name: Source bootstrap
 
 on:
   push:
-    branches: [main, '0.0.3', '0.0.6']
+    branches: [main, '0.0.3', '0.0.6', '0.0.7']
   pull_request:
     branches: [main]
   workflow_dispatch:

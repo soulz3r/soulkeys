@@ -53,6 +53,9 @@ public final class SoulKeysSettingsActivity extends Activity {
     private static final String PAGE_SYSTEM = "system";
     private static final String PAGE_ACCESSIBILITY = "accessibility";
     private static final String PAGE_SEARCH = "search";
+    private static final String PAGE_READLINE = "readline_guide";
+    private static final String PAGE_EMACS = "emacs_guide";
+    private static final String PAGE_VIM = "vim_guide";
     private static final int REQUEST_EXPORT_SETTINGS = 7301;
     private static final int REQUEST_IMPORT_SETTINGS = 7302;
     private static final String PAGE_APPEARANCE = "appearance";
@@ -73,6 +76,9 @@ public final class SoulKeysSettingsActivity extends Activity {
     private ControlDeckView homeSignalView;
     private ThemePreviewView themePreviewView;
     private String currentPage = PAGE_HOME;
+    private ScrollView settingsScrollView;
+    private final HashMap<String, Integer> pageScrollPositions =
+            new HashMap<String, Integer>();
     private String appearanceFilter = "All";
     private String soundFilter = "System";
     private String motionDemoKind = "soulkeys_press_animation";
@@ -441,11 +447,12 @@ public final class SoulKeysSettingsActivity extends Activity {
     private boolean isPinnablePage(String page) {
         return PAGE_KEYBOARD.equals(page) || PAGE_APPEARANCE.equals(page)
                 || PAGE_MOTION.equals(page) || PAGE_MOTION_SHIFT.equals(page)
-                || PAGE_MOTION_FN.equals(page) || PAGE_MOTION_PRESS.equals(page)
+                || PAGE_MOTION_PRESS.equals(page)
                 || PAGE_MOTION_POPUP.equals(page) || PAGE_SOUND.equals(page)
                 || PAGE_FEEDBACK.equals(page) || PAGE_PROFILES.equals(page)
                 || PAGE_PRODUCTIVITY.equals(page) || PAGE_SYSTEM.equals(page)
-                || PAGE_ACCESSIBILITY.equals(page);
+                || PAGE_ACCESSIBILITY.equals(page) || PAGE_READLINE.equals(page)
+                || PAGE_EMACS.equals(page) || PAGE_VIM.equals(page);
     }
 
     private List<String> pinnedPages() {
@@ -475,6 +482,9 @@ public final class SoulKeysSettingsActivity extends Activity {
         if (PAGE_PROFILES.equals(page)) return "Profiles";
         if (PAGE_PRODUCTIVITY.equals(page)) return "Productivity";
         if (PAGE_ACCESSIBILITY.equals(page)) return "Accessibility";
+        if (PAGE_READLINE.equals(page)) return "Readline guide";
+        if (PAGE_EMACS.equals(page)) return "Emacs guide";
+        if (PAGE_VIM.equals(page)) return "Vim guide";
         return "System";
     }
 
@@ -888,7 +898,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         brand.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         identity.addView(brand, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
-        TextView version = text("0.0.6", 10, mutedColor());
+        TextView version = text("0.0.7", 10, mutedColor());
         version.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
         identity.addView(version);
         hero.addView(identity);
@@ -936,7 +946,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         searchParams.topMargin = dp(16);
         root.addView(search, searchParams);
 
-        TextView modules = text("THE INSTRUMENT  /  EIGHT MODULES", 10, mutedColor());
+        TextView modules = text("THE INSTRUMENT  /  TEN MODULES", 10, mutedColor());
         modules.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         LinearLayout.LayoutParams modulesParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(28));
@@ -983,6 +993,19 @@ public final class SoulKeysSettingsActivity extends Activity {
         addDeckTile(fourthRow, "08", "System", "Accessibility, backup and diagnostics.",
                 "DEVICE  /  CONFIG", PAGE_SYSTEM);
         root.addView(fourthRow, fourthRowParams);
+
+        LinearLayout fifthRow = new LinearLayout(this);
+        fifthRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams fifthRowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        fifthRowParams.topMargin = dp(8);
+        addDeckTile(fifthRow, "09", "Emacs guide",
+                "Learn every built-in binding and practise editing.",
+                "COMMAND REFERENCE", PAGE_EMACS);
+        addDeckTile(fifthRow, "10", "Readline guide",
+                "Learn Readline bindings and practise line editing.",
+                "COMMAND REFERENCE", PAGE_READLINE);
+        root.addView(fifthRow, fifthRowParams);
 
         LinearLayout pinned = section(root, "PINNED SETTINGS",
                 "Pin any settings page with the star button in its header for quick access here.");
@@ -1081,7 +1104,8 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private String currentEditorLabel() {
         String mode = SoulKeysPreferences.getLegacyEditorMode(prefs);
-        if ("emacs".equals(mode)) return "READLINE";
+        if ("readline".equals(mode)) return "READLINE";
+        if ("emacs".equals(mode)) return "EMACS";
         if ("vim".equals(mode)) return "VIM  /  NOT ACTIVE";
         return "STANDARD";
     }
@@ -1375,7 +1399,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void buildMotion(LinearLayout root) {
         addPageHeader(root, "Motion lab",
-                "Four independent systems. Open one to tune it and see exactly what it does.");
+                "Three independent systems. Open one to tune it and see exactly what it does.");
 
         LinearLayout globalMotion = section(root, "GLOBAL MOTION",
                 "Set the overall animation pace or reduce movement across the keyboard.");
@@ -1388,9 +1412,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         addPageCard(root, "⇧", "Shift transition",
                 "How case changes and corner hints move.",
                 PAGE_MOTION_SHIFT, prefs.getString("soulkeys_shift_animation", "morph"));
-        addPageCard(root, "Fn", "Fn layer transition",
-                "How the keyboard transforms into terminal controls.",
-                PAGE_MOTION_FN, prefs.getString("soulkeys_fn_animation", "morph"));
         addPageCard(root, "●", "Keypress response",
                 "The feel of a key going down and returning.",
                 PAGE_MOTION_PRESS, prefs.getString("soulkeys_press_animation", "spring"));
@@ -1538,8 +1559,6 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "soulkeys_sound_enter", true);
         addToggle(events, "Modifiers", "Shift, Ctrl, Alt and Meta keys.",
                 "soulkeys_sound_modifiers", true);
-        addToggle(events, "Function and navigation keys", "Fn, arrows and other utility keys.",
-                "soulkeys_sound_function", true);
 
         LinearLayout packs = section(root, "Sound packs",
                 "Preview a pack before selecting it. Only one pack is active at a time.");
@@ -1931,8 +1950,12 @@ public final class SoulKeysSettingsActivity extends Activity {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.STANDARD);
             renderPage(PAGE_KEYBOARD);
         }));
-        engine.addView(modeChoice("Emacs / GNU Readline", "emacs".equals(selected), view -> {
+        engine.addView(modeChoice("Readline editing", "readline".equals(selected), view -> {
             SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.READLINE);
+            renderPage(PAGE_KEYBOARD);
+        }));
+        engine.addView(modeChoice("Emacs editing", "emacs".equals(selected), view -> {
+            SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.EMACS);
             renderPage(PAGE_KEYBOARD);
         }));
         Button vim = modeChoice("Vim modal editing  ·  planned for 0.0.8", false, null);
@@ -1940,7 +1963,30 @@ public final class SoulKeysSettingsActivity extends Activity {
         vim.setAlpha(0.52f);
         engine.addView(vim);
 
+        LinearLayout modeLine = section(root, "MODE LINE LAYOUT",
+                "Choose where the editor status line lives. Spacebar mode is the compact default.");
+        addOptionTiles(modeLine, "soulkeys_mode_line_layout", "space",
+                new String[] {"space", "seventh"},
+                new String[] {"Spacebar · Compact", "7th row · Full"});
+
         addKeybindingEditor(root);
+
+        LinearLayout learning = section(root, "LEARN THE EDITING MODES",
+                "The guides explain the supported commands and show practical workflows.");
+        learning.addView(action("Open Readline guide", true,
+                view -> renderPage(PAGE_READLINE)),
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+        LinearLayout.LayoutParams emacsGuideParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        emacsGuideParams.topMargin = dp(7);
+        learning.addView(action("Open Emacs guide", false,
+                view -> renderPage(PAGE_EMACS)), emacsGuideParams);
+        LinearLayout.LayoutParams vimGuideParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        vimGuideParams.topMargin = dp(7);
+        learning.addView(action("Open Vim guide", false,
+                view -> renderPage(PAGE_VIM)), vimGuideParams);
 
         LinearLayout size = section(root, "KEYBOARD HEIGHT",
                 "Portrait and landscape values are independent and saved separately.");
@@ -1981,12 +2027,10 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void addKeybindingEditor(LinearLayout root) {
-        LinearLayout bindings = section(root, "KEYBINDINGS",
-                "Emacs / Readline defaults are built in. Custom bindings override them and are saved with each profile.");
+        LinearLayout bindings = section(root, "EMACS KEYBINDINGS",
+                "Custom bindings override the built-in Emacs map and are saved with profiles. Multi-key prefixes are shown in the Emacs guide.");
         TextView presetSummary = text(
-                "C-A / C-E  line bounds    ·    C-B / C-F  character movement\n"
-                + "M-B / M-F  word movement  ·    C-K / C-U  line kills\n"
-                + "C-X C-X  exchange mark    ·    M-W  copy region",
+                "The Emacs guide lists every built-in shortcut, explains each command, and includes practical exercises. Custom bindings are resolved by the same dispatcher.",
                 12, mutedColor());
         presetSummary.setPadding(dp(2), dp(4), dp(2), dp(10));
         bindings.addView(presetSummary);
@@ -2026,8 +2070,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(46));
         addParams.topMargin = dp(10);
         bindings.addView(add, addParams);
-        Button reset = action("Reset custom bindings", false, view -> {
-            SoulKeysKeymapStore.reset(prefs);
+        Button reset = action("Reset to Emacs preset", false, view -> {
+            SoulKeysKeymapStore.resetToPreset(prefs);
             renderPage(PAGE_KEYBOARD);
         });
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
@@ -2059,14 +2103,21 @@ public final class SoulKeysSettingsActivity extends Activity {
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
+                    String conflict = SoulKeysKeymap.bindingConflict(
+                            SoulKeysKeymapStore.customBindings(prefs), normalized);
+                    if (conflict != null) {
+                        Toast.makeText(this, conflict, Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     String[] commands = SoulKeysKeymap.commands().toArray(new String[0]);
                     new AlertDialog.Builder(this)
                             .setTitle(normalized + "  →")
                             .setItems(commands, (choice, selected) -> {
                                 String command = commands[selected];
                                 if (!SoulKeysKeymapStore.setBinding(prefs, normalized, command)) {
-                                    Toast.makeText(this, "That shortcut or command is not valid.",
-                                            Toast.LENGTH_SHORT).show();
+                                    Toast.makeText(this,
+                                            "Could not save the binding. Check the shortcut, command and prefix conflicts.",
+                                            Toast.LENGTH_LONG).show();
                                     return;
                                 }
                                 renderPage(PAGE_KEYBOARD);
@@ -2569,6 +2620,455 @@ public final class SoulKeysSettingsActivity extends Activity {
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)));
     }
 
+
+    private void addEmacsExample(
+            LinearLayout root, String title, String shortcuts, String explanation) {
+        LinearLayout card = section(root, title, explanation);
+        TextView keys = text(shortcuts, 13, accentColor());
+        keys.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        keys.setPadding(dp(2), dp(8), dp(2), dp(2));
+        keys.setTextIsSelectable(true);
+        card.addView(keys);
+    }
+
+
+    private void addGuideCommandReference(LinearLayout parent, String shortcut,
+            String command, String description, String example) {
+        LinearLayout item = column();
+        item.setPadding(dp(11), dp(10), dp(11), dp(10));
+        item.setBackground(surface(pageBackground(), 12));
+
+        TextView key = text(shortcut, 12, accentColor());
+        key.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        item.addView(key);
+
+        TextView name = text(command.replace('-', ' '), 14, textColor());
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        nameParams.topMargin = dp(2);
+        item.addView(name, nameParams);
+
+        TextView summary = text(description, 12, mutedColor());
+        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        summaryParams.topMargin = dp(4);
+        item.addView(summary, summaryParams);
+
+        TextView sample = text("Example: " + example, 11, mutedColor());
+        LinearLayout.LayoutParams sampleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sampleParams.topMargin = dp(5);
+        item.addView(sample, sampleParams);
+
+        SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
+        LinearLayout details = column();
+        details.setVisibility(View.GONE);
+        details.setPadding(dp(10), dp(9), dp(10), dp(9));
+        details.setBackground(surface(panelColor(), 10));
+
+        TextView whatTitle = text("WHAT THIS COMMAND DOES", 10, accentColor());
+        whatTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        details.addView(whatTitle);
+        TextView what = text(preview.detail, 12, textColor());
+        LinearLayout.LayoutParams whatParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        whatParams.topMargin = dp(4);
+        details.addView(what, whatParams);
+
+        TextView beforeTitle = text("BEFORE", 10, mutedColor());
+        beforeTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams beforeTitleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        beforeTitleParams.topMargin = dp(10);
+        details.addView(beforeTitle, beforeTitleParams);
+
+        TextView before = text(preview.before, 12, textColor());
+        before.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        before.setPadding(dp(8), dp(7), dp(8), dp(7));
+        before.setBackground(surface(pageBackground(), 8));
+        LinearLayout.LayoutParams beforeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        beforeParams.topMargin = dp(4);
+        details.addView(before, beforeParams);
+
+        TextView applied = text("↓  " + shortcut + " applied", 10, accentColor());
+        applied.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams appliedParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        appliedParams.topMargin = dp(7);
+        appliedParams.bottomMargin = dp(3);
+        details.addView(applied, appliedParams);
+
+        TextView afterTitle = text("AFTER", 10, mutedColor());
+        afterTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        details.addView(afterTitle);
+
+        TextView after = text(preview.after, 12, textColor());
+        after.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        after.setPadding(dp(8), dp(7), dp(8), dp(7));
+        after.setBackground(surface(pageBackground(), 8));
+        LinearLayout.LayoutParams afterParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        afterParams.topMargin = dp(4);
+        details.addView(after, afterParams);
+
+        TextView toggle = text("Show walkthrough  ▾", 12, accentColor());
+        toggle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        toggle.setPadding(0, dp(9), 0, dp(2));
+        toggle.setFocusable(true);
+        toggle.setClickable(true);
+        toggle.setOnClickListener(view -> {
+            boolean expanded = details.getVisibility() != View.VISIBLE;
+            details.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            toggle.setText(expanded ? "Hide walkthrough  ▴" : "Show walkthrough  ▾");
+            toggle.setContentDescription((expanded ? "Hide" : "Show")
+                    + " walkthrough for " + shortcut + " " + command);
+        });
+        item.addView(toggle);
+        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailsParams.topMargin = dp(7);
+        item.addView(details, detailsParams);
+
+        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        itemParams.topMargin = dp(6);
+        parent.addView(item, itemParams);
+    }
+
+    private void addGuidePrefixCard(LinearLayout root, boolean emacs) {
+        LinearLayout prefix = section(root, "MULTI-KEY PREFIX: C-x",
+                "Ctrl+X starts a sequence. It is not a complete editing command by itself.");
+        prefix.addView(text(
+                "Press Ctrl+X, release it, then press the next key. SoulKeys keeps the prefix "
+                + "pending while it waits for that second key. Ctrl+G cancels a pending sequence. "
+                + "The second key determines the operation.",
+                12, textColor()));
+        TextView before = text("BEFORE  ·  editor is ready for a command", 12, textColor());
+        before.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        before.setPadding(dp(8), dp(7), dp(8), dp(7));
+        before.setBackground(surface(pageBackground(), 8));
+        prefix.addView(before);
+        TextView pending = text("C-x  ↓  PREFIX PENDING", 11, accentColor());
+        pending.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        LinearLayout.LayoutParams pendingParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        pendingParams.topMargin = dp(6);
+        prefix.addView(pending, pendingParams);
+        String continuations = emacs
+                ? "C-x C-x  ·  exchange point and mark\\n"
+                        + "C-x h  ·  select available buffer\\n"
+                        + "C-x u / C-x C-/ / C-x C-_  ·  request undo\\n"
+                        + "C-x C-u / C-x C-l  ·  change region case\\n"
+                        + "C-x C-o  ·  remove adjacent blank lines\\n"
+                        + "C-x C-t  ·  transpose lines"
+                : "C-x C-x  ·  exchange point and mark";
+        TextView after = text("NEXT KEY OPTIONS\\n" + continuations, 11, textColor());
+        after.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+        after.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout.LayoutParams afterParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        afterParams.topMargin = dp(6);
+        after.setBackground(surface(pageBackground(), 8));
+        prefix.addView(after, afterParams);
+    }
+
+    private void buildEmacsGuide(LinearLayout root) {
+        addPageHeader(root, "Emacs mode",
+                "A practical guide to the Emacs editing commands available in SoulKeys.");
+
+        LinearLayout intro = section(root, "HOW TO READ THE SHORTCUTS",
+                "Emacs commands use modifier keys and, for some commands, multi-key sequences.");
+        intro.addView(text(
+                "C- means Ctrl. M- means Meta, provided by Alt on the SoulKeys keyboard. "
+                + "A space between shortcut parts means press them in sequence, not together. "
+                + "For example, C-x C-x means Ctrl+X, release, then Ctrl+X again.",
+                13, textColor()));
+        intro.addView(text(
+                "On the on-screen keyboard, tap Ctrl or Alt to latch the modifier, press the "
+                + "next key, and confirm the modifier indicator clears. A held modifier chord "
+                + "should also resolve to the same command. Physical keyboards use the same "
+                + "command dispatcher after Android key events are normalized.",
+                12, mutedColor()));
+
+        addGuidePrefixCard(root, true);
+
+        LinearLayout activation = section(root, "ACTIVE EDITING MODE",
+                "Choose Emacs here. Reopen the keyboard after changing the mode so the IME "
+                + "starts a fresh editing session with the selected engine.");
+        TextView selected = text(
+                "Current setting: " + currentEditorLabel(), 13, accentColor());
+        activation.addView(selected);
+        activation.addView(action("Use Emacs mode", true, view -> {
+            SoulKeysPreferences.setEditorEngine(
+                    prefs, SoulKeysModes.EditorEngine.EMACS);
+            Toast.makeText(this,
+                    "Emacs selected. Reopen the keyboard to apply it.",
+                    Toast.LENGTH_LONG).show();
+            renderPage(PAGE_EMACS);
+        }), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+
+        addEmacsExample(root, "Move around",
+                "C-f   C-b   C-n   C-p   C-a   C-e",
+                "Move right, left, down, up, to the beginning of the line, and to the end "
+                        + "of the line. Numeric arguments repeat supported movement commands.");
+        addEmacsExample(root, "Move by words and paragraphs",
+                "M-f   M-b   M-a   M-e   M-{   M-}",
+                "Move forward or backward by word, sentence, or paragraph. M-< and M-> "
+                        + "move to the beginning and end of the buffer when the editor exposes it.");
+        addEmacsExample(root, "Select and kill a region",
+                "C-Space   →   move   →   C-w",
+                "C-Space sets the mark. Move the cursor to extend the region, then C-w "
+                        + "deletes that region into the kill ring. C-w is kill-region; it "
+                        + "does not mean delete the previous word. Use M-Backspace or M-d "
+                        + "for backward or forward word deletion.");
+        addEmacsExample(root, "Copy and paste with the kill ring",
+                "Select text   →   M-w   →   C-y   →   M-y",
+                "M-w copies the active selection or marked region. C-y yanks the newest "
+                        + "kill-ring entry. M-y rotates to another saved entry immediately "
+                        + "after a yank.");
+        addEmacsExample(root, "Search in the current document",
+                "C-s   /   C-r   /   C-g   /   Enter",
+                "C-s starts incremental forward search and C-r starts reverse search. "
+                        + "Type a query, repeat the search command to find another match, "
+                        + "press Enter to accept, or C-g to cancel. Search needs the host "
+                        + "editor to expose its complete text and is unavailable in private "
+                        + "and terminal-owned fields.");
+        addEmacsExample(root, "Use numeric arguments",
+                "C-u   →   C-f      M-4   →   C-n      M--   →   C-b",
+                "C-u starts a universal argument; repeated C-u multiplies it by four. "
+                        + "M- followed by digits builds a numeric argument. M-- makes the "
+                        + "next argument negative.");
+        addEmacsExample(root, "Transform and rearrange text",
+                "C-t   M-t   M-u   M-l   M-c   C-x C-u   C-x C-l",
+                "Transpose adjacent characters or words, change the next word's case, "
+                        + "or convert a marked region to uppercase or lowercase.");
+        addEmacsExample(root, "Insert and format",
+                "C-o   C-j   C-Enter   C-Tab   C-q   M-^   M-\\",
+                "Open a line, insert an indented newline, insert a newline or tab, quote "
+                        + "the next character, join the current line to the previous line, "
+                        + "or remove surrounding horizontal whitespace.");
+        addEmacsExample(root, "Prefix commands and line navigation",
+                "C-x C-x   C-x h   C-h b   M-g g",
+                "C-x C-x exchanges point and mark. C-x h selects the available buffer. "
+                        + "C-h b opens the live binding list. M-g g starts line navigation; "
+                        + "enter a line number and press Enter.");
+        addEmacsExample(root, "Cancel a pending command",
+                "C-g",
+                "C-g cancels a multi-key prefix, numeric argument, quoted insertion, "
+                        + "line prompt, or incremental search.");
+
+        LinearLayout practice = section(root, "PRACTICE EDITOR",
+                "Tap the text, then try the shortcuts above. This field is local to this "
+                        + "Settings screen and is not saved as a personal dictionary entry.");
+        EditText sample = new EditText(this);
+        sample.setText("The quick brown fox jumps over the lazy dog.\n"
+                + "SoulKeys makes text editing deliberate.\n"
+                + "Try moving, selecting, killing, yanking, and searching.");
+        sample.setTextColor(textColor());
+        sample.setHintTextColor(mutedColor());
+        sample.setTextSize(15);
+        sample.setMinLines(5);
+        sample.setMaxLines(8);
+        sample.setGravity(Gravity.TOP | Gravity.START);
+        sample.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        sample.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        sample.setPadding(dp(14), dp(12), dp(14), dp(12));
+        sample.setBackground(surface(
+                SoulKeysTheme.functionBackground(currentTheme()), 14));
+        practice.addView(sample, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams resetSampleParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
+        resetSampleParams.topMargin = dp(8);
+        practice.addView(action("Reset practice text", false, view ->
+                sample.setText("The quick brown fox jumps over the lazy dog.\n"
+                        + "SoulKeys makes text editing deliberate.\n"
+                        + "Try moving, selecting, killing, yanking, and searching.")),
+                resetSampleParams);
+
+        LinearLayout reference = section(root, "LIVE BINDING REFERENCE",
+                "This list is generated from the active Emacs keymap. Custom overrides appear "
+                        + "here, so the guide cannot drift away from the shortcuts the resolver uses.");
+        java.util.Map<String, String> activeBindings =
+                SoulKeysKeymapStore.effectiveBindings(prefs, true);
+        java.util.List<SoulKeysEmacsGuide.Command> commands =
+                SoulKeysEmacsGuide.commands(activeBindings);
+        for (String category : SoulKeysEmacsGuide.categories()) {
+            LinearLayout group = column();
+            TextView categoryTitle = text(category.toUpperCase(), 10, accentColor());
+            categoryTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            LinearLayout.LayoutParams categoryParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
+            categoryParams.topMargin = dp(10);
+            group.addView(categoryTitle, categoryParams);
+            for (SoulKeysEmacsGuide.Command command : commands) {
+                if (!category.equals(command.category)) continue;
+                addGuideCommandReference(group, command.shortcut, command.name,
+                        command.description, command.example);
+            }
+            reference.addView(group);
+        }
+
+        LinearLayout limitations = section(root, "EDITOR COMPATIBILITY",
+                "Android text editors do not all expose the same capabilities.");
+        limitations.addView(text(
+                "Cursor movement and ordinary edits use the active InputConnection. "
+                + "Some advanced operations require readable surrounding text or a complete "
+                + "document snapshot. Password and no-personalized-learning fields are never "
+                + "read by Emacs commands. Terminal-owned fields receive terminal control "
+                + "sequences instead of having their command buffer inspected. Undo and redo "
+                + "work only when the host explicitly advertises support.",
+                12, mutedColor()));
+        limitations.addView(text(
+                "A command can be valid but unavailable in a particular editor. SoulKeys "
+                + "reports unsupported or rejected region operations instead of silently "
+                + "claiming that text was changed.",
+                12, mutedColor()));
+    }
+
+    private void buildReadlineGuide(LinearLayout root) {
+        addPageHeader(root, "Readline mode",
+                "A dedicated line-editing profile with its own bindings and word-delete behavior.");
+
+        LinearLayout intro = section(root, "HOW TO READ THE SHORTCUTS",
+                "C- means Ctrl. M- means Meta, provided by Alt on SoulKeys.");
+        intro.addView(text(
+                "Readline and Emacs share familiar navigation commands, but they are separate "
+                + "editing profiles. A shortcut can therefore have a different meaning in each "
+                + "profile.",
+                13, textColor()));
+        intro.addView(text(
+                "The guide documents the Readline-style editing commands that SoulKeys can "
+                + "perform in Android text fields. Shell history, completion, macro recording, "
+                + "and terminal screen controls are not included as Android editor commands.",
+                12, mutedColor()));
+
+        addGuidePrefixCard(root, false);
+
+        LinearLayout activation = section(root, "ACTIVE EDITING MODE",
+                "Select Readline here, then reopen the keyboard to start a fresh input session.");
+        activation.addView(text("Current setting: " + currentEditorLabel(), 13, accentColor()));
+        activation.addView(action("Use Readline mode", true, view -> {
+            SoulKeysPreferences.setEditorEngine(prefs, SoulKeysModes.EditorEngine.READLINE);
+            Toast.makeText(this, "Readline selected. Reopen the keyboard to apply it.",
+                    Toast.LENGTH_LONG).show();
+            renderPage(PAGE_READLINE);
+        }), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+
+        addEmacsExample(root, "Move around a line",
+                "C-a   C-e   C-b   C-f",
+                "Move to the beginning or end of the current line, or move one character left or right.");
+        addEmacsExample(root, "Move between visual lines",
+                "C-p   C-n",
+                "Move up or down in the current Android text field. In SoulKeys these are line "
+                + "motions, not shell-history navigation.");
+        addEmacsExample(root, "Insert a newline or quote a key",
+                "C-j   C-q   C-v",
+                "C-j inserts a newline. C-q and C-v insert the next printable key literally.");
+        addEmacsExample(root, "Delete characters and lines",
+                "C-h   C-d   C-u   C-k",
+                "Delete backward or forward by character, remove text from line start to point, "
+                + "or kill from point to the end of the line.");
+        addEmacsExample(root, "Delete the previous whitespace-delimited word",
+                "C-w",
+                "Readline C-w runs unix-word-rubout: it deletes backward to a whitespace boundary. "
+                + "It does not kill an Emacs region. In Emacs mode C-w kills the active region, "
+                + "while M-Backspace deletes the previous word.");
+        addEmacsExample(root, "Move and delete by words",
+                "M-b   M-f   M-Backspace   M-d",
+                "Move backward or forward by word, delete the previous word, or delete the next word.");
+        addEmacsExample(root, "Transpose and change case",
+                "C-t   M-t   M-u   M-l   M-c",
+                "Transpose adjacent characters or words, or change the case of the next word.");
+        addEmacsExample(root, "Mark and copy a region",
+                "C-Space   →   move   →   M-w   /   C-x C-x",
+                "Set a mark, move the cursor, then M-w to copy the region. C-x C-x exchanges "
+                + "the mark and cursor positions.");
+        addEmacsExample(root, "Search, undo, and cancel",
+                "C-r   C-s   C-_   C-g",
+                "Search in the current document when the host exposes complete text, request undo "
+                + "when the host supports it, or cancel the current search or pending argument.");
+        addEmacsExample(root, "Numeric arguments",
+                "M-4   M--   M-4 C-f",
+                "Meta digits create a repeat count. M-- makes the next argument negative.");
+
+        LinearLayout practice = section(root, "PRACTICE EDITOR",
+                "Try the Readline shortcuts in this local text field.");
+        EditText sample = new EditText(this);
+        sample.setText("one two three\nReadline keeps line editing direct.\nTry Ctrl+W here.");
+        sample.setTextColor(textColor());
+        sample.setHintTextColor(mutedColor());
+        sample.setTextSize(15);
+        sample.setMinLines(4);
+        sample.setMaxLines(7);
+        sample.setGravity(Gravity.TOP | Gravity.START);
+        sample.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        sample.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        sample.setPadding(dp(14), dp(12), dp(14), dp(12));
+        sample.setBackground(surface(
+                SoulKeysTheme.functionBackground(currentTheme()), 14));
+        practice.addView(sample, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout reference = section(root, "READLINE KEYBINDING REFERENCE",
+                "This reference is generated from the same Readline map used by the dispatcher.");
+        java.util.List<SoulKeysReadlineGuide.Command> commands =
+                SoulKeysReadlineGuide.commands(SoulKeysReadlineKeymap.defaultBindings());
+        for (String category : SoulKeysReadlineGuide.categories()) {
+            LinearLayout group = column();
+            TextView categoryTitle = text(category.toUpperCase(), 10, accentColor());
+            categoryTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            LinearLayout.LayoutParams categoryParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(30));
+            categoryParams.topMargin = dp(10);
+            group.addView(categoryTitle, categoryParams);
+            for (SoulKeysReadlineGuide.Command command : commands) {
+                if (!category.equals(command.category)) continue;
+                addGuideCommandReference(group, command.shortcut, command.name,
+                        command.description, command.example);
+            }
+            reference.addView(group);
+        }
+
+        LinearLayout compatibility = section(root, "EDITOR COMPATIBILITY",
+                "Android editors expose different capabilities.");
+        compatibility.addView(text(
+                "Search requires readable complete text; password and no-personalized-learning "
+                + "fields are protected. Undo is only available when the host editor explicitly "
+                + "supports it. Terminal-owned fields receive terminal input without SoulKeys "
+                + "reading the command buffer.",
+                12, mutedColor()));
+    }
+
+    private void buildVimGuide(LinearLayout root) {
+        addPageHeader(root, "Vim mode",
+                "The dedicated Vim learning area is reserved for the Vim engine milestone.");
+        LinearLayout status = section(root, "NOT IMPLEMENTED IN 0.0.7",
+                "Vim's command model is planned, but the current keyboard does not yet execute "
+                        + "Vim editing commands. This page intentionally does not advertise "
+                        + "unimplemented shortcuts as working.");
+        status.addView(text(
+                "The finished guide will teach Normal, Insert, Visual, and Operator-pending "
+                + "states; motions; operators; text objects; registers; search; repeat; and "
+                + "practical editing workflows. It will use the same command registry and "
+                + "practice-editor pattern as the Emacs guide.",
+                13, mutedColor()));
+        status.addView(action("Open Emacs guide", true,
+                view -> renderPage(PAGE_EMACS)),
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+    }
+
     private void buildSearch(LinearLayout root) {
         addPageHeader(root, "Search settings", "Find a setting by name or behavior.");
         EditText query = new EditText(this);
@@ -2591,8 +3091,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 PAGE_KEYBOARD, "layout qwerty terminal editor height repeat"},
             {"A", "Appearance", "Palettes, key radius, spacing, borders and label scale.",
                 PAGE_APPEARANCE, "theme color palette radius gap border font label"},
-            {"M", "Motion lab", "Shift, Fn, keypress, popup and global motion speed.",
-                PAGE_MOTION, "animation motion shift fn keypress popup global speed timing"},
+            {"M", "Motion lab", "Shift, keypress, popup and global motion speed.",
+                PAGE_MOTION, "animation motion shift keypress popup global speed timing"},
             {"S", "Sound library", "Sound packs, sample previews, output level and mute.",
                 PAGE_SOUND, "sound audio volume pack click typewriter mechanical"},
             {"T", "Touch response", "Haptics, vibration and full character-preview tuning.",
@@ -2604,7 +3104,13 @@ public final class SoulKeysSettingsActivity extends Activity {
             {"D", "System", "Diagnostics, privacy, backup, restore and reset.",
                 PAGE_SYSTEM, "diagnostics privacy export import backup restore reset"},
             {"A11Y", "Accessibility", "Reduced motion and key-label legibility.",
-                PAGE_ACCESSIBILITY, "accessibility reduced motion legibility"}
+                PAGE_ACCESSIBILITY, "accessibility reduced motion legibility"},
+            {"R", "Readline guide", "Readline bindings, whitespace word deletion and line editing.",
+                PAGE_READLINE, "readline ctrl meta keybindings unix-word-rubout word deletion line editing"},
+            {"E", "Emacs guide", "Built-in Emacs binding reference, explanations and practice editor.",
+                PAGE_EMACS, "emacs ctrl meta keybindings commands regions kill ring search tutorial guide"},
+            {"V", "Vim guide", "Planned Vim modes, motions, operators and practice lessons.",
+                PAGE_VIM, "vim modal normal insert visual operator motion text objects tutorial guide"}
         };
         Runnable[] update = new Runnable[] {() -> { }};
         query.addTextChangedListener(new TextWatcher() {
@@ -2638,8 +3144,14 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_SOUND.equals(requestedPage) || PAGE_FEEDBACK.equals(requestedPage)
                 || PAGE_PROFILES.equals(requestedPage) || PAGE_PRODUCTIVITY.equals(requestedPage)
                 || PAGE_SYSTEM.equals(requestedPage) || PAGE_ACCESSIBILITY.equals(requestedPage)
-                || PAGE_SEARCH.equals(requestedPage);
+                || PAGE_SEARCH.equals(requestedPage) || PAGE_READLINE.equals(requestedPage)
+                || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage);
         final String page = knownPage ? requestedPage : PAGE_HOME;
+        if (settingsScrollView != null) {
+            pageScrollPositions.put(currentPage, settingsScrollView.getScrollY());
+        }
+        final int restoreScrollY = pageScrollPositions.containsKey(page)
+                ? pageScrollPositions.get(page) : 0;
         if (!PAGE_APPEARANCE.equals(page)) themePreviewView = null;
         if (!PAGE_HOME.equals(page) && homeSignalView != null) {
             homeSignalView.setActive(false);
@@ -2700,7 +3212,13 @@ public final class SoulKeysSettingsActivity extends Activity {
             root.addView(top);
         }
 
-        if (PAGE_KEYBOARD.equals(page)) {
+        if (PAGE_READLINE.equals(page)) {
+            buildReadlineGuide(root);
+        } else if (PAGE_EMACS.equals(page)) {
+            buildEmacsGuide(root);
+        } else if (PAGE_VIM.equals(page)) {
+            buildVimGuide(root);
+        } else if (PAGE_KEYBOARD.equals(page)) {
             buildKeyboard(root);
         } else if (PAGE_APPEARANCE.equals(page)) {
             buildAppearance(root);
@@ -2745,6 +3263,8 @@ public final class SoulKeysSettingsActivity extends Activity {
         scroll.setAlpha(0.96f);
         scroll.setTranslationY(dp(5));
         setContentView(scroll);
+        settingsScrollView = scroll;
+        scroll.post(() -> scroll.scrollTo(0, restoreScrollY));
         scroll.requestApplyInsets();
         if (prefs.getBoolean("soulkeys_reduce_motion", false)) {
             scroll.setAlpha(1.0f);
@@ -2772,12 +3292,19 @@ public final class SoulKeysSettingsActivity extends Activity {
         String page = state != null ? state.getString("soulkeys.settings.current_page")
                 : getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
+        if (state != null) {
+            pageScrollPositions.put(page, Math.max(0,
+                    state.getInt("soulkeys.settings.scroll_y", 0)));
+        }
         renderPage(page);
         SoulKeysWindow.applyFullscreen(this);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putString("soulkeys.settings.current_page", currentPage);
+        if (settingsScrollView != null) {
+            state.putInt("soulkeys.settings.scroll_y", settingsScrollView.getScrollY());
+        }
         super.onSaveInstanceState(state);
     }
 
@@ -2990,7 +3517,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             {"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"},
             {"A", "S", "D", "F", "G", "H", "J", "K", "L"},
             {"⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫"},
-            {"Fn", "Ctrl", "Alt", "Space", "←", "↓", "↑", "→"}
+            {"Ctrl", "Space", "Alt"}
         };
         private final float[][] KEY_WEIGHTS = {
             {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
@@ -2998,7 +3525,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             {1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f},
             {1.15f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.15f},
             {1.45f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.45f},
-            {1.05f, 1.05f, 1.05f, 2.7f, 1f, 1f, 1f, 1f}
+            {1.05f, 4.4f, 1.05f}
         };
 
         ThemePreviewView(android.content.Context context) {
@@ -3017,7 +3544,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         private boolean isFunctionKey(int row, int index) {
             return row == 0 && (index == 0 || index == 10)
                     || row == 4 && (index == 0 || index == 8)
-                    || row == 5 && index != 3;
+                    || row == 5 && index != 1;
         }
 
         @Override protected void onDraw(Canvas canvas) {

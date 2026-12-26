@@ -1,49 +1,166 @@
-# SoulKeys architecture boundary
+# SoulKeys architecture
 
-## Keep
+## Product and engineering boundaries
 
-The pinned Hacker's Keyboard source is a base implementation, not the product UI. Retain the parts that already implement the hard keyboard fundamentals:
+SoulKeys is an Android input method with four planned editing profiles: Standard, Readline, Emacs, and Vim. The 0.1.0 target adds a Standard QWERTY layout, complete supported Emacs and Vim profiles, a configurable default seventh-row mode line, a Standard completion menu, and a user-managed character panel.
 
-- `kbd_compact.xml` and `kbd_compact_fn.xml`: six-row SoulKeys compact default and Fn layer.
-- `Keyboard` and `LatinKeyboard`: keyboard data model, row/key geometry and layout behavior.
-- `LatinKeyboardBaseView` and `LatinKeyboardView`: Canvas drawing, input hit-testing, touch/pointer tracking, swipe processing and repeat behavior.
-- `KeyDetector`, `PointerTracker` and supporting classes: the input/rendering pipeline.
-- `LatinIME`: Android `InputMethodService` and `InputConnection` implementation.
+The implementation must keep product behavior independent from the retained Hacker's Keyboard foundation. Do not solve a feature by adding another unrelated branch to <code>LatinIME</code> or by making Settings responsible for runtime behavior.
 
-## Replace or remove from the product
+## Retained Hacker's Keyboard foundation
 
-- Upstream theme chooser and unused alternate theme variants.
-- Upstream tutorial and settings-heavy launcher.
-- In-keyboard settings key.
-- Upstream settings and preference screens as the user-facing settings experience.
-- Voice and predictive suggestion UI defaults.
-- Legacy alternate-character mini-keyboard popup behavior (the independent pressed-key preview remains enabled).
+The upstream revision is pinned in <code>UPSTREAM.md</code>. The following components remain useful:
 
-## SoulKeys-owned layers
+- <code>Keyboard</code> and <code>LatinKeyboard</code>: keyboard data model, row/key geometry, and layout behavior.
+- <code>LatinKeyboardBaseView</code> and <code>LatinKeyboardView</code>: drawing, hit testing, pointer tracking, swipe, and repeat behavior.
+- <code>KeyDetector</code>, <code>PointerTracker</code>, and supporting classes: the retained touch-input/rendering pipeline.
+- <code>LatinIME</code>: Android <code>InputMethodService</code> lifecycle and Android <code>InputConnection</code> integration.
 
-- Application screen and settings: fullscreen Java activity using Android framework APIs; the height slider writes the IME's portrait/landscape height preferences, and a prefilled text field lets users test the Emacs/Readline key bindings in place.
-- SoulKeys-owned editor-mode preferences and Emacs command dispatch: Java at the IME/InputConnection boundary for the current milestone.
-- Future keyboard state, key mapping, modifier state, repeat policy and gesture engine: C, behind the Java IME/JNI boundary.
-- Keyboard presentation: retain the upstream Gingerbread keycap renderer, with borderless SoulKeys-owned MinMax Phosphor surfaces and a screen-relative height percentage. A zero fixed key-height resource lets the upstream model divide the selected display percentage across the active layer; the final row is normalized so normal and Fn layouts have exactly the same total height. The Termux Launcher influence is visual only; its GPL-3.0 Unexpected Keyboard port is not copied.
-- Android integration: Java IME service and JNI boundary.
+The upstream checkout is fetched into a disposable directory. <code>scripts/prepare-source.py</code> creates the prepared build tree and applies SoulKeys-owned overlays and transformations. Never edit the fetched checkout directly.
+
+## Runtime layers
+
+### 1. Input adapters
+
+Android currently provides two event-entry paths:
+
+- Soft-keyboard touch events enter through <code>LatinKeyboardView</code>/<code>PointerTracker</code> and the IME's <code>onPress</code>, <code>onKey</code>, <code>onRelease</code>, and cancellation callbacks.
+- Physical keyboard events enter through <code>InputMethodService</code> key callbacks and Android <code>KeyEvent</code> metadata.
+
+These paths are not identical at the raw-event or modifier-lifecycle level. The adapters must normalize the key name and modifier state before dispatch. The selected profile's command resolver must not know whether an event came from touch or hardware.
+
+`SoulKeysInputState` now owns the soft-keyboard Ctrl/Alt lifecycle. A tap latches the modifier for one key; a held modifier combined with another key forms a chord; releasing a used modifier does not leave it latched. This behavior does not branch on `hasDistinctMultitouch()` or pointer-count capability. The upstream view still owns other touch details such as Shift, pointer tracking, and repeat. Physical keyboard modifiers are read from Android `KeyEvent` metadata. Both adapters pass normalized key names and modifier booleans to the shared modifier dispatcher. The dispatcher resolves against the selected Readline or Emacs preset map. The remaining upstream touch responsibilities should be migrated only with state-machine tests and measured parity.
+
+### 2. Mode manager and editing engines
+
+Mode selection is a product-level concern, separate from internal mode state:
+
+- Standard is the everyday typing engine.
+- The Readline profile owns an independent line-editing keymap, including whitespace-delimited `C-w` word rubout, line deletion, word operations, search, and numeric arguments. Its terminal-history and completion functions are not exposed as Android text-field operations.
+- The Emacs profile defines its own command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. `C-w` remains region killing; `M-Backspace` and `M-d` delete words. Prefix dispatch is shared with Readline, while several session states and Android editing operations remain in the generated IME handler.
+- Vim will own a separate modal state machine and command grammar. Vim Normal/Insert/Visual states must never be confused with switching between Standard, Emacs, and Vim.
+
+The current 0.0.7 touch modifier state is <code>SoulKeysInputState</code>. It is a pure state machine with tests for tap-to-latch, held chords, one-shot consumption, unlock, combined Ctrl/Alt, and cancellation. The shared modifier dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
+
+- <code>NOT_HANDLED</code>
+- <code>PREFIX_PENDING</code>
+- <code>COMMAND</code>
+- <code>DISABLED</code>
+- <code>UNBOUND_SEQUENCE</code>
+
+It owns multi-key prefix state and timeout handling. The dispatcher accepts the selected preset map. The Emacs map remains in <code>SoulKeysKeymap</code>; Readline uses <code>SoulKeysReadlineKeymap</code>. Custom preference overrides remain Emacs-specific in <code>SoulKeysKeymapStore</code>.
+
+### 3. Binding and command registry
+
+<code>SoulKeysKeymap</code> is the canonical source for Emacs default shortcuts. <code>SoulKeysReadlineKeymap</code> is the independent Readline preset. Shared normalization, prefix detection, and conflict validation remain in <code>SoulKeysKeymap</code>; custom preference overrides are Emacs-specific.
+
+<code>SoulKeysEditorCommands</code> validates the known command identifiers. The Emacs learning reference is described by <code>SoulKeysEmacsGuide</code>, and Readline by <code>SoulKeysReadlineGuide</code>. Both derive shortcut strings from their active preset maps rather than maintaining a second shortcut list. Every default command must have a guide entry, and the foundation test enforces that coverage.
+
+A command is not complete merely because a shortcut resolves. It must also have a reachable on-screen input path, successful editor behavior where supported, an explanation in Settings, and a regression test.
+
+### 4. Editor adapter and command execution
+
+Android text editing is performed through <code>InputConnection</code> and <code>EditorInfo</code>. <code>SoulKeysEditorAdapter</code> is the policy boundary for:
+
+- Text before/after the cursor.
+- Complete extracted-text snapshots.
+- Terminal ownership.
+- Password and no-personalized-learning restrictions.
+- Explicit host support for undo/redo.
+
+Pure cursor, word, line, paragraph, search, Unicode and bounded edit-plan calculations belong in <code>SoulKeysReadline</code>, not in Android views. Its <code>Edit</code> values describe deletion before/after point, replacement text and killed text. The generated IME handler applies those same plans through one <code>applySoulKeysEdit</code> boundary. Host-JVM tests apply the plans to a text/cursor model and assert the resulting content and cursor, so the tested calculation is also the one used by Android.
+
+<code>LatinIME</code> still contains transitional Android command-execution integration generated by <code>prepare-source.py</code>. The current milestone separates binding resolution and several editor algorithms from the large IME handler; command execution is not yet a fully standalone platform-independent subsystem. Continue moving operation logic behind testable interfaces in small steps rather than claiming the migration is complete.
+
+Region operations return <code>SoulKeysCommandResult</code>:
+
+- <code>EXECUTED</code>: the editor accepted the requested operation.
+- <code>NO_OP</code>: the command was valid but no region was active.
+- <code>UNSUPPORTED</code>: the host did not expose the information required for the operation.
+- <code>FAILED</code>: the host rejected the attempted edit.
+
+The shortcut remains consumed when a valid command is attempted, but failed/unsupported region operations provide visible feedback. A no-region Emacs <code>C-w</code> is a valid no-op under kill-region semantics; Emacs word deletion uses <code>M-Backspace</code> or <code>M-d</code>. Readline <code>C-w</code> instead performs whitespace-delimited backward word deletion.
+
+### 5. Terminal and privacy policy
+
+Terminal ownership is checked before any editor text read. A <code>TYPE_NULL</code> terminal receives supported Ctrl control bytes and Escape-prefixed Meta sequences. SoulKeys must not inspect, select, delete, or rewrite the terminal's command buffer.
+
+Password and <code>IME_FLAG_NO_PERSONALIZED_LEARNING</code> fields are restricted. Commands must not read surrounding or extracted text in those fields. A restricted field may expose a selection operation, but copying text is unavailable when reading is forbidden.
+
+Full-buffer operations require a complete extracted-text snapshot, bounded to 65,536 UTF-16 code units. A partial or oversized snapshot must never be treated as the whole document. Line and word operations use bounded surrounding-text windows and must not make destructive partial edits when the required boundary is unknown.
+
+Undo and redo are not universal Android editor APIs. They are sent only when the host explicitly advertises the matching capability through <code>EditorInfo.extras</code>.
+
+## Settings and learning UI
+
+<code>SoulKeysSettingsActivity</code> is the user-facing settings hub. Settings panels modify persisted configuration; they do not own keyboard execution.
+
+The Emacs guide includes:
+- Ctrl/Meta shortcut conventions and prefix-sequence instructions.
+- Practical command examples and workflows.
+- A local practice editor.
+- A live binding reference generated from <code>SoulKeysEmacsGuide</code> plus the active keymap.
+- Custom overrides and disabled mappings.
+
+The Vim guide is currently an honest placeholder because the Vim engine is not implemented in 0.0.7. Its eventual panel should use the same registry-driven reference and practice-editor structure.
+
+Future settings areas should be isolated by responsibility: layout, mode preferences, mode-line composition, completion, character collections, theme, and feedback. Persisted configuration needs validation and migrations so a screen redesign cannot erase user settings.
+
+## Future seven-row mode line and character panel
+
+The 0.1.0 design target is a default seventh row composed from independently configurable components:
+
+- Mode selectors for Standard, Readline, Emacs, and the planned Vim profile.
+- Mode-specific content.
+- Standard-mode completion/suggestion content.
+- A fixed globe control at the far right: tap opens SoulKeys Settings; hold opens Android's system keyboard picker.
+
+The Standard character panel will own emoji, ASCII, Unicode, recent characters, pinned entries, search, and custom collections. It is not the legacy Fn key layer.
+
+AI assistant, Read Aloud, and translation panels are post-0.1.0 extensions. They must remain separate services with explicit privacy, permissions, and provider boundaries.
+
+## Configuration and persistence
+
+Settings UI changes should flow through typed configuration APIs and versioned storage. Components should observe configuration changes without the Settings Activity directly manipulating view internals.
+
+Mode state and user preferences have different lifetimes:
+- User preferences persist across keyboard sessions and application upgrades.
+- Temporary modifiers, prefix sequences, mark/point, search, and numeric arguments are cleared at the appropriate input-session or mode boundary.
+- Profile changes must not leak transient state from one editor into another.
 
 ## Build model
 
-The upstream revision is pinned in `UPSTREAM.md`. `setup.sh` fetches it. `scripts/prepare-source.py` creates a throwaway working copy and applies deterministic transformations. `build.sh` compiles and packages the result without Gradle or CMake. Never edit the downloaded upstream checkout directly.
+The build is a custom pipeline, not Gradle:
 
+1. <code>setup.sh</code> fetches the pinned Hacker's Keyboard revision.
+2. <code>scripts/prepare-source.py</code> creates a disposable build tree and applies source/resource transformations.
+3. AAPT2 compiles resources.
+4. <code>javac</code> compiles Java sources and D8 converts them to DEX.
+5. The NDK builds the upstream dictionary JNI library.
+6. The APK is aligned and signed.
 
-## 0.0.5 ownership boundaries
+Do not patch generated build files or the fetched upstream checkout. Update tracked SoulKeys sources and deterministic preparation steps.
 
-SoulKeys now owns the configuration vocabulary and editing-mode adapter around the retained upstream keyboard engine:
+## Testing strategy
 
-- `SoulKeysModes`: stable keyboard-layout and editing-engine identifiers. Layout and editor are separate dimensions.
-- `SoulKeysPreferences`: typed preference access and migration from the legacy Default/Emacs strings.
-- `SoulKeysProfile`: immutable, validated profile snapshot covering independent portrait/landscape height, layout, editing engine, appearance, animation, sound and haptics; persistence UI and profile switching remain future work.
-- `SoulKeysReadline`: pure line, word and Unicode-code-point boundary calculations used by the Readline adapter.
-- `LatinIME`: Android IME lifecycle, key-event dispatch and `InputConnection` adapter. Stable mode identifiers, preference migration and Readline text-boundary calculations are delegated to SoulKeys-owned helpers.
+Tests are layered:
 
-The current runtime still uses the six-row Terminal layout. The Standard layout and Vim engine identifiers are architectural foundations, not claims that those user experiences are already implemented. The existing Hacker's Keyboard key model, touch tracking, rendering and repeat machinery remain retained until a later milestone can replace a responsibility with tested parity.
+- Host-JVM unit tests for binding normalization, dispatch state, prefix expiry, keymap overrides, editor algorithms, and guide completeness.
+- Prepared-source checks for injected runtime integration and required resources.
+- Android build checks for compilation, DEX packaging, native library alignment, and APK integrity.
+- Instrumented or device tests for actual <code>InputConnection</code> behavior, touch modifier lifecycle, selection reporting, keyboard switching, and host-app differences.
 
-## 0.0.5 verification
+A successful APK build is not evidence that every shortcut works in every editor. Physical device verification remains necessary, and compatibility claims must name the tested Android/input/editor combinations.
 
-The foundation model is tested on the host JVM for mode identifiers, unknown-value fallbacks, line and word boundaries, supplementary Unicode deletion lengths, profile validation, bounds and map round-tripping. The normal Android build additionally compiles every SoulKeys overlay and the generated upstream integration.
+## Language and native-code policy
+
+Java remains the Android IME and <code>InputConnection</code> integration language. Pure state machines and algorithms should stay plain Java while they are easy to test and fast enough. Native C/C++ should be introduced only for a demonstrated performance or cross-platform need, not as an architectural preference. The existing native dictionary component is upstream functionality, not the SoulKeys editing engine.
+
+## Settings learning references and navigation
+
+The Readline and Emacs learning pages render their command lists from the same keymap registries used by dispatch. Each binding owns a detailed, expandable walkthrough with its own before/after sample. The shared preview registry is checked against both built-in maps so a newly advertised command cannot silently lack an explanation or example. Prefix-only keys such as C-x are documented separately from the completed multi-key commands they begin.
+
+Settings page rendering may rebuild the view after a selection. The Activity stores scroll offsets per page before rebuilding, restores the selected page's previous offset after layout, and includes the current offset in instance state so an in-progress guide is not sent back to the top.
+
+## Release candidate verification
+
+The prepared-source check extracts the built-in command identifiers from both preset maps and verifies that every identifier has a corresponding runtime executor branch in generated <code>LatinIME</code>. This is a structural completeness check, not proof that every command works in every Android editor. Device acceptance must cover actual <code>InputConnection</code> behavior, hardware key metadata, touch modifier transitions, and host-specific unsupported capabilities. The local and GitHub release gates are documented in <code>docs/RELEASE-0.0.7.md</code>.

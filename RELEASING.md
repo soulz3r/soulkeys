@@ -1,30 +1,48 @@
-# Releasing SoulKeys 0.0.6
+# Releasing SoulKeys 0.0.7
 
-SoulKeys 0.0.6 is a GitHub pre-release for direct APK sideloading. It is not a Google Play release.
+SoulKeys 0.0.7 is a GitHub pre-release for direct APK sideloading. It is not a Google Play release.
 
-The release tag triggers `.github/workflows/release-0.0.6.yml`. The workflow rebuilds the APK from the tagged source with the persistent release keystore, verifies its signature and alignment, creates `SHA256SUMS`, and publishes both files.
+The release tag triggers `.github/workflows/release-0.0.7.yml`. The workflow rebuilds the APK from the tagged source with the persistent release keystore, verifies its signature and alignment, creates `SHA256SUMS`, and publishes both files.
 
-Do not create or push `v0.0.6` until the physical-device checklist passes. A green CI build does not prove that the Android input method behaves correctly on a real phone.
+Do not create or push `v0.0.7` until the physical-device checklist passes. A green CI build does not prove that the Android input method behaves correctly on a real phone.
 
 ## 1. Physical-device validation
 
-Install the latest 0.0.6 preview APK and check:
+Install the latest 0.0.7 preview APK and check:
 
-- Tap Shift once. Shifted letters and hints must appear. Type one printable character and verify one-shot Shift is consumed.
-- Double-tap Shift within Android's double-tap timeout. Caps Lock must engage and remain active across typed characters.
-- Tap Shift while Caps Lock is active. Caps Lock must turn off.
-- Tap Shift twice with the second tap outside the double-tap timeout. It must not lock Caps Lock.
-- Verify ordinary Shift shortcuts and modifier behavior still work.
+- Verify the main bottom row is Ctrl, Space, Alt. The permanent Fn key and dedicated main-layer arrows must not appear.
+- Tap Shift once and type a printable character. Verify one-shot Shift is consumed after that character.
+- Double-tap Shift within Android's double-tap timeout to lock Caps Lock, then tap Shift to unlock it. A second tap outside the timeout must not lock Caps Lock.
+- Verify Ctrl and Alt still send real modifier events to the focused application.
+- Exercise keycap shape, fill, custom fill color and shadow. Verify primary labels and Shift hints respond independently to font, weight, color, alignment, opacity, scale and position.
+- Exercise Shift, keypress and character-preview animation styles, speed and reduced-motion behavior.
+- In the default compact mode-line layout, verify the Unicode editor identity and status appear inside the Space key. Tap Space repeatedly and confirm every tap inserts exactly one ordinary space.
+- Switch to the seventh-row mode-line option. Verify the status row appears at the top, the normal Space key still works, and the layout does not clip or make the typing keys uncomfortably small.
+- Switch between compact and seventh-row mode lines while the keyboard is open. Verify the layout changes immediately and the correct editor status remains visible.
+- Change themes and verify the mode-line panel, accent block, text and Standard `>_` mark remain legible.
+- In Emacs mode, verify the GNU Emacs logo appears without a colored badge or background behind the logo. Standard mode must use the SoulKeys `>_` mark. Vim is not enabled in 0.0.7.
+- Exercise status transitions: ready, pending prefix, search/reverse search, mark, numeric argument, quoted insertion, terminal-owned and protected-field states. Verify line/column refreshes when the cursor moves and long text truncates without overlap.
+- Press C-x and verify the next-key hints are dynamically derived from active bindings, aligned to the right and visibly faded. Add/remove a custom C-x binding and verify the hints update. Press C-g and let the prefix time out to verify the hints disappear.
+- Press C-h b and verify the scrollable binding reference lists the active preset and custom commands.
+- Verify tapping the status display does not insert text, trigger a command or steal focus.
+- Verify the Space key retains its normal pressed feedback, sound and haptic behavior while displaying the compact status line.
+- Test Emacs editing: C-a/e/b/f/p/n, C-v/M-v, M-b/f/a/e/{/}, C-d, C-k with positive and negative numeric arguments, C-u, M-- and M-digit arguments, C-w region kill, M-w region copy, C-y/M-y kill-ring rotation, C-q quoted insertion, C-o, C-j, C-m/C-Enter, C-i/C-Tab, M-d, M-Backspace, C-x C-u/C-l/C-o/C-t, C-h b and M-g g.
+- Test C-w in at least three different editor implementations: select text with the app's native selection handles and kill it; then set the Emacs mark with C-Space, move the cursor, and kill the marked region. Verify C-w is not expected to delete a word when no region is active; M-Backspace and M-d are the word-kill commands.
+- Test editor commands in fields with and without IME_FLAG_NO_PERSONALIZED_LEARNING. Verify password fields block editor commands, no-personalized-learning fields never expose surrounding/selected text to SoulKeys, and safe selection deletion still works.
+- Test both the on-screen Ctrl key and an attached hardware keyboard's Ctrl/Alt chords where available. Hold C-f, C-b, M-f and M-b to verify hardware key repeat; test Backspace, Delete, Enter, Tab, Space, arrows, Home, End, PageUp and PageDown through the shared chord resolver. Include at least one editor that returns null from getSelectedText() while still reporting a selection.
+- Customize an Emacs keymap, create a conflicting mapping and verify the conflict is reported. Reset to the preset and verify the mapping is restored.
+- Test the built-in C-x and C-h prefixes, the 1.5-second timeout, and cancellation with Ctrl+G. Add a custom C-c sequence, verify that C-c then shows its available next keys, and remove the mapping to confirm the unused reserved prefix no longer appears.
+- Test incremental search, mark and region behavior in supported host editors.
+- In terminal fields, verify canonical Ctrl/Meta sequences are forwarded to the terminal before any text read. Verify terminal history remains terminal-owned.
+- Test password and private fields. Custom commands must not inspect surrounding text or alter protected content.
+- Verify undo/redo is available only when the host explicitly advertises support.
+- Save and apply a profile containing each mode-line layout and a customized keymap. Export and restore a settings backup and verify both the selected layout and keymap persist.
 - Open and dismiss the keyboard repeatedly in multiple apps and text fields. Switch apps, rotate the phone and reopen the IME without stale state or unexpected dismissal.
-- Test the Terminal layout and Fn layer in portrait and landscape. Check Esc, F1-F12, Tab, Ctrl, Alt, Shift, arrows, Home/End, Page Up/Down, forward Delete and programming symbols.
-- Exercise keycap shape, fill, color and shadow controls. Verify labels and Shift hints respond independently to their font, weight, color, alignment, opacity, scale and position controls.
-- Exercise character-preview entry and exit directions, durations, intensity and scale. Confirm the preview remains inside the screen and dismisses cleanly.
-- Check Minimal, Soft and Terminal Contrast presets. Restart the app and verify choices persist.
 - Change repeat start delay and repeat interval. Hold printable keys and verify the selected repeat behavior.
-- Test event-specific sounds for characters, space, delete, enter, modifiers and function/navigation keys. Check master mute, sound selection and volume.
+- Test event-specific sounds for characters, Space, Delete, Enter and modifiers. Check master mute, sound selection and volume.
 - Test haptics independently from sound and animation.
-- Create, apply, rename and delete a profile. Export and restore a settings backup. Verify restored settings are applied and invalid backups are rejected.
-- Install over the previous release-signed APK, when available, and verify Android accepts the update with the persistent release certificate.
+- Check Minimal, Soft and Terminal Contrast presets. Restart the app and verify choices persist.
+- For an in-place upgrade test, use a local build signed with the same persistent release keystore described below. Branch CI preview artifacts are not guaranteed to use that certificate. Otherwise uninstall the previous differently signed build before installing the preview APK.
 
 ## 2. Prepare and validate the branch
 
@@ -32,14 +50,14 @@ Run these commands from the project checkout:
 
     cd ~/Projects/soulkeys
     git fetch --prune origin
-    git switch 0.0.6
-    git pull --ff-only origin 0.0.6
-    test "$(git branch --show-current)" = "0.0.6"
-    test "$(scripts/version.sh --name)" = "0.0.6"
-    test "$(scripts/version.sh --code)" = "6"
-    test "$(scripts/version.sh --tag)" = "v0.0.6"
+    git switch 0.0.7
+    git pull --ff-only origin 0.0.7
+    test "$(git branch --show-current)" = "0.0.7"
+    test "$(scripts/version.sh --name)" = "0.0.7"
+    test "$(scripts/version.sh --code)" = "7"
+    test "$(scripts/version.sh --tag)" = "v0.0.7"
     test -z "$(git status --porcelain)"
-    ! git rev-parse -q --verify refs/tags/v0.0.6 >/dev/null
+    ! git rev-parse -q --verify refs/tags/v0.0.7 >/dev/null
 
 Run the local source checks and build:
 
@@ -52,7 +70,7 @@ Run the local source checks and build:
 Install the generated preview APK:
 
     adb devices
-    adb install -r build/soulkeys-0.0.6.apk
+    adb install -r build/soulkeys-0.0.7.apk
 
 On FreeBSD, the build script handles Linuxulator invocation for Android build tools. A direct invocation of the Linux `apksigner` launcher from a non-Linux shell may need the configured Linux bash.
 
@@ -87,35 +105,37 @@ Only use that path if the keystore is exactly the same one stored in the reposit
 
 ## 4. Publish the pre-release
 
-The latest branch CI must be green, the working tree must be clean, the device checklist must pass, and the signing secret names must be present before tagging.
+The release workflow is committed on the 0.0.7 branch. Pushing `v0.0.7` from that branch triggers the workflow from the tagged commit; merging the branch into `main` is not required for the tag-push workflow.
 
-    gh run list --repo soulz3r/soulkeys --branch 0.0.6 --limit 10
-    test "$(git branch --show-current)" = "0.0.6"
-    test "$(scripts/version.sh --tag)" = "v0.0.6"
+The latest 0.0.7 branch CI must be green, the working tree must be clean, the device checklist must pass, and the signing secret names must be present before tagging.
+
+    gh run list --repo soulz3r/soulkeys --branch 0.0.7 --limit 10
+    test "$(git branch --show-current)" = "0.0.7"
+    test "$(scripts/version.sh --tag)" = "v0.0.7"
     test -z "$(git status --porcelain)"
-    ! git rev-parse -q --verify refs/tags/v0.0.6 >/dev/null
-    git tag -a v0.0.6 -m "SoulKeys 0.0.6"
-    git push origin v0.0.6
+    ! git rev-parse -q --verify refs/tags/v0.0.7 >/dev/null
+    git tag -a v0.0.7 -m "SoulKeys 0.0.7"
+    git push origin v0.0.7
 
 Pushing the tag starts the release workflow. Watch it and inspect the published release:
 
-    gh run list --repo soulz3r/soulkeys --workflow release-0.0.6.yml --limit 5
+    gh run list --repo soulz3r/soulkeys --workflow release-0.0.7.yml --limit 5
     gh run watch RUN_ID --repo soulz3r/soulkeys --exit-status
-    gh release view v0.0.6 --repo soulz3r/soulkeys
+    gh release view v0.0.7 --repo soulz3r/soulkeys
 
 Replace `RUN_ID` with the ID printed by the first command. If the release workflow fails, fix the cause and rerun that workflow. Do not move or recreate the tag to work around a failed run.
 
 ## 5. Download and verify the release
 
     mkdir -p release-download
-    gh release download v0.0.6 --repo soulz3r/soulkeys --dir release-download
+    gh release download v0.0.7 --repo soulz3r/soulkeys --dir release-download
     cd release-download
     if command -v sha256sum >/dev/null 2>&1; then
       sha256sum -c SHA256SUMS
     else
       sha256 -c SHA256SUMS
     fi
-    adb install -r soulkeys-0.0.6.apk
+    adb install -r soulkeys-0.0.7.apk
 
 If Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the installed app was signed with a different key. Preserve any data you need, uninstall only that differently signed build, then install the release APK.
 

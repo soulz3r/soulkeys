@@ -1,298 +1,174 @@
 # SoulKeys roadmap
 
-**Current milestone:** 0.0.6 implementation (device verification pending)  
-**Target:** 0.1.0, the first complete public release
+**Current development milestone:** 0.0.7  
+**First complete product release target:** 0.1.0
+
+SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
+
+A milestone is complete only when its behavior is implemented, tested, documented, and verified on representative Android devices and editors. A successful APK build alone does not complete a feature.
+
+## Product rules
+
+1. Standard, Readline, Emacs, and Vim are selectable editing profiles, not separate applications or unrelated keyboard forks.
+2. Touch and physical key events must converge on one normalized input and command-resolution architecture.
+3. Each editing mode owns its command grammar, key bindings, internal state, learning reference, and tests.
+4. Android text operations stay behind a well-defined editor adapter. Do not make the command engine depend directly on Activity or View classes.
+5. The Settings UI edits persisted configuration; it does not own runtime keyboard behavior.
+6. The mode line is a component system. Mode selection, completion content, utility controls, and the globe action must have independent responsibilities.
+7. Every advertised command must be reachable, execute correctly where the host editor supports it, be explained in its mode guide, and have a regression test.
+8. Do not read password or no-personalized-learning text. Terminal-owned command buffers remain owned by the terminal.
+9. Keep Java for Android IME and InputConnection integration. Add native C/C++ only when profiling or a real cross-platform need proves it necessary.
+10. Preserve working Hacker's Keyboard rendering and touch infrastructure behind boundaries until a replacement has tested parity.
+
+## 0.0.7 — Emacs reliability and foundation
+
+**Goal:** separate and harden the Readline and Emacs profiles so their shortcut semantics are explicit, testable, and documented.
+
+- [x] Keep editing-profile keymaps in pure Java registries.
+- [x] Separate Readline and Emacs presets and preserve their distinct Ctrl+W semantics.
+- [x] Add a dedicated Readline Settings guide and generated command reference.
+- [x] Normalize multi-chord bindings and support prefix timeout/cancellation.
+- [x] Add an Emacs dispatcher that accepts normalized key names and modifier state.
+- [x] Add a Settings learning page with examples and a practice field.
+- [x] Generate the Emacs binding reference from the active keymap.
+- [x] Give each Readline and Emacs binding its own detailed walkthrough with a before/after text preview; explain multi-key prefix states such as C-x.
+- [x] Preserve Settings scroll position across in-page updates, page navigation, and Activity recreation.
+- [x] Keep disabled custom bindings visible and correctly resolved.
+- [x] Distinguish executed, no-op, unsupported, and failed region copy/kill operations.
+- [x] Add a SoulKeys-owned, device-independent on-screen Ctrl/Alt lifecycle for tap-to-latch, held chords, one-shot consumption, and cancellation.
+- [x] Cover the soft modifier state machine and its Emacs dispatcher handoff with host-JVM tests.
+- [x] Audit every built-in Readline and Emacs binding against the prepared IME runtime executor; fail prepared-source checks if a binding has no executor branch.
+- [ ] Verify tap-to-latch and held Ctrl/Alt behavior across touch devices.
+- [ ] Verify physical keyboard modifiers, named keys, repeats, and multi-key sequences.
+- [ ] Verify Readline whitespace word deletion, line deletion, word movement, Unicode, search, and numeric arguments across representative Android editors.
+- [ ] Verify cursor, selection, region, kill-ring, Unicode, search, and numeric argument behavior across representative Android editors.
+- [x] Add host-JVM editor-operation tests that apply the same edit plans as the IME and assert resulting text and cursor positions for word rubout/kills, line kills, Unicode deletion, paragraph marks and line joining.
+- [ ] Have the user complete physical-device verification before declaring 0.0.7 finished.
+- [ ] Record device, Android version, input source and editor app results using [the 0.0.7 release checklist](docs/RELEASE-0.0.7.md).
+
+The host audit confirms that every built-in binding has a runtime executor branch. Host-JVM edit-plan tests assert concrete text and cursor results for the operations extracted into the shared pure-Java layer. Touch/hardware event acceptance and cross-editor behavior still require real-device verification; a branch match or passing unit test does not prove every Android host implements the same optional capability.
+
+## 0.0.8 implementation milestones
+
+The 0.0.8.x numbers are internal implementation milestone identifiers. They are not independent public releases or APK version codes.
+
+### 0.0.8.1 — Standard QWERTY layout
+
+- Implement the everyday Standard QWERTY layout.
+- Define its primary, secondary, symbol, and character-panel access.
+- Preserve independent portrait and landscape sizing.
+- Keep normal typing separate from Emacs/Vim command interpretation.
+- Add keyboard-layout tests for geometry, hit targets, and key output.
+
+### 0.0.8.2 — Shared input controller
+
+- Define one normalized key-event model for soft and physical keyboards.
+- Centralize modifier state, tap-to-latch, held chords, repeat, release, cancellation, and input-session reset.
+- Remove device-capability decisions from editing-engine command resolution.
+- Keep the Hacker's Keyboard touch renderer behind an adapter during migration.
+- Test event sequences with deterministic host-side tests before connecting Android callbacks.
+
+### 0.0.8.3 — Complete Emacs editing profile
+
+- Specify every supported Emacs command and exact behavior.
+- Complete cursor movement, word/line/paragraph operations, region and mark behavior, kill ring, yank rotation, search, numeric arguments, insertion, transformation, undo/redo capability handling, and cancellation.
+- Make command execution return explicit results.
+- Keep terminal behavior terminal-owned and editor privacy restrictions intact.
+- Add fake-editor tests asserting resulting text and cursor positions, not just command lookup.
+
+### 0.0.8.4 — Emacs learning and configuration
+
+- Complete the Emacs guide and command reference.
+- Show every built-in and custom binding, including disabled overrides.
+- Explain Ctrl/Meta conventions and multi-key sequences.
+- Add interactive examples and a practice editor.
+- Add binding customization, reset, and conflict feedback.
+- Generate the reference from the same binding registry used at runtime.
+
+### 0.0.8.5 — Vim editing engine
+
+- Implement a separate modal engine and command grammar.
+- Define Normal, Insert, Visual, and Operator-pending states.
+- Implement agreed motions, operators, text objects, registers, search, repeat, and undo behavior.
+- Keep mode switching separate from Vim's internal modal states.
+- Ensure commands work from the on-screen layout without requiring a physical keyboard.
+- Add state-machine, command, and fake-editor tests.
+
+### 0.0.8.6 — Vim learning and configuration
+
+- Add a dedicated Vim Settings panel.
+- Document every supported command and motion.
+- Include practical examples, a command reference, and an interactive practice editor.
+- Generate shortcut and command data from the Vim registry.
+
+### 0.0.8.7 — Seventh-row mode line
 
-SoulKeys is a customizable Android keyboard combining everyday typing, terminal productivity and modal text editing.
+- Make the seventh row the default mode-line placement.
+- Add Standard, Emacs, and Vim logo controls that switch editing modes when tapped.
+- Keep the globe control at the far right.
+- Globe tap opens SoulKeys Settings.
+- Globe hold opens Android's system keyboard picker.
+- Define component layout, minimum touch targets, and behavior when the row has limited width.
 
-> A keyboard that feels natural for everyday typing and gives developers and power users direct control when they need it.
+### 0.0.8.8 — Configurable mode line and completion
 
-This roadmap is the implementation plan. A milestone is complete only when its functionality is implemented, tested, documented and verified against its acceptance criteria. A version number alone does not make a feature complete.
+- Allow users to show/hide and reorder supported mode-line components.
+- Support mode-specific content.
+- Make the Standard-mode mode line a completion and suggestion menu.
+- Define empty, loading, overflow, selection, and dismissal behavior.
+- Persist and migrate mode-line configuration independently from the Settings UI.
+- Test layout and behavior at different screen sizes and keyboard heights.
 
-## Product model
+### 0.0.8.9 — Character panel
 
-SoulKeys has two independent configuration dimensions:
+- Replace the legacy Fn-key expectation with a dedicated character-library panel.
+- Include emoji, ASCII, and Unicode browsing.
+- Add search, recent characters, manually pinned entries, and custom collections.
+- Persist saved characters independently from keyboard layouts and profiles.
+- Add tests for Unicode code points, variation selectors, and multi-code-point emoji sequences.
 
-- **Keyboard layout:** Standard or Terminal.
-- **Editing engine:** Standard, Readline or Vim.
+## 0.0.9 — Integration and quality
 
-These dimensions must remain independent. Supported combinations include Standard + Standard, Standard + Vim, Terminal + Readline and Terminal + Vim.
+- Integrate Standard, Readline, Emacs, and Vim with the shared input controller.
+- Verify mode-line selectors, globe tap/hold, settings persistence, completion, and character panel.
+- Audit privacy and permissions.
+- Verify TalkBack behavior, touch targets, key sizing, and reduced-motion support.
+- Verify portrait, landscape, different screen sizes, keyboard hardware, and multiple Android editor implementations.
+- Resolve performance, memory, and lifecycle issues.
+- Finish migration and upgrade tests for persisted user configuration.
+- Update screenshots, documentation, and release notes.
 
-One shared keyboard engine handles touch input, key state, modifiers, repeat and event dispatch. Layouts provide key arrangements and labels; editing engines interpret editing commands. Presentation, typing, productivity and persistence remain separate responsibilities.
+## 0.1.0 — First complete release
 
-## Architecture boundaries
+Release only when all 0.1.0 requirements have acceptance tests and have passed user/device verification:
 
-- **Android IME:** input-method lifecycle, editor context and InputConnection integration.
-- **Keyboard engine:** layout selection, touch/key state, modifiers, repeat policy and key event dispatch.
-- **Layouts:** Standard and Terminal definitions using shared key behavior.
-- **Editing engines:** Standard, Readline/Emacs and Vim.
-- **Typing engine:** dictionaries, suggestions, autocorrection and personal vocabulary.
-- **Presentation:** rendering, themes, animation, sound and haptics.
-- **Productivity:** clipboard, snippets, macros and profiles.
-- **Settings and storage:** typed preferences, local profile persistence, import/export and privacy controls.
+- Standard QWERTY keyboard.
+- Complete documented SoulKeys Readline editing profile.
+- Complete documented SoulKeys Emacs editing profile.
+- Complete documented SoulKeys Vim editing profile.
+- Dedicated Emacs and Vim learning/configuration panels with examples and practice editors.
+- Default seventh-row mode line with mode selectors and globe behavior.
+- User-configurable mode-line components.
+- Standard-mode completion menu.
+- Emoji/ASCII/Unicode character panel with pinned and recent characters.
+- Stable settings, privacy behavior, accessibility, and Android editor compatibility.
 
-Keep Android framework integration in Java or Kotlin. Consider a native C core only if profiling demonstrates a need for deterministic key processing or mapping performance. Do not introduce JNI merely to use C.
+“Complete Emacs” and “complete Vim” refer to the documented SoulKeys profiles, not all desktop GNU Emacs or Vim commands, plugins, scripting interfaces, or application features.
 
-## 0.0.5 — Architecture foundation and stability
+## After 0.1.0
 
-**Goal:** establish clear ownership boundaries and testable foundations without regressing the current Terminal keyboard.
+These are explicitly post-0.1.0 extensions. The 0.1.0 architecture should leave extension points, but these features must not delay the first complete keyboard release:
 
-- [x] Introduce independent keyboard-layout and editing-engine identifiers.
-- [x] Migrate legacy Default/Emacs preferences safely and retain backwards-compatible values.
-- [x] Add a validated, immutable keyboard-profile data model.
-- [x] Persist named local profiles with create, apply, overwrite, rename, duplicate and delete operations.
-- [x] Include independent portrait and landscape keyboard heights in profile snapshots.
-- [x] Build one theme-aware SoulKeys Home experience, opened from both the launcher and Android IME settings.
-- [x] Add settings search, pinned shortcuts, home quick controls, keyboard test and independent portrait/landscape height controls.
-- [x] Add built-in and user-defined palettes, key typography, key-label scale, borders and function-key emphasis.
-- [x] Add global and per-system motion speeds, reduced motion, and configurable haptic strength and duration.
-- [x] Add versioned JSON settings backup and restore with an explicit SoulKeys preference allowlist.
-- [x] Add local snippets, text-template macros and an explicitly manual clipboard shelf; no automatic clipboard collection.
-- [x] Extract Readline line/word boundary calculations into a host-JVM-testable component.
-- [x] Prevent custom Readline commands from inspecting password or no-personalized-learning fields.
-- [x] Make Ctrl+H and Ctrl+D delete complete Unicode code points.
-- [x] Clear the in-memory kill buffer when a new input view starts.
-- [x] Add CI coverage for mode mapping, text boundaries, Unicode deletion and profile validation/round-tripping.
-- [x] Document the current architecture and retained upstream keyboard-engine boundary.
-- [ ] Complete physical-device regression testing for Terminal behavior, lifecycle, modifiers, repeat, sounds and animations.
+- AI assistant panel for questions from the keyboard.
+- Read Aloud panel with pasted text and text-to-speech.
+- Translation integrated into Read Aloud.
 
+AI chat, speech, and translation must have separate service boundaries, clear network/provider settings, and explicit text-sharing/privacy controls. Text-to-speech itself does not require an AI model.
 
-### 0.0.5 UI/UX stabilization
+## Release discipline
 
-The canonical Home experience is part of the 0.0.5 release surface. Keep the existing visual identity, but make the interface a practical control surface rather than letting visual effects and an expanding settings catalog compete with the keyboard itself.
-
-**Homepage and dashboard**
-
-- [ ] Put the two primary configuration dimensions first: Keyboard Layout (Terminal / Standard) and Editing Engine (Standard / Readline / Vim). Clearly distinguish implemented choices from planned or unavailable ones; never present an unfinished engine as usable.
-- [ ] Use prominent, accessible segmented controls or choice cards for those dimensions.
-- [ ] Reduce the phosphor waveform, scan line and key-pulse effects to a restrained status treatment. Respect reduced-motion and global motion-speed settings; allow decorative animation to be disabled.
-- [ ] Add a compact live status strip showing the active layout, editing engine, keyboard height, palette and sound pack.
-- [ ] Make homepage modules scannable with an icon, short label and one-line current value instead of long descriptions.
-- [ ] Keep a persistent keyboard test field visible or reachable in one tap, so changes can be checked without leaving settings.
-
-**Information architecture and navigation**
-
-- [ ] Consolidate navigation around Home, Keyboard, Appearance, Motion, Sound & Haptics, Productivity, Profiles & Backup, and System / About.
-- [ ] Reduce deep Motion navigation by bringing Shift, Fn, keypress and character-preview controls into one clearly sectioned page with a shared preview. Expandable sections are preferred where they improve phone-sized navigation.
-- [ ] Keep page transitions restrained and make decorative transitions respect reduced-motion and global motion speed.
-- [ ] Finish and verify global settings search across every relevant setting, description and page; retain the existing search entry point.
-
-**Density, hierarchy and feedback**
-
-- [ ] Add Recently Used and Favorites areas to the palette browser so users do not have to repeatedly scan all 44 palettes.
-- [ ] Make the currently selected motion option obvious without requiring a Demo tap; retain replayable previews.
-- [ ] Ensure live-capable settings produce immediate, visible keyboard feedback. For settings that require an IME restart or cannot apply live, state that requirement clearly.
-- [ ] Standardize spacing, corner radii, control hierarchy and touch-target sizing. Reduce nested cards and avoid competing animations on the same screen.
-- [ ] Keep the interface readable and navigable at phone-sized dimensions and with accessibility settings enabled.
-
-**Implementation hygiene**
-
-- [ ] Extract reusable Java UI building blocks such as SectionCard, ChoiceTile, PaletteSwatch, MotionPreview and StatusStrip instead of duplicating layout construction.
-- [ ] Keep the current Java implementation stable for this release; evaluate XML or a hybrid structure for complex screens after 0.0.5 is stable rather than combining a wholesale UI rewrite with the engine refactor.
-- [ ] Audit every homepage and settings animation for reduced-motion and global motion-speed compliance, including Home-screen effects.
-- [ ] Preserve the existing profile, backup/restore, reset and preference-migration behavior as settings are reorganized.
-
-**UI/UX completion criteria**
-
-- The homepage makes the active layout and editing engine immediately clear and exposes the most-used controls without requiring a tour through multiple pages.
-- The status strip reflects the actual persisted and active configuration, not merely the last selected UI value.
-- Motion controls are discoverable in a consolidated structure, with current selections visible and previews usable.
-- Search returns relevant settings reliably.
-- Reusable components reduce duplication without changing input behavior or breaking settings persistence.
-- Visual customization never changes keyboard hitboxes, touch targets, key timing or typing responsiveness.
-
-**Acceptance criteria**
-
-- Existing 0.0.4 Terminal layout, sound, preview, animation and repeat behavior remain intact.
-- Existing Default and Emacs preference values migrate without losing the selected mode.
-- Custom Readline editing does not access surrounding text in sensitive fields.
-- Foundation JVM tests and the complete Android preview build pass.
-- Documentation does not claim that Standard QWERTY or functional Vim editing are already implemented.
-
-
-### Mandatory 0.0.6 entry gates
-
-**Do not begin 0.0.6 feature implementation until every gate below is satisfied.** These are release-readiness requirements for 0.0.5, not optional polish tasks.
-
-1. **Physical-device regression suite is green**
-   - [ ] Verify IME show and hide behavior across representative apps.
-   - [ ] Verify portrait/landscape orientation changes and height restoration.
-   - [ ] Verify modifier sticky, latch, release and cancellation behavior.
-   - [ ] Verify hold-to-repeat timing, release cancellation and absence of repeated sound spam.
-   - [ ] Verify animation cleanup on layout changes, view detach and keyboard teardown.
-   - [ ] Verify password and no-suggestions fields: custom Readline behavior must remain inactive and must not inspect surrounding text.
-   - [ ] Verify multi-pointer interactions, rapid key transitions and quick app switching.
-   - [ ] Record device, Android version, test result and any remaining defects in the release checklist.
-
-2. **No regressions from 0.0.4**
-   - [ ] Confirm the Terminal layout, sound behavior, character previews, basic animations and repeat behavior remain identical or better.
-   - [ ] Fix and retest any regression before proceeding.
-
-3. **Foundation tests and profile model are stable**
-   - [ ] Keep immutable profile validation and round-tripping green.
-   - [ ] Keep legacy mode migration green.
-   - [ ] Keep Unicode code-point deletion and text-boundary tests green.
-   - [ ] Keep sensitive-field guards green.
-   - [ ] Run the complete local and CI test suites after the final 0.0.5 changes.
-
-4. **Settings information architecture is stable**
-   - [ ] Surface Layout and Editing Engine clearly on the homepage, without advertising unfinished combinations as functional.
-   - [ ] Make keyboard height, palette, sound and motion enable/disable controls easy to reach.
-   - [ ] Complete the status strip, global search and the agreed navigation cleanup.
-   - [ ] Avoid starting a large settings restructure while the keyboard engine is being rewritten.
-
-5. **0.0.5 has a defensible done state**
-   - [ ] Execute the physical-device checklist in `RELEASING.md`; do not treat an APK build or emulator smoke test as a substitute.
-   - [ ] Close animation and lifecycle edge cases found during device testing.
-   - [ ] Confirm documentation, version metadata, CI and the working tree are release-ready.
-   - [ ] Create the 0.0.5 release tag only after the checks above have actually passed and signing continuity is verified.
-
-**Required order of work**
-
-1. Complete the physical-device regression checklist and fix what it exposes.
-2. Tighten the homepage: Layout and Engine prominence, truthful live status, and less competing animation.
-3. Consolidate Motion navigation and improve settings search and discoverability.
-4. Extract the first reusable UI building blocks and verify settings persistence and previews.
-5. Re-run foundation, local, CI and device tests; close the 0.0.5 release checklist.
-6. Only after all entry gates pass, begin 0.0.6 customization and quality-of-life work.
-
-## 0.0.6 — Customization and quality of life
-
-**Goal:** make every visible and interactive keyboard subsystem independently configurable, while keeping the existing Terminal layout reliable.
-
-**Implementation status:** the feature set below has been implemented on the `0.0.6` branch. This is not a release-complete status: the Android build, automated checks and physical-device acceptance suite must still be run against the final branch head.
-
-**Character preview overhaul**
-- [x] Add independent Appearance, Position, Behavior and Motion sections.
-- [x] Appearance: font family, weight, size, text color, background mode/color, shape, corner radius, padding, border, shadow and opacity.
-- [x] Position: above-key or keyboard-centered anchoring, offsets, dimensions and final horizontal and vertical screen-edge clamping after the above-key fallback.
-- [x] Behavior: minimum and maximum visibility, hide delay, held-key updates, printable/special-key policy and hold visibility.
-- [x] Motion: independent entry/exit styles and durations, direction, movement/scale intensity, easing and interruption behavior.
-- [x] Provide a live appearance preview and preserve the compact default.
-
-**Keyboard appearance and interaction**
-- [x] Separate keycap shape, radius, spacing, fill, border and shadow from key-label typography.
-- [x] Customize primary labels and shift hints independently: family, weight, scale, alignment, color, opacity and position.
-- [x] Give Fn-layer transitions and keypress feedback independent visual and motion controls.
-- [x] Keep Shift behavior predictable: one tap enables one-shot shifted labels, a second tap inside Android's double-tap timeout locks Caps Lock, another tap unlocks it, and typing consumes one-shot Shift.
-- [x] Keep sound packs, per-event sound behavior, volume and haptics independently configurable.
-- [x] Add bounded repeat timing controls and load the settings when pointer trackers and the keyboard view are created.
-- [x] Keep presentation drawing separate from the keyboard key objects and their touch hitboxes.
-
-**Settings and persistence**
-- [x] Use typed, validated preferences with migration-safe defaults.
-- [x] Route new keyboard appearance, sound and repeat settings through profile capture/apply/delete and versioned JSON backup/restore.
-- [x] Preserve old 0.0.5 profiles and backups by applying validated defaults for settings they do not contain.
-- [x] Add common appearance presets and progressive disclosure for advanced typography and hint controls.
-- [x] Keep the launcher and IME settings entry points on the same canonical Home experience.
-- [x] Reuse shared section, slider, toggle, choice-tile and action builders as screens are extended.
-
-**Acceptance criteria**
-- [ ] Every advertised control changes real keyboard rendering or behavior; verify on a built APK.
-- [ ] Visual settings do not change hitboxes, touch targets, key timing or input latency; verify by device testing.
-- [ ] Character preview remains correctly positioned at screen edges and through orientation changes.
-- [ ] Existing profiles/backups migrate safely and round-trip all new settings in a running app.
-- [ ] Local tests and CI pass on the final branch head.
-- [ ] Physical-device regression testing passes, including the IME and system navigation-bar hiding, plus repeat/sound lifecycle.
-
-**Release gate:** do not start 0.0.7 until the final 0.0.6 branch has a successful clean build and the unchecked acceptance tests above have been completed.
-## 0.0.7 — GNU Readline and Emacs editing engine
-
-**Goal:** provide a dependable, configurable editing-command engine without pretending an Android IME is a full Emacs editor.
-
-- Separate keymap resolution, command registration, editor adapters and host-application forwarding.
-- Support Emacs/Readline movement, word and line navigation, deletion, kill/yank, mark and region operations.
-- Add kill-ring rotation, incremental search where the host editor supports it, transpose and case commands.
-- Support history commands only where the host exposes history or in terminal contexts where control sequences can be forwarded.
-- Add undo/redo only when the target editor exposes a safe operation.
-- Support multi-key prefixes such as C-x, C-c and C-h, plus cancellation with C-g.
-- Keep terminal behavior terminal-owned: forward control and Meta sequences rather than inspecting or rewriting shell input.
-- Add customizable keymaps, conflict detection, reset-to-preset and profile/backup persistence.
-- Keep sensitive-field guards: custom commands must not inspect surrounding text in password or private fields.
-
-**Acceptance criteria**
-- Supported commands are deterministic in compatible Android text fields.
-- Terminal applications receive canonical control/Meta sequences without SoulKeys stealing terminal-owned commands.
-- Prefix sequences time out or cancel safely and never leave modifiers stuck.
-- Keymap presets and user mappings survive profile and backup round-trips.
-- JVM tests cover command resolution, prefix handling, cancellation, editor capabilities and sensitive-field guards.
-
-## 0.0.8 — Vim modal editing engine
-
-**Goal:** add a real, testable modal editing state machine.
-
-- Implement Normal, Insert and Visual modes with clear keyboard feedback.
-- Add motions: h, j, k, l, w, b, e, 0 and $.
-- Add operators and commands: d, y, c, p and x, including operator-motion combinations.
-- Add configurable mappings, mode-specific keymaps and escape/cancellation behavior.
-- Keep Vim independent from keyboard layout: Terminal + Vim and Standard + Vim must remain possible.
-- Forward host-specific commands when an Android editor cannot safely implement them.
-
-**Acceptance criteria**
-- Mode transitions, motions and operator/motion combinations are unit-tested.
-- Unsupported operations fail safely without corrupting text or leaving the keyboard in a stale mode.
-- Modifier, pointer and keyboard lifecycle changes cannot strand the state machine.
-
-## 0.0.9 — Standard QWERTY and everyday typing
-
-**Goal:** make SoulKeys useful as an everyday keyboard, not just a terminal keyboard with a row removed.
-
-- Implement a conventional QWERTY layout and dedicated number row.
-- Add familiar punctuation, symbol and emoji access.
-- Implement Shift, Caps Lock, backspace, enter, space and a familiar typing toolbar.
-- Add a Standard editing engine for ordinary typing.
-- Add reliable switching between Standard and Terminal layouts.
-- Keep layout, editing engine, appearance and keymaps as independent configuration dimensions.
-- Preserve the shared keyboard engine, renderer and settings model.
-
-**Acceptance criteria**
-- Standard Mode supports ordinary everyday typing without requiring Terminal Mode.
-- Standard and Terminal layouts share one tested input engine.
-- Layout switching does not leave stale modifier, touch, animation or editor state.
-
-## 0.1.0 — Intelligent typing, polish and public release
-
-**Goal:** deliver the first complete SoulKeys experience with useful local typing assistance and release-quality reliability.
-
-- Add an English dictionary, suggestions, configurable autocorrection and a personal dictionary.
-- Add custom words, abbreviation expansion, emoji suggestions and optional next-word prediction.
-- Add context-aware behavior for messaging, search, email, URLs, code and terminal fields where Android exposes enough information.
-- Protect password and private fields; disable autocorrection in Terminal Mode and never silently alter shell commands.
-- Add opt-in local clipboard history, pinned entries and configurable expiration; exclude sensitive fields.
-- Add a snippet manager, date/time snippets, templates and a local user-controlled macro system.
-- Add profiles such as Everyday, Developer, Terminal, Vim and Minimal, with fast safe switching.
-- Finish user-defined palettes, keyboard size/spacing and sound/haptic customization.
-- Add Bangla typing and dictionary support, with additional languages through a documented local installation model.
-- Profile keyboard/typing performance, memory and battery use.
-- Complete accessibility review for touch targets, contrast, key labels and feedback.
-- Test representative Android versions, screen sizes, orientations and input-field types.
-- Audit permissions, local data handling, clipboard behavior, third-party assets, licenses and attributions.
-- Write onboarding, settings, troubleshooting and contributor documentation.
-- Verify release signing, upgrade continuity, APK identity and checksums.
-- Run the full regression suite and resolve all release-blocking defects.
-
-**Acceptance criteria**
-- Every advertised 0.1.0 feature has a usable, tested implementation.
-- Standard and Terminal experiences both work reliably.
-- Standard, Readline/Emacs and Vim editing engines behave predictably within their supported host capabilities.
-- Profiles, dictionaries, snippets and preferences persist correctly.
-- Sensitive fields remain protected and terminal commands are never silently autocorrected.
-- No known release-blocking defects remain.
-- The signed release APK upgrades the previous release without changing signing identity.
-
-## Global engineering rules
-
-1. Keep one shared keyboard engine. Do not fork the keyboard implementation for each layout or editor.
-2. Test behavior, not just compilation. A feature is not complete because the APK builds.
-3. Preserve existing functionality unless a deliberate behavior change is documented.
-4. Keep dictionaries, profiles, clipboard data and personalization local-first.
-5. Never silently autocorrect Terminal Mode commands.
-6. Protect password and private fields from suggestions, autocorrection and clipboard collection.
-7. Prioritize input latency and reliability over animation or decoration.
-8. Keep preferences typed, validated and migration-safe.
-9. Test input-field transitions, keyboard hide/show, orientation changes, modifier release and repeat cancellation.
-10. Do not introduce accounts, advertising, cloud typing analytics or unnecessary network permissions.
-
-## Explicit non-goals
-
-SoulKeys is a keyboard, not an operating system. Do not add built-in AI chat, mandatory accounts, advertising, cloud-based typing analytics, aggressive prediction or heavy effects that compromise responsiveness.
+- Keep work on the active feature branch. Do not merge into <code>main</code> until the user explicitly approves.
+- Do not create release tags or public releases before the user approves the release candidate.
+- Build and source checks may run in CI; physical-device verification remains a separate user acceptance step.
+- Never describe a feature as universally compatible without a documented device/editor test matrix.
+- The 0.0.7 release operator checklist and signing-key instructions live in [docs/RELEASE-0.0.7.md](docs/RELEASE-0.0.7.md).

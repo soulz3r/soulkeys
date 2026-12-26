@@ -10,8 +10,20 @@ mkdir -p "$TEST_DIR"
 javac --release 8 -Xlint:-options -encoding UTF-8 \
   -d "$TEST_DIR" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineGuide.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeySequence.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEngine.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysInputState.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsGuide.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePreview.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCommandResult.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCommands.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalForwarder.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCapabilities.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysToneGenerator.java" \

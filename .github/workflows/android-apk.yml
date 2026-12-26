@@ -2,7 +2,7 @@ name: Android APK build
 
 on:
   push:
-    branches: [main, '0.0.6']
+    branches: [main, '0.0.6', '0.0.7']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
       - name: Build APK
         run: ./build.sh --no-serve
 
-      - name: Verify prepared keyboard and 0.0.6 controls
+      - name: Verify prepared keyboard and milestone controls
         run: python3 scripts/test-prepared-layout.py
 
       - name: Upload signed APK

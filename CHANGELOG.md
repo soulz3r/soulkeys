@@ -2,6 +2,87 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.7 - GNU Readline and Emacs editing engine
+
+### Release-candidate hardening
+- Audit all 57 built-in Readline and Emacs bindings against concrete runtime executor branches in the prepared-source test.
+- Extract bounded Unicode-safe character deletion, word rubout/kills, line kills and line joining into shared edit plans used by the Android handler and host-JVM tests.
+- Assert resulting text and cursor positions for representative Readline and Emacs edit operations, including CRLF, supplementary Unicode and paragraph selection.
+- Make paragraph marking cover the complete paragraph, preserve the existing line prefix when joining lines, and keep sentence-end movement at punctuation with Unicode code-point cursor counts.
+- Clear pending search, numeric argument, quoted insertion, line prompt, modifier and yank-rotation state when touch input is cancelled; stop stale yank rotation after unrelated commands.
+- Trigger the version-specific signing workflow from the `v0.0.7` tag push; the workflow creates the signed GitHub pre-release.
+- Add a release operator guide for persistent signing secrets, local acceptance, the GitHub pre-release and device/editor sign-off.
+
+### Mode line and main-row redesign
+- Added selectable full seventh-row and compact Space-key mode-line layouts; compact Space mode is the default.
+- Added a live, theme-aware status line with Unicode-safe line/column position, search, mark, pending-prefix, numeric-argument, quoted-insert, terminal and protected-field states.
+- Replaced the Emacs badge treatment with a transparent vector logo; Standard retains the SoulKeys terminal identity. Vim remains unavailable until its editing engine exists.
+- Added right-aligned, low-opacity next-key hints generated directly from the active keymap, including custom user bindings.
+- Removed the permanent Fn key and dedicated main-layer arrows. The main bottom row is now Ctrl, Space, Alt.
+- Persisted the mode-line layout choice through named profiles and settings backup/restore.
+- Added a version-specific signed GitHub pre-release workflow and a 0.0.7 physical-device release checklist.
+
+### Editing engine boundaries
+- Separate command registration, pure keymap resolution, multi-key sequence state, Android editor capabilities and terminal-owned control-sequence forwarding.
+- Keep terminal input terminal-owned: forward canonical Ctrl/Meta bytes before any surrounding-text or extracted-text request.
+- Keep custom command text access disabled in password, visible-password, web-password, numeric-password and no-personalized-learning fields.
+- Defer surrounding-text reads until a supported command has been resolved.
+
+### Emacs editing operations
+- Add the common Emacs editing map: character/line/buffer movement, page scrolling, word and sentence navigation, deletion, line/word kills, yank and kill-ring rotation.
+- Match Emacs region semantics: C-w kills the active region, M-w copies it, C-Space sets the mark, and C-x C-x exchanges point and mark.
+- Add universal and numeric arguments (C-u, M--, M-0 through M-9), repeated movement and kill operations, quoted insertion (C-q), open-line/newline/indentation, horizontal-space and indentation cleanup, blank-line deletion and line transposition.
+- Add C-h b, a scrollable reference of the active built-in and user-defined bindings.
+- Add C-x region case conversion, M-g g line navigation, and the standard C-m/C-Enter and C-i/C-Tab soft-key aliases.
+- Add mark, exchange-point-and-mark, select-buffer, copy-region and kill-region operations, guarded by complete host text snapshots. Copy/kill-region resolve the stored mark against the active cursor even when Android has collapsed the visible selection.
+- Refuse line/word navigation, deletion, transpose and case-conversion edits when the 2,048-character surrounding-text window cannot prove the relevant line or word boundary is complete.
+- Add incremental forward/reverse search with repeat, cancellation and acceptance. It is available only when a non-sensitive editor supplies the complete text buffer within the 65,536-character cap.
+- Add case conversion and Unicode-aware character/word transposition, including cursor-at-buffer-boundary and cursor-inside-word handling.
+- Use code-point-safe scanning for supplementary Unicode characters and combining marks; handle LF and CRLF line endings.
+- Keep terminal history in the terminal: Ctrl/Meta control sequences are forwarded, while ordinary text editors retain their own Up/Down behavior.
+- Normalize physical Android Ctrl/Alt/Meta key events through the same Emacs keymap resolver as the on-screen modifiers, including named navigation keys and held-key repeats.
+- Draw the GNU Emacs mode-line logo as a transparent foreground mark with no colored badge behind it.
+- Use bounded InputConnection text windows and absolute setSelection offsets for horizontal Emacs cursor movement, with Android key-event fallback for editors that do not support direct selection.
+- Make C-w region deletion work with both native Android selections and stored Emacs marks, including editors that return null from getSelectedText() or only expose partial ExtractedText windows.
+- Keep text access fail-closed in password and no-personalized-learning fields while allowing safe non-reading editing actions; never use restricted selected text for the kill ring.
+
+### Keymaps and safety
+- Add C-x, C-c and C-h multi-key prefix support with a 1.5-second timeout and C-g cancellation.
+- Support up to three chords per shortcut, a bounded custom map, deterministic import normalization, and prefix/direct-binding conflict detection.
+- Add a keybinding editor, preset reset, custom overrides and explicit disabled bindings.
+- Include user keymaps in profile capture/apply/delete and the versioned settings-backup allowlist.
+- Add undo/redo commands only for editors that explicitly advertise the relevant capability in `EditorInfo.extras`. Default undo bindings are C-/, C-_ and C-x u; redo can be assigned with a custom binding.
+- Keep unsupported multi-key undo/redo commands from leaking their final chord into the text field.
+
+### On-keyboard editor mode line
+- Keep the same compact Space-key and full seventh-row layouts, but make the line reflect the actual host editor state rather than a static mode label.
+- Render the Emacs identity as a transparent vector asset and Standard as the SoulKeys terminal identity.
+- Show live line/column position only when the complete host buffer is safely available. Refresh it on Android selection updates and after SoulKeys editing commands.
+- Show pending prefixes as the primary state and dynamically render available next chords at the right edge with reduced opacity. Hints come from the same effective map used to resolve commands.
+- Show incremental-search direction/query, mark state, numeric argument, quoted insertion, Ctrl/Alt modifiers, terminal ownership and protected-field status.
+- Render the mode line independently from ordinary key labels and ignore taps on its display-only keycode.
+- Keep one shared display model for Readline/Emacs and future Vim modal states; identify Vim as unavailable until the Vim editing engine is implemented.
+- Desktop-only operations that require Emacs Lisp, files, windows, or application-owned buffers remain outside the IME command set; those operations belong to the host application.
+
+### Verification
+- Expand host-JVM coverage for command resolution, prefix composition/timeout/cancellation, Unicode search and editing, transpose boundaries, terminal control bytes and editor capability policy.
+- Extend prepared-source checks to verify the Android editor adapter, terminal-before-text-read ordering, keymap profile/backup hooks, prefix cancellation and forward-word behavior.
+- Android build and source-bootstrap CI run on branch 0.0.7. Physical-device validation remains required before any 0.0.7 release tag.
+
+
+### Device-independent modifier lifecycle
+- Replace device-capability-dependent on-screen Ctrl/Alt handling with the SoulKeys-owned `SoulKeysInputState` tap-latch and held-chord state machine; reset modifiers on cancellation and input-session changes.
+- Route normalized on-screen and physical modifier state through the shared Emacs command dispatcher.
+- Add host-JVM tests for modifier tap, hold, one-shot consumption, unlock, combined Ctrl/Alt, cancellation, and connection to C-f command resolution.
+
+### Emacs dispatcher and Settings follow-up
+- Introduce <code>SoulKeysEmacsEngine</code>, a platform-independent dispatcher for normalized touch and hardware chords, prefix composition, prefix expiry, custom overrides, disabled bindings, and unbound sequences.
+- Keep the Emacs Settings reference synchronized with the active keymap through <code>SoulKeysEmacsGuide</code>; document every default binding and expose custom/disabled overrides.
+- Add an Emacs learning page with modifier explanations, workflow examples, and a local practice editor.
+- Add an explicit Vim learning placeholder without presenting the unimplemented Vim engine as functional.
+- Give region copy/kill operations explicit <code>EXECUTED</code>, <code>NO_OP</code>, <code>UNSUPPORTED</code>, and <code>FAILED</code> outcomes; show feedback when an editor rejects or cannot support the operation.
+- Preserve private-field text-access restrictions and correct disabled custom-binding normalization.
+
 ## 0.0.6 - Independent customization and keyboard interaction
 
 ### Keyboard appearance

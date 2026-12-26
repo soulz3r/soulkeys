@@ -1,16 +1,55 @@
 #!/usr/bin/env python3
 """Verify the prepared compact keyboard keeps slash and backslash distinct."""
 from pathlib import Path
+import re
 import sys
 import xml.etree.ElementTree as ET
 
-root = Path(__file__).resolve().parents[1] / "build/work/res/xml/kbd_compact.xml"
+base = Path(__file__).resolve().parents[1]
+root = base / "build/work/res/xml/kbd_compact.xml"
 if not root.is_file():
-    sys.exit("Missing prepared layout. Run ./build.sh --no-serve first.")
+    sys.exit("Missing prepared compact keyboard. Run ./build.sh --no-serve first.")
 
-layout = ET.parse(root).getroot()
 ns = "{http://schemas.android.com/apk/res-auto}"
+layout = ET.parse(root).getroot()
 keys = list(layout.iter("Key"))
+rows = [node for node in layout if node.tag == "Row"]
+if len(rows) != 6 or layout.get(ns + "layoutRows") != "6":
+    sys.exit("Default space mode-line layout must contain six keyboard rows.")
+if any(key.get(ns + "codes") == "@integer/key_fn" for key in keys):
+    sys.exit("The main keyboard must not expose a permanent Fn key.")
+arrow_codes = {
+    "@integer/key_dpad_left", "@integer/key_dpad_down",
+    "@integer/key_dpad_up", "@integer/key_dpad_right",
+}
+if any(key.get(ns + "codes") in arrow_codes for key in keys):
+    sys.exit("The main keyboard must not expose dedicated arrow keys.")
+if any(key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line" for key in keys):
+    sys.exit("Compact default must render the status on the Space key, not a separate key.")
+
+bottom = list(rows[-1].findall("Key"))
+bottom_codes = [key.get(ns + "codes") for key in bottom]
+bottom_labels = [key.get(ns + "keyLabel") for key in bottom]
+if bottom_labels != ["Ctrl", None, "Alt"] or bottom_codes[1] != "@integer/key_space":
+    sys.exit(f"Main bottom row must be Ctrl, Space, Alt; found {bottom_labels}.")
+widths = [float(key.get(ns + "keyWidth").removesuffix("%p")) for key in bottom]
+if widths != [14.0, 72.0, 14.0] or abs(sum(widths) - 100.0) > 0.001:
+    sys.exit(f"Main bottom-row widths must be 14/72/14, found {widths}.")
+
+seventh_path = root.parent / "kbd_compact_seventh.xml"
+if not seventh_path.is_file():
+    sys.exit("Missing the seventh-row mode-line layout.")
+seventh = ET.parse(seventh_path).getroot()
+seventh_rows = [node for node in seventh if node.tag == "Row"]
+if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "7":
+    sys.exit("Full mode-line layout must contain seven keyboard rows.")
+top_keys = list(seventh_rows[0].findall("Key"))
+if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line":
+    sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
+if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
+    sys.exit("Seventh-row mode line must span the row and remain display-only.")
+if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
+    sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
 backslashes = [
     key for key in keys
@@ -27,16 +66,20 @@ if len(slashes) != 1:
 if not slashes[0].get(ns + "shiftLabel"):
     sys.exit("Forward slash must retain its shifted question-mark hint")
 
-base = Path(__file__).resolve().parents[1]
-
 icon_source = base / "assets/icons/app_icon.png"
 if not icon_source.is_file():
     sys.exit("Missing the canonical SoulKeys launcher icon source.")
 icon_data = icon_source.read_bytes()
+if icon_data.startswith(b"\x89PNG\r\n\x1a\n"):
+    icon_extension = "png"
+elif icon_data.startswith(b"\xff\xd8\xff"):
+    icon_extension = "jpg"
+else:
+    sys.exit("The canonical SoulKeys launcher artwork must be a valid PNG or JPEG image.")
 icon_res = base / "build/work/res"
 for generated_icon in (
-    icon_res / "drawable-nodpi/soulkeys_launcher.png",
-    icon_res / "mipmap-nodpi/ic_launcher.png",
+    icon_res / ("drawable-nodpi/soulkeys_launcher." + icon_extension),
+    icon_res / ("mipmap-nodpi/ic_launcher." + icon_extension),
 ):
     if not generated_icon.is_file():
         sys.exit(f"Missing generated launcher icon: {generated_icon.relative_to(base)}")
@@ -71,6 +114,91 @@ view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboa
 if not view_path.is_file():
     sys.exit("Missing prepared keyboard renderer.")
 view_source = view_path.read_text(encoding="utf-8")
+emacs_logo = base / "app/src/main/res/drawable/soulkeys_editor_emacs.xml"
+emacs_logo_root = ET.parse(emacs_logo).getroot()
+if len(emacs_logo_root.findall("path")) != 1:
+    sys.exit("The Emacs logo must be a transparent foreground mark without its purple background.")
+if "R.drawable.soulkeys_editor_emacs" not in view_source or "boolean emacsIdentity" not in view_source:
+    sys.exit("The Emacs mode line must draw the transparent GNU Emacs logo asset.")
+if 'identityText = "EMACS".equals(engine)' in view_source:
+    sys.exit("The Emacs mode line must not replace its logo with a Unicode lambda.")
+for marker in (
+    "boolean emacsIdentity",
+    "emacsLogo.draw(canvas)",
+    'Paint.Align.RIGHT',
+    'soulKeysModeLinePosition',
+    'soulKeysModeLineSuggestions',
+    'SoulKeysModeLine.cursorPosition',
+    'SoulKeysKeymap.availableBindings',
+):
+    if marker not in view_source and marker not in (base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
+        sys.exit(f"Prepared renderer is missing live mode-line support: {marker}")
+
+keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java").read_text(encoding="utf-8")
+readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
+ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
+selection_start = ime_source.find("public void onUpdateSelection")
+selection_end = ime_source.find("\n    }\n", selection_start)
+if selection_start < 0 or selection_end < 0 or "updateSoulKeysModeLine();" not in ime_source[selection_start:selection_end]:
+    sys.exit("The existing Android selection callback is not refreshing the mode line.")
+default_commands = set(re.findall(r'bind\("[^"]+",\s*"([^"]+)"\)', keymap_source))
+for command in sorted(default_commands - {"disabled"}):
+    if f'"{command}".equals(command)' not in ime_source and command not in {
+        "keyboard-quit", "universal-argument", "digit-argument", "negative-argument"
+    }:
+        sys.exit(f"Default Emacs binding has no generated execution path: {command}")
+
+readline_commands = set(re.findall(
+    r'bind\("[^"]+",\s*"([^"]+)"\)', readline_keymap_source
+))
+if not readline_commands:
+    sys.exit("The Readline preset map must not be empty.")
+for command in sorted(readline_commands):
+    if f'"{command}".equals(command)' not in ime_source and command not in {
+        "keyboard-quit", "negative-argument", "digit-argument"
+    }:
+        sys.exit(f"Readline binding has no generated execution path: {command}")
+
+if 'SoulKeysReadlineKeymap.defaultBindings()' not in ime_source:
+    sys.exit("The generated IME is not selecting the Readline preset map.")
+if 'boolean readlineEnabled = "readline".equals(mSoulKeysEditorMode);' not in ime_source:
+    sys.exit("The generated IME does not distinguish Readline from Emacs mode.")
+if '"unix-word-rubout".equals(command)' not in ime_source:
+    sys.exit("Readline Ctrl+W has no whitespace-delimited deletion implementation.")
+
+if 'showSoulKeysBindings()' not in ime_source:
+    sys.exit("The C-h b Emacs binding reference is missing from the generated IME.")
+
+if "mSoulKeysInputState.otherKeyPressed()" not in ime_source:
+    sys.exit("On-screen Ctrl/Alt events are not using the SoulKeys input state machine.")
+
+if "if (handled) mSoulKeysInputState.consumeLatchedModifiers();" not in ime_source:
+    sys.exit("Hardware commands do not consume a latched on-screen modifier.")
+
+if "mModCtrl = mSoulKeysInputState.isControlActive();" not in ime_source:
+    sys.exit("Hardware modifier cleanup does not restore the shared soft modifier state.")
+
+if "handleSoulKeysSoftModifierPress(primaryCode)" not in ime_source:
+    sys.exit("On-screen modifier press is not normalized by SoulKeys.")
+
+if "handleSoulKeysSoftModifierRelease(primaryCode)" not in ime_source:
+    sys.exit("On-screen modifier release is not normalized by SoulKeys.")
+
+if "if (isSoulKeysSoftModifier(primaryCode))" not in ime_source:
+    sys.exit("On-screen modifier key events are still reaching the upstream modifier switch.")
+
+    "if (!\"yank\".equals(command) && !\"rotate-yank\".equals(command))",
+    sys.exit("Soft modifier state is not reset after input-view initialization.")
+
+if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
+    sys.exit("Generated IME is not using the shared Emacs dispatcher.")
+
+if "SoulKeysCommandResult handleSoulKeysRegion" not in ime_source:
+    sys.exit("Region operations must expose execution outcomes.")
+
+if 'mSoulKeysGotoLinePromptActive' not in ime_source or 'goToSoulKeysLine' not in ime_source:
+    sys.exit("The M-g g interactive line-navigation command is missing from the generated IME.")
+
 for marker in (
     'soulkeys_preview_font',
     'soulkeys_preview_text_color',
@@ -186,10 +314,82 @@ profile_helper = base / "app/src/main/java/org/pocketworkstation/pckeyboard/Soul
 if not profile_helper.is_file():
     sys.exit("Missing validated preview preference/profile helper.")
 
+renderer_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+if not renderer_path.is_file():
+    sys.exit("Missing prepared keyboard mode-line renderer.")
+renderer_source = renderer_path.read_text(encoding="utf-8")
+for logo in ("soulkeys_editor_emacs.xml", "soulkeys_editor_vim.xml"):
+    source_logo = base / "app/src/main/res/drawable" / logo
+    generated_logo = base / "build/work/res/drawable" / logo
+    if not source_logo.is_file() or not generated_logo.is_file():
+        sys.exit(f"Missing bundled editor logo drawable: {logo}")
+
+third_party_assets = base / "app/src/main/assets/third-party"
+for license_file in ("EDITOR-LOGOS-NOTICE.txt", "MONKEYTYPE-GPL-3.0.txt", "VIM-LICENSE.txt"):
+    if not (third_party_assets / license_file).is_file():
+        sys.exit(f"Missing bundled editor logo license material: {license_file}")
+
+settings_activity = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+settings_source = settings_activity.read_text(encoding="utf-8")
+for obsolete in ("Function and navigation keys", "Fn, arrows and other utility keys"):
+    if obsolete in settings_source:
+        sys.exit(f"Obsolete Fn-layer setting is still exposed: {obsolete}")
+
+keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+backup_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+if "soulkeys_mode_line_layout" not in keyboard_settings.read_text(encoding="utf-8"):
+    sys.exit("Mode-line layout must be included in profile persistence.")
+if "soulkeys_mode_line_layout" not in backup_settings.read_text(encoding="utf-8"):
+    sys.exit("Mode-line layout must be included in settings backup/restore.")
+
+for marker in (
+    "drawSoulKeysModeLine",
+    "fitSoulKeysModeLineText",
+    "SoulKeysTheme.functionBackground(theme)",
+    "SoulKeysTheme.pressedBackground(theme)",
+    "key.pressed",
+    "SoulKeysModes.KEYCODE_MODE_LINE",
+    "boolean emacsIdentity",
+    "emacsLogo.draw(canvas)",
+    "Paint.Align.RIGHT",
+    "key.soulKeysModeLineEngine",
+    "key.soulKeysModeLinePosition",
+    "key.soulKeysModeLineSuggestions",
+    "soulkeys_mode_line_layout",
+    "key.hint",
+    "key.altHint",
+    "stateBlockPaint",
+    "statePill",
+):
+    if marker not in renderer_source:
+        sys.exit(f"Prepared mode-line renderer is missing: {marker}")
+mode_line_dispatch = renderer_source.find("drawSoulKeysModeLine(canvas")
+space_dispatch = renderer_source.find("key.codes[0] == ' '")
+ordinary_key_render = renderer_source.find("boolean shouldDrawIcon = true;")
+if mode_line_dispatch < 0 or space_dispatch < 0 or ordinary_key_render < mode_line_dispatch:
+    sys.exit("Full and compact mode-line rendering must bypass ordinary key-label drawing.")
+
 keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
 if not keymap_path.is_file() or not keymap_store_path.is_file():
     sys.exit("Missing the validated keymap resolver or Android preference adapter.")
+
+switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+if not switcher_path.is_file():
+    sys.exit("Missing prepared keyboard layout switcher.")
+switcher_source = switcher_path.read_text(encoding="utf-8")
+for marker in (
+    "compactKeyboardXml()",
+    "soulkeys_mode_line_layout",
+    "R.xml.kbd_compact_seventh",
+    "mInputMethodService.updateSoulKeysModeLine()",
+):
+    if marker not in switcher_source:
+        sys.exit(f"Keyboard switcher is missing live mode-line layout support: {marker}")
+
+keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+if not keyboard_model_path.is_file() or "soulKeysModeLineEngine" not in keyboard_model_path.read_text(encoding="utf-8"):
+    sys.exit("Keyboard.Key must carry separate mode-line engine metadata.")
 
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
@@ -197,15 +397,312 @@ if not ime_path.is_file():
 ime_source = ime_path.read_text(encoding="utf-8")
 for marker in (
     "handleSoulKeysEditorCommand",
-    "SoulKeysKeymapStore.resolve",
-    "mSoulKeysPendingPrefix",
+    "SoulKeysModeLine.describe",
+    "updateSoulKeysModeLine",
+    "public void updateSoulKeysModeLine()",
+    "boolean compactModeLine",
+    "compactModeLine && code == ' '",
+    "!compactModeLine && code == SoulKeysModes.KEYCODE_MODE_LINE",
+    "key.soulKeysModeLineEngine = display.label",
+    'key.label = "Editor status"',
+    "scheduleSoulKeysPrefixExpiry",
+    "KEYCODE_MODE_LINE",
+    '"capitalize-word".equals(command)',
+    '"copy-region".equals(command) || "kill-region".equals(command)',
+    '"beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)',
+    "SoulKeysEmacsEngine.Dispatch dispatch",
+    "mSoulKeysEmacsEngine.dispatch",
+    "SoulKeysInputState mSoulKeysInputState",
+    "handleSoulKeysSoftModifierPress(primaryCode)",
+    "handleSoulKeysSoftModifierRelease(primaryCode)",
+    "mSoulKeysInputState.otherKeyPressed()",
+    "mSoulKeysInputState.consumeLatchedModifiers()",
+    "isSoulKeysSoftModifier(primaryCode)",
+    "SoulKeysKeymapStore.customBindings",
+    "mSoulKeysEmacsEngine.expire",
+    "mSoulKeysEmacsEngine.pending",
+    "mSoulKeysEmacsEngine.cancel",
+    "mSoulKeysEmacsEngine.clear",
+    "beginSoulKeysSearch",
+    "updateSoulKeysSearch",
+    "performUndo",
+    "performRedo",
     "rotate-yank",
     "transpose-chars",
+    "transpose-words",
     "exchange-point-and-mark",
-    "isSoulKeysSensitiveEditor",
+    "SoulKeysEditorAdapter",
+    "forwardTerminalChord",
+    "getSoulKeysCursorOffset",
+    "getSoulKeysMarkedText",
+    "handleSoulKeysRegion",
+    "handleSoulKeysRegionCase",
+    "handleSoulKeysHardwareKeyDown",
+    "handleSoulKeysHardwareKeyUp",
+    "event.getRepeatCount() == 0",
+    "event.getDisplayLabel()",
+    "hardwareKeyName = \"Delete\"",
+    "hardwareKeyName = \"PageUp\"",
+    "handleSoulKeysEditorCommand(primaryCode, hardwareKeyName)",
+    "getSelectedText(0)",
+    "deleteSurroundingText",
+    "moveSoulKeysCursorWithSelection",
+    "horizontalMoveTarget",
+    "ic.setSelection(target, target)",
+    "mSoulKeysConsumedHardwareKeys",
+    "boolean textRestricted",
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
+
+input_state_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysInputState.java"
+if not input_state_path.is_file():
+    sys.exit("Missing the device-independent soft modifier state machine.")
+input_state_source = input_state_path.read_text(encoding="utf-8")
+for marker in ("modifierPressed", "modifierReleased", "otherKeyPressed",
+               "consumeLatchedModifiers", "clear"):
+    if marker not in input_state_source:
+        sys.exit(f"Soft modifier state machine is missing: {marker}")
+
+readline_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
+if not readline_path.is_file():
+    sys.exit("Missing prepared Unicode-safe Readline operations.")
+readline_source = readline_path.read_text(encoding="utf-8")
+for marker in (
+    "hasCompleteLineBefore",
+    "hasCompleteLineAfter",
+    "hasCompleteWordBefore",
+    "hasCompleteWordAfter",
+    "hasCompleteWhitespaceWordBefore",
+    "hasCompleteWhitespaceWordAfter",
+):
+    if marker not in readline_source:
+        sys.exit(f"Readline text-window guard is missing: {marker}")
+
+window_guards = (
+    ('if ("beginning-of-line".equals(command))', "hasCompleteLineBefore(before, 2048)"),
+    ('if ("end-of-line".equals(command))', "hasCompleteLineAfter(after, 2048)"),
+    ('if ("backward-kill-word".equals(command))', "SoulKeysReadline.deleteWordsBefore(before, argument, 2048)"),
+    ('if ("kill-word".equals(command))', "SoulKeysReadline.deleteWordsAfter(after, argument, 2048)"),
+    ('if ("backward-word".equals(command))', "hasCompleteWordBefore(remaining, remainingWindow)"),
+    ('if ("forward-word".equals(command))', "hasCompleteWordAfter(remaining, remainingWindow)"),
+    ('if ("transpose-words".equals(command))', "hasCompleteWordBefore(before, 2048)"),
+)
+for command_marker, guard_marker in window_guards:
+    branch = ime_source.find(command_marker)
+    if branch < 0 or guard_marker not in ime_source[branch:branch + 1400]:
+        sys.exit(f"Surrounding-text truncation guard is missing for {command_marker}")
+
+readline_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
+readline_source = readline_path.read_text(encoding="utf-8")
+for marker in (
+    "charsToKillLineAfter",
+    "charsToKillLineBefore",
+    "hasCompleteLineAfter(tail, remainingWindow)",
+    "hasCompleteLineBefore(head, remainingWindow)",
+    "lineTerminatorWidthAfter",
+    "lineTerminatorWidthBefore",
+    "deleteCodePointsBefore",
+    "deleteCodePointsAfter",
+    "deleteWhitespaceWordsBefore",
+    "deleteWordsBefore",
+    "killToLineStart",
+    "deleteIndentation",
+    "paragraphRegion",
+):
+    if marker not in readline_source:
+        sys.exit(f"Numeric Emacs kill-line boundary support is missing: {marker}")
+
+word_edit_guards = (
+    ("public static Edit deleteWhitespaceWordsBefore(", "hasCompleteWhitespaceWordBefore(remaining, remainingWindow)"),
+    ("public static Edit deleteWhitespaceWordsAfter(", "hasCompleteWhitespaceWordAfter(remaining, remainingWindow)"),
+    ("public static Edit deleteWordsBefore(", "hasCompleteWordBefore(remaining, remainingWindow)"),
+    ("public static Edit deleteWordsAfter(", "hasCompleteWordAfter(remaining, remainingWindow)"),
+)
+for method_marker, guard_marker in word_edit_guards:
+    method = readline_source.find(method_marker)
+    if method < 0 or guard_marker not in readline_source[method:method + 1800]:
+        sys.exit(f"Shared word edit is missing its complete-window guard: {method_marker}")
+if "SoulKeysReadline.killLineAfter(after, argument, 2048)" not in ime_source:
+    sys.exit("Positive numeric C-k does not use the shared bounded line edit plan.")
+if "SoulKeysReadline.killLineBefore(before, argument, 2048)" not in ime_source:
+    sys.exit("Negative numeric C-k does not use the shared bounded line edit plan.")
+if "charsToKillLineAfter(value, lineCount, maximumCharacters)" not in readline_source:
+    sys.exit("Positive numeric C-k edit plan must use the bounded line calculation.")
+if "charsToKillLineBefore(value, lineCount, maximumCharacters)" not in readline_source:
+    sys.exit("Negative numeric C-k edit plan must use the bounded line calculation.")
+
+region_branch = ime_source.find('if ("copy-region".equals(command) || "kill-region".equals(command))')
+if region_branch < 0 or "handleSoulKeysRegion(ic," not in ime_source[
+        region_branch:region_branch + 300]:
+    sys.exit("Copy/kill-region must use the partial-snapshot-compatible region handler.")
+region_handler = ime_source.find("private SoulKeysCommandResult handleSoulKeysRegion(InputConnection ic, boolean kill)")
+if region_handler < 0:
+    sys.exit("Missing the result-based InputConnection region handler.")
+region_handler_source = ime_source[region_handler:region_handler + 5200]
+for marker in (
+    "getSelectedText(0)",
+    "getSoulKeysActiveRegion(point)",
+    "getSoulKeysMarkedText(ic, region, point)",
+    "mLastSelectionStart != mLastSelectionEnd",
+    "ic.setSelection(start, end)",
+    'ic.commitText("", 1)',
+    "SoulKeysCommandResult.EXECUTED",
+    "SoulKeysCommandResult.NO_OP",
+    "SoulKeysCommandResult.UNSUPPORTED",
+    "SoulKeysCommandResult.FAILED",
+    "if (!adapter.mayReadText())",
+    "mSoulKeysMark = -1;",
+):
+    if marker not in region_handler_source:
+        sys.exit(f"Region handler is missing cross-editor compatibility: {marker}")
+active_region = ime_source.find("private SoulKeysReadline.Region getSoulKeysActiveRegion(int point)")
+if active_region < 0 or "resolveAbsoluteRegion(mSoulKeysMark, point)" not in ime_source[
+        active_region:active_region + 700]:
+    sys.exit("Region handling must support both stored marks and native Android selections.")
+exchange_branch = ime_source.find('if ("exchange-point-and-mark".equals(command))')
+if exchange_branch < 0 or "ic.setSelection(point, mSoulKeysMark)" not in ime_source[
+        exchange_branch:exchange_branch + 500]:
+    sys.exit("Exchange-point-and-mark must swap the active point and stored mark.")
+
+editor_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
+if not editor_adapter_path.is_file():
+    sys.exit("Missing the Android host editor adapter.")
+editor_adapter = editor_adapter_path.read_text(encoding="utf-8")
+for marker in (
+    "isTerminalOwned",
+    "isSensitive",
+    "isPasswordField",
+    "editorInfo != null",
+    "mayReadText",
+    "textBeforeCursor",
+    "textAfterCursor",
+    "completeText",
+    "forwardTerminalChord",
+    "EXTRA_SUPPORTS_UNDO",
+    "EXTRA_SUPPORTS_REDO",
+    "supportsUndo",
+    "supportsRedo",
+    "performUndo",
+    "performRedo",
+    "sendControlKey",
+    "SoulKeysTerminalForwarder.encode",
+):
+    if marker not in editor_adapter:
+        sys.exit(f"Android host editor adapter is missing capability handling: {marker}")
+
+for marker in (
+    "if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;",
+    "if (handleSoulKeysHardwareKeyUp(keyCode)) return true;",
+    "mModCtrl = control || mSoulKeysInputState.isControlActive();",
+    "mModAlt = alt || meta || mSoulKeysInputState.isMetaActive();",
+    "boolean softModifierLatched = mSoulKeysInputState.isControlActive()",
+    "|| mSoulKeysInputState.isMetaActive()",
+    "!waiting && !softModifierLatched",
+    "mSoulKeysConsumedHardwareKeys.add(keyCode);",
+):
+    if marker not in ime_source:
+        sys.exit(f"Hardware Emacs modifier normalization is missing: {marker}")
+
+if "if (editorAdapter.isPasswordField() && !terminalOwned)" not in ime_source:
+    sys.exit("Password fields must remain a hard boundary for Emacs commands.")
+if "textRestricted ? \"\" : editorAdapter.textBeforeCursor(2048)" not in ime_source:
+    sys.exit("No-personalized-learning fields must not read surrounding text.")
+
+forward_word_branch = ime_source.find('if ("forward-word".equals(command))')
+if forward_word_branch < 0 or "nextWordEnd(remaining)" not in ime_source[forward_word_branch:forward_word_branch + 1400]:
+    sys.exit("Forward-word must land at the end of the next word.")
+
+kill_word_branch = ime_source.find('if ("kill-word".equals(command))')
+if kill_word_branch < 0 or "SoulKeysReadline.deleteWordsAfter(after, argument, 2048)" not in ime_source[
+        kill_word_branch:kill_word_branch + 700]:
+    sys.exit("Kill-word must use the shared, bounded editor-operation helper.")
+kill_word_operation = readline_source.find("public static Edit deleteWordsAfter(")
+if kill_word_operation < 0 or "nextWordEnd(remaining)" not in readline_source[
+        kill_word_operation:kill_word_operation + 1800]:
+    sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
+
+foundation_test_path = base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
+if not foundation_test_path.is_file():
+    sys.exit("Missing host-JVM editor-operation tests.")
+foundation_test_source = foundation_test_path.read_text(encoding="utf-8")
+for marker in (
+    "assertAllBindingsDispatch",
+    "testEditorOperations()",
+    "SoulKeysReadline.deleteIndentation(",
+    "SoulKeysReadline.paragraphRegion(",
+    "SoulKeysReadline.beginningOfSentence(sentenceBefore)",
+    "SoulKeysReadline.endOfSentence(sentenceAfter)",
+    "sentenceBefore.codePointCount(sentenceStart, sentenceBefore.length())",
+    "sentenceAfter.codePointCount(0, sentenceEnd)",
+):
+    if marker not in foundation_test_source:
+        sys.exit(f"Host-JVM release-candidate coverage is missing: {marker}")
+
+unbound_command_branch = ime_source.find(
+    "dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE")
+disabled_command_branch = ime_source.find(
+    "dispatch.status == SoulKeysEmacsEngine.Status.DISABLED", unbound_command_branch)
+if unbound_command_branch < 0 or disabled_command_branch < unbound_command_branch:
+    sys.exit("Explicitly disabled bindings and unbound prefix sequences must be consumed by the shared dispatcher.")
+
+handler_start = ime_source.find("private boolean handleSoulKeysEditorCommand")
+password_policy_guard = ime_source.find(
+    "if (editorAdapter.isPasswordField() && !terminalOwned)", handler_start)
+text_policy_guard = ime_source.find(
+    "boolean textRestricted = !terminalOwned && !editorAdapter.mayReadText()", handler_start)
+search_state_branch = ime_source.find("if (mSoulKeysSearchActive) {", handler_start)
+region_handler_start = ime_source.find(
+    "private SoulKeysCommandResult handleSoulKeysRegion(InputConnection ic, boolean kill)")
+restricted_region_guard = ime_source.find(
+    "if (!adapter.mayReadText())", region_handler_start)
+if (handler_start < 0 or password_policy_guard < handler_start
+        or text_policy_guard < password_policy_guard
+        or search_state_branch < text_policy_guard
+        or restricted_region_guard < 0):
+    sys.exit("Editor commands must block password fields and gate all text reads before editor operations.")
+
+cursor_helper = ime_source.find("private int getSoulKeysCursorOffset(InputConnection ic)")
+cursor_read = ime_source.find("ic.getExtractedText(request, 0)", cursor_helper)
+cursor_privacy_guard = ime_source.find("if (!adapter.mayReadText())", cursor_helper)
+if (cursor_helper < 0 or cursor_privacy_guard < cursor_helper
+        or cursor_read < cursor_privacy_guard):
+    sys.exit("Cursor lookup must use cached offsets instead of reading restricted editor text.")
+
+before_text_read = ime_source.find(
+    'final String before = textRestricted ? "" : editorAdapter.textBeforeCursor(2048)',
+    handler_start)
+after_text_read = ime_source.find(
+    'final String after = textRestricted ? "" : editorAdapter.textAfterCursor(2048)',
+    handler_start)
+if before_text_read < text_policy_guard or after_text_read < text_policy_guard:
+    sys.exit("Surrounding text must never be requested when the host disallows text access.")
+
+terminal_branch = ime_source.find("if (terminalOwned)")
+terminal_forward = ime_source.find("forwardTerminalChord", terminal_branch)
+text_read = ime_source.find("textBeforeCursor", terminal_branch)
+if terminal_branch < 0 or terminal_forward < terminal_branch or text_read < terminal_forward:
+    sys.exit("Terminal chords must be forwarded before any surrounding-text read.")
+
+sequence_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysKeySequence.java"
+if not sequence_path.is_file():
+    sys.exit("Missing the testable multi-key sequence state machine.")
+sequence_source = sequence_path.read_text(encoding="utf-8")
+for marker in ("hasPending", "candidate", "begin", "expire", "cancel", "clear"):
+    if marker not in sequence_source:
+        sys.exit(f"Multi-key sequence state is missing: {marker}")
+
+keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
+keymap_store = keymap_store_path.read_text(encoding="utf-8")
+for marker in ("bindingConflict", "resetToPreset", "captureProfile", "applyProfile"):
+    if marker not in keymap_store:
+        sys.exit(f"Keymap persistence is missing: {marker}")
+
+backup_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+backup_source = backup_path.read_text(encoding="utf-8")
+for marker in ("SoulKeysKeymapStore.PREFERENCES_KEY", "SoulKeysKeymapStore.PROFILE_MAP_KEY"):
+    if marker not in backup_source:
+        sys.exit(f"Keymap backup/restore is missing: {marker}")
 
 shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not shift_ime_path.is_file():
@@ -264,4 +761,75 @@ for marker in ("KEYBINDINGS", "addKeybindingEditor", "promptForKeyBinding"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing custom keybinding support: {marker}")
 
-print("Prepared layout, customization renderer, keybinding engine and IME navigation cleanup passed.")
+settings_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+if not settings_path.is_file():
+    sys.exit("Missing prepared SoulKeys Settings activity.")
+settings_source = settings_path.read_text(encoding="utf-8")
+home_start = settings_source.find("private void buildHome(LinearLayout root)")
+home_end = settings_source.find("\n    private void ", home_start + 1)
+if home_start < 0 or home_end < 0:
+    sys.exit("Could not inspect the Settings home navigation.")
+home_source = settings_source[home_start:home_end]
+if 'addDeckTile(fifthRow, "10", "Readline guide"' not in home_source:
+    sys.exit("The Settings home page must expose the Readline guide as a visible module.")
+if "PAGE_READLINE" not in home_source:
+    sys.exit("The Settings home Readline guide tile must open the Readline guide page.")
+
+emacs_keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+readline_keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java"
+for keymap_path in (emacs_keymap_path, readline_keymap_path):
+    if not keymap_path.is_file():
+        sys.exit(f"Missing built-in editing keymap: {keymap_path.name}")
+
+built_in_commands = set()
+for keymap_path in (emacs_keymap_path, readline_keymap_path):
+    keymap_source = keymap_path.read_text(encoding="utf-8")
+    built_in_commands.update(re.findall(
+        r'bind\([^,\n]*,\s*"([a-z][a-z0-9-]+)"\)', keymap_source))
+
+runtime_commands = set(re.findall(
+    r'"([a-z][a-z0-9-]+)"\.equals\(command\)', ime_source))
+missing_runtime_commands = sorted(built_in_commands - runtime_commands)
+if missing_runtime_commands:
+    sys.exit("Built-in keymap commands have no runtime executor: "
+             + ", ".join(missing_runtime_commands))
+
+for marker in (
+    "private boolean applySoulKeysEdit(",
+    "SoulKeysReadline.deleteCodePointsBefore(before, -argument)",
+    "SoulKeysReadline.deleteCodePointsAfter(after, argument)",
+    "SoulKeysReadline.deleteWhitespaceWordsBefore(before, argument, 2048)",
+    "SoulKeysReadline.deleteWordsBefore(before, argument, 2048)",
+    "SoulKeysReadline.killLineAfter(after, argument, 2048)",
+    "SoulKeysReadline.deleteIndentation(before, after, 2048)",
+    "SoulKeysReadline.paragraphRegion(value, point)",
+    "SoulKeysReadline.beginningOfSentence(before)",
+    "SoulKeysReadline.endOfSentence(after)",
+    "before.codePointCount(target, before.length())",
+    "after.codePointCount(0, boundary)",
+    "if (!\"yank\".equals(command) && !\"rotate-yank\".equals(command))",
+    "if (mSoulKeysSearchActive) clearSoulKeysSearch(current, true);",
+    "mSoulKeysGotoLinePromptActive = false;",
+    "mSoulKeysQuotedInsertActive = false;",
+    "mSoulKeysCanRotateYank = false;",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared editor runtime is missing an audited behavior: {marker}")
+
+for marker in (
+    "addGuideCommandReference",
+    "SoulKeysGuidePreview.forCommand(command)",
+    "addGuidePrefixCard(root, true)",
+    "addGuidePrefixCard(root, false)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings guide walkthrough support is missing: {marker}")
+for marker in (
+    "pageScrollPositions.put(currentPage, settingsScrollView.getScrollY())",
+    "scroll.post(() -> scroll.scrollTo(0, restoreScrollY))",
+    "soulkeys.settings.scroll_y",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings navigation does not preserve scroll position: {marker}")
+
+print("Prepared layout, guide walkthroughs, scroll restoration, customization renderer, keybinding engine and IME navigation cleanup passed.")

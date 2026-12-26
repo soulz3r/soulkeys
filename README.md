@@ -1,203 +1,186 @@
 # SoulKeys
 
-<p align="center"><img src="assets/soulkeys-logo.svg" alt="SoulKeys keyboard logo" width="480"></p>
+**A configurable Android keyboard for deliberate text editing.**
 
-SoulKeys is an Android keyboard for terminal and power users.
+SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-**The product is SoulKeys. Hacker's Keyboard is the engine foundation.**
+> **Development status:** 0.0.7 is the active development milestone. This is not a 0.1.0 feature-complete release. Some settings and reference screens describe planned modes and are labelled accordingly.
 
-We retain the upstream pieces that already solve difficult keyboard problems:
+## Current state
 
-- SoulKeys' six-row compact layout as the default in portrait and landscape, with the former swipe-up extension row permanently visible.
-- Its keyboard model, key geometry, touch tracking, hit testing, rendering pipeline, and key-repeat machinery.
-- Its Android `InputMethodService` and `InputConnection` integration.
-- The compact Fn layer and the key maps that make the layout useful for terminal work.
-- Printable keys repeat while held instead of opening alternate-character popups.
-- Ampersand remains on Shift+7; there is no dedicated ampersand key.
-- Ctrl+A uses the Readline beginning-of-line behavior by default.
-- The Ctrl and Alt modifiers send real modifier key events for terminal shortcuts.
+| Area | 0.0.7 status |
+| --- | --- |
+| Terminal-oriented keyboard layout | Available |
+| Standard editing profile | Available as the normal editor path |
+| Readline editing profile and guide | Implemented; release-candidate behavior checks added |
+| Emacs editing profile and guide | Implemented; release-candidate behavior checks added |
+| Emacs binding reference and practice screen | Available |
+| Custom Emacs key bindings | Available |
+| Seven-row mode-line layout | Available as a layout option |
+| Compact mode-line layout | Current default |
+| Standard QWERTY product layout | Planned for 0.1.0 |
+| Complete Vim editing engine | Planned; not implemented in 0.0.7 |
+| Configurable mode-line components | Planned for 0.1.0 |
+| Emoji/ASCII/Unicode character panel | Planned for 0.1.0 |
 
-We do **not** retain the upstream product UI. The build removes the theme chooser and unused theme variants, removes the in-keyboard settings key, and replaces the upstream tutorial/options launcher with a small SoulKeys setup screen. SoulKeys owns the compact sizing, pressed-key preview and preview animations layered over the retained Gingerbread renderer.
+The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an expandable explanation with a before/after text preview for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
 
-## Versioning
+### Readline mode
 
-The current development version is **0.0.6**. The canonical version is stored in the root VERSION file. The 0.0.6 preview build and tag-triggered release workflow are prepared; create the v0.0.6 tag only after completing the physical-device checks in RELEASING.md.
+Readline is a separate editing profile with its own binding registry and guide. Its **C-w** binding runs **unix-word-rubout**: it deletes backward to a whitespace boundary. **C-u** deletes from the start of the current line to the cursor, **C-k** deletes to the end of the line, and **C-y** restores the latest killed text. Meta/Alt word movement and deletion, text transformations, search, undo, and numeric arguments are listed in the in-app guide and **docs/READLINE.md**.
 
-SoulKeys follows the Neovim Android release convention:
+This is a SoulKeys Readline-style Android text-editing profile, not a promise to implement shell history, terminal completion, macros, or other host-specific GNU Readline features in every Android text field. Search and undo depend on the capabilities exposed by the current editor.
 
-- Application version: `0.0.1`, `0.0.2`, `0.1.0`, etc.
-- Stable Git tag: `v0.0.1`, `v0.0.2`, etc.
-- Release candidates: `v0.0.1-rc.1`, `v0.0.1-rc.2`, etc.
-- Android `versionCode`: derived monotonically from MAJOR.MINOR.PATCH.
-- APK filename: `soulkeys-<version>.apk`.
+### Emacs mode
 
-Use `scripts/version.sh` to query validated version metadata. Do not create a release tag until the APK is validated on a physical device.
+Emacs mode uses Ctrl (<code>C-</code>) and Meta (<code>M-</code>) bindings, multi-chord commands, numeric arguments, mark/point regions, a kill ring, search, navigation, and text transformations.
 
-See [RELEASING.md](RELEASING.md) for device-validation, signing-key setup, and GitHub release commands.
+A few important examples:
 
-Project documentation: [ROADMAP.md](ROADMAP.md) tracks the milestones through 0.1.0; [ARCHITECTURE.md](ARCHITECTURE.md) describes the technical boundaries and build model.
+- <code>C-a</code> / <code>C-e</code>: beginning/end of line.
+- <code>C-f</code> / <code>C-b</code>: forward/backward character.
+- <code>M-f</code> / <code>M-b</code>: forward/backward word.
+- <code>C-Space</code>, move, <code>C-w</code>: set a mark, extend a region, then kill it.
+- <code>M-Backspace</code> / <code>M-d</code>: kill the previous/next word.
+- <code>C-y</code>: yank the latest kill-ring entry.
+- <code>C-s</code> / <code>C-r</code>: incremental forward/reverse search where the editor exposes a complete buffer.
+- <code>M-g g</code>: enter a line number and jump to it.
 
-## Source management
+**Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The upstream Hacker's Keyboard source is pinned to the commit recorded in [UPSTREAM.md](UPSTREAM.md) and fetched into `third_party/hackerskeyboard`.
+The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an expandable walkthrough with a specific explanation and before/after example; both guides explain multi-key prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
 
-```sh
+### Vim mode
+
+The Vim Settings page remains a roadmap/learning placeholder in 0.0.7. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
+
+## 0.1.0 product target
+
+The 0.1.0 release target is a complete, coherent keyboard product rather than a collection of experimental shortcuts.
+
+### Editing modes
+
+- Standard QWERTY layout for everyday typing.
+- A documented, complete SoulKeys Readline editing profile.
+- A documented, complete SoulKeys Emacs editing profile.
+- A documented, complete SoulKeys Vim editing profile.
+- A shared input pipeline so touch and physical keyboard events reach the mode engines through consistent normalized key events.
+
+“Complete” means every command listed in the supported SoulKeys profile has a working implementation, a reachable keyboard binding, a Settings explanation, and a regression test. It does not mean implementing every GNU Emacs or Vim feature, plugin, or desktop application command.
+
+### Seventh-row mode line
+
+- The seventh row is enabled by default.
+- The mode line is configurable: users can choose which components appear, their order, and mode-specific content.
+- The Standard-mode mode line also presents word completions and suggestions.
+- The Emacs, Vim, and Standard logos are mode selectors. Tapping a logo switches to that editing mode.
+- The globe control is fixed at the far right. Tapping it opens SoulKeys Settings; holding it opens Android's system keyboard picker.
+
+### Character panel
+
+Standard mode will include a dedicated character panel rather than a conventional legacy Fn layer:
+
+- Emoji, ASCII, and Unicode browsing.
+- Search and recently used characters.
+- Manually pinned characters and custom saved entries.
+- User-managed collections.
+
+### Settings and learning
+
+Each editing mode will have its own Settings area with its supported commands, explanations, examples, and a practice editor. Configuration will be stored independently from UI screens so layout, mode-line, mode, and character-library preferences survive upgrades and future UI changes.
+
+## After 0.1.0
+
+These features are intentionally outside the first major release:
+
+- An AI assistant panel for asking questions from the keyboard.
+- A Read Aloud panel that accepts pasted text and uses text-to-speech.
+- Translation inside the Read Aloud panel.
+
+The AI, speech, and translation features will be separate services with explicit privacy, permission, provider, and offline-behavior decisions. Text-to-speech does not inherently require an AI model.
+
+## Architecture
+
+SoulKeys retains selected Hacker's Keyboard components for the Android keyboard foundation while owning its product UI, editing modes, preferences, and feature logic.
+
+- <code>SoulKeysReadlineKeymap</code> is the independent Readline-style binding map.
+- <code>SoulKeysKeymap</code> is the canonical Emacs binding map and validates shortcuts and command names.
+- <code>SoulKeysEmacsEngine</code> is the shared platform-independent modifier-key dispatcher for normalized chords, multi-key prefixes, expiry, custom overrides, and disabled bindings.
+- <code>SoulKeysReadlineGuide</code> generates the Readline reference from its active preset map.
+- <code>SoulKeysEmacsGuide</code> builds the Settings reference from the active binding map, keeping displayed shortcuts aligned with the resolver.
+- <code>SoulKeysReadline</code> contains host-JVM-testable text and Unicode algorithms.
+- <code>SoulKeysEditorAdapter</code> is the boundary for Android <code>InputConnection</code> and <code>EditorInfo</code> capabilities.
+- <code>SoulKeysCommandResult</code> distinguishes successful, no-op, unsupported, and failed region operations.
+- <code>LatinIME</code> remains the Android IME lifecycle and text-operation integration point. The command execution layer is being separated incrementally rather than replaced with an untested rewrite.
+
+On-screen and physical keyboard events still enter Android through different callbacks. SoulKeys now owns the on-screen Ctrl/Alt lifecycle instead of delegating those modifiers to the upstream distinct-multitouch state machine; physical modifiers are read from Android `KeyEvent` metadata. Both adapters feed the same modifier-key dispatcher, which resolves against the selected Readline or Emacs map. Other touch behavior such as Shift, pointer tracking, and repeat remains on the retained upstream foundation. Build success alone is not proof of identical behavior on every keyboard, editor, or Android build.
+
+### Privacy and editor capabilities
+
+- Password fields and fields marked <code>IME_FLAG_NO_PERSONALIZED_LEARNING</code> are treated as restricted. SoulKeys does not read their surrounding or extracted text for editing commands.
+- Terminal-owned fields (<code>TYPE_NULL</code>) receive terminal control sequences. SoulKeys does not inspect the terminal's command buffer.
+- Undo and redo are used only when an Android host explicitly advertises support.
+- Full-buffer commands require a complete, bounded extracted-text snapshot. If the host does not expose the required information, the operation is unavailable.
+
+## Build and test
+
+The build is a custom Android toolchain pipeline rather than a Gradle project. It fetches the pinned upstream source, creates a disposable prepared source tree, compiles Android resources and Java, builds the upstream dictionary JNI library, and packages a locally signed debug APK.
+
+Requirements include:
+
+- Git and Python 3.
+- Java compiler/runtime.
+- Android SDK Platform 36 and Android Build Tools 36.0.0.
+- Android NDK r27c.
+- Linux build tools, or the supported FreeBSD/Linuxulator setup.
+
+Fetch the pinned upstream source and build locally:
+
+~~~sh
 ./setup.sh
-```
+./build.sh --no-serve
+~~~
 
-The upstream checkout is disposable and is never modified in place. `scripts/prepare-source.py` creates a branded build copy and applies the SoulKeys-specific source reduction.
+Run the host-side foundation tests:
 
-## Build
+~~~sh
+bash scripts/test-foundation.sh
+~~~
 
-The build is a standalone shell script. It does not use Gradle, Android Studio, or CMake.
+After building the prepared source tree, run the prepared-layout and source checks:
 
-```sh
-./build.sh
-```
+~~~sh
+python3 scripts/test-prepared-layout.py
+~~~
 
-The script fetches the pinned source, prepares the reduced SoulKeys application, compiles the existing native dictionary JNI library with the Android NDK, compiles resources with AAPT2, compiles Java and converts it with D8, packages and signs the APK, verifies the signature, prints the SHA-256 checksum, and starts a local HTTP server on port 8000.
+The local verification script combines shell/Python syntax checks, foundation tests, an Android build, prepared-layout checks, and APK signature verification:
 
-Open `http://<PC-IP>:8000/$(scripts/version.sh --apk)` on the Android phone while it is connected to the same network. Stop the server with Ctrl+C.
+~~~sh
+bash scripts/test-local.sh
+~~~
 
-Use `./build.sh --no-serve` to build without starting the HTTP server. The output is written to `build/soulkeys-<version>.apk`.
+No automated build can replace checking the installed keyboard in real Android editors. Physical-device behavior, touch modifier handling, and host-specific <code>InputConnection</code> behavior still require hands-on verification.
 
-## Build host requirements
+## Upstream source
 
-- FreeBSD amd64 with Linuxulator, or Linux x86_64.
-- Bash, Git, Python 3, Java/JDK, zip, unzip, and a downloader.
-- Android SDK Platform 36.
-- Android Build Tools 36.0.0 (or an explicit `ANDROID_BUILD_TOOLS` path).
-- Android NDK r27c (27.2.12479018).
+Hacker's Keyboard is fetched at the exact revision recorded in <code>UPSTREAM.md</code>. <code>scripts/prepare-source.py</code> overlays SoulKeys-owned code and applies deterministic transformations into a disposable build directory.
 
-The default paths match the Neovim Android build environment. `ANDROID_HOME`, `ANDROID_NDK_HOME`, `ANDROID_BUILD_TOOLS`, `LINUX_BASH`, `SERVER_PORT`, `SOULKEYS_KEYSTORE`, `SOULKEYS_KEY_ALIAS`, and signing password variables may be overridden. On FreeBSD, NDK Linux-host tools and Android Build Tools run through Linuxulator.
+Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout directly. Change the SoulKeys overlay or the preparation transformations, then verify the generated source.
 
-The default signing key for local builds is a debug key stored outside the repository at $ANDROID_HOME/keystores/soulkeys-debug.jks; it is generated automatically on first build. The build also accepts SOULKEYS_KEYSTORE and SOULKEYS_KEY_ALIAS overrides. The tag-triggered release workflow imports the persistent release keystore from GitHub Actions secrets and uses that signing identity for the published APK. Never publish an APK signed with the automatically generated debug key.
+## Development principles
 
-## 0.0.4 customization and motion
+1. Keep editing engines independent from Android UI and input-event adapters.
+2. Route touch and hardware input through the same normalized command-resolution path.
+3. Keep Android-specific text operations behind a narrow editor adapter.
+4. Never read private editor text to make an editing feature appear more capable.
+5. Treat each documented binding as a tested product contract.
+6. Prefer small, reviewable milestones over a large version-wide rewrite.
+7. Keep native code only where it solves a measured need. Android IME and <code>InputConnection</code> integration remain Java.
 
-The 0.0.4 branch adds a SoulKeys-owned appearance and motion screen. It keeps the MinMax Phosphor, Terminal Amber and Monochrome palettes, adjustable keycap geometry, and independent haptic/sound controls.
+## License and third-party notices
 
-Motion can be tuned independently:
-- Shift labels: Hint Morph, Vertical Flip, Cascade or Off. The faded alternate character moves into the main label position and returns to its corner when Shift is released.
-- Fn layer changes: Cascade, Crossfade, Slide, Vertical Flip or Off. Matching key labels animate between the normal and Fn layouts.
-- Key presses: Spring, Soft, Impact or Off. The keycap scales, its surface responds, and a restrained accent pulse reinforces the press/release.
-- Character preview: Bounce, Soft or Off, with an animated handoff when the preview changes while a key is held.
+Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-Animations are interrupted and cleaned up when the layout or IME view changes. Touch hitboxes remain independent of the drawn keycap motion. Shader-based glow and blur remain out until frame time, battery use and thermal behavior can be measured on supported Android devices.
+## 0.0.7 release candidate
 
-These features shipped in 0.0.4. The 0.0.5 architecture work must preserve this behavior, with continued CI and physical-device regression testing.
-
-## Mechanical-switch recordings (0.0.4)
-
-SoulKeys 0.0.4 introduced the original Monkeytype mechanical-switch WAV recordings. Its ten selectable packs were Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865. Those original packs contain ten recorded variants each.
-
-The recordings are preserved byte-for-byte in the source bundles and reconstructed during build preparation. SoulKeys preloads clips through Android SoundPool on a background thread. Keypress playback performs no file I/O or audio decoding. A sample is selected from the active pack for each initial key-down, with immediate repeats avoided. Holding a key continues repeating the character without replaying the sound.
-
-## Expanded sounds and Fn motion (0.0.5)
-
-The 0.0.5 sound selector expands the library to **20 recorded packs and 148 original WAV recordings**:
-
-- Ten classic Monkeytype packs: Click, Beep, Pop, NK Creams, Typewriter, osu!, Hitmarker, Fist Fight, Rubber Keys and Fart.
-- Ten mechanical-switch packs: Akko Lavenders, Cherry MX Black ABS/PBT, Cherry MX Blue ABS/PBT, Cherry MX Brown PBT, Kailh Box White, Razer Green, Tealios V2 and Trust GXT 865.
-- A Gboard-style Android system-click option, selected as the default sound pack.
-- Six synthesized options: Sine, Sawtooth, Square, Triangle, Pentatonic and Wholetone.
-
-The master **Key sounds** toggle remains off on a fresh installation. Select a pack and enable the toggle to hear it while typing. Sound-pack previews are available in settings. Original Monkeytype recordings retain their separate GPL-3.0 attribution and license; system clicks and generated tones are not Monkeytype recordings.
-
-Fn switching now defaults to a keycap morph: matching keycaps fold and settle while their labels transition between layers. Cascade, Crossfade, Slide, Vertical Flip and Off remain selectable. The phone-focused Fn layer keeps Esc, F1-F12, Tab, Ctrl, Alt, Shift, arrows, Home/End, Page Up/Down, forward Delete and programming symbols. It removes desktop-only Break, SysRq, Scroll Lock, Num Lock, Insert, Meta and duplicate cursor-select keys, plus the browser/domain and legacy settings shortcuts. The four arrow keys are reduced to 10% width each. Shift-label morphing, keypress feedback and the Bounce/Soft/Off character preview remain independently configurable.
-
-## 0.0.3 visual priorities
-
-The 0.0.3 milestone focuses on a compact, cohesive keyboard surface:
-
-- Size the normal and Fn layers to the exact same screen-height percentage. The default is 30% of the display, adjustable from 20% to 45% in the fullscreen SoulKeys app; final-row normalization removes one- or two-pixel rounding differences between layouts.
-- Keep the Gingerbread input/rendering path and draw each key as an independent, inset 10dp rounded cap with no outline stroke. A 0.75dp inset creates visible separation without shrinking the touch targets.
-- Use the exact MinMax Phosphor surfaces: keyboard background (#151822), normal key surface (#1B1F2A), function surface (#22283A), pressed state (#3A4057), foreground (#C6CAD8), muted hints (#777D99) and signature green (#B8E49B).
-- Show one accent-colored character above the pressed key, with no card or keycap background. It appears immediately, stays visible for at least 180ms, then fades and lifts away. Modifier and action keys do not open previews.
-- Keep alternate-character mini-keyboards disabled; printable keys still repeat while held.
-
-The keyboard layout keeps six rows with no standalone ampersand key. The app opens fullscreen, and its 20–45% slider updates both portrait and landscape height preferences without changing the key hit-test geometry.
-
-## Termux Launcher comparison
-
-The visual feedback is inspired by Termux Launcher's embedded keyboard: rounded, separated keycaps and one pressed-character glyph above the key. The interaction model is intentionally not identical. Termux Launcher owns an in-app keyboard view and its own window-wide, per-pointer popup overlay; SoulKeys is a system Android IME and uses the Hacker's Keyboard touch engine plus an IME-owned PopupWindow. SoulKeys does not implement Termux's eight corner-swipe alternate values. Holding a printable key repeats that same key, and alternate-character mini-keyboards stay disabled by design.
-
-## Editing modes
-
-SoulKeys exposes three editing modes in its launcher/settings screen:
-
-- **Default** keeps the standard six-row keyboard behavior and forwards modifier shortcuts to the focused application.
-- **Emacs** handles common Emacs/Readline commands in SoulKeys. In normal text fields, cursor movement and deletion use Android's InputConnection so Android cannot reinterpret Alt+B as word selection. In raw terminal fields, SoulKeys sends the canonical Ctrl control bytes and Alt/Meta escape sequences to the terminal's Readline implementation, which owns its command-line buffer and kill ring.
-- **Vim** is reserved in the selector for the next implementation milestone. It is not enabled yet.
-
-Emacs mode currently implements:
-
-| Shortcut | Action |
-|---|---|
-| Ctrl+A / Ctrl+E | Beginning / end of current line |
-| Ctrl+B / Ctrl+F | Backward / forward one character |
-| Alt+B / Alt+F | Backward / forward one word |
-| Alt+D / Alt+Backspace | Kill next / previous word |
-| Ctrl+D / Ctrl+H | Delete character at / before cursor |
-| Ctrl+K / Ctrl+U | Kill to end / beginning of current line |
-| Ctrl+W | Kill previous word |
-| Ctrl+Y | Yank the last text killed by Ctrl+K, Ctrl+U, Ctrl+W, Alt+D or Alt+Backspace |
-
-Ctrl+P/N history navigation, Ctrl+L redraw, Ctrl+C interrupt and other terminal-specific commands are intentionally passed through to the focused app. The editor mode preference is shared between the launcher/settings screen and the IME and persists across restarts.
-
-## Current scope: keyboard foundation
-
-The first APK established the engine-preservation baseline. Version 0.0.3 begins the visual redesign while retaining that input foundation.
-
-| Retain from Hacker's Keyboard | Remove from the product |
-|---|---|
-| Six-row compact layout, Fn layer and Gingerbread keycaps | Theme chooser and unused theme variants |
-| Keyboard model and geometry | Upstream tutorial and settings-heavy launcher |
-| Base view drawing, animated key preview and touch processing | In-keyboard settings key |
-| Key hit-testing, pointer tracking and hold-to-repeat | User-facing layout/theme selectors |
-| Android IME service and input connection | Upstream preference screens as the product settings UI |
-
-The build now uses the Gingerbread keycap renderer with SoulKeys-owned compact dimensions and an animated key-preview bubble. The preview uses a short fade, scale and lift animation; the separate alternate-character mini-keyboard remains disabled so it cannot interfere with hold-to-repeat. This is an independent visual adaptation inspired by Termux Launcher's embedded keyboard, not a source-code port of its GPL-3.0 Unexpected Keyboard implementation.
-
-## Architecture direction
-
-```
-app/
-  Java Android layer: IME service, lifecycle, application shell and future UI
-native/
-  C keyboard engine: SoulKeys-owned key state, modifiers, gestures and repeat
-third_party/
-  Hacker's Keyboard: pinned keyboard model, input renderer and IME foundation
-patches/
-  reviewed upstream adaptations
-scripts/
-  fetch-upstream.sh
-  prepare-source.py
-  version.sh
-build.sh
-```
-
-The long-term goal is to move keyboard state and key behavior into C. Java currently owns Android framework integration, application UI and the first editor-mode command dispatch at the InputConnection boundary. Existing upstream Java/C++ infrastructure remains the proven input/rendering base while the native engine is developed.
-
-## Licensing
-
-SoulKeys application source files remain MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0, with its license and copyright notices retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`.
-
-The bundled Monkeytype mechanical-switch WAV recordings are a separate third-party asset collection distributed under the Monkeytype repository's GPL-3.0 license. Their original audio bytes are preserved unchanged, and their attribution and complete license text are retained in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`. The app's own MIT license does not replace the separate terms for those audio assets.
-
-
-## 0.0.5 architecture foundation and release scope
-
-Version 0.0.5 establishes explicit, independent identifiers for keyboard layouts and editing engines. It introduces a tested foundation around the existing Terminal keyboard; it does **not** ship the future Standard QWERTY layout, a functional Vim editor, saved-profile management or dictionary suggestions.
-
-- Centralize layout/editor identifiers and safely migrate the existing soulkeys_editor_mode preference without losing Default or Emacs/Readline selections.
-- Introduce an immutable, validated profile snapshot that captures layout, editing engine, appearance, animation, sound and haptic preferences, including independent portrait/landscape heights. Profile creation, persistence and switching are future work.
-- Extract pure Readline line/word boundary calculations from the Android IME adapter so they can be tested without an Android runtime.
-- Prevent custom Readline editing shortcuts from handling password and no-personalized-learning fields.
-- Delete complete Unicode code points for Ctrl+H and Ctrl+D instead of risking a split surrogate pair.
-- Clear the in-memory kill buffer whenever a new input view starts.
-- Expand the Monkeytype sound selector to 20 recording packs (148 WAVs), add the Gboard-style default and six synthesized options.
-- Make Fn morph the default layer transition and remove unnecessary Fn utility keys.
-- Preserve the pinned Hacker's Keyboard touch, key-repeat and rendering pipeline while its ownership boundary remains explicit.
-
-The CI build, automated foundation tests and generated-resource checks pass. Physical-device validation is still a release gate; see RELEASING.md.
+The release is published as a GitHub pre-release from the `v0.0.7` tag. Pushing the `v0.0.7` tag triggers the release workflow, which builds and signs the APK before creating the GitHub pre-release. It requires a persistent signing keystore and the repository secrets listed in [the 0.0.7 release guide](docs/RELEASE-0.0.7.md). Run `./scripts/test-local.sh` for the full local source, foundation, build, prepared-source and APK-signature gate. A passing CI build does not replace the device/editor acceptance checklist.
