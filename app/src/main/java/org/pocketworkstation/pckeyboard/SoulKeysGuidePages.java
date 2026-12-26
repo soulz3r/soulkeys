@@ -714,7 +714,7 @@ final class SoulKeysGuidePages {
                 new java.util.LinkedHashMap<String, String[]>();
         if (emacs) {
             java.util.Map<String, String> bindings =
-                    SoulKeysKeymapStore.effectiveBindings(prefs, true);
+                    SoulKeysKeymapStore.effectiveBindings(host.settingsPreferences(), true);
             for (SoulKeysEmacsGuide.Command command : SoulKeysEmacsGuide.commands(bindings)) {
                 if (category != null && !category.equals(command.category)) continue;
                 String[] lesson = new String[] {
@@ -756,7 +756,7 @@ final class SoulKeysGuidePages {
                 "Select " + mode + " here, then reopen the keyboard to start a fresh input session.");
         activation.addView(host.text("Current setting: " + host.currentEditorLabel(), 13, host.accentColor()));
         activation.addView(host.action("Use " + mode + " mode", true, view -> {
-            SoulKeysPreferences.setEditorEngine(prefs, emacs
+            SoulKeysPreferences.setEditorEngine(host.settingsPreferences(), emacs
                     ? SoulKeysModes.EditorEngine.EMACS : SoulKeysModes.EditorEngine.READLINE);
             Toast.makeText(this, mode + " selected. Reopen the keyboard to apply it.",
                     Toast.LENGTH_LONG).show();
