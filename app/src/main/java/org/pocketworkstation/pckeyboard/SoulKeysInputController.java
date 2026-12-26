@@ -57,9 +57,18 @@ public final class SoulKeysInputController {
         }
     }
 
-    private final SoulKeysInputState modifiers = new SoulKeysInputState();
+    private final SoulKeysInputState modifiers;
     private final Set<String> heldKeys = new HashSet<String>();
     private long sessionId;
+
+    public SoulKeysInputController() {
+        this(new SoulKeysInputState());
+    }
+
+    public SoulKeysInputController(SoulKeysInputState sharedModifiers) {
+        if (sharedModifiers == null) throw new IllegalArgumentException("sharedModifiers");
+        modifiers = sharedModifiers;
+    }
 
     public synchronized Result accept(KeyEvent event) {
         if (event == null) throw new IllegalArgumentException("event");
