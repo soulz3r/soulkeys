@@ -190,7 +190,7 @@ public final class SoulKeysKeyboardSettings {
         editor.apply();
     }
 
-    private static void migrateModeLineDefault(SharedPreferences preferences) {
+    public static void migrateDefaults(SharedPreferences preferences) {
         boolean migrated;
         try {
             migrated = preferences.getBoolean(MODE_LINE_DEFAULT_MIGRATION_KEY, false);
@@ -216,7 +216,7 @@ public final class SoulKeysKeyboardSettings {
 
     public static void sanitizePreferences(SharedPreferences preferences) {
         if (preferences == null) return;
-        migrateModeLineDefault(preferences);
+        migrateDefaults(preferences);
         apply(preferences, capture(preferences));
     }
 
