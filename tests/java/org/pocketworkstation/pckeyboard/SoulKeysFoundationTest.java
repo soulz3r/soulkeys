@@ -53,6 +53,24 @@ public final class SoulKeysFoundationTest {
                 "a profile without an editor mode must inherit the Readline default");
     }
 
+    private static void testKeyboardLayoutSeparation() {
+        check(SoulKeysModes.KeyboardLayout.fromStorage("standard")
+                        == SoulKeysModes.KeyboardLayout.STANDARD,
+                "Standard QWERTY layout preference must resolve independently");
+        check(SoulKeysModes.KeyboardLayout.fromStorage("terminal")
+                        == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "Terminal layout preference must remain independently selectable");
+        check(SoulKeysModes.KeyboardLayout.fromStorage(null)
+                        == SoulKeysModes.KeyboardLayout.TERMINAL,
+                "Existing installs without a saved layout must retain the Terminal layout");
+        check(SoulKeysModes.EditorEngine.defaultEngine()
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "Changing the keyboard layout must not change the default editing engine");
+        check(SoulKeysModes.EditorEngine.fromStorage("emacs")
+                        == SoulKeysModes.EditorEngine.EMACS,
+                "An explicit Emacs editing engine must remain an independent setting");
+    }
+
     private static void testEditorOperations() {
         String value = "one two three";
         int cursor = 7;
@@ -1284,6 +1302,7 @@ public final class SoulKeysFoundationTest {
         }
         check(rejected, "invalid profile IDs must be rejected");
         testEditorModeDefaults();
+        testKeyboardLayoutSeparation();
         testEditorOperations();
         testEmacsEngine();
         testSoulKeysInputState();

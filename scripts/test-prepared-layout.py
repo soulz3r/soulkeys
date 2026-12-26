@@ -71,6 +71,149 @@ if len(slashes) != 1:
 if not slashes[0].get(ns + "shiftLabel"):
     sys.exit("Forward slash must retain its shifted question-mark hint")
 
+
+standard_path = base / "build/work/res/xml/soulkeys_standard.xml"
+standard_seventh_path = base / "build/work/res/xml/soulkeys_standard_seventh.xml"
+if not standard_path.is_file() or not standard_seventh_path.is_file():
+    sys.exit("Missing the prepared Standard QWERTY layouts.")
+standard = ET.parse(standard_path).getroot()
+standard_rows = [node for node in standard if node.tag == "Row"]
+if standard.get(ns + "layoutRows") != "5":
+    sys.exit("Standard QWERTY must use five ordinary keyboard rows.")
+if standard_rows[0].get(ns + "extension") is not None:
+    sys.exit("The Standard QWERTY number row must be permanently visible.")
+number_keys = standard_rows[0].findall("Key")
+if [key.get(ns + "keyLabel") for key in number_keys] != list("1234567890"):
+    sys.exit("Standard QWERTY must have all ten number keys in order.")
+if [key.get(ns + "shiftLabel") for key in number_keys] != [
+    "!", r"\@", r"\#", "$", "%", "^", "&", "*", "(", ")"
+]:
+    sys.exit("Standard QWERTY number-row Shift output must match the US symbol row.")
+
+default_key_width = float(standard.get(ns + "keyWidth", "10%p").removesuffix("%p"))
+qwerty_keys = standard_rows[1].findall("Key")
+if [key.get(ns + "keyLabel") for key in qwerty_keys] != list("qwertyuiop"):
+    sys.exit("Standard QWERTY top letter row must contain QWERTYUIOP.")
+if len(qwerty_keys) != 10 or any(
+    float(key.get(ns + "keyWidth", f"{default_key_width}%p").removesuffix("%p"))
+    < 9.0 for key in qwerty_keys
+):
+    sys.exit("Standard QWERTY top letter row has an invalid touch-target width.")
+
+home_keys = standard_rows[2].findall("Key")
+if [key.get(ns + "keyLabel") for key in home_keys] != list("asdfghjkl"):
+    sys.exit("Standard QWERTY home row must contain ASDFGHJKL.")
+home_gap = float(home_keys[0].get(ns + "horizontalGap", "0px").removesuffix("%p"))
+home_width = sum(
+    float(key.get(ns + "keyWidth", f"{default_key_width}%p").removesuffix("%p"))
+    for key in home_keys
+)
+if len(home_keys) != 9 or abs(home_gap - 5.0) > 0.001 or abs(home_width - 90.0) > 0.001:
+    sys.exit("Standard QWERTY home-row stagger and nine key hit targets are incorrect.")
+
+third_keys = standard_rows[3].findall("Key")
+third_widths = [
+    float(key.get(ns + "keyWidth", f"{default_key_width}%p").removesuffix("%p"))
+    for key in third_keys
+]
+if (len(third_keys) != 9
+        or third_keys[0].get(ns + "codes") != "@integer/key_shift"
+        or [key.get(ns + "keyLabel") for key in third_keys[1:8]] != list("zxcvbnm")
+        or third_keys[-1].get(ns + "codes") != "@integer/key_delete"
+        or third_widths != [15.0] + [10.0] * 7 + [15.0]
+        or third_keys[0].get(ns + "isSticky") != "true"
+        or third_keys[-1].get(ns + "isRepeatable") != "true"):
+    sys.exit("Standard QWERTY bottom letter row order, modifier behavior or hit-target geometry is invalid.")
+
+normal_row = next(
+    (row for row in standard_rows
+     if row.get(ns + "keyboardMode") == "@+id/mode_normal"),
+    None,
+)
+if normal_row is None:
+    sys.exit("Standard QWERTY is missing its normal-text bottom row.")
+normal_keys = normal_row.findall("Key")
+normal_labels = [key.get(ns + "keyLabel") for key in normal_keys]
+normal_codes = [key.get(ns + "codes") for key in normal_keys]
+normal_widths = [
+    float(key.get(ns + "keyWidth", f"{default_key_width}%p").removesuffix("%p"))
+    for key in normal_keys
+]
+if (len(normal_keys) != 5
+        or normal_codes[0] != "@integer/key_symbol"
+        or normal_labels[1] != ","
+        or normal_keys[1].get(ns + "codes") is not None
+        or normal_keys[1].get(ns + "shiftLabel") != "<"
+        or normal_codes[2] != "@integer/key_space"
+        or normal_labels[3] != "."
+        or normal_codes[4] != "@integer/key_return"
+        or normal_widths != [20.0, 10.0, 40.0, 10.0, 20.0]
+        or abs(sum(normal_widths) - 100.0) > 0.001):
+    sys.exit("Standard QWERTY punctuation, Space, Return or bottom-row hit targets are incorrect.")
+
+for row in standard_rows[4:]:
+    mode = row.get(ns + "keyboardMode", "")
+    if mode:
+        widths = [
+            float(key.get(ns + "keyWidth", f"{default_key_width}%p").removesuffix("%p"))
+            for key in row.findall("Key")
+        ]
+        if abs(sum(widths) - 100.0) > 0.001:
+            sys.exit(f"Standard QWERTY input-mode row does not fill its width: {mode}")
+
+if any(
+    key.get(ns + "codes") == "@integer/key_f1"
+    for key in standard.iter("Key")
+):
+    sys.exit("Standard QWERTY must not retain F1 placeholders in place of typing keys.")
+
+standard_seventh = ET.parse(standard_seventh_path).getroot()
+standard_seventh_rows = [
+    node for node in standard_seventh if node.tag == "Row"
+]
+if standard_seventh.get(ns + "layoutRows") != "6" or len(standard_seventh_rows) != len(standard_rows) + 1:
+    sys.exit("Standard QWERTY seventh-row variant must add one physical row.")
+standard_mode_keys = standard_seventh_rows[0].findall("Key")
+if (standard_seventh_rows[0].get(ns + "keyHeight") != "30dp"
+        or len(standard_mode_keys) != 1
+        or standard_mode_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"
+        or standard_mode_keys[0].get(ns + "keyWidth") != "100%p"):
+    sys.exit("Standard QWERTY dedicated mode-line row has invalid geometry or key output.")
+
+for name in (
+    "soulkeys_standard_symbols.xml",
+    "soulkeys_standard_symbols_shift.xml",
+):
+    symbol_path = base / "build/work/res/xml" / name
+    if not symbol_path.is_file():
+        sys.exit(f"Missing Standard symbols page: {name}")
+    symbol_root = ET.parse(symbol_path).getroot()
+    if symbol_root.get(ns + "layoutRows") != "4":
+        sys.exit(f"Standard symbols page has an invalid row count: {name}")
+    if not any(
+        row.get(ns + "keyboardMode") == "@+id/mode_symbols"
+        for row in symbol_root.findall("Row")
+    ):
+        sys.exit(f"Standard symbols page has no normal symbol mode: {name}")
+
+for name in (
+    "soulkeys_standard_symbols_seventh.xml",
+    "soulkeys_standard_symbols_shift_seventh.xml",
+):
+    symbol_path = base / "build/work/res/xml" / name
+    if not symbol_path.is_file():
+        sys.exit(f"Missing Standard symbols seventh-row page: {name}")
+    symbol_root = ET.parse(symbol_path).getroot()
+    top_rows = symbol_root.findall("Row")
+    if (symbol_root.get(ns + "layoutRows") != "5"
+            or not top_rows
+            or top_rows[0].get(ns + "keyHeight") != "30dp"
+            or len(top_rows[0].findall("Key")) != 1
+            or top_rows[0].find("Key").get(ns + "codes")
+                != "@integer/soulkeys_keycode_mode_line"):
+        sys.exit(f"Standard symbols seventh-row mode-line geometry is invalid: {name}")
+
+
 icon_source = base / "assets/icons/app_icon.png"
 if not icon_source.is_file():
     sys.exit("Missing the canonical SoulKeys launcher icon source.")
@@ -479,6 +622,15 @@ for marker in (
     "compactKeyboardXml()",
     "soulkeys_mode_line_layout",
     "R.xml.kbd_compact_seventh",
+    "isStandardLayout()",
+    "standardKeyboardXml()",
+    "standardSymbolsXml(boolean shifted)",
+    "SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)",
+    "R.xml.soulkeys_standard_seventh",
+    "R.xml.soulkeys_standard_symbols_shift_seventh",
+    "mFullMode > 0 && !isStandardLayout()",
+    "standardSymbols",
+    "mSymbolsId = makeSymbolsId(mHasVoice && !mVoiceOnPrimary)",
     "mInputMethodService.updateSoulKeysModeLine()",
 ):
     if marker not in switcher_source:
@@ -1106,6 +1258,17 @@ if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in se
 if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
     sys.exit("Settings content must be laid out at its final position without a transition flash.")
 
+if "Standard QWERTY layout" not in settings_source or "Terminal layout" not in settings_source:
+    sys.exit("Settings must expose both selectable keyboard layouts.")
+if ("SoulKeysPreferences.setKeyboardLayout(" not in settings_source
+        or "SoulKeysPreferences.getKeyboardLayout(prefs)" not in settings_source):
+    sys.exit("Keyboard layout selection is not persisted independently.")
+if "SoulKeysPreferences.setEditorEngine(" not in settings_source:
+    sys.exit("Editing engine selection must remain a separate Settings control.")
+if ('addTextHeightSlider(size, "Portrait height", "settings_height_portrait")' not in settings_source
+        or 'addTextHeightSlider(size, "Landscape height", "settings_height_landscape")' not in settings_source):
+    sys.exit("Standard keyboard must retain independent portrait and landscape height controls.")
+
 keyboard_defaults_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 keyboard_defaults = keyboard_defaults_path.read_text(encoding="utf-8")
 for marker in (
@@ -1167,8 +1330,8 @@ for marker in settings_defaults:
         sys.exit(f"Settings UI is missing the new default selection: {marker}")
 
 prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
-if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 5:
-    sys.exit("Prepared IME mode-line selection/rendering must default to the seventh row.")
+if prepare_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 7:
+    sys.exit("Prepared IME layout and mode-line selection/rendering must default to the seventh row.")
 for marker in (
     'print("[INFO] Default mode line: dedicated seventh row")',
     "soulkeys_mode_line_layout",

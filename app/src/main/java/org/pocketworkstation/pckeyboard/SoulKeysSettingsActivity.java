@@ -2069,24 +2069,21 @@ public final class SoulKeysSettingsActivity extends Activity {
                 "Configure the active layout, editing engine and independent screen heights.");
 
         LinearLayout layout = section(root, "KEYBOARD LAYOUT",
-                "Terminal is the active six-row layout. Standard QWERTY is planned for a future milestone.");
-        LinearLayout activeLayout = new LinearLayout(this);
-        activeLayout.setGravity(Gravity.CENTER_VERTICAL);
-        TextView terminal = text("⌨   TERMINAL", 15, textColor());
-        terminal.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        activeLayout.addView(terminal, new LinearLayout.LayoutParams(
-                0, dp(46), 1.0f));
-        TextView active = text("ACTIVE", 10, accentColor());
-        active.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        activeLayout.addView(active);
-        layout.addView(activeLayout);
-        Button standard = action("Standard QWERTY  ·  planned for 0.0.9", false, null);
-        standard.setEnabled(false);
-        standard.setAlpha(0.52f);
-        LinearLayout.LayoutParams standardParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48));
-        standardParams.topMargin = dp(7);
-        layout.addView(standard, standardParams);
+                "Choose the physical key arrangement independently from Readline, Emacs or Standard editing.");
+        SoulKeysModes.KeyboardLayout selectedLayout =
+                SoulKeysPreferences.getKeyboardLayout(prefs);
+        layout.addView(modeChoice("Terminal layout",
+                selectedLayout == SoulKeysModes.KeyboardLayout.TERMINAL, view -> {
+                    SoulKeysPreferences.setKeyboardLayout(
+                            prefs, SoulKeysModes.KeyboardLayout.TERMINAL);
+                    renderPage(PAGE_KEYBOARD);
+                }));
+        layout.addView(modeChoice("Standard QWERTY layout",
+                selectedLayout == SoulKeysModes.KeyboardLayout.STANDARD, view -> {
+                    SoulKeysPreferences.setKeyboardLayout(
+                            prefs, SoulKeysModes.KeyboardLayout.STANDARD);
+                    renderPage(PAGE_KEYBOARD);
+                }));
 
         LinearLayout engine = section(root, "EDITING ENGINE",
                 "Readline is the default editing profile on fresh installs. Standard and Emacs remain selectable.");

@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current development milestone:** 0.0.8  
+**Current development milestone:** 0.0.8.x internal milestones (public app version 0.0.8)  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
@@ -54,11 +54,16 @@ The 0.0.8.x numbers are internal implementation milestone identifiers. They are 
 
 ### 0.0.8.1 — Standard QWERTY layout
 
-- Implement the everyday Standard QWERTY layout.
-- Define its primary, secondary, symbol, and character-panel access.
-- Preserve independent portrait and landscape sizing.
-- Keep normal typing separate from Emacs/Vim command interpretation.
-- Add keyboard-layout tests for geometry, hit targets, and key output.
+**Goal:** provide an everyday mobile QWERTY arrangement without coupling it to the selected editing engine.
+
+- [x] Add a selectable Standard QWERTY layout with a permanent number row while retaining Terminal as the default.
+- [x] Define the primary letter row, secondary number row, and symbol-page access using the pinned upstream keyboard resources.
+- [x] Keep keyboard layout and Readline/Standard/Emacs editor-engine preferences independent across Settings and runtime keyboard routing.
+- [x] Preserve independent portrait and landscape sizing controls.
+- [x] Keep the dedicated seventh-row and compact Spacebar mode-line options available on Standard QWERTY and its symbol pages.
+- [x] Add prepared-layout checks for row geometry, stagger, hit-target widths, punctuation output and mode-line resources.
+- [ ] Add the character-library panel entry point with the panel itself in 0.0.8.9.
+- [ ] Verify actual touch hit targets, typing, Shift behavior and layout switching on a physical Android device.
 
 ### 0.0.8.2 — Shared input controller
 

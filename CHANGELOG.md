@@ -2,6 +2,16 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.8.x internal implementation milestones
+
+### 0.0.8.1 — Standard QWERTY layout
+- Add an optional Standard QWERTY keyboard with a permanent number row, conventional shifted number symbols, comma and period punctuation, and standard Shift, Backspace, Space and Return controls.
+- Keep keyboard layout selection independent from the Readline, Standard and Emacs editing-engine preference.
+- Preserve the dedicated seventh-row and compact Spacebar mode-line arrangements on Standard QWERTY and its symbol pages.
+- Add prepared-resource checks for row order, stagger, touch-target geometry, punctuation output and mode-line routing.
+- The character-library panel entry point remains part of the later 0.0.8.9 character-panel milestone.
+- Keep the public app version at 0.0.8; this is an internal implementation milestone.
+
 ## 0.0.8
 
 - Audited the Readline and Emacs guide walkthrough examples against their command semantics; corrected next-line column preservation, made the saved mark visible in its preview, and clarified that go-to-line moves the cursor rather than selecting a line.
