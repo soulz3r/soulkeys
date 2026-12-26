@@ -724,6 +724,10 @@ if not ime_path.is_file():
     sys.exit("Missing prepared input-method command adapter.")
 ime_source = ime_path.read_text(encoding="utf-8")
 for marker in (
+    "private void reportSoulKeysGuidePracticeCommand(",
+    'reportSoulKeysGuidePracticeCommand(ic, command);',
+    'ic, "prefix:" + dispatch.pendingPrefix',
+    '"com.soulz3r.soulkeys.GUIDE_PRACTICE".equals(editorInfo.privateImeOptions)',
     "handleSoulKeysEditorCommand",
     "SoulKeysModeLine.describe",
     "updateSoulKeysModeLine",
@@ -1429,6 +1433,7 @@ for marker in settings_defaults:
 prepare_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
 for marker in (
     "reportSoulKeysGuidePracticeCommand(ic, command);",
+    'ic, "prefix:" + dispatch.pendingPrefix',
     'reportSoulKeysGuidePracticeCommand(ic, "keyboard-quit");',
     "GUIDE_PRACTICE_COMMAND",
     "editorInfo.privateImeOptions",
