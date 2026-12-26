@@ -3287,8 +3287,11 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 ? "" : key.soulKeysModeLinePosition.trim();
         String suggestions = key.soulKeysModeLineSuggestions == null
                 ? "" : key.soulKeysModeLineSuggestions.trim();
+        boolean detailIsContext = "SEARCH".equals(state) || "REVERSE".equals(state)
+                || "PRIVATE".equals(state) || "HOST".equals(state);
         String rightText = !suggestions.isEmpty() ? suggestions
-                : (!detail.isEmpty() ? detail : position);
+                : (detailIsContext && !detail.isEmpty() ? detail : position);
+        if (rightText.isEmpty()) rightText = detail;
 
         Paint statePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         statePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
