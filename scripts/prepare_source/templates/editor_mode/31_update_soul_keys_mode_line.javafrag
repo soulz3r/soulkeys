@@ -1,0 +1,70 @@
+    public void updateSoulKeysModeLine() {
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null) return;
+        Keyboard keyboard = view.getKeyboard();
+        if (keyboard == null) return;
+
+        SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
+                getCurrentInputConnection(), getCurrentInputEditorInfo());
+        boolean terminalOwned = adapter.isTerminalOwned();
+        boolean restricted = adapter.isSensitive()
+                || (!terminalOwned && !adapter.mayReadText());
+        android.content.SharedPreferences modeLinePreferences =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        boolean emacsMode = "emacs".equals(mSoulKeysEditorMode);
+        String cursorPosition = "";
+        if (!terminalOwned && !restricted) {
+            android.view.inputmethod.ExtractedText snapshot = adapter.completeText(65536);
+            if (snapshot != null && snapshot.text != null) {
+                int cursor = snapshot.selectionEnd >= 0
+                        ? snapshot.selectionEnd : snapshot.selectionStart;
+                cursorPosition = SoulKeysModeLine.cursorPosition(snapshot.text, cursor);
+            }
+        }
+        String pendingPrefix = mSoulKeysGotoLinePromptActive
+                ? (mSoulKeysArgumentHasDigits
+                        ? "GOTO " + mSoulKeysArgumentValue : "GOTO LINE")
+                : (mSoulKeysQuotedInsertActive ? "QUOTE"
+                        : (mSoulKeysArgumentActive
+                                ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
+                                        + Math.max(1, mSoulKeysArgumentValue)
+                                : mSoulKeysEmacsEngine.pending()));
+        String availableBindings = pendingPrefix == null || pendingPrefix.isEmpty()
+                || mSoulKeysQuotedInsertActive || mSoulKeysArgumentActive
+                || mSoulKeysGotoLinePromptActive
+                ? "" : SoulKeysKeymap.availableBindings(emacsMode,
+                        SoulKeysKeymapStore.customBindings(modeLinePreferences), pendingPrefix);
+        SoulKeysModeLine.Display display = SoulKeysModeLine.describe(
+                mSoulKeysEditorMode, terminalOwned, restricted,
+                pendingPrefix, mSoulKeysSearchActive, mSoulKeysSearchBackward,
+                mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
+                cursorPosition, availableBindings);
+        java.util.Locale activeLanguage = mLanguageSwitcher == null
+                ? null : mLanguageSwitcher.getInputLocale();
+        String languageCode = activeLanguage == null ? "??"
+                : activeLanguage.getLanguage().toUpperCase(java.util.Locale.ROOT);
+        int languageCount = mLanguageSwitcher == null
+                ? 0 : mLanguageSwitcher.getLocaleCount();
+
+        boolean compactModeLine = "space".equals(
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                        .getString("soulkeys_mode_line_layout", "seventh"));
+        for (Keyboard.Key key : keyboard.getKeys()) {
+            if (key.codes == null || key.codes.length == 0) continue;
+            int code = key.codes[0];
+            if ((compactModeLine && code == ' ')
+                    || (!compactModeLine && code == SoulKeysModes.KEYCODE_MODE_LINE)) {
+                key.soulKeysModeLineEngine = display.label;
+                if (code == SoulKeysModes.KEYCODE_MODE_LINE) {
+                    key.label = "Editor status";
+                }
+                key.hint = display.hint;
+                key.altHint = display.detail;
+                key.soulKeysModeLinePosition = display.position;
+                key.soulKeysModeLineSuggestions = display.suggestions;
+                key.soulKeysModeLineLanguage = languageCode;
+                key.soulKeysModeLineLanguageCount = languageCount;
+                view.invalidateKey(key);
+            }
+        }
+    }
