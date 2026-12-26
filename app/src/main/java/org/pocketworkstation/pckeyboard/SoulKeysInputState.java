@@ -45,6 +45,7 @@ public final class SoulKeysInputState {
                     controlLocked = false;
                     controlLatched = false;
                 } else if (controlLatched
+                        && eventTimeMs >= lastControlTap
                         && eventTimeMs - lastControlTap <= DOUBLE_TAP_TIMEOUT_MS) {
                     controlLatched = false;
                     controlLocked = true;
@@ -61,6 +62,7 @@ public final class SoulKeysInputState {
                     metaLocked = false;
                     metaLatched = false;
                 } else if (metaLatched
+                        && eventTimeMs >= lastMetaTap
                         && eventTimeMs - lastMetaTap <= DOUBLE_TAP_TIMEOUT_MS) {
                     metaLatched = false;
                     metaLocked = true;
