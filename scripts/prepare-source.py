@@ -1333,6 +1333,20 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
     text = ime.read_text(encoding="utf-8")
+    class_anchor = """public class LatinIME extends InputMethodService implements
+        ComposeSequencing,
+        LatinKeyboardBaseView.OnKeyboardActionListener,
+        SharedPreferences.OnSharedPreferenceChangeListener {"""
+    if text.count(class_anchor) != 1:
+        fail("Could not add normalized soft-repeat listener to LatinIME")
+    text = text.replace(
+        class_anchor,
+        """public class LatinIME extends InputMethodService implements
+        ComposeSequencing,
+        LatinKeyboardBaseView.OnKeyboardActionListener,
+        SharedPreferences.OnSharedPreferenceChangeListener,
+        PointerTracker.OnRepeatKeyListener {""",
+    )
     field_anchor = '    private static final String PREF_VOICE_MODE = "voice_mode";'
     field_add = field_anchor + '''
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
@@ -1746,6 +1760,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         boolean meta = mSoulKeysInputController.isMetaActive();
         if (mModCtrl != control) setModCtrl(control);
         if (mModAlt != meta) setModAlt(meta);
+    }
+
+    @Override
+    public void onKeyRepeat(int primaryCode) {
+        mSoulKeysSoftInputAdapter.onRepeat(primaryCode, Integer.toString(primaryCode),
+                android.os.SystemClock.uptimeMillis());
     }
 
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
@@ -3327,6 +3347,41 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "                repeatPreferences.getInt(\"soulkeys_repeat_start_delay\",\n"
         "                        res.getInteger(R.integer.config_delay_before_key_repeat_start))));",
     )
+
+    tracker_class_anchor = "public class PointerTracker {"
+    if tracker_text.count(tracker_class_anchor) != 1:
+        fail("Could not locate PointerTracker class for normalized repeat callbacks")
+    tracker_text = tracker_text.replace(
+        tracker_class_anchor,
+        tracker_class_anchor + """
+    public interface OnRepeatKeyListener {
+        void onKeyRepeat(int primaryCode);
+    }
+""",
+    )
+
+    repeat_key_anchor = """    public void repeatKey(int keyIndex) {
+        Key key = getKey(keyIndex);
+        if (key != null) {
+            // While key is repeating, because there is no need to handle multi-tap key, we can
+            // pass -1 as eventTime argument.
+            detectAndSendKey(keyIndex, key.x, key.y, -1);
+        }
+    }"""
+    repeat_key_replacement = """    public void repeatKey(int keyIndex) {
+        Key key = getKey(keyIndex);
+        if (key != null) {
+            if (mIsRepeatableKey && mListener instanceof OnRepeatKeyListener) {
+                ((OnRepeatKeyListener) mListener).onKeyRepeat(key.getPrimaryCode());
+            }
+            // While key is repeating, because there is no need to handle multi-tap key, we can
+            // pass -1 as eventTime argument.
+            detectAndSendKey(keyIndex, key.x, key.y, -1);
+        }
+    }"""
+    if tracker_text.count(repeat_key_anchor) != 1:
+        fail("Could not locate PointerTracker repeat dispatch")
+    tracker_text = tracker_text.replace(repeat_key_anchor, repeat_key_replacement)
     cancel_anchor = """    public void onCancelEvent(int x, int y, long eventTime) {
         if (DEBUG)
             debugLog("onCancelEvt:", x, y);
