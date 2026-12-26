@@ -70,12 +70,12 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 **Goal:** route soft and physical keyboard input through one deterministic event and modifier lifecycle, without coupling editing engines to Android device details.
 
 - [x] Define one normalized key-event model for soft and physical keyboards, including down, repeat, up, and cancellation.
-- [ ] Centralize modifier state, tap-to-latch, held chords, repeat, release, cancellation, and input-session reset.
-- [ ] Remove device-capability decisions from editing-engine command resolution.
-- [ ] Keep the Hacker's Keyboard touch renderer behind a narrow input adapter during migration.
-- [x] Add deterministic host-side tests for source-specific key tracking, repeat, release, cancellation, and session reset.
-- [x] Route soft and hardware callbacks through the normalized event controller and assert the prepared IME wiring.
-- [ ] Verify touch and hardware event parity, modifier lifecycle, repeat, focus changes, and keyboard dismissal on physical devices.
+- [x] Centralize modifier state, tap-to-latch, held chords, repeat, release, source-isolated cancellation, and input-session reset in the shared controller.
+- [x] Keep Android modifier masks at the hardware adapter boundary; editing command resolution reads controller-owned modifier snapshots.
+- [x] Keep the Hacker's Keyboard touch renderer behind a narrow soft-input adapter.
+- [x] Add deterministic host-side tests for source-specific key tracking, repeat, release, cancellation, modifier latching, and session reset.
+- [x] Route soft down/repeat/up/cancel and hardware down/repeat/up callbacks through normalized controller events; assert prepared IME wiring and session cleanup.
+- [ ] Re-run touch and hardware parity, modifier lifecycle, repeat, focus changes, and keyboard dismissal on a physical device after this migration.
 
 ### 0.0.8.3 — Complete Emacs editing profile
 
