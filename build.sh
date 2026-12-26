@@ -85,7 +85,8 @@ verify_build_ref() {
   if [[ -z "$current_ref" ]]; then
     current_ref="$(git -C "$ROOT" describe --tags --exact-match 2>/dev/null || true)"
   fi
-  "$ROOT/scripts/check-build-ref.sh" "$VERSION_NAME" "$current_ref"
+  bash "$ROOT/scripts/check-build-ref.sh" "$VERSION_NAME" "$current_ref"
+}
 
 on_error() {
   local line="$1" status="$2"
