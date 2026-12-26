@@ -512,11 +512,35 @@ if disabled_command_branch < 0 or unbound_command_branch < disabled_command_bran
     sys.exit("Explicitly disabled bindings must be consumed separately from unbound shortcuts.")
 
 handler_start = ime_source.find("private boolean handleSoulKeysEditorCommand")
-editor_policy_guard = ime_source.find(
-    "if (!terminalOwned && !editorAdapter.mayReadText())", handler_start)
+password_policy_guard = ime_source.find(
+    "if (editorAdapter.isPasswordField() && !terminalOwned)", handler_start)
+text_policy_guard = ime_source.find(
+    "boolean textRestricted = !terminalOwned && !editorAdapter.mayReadText()", handler_start)
 search_state_branch = ime_source.find("if (mSoulKeysSearchActive) {", handler_start)
-if handler_start < 0 or editor_policy_guard < handler_start or search_state_branch < editor_policy_guard:
-    sys.exit("Custom editor commands must fail closed before using a search or text operation.")
+restricted_region_guard = ime_source.find(
+    "if (!adapter.mayReadText())", ime_source.find(
+        "private boolean handleSoulKeysRegion(InputConnection ic, boolean kill)"))
+if (handler_start < 0 or password_policy_guard < handler_start
+        or text_policy_guard < password_policy_guard
+        or search_state_branch < text_policy_guard
+        or restricted_region_guard < 0):
+    sys.exit("Editor commands must block password fields and gate all text reads before editor operations.")
+
+cursor_helper = ime_source.find("private int getSoulKeysCursorOffset(InputConnection ic)")
+cursor_read = ime_source.find("ic.getExtractedText(request, 0)", cursor_helper)
+cursor_privacy_guard = ime_source.find("if (!adapter.mayReadText())", cursor_helper)
+if (cursor_helper < 0 or cursor_privacy_guard < cursor_helper
+        or cursor_read < cursor_privacy_guard):
+    sys.exit("Cursor lookup must use cached offsets instead of reading restricted editor text.")
+
+before_text_read = ime_source.find(
+    'final String before = textRestricted ? "" : editorAdapter.textBeforeCursor(2048)',
+    handler_start)
+after_text_read = ime_source.find(
+    'final String after = textRestricted ? "" : editorAdapter.textAfterCursor(2048)',
+    handler_start)
+if before_text_read < text_policy_guard or after_text_read < text_policy_guard:
+    sys.exit("Surrounding text must never be requested when the host disallows text access.")
 
 terminal_branch = ime_source.find("if (terminalOwned)")
 terminal_forward = ime_source.find("forwardTerminalChord", terminal_branch)
