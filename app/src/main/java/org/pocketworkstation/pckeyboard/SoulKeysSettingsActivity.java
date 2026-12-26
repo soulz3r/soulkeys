@@ -4032,16 +4032,23 @@ public final class SoulKeysSettingsActivity extends Activity {
 
             float centerY = (top + bottom) * 0.5f;
             float badgeLeft = left + dp(5);
-            float badgeRight = badgeLeft + dp(43);
-            paint.setColor(SoulKeysTheme.functionBackground(currentTheme()));
-            canvas.drawRoundRect(badgeLeft, top + dp(3), badgeRight,
-                    bottom - dp(3), dp(3), dp(3), paint);
+            float badgeRight = badgeLeft + ("READLINE".equals(editorMode) ? dp(27) : dp(43));
             paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-            paint.setTextSize(dp(7));
             paint.setTextAlign(Paint.Align.CENTER);
-            paint.setColor(accent);
-            canvas.drawText(editorMode, (badgeLeft + badgeRight) * 0.5f,
-                    centerY + dp(2.5f), paint);
+            if ("READLINE".equals(editorMode)) {
+                paint.setTextSize(dp(12));
+                paint.setColor(accent);
+                canvas.drawText(">_", (badgeLeft + badgeRight) * 0.5f,
+                        centerY + dp(4), paint);
+            } else {
+                paint.setColor(SoulKeysTheme.functionBackground(currentTheme()));
+                canvas.drawRoundRect(badgeLeft, top + dp(3), badgeRight,
+                        bottom - dp(3), dp(3), dp(3), paint);
+                paint.setTextSize(dp(7));
+                paint.setColor(accent);
+                canvas.drawText(editorMode, (badgeLeft + badgeRight) * 0.5f,
+                        centerY + dp(2.5f), paint);
+            }
 
             float dividerX = badgeRight + dp(6);
             paint.setColor(muted);
@@ -4366,7 +4373,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                     foreground, accent, beforeAlpha);
             drawEditorState(canvas, example.after, dp(106),
                     foreground, accent, afterAlpha);
-            drawGuideModeLine(canvas, height - dp(38), height - dp(14),
+            drawGuideModeLine(canvas, height - dp(42), height - dp(14),
                     deck, foreground, muted, accent, p);
 
             float trackLeft = dp(9);
