@@ -2,6 +2,8 @@
 
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
+- Guard the lesson practice editor against selection callbacks during `EditText` superclass construction, before its command trace is initialized.
+
 - Render Standard QWERTY period keys with the normal printable-key surface in every input mode.
 
 - Add shared Readline/Emacs semantic comparison metadata, including explicit warnings that C-w and C-u have different meanings between the two profiles.
