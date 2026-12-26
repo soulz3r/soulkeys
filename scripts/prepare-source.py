@@ -2369,7 +2369,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         boolean handled;
         try {
             handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);
-            if (handled) mSoulKeysInputState.consumeLatchedModifiers();
+            mSoulKeysInputState.consumeLatchedModifiers();
         } finally {
             mModCtrl = mSoulKeysInputState.isControlActive();
             mModAlt = mSoulKeysInputState.isMetaActive();
@@ -2463,6 +2463,46 @@ def prepare_editor_modes(java_dir: Path) -> None:
         fail("Could not reset SoulKeys modifier state on input cancellation")
     text = text.replace(soft_cancel_anchor, soft_cancel_new)
 
+    on_text_start = text.find("    public void onText(CharSequence text) {")
+    on_text_end = text.find("\n    public void onCancel()", on_text_start + 1)
+    if on_text_start < 0 or on_text_end < 0:
+        fail("Could not locate LatinIME.onText callback")
+    on_text_source = text[on_text_start:on_text_end]
+    on_text_start_anchor = """        InputConnection ic = getCurrentInputConnection();
+        if (ic == null)
+            return;"""
+    if on_text_source.count(on_text_start_anchor) != 1:
+        fail("Could not locate text-backed key input lifecycle")
+    on_text_source = on_text_source.replace(
+        on_text_start_anchor,
+        on_text_start_anchor + """
+        mSoulKeysInputState.otherKeyPressed();
+        syncSoulKeysSoftModifiers();""",
+    )
+    text_key_anchor = """                handleCharacter(c, codes);
+                return;"""
+    if on_text_source.count(text_key_anchor) != 1:
+        fail("Could not locate predictive text-backed key completion")
+    on_text_source = on_text_source.replace(
+        text_key_anchor,
+        """                handleCharacter(c, codes);
+                mSoulKeysInputState.consumeLatchedModifiers();
+                syncSoulKeysSoftModifiers();
+                updateSoulKeysModeLine();
+                return;""",
+    )
+    text_commit_anchor = "        mEnteredText = text;"
+    if on_text_source.count(text_commit_anchor) != 1:
+        fail("Could not locate committed text-backed key completion")
+    on_text_source = on_text_source.replace(
+        text_commit_anchor,
+        text_commit_anchor + """
+        mSoulKeysInputState.consumeLatchedModifiers();
+        syncSoulKeysSoftModifiers();
+        updateSoulKeysModeLine();""",
+    )
+    text = text[:on_text_start] + on_text_source + text[on_text_end:]
+
     onkey_anchor = '    public void onKey(int primaryCode, int[] keyCodes, int x, int y) {'
     if text.count(onkey_anchor) != 1:
         fail("Could not locate LatinIME onKey method")
@@ -2482,9 +2522,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return;
         }
         syncSoulKeysSoftModifiers();
-        if (handleSoulKeysEditorCommand(primaryCode)) {
-            mSoulKeysInputState.consumeLatchedModifiers();
-            syncSoulKeysSoftModifiers();
+        boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);
+        mSoulKeysInputState.consumeLatchedModifiers();
+        syncSoulKeysSoftModifiers();
+        if (soulKeysCommandHandled) {
             updateSoulKeysModeLine();
             mKeyboardSwitcher.onKey(primaryCode);
             mEnteredText = null;
@@ -2808,6 +2849,32 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "                repeatPreferences.getInt(\"soulkeys_repeat_start_delay\",\n"
         "                        res.getInteger(R.integer.config_delay_before_key_repeat_start))));",
     )
+    cancel_anchor = """    public void onCancelEvent(int x, int y, long eventTime) {
+        if (DEBUG)
+            debugLog("onCancelEvt:", x, y);
+        mHandler.cancelKeyTimers();
+        mHandler.cancelPopupPreview();
+        showKeyPreviewAndUpdateKey(NOT_A_KEY);
+        mIsInSlidingKeyInput = false;
+        int keyIndex = mKeyState.getKeyIndex();
+        if (isValidKeyIndex(keyIndex))
+           mProxy.invalidateKey(mKeys[keyIndex]);
+    }"""
+    cancel_replacement = """    public void onCancelEvent(int x, int y, long eventTime) {
+        if (DEBUG)
+            debugLog("onCancelEvt:", x, y);
+        mHandler.cancelKeyTimers();
+        mHandler.cancelPopupPreview();
+        showKeyPreviewAndUpdateKey(NOT_A_KEY);
+        mIsInSlidingKeyInput = false;
+        int keyIndex = mKeyState.getKeyIndex();
+        if (isValidKeyIndex(keyIndex))
+           mProxy.invalidateKey(mKeys[keyIndex]);
+        if (mListener != null) mListener.onCancel();
+    }"""
+    if tracker_text.count(cancel_anchor) != 1:
+        fail("Could not locate PointerTracker cancellation callback")
+    tracker_text = tracker_text.replace(cancel_anchor, cancel_replacement)
     tracker.write_text(tracker_text, encoding="utf-8")
 
     view = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardView.java"
