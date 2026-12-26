@@ -23,6 +23,8 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoftInputAdapter.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsGuide.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePreview.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideCurriculum.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePractice.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCommandResult.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutor.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCommands.java" \
