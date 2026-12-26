@@ -10,6 +10,8 @@ All notable SoulKeys changes are documented here.
 - Replace static Readline and Emacs before/after examples with replayable animated editor previews.
 - Show the active editor profile and live command state in each guide preview's bottom mode line; use a filled block cursor instead of a pipe.
 - Animate actual shortcut keycaps in every command preview, including latched Ctrl/Alt modifiers and ordered multi-stroke sequences; show the editor result after the key sequence completes.
+- Autoplay visible guide previews, loop them back to the start, and pause them while scrolled off-screen.
+- Use filled, palette-based Settings buttons with clear idle, focused, and pressed states.
 - Make on-screen Ctrl/Alt follow Shift's tap lifecycle: one tap enables, a slow second tap cancels, a quick double-tap locks, and a tap unlocks.
 - Increase the dedicated mode-line row to 30dp and give Readline a plain terminal `>_` identity without a separate logo badge.
 - Support held Ctrl/Alt chords alongside one-shot and locked modifier states.
