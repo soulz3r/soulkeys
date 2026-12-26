@@ -513,6 +513,7 @@ for marker in (
     "modifierReleased",
     "otherKeyPressed",
     "consumeLatchedModifiers",
+    "cancelPending",
     "clear",
     "long doubleTapTimeoutMs",
     "boolean doubleTap",
@@ -731,6 +732,10 @@ for marker in (
     "using a one-shot Alt latch for a held chord must consume it on release",
     "a locked Ctrl modifier must remain locked after a held chord",
     "a locked Alt modifier must remain locked after a held chord",
+    "pointer cancellation must preserve deliberate Ctrl and Alt locks",
+    "locked modifiers preserved through cancellation must still unlock on tap",
+    "pointer cancellation must clear one-shot modifiers without locks",
+    "pointer cancellation must release physically held soft modifiers",
 ):
     if marker not in foundation_test_source:
         sys.exit(f"Shift-matching Ctrl/Alt modifier regression coverage is missing: {marker}")
@@ -808,6 +813,15 @@ cancel_start = pointer_tracker_source.find("public void onCancelEvent(")
 if (cancel_start < 0 or "mListener.onCancel();" not in pointer_tracker_source[
         cancel_start:cancel_start + 1000]):
     sys.exit("Pointer cancellation must reach LatinIME to clear modifier state.")
+
+ime_cancel_start = ime_source.find("public void onCancel()")
+ime_cancel_end = ime_source.find("\n    private ", ime_cancel_start + 1)
+ime_cancel_source = ime_source[ime_cancel_start:ime_cancel_end] if (
+    ime_cancel_start >= 0 and ime_cancel_end > ime_cancel_start) else ""
+if "mSoulKeysInputState.cancelPending();" not in ime_cancel_source:
+    sys.exit("Touch cancellation must clear pending modifiers without dropping persistent locks.")
+if "mSoulKeysInputState.clear();" in ime_cancel_source:
+    sys.exit("Touch cancellation must not clear deliberate Ctrl/Alt locks.")
 
 shift_ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not shift_ime_path.is_file():
