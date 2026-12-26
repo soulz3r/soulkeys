@@ -818,7 +818,7 @@ for marker in (
     "modifierFor(keyCode)",
     "public SoulKeysInputController.Result onRepeat(",
     "repeatCount" ,
-    "controller.cancelPending()",
+    "controller.cancel(SoulKeysInputController.Source.SOFT)",
 ):
     if marker not in soft_adapter_source:
         sys.exit(f"Soft renderer adapter is missing: {marker}")
@@ -1463,6 +1463,8 @@ for marker in (
     "hardwareControl",
     "hardwareMeta",
     "consumeLatchedModifiers()",
+    "public synchronized void cancel(Source source)",
+    "public synchronized void cancelPending()",
     "public synchronized void resetSession()",
 ):
     if marker not in controller_source:
