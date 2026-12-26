@@ -3424,14 +3424,12 @@ public final class SoulKeysSettingsActivity extends Activity {
             return insets;
         });
         scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
-        scroll.setAlpha(0.96f);
-        scroll.setTranslationY(dp(5));
+        scroll.setAlpha(1.0f);
+        scroll.setTranslationY(0.0f);
         setContentView(scroll);
         settingsScrollView = scroll;
         scroll.post(() -> scroll.scrollTo(0, restoreScrollY));
         scroll.requestApplyInsets();
-        scroll.setAlpha(1.0f);
-        scroll.setTranslationY(0.0f);
     }
 
     @Override protected void onCreate(Bundle state) {
