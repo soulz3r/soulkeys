@@ -2849,7 +2849,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
             updateSoulKeysModeLine();
             return;
         }
-        mSoulKeysInputController.noteOtherKeyPressed();
         syncSoulKeysModifiers();
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();"""
