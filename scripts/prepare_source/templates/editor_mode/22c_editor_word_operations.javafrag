@@ -1,0 +1,103 @@
+    private Boolean handleSoulKeysEditorWordCommand(
+            InputConnection ic, String command, int argument, boolean hasNumericArgument,
+            boolean textRestricted, String before, String after) {
+        mSoulKeysCanRotateYank = false;
+        mSoulKeysLastYankLength = 0;
+        if ("backward-word".equals(command)) {
+            int chars = 0;
+            if (argument >= 0) {
+                String remaining = before;
+                int remainingWindow = 2048;
+                for (int i = 0; i < Math.min(100, argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordBefore(remaining, remainingWindow)) break;
+                    int step = previousWordLength(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    chars += step;
+                    remaining = remaining.substring(0, remaining.length() - step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
+                }
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                        before.codePointCount(before.length() - chars, before.length()));
+            } else {
+                String remaining = after;
+                int remainingWindow = 2048;
+                for (int i = 0; i < Math.min(100, -argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordAfter(remaining, remainingWindow)) break;
+                    int step = SoulKeysReadline.nextWordEnd(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    chars += step;
+                    remaining = remaining.substring(step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
+                }
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                        after.codePointCount(0, chars));
+            }
+            return Boolean.TRUE;
+        }
+        if ("forward-word".equals(command)) {
+            int chars = 0;
+            if (argument >= 0) {
+                String remaining = after;
+                int remainingWindow = 2048;
+                for (int i = 0; i < Math.min(100, argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordAfter(remaining, remainingWindow)) break;
+                    int step = SoulKeysReadline.nextWordEnd(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    chars += step;
+                    remaining = remaining.substring(step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
+                }
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                        after.codePointCount(0, chars));
+            } else {
+                String remaining = before;
+                int remainingWindow = 2048;
+                for (int i = 0; i < Math.min(100, -argument); i++) {
+                    if (!SoulKeysReadline.hasCompleteWordBefore(remaining, remainingWindow)) break;
+                    int step = previousWordLength(remaining);
+                    if (step <= 0 || step > remaining.length()) break;
+                    chars += step;
+                    remaining = remaining.substring(0, remaining.length() - step);
+                    remainingWindow = Math.max(0, remainingWindow - step);
+                }
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                        before.codePointCount(before.length() - chars, before.length()));
+            }
+            return Boolean.TRUE;
+        }
+        if ("transpose-chars".equals(command)) {
+            SoulKeysReadline.Edit edit = SoulKeysReadline.transposeCharacters(before, after);
+            applySoulKeysEdit(ic, edit, false);
+            return Boolean.TRUE;
+        }
+        if ("transpose-words".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordBefore(before, 2048)
+                    || !SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return Boolean.TRUE;
+            SoulKeysReadline.Edit edit = SoulKeysReadline.transposeWords(before, after);
+            applySoulKeysEdit(ic, edit, false);
+            return Boolean.TRUE;
+        }
+        if ("upcase-word".equals(command) || "downcase-word".equals(command)
+                || "capitalize-word".equals(command)) {
+            if (!SoulKeysReadline.hasCompleteWordAfter(after, 2048)) return Boolean.TRUE;
+            int wordStart = SoulKeysReadline.nextWordStart(after);
+            int wordEnd = SoulKeysReadline.nextWordEnd(after);
+            if (wordStart < wordEnd) {
+                String word = after.substring(wordStart, wordEnd);
+                String converted;
+                if ("upcase-word".equals(command)) {
+                    converted = word.toUpperCase(java.util.Locale.ROOT);
+                } else if ("downcase-word".equals(command)) {
+                    converted = word.toLowerCase(java.util.Locale.ROOT);
+                } else {
+                    int firstLength = Character.charCount(word.codePointAt(0));
+                    converted = word.substring(0, firstLength).toUpperCase(java.util.Locale.ROOT)
+                            + word.substring(firstLength).toLowerCase(java.util.Locale.ROOT);
+                }
+                ic.deleteSurroundingText(0, wordEnd);
+                ic.commitText(after.substring(0, wordStart) + converted, 1);
+            }
+            return Boolean.TRUE;
+        }
+        return null;
+    }
