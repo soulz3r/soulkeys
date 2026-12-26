@@ -303,7 +303,9 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "search repeat selects the next occurrence");
         result(executor.searchBackspace(editor), SoulKeysCommandResult.PENDING,
                 "search backspace removes the final query code point");
-        check(executor.searchQuery().equals("t"), "search backspace updates its query");
+        check(executor.searchQuery().equals("tw"), "search backspace removes exactly one query code point");
+        check(editor.selectionStart == 4 && editor.selectionEnd == 6,
+                "shortened search recomputes from the original forward-search origin");
         result(executor.cancel(editor), SoulKeysCommandResult.CANCELLED,
                 "C-g cancels search");
         check(editor.selectionStart == 0 && editor.selectionEnd == 0 && !executor.isSearching(),
@@ -344,6 +346,182 @@ public final class SoulKeysEmacsCommandExecutorTest {
                 "quit with no pending operation is a no-op");
     }
 
+
+    private static void testSentenceAndPageMovement() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor sentence = new FakeEditor("First. Second! Third?", 0);
+        result(executor.execute("end-of-sentence", 1, sentence), SoulKeysCommandResult.EXECUTED,
+                "end-of-sentence executes");
+        check(sentence.selectionEnd == 6, "end-of-sentence stops immediately after punctuation");
+        sentence.setSelection(sentence.text.length(), sentence.text.length());
+        result(executor.execute("beginning-of-sentence", 1, sentence), SoulKeysCommandResult.EXECUTED,
+                "beginning-of-sentence executes");
+        check(sentence.selectionEnd == 15,
+                "beginning-of-sentence skips punctuation and following whitespace");
+
+        FakeEditor pages = new FakeEditor("0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11", 0);
+        result(executor.execute("scroll-up", 1, pages), SoulKeysCommandResult.EXECUTED,
+                "scroll-up delegates a page movement to the editor");
+        check(pages.selectionEnd == 20, "scroll-up advances ten visual lines in the fake editor");
+        result(executor.execute("scroll-down", 1, pages), SoulKeysCommandResult.EXECUTED,
+                "scroll-down delegates a page movement to the editor");
+        check(pages.selectionEnd == 0, "scroll-down returns to the original visual line");
+    }
+
+    private static void testMarkExchangeRegionAndBuffer() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor editor = new FakeEditor("alpha beta", 2);
+        result(executor.execute("set-mark", 1, editor), SoulKeysCommandResult.EXECUTED,
+                "set-mark records the current point");
+        editor.setSelection(8, 8);
+        result(executor.execute("exchange-point-and-mark", 1, editor),
+                SoulKeysCommandResult.EXECUTED, "exchange-point-and-mark executes");
+        check(editor.selectionStart == 8 && editor.selectionEnd == 2 && executor.mark() == 8,
+                "exchange-point-and-mark swaps point and mark while retaining the region");
+        result(executor.execute("exchange-point-and-mark", 1, editor),
+                SoulKeysCommandResult.EXECUTED, "exchange-point-and-mark can be reversed");
+        check(editor.selectionStart == 2 && editor.selectionEnd == 8 && executor.mark() == 2,
+                "second exchange restores the original anchor and point");
+
+        result(executor.execute("upcase-region", 1, editor), SoulKeysCommandResult.EXECUTED,
+                "upcase-region uses the selected mark region");
+        check(editor.text.equals("alPHA BEta") && editor.selectionEnd == 8,
+                "upcase-region changes only the selected range and leaves point after it");
+        editor.setSelection(0, 5);
+        result(executor.execute("downcase-region", 1, editor), SoulKeysCommandResult.EXECUTED,
+                "downcase-region uses a native editor selection");
+        check(editor.text.equals("alpha BEta"), "downcase-region changes the native selection only");
+
+        result(executor.execute("select-buffer", 1, editor), SoulKeysCommandResult.EXECUTED,
+                "select-buffer selects the complete safe document");
+        check(editor.selectionStart == 0 && editor.selectionEnd == editor.text.length()
+                        && executor.mark() == 0,
+                "select-buffer places mark at buffer start and point at buffer end");
+    }
+
+    private static void testKillWordsAndYankRotation() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor forward = new FakeEditor("one two three", 4);
+        result(executor.execute("kill-word", 1, forward), SoulKeysCommandResult.EXECUTED,
+                "kill-word deletes the next word");
+        check(forward.text.equals("one  three") && forward.selectionEnd == 4,
+                "kill-word leaves point at the deletion start");
+        check(executor.killRingNewestFirst().get(0).equals("two"),
+                "kill-word stores the removed text in the kill ring");
+
+        FakeEditor backward = new FakeEditor("one two", 7);
+        SoulKeysEmacsCommandExecutor backwardExecutor = new SoulKeysEmacsCommandExecutor();
+        result(backwardExecutor.execute("backward-kill-word", 1, backward),
+                SoulKeysCommandResult.EXECUTED, "backward-kill-word deletes the previous word");
+        check(backward.text.equals("one ") && backward.selectionEnd == 4,
+                "backward-kill-word leaves point at the deletion start");
+        check(backwardExecutor.killRingNewestFirst().get(0).equals("two"),
+                "backward-kill-word stores its deleted text");
+
+        FakeEditor line = new FakeEditor("one\ntwo", 7);
+        result(backwardExecutor.execute("backward-kill-line", 1, line),
+                SoulKeysCommandResult.EXECUTED, "custom backward-kill-line executes");
+        check(line.text.equals("one\n") && line.selectionEnd == 4,
+                "backward-kill-line removes only text before point on the current line");
+
+        FakeEditor ring = new FakeEditor("alpha beta", 0);
+        SoulKeysEmacsCommandExecutor ringExecutor = new SoulKeysEmacsCommandExecutor();
+        ring.setSelection(0, 5);
+        result(ringExecutor.execute("copy-region", 1, ring), SoulKeysCommandResult.EXECUTED,
+                "first copy populates the kill ring");
+        ring.setSelection(6, 10);
+        result(ringExecutor.execute("copy-region", 1, ring), SoulKeysCommandResult.EXECUTED,
+                "second copy becomes the newest kill");
+        ring.setSelection(0, 0);
+        result(ringExecutor.execute("yank", 1, ring), SoulKeysCommandResult.EXECUTED,
+                "yank inserts the newest kill");
+        check(ring.text.equals("betaalpha beta") && ring.selectionEnd == 4,
+                "yank inserts at point and places point after inserted text");
+        result(ringExecutor.execute("rotate-yank", 1, ring), SoulKeysCommandResult.EXECUTED,
+                "rotate-yank replaces the immediately preceding yank");
+        check(ring.text.equals("alphaalpha beta") && ring.selectionEnd == 5,
+                "yank rotation replaces the old yank without disturbing surrounding text");
+        ringExecutor.noteOtherInput();
+        result(ringExecutor.execute("rotate-yank", 1, ring), SoulKeysCommandResult.NO_OP,
+                "unrelated input invalidates yank rotation");
+    }
+
+    private static void testInsertionIndentationAndLineOperations() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor indent = new FakeEditor("    item", 4);
+        result(executor.execute("newline-and-indent", 1, indent), SoulKeysCommandResult.EXECUTED,
+                "newline-and-indent executes");
+        check(indent.text.equals("    \n    item") && indent.selectionEnd == 9,
+                "newline-and-indent copies the current line's leading indentation");
+
+        FakeEditor tab = new FakeEditor("x", 1);
+        result(executor.execute("indent-tab", 1, tab), SoulKeysCommandResult.EXECUTED,
+                "indent-tab executes");
+        check(tab.text.equals("x\t") && tab.selectionEnd == 2,
+                "indent-tab inserts one literal tab and advances point");
+
+        FakeEditor quote = new FakeEditor("x", 1);
+        result(executor.execute("quoted-insert", 1, quote), SoulKeysCommandResult.PENDING,
+                "quoted-insert arms the next-character operation");
+        check(quote.text.equals("x") && quote.selectionEnd == 1,
+                "quoted-insert does not edit until the literal character arrives");
+
+        FakeEditor join = new FakeEditor("hello\n    world", 10);
+        result(executor.execute("delete-indentation", 1, join), SoulKeysCommandResult.EXECUTED,
+                "delete-indentation joins the current line to the previous line");
+        check(join.text.equals("hello world") && join.selectionEnd == 6,
+                "delete-indentation removes newline and indentation and inserts one separator");
+
+        FakeEditor blanks = new FakeEditor("first\n\n\nsecond", 0);
+        result(executor.execute("delete-blank-lines", 1, blanks), SoulKeysCommandResult.EXECUTED,
+                "delete-blank-lines executes on a nonblank line");
+        check(blanks.text.equals("first\nsecond") && blanks.selectionEnd == 6,
+                "delete-blank-lines collapses the blank lines after point");
+
+        FakeEditor lines = new FakeEditor("one\ntwo\nthree", 5);
+        result(executor.execute("transpose-lines", 1, lines), SoulKeysCommandResult.EXECUTED,
+                "transpose-lines swaps the current line with its predecessor");
+        check(lines.text.equals("two\none\nthree") && lines.selectionEnd == 5,
+                "transpose-lines preserves line terminators and the cursor column");
+    }
+
+    private static void testArgumentBoundsAndPendingCommands() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor editor = new FakeEditor("x", 1);
+        result(executor.execute("goto-line", 1, false, editor), SoulKeysCommandResult.PENDING,
+                "goto-line without a numeric argument waits for line input");
+        result(executor.execute("newline", -1, editor), SoulKeysCommandResult.NO_OP,
+                "newline rejects a non-positive repetition count");
+        result(executor.execute("newline", 101, editor), SoulKeysCommandResult.EXECUTED,
+                "newline accepts a bounded positive numeric argument");
+        check(editor.text.length() == 101 && editor.selectionEnd == 101,
+                "numeric repetitions are capped at one hundred edits");
+    }
+
+    private static void testSearchNoMatchAndQueryReset() {
+        SoulKeysEmacsCommandExecutor executor = new SoulKeysEmacsCommandExecutor();
+        FakeEditor editor = new FakeEditor("alpha beta", 2);
+        result(executor.execute("isearch-forward", 1, editor), SoulKeysCommandResult.PENDING,
+                "search starts from the active cursor");
+        result(executor.searchInput('z', editor), SoulKeysCommandResult.PENDING,
+                "search remains pending when no match exists");
+        check(editor.selectionStart == 2 && editor.selectionEnd == 2,
+                "a missing search match does not move the editor selection");
+        result(executor.searchBackspace(editor), SoulKeysCommandResult.PENDING,
+                "search backspace accepts an empty query");
+        check(executor.searchQuery().isEmpty() && editor.selectionStart == 2
+                        && editor.selectionEnd == 2,
+                "removing the entire query restores the original selection");
+        result(executor.searchInput('b', editor), SoulKeysCommandResult.PENDING,
+                "search can continue after clearing a no-match query");
+        check(editor.selectionStart == 6 && editor.selectionEnd == 7,
+                "new search input is evaluated against the original search origin");
+        result(executor.acceptSearch(editor), SoulKeysCommandResult.EXECUTED,
+                "search accepts a new match after a no-match query");
+        check(editor.selectionStart == 7 && editor.selectionEnd == 7,
+                "accepted search leaves point at the end of the match");
+    }
+
     public static void main(String[] args) {
         testCursorAndUnicode();
         testWordAndLineMovement();
@@ -354,6 +532,12 @@ public final class SoulKeysEmacsCommandExecutorTest {
         testTransposeAndFormatting();
         testSearchAndCancellation();
         testCapabilitiesAndExplicitResults();
+        testSentenceAndPageMovement();
+        testMarkExchangeRegionAndBuffer();
+        testKillWordsAndYankRotation();
+        testInsertionIndentationAndLineOperations();
+        testArgumentBoundsAndPendingCommands();
+        testSearchNoMatchAndQueryReset();
         System.out.println("SoulKeys Emacs executor tests passed.");
     }
 
