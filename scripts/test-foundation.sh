@@ -13,6 +13,9 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCharacterPanel.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineNavigation.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineEditing.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineSearch.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineGuide.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java" \
@@ -26,7 +29,10 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideCurriculum.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePractice.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCommandResult.java" \
-  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutor.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsIncrementalSearch.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsKillRing.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsLineNavigation.java" \
+"$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutor.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCommands.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalForwarder.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCapabilities.java" \
