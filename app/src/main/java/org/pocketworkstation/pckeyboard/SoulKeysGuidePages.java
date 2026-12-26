@@ -414,38 +414,38 @@ final class SoulKeysGuidePages {
     }
 
 
-    private boolean isEmacsChapterPage(String page) {
+    boolean isEmacsChapterPage(String page) {
         return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_EMACS_CHAPTER_PREFIX);
     }
 
-    private boolean isReadlineChapterPage(String page) {
+    boolean isReadlineChapterPage(String page) {
         return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_READLINE_CHAPTER_PREFIX);
     }
 
-    private boolean isEmacsLessonPage(String page) {
+    boolean isEmacsLessonPage(String page) {
         return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX);
     }
 
-    private boolean isReadlineLessonPage(String page) {
+    boolean isReadlineLessonPage(String page) {
         return page != null && page.startsWith(SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX);
     }
 
-    private boolean isGuideSubPage(String page) {
+    boolean isGuideSubPage(String page) {
         return isEmacsChapterPage(page) || isReadlineChapterPage(page)
                 || isEmacsLessonPage(page) || isReadlineLessonPage(page);
     }
 
-    private String guideChapterPage(boolean emacs, String category) {
+    String guideChapterPage(boolean emacs, String category) {
         return (emacs ? SoulKeysSettingsActivity.PAGE_EMACS_CHAPTER_PREFIX : SoulKeysSettingsActivity.PAGE_READLINE_CHAPTER_PREFIX)
                 + category;
     }
 
-    private String guideLessonPage(boolean emacs, String category, String command) {
+    String guideLessonPage(boolean emacs, String category, String command) {
         return (emacs ? SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX : SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX)
                 + category + ":" + command;
     }
 
-    private String guideLessonCategory(String page) {
+    String guideLessonCategory(String page) {
         String prefix = isEmacsLessonPage(page) ? SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX
                 : isReadlineLessonPage(page) ? SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX : "";
         if (prefix.isEmpty()) return "";
@@ -453,7 +453,7 @@ final class SoulKeysGuidePages {
         return separator < 0 ? "" : page.substring(prefix.length(), separator);
     }
 
-    private String guideLessonCommand(String page) {
+    String guideLessonCommand(String page) {
         String prefix = isEmacsLessonPage(page) ? SoulKeysSettingsActivity.PAGE_EMACS_LESSON_PREFIX
                 : isReadlineLessonPage(page) ? SoulKeysSettingsActivity.PAGE_READLINE_LESSON_PREFIX : "";
         if (prefix.isEmpty()) return "";
@@ -461,7 +461,7 @@ final class SoulKeysGuidePages {
         return separator < 0 ? "" : page.substring(separator + 1);
     }
 
-    private String guideParentPage(String page) {
+    String guideParentPage(String page) {
         if (isEmacsChapterPage(page)) return SoulKeysSettingsActivity.PAGE_EMACS;
         if (isEmacsLessonPage(page)) return guideChapterPage(true, guideLessonCategory(page));
         if (isReadlineChapterPage(page)) return SoulKeysSettingsActivity.PAGE_READLINE;
