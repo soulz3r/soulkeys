@@ -2446,7 +2446,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // User released a finger outside any key.
         InputConnection current = getCurrentInputConnection();
         if (mSoulKeysSearchActive) clearSoulKeysSearch(current, true);
-        mSoulKeysInputState.clear();
+        mSoulKeysInputState.cancelPending();
         syncSoulKeysSoftModifiers();
         mSoulKeysEmacsEngine.cancel();
         mSoulKeysArgumentActive = false;
