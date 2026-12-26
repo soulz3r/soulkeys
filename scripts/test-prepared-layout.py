@@ -491,9 +491,15 @@ for marker in (
 
     if marker not in input_state_source:
         sys.exit(f"Soft modifier state machine is missing: {marker}")
-if "slow second Ctrl tap" not in foundation_test_source if "foundation_test_source" in globals() else False:
-    sys.exit("Modifier tests must cover Shift-matching slow-second-tap cancellation.")
 
+for modifier in ("CONTROL", "META"):
+    call = ime_source.find(
+        "mSoulKeysInputState.modifierReleased(SoulKeysInputState." + modifier)
+    call_end = ime_source.find(");", call)
+    call_source = ime_source[call:call_end + 2] if call >= 0 and call_end >= 0 else ""
+    if ("android.os.SystemClock.uptimeMillis()" not in call_source
+            or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in call_source):
+        sys.exit(f"{modifier} must use Shift's monotonic double-tap timing.")
 readline_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysReadline.java"
 if not readline_path.is_file():
     sys.exit("Missing prepared Unicode-safe Readline operations.")
@@ -668,6 +674,18 @@ for marker in (
 ):
     if marker not in foundation_test_source:
         sys.exit(f"Host-JVM release-candidate coverage is missing: {marker}")
+
+for marker in (
+    "slow second Ctrl tap",
+    "slow second Alt tap",
+    "quick second Ctrl tap must lock Ctrl",
+    "quick second Alt tap must lock Alt",
+    "tapping locked Ctrl must release it",
+    "tapping locked Alt must release it",
+    "consumed Ctrl tap must not count toward a later double tap",
+):
+    if marker not in foundation_test_source:
+        sys.exit(f"Shift-matching Ctrl/Alt modifier regression coverage is missing: {marker}")
 
 unbound_command_branch = ime_source.find(
     "dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE")
