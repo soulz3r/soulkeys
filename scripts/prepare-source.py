@@ -1422,18 +1422,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             if (argument < 0) backwards = !backwards;
             int target = point;
             for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
-                if (backwards) {
-                    int boundary = value.lastIndexOf("\n\n", Math.max(-1, target - 1));
-                    target = boundary < 0 ? 0 : boundary + 2;
-                } else {
-                    int boundary = value.indexOf("\n\n", target);
-                    target = boundary < 0 ? value.length() : boundary + 2;
-                }
-                while (target < value.length() && Character.isWhitespace(value.charAt(target))) {
-                    target++;
-                }
-                if (target < 0) target = 0;
-                if (target > value.length()) target = value.length();
+                target = backwards
+                        ? SoulKeysReadline.paragraphStart(value, target)
+                        : SoulKeysReadline.paragraphEnd(value, target);
             }
             ic.setSelection(extracted.startOffset + target, extracted.startOffset + target);
             return true;
