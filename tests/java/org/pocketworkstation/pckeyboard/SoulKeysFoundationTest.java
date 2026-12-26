@@ -49,6 +49,14 @@ public final class SoulKeysFoundationTest {
         check(result.status == SoulKeysGuidePractice.CheckStatus.ACTION_NOT_RECEIVED,
                 "moving a cursor by touching the field must not pass a navigation lesson");
 
+        SoulKeysGuidePractice.Trace touchedTrace = new SoulKeysGuidePractice.Trace();
+        touchedTrace.recordExternalSelectionChange();
+        touchedTrace.recordSelection();
+        result = SoulKeysGuidePractice.check(movement, movement.after.text,
+                movement.after.selectionStart, movement.after.selectionEnd, touchedTrace);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.ACTION_NOT_RECEIVED,
+                "touch repositioning must invalidate the practice attempt even after a keyboard action");
+
         SoulKeysGuidePractice.Trace movementTrace = new SoulKeysGuidePractice.Trace();
         movementTrace.recordSelection();
         result = SoulKeysGuidePractice.check(movement, movement.after.text,
