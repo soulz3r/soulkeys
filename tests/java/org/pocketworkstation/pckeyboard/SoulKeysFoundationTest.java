@@ -35,6 +35,87 @@ public final class SoulKeysFoundationTest {
         return new AppliedEdit(result, start + edit.replacement.length());
     }
 
+    private static void testGuidePracticeValidation() {
+        SoulKeysGuidePractice.Scenario movement = SoulKeysGuidePractice.forCommand(
+                "backward-char", true,
+                "The quick▏ brown fox", "The quic▏k brown fox");
+        check(movement != null && movement.isCheckable()
+                        && movement.checkType == SoulKeysGuidePractice.CheckType.CURSOR_MOVE,
+                "cursor-only lessons must use an explicit cursor verification policy");
+        SoulKeysGuidePractice.CheckResult result = SoulKeysGuidePractice.check(
+                movement, movement.after.text,
+                movement.after.selectionStart, movement.after.selectionEnd,
+                new SoulKeysGuidePractice.Trace());
+        check(result.status == SoulKeysGuidePractice.CheckStatus.ACTION_NOT_RECEIVED,
+                "moving a cursor by touching the field must not pass a navigation lesson");
+
+        SoulKeysGuidePractice.Trace movementTrace = new SoulKeysGuidePractice.Trace();
+        movementTrace.recordSelection();
+        result = SoulKeysGuidePractice.check(movement, movement.after.text,
+                movement.after.selectionStart + 1, movement.after.selectionEnd + 1,
+                movementTrace);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.CURSOR_MISMATCH,
+                "navigation must reject a cursor at the wrong offset");
+        result = SoulKeysGuidePractice.check(movement, movement.after.text,
+                movement.after.selectionStart, movement.after.selectionEnd, movementTrace);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.PASSED,
+                "navigation passes only after an editor selection operation reaches the exact cursor");
+
+        SoulKeysGuidePractice.Scenario multiline = SoulKeysGuidePractice.forCommand(
+                "next-line", true,
+                "first l▏ine\\nother line\\nthird line",
+                "first line\\nother l▏ine\\nthird line");
+        check(multiline.before.text.equals("first line\\nother line\\nthird line")
+                        && multiline.after.text.equals(multiline.before.text)
+                        && multiline.after.point() > multiline.before.point(),
+                "multiline navigation samples must preserve the full document and target cursor");
+
+        SoulKeysGuidePractice.Scenario selection = SoulKeysGuidePractice.forCommand(
+                "exchange-point-and-mark", true,
+                "The [quick brown]▏ fox", "The ▏[quick brown] fox");
+        check(selection.checkType == SoulKeysGuidePractice.CheckType.SELECTION
+                        && selection.before.selectionStart == 4
+                        && selection.before.selectionEnd == 15
+                        && selection.after.selectionStart == 15
+                        && selection.after.selectionEnd == 4,
+                "region practice must preserve the active end of a reversed selection");
+        SoulKeysGuidePractice.Trace selectionTrace = new SoulKeysGuidePractice.Trace();
+        selectionTrace.recordSelection();
+        result = SoulKeysGuidePractice.check(selection, selection.after.text,
+                selection.after.selectionStart, selection.after.selectionEnd, selectionTrace);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.PASSED,
+                "region exercises must verify the exact selected range and active end");
+
+        SoulKeysGuidePractice.Scenario edit = SoulKeysGuidePractice.forCommand(
+                "delete-char", true,
+                "The quick ▏brown fox", "The quick ▏rown fox");
+        SoulKeysGuidePractice.Trace editTrace = new SoulKeysGuidePractice.Trace();
+        editTrace.recordTextMutation();
+        result = SoulKeysGuidePractice.check(edit, edit.after.text,
+                edit.after.selectionStart, edit.after.selectionEnd, editTrace);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.PASSED,
+                "text-edit exercises must verify both resulting text and cursor");
+
+        SoulKeysGuidePractice.Scenario copy = SoulKeysGuidePractice.forCommand(
+                "copy-region", true, "", "");
+        check(copy.isCheckable()
+                        && copy.before.hasSelection()
+                        && copy.after.text.equals("The quick brown foxquick brown"),
+                "copy-region must be checked through an observable copy-and-yank workflow");
+        SoulKeysGuidePractice.Trace copyTrace = new SoulKeysGuidePractice.Trace();
+        copyTrace.recordTextMutation();
+        copyTrace.recordSelection();
+        result = SoulKeysGuidePractice.check(copy, copy.after.text,
+                copy.after.selectionStart, copy.after.selectionEnd, copyTrace);
+        check(result.status == SoulKeysGuidePractice.CheckStatus.PASSED,
+                "copy-region workflow must verify that copied text was actually yanked");
+
+        SoulKeysGuidePractice.Scenario internalState = SoulKeysGuidePractice.forCommand(
+                "quoted-insert", true, "TEXT: hello▏", "TEXT: hellox▏");
+        check(internalState != null && !internalState.isCheckable(),
+                "commands without an observable distinct field result must not get a fake pass");
+    }
+
     private static void testEditorModeDefaults() {
         check(SoulKeysModes.EditorEngine.defaultEngine()
                         == SoulKeysModes.EditorEngine.READLINE,
@@ -1464,6 +1545,7 @@ public final class SoulKeysFoundationTest {
             rejected = true;
         }
         check(rejected, "invalid profile IDs must be rejected");
+        testGuidePracticeValidation();
         testEditorModeDefaults();
         testKeyboardLayoutSeparation();
         testCharacterPanelCatalog();
