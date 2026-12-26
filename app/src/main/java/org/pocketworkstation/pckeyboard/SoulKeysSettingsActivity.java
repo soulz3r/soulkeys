@@ -3205,8 +3205,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         TextView relation = text(emacs
                 ? SoulKeysGuideCurriculum.readlineRelation(command)
-                : "Emacs comparison: this Readline lesson is listed separately. "
-                        + "The same-looking shortcut may have a different meaning.",
+                : SoulKeysGuideCurriculum.emacsRelation(command),
                 11, accentColor());
         LinearLayout.LayoutParams relationParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
