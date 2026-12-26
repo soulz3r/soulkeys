@@ -101,7 +101,7 @@ public final class SoulKeysProfile {
         this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "ripple", "zoom", "dissolve", "off");
         this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "bounce", "glow", "pulse", "tilt", "squish", "off");
         this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "elastic", "fade", "slide", "off");
-        this.soundPack = choose(soundPack, "gboard",
+        this.soundPack = choose(soundPack, "akko-lavenders",
                 "gboard", "click", "beep", "pop", "nk-creams", "typewriter",
                 "osu", "hitmarker", "fist-fight", "rubber-keys", "fart",
                 "akko-lavenders", "cherrymx-black-abs", "cherrymx-black-pbt",
@@ -119,7 +119,7 @@ public final class SoulKeysProfile {
                 SoulKeysModes.KeyboardLayout.TERMINAL,
                 SoulKeysModes.EditorEngine.READLINE, 30, 30,
                 "phosphor", 10, 2, "morph", "morph", "spring", "bounce",
-                "gboard", 65, false, false, true);
+                "akko-lavenders", 65, false, false, true);
     }
 
     private static int clamp(int value, int min, int max) {
