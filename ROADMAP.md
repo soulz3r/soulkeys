@@ -103,15 +103,16 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 
 **Goal:** turn the command reference into a guided learning product that teaches someone how to use an editing mode from zero, while keeping lessons synchronized with the runtime keymaps.
 
-**Implementation note:** The first vertical slice now provides shared semantic cross-mode comparison data and a dedicated editable practice field, reset action and self-check on each generated Readline/Emacs command card, alongside the existing animated walkthrough. See [the learning guide system](docs/LEARNING-GUIDE-SYSTEM.md). This does not complete the chapter landing pages, dedicated inner lesson navigation, persistent progress or configuration deep links below.
+**Implementation note:** Readline and Emacs now use an overview → chapter → individual lesson flow. Each lesson has its own shortcut explanation, animated walkthrough, editable practice field, reset, self-check and related-mode comparison. Chapter and lesson navigation are implemented; persistent progress, richer prerequisite tracking and configuration deep links remain open. See [the learning guide system](docs/LEARNING-GUIDE-SYSTEM.md).
 
 - [ ] Build one reusable, data-driven tutorial framework for Readline, Emacs and the future Vim guide; the framework owns chapters, lessons, prerequisites, key sequences, explanations, demos, practice samples, self-checks and related-mode comparisons.
-- [ ] Give each guide a landing page with a clear learning path, progress through chapters, and dedicated inner pages for individual lessons.
+- [x] Give each guide a landing page with a clear learning path, chapter pages, dedicated inner lesson pages, and previous/next lesson navigation.
+- [ ] Persist lesson completion and learning progress across Settings sessions.
 - [ ] Give every lesson a beginner explanation of what the command does, when to use it, how to press it on SoulKeys, exact before/after behavior, common mistakes and host-editor limitations.
-- [ ] Give every lesson a playable step-by-step demo with replay/reset controls and an actual editable practice field using the real SoulKeys IME command path, not a static mock editor.
-- [ ] Add a dedicated practice example per lesson, restore-sample action, task prompt and self-check result so learners can try the shortcut before moving on.
+- [x] Give every lesson a playable animated demo and an editable practice field using the real SoulKeys IME command path, not a static mock editor.
+- [x] Add a dedicated practice example per lesson, restore-sample action, task prompt and self-check result so learners can try the shortcut before moving on.
 - [ ] Generate the Emacs lesson inventory from the canonical Emacs keymap and command documentation; include custom bindings and visibly explain disabled overrides without inventing unsupported behavior.
-- [ ] Explain related Readline shortcuts beside Emacs lessons. Distinguish equivalent behavior, similar workflows with different shortcuts, and deliberately different semantics. At minimum teach Emacs C-w region-kill versus Readline C-w whitespace word-rubout, and Emacs C-u numeric argument versus Readline C-u backward line kill.
+- [x] Explain related Readline shortcuts beside Emacs lessons. Distinguish equivalent behavior, similar workflows with different shortcuts, and deliberately different semantics. At minimum teach Emacs C-w region-kill versus Readline C-w whitespace word-rubout, and Emacs C-u numeric argument versus Readline C-u backward line kill.
 - [ ] Build Readline lessons on the same framework and make cross-mode comparisons useful in both directions.
 - [ ] Keep Vim represented as a future guide mode in the shared architecture, but do not present it as executable until the Vim editing engine exists.
 - [ ] Integrate each lesson with Emacs keybinding configuration: show the effective shortcut, custom override, conflict/disabled state and direct route to edit/reset the binding.
