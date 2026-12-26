@@ -11,7 +11,10 @@ We retain the upstream pieces that already solve difficult keyboard problems:
 - SoulKeys' six-row compact layout as the default in portrait and landscape, with the former swipe-up extension row permanently visible.
 - Its keyboard model, key geometry, touch tracking, hit testing, rendering pipeline, and key-repeat machinery.
 - Its Android `InputMethodService` and `InputConnection` integration.
-- A selectable compact Space-key or dedicated seventh-row editor mode line.
+- A selectable compact Space-key or dedicated seventh-row editor status line.
+- The Emacs status identity is rendered as Unicode λ; the Standard identity uses the SoulKeys `>_` mark.
+- The status line tracks safe cursor position, mark/search/argument state and shows dynamically resolved next-key hints for multi-key prefixes.
+- The Emacs/Readline engine provides common Emacs movement, region, kill/yank, search, transpose, case, numeric-argument and line-editing commands where the Android host supports them.
 - Printable keys repeat while held instead of opening alternate-character popups.
 - Ampersand remains on Shift+7; there is no dedicated ampersand key.
 - Ctrl+A uses the Readline beginning-of-line behavior by default.
@@ -21,7 +24,7 @@ We do **not** retain the upstream product UI. The build removes the theme choose
 
 ## Versioning
 
-The current development version is **0.0.7**. The canonical version is stored in the root VERSION file. The 0.0.7 branch adds the GNU Readline/Emacs editing engine, guarded incremental search and region operations, Unicode-safe transpose and word movement, terminal-owned Ctrl/Meta forwarding, customizable multi-key keymaps and explicit host opt-in for undo/redo. It is not released yet. Do not create a v0.0.7 tag until the Android CI checks and physical-device regression tests pass.
+The current development version is **0.0.7**. The canonical version is stored in the root VERSION file. The 0.0.7 branch adds a broader Emacs/Readline editing map, guarded incremental search and region operations, Unicode-safe editing, terminal-owned Ctrl/Meta forwarding, customizable multi-key keymaps, a live keyboard status line with dynamic prefix hints, and explicit host opt-in for undo/redo. It implements the Emacs editing commands that an Android IME can safely own, not desktop Emacs facilities such as Lisp evaluation, files, windows or application-owned buffers. It is not released yet. Do not create a v0.0.7 tag until the Android CI checks and physical-device regression tests pass.
 
 SoulKeys follows the Neovim Android release convention:
 
