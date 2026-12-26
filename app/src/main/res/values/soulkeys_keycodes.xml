@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <integer name="soulkeys_keycode_mode_line">-29001</integer>
+    <integer name="soulkeys_keycode_character_panel">-29002</integer>
 </resources>
