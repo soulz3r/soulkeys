@@ -55,7 +55,7 @@ The Readline and Emacs Settings guides are generated from the maps used by the d
 
 ### Vim mode
 
-The Vim Settings page remains a roadmap/learning placeholder in 0.0.8.2. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
+The Vim Settings page remains a roadmap/learning placeholder in 0.0.8.3. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
 
 ## 0.1.0 product target
 
