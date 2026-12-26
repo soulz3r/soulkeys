@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current development milestone:** 0.0.8.x internal milestones (public app version 0.0.8)  
+**Current development milestone and public app version:** 0.0.8.1  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
@@ -48,9 +48,9 @@ A milestone is complete only when its behavior is implemented, tested, documente
 
 The host audit confirms that every built-in binding has a runtime executor branch. Host-JVM edit-plan tests assert concrete text and cursor results for the operations extracted into the shared pure-Java layer. Touch/hardware event acceptance and cross-editor behavior still require real-device verification; a branch match or passing unit test does not prove every Android host implements the same optional capability.
 
-## 0.0.8 implementation milestones
+## 0.0.8.x implementation milestones
 
-The 0.0.8.x numbers are internal implementation milestone identifiers. They are not independent public releases or APK version codes.
+The active milestone number is also the app's public version. Keep VERSION, Android versionName, the monotonically increasing Android versionCode, APK filename, CI checks and release tag aligned with the active milestone. The current 0.0.8.1 build uses versionName 0.0.8.1, versionCode 8001 and APK name soulkeys-0.0.8.1.apk.
 
 ### 0.0.8.1 — Standard QWERTY layout
 
