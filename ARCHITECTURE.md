@@ -86,6 +86,26 @@ Region operations return <code>SoulKeysCommandResult</code>:
 
 The shortcut remains consumed when a valid command is attempted, but failed/unsupported region operations provide visible feedback. A no-region Emacs <code>C-w</code> is a valid no-op under kill-region semantics; Emacs word deletion uses <code>M-Backspace</code> or <code>M-d</code>. Readline <code>C-w</code> instead performs whitespace-delimited backward word deletion.
 
+### 4a. Emacs command execution contract
+
+The 0.0.8.3 command layer is separate from key resolution. The resolver identifies a command; the executor applies its documented behavior through an editor contract and returns a `SoulKeysCommandResult`. A shortcut being consumed is not proof that an edit succeeded.
+
+The result states are:
+
+- `NOT_HANDLED`: this executor does not own the command.
+- `PENDING`: the command has armed a multi-step interaction such as a prefix, numeric argument, search or quoted insertion.
+- `EXECUTED`: the host accepted the requested state or text change.
+- `NO_OP`: the command was valid but had no effect, for example a kill-region with no active region.
+- `UNSUPPORTED`: the editor does not expose the required safe capability.
+- `FAILED`: the host rejected a requested cursor, selection, undo, redo or text operation.
+- `CANCELLED`: an active interaction was explicitly cancelled and its origin state restored where applicable.
+
+The Emacs command contract records, for every registered command, its exact effect, point/mark result, signed-argument behavior, required editor capability and cancellation behavior. The guide and the host-JVM command tests must cover the same registry. A command cannot be advertised as implemented merely because its identifier normalizes or its binding resolves.
+
+The fake editor models a complete document, UTF-16 storage offsets, Unicode code-point movement, point, mark, selection, kill-ring history and optional undo/redo support. Tests assert resulting text and positions after command execution. Android adapters translate those operations to `InputConnection`; a missing capability must become `UNSUPPORTED`, never a fabricated success. The adapter must not expose a complete document when the host supplies only a partial extracted-text window.
+
+Search, numeric arguments and quoted insertion are stateful interactions. They report `PENDING` while awaiting input and `CANCELLED` when aborted. Yank rotation is valid only immediately after a successful yank; any unrelated command invalidates the rotation target.
+
 ### 5. Terminal and privacy policy
 
 Terminal ownership is checked before any editor text read. A <code>TYPE_NULL</code> terminal receives supported Ctrl control bytes and Escape-prefixed Meta sequences. SoulKeys must not inspect, select, delete, or rewrite the terminal's command buffer.
