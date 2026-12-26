@@ -771,6 +771,8 @@ settings_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKey
 if not settings_path.is_file():
     sys.exit("Missing prepared SoulKeys Settings activity.")
 settings_source = settings_path.read_text(encoding="utf-8")
+if '"Readline editing  ·  default"' not in settings_source:
+    sys.exit("Settings must identify Readline as the default editing profile.")
 home_start = settings_source.find("private void buildHome(LinearLayout root)")
 home_end = settings_source.find("\n    private void ", home_start + 1)
 if home_start < 0 or home_end < 0:
@@ -872,6 +874,15 @@ preferences_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/So
 preferences_source = preferences_path.read_text(encoding="utf-8")
 if "SoulKeysKeyboardSettings.migrateDefaults(preferences);" not in preferences_source:
     sys.exit("Existing installations are not migrated to the seventh-row mode-line default.")
+
+modes_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java"
+modes_source = modes_path.read_text(encoding="utf-8")
+if "public static EditorEngine defaultEngine()" not in modes_source or "return READLINE;" not in modes_source:
+    sys.exit("Readline must be the default editing engine.")
+if "SoulKeysModes.EditorEngine.defaultEngine()" not in preferences_source:
+    sys.exit("Missing editor-mode preferences must fall back to the Readline default.")
+if 'engine == null ? SoulKeysModes.EditorEngine.defaultEngine() : engine' not in preferences_source:
+    sys.exit("Resetting the editor engine must use the Readline default.")
 
 sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
 sound_manager_source = sound_manager_path.read_text(encoding="utf-8")
