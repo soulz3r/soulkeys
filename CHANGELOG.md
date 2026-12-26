@@ -2,6 +2,13 @@
 
 All notable SoulKeys changes are documented here.
 
+## 0.0.8 - Default behavior and learning polish
+
+- Make the dedicated seventh-row editor mode line the default for new installs and migrate the previously persisted compact default once on upgrade; compact Spacebar mode remains selectable.
+- Select the Akko Lavenders sound pack when no sound pack has been saved, including runtime playback, Settings, and newly created profiles. The separate master sound switch remains opt-in.
+- Replace static Readline and Emacs before/after examples with replayable animated editor previews.
+- Keep explicitly saved sound-pack choices and post-migration mode-line choices intact.
+
 ## 0.0.7 - GNU Readline and Emacs editing engine
 
 ### Release-candidate hardening
