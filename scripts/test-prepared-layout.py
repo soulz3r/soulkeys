@@ -720,7 +720,7 @@ if not settings_path.is_file():
     sys.exit("Missing prepared SoulKeys Settings activity.")
 settings_source = settings_path.read_text(encoding="utf-8")
 home_start = settings_source.find("private void buildHome(LinearLayout root)")
-home_end = settings_source.find("\\n    private void ", home_start + 1)
+home_end = settings_source.find("\n    private void ", home_start + 1)
 if home_start < 0 or home_end < 0:
     sys.exit("Could not inspect the Settings home navigation.")
 home_source = settings_source[home_start:home_end]
