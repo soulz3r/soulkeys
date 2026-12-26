@@ -1,0 +1,263 @@
+"""settings pages prepared-source checks."""
+
+from .common import *
+
+
+settings_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+if not settings_path.is_file():
+    sys.exit("Missing prepared SoulKeys Settings activity.")
+settings_source = settings_path.read_text(encoding="utf-8")
+for widget_name in (
+        "SoulKeysGuidePracticeEditText.java",
+        "SoulKeysControlDeckView.java",
+        "SoulKeysThemePreviewView.java",
+        "SoulKeysGuideMotionDemoView.java",
+        "SoulKeysMotionDemoView.java",
+        "SoulKeysGuidePages.java",
+        "SoulKeysGuideCatalog.java",
+        "SoulKeysGuideCommandReference.java"):
+    widget_path = base / "build/work/java/org/pocketworkstation/pckeyboard" / widget_name
+    if not widget_path.is_file():
+        sys.exit(f"Missing extracted Settings UI module: {widget_name}")
+    settings_source += "\n" + widget_path.read_text(encoding="utf-8")
+if '"Readline editing  ·  default"' not in settings_source:
+    sys.exit("Settings must identify Readline as the default editing profile.")
+home_start = settings_source.find("private void buildHome(LinearLayout root)")
+home_end = settings_source.find("\n    private void ", home_start + 1)
+if home_start < 0 or home_end < 0:
+    sys.exit("Could not inspect the Settings home navigation.")
+home_source = settings_source[home_start:home_end]
+if 'addDeckTile(fifthRow, "10", "Readline guide"' not in home_source:
+    sys.exit("The Settings home page must expose the Readline guide as a visible module.")
+if "PAGE_READLINE" not in home_source:
+    sys.exit("The Settings home Readline guide tile must open the Readline guide page.")
+
+emacs_keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+readline_keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java"
+for keymap_path in (emacs_keymap_path, readline_keymap_path):
+    if not keymap_path.is_file():
+        sys.exit(f"Missing built-in editing keymap: {keymap_path.name}")
+
+built_in_commands = set()
+for keymap_path in (emacs_keymap_path, readline_keymap_path):
+    keymap_source = keymap_path.read_text(encoding="utf-8")
+    built_in_commands.update(re.findall(
+        r'bind\([^,\n]*,\s*"([a-z][a-z0-9-]+)"\)', keymap_source))
+
+runtime_commands = set(re.findall(
+    r'"([a-z][a-z0-9-]+)"\.equals\(command\)', ime_source))
+missing_runtime_commands = sorted(built_in_commands - runtime_commands)
+if missing_runtime_commands:
+    sys.exit("Built-in keymap commands have no runtime executor: "
+             + ", ".join(missing_runtime_commands))
+
+for marker in (
+    "private boolean applySoulKeysEdit(",
+    "SoulKeysReadline.deleteCodePointsBefore(before, -argument)",
+    "SoulKeysReadline.deleteCodePointsAfter(after, argument)",
+    "SoulKeysReadline.deleteWhitespaceWordsBefore(before, argument, 2048)",
+    "SoulKeysReadline.deleteWordsBefore(before, argument, 2048)",
+    "SoulKeysReadline.killLineAfter(after, argument, 2048)",
+    "SoulKeysReadline.deleteIndentation(before, after, 2048)",
+    "SoulKeysReadline.paragraphRegion(value, point)",
+    "SoulKeysReadline.beginningOfSentence(before)",
+    "SoulKeysReadline.endOfSentence(after)",
+    "before.codePointCount(target, before.length())",
+    "after.codePointCount(0, boundary)",
+    "if (!\"yank\".equals(command) && !\"rotate-yank\".equals(command))",
+    "if (mSoulKeysSearchActive) clearSoulKeysSearch(current, true);",
+    "mSoulKeysGotoLinePromptActive = false;",
+    "mSoulKeysQuotedInsertActive = false;",
+    "mSoulKeysCanRotateYank = false;",
+):
+    if marker not in ime_source:
+        sys.exit(f"Prepared editor runtime is missing an audited behavior: {marker}")
+
+for marker in (
+    "addGuideCommandReference",
+    "SoulKeysGuidePreview.forCommand(command)",
+    "addGuidePrefixCard(root, true)",
+    "addGuidePrefixCard(root, false)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings guide walkthrough support is missing: {marker}")
+for marker in (
+    "pageScrollPositions.put(currentPage, settingsScrollView.getScrollY())",
+    "scroll.post(() -> scroll.scrollTo(0, restoreScrollY))",
+    "soulkeys.settings.scroll_y",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings navigation does not preserve scroll position: {marker}")
+
+for marker in (
+    "addGuideQuickStart(root, true)",
+    "addGuideQuickStart(root, false)",
+    "private CharSequence guidePreviewContent(",
+    "guideTouchInstruction(shortcut)",
+    "guidePages.guideShortcutSteps(shortcut)",
+    "private CharSequence guideShortcutKeycaps(String shortcut)",
+    'new android.text.SpannableStringBuilder("TAP  ")',
+    "NO KEYS  ·  POSITION THE CURSOR",
+    "keySequence.setText(guideShortcutKeycaps(",
+    '"C-Space"',
+    '"C-w"',
+    '"C-y"',
+    "new SoulKeysGuideMotionDemoView(this, shortcut, command, preview,",
+    "this.keyStrokes = host.guideShortcutSteps(this.shortcut)",
+    "private void drawGuideKeySequence(",
+    "drawGuideKeySequence(canvas",
+    'action = "TAP " + labels.get(activeToken);',
+    "boolean isLatched = modifiers.get(i)",
+    'if ("Backspace".equalsIgnoreCase(raw)) return "BKSP";',
+    'if ("Space".equalsIgnoreCase(raw)) return "SPACE";',
+    'canvas.drawText("→", x + separatorWidth * 0.5f,',
+    "KEYS RELEASED",
+    "progress < 0.64f",
+    "ValueAnimator.ofFloat(0.0f, 1.0f)",
+    "drawEditorState(canvas, example.before",
+    "drawEditorState(canvas, example.after",
+    "ANIMATED EDITOR PREVIEW",
+    "Play demo  ▶",
+    "KEY PRESSES  /  LIVE EDITOR PREVIEW",
+    'if ("READLINE".equals(editorMode))',
+    'canvas.drawText(">_", (badgeLeft + badgeRight) * 0.5f',
+    "drawGuideModeLine(canvas, height - host.dp(42), height - host.dp(14)",
+    "animator.setRepeatCount(0)",
+    "android.animation.AnimatorListenerAdapter",
+    "if (animator == animation)",
+    "animator.setDuration(Math.max(1L, 2200L * 100L / speed))",
+    "autoPlayStarted",
+    "canvas.drawText(step, (left + right) * 0.5f",
+    "SoulKeysGuidePreview.activeStepNumber(totalTokens, progress)",
+
+    "float right = getWidth() - host.dp(14)",
+    "float x = right - contentWidth * scale",
+    "drawGuideKeySequence(canvas, host.dp(67), host.dp(58), host.dp(76)",
+    "drawEditorState(canvas, example.before, host.dp(88)",
+    "getGlobalVisibleRect(visible)",
+    "host.dp(190)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
+
+guide_demo_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysGuideMotionDemoView.java"
+guide_demo_source = guide_demo_path.read_text(encoding="utf-8")
+if "ValueAnimator.INFINITE" in guide_demo_source:
+    sys.exit("Guide demos must play once and return to the beginning, not loop forever.")
+
+if settings_source.count("new Button(this)") != 7:
+    sys.exit("Every Settings button must be included in shared palette styling.")
+
+for marker in (
+    "private android.graphics.drawable.StateListDrawable buttonBackground(",
+    "button.setBackgroundTintList(null)",
+    "button.setBackground(buttonBackground(normal, pressed, radius, outline))",
+    "SoulKeysTheme.functionBackground(currentTheme())",
+    "SoulKeysTheme.pressedBackground(currentTheme())",
+    "styleSettingsButton(button, primary, 13)",
+    "styleSettingsButton(select, selected, 12)",
+    "styleSettingsButton(preview, false, 12)",
+    "styleSettingsButton(chip, active, 20)",
+    "styleSettingsButton(tile, selected, 12)",
+    "styleSettingsButton(back, false, 14)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings buttons are missing visible palette styling: {marker}")
+
+if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in settings_source:
+    sys.exit("Settings navigation must not fade or slide the entire screen on every rebuild.")
+if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
+    sys.exit("Settings content must be laid out at its final position without a transition flash.")
+
+if "Standard QWERTY layout" not in settings_source or "Terminal layout" not in settings_source:
+    sys.exit("Settings must expose both selectable keyboard layouts.")
+if ("SoulKeysPreferences.setKeyboardLayout(" not in settings_source
+        or "SoulKeysPreferences.getKeyboardLayout(prefs)" not in settings_source):
+    sys.exit("Keyboard layout selection is not persisted independently.")
+if "SoulKeysPreferences.setEditorEngine(" not in settings_source:
+    sys.exit("Editing engine selection must remain a separate Settings control.")
+if ('addTextHeightSlider(size, "Portrait height", "settings_height_portrait")' not in settings_source
+        or 'addTextHeightSlider(size, "Landscape height", "settings_height_landscape")' not in settings_source):
+    sys.exit("Standard keyboard must retain independent portrait and landscape height controls.")
+
+keyboard_defaults_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+keyboard_defaults = keyboard_defaults_path.read_text(encoding="utf-8")
+for marker in (
+    'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
+    'return oneOf(value, "seventh", "seventh", "space");',
+    "MODE_LINE_DEFAULT_MIGRATION_KEY",
+    "public static void migrateDefaults(SharedPreferences preferences)",
+):
+    if marker not in keyboard_defaults:
+        sys.exit(f"Keyboard settings are missing the seventh-row default/migration: {marker}")
+
+preferences_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
+preferences_source = preferences_path.read_text(encoding="utf-8")
+if "SoulKeysKeyboardSettings.migrateDefaults(preferences);" not in preferences_source:
+    sys.exit("Existing installations are not migrated to the seventh-row mode-line default.")
+
+modes_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java"
+modes_source = modes_path.read_text(encoding="utf-8")
+if "public static EditorEngine defaultEngine()" not in modes_source or "return READLINE;" not in modes_source:
+    sys.exit("Readline must be the default editing engine.")
+if "SoulKeysModes.EditorEngine.defaultEngine()" not in preferences_source:
+    sys.exit("Missing editor-mode preferences must fall back to the Readline default.")
+if 'engine == null ? SoulKeysModes.EditorEngine.defaultEngine() : engine' not in preferences_source:
+    sys.exit("Resetting the editor engine must use the Readline default.")
+
+sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
+sound_manager_source = sound_manager_path.read_text(encoding="utf-8")
+for marker in (
+    'private String selectedSound = "akko-lavenders";',
+    'preferences.getString("soulkeys_sound_pack", "akko-lavenders")',
+    'return "akko-lavenders";',
+):
+    if marker not in sound_manager_source:
+        sys.exit(f"Akko Lavenders is not the runtime sound fallback: {marker}")
+
+profile_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java"
+profile_source = profile_path.read_text(encoding="utf-8")
+for marker in (
+    'choose(soundPack, "akko-lavenders"',
+    '"akko-lavenders", 65, false, false, true',
+):
+    if marker not in profile_source:
+        sys.exit(f"Default profiles are missing the Akko Lavenders sound pack: {marker}")
+
+profile_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+profile_store_source = profile_store_path.read_text(encoding="utf-8")
+if 'preferences.getString("soulkeys_sound_pack", "akko-lavenders")' not in profile_store_source:
+    sys.exit("New profile captures do not use Akko Lavenders when no pack is saved.")
+
+settings_defaults = (
+    'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
+    'addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh"',
+    'new String[] {"seventh", "space"}',
+    'private String soundFilter = "Mechanical";',
+    '"Akko Lavenders is selected when no sound pack has been saved.',
+)
+for marker in settings_defaults:
+    if marker not in settings_source:
+        sys.exit(f"Settings UI is missing the new default selection: {marker}")
+
+for marker in (
+    "reportSoulKeysGuidePracticeCommand(ic, command);",
+    'ic, "prefix:" + dispatch.pendingPrefix',
+    'reportSoulKeysGuidePracticeCommand(ic, "keyboard-quit");',
+    "GUIDE_PRACTICE_COMMAND",
+    "editorInfo.privateImeOptions",
+):
+    if marker not in prepare_source:
+        sys.exit(f"Prepared IME is missing practice command signaling: {marker}")
+for marker in (
+    "final class SoulKeysGuidePracticeEditText extends EditText",
+    "if (trace != null && !suppressSelectionTracking && !inputConnectionOperation)",
+    'outAttrs.privateImeOptions = "com.soulz3r.soulkeys.GUIDE_PRACTICE"',
+    'trace.recordCommand(data.getString("command"))',
+    "firstPracticeTouch = true;",
+    "firstPracticeTouch = false;",
+    "String preferredGuideShortcut(",
+    "LinkedHashMap<String, String[]> unique",
+):
+    if marker not in settings_source:
+        sys.exit(f"Guide practice UI is missing: {marker}")
