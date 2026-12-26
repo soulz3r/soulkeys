@@ -440,13 +440,17 @@ if region_handler < 0:
 region_handler_source = ime_source[region_handler:region_handler + 3600]
 for marker in (
     "getSelectedText(0)",
-    "resolveAbsoluteRegion(mSoulKeysMark, point)",
+    "getSoulKeysActiveRegion(point)",
     "getSoulKeysMarkedText(ic, region, point)",
     "deleteSurroundingText(before, after)",
     "mSoulKeysMark = -1;",
 ):
     if marker not in region_handler_source:
         sys.exit(f"Region handler is missing cross-editor compatibility: {marker}")
+active_region = ime_source.find("private SoulKeysReadline.Region getSoulKeysActiveRegion(int point)")
+if active_region < 0 or "resolveAbsoluteRegion(mSoulKeysMark, point)" not in ime_source[
+        active_region:active_region + 700]:
+    sys.exit("Region handling must support both stored marks and native Android selections.")
 exchange_branch = ime_source.find('if ("exchange-point-and-mark".equals(command))')
 if exchange_branch < 0 or "ic.setSelection(point, mSoulKeysMark)" not in ime_source[
         exchange_branch:exchange_branch + 500]:
