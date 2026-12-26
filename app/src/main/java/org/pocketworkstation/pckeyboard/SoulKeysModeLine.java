@@ -73,12 +73,45 @@ public final class SoulKeysModeLine {
             if (codePoint == '\n') {
                 line++;
                 column = 1;
-            } else if (codePoint != '\r') {
-                column++;
+            } else if (codePoint == '\r') {
+                // CR is part of CRLF and does not add a visible column.
+            } else if (codePoint == '\t') {
+                int zeroBased = column - 1;
+                column = ((zeroBased / 8) + 1) * 8 + 1;
+            } else {
+                column += displayWidth(codePoint);
             }
             offset += width;
         }
         return "Ln " + line + " · Col " + column;
+    }
+
+    private static int displayWidth(int codePoint) {
+        int type = Character.getType(codePoint);
+        if (type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK
+                || Character.isISOControl(codePoint)
+                || codePoint == 0x200D
+                || (codePoint >= 0xFE00 && codePoint <= 0xFE0F)
+                || (codePoint >= 0xE0100 && codePoint <= 0xE01EF)) {
+            return 0;
+        }
+        if (codePoint >= 0x1100 && (
+                codePoint <= 0x115F
+                || codePoint == 0x2329 || codePoint == 0x232A
+                || (codePoint >= 0x2E80 && codePoint <= 0xA4CF && codePoint != 0x303F)
+                || (codePoint >= 0xAC00 && codePoint <= 0xD7A3)
+                || (codePoint >= 0xF900 && codePoint <= 0xFAFF)
+                || (codePoint >= 0xFE10 && codePoint <= 0xFE19)
+                || (codePoint >= 0xFE30 && codePoint <= 0xFE6F)
+                || (codePoint >= 0xFF00 && codePoint <= 0xFF60)
+                || (codePoint >= 0xFFE0 && codePoint <= 0xFFE6)
+                || (codePoint >= 0x1F300 && codePoint <= 0x1FAFF)
+                || (codePoint >= 0x20000 && codePoint <= 0x3FFFD))) {
+            return 2;
+        }
+        return 1;
     }
 
     /** Shared renderer entry point for Vim's modal states when that engine is enabled. */
