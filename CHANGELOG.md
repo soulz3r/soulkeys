@@ -8,7 +8,7 @@ All notable SoulKeys changes are documented here.
 - Make the dedicated seventh-row editor mode line the default for new installs and migrate the previously persisted compact default once on upgrade; compact Spacebar mode remains selectable.
 - Select the Akko Lavenders sound pack when no sound pack has been saved, including runtime playback, Settings, and newly created profiles. The separate master sound switch remains opt-in.
 - Replace static Readline and Emacs before/after examples with replayable animated editor previews.
-- Audit every built-in guide example against its edit operation; correct cursor direction, deletion results, character transposition, sentence and paragraph navigation, line joining, mark/region state, quoted insertion, and kill-ring rotation.
+- Audit every built-in guide example against its edit operation; correct cursor direction, deletion results, character and line transposition, sentence and paragraph navigation, blank-line deletion, line joining, mark/region state, quoted insertion, and kill-ring rotation.
 - Make the Emacs quick start demonstrate setting the mark first, extending the region with two M-f commands, then killing and yanking it.
 - Play each visible guide preview once, return its timeline to the beginning when finished, and let the Play demo button restart it on demand.
 - Show the active editor profile and live command state in each guide preview's bottom mode line; use a filled block cursor instead of a pipe.
