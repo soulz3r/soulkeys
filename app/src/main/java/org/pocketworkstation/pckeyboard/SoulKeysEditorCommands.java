@@ -22,7 +22,7 @@ public final class SoulKeysEditorCommands {
                 "upcase-word", "downcase-word", "capitalize-word",
                 "upcase-region", "downcase-region",
                 "beginning-of-sentence", "end-of-sentence",
-                "open-line", "newline-and-indent", "indent-tab",
+                "open-line", "newline", "newline-and-indent", "indent-tab", "quoted-insert",
                 "delete-horizontal-space", "delete-indentation", "delete-blank-lines",
                 "transpose-lines", "mark-word", "mark-paragraph",
                 "isearch-backward", "isearch-forward",
