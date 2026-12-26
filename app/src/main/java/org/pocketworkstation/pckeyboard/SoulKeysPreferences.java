@@ -36,6 +36,7 @@ public final class SoulKeysPreferences {
 
     public static void migrate(SharedPreferences preferences) {
         if (preferences == null) return;
+        SoulKeysKeyboardSettings.migrateDefaults(preferences);
         SoulKeysModes.KeyboardLayout layout = getKeyboardLayout(preferences);
         SoulKeysModes.EditorEngine engine = getEditorEngine(preferences);
         String storedLayout = readString(preferences, KEYBOARD_LAYOUT);
