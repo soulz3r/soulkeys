@@ -108,7 +108,7 @@ public final class SoulKeysFoundationTest {
                 "copy-region", true, "", "");
         check(copy.isCheckable()
                         && copy.before.hasSelection()
-                        && copy.after.text.equals("The quick brown foxquick brown"),
+                        && copy.after.text.equals("The COPYME71B foxCOPYME71B"),
                 "copy-region must be checked through an observable copy-and-yank workflow");
         SoulKeysGuidePractice.Trace copyTrace = new SoulKeysGuidePractice.Trace();
         copyTrace.recordTextMutation();
