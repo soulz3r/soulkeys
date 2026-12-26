@@ -134,20 +134,42 @@ SoulKeys exposes three editing modes in its launcher/settings screen:
 
 The main keyboard offers two presentations of one adaptive, theme-aware editor status line: a compact overlay on the Space key (the default) or a dedicated seventh row. Emacs uses the Unicode `λ` identity; Standard uses the SoulKeys `>_` mark. The line tracks safe cursor position, search/mark state, numeric arguments, quoted insertion and pending prefixes. After a prefix, faded right-aligned next-key hints are generated from the active keymap, including custom bindings. `C-h b` opens the active binding reference. The main bottom row is Ctrl, Space, Alt. The permanent Fn key and dedicated main-layer arrows are no longer exposed. The legacy Fn resource remains internal for compatibility. Vim remains unavailable until its editing engine is implemented.
 
-Emacs mode currently implements:
+The mobile Emacs editing map implements these commands in normal, non-sensitive Android text fields:
 
 | Shortcut | Action |
 |---|---|
-| Ctrl+A / Ctrl+E | Beginning / end of current line |
-| Ctrl+B / Ctrl+F | Backward / forward one character |
-| Alt+B / Alt+F | Backward / forward one word |
-| Alt+D / Alt+Backspace | Kill next / previous word |
-| Ctrl+D / Ctrl+H | Delete character at / before cursor |
-| Ctrl+K / Ctrl+U | Kill to end / beginning of current line |
-| Ctrl+W | Kill previous word |
-| Ctrl+Y | Yank the last text killed by Ctrl+K, Ctrl+U, Ctrl+W, Alt+D or Alt+Backspace |
+| C-a / C-e | Beginning / end of line |
+| C-b / C-f | Backward / forward character |
+| C-p / C-n | Previous / next line |
+| C-v / M-v | Scroll down / up |
+| M-b / M-f | Backward / forward word |
+| M-a / M-e | Beginning / end of sentence |
+| M-{ / M-} | Backward / forward paragraph |
+| C-d / C-Backspace | Delete forward / backward |
+| C-k | Kill to end of line; a numeric argument repeats by lines |
+| C-w / M-w | Kill / copy the active region |
+| M-d / M-Backspace | Kill forward / backward word |
+| C-y / M-y | Yank / rotate the kill ring |
+| C-t / M-t | Transpose characters / words |
+| M-u / M-l / M-c | Uppercase / lowercase / capitalize next word |
+| C-Space / C-@ | Set mark |
+| C-x C-x / C-x h | Exchange point and mark / select the whole field |
+| C-r / C-s | Incremental reverse / forward search |
+| M-g g | Prompt for and jump to a line |
+| C-o / C-j | Open line / newline and indent |
+| C-m / C-Enter | Insert newline |
+| C-i / C-Tab | Insert tab |
+| C-q | Quote the next character |
+| M-\\ / M-^ | Delete horizontal whitespace / join with previous line |
+| C-x C-u / C-x C-l | Uppercase / lowercase region |
+| C-x C-o / C-x C-t | Delete blank lines / transpose lines |
+| M-< / M-> | Beginning / end of field |
+| C-/ / C-_ / C-x u | Undo, only when the host explicitly advertises support |
+| C-h b | Show the active built-in and custom keybindings |
 
-Ctrl+P/N history navigation, Ctrl+L redraw, Ctrl+C interrupt and other terminal-specific commands are intentionally passed through to the focused app. The editor mode preference is shared between the launcher/settings screen and the IME and persists across restarts.
+C-u, M-- and M-0 through M-9 provide universal and numeric arguments for repeatable commands. C-g cancels a pending prefix, numeric argument, quoted insert or search. C-x prefixes show the next available chords on the status line; the hints reflect the active customized keymap.
+
+This is the complete set of editing commands SoulKeys owns at the Android IME boundary, not a port of desktop Emacs. File operations, Lisp evaluation, window management, and application-owned buffer switching remain the responsibility of the focused app. In terminal fields, SoulKeys forwards Ctrl/Meta sequences to the terminal, so Readline or the shell handles its own editing and history. The editor mode preference is shared between the launcher/settings screen and the IME and persists across restarts.
 
 ## Current scope: keyboard foundation
 
