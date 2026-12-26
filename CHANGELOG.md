@@ -2,6 +2,8 @@
 
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
+- Render Standard QWERTY period keys with the normal printable-key surface in every input mode.
+
 - Add shared Readline/Emacs semantic comparison metadata, including explicit warnings that C-w and C-u have different meanings between the two profiles.
 - Split the Emacs and Readline guides into overview, chapter and individual lesson pages, with parent-aware back navigation and previous/next lesson controls.
 - Give every command lesson its own shortcut explanation, animated walkthrough, editable practice field, reset, self-check and cross-mode comparison.
