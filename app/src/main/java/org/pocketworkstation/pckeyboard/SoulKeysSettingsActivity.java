@@ -4061,7 +4061,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             String step = "";
             if (activeToken >= 0) {
                 String label = labels.get(activeToken);
-                action = (modifiers.get(activeToken) ? "TAP " : "PRESS ") + label;
+                action = "TAP " + label;
                 step = "STEP " + (activeStroke + 1) + "/" + keyStrokes.size();
             } else if (progress >= sequenceEnd) {
                 action = "KEYS RELEASED";
