@@ -911,10 +911,33 @@ for marker in (
     "drawEditorState(canvas, example.after",
     "ANIMATED EDITOR PREVIEW",
     "Replay demo  ↻",
+    "KEY PRESSES  /  LIVE EDITOR PREVIEW",
+    "animator.setRepeatCount(ValueAnimator.INFINITE)",
+    "animator.setRepeatMode(ValueAnimator.RESTART)",
+    "animator.setDuration(Math.max(1L, 2200L * 100L / speed))",
+    "if (animator == null && !prefs.getBoolean(\"soulkeys_reduce_motion\", false)",
+    "getGlobalVisibleRect(visible)",
     "dp(190)",
 ):
     if marker not in settings_source:
         sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
+
+for marker in (
+    "private android.graphics.drawable.StateListDrawable buttonBackground(",
+    "button.setBackgroundTintList(null)",
+    "button.setBackground(buttonBackground(normalColor, pressedColor, radius, strokeColor))",
+    "SoulKeysTheme.functionBackground(currentTheme())",
+    "SoulKeysTheme.pressedBackground(currentTheme())",
+    "styleSettingsButton(button, primary, 13)",
+    "styleSettingsButton(select, selected, 12)",
+    "styleSettingsButton(preview, false, 12)",
+    "styleSettingsButton(chip, active, 20)",
+    "styleSettingsButton(tile, selected, 12)",
+    "styleSettingsButton(back, false, 14)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings buttons are missing visible palette styling: {marker}")
+
 if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in settings_source:
     sys.exit("Settings navigation must not fade or slide the entire screen on every rebuild.")
 if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
