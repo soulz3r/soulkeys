@@ -159,7 +159,10 @@ for marker in (
     "mLanguageSwitcher.getLocaleCount() > 1",
     "key.soulKeysModeLineLanguage = languageCode",
     "key.soulKeysModeLineLanguageCount = languageCount",
+    "compactLanguageModeLine",
+    "primaryCode == ' '",
 ):
+
     if marker not in ime_source and marker not in (
             base / "scripts/prepare-source.py").read_text(encoding="utf-8"):
         sys.exit(f"The mode-line language control is incomplete: {marker}")
