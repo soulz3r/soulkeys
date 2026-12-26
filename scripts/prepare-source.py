@@ -1846,8 +1846,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 cursorPosition = SoulKeysModeLine.cursorPosition(snapshot.text, cursor);
             }
         }
-        String pendingPrefix = mSoulKeysKeySequence.pending();
+        String pendingPrefix = mSoulKeysQuotedInsertActive ? "QUOTE"
+                : (mSoulKeysArgumentActive
+                        ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
+                                + Math.max(1, mSoulKeysArgumentValue)
+                        : mSoulKeysKeySequence.pending());
         String availableBindings = pendingPrefix == null || pendingPrefix.isEmpty()
+                || mSoulKeysQuotedInsertActive || mSoulKeysArgumentActive
                 ? "" : SoulKeysKeymap.availableBindings(emacsMode,
                         SoulKeysKeymapStore.customBindings(modeLinePreferences), pendingPrefix);
         SoulKeysModeLine.Display display = SoulKeysModeLine.describe(
