@@ -2,6 +2,12 @@
 
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
+- Refactor source preparation into focused Python modules and ordered Java template fragments, with an architecture regression check in local verification.
+
+- Split Readline navigation, editing and search; isolate Emacs incremental search, kill-ring and line-navigation state; and move guide scenario generation out of practice validation.
+
+- Extract reusable Settings input and visualization views from the Activity, and divide foundation tests into feature-focused suites with the original runner preserved.
+
 - Guard the lesson practice editor against selection callbacks during `EditText` superclass construction, before its command trace is initialized.
 
 - Render Standard QWERTY period keys with the normal printable-key surface in every input mode.
