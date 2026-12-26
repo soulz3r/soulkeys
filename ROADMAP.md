@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current development milestone and public app version:** 0.0.8.1  
+**Current development milestone and public app version:** 0.0.8.2  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
@@ -50,7 +50,7 @@ The host audit confirms that every built-in binding has a runtime executor branc
 
 ## 0.0.8.x implementation milestones
 
-The active milestone number is also the app's public version. Keep VERSION, Android versionName, the monotonically increasing Android versionCode, APK filename, CI checks and release tag aligned with the active milestone. The current 0.0.8.1 build uses versionName 0.0.8.1, versionCode 8001 and APK name soulkeys-0.0.8.1.apk.
+The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. Keep VERSION, Android versionName, the monotonically increasing Android versionCode, APK filename, CI checks and release tag aligned with the active milestone. The current 0.0.8.2 build uses versionName 0.0.8.2, versionCode 8002 and APK name soulkeys-0.0.8.2.apk.
 
 ### 0.0.8.1 — Standard QWERTY layout
 
@@ -67,11 +67,14 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 
 ### 0.0.8.2 — Shared input controller
 
-- Define one normalized key-event model for soft and physical keyboards.
-- Centralize modifier state, tap-to-latch, held chords, repeat, release, cancellation, and input-session reset.
-- Remove device-capability decisions from editing-engine command resolution.
-- Keep the Hacker's Keyboard touch renderer behind an adapter during migration.
-- Test event sequences with deterministic host-side tests before connecting Android callbacks.
+**Goal:** route soft and physical keyboard input through one deterministic event and modifier lifecycle, without coupling editing engines to Android device details.
+
+- [ ] Define one normalized key-event model for soft and physical keyboards, including down, repeat, up, and cancellation.
+- [ ] Centralize modifier state, tap-to-latch, held chords, repeat, release, cancellation, and input-session reset.
+- [ ] Remove device-capability decisions from editing-engine command resolution.
+- [ ] Keep the Hacker's Keyboard touch renderer behind a narrow input adapter during migration.
+- [ ] Test event sequences with deterministic host-side tests before and after connecting Android callbacks.
+- [ ] Verify touch and hardware event parity, modifier lifecycle, repeat, focus changes, and keyboard dismissal on physical devices.
 
 ### 0.0.8.3 — Complete Emacs editing profile
 
