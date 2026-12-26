@@ -4,7 +4,8 @@ All notable SoulKeys changes are documented here.
 
 ## 0.0.8
 
-- Audited the Readline and Emacs guide walkthrough examples against their command semantics; corrected next-line column preservation, made the saved mark visible in its preview, and clarified that go-to-line moves the cursor rather than selecting a line. - Default behavior and learning polish
+- Audited the Readline and Emacs guide walkthrough examples against their command semantics; corrected next-line column preservation, made the saved mark visible in its preview, and clarified that go-to-line moves the cursor rather than selecting a line.
+- The animated guide mode-line step counter now advances for each individual key tap, including modifier and key presses within one shortcut, instead of counting only shortcut chords. - Default behavior and learning polish
 
 - Make Readline the default editing profile whenever no editor mode has been saved; preserve an explicitly saved Standard or Emacs choice.
 - Make the dedicated seventh-row editor mode line the default for new installs and migrate the previously persisted compact default once on upgrade; compact Spacebar mode remains selectable.
