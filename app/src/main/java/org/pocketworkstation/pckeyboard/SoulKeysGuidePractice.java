@@ -338,13 +338,20 @@ public final class SoulKeysGuidePractice {
             return new Scenario(name, instruction, null, CheckType.TEXT_EDIT,
                     initial, expected, requiredCommands);
         }
-        if (initial.selectionStart != expected.selectionStart
-                || initial.selectionEnd != expected.selectionEnd) {
-            return new Scenario(name, instruction, null, CheckType.SELECTION,
-                    initial, expected, requiredCommands);
+        if (initial.hasSelection() || expected.hasSelection()) {
+            if (initial.selectionStart != expected.selectionStart
+                    || initial.selectionEnd != expected.selectionEnd) {
+                return new Scenario(name, instruction, null, CheckType.SELECTION,
+                        initial, expected, requiredCommands);
+            }
         }
         if (initial.point() != expected.point()) {
             return new Scenario(name, instruction, null, CheckType.CURSOR_MOVE,
+                    initial, expected, requiredCommands);
+        }
+        if (initial.selectionStart != expected.selectionStart
+                || initial.selectionEnd != expected.selectionEnd) {
+            return new Scenario(name, instruction, null, CheckType.SELECTION,
                     initial, expected, requiredCommands);
         }
 
