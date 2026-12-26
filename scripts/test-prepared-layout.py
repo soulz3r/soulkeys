@@ -379,6 +379,9 @@ for marker in (
     "PAGE_APPEARANCE_LABELS",
     "PAGE_APPEARANCE_HINTS",
     "installedVersion()",
+    "isAppearancePage(page)",
+    "private void showCustomPaletteDialog(String returnPage)",
+    "renderPage(currentPage)",
 ):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
@@ -388,6 +391,7 @@ for marker in (
     'diagnostics.addView(text("Version  ·  " + installedVersion()',
     'about.addView(text("Version  ·  " + installedVersion()',
     'String report = "SoulKeys " + installedVersion()',
+    'intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-" + installedVersion() + ".json");',
 ):
     if marker not in activity:
         sys.exit(f"Settings version display is not package-driven: {marker}")
