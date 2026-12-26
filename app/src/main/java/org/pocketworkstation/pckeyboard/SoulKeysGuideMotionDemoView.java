@@ -415,7 +415,7 @@ import android.widget.TextView;
             String theme = host.currentTheme();
             int deck = SoulKeysTheme.keyboardBackground(theme);
             int panel = SoulKeysTheme.background(theme);
-            int foreground = SoulKeysTheme.text(theme, FALLBACK_TEXT);
+            int foreground = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
             int muted = SoulKeysTheme.hint(theme, host.mutedColor());
             int accent = SoulKeysTheme.accent(theme);
             float width = getWidth();
