@@ -39,6 +39,7 @@ expect_version "0.0.8.0" "8000"
 expect_version "0.0.8.1" "8001"
 expect_version "0.0.8.2" "8002"
 expect_version "0.0.8.3" "8003"
+expect_version "0.0.8.4" "8004"
 bash "$ROOT/scripts/check-build-ref.sh" "0.0.8.3" "0.0.8.3" >/dev/null
 bash "$ROOT/scripts/check-build-ref.sh" "0.0.8.3" "v0.0.8.3" >/dev/null
 bash "$ROOT/scripts/check-build-ref.sh" "0.0.8.3" "main" >/dev/null
