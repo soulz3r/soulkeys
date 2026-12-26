@@ -919,20 +919,29 @@ for marker in (
     "drawEditorState(canvas, example.before",
     "drawEditorState(canvas, example.after",
     "ANIMATED EDITOR PREVIEW",
-    "Replay demo  ↻",
+    "Play demo  ▶",
     "KEY PRESSES  /  LIVE EDITOR PREVIEW",
     'if ("READLINE".equals(editorMode))',
     'canvas.drawText(">_", (badgeLeft + badgeRight) * 0.5f',
     "drawGuideModeLine(canvas, height - dp(42), height - dp(14)",
-    "animator.setRepeatCount(ValueAnimator.INFINITE)",
-    "animator.setRepeatMode(ValueAnimator.RESTART)",
+    "animator.setRepeatCount(0)",
+    "android.animation.AnimatorListenerAdapter",
+    "if (animator == animation)",
     "animator.setDuration(Math.max(1L, 2200L * 100L / speed))",
-    "if (animator == null && !prefs.getBoolean(\"soulkeys_reduce_motion\", false)",
+    "autoPlayStarted",
+    "canvas.drawText(step, (left + right) * 0.5f",
+    "float right = getWidth() - dp(14)",
+    "float x = right - contentWidth * scale",
+    "drawGuideKeySequence(canvas, dp(67), dp(58), dp(76)",
+    "drawEditorState(canvas, example.before, dp(88)",
     "getGlobalVisibleRect(visible)",
     "dp(190)",
 ):
     if marker not in settings_source:
         sys.exit(f"Interactive guide keypress teaching support is missing: {marker}")
+
+if "ValueAnimator.INFINITE" in settings_source:
+    sys.exit("Guide demos must play once and return to the beginning, not loop forever.")
 
 if settings_source.count("new Button(this)") != 7:
     sys.exit("Every Settings button must be included in shared palette styling.")
