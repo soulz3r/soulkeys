@@ -51,6 +51,5 @@
             reportSoulKeysRegionResult(result, kill);
             return Boolean.TRUE;
         }
-        return Boolean.FALSE;
         return null;
     }
