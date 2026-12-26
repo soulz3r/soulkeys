@@ -78,10 +78,15 @@ public final class SoulKeysFoundationTest {
         modeLine = SoulKeysModeLine.describe(
                 "emacs", false, false, "C-x", false, false, "", false, false, false,
                 "Ln 8 · Col 14", "C-x C-x  ·  C-x h  ·  C-x u");
-        check("Ln 8 · Col 14".equals(modeLine.position)
+        check(modeLine.position.isEmpty()
                         && "C-x C-x  ·  C-x h  ·  C-x u".equals(modeLine.suggestions),
-                "mode line keeps cursor position and dynamic prefix suggestions as separate fields");
-        check("Ln 2 · Col 3".equals(SoulKeysModeLine.cursorPosition("one\\n😀x", 7))
+                "pending-prefix hints take priority over cursor position");
+        modeLine = SoulKeysModeLine.describe(
+                "emacs", false, false, "", false, false, "", false, false, false,
+                "Ln 8 · Col 14", "");
+        check("Ln 8 · Col 14".equals(modeLine.position),
+                "normal status state retains the live cursor position");
+        check("Ln 2 · Col 3".equals(SoulKeysModeLine.cursorPosition("one\n😀x", 7))
                         && "".equals(SoulKeysModeLine.cursorPosition("one", 4)),
                 "cursor position is Unicode-aware and rejects offsets outside the snapshot");
         modeLine = SoulKeysModeLine.describe(
