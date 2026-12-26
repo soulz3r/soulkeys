@@ -837,10 +837,12 @@ for marker in (
     "addGuideQuickStart(root, false)",
     "private CharSequence guidePreviewContent(",
     "guideTouchInstruction(shortcut)",
-    "guidePreviewContent(preview.before)",
-    "guidePreviewContent(applied[0] ? preview.after : preview.before)",
-    "LIVE PREVIEW  ·  BEFORE",
-    "Run preview",
+    "new GuideMotionDemoView(this, shortcut, command, preview)",
+    "ValueAnimator.ofFloat(0.0f, 1.0f)",
+    "drawEditorState(canvas, example.before",
+    "drawEditorState(canvas, example.after",
+    "ANIMATED EDITOR PREVIEW",
+    "Replay demo  ↻",
 ):
     if marker not in settings_source:
         sys.exit(f"Interactive guide teaching support is missing: {marker}")
