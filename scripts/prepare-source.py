@@ -1339,9 +1339,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysKillBuffer = "";
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
-    private final SoulKeysInputState mSoulKeysInputState = new SoulKeysInputState();
     private final SoulKeysInputController mSoulKeysInputController =
-            new SoulKeysInputController(mSoulKeysInputState);
+            new SoulKeysInputController();
+    private final SoulKeysSoftInputAdapter mSoulKeysSoftInputAdapter =
+            new SoulKeysSoftInputAdapter(mSoulKeysInputController,
+                    LatinKeyboardView.KEYCODE_CTRL_LEFT, LatinKeyboardView.KEYCODE_ALT_LEFT);
     private int mSoulKeysMark = -1;
     private final String[] mSoulKeysKillRing = new String[16];
     private int mSoulKeysKillRingIndex = -1;
@@ -1693,8 +1695,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }
 
     private boolean handleSoulKeysIncrementalSearch(int primaryCode, InputConnection ic) {
+        final boolean controlActive = mSoulKeysInputController.isControlActive();
+        final boolean metaActive = mSoulKeysInputController.isMetaActive();
         int key = Character.toLowerCase(primaryCode);
-        if ((mModCtrl && key == 'g') || primaryCode == 27) {
+        if ((controlActive && key == 'g') || primaryCode == 27) {
             clearSoulKeysSearch(ic, true);
             return true;
         }
@@ -1702,12 +1706,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
             clearSoulKeysSearch(ic, false);
             return true;
         }
-        if (mModCtrl && key == 'r') {
+        if (controlActive && key == 'r') {
             mSoulKeysSearchBackward = true;
             updateSoulKeysSearch(ic, true);
             return true;
         }
-        if (mModCtrl && key == 's') {
+        if (controlActive && key == 's') {
             mSoulKeysSearchBackward = false;
             updateSoulKeysSearch(ic, true);
             return true;
@@ -1717,7 +1721,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             updateSoulKeysSearch(ic, false);
             return true;
         }
-        if (!mModCtrl && !mModAlt && primaryCode >= 32
+        if (!controlActive && !metaActive && primaryCode >= 32
                 && Character.isValidCodePoint(primaryCode)
                 && !(primaryCode <= Character.MAX_VALUE
                         && Character.isSurrogate((char) primaryCode))
@@ -1737,47 +1741,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 || primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT;
     }
 
-    private void syncSoulKeysSoftModifiers() {
-        boolean control = mSoulKeysInputState.isControlActive();
-        boolean meta = mSoulKeysInputState.isMetaActive();
+    private void syncSoulKeysModifiers() {
+        boolean control = mSoulKeysInputController.isControlActive();
+        boolean meta = mSoulKeysInputController.isMetaActive();
         if (mModCtrl != control) setModCtrl(control);
         if (mModAlt != meta) setModAlt(meta);
-    }
-
-    private boolean handleSoulKeysSoftModifierPress(int primaryCode) {
-        if (primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT) {
-            mSoulKeysInputState.modifierPressed(SoulKeysInputState.CONTROL,
-                    android.os.SystemClock.uptimeMillis());
-            syncSoulKeysSoftModifiers();
-            return true;
-        }
-        if (primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT) {
-            mSoulKeysInputState.modifierPressed(SoulKeysInputState.META,
-                    android.os.SystemClock.uptimeMillis());
-            syncSoulKeysSoftModifiers();
-            return true;
-        }
-        return false;
-    }
-
-    private boolean handleSoulKeysSoftModifierRelease(int primaryCode) {
-        if (primaryCode == LatinKeyboardView.KEYCODE_CTRL_LEFT) {
-            mSoulKeysInputState.modifierReleased(SoulKeysInputState.CONTROL,
-                    android.os.SystemClock.uptimeMillis(),
-                    android.view.ViewConfiguration.getDoubleTapTimeout());
-            syncSoulKeysSoftModifiers();
-            updateSoulKeysModeLine();
-            return true;
-        }
-        if (primaryCode == LatinKeyboardView.KEYCODE_ALT_LEFT) {
-            mSoulKeysInputState.modifierReleased(SoulKeysInputState.META,
-                    android.os.SystemClock.uptimeMillis(),
-                    android.view.ViewConfiguration.getDoubleTapTimeout());
-            syncSoulKeysSoftModifiers();
-            updateSoulKeysModeLine();
-            return true;
-        }
-        return false;
     }
 
     private boolean handleSoulKeysEditorCommand(int primaryCode) {
@@ -1786,6 +1754,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     private boolean handleSoulKeysEditorCommand(
             int primaryCode, String hardwareKeyName) {
+        final boolean controlActive = mSoulKeysInputController.isControlActive();
+        final boolean metaActive = mSoulKeysInputController.isMetaActive();
         final InputConnection ic = getCurrentInputConnection();
         final SoulKeysEditorAdapter editorAdapter =
                 new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
@@ -1809,7 +1779,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         long sequenceNow = android.os.SystemClock.uptimeMillis();
         mSoulKeysEmacsEngine.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);
-        if (!mModCtrl && !mModAlt && !mSoulKeysEmacsEngine.hasPending()
+        if (!controlActive && !metaActive && !mSoulKeysEmacsEngine.hasPending()
                 && !mSoulKeysArgumentActive && !mSoulKeysQuotedInsertActive
                 && !mSoulKeysGotoLinePromptActive) {
             mSoulKeysCanRotateYank = false;
@@ -1838,7 +1808,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // Terminal InputConnections do not expose an editor buffer to SoulKeys.
         // Forward bytes before requesting any surrounding or extracted text.
         if (terminalOwned) {
-            if (editorAdapter.forwardTerminalChord(mModCtrl, mModAlt, keyName)) return true;
+            if (editorAdapter.forwardTerminalChord(controlActive, metaActive, keyName)) return true;
             mSoulKeysEmacsEngine.clear();
             return false;
         }
@@ -1857,7 +1827,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
 
-        if (mSoulKeysGotoLinePromptActive && !mModCtrl && !mModAlt) {
+        if (mSoulKeysGotoLinePromptActive && !controlActive && !metaActive) {
             if ("Enter".equals(keyName)) {
                 int requestedLine = mSoulKeysArgumentHasDigits
                         ? Math.max(1, mSoulKeysArgumentValue) : 1;
@@ -1888,8 +1858,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             }
         }
 
-        if (mSoulKeysGotoLinePromptActive && (mModCtrl || mModAlt)
-                && !(mModCtrl && "g".equalsIgnoreCase(keyName))) {
+        if (mSoulKeysGotoLinePromptActive && (controlActive || metaActive)
+                && !(controlActive && "g".equalsIgnoreCase(keyName))) {
             mSoulKeysGotoLinePromptActive = false;
             mSoulKeysArgumentActive = false;
             mSoulKeysArgumentHasDigits = false;
@@ -1897,7 +1867,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysArgumentValue = 1;
         }
 
-        if (mSoulKeysArgumentActive && !mModCtrl && !mModAlt
+        if (mSoulKeysArgumentActive && !controlActive && !metaActive
                 && keyName.length() == 1 && keyName.charAt(0) >= '0'
                 && keyName.charAt(0) <= '9') {
             int digit = keyName.charAt(0) - '0';
@@ -1910,7 +1880,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
 
-        if (mModCtrl && "g".equalsIgnoreCase(keyName)) {
+        if (controlActive && "g".equalsIgnoreCase(keyName)) {
             mSoulKeysEmacsEngine.cancel();
             mSoulKeysArgumentActive = false;
             mSoulKeysArgumentHasDigits = false;
@@ -1935,7 +1905,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 ? SoulKeysKeymapStore.customBindings(keymapPreferences)
                 : java.util.Collections.<String, String>emptyMap();
         SoulKeysEmacsEngine.Dispatch dispatch = mSoulKeysEmacsEngine.dispatch(
-                presetBindings, customBindings, mModCtrl, mModAlt, keyName, sequenceNow);
+                presetBindings, customBindings, controlActive, metaActive, keyName, sequenceNow);
         if (dispatch.status == SoulKeysEmacsEngine.Status.PREFIX_PENDING) {
             scheduleSoulKeysPrefixExpiry(dispatch.pendingPrefix);
             return true;
@@ -2698,6 +2668,20 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
     }
 
+    private int normalizeSoulKeysHardwareMetaState(int metaState) {
+        int normalized = 0;
+        if ((metaState & (KeyEvent.META_CTRL_ON
+                | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON)) != 0) {
+            normalized |= SoulKeysInputController.META_CONTROL;
+        }
+        if ((metaState & (KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON
+                | KeyEvent.META_ALT_RIGHT_ON | KeyEvent.META_META_ON
+                | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON)) != 0) {
+            normalized |= SoulKeysInputController.META_ALT;
+        }
+        return normalized;
+    }
+
     /**
      * Normalize Android hardware-key events through the same command resolver
      * used by the touch keyboard. Some Android builds deliver physical Ctrl/
@@ -2708,19 +2692,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         boolean alreadyConsumed = mSoulKeysConsumedHardwareKeys.contains(keyCode);
         if (alreadyConsumed && event.getRepeatCount() == 0) return true;
 
-        int metaState = event.getMetaState();
-        boolean control = (metaState & (KeyEvent.META_CTRL_ON
-                | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON)) != 0;
-        boolean alt = (metaState & (KeyEvent.META_ALT_ON
-                | KeyEvent.META_ALT_LEFT_ON | KeyEvent.META_ALT_RIGHT_ON)) != 0;
-        boolean meta = (metaState & (KeyEvent.META_META_ON
-                | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON)) != 0;
+        boolean control = mSoulKeysInputController.isControlActive();
+        boolean alt = mSoulKeysInputController.isMetaActive();
         boolean waiting = mSoulKeysEmacsEngine.hasPending()
                 || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
                 || mSoulKeysGotoLinePromptActive;
-        boolean softModifierLatched = mSoulKeysInputState.isControlActive()
-                || mSoulKeysInputState.isMetaActive();
-        if (!control && !alt && !meta && !waiting && !softModifierLatched) {
+        boolean softModifierActive = mSoulKeysInputController.isControlActive()
+                || mSoulKeysInputController.isMetaActive();
+        if (!control && !alt && !waiting && !softModifierActive) {
             return alreadyConsumed;
         }
 
@@ -2795,16 +2774,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return alreadyConsumed;
         }
 
-        mSoulKeysInputState.otherKeyPressed();
-        mModCtrl = control || mSoulKeysInputState.isControlActive();
-        mModAlt = alt || meta || mSoulKeysInputState.isMetaActive();
+        mSoulKeysInputController.noteOtherKeyPressed();
+        syncSoulKeysModifiers();
         boolean handled;
         try {
             handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);
-            mSoulKeysInputState.consumeLatchedModifiers();
+            mSoulKeysInputController.consumeLatchedModifiers();
         } finally {
-            mModCtrl = mSoulKeysInputState.isControlActive();
-            mModAlt = mSoulKeysInputState.isMetaActive();
+            syncSoulKeysModifiers();
         }
         if (!handled) return alreadyConsumed;
         mSoulKeysConsumedHardwareKeys.add(keyCode);
@@ -2836,6 +2813,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
             vibrate();
             playKeyClick(primaryCode);
         }
+        mSoulKeysSoftInputAdapter.onPress(primaryCode, Integer.toString(primaryCode),
+                android.os.SystemClock.uptimeMillis(),
+                android.view.ViewConfiguration.getDoubleTapTimeout());
+        if (isSoulKeysSoftModifier(primaryCode)) {
+            syncSoulKeysModifiers();
+            updateSoulKeysModeLine();
+            return;
+        }
+        syncSoulKeysModifiers();
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();"""
     soft_press_new = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
@@ -2847,8 +2833,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 primaryCode, Integer.toString(primaryCode), 0, 0,
                 android.os.SystemClock.uptimeMillis()));
         if (handleSoulKeysSoftModifierPress(primaryCode)) return;
-        mSoulKeysInputState.otherKeyPressed();
-        syncSoulKeysSoftModifiers();
+        mSoulKeysInputController.noteOtherKeyPressed();
+        syncSoulKeysModifiers();
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();"""
     if text.count(soft_press_anchor) != 1:
@@ -2857,6 +2843,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     soft_release_anchor = """        ((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())
                 .keyReleased();
+        mSoulKeysSoftInputAdapter.onRelease(primaryCode, Integer.toString(primaryCode),
+                android.os.SystemClock.uptimeMillis(),
+                android.view.ViewConfiguration.getDoubleTapTimeout());
+        if (isSoulKeysSoftModifier(primaryCode)) {
+            syncSoulKeysModifiers();
+            updateSoulKeysModeLine();
+            return;
+        }
         // vibrate();
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();
@@ -2885,8 +2879,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // User released a finger outside any key.
         InputConnection current = getCurrentInputConnection();
         if (mSoulKeysSearchActive) clearSoulKeysSearch(current, true);
-        mSoulKeysInputController.cancelPending();
-        syncSoulKeysSoftModifiers();
+        mSoulKeysSoftInputAdapter.cancel();
+        syncSoulKeysModifiers();
         mSoulKeysEmacsEngine.cancel();
         mSoulKeysArgumentActive = false;
         mSoulKeysArgumentHasDigits = false;
@@ -2916,14 +2910,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
     on_text_source = on_text_source.replace(
         on_text_start_anchor,
         on_text_start_anchor + """
-        mSoulKeysInputState.otherKeyPressed();
-        syncSoulKeysSoftModifiers();
+        mSoulKeysInputController.noteOtherKeyPressed();
+        syncSoulKeysModifiers();
         if ((mModCtrl || mModAlt)
                 && Character.codePointCount(text, 0, text.length()) == 1) {
             int primaryCode = Character.codePointAt(text, 0);
             if (handleSoulKeysEditorCommand(primaryCode)) {
-                mSoulKeysInputState.consumeLatchedModifiers();
-                syncSoulKeysSoftModifiers();
+                mSoulKeysInputController.consumeLatchedModifiers();
+                syncSoulKeysModifiers();
                 updateSoulKeysModeLine();
                 mKeyboardSwitcher.onKey(primaryCode);
                 mEnteredText = null;
@@ -2938,8 +2932,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     on_text_source = on_text_source.replace(
         text_key_anchor,
         """                handleCharacter(c, codes);
-                mSoulKeysInputState.consumeLatchedModifiers();
-                syncSoulKeysSoftModifiers();
+                mSoulKeysInputController.consumeLatchedModifiers();
+                syncSoulKeysModifiers();
                 updateSoulKeysModeLine();
                 return;""",
     )
@@ -2949,8 +2943,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     on_text_source = on_text_source.replace(
         text_commit_anchor,
         text_commit_anchor + """
-        mSoulKeysInputState.consumeLatchedModifiers();
-        syncSoulKeysSoftModifiers();
+        mSoulKeysInputController.consumeLatchedModifiers();
+        syncSoulKeysModifiers();
         updateSoulKeysModeLine();""",
     )
     text = text[:on_text_start] + on_text_source + text[on_text_end:]
@@ -2988,10 +2982,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mEnteredText = null;
             return;
         }
-        syncSoulKeysSoftModifiers();
+        syncSoulKeysModifiers();
         boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);
-        mSoulKeysInputState.consumeLatchedModifiers();
-        syncSoulKeysSoftModifiers();
+        mSoulKeysInputController.consumeLatchedModifiers();
+        syncSoulKeysModifiers();
         if (soulKeysCommandHandled) {
             updateSoulKeysModeLine();
             mKeyboardSwitcher.onKey(primaryCode);
@@ -3016,7 +3010,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
                 SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.HARDWARE,
                 keyCode, KeyEvent.keyCodeToString(keyCode), event.getRepeatCount(),
-                event.getMetaState(), event.getEventTime()));
+                normalizeSoulKeysHardwareMetaState(event.getMetaState()), event.getEventTime()));
         if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;
         switch (keyCode) {''',
     )
@@ -3033,7 +3027,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysInputController.accept(new SoulKeysInputController.KeyEvent(
                 SoulKeysInputController.Action.UP, SoulKeysInputController.Source.HARDWARE,
                 keyCode, KeyEvent.keyCodeToString(keyCode), 0,
-                event.getMetaState(), event.getEventTime()));
+                normalizeSoulKeysHardwareMetaState(event.getMetaState()), event.getEventTime()));
         if (handleSoulKeysHardwareKeyUp(keyCode)) return true;
         switch (keyCode) {''',
     )
@@ -3045,7 +3039,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         fail("Could not locate generated Ctrl modifier state")
     text = text.replace(ctrl_anchor, """        mKeyboardSwitcher.setCtrlIndicator(val);
         mModCtrl = val;
-        if (!val) mSoulKeysInputState.clearControlLatch();
+        if (!val) mSoulKeysInputController.clearControlLatch();
         updateSoulKeysModeLine();
     }""")
 
@@ -3056,7 +3050,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         fail("Could not locate generated Alt modifier state")
     text = text.replace(alt_anchor, """        mKeyboardSwitcher.setAltIndicator(val);
         mModAlt = val;
-        if (!val) mSoulKeysInputState.clearMetaLatch();
+        if (!val) mSoulKeysInputController.clearMetaLatch();
         updateSoulKeysModeLine();
     }""")
 
@@ -3064,7 +3058,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     if text.count(keyboard_ready_anchor) != 1:
         fail("Could not locate generated input-view keyboard initialization")
     text = text.replace(keyboard_ready_anchor, """        mKeyboardSwitcher.makeKeyboards(false);
-        syncSoulKeysSoftModifiers();
+        syncSoulKeysModifiers();
         updateSoulKeysModeLine();""")
 
     expiry_anchor = "        mSoulKeysEmacsEngine.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);"
