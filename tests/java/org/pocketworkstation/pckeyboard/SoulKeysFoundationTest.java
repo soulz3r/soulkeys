@@ -538,22 +538,24 @@ public final class SoulKeysFoundationTest {
         check(!state.isMetaActive(),
                 "a locked Alt modifier must still unlock on a later tap");
 
+        state.clear();
         state.modifierPressed(SoulKeysInputState.CONTROL, 9000L);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 6100L, timeout);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 9100L, timeout);
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
         check(!state.isControlActive(),
                 "a consumed one-shot Ctrl tap must clear its latch");
-        state.modifierPressed(SoulKeysInputState.CONTROL, 6200L);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 6300L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 9200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 9300L, timeout);
         check(state.isControlActive(),
                 "a consumed Ctrl tap must not count toward a later double tap");
         state.clearControlLatch();
 
-        state.modifierPressed(SoulKeysInputState.CONTROL, 7000L);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 7100L, timeout);
-        state.modifierPressed(SoulKeysInputState.CONTROL, 7200L);
-        state.modifierReleased(SoulKeysInputState.CONTROL, 7300L, timeout);
+        state.clear();
+        state.modifierPressed(SoulKeysInputState.CONTROL, 10000L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 10100L, timeout);
+        state.modifierPressed(SoulKeysInputState.CONTROL, 10200L);
+        state.modifierReleased(SoulKeysInputState.CONTROL, 10300L, timeout);
         state.clearControlLatch();
         check(state.isControlActive(),
                 "clearing a one-shot Ctrl latch must not clear a persistent lock");
