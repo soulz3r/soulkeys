@@ -210,9 +210,16 @@ for marker in (
     "if ((mModCtrl || mModAlt)",
     "Character.codePointCount(text, 0, text.length()) == 1",
     "handleSoulKeysEditorCommand(primaryCode)",
+    "mKeyboardSwitcher.onKey(primaryCode)",
 ):
     if marker not in text_callback:
         sys.exit("Text-backed keys must use the shared soft modifier command and consume lifecycle.")
+
+hardware_start = ime_source.find("private boolean handleSoulKeysHardwareKeyDown")
+hardware_end = ime_source.find("private boolean handleSoulKeysHardwareKeyUp", hardware_start + 1)
+hardware_source = ime_source[hardware_start:hardware_end] if hardware_start >= 0 and hardware_end > hardware_start else ""
+if "mSoulKeysInputState.otherKeyPressed();" not in hardware_source:
+    sys.exit("Hardware keys must mark a held on-screen modifier as a used chord.")
 
 if "mModCtrl = mSoulKeysInputState.isControlActive();" not in ime_source:
     sys.exit("Hardware modifier cleanup does not restore the shared soft modifier state.")
