@@ -24,6 +24,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsGuide.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePreview.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCommandResult.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutor.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCommands.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalForwarder.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCapabilities.java" \
@@ -31,6 +32,8 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysToneGenerator.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysShiftState.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutorTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
 
 java -cp "$TEST_DIR" org.pocketworkstation.pckeyboard.SoulKeysFoundationTest
+java -cp "$TEST_DIR" org.pocketworkstation.pckeyboard.SoulKeysEmacsCommandExecutorTest

@@ -76,6 +76,18 @@ require_cmd() { command -v "$1" >/dev/null 2>&1 || die "Missing command: $1"; }
 require_file() { [[ -f "$1" ]] || die "Missing file: $1"; }
 require_exec() { [[ -x "$1" ]] || die "Missing executable: $1"; }
 
+verify_build_ref() {
+  require_cmd git
+  local current_ref="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-}}"
+  if [[ -z "$current_ref" ]]; then
+    current_ref="$(git -C "$ROOT" symbolic-ref --quiet --short HEAD || true)"
+  fi
+  if [[ -z "$current_ref" ]]; then
+    current_ref="$(git -C "$ROOT" describe --tags --exact-match 2>/dev/null || true)"
+  fi
+  bash "$ROOT/scripts/check-build-ref.sh" "$VERSION_NAME" "$current_ref"
+}
+
 on_error() {
   local line="$1" status="$2"
   trap - ERR
@@ -317,6 +329,7 @@ main() {
     shift
   fi
   (("$#" == 0)) || die "Usage: ./build.sh [--no-serve]"
+  verify_build_ref
   check_host
   prepare_ndk
   prepare_source

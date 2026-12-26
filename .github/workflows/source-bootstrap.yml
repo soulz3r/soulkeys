@@ -2,7 +2,7 @@ name: Source bootstrap
 
 on:
   push:
-    branches: [main, '0.0.3', '0.0.6', '0.0.7', '0.0.8', '0.0.8.1', '0.0.8.2']
+    branches: [main, '0.0.3', '0.0.6', '0.0.7', '0.0.8', '0.0.8.1', '0.0.8.2', '0.0.8.3']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,11 +15,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify checked-out ref matches app version
+        shell: bash
+        run: |
+          VERSION_NAME="$(scripts/version.sh --name)"
+          BUILD_REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-}}"
+          bash scripts/check-build-ref.sh "$VERSION_NAME" "$BUILD_REF"
       - name: Check shell syntax
         run: |
           bash -n setup.sh
           bash -n scripts/fetch-upstream.sh
-          bash -n scripts/version.sh scripts/test-version.sh
+          bash -n scripts/version.sh scripts/check-build-ref.sh scripts/test-version.sh
       - name: Validate project version
         run: |
           VERSION_NAME="$(scripts/version.sh --name)"

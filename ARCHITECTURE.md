@@ -40,10 +40,10 @@ Mode selection is a product-level concern, separate from internal mode state:
 
 - Standard is the everyday typing engine.
 - The Readline profile owns an independent line-editing keymap, including whitespace-delimited `C-w` word rubout, line deletion, word operations, search, and numeric arguments. Its terminal-history and completion functions are not exposed as Android text-field operations.
-- The Emacs profile defines its own command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. `C-w` remains region killing; `M-Backspace` and `M-d` delete words. Prefix dispatch is shared with Readline, while several session states and Android editing operations remain in the generated IME handler.
+- The Emacs profile defines its own command map, prefix sequences, numeric arguments, mark/point semantics, and kill-ring behavior. `C-w` remains region killing; `M-Backspace` and `M-d` delete words. Prefix dispatch is shared with Readline. `SoulKeysEmacsCommandExecutor` owns platform-independent command semantics through a capability-aware editor interface, while `SoulKeysEditorAdapter` is the Android `InputConnection` boundary. The generated IME routes Emacs commands through that executor and reports its explicit result states.
 - Vim will own a separate modal state machine and command grammar. Vim Normal/Insert/Visual states must never be confused with switching between Standard, Emacs, and Vim.
 
-The current 0.0.8.2 normalized input owner is <code>SoulKeysInputController</code>. It embeds the pure <code>SoulKeysInputState</code> machine for soft Ctrl/Alt tap-to-latch, held chords, one-shot consumption, double-tap locking, unlock, and cancellation. The controller adds source-aware held-key tracking, normalized repeat/release events, hardware modifier snapshots, source-specific cancellation, and full session reset. Host-JVM tests cover those transitions and the adapter boundary.
+The normalized input owner is <code>SoulKeysInputController</code>. It embeds the pure <code>SoulKeysInputState</code> machine for soft Ctrl/Alt tap-to-latch, held chords, one-shot consumption, double-tap locking, unlock, and cancellation. The controller adds source-aware held-key tracking, normalized repeat/release events, hardware modifier snapshots, source-specific cancellation, and full session reset. Host-JVM tests cover those transitions and the adapter boundary.
 
 The shared command-sequence dispatcher is <code>SoulKeysEmacsEngine</code>. It accepts normalized key names and modifier flags and returns explicit resolution states:
 
@@ -85,6 +85,26 @@ Region operations return <code>SoulKeysCommandResult</code>:
 - <code>FAILED</code>: the host rejected the attempted edit.
 
 The shortcut remains consumed when a valid command is attempted, but failed/unsupported region operations provide visible feedback. A no-region Emacs <code>C-w</code> is a valid no-op under kill-region semantics; Emacs word deletion uses <code>M-Backspace</code> or <code>M-d</code>. Readline <code>C-w</code> instead performs whitespace-delimited backward word deletion.
+
+### 4a. Emacs command execution contract
+
+The 0.0.8.3 command layer is separate from key resolution. The resolver identifies a command; the executor applies its documented behavior through an editor contract and returns a `SoulKeysCommandResult`. A shortcut being consumed is not proof that an edit succeeded.
+
+The result states are:
+
+- `NOT_HANDLED`: this executor does not own the command.
+- `PENDING`: the command has armed a multi-step interaction such as a prefix, numeric argument, search or quoted insertion.
+- `EXECUTED`: the host accepted the requested state or text change.
+- `NO_OP`: the command was valid but had no effect, for example a kill-region with no active region.
+- `UNSUPPORTED`: the editor does not expose the required safe capability.
+- `FAILED`: the host rejected a requested cursor, selection, undo, redo or text operation.
+- `CANCELLED`: an active interaction was explicitly cancelled and its origin state restored where applicable.
+
+The Emacs command contract records, for every registered command, its exact effect, point/mark result, signed-argument behavior, required editor capability and cancellation behavior. The guide and the host-JVM command tests must cover the same registry. A command cannot be advertised as implemented merely because its identifier normalizes or its binding resolves.
+
+The fake editor models a complete document, UTF-16 storage offsets, Unicode code-point movement, point, mark, selection, kill-ring history and optional undo/redo support. Tests assert resulting text and positions after command execution. Android adapters translate those operations to `InputConnection`; a missing capability must become `UNSUPPORTED`, never a fabricated success. The adapter must not expose a complete document when the host supplies only a partial extracted-text window.
+
+Search, numeric arguments and quoted insertion are stateful interactions. They report `PENDING` while awaiting input and `CANCELLED` when aborted. Yank rotation is valid only immediately after a successful yank; any unrelated command invalidates the rotation target.
 
 ### 5. Terminal and privacy policy
 
@@ -170,3 +190,7 @@ Settings page rendering may rebuild the view after a selection. The Activity sto
 ## Release candidate verification
 
 The prepared-source check extracts the built-in command identifiers from both preset maps and verifies that every identifier has a corresponding runtime executor branch in generated <code>LatinIME</code>. This is a structural completeness check, not proof that every command works in every Android editor. Device acceptance must cover actual <code>InputConnection</code> behavior, hardware key metadata, touch modifier transitions, and host-specific unsupported capabilities. The local and GitHub release gates are documented in <code>docs/RELEASE-0.0.7.md</code>.
+
+## Build identity guard
+
+The public app version is read from the root `VERSION` file. `scripts/version.sh` derives the Android versionCode, Git tag name, and APK filename from that single value. Before any APK build work, `build.sh` identifies the checked-out branch or exact tag and runs `scripts/check-build-ref.sh`; a milestone branch must match `VERSION`, and a release build must use its matching version tag. `main` is allowed to build the version that has actually been merged there. The Android workflow repeats this check immediately after checkout, before installing Android SDK build components.

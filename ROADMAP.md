@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current development milestone and public app version:** 0.0.8.2  
+**Current development milestone and public app version:** 0.0.8.3  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
@@ -50,7 +50,7 @@ The host audit confirms that every built-in binding has a runtime executor branc
 
 ## 0.0.8.x implementation milestones
 
-The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.2 build uses versionName 0.0.8.2, versionCode 8002 and APK name soulkeys-0.0.8.2.apk.
+The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.3 build uses versionName 0.0.8.3, versionCode 8003 and APK name soulkeys-0.0.8.3.apk.
 
 ### 0.0.8.1 — Standard QWERTY layout
 
@@ -75,15 +75,29 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Keep the Hacker's Keyboard touch renderer behind a narrow soft-input adapter.
 - [x] Add deterministic host-side tests for source-specific key tracking, repeat, release, cancellation, modifier latching, and session reset.
 - [x] Route soft down/repeat/up/cancel and hardware down/repeat/up callbacks through normalized controller events; assert prepared IME wiring and session cleanup.
-- [ ] Re-run touch and hardware parity, modifier lifecycle, repeat, focus changes, and keyboard dismissal on a physical device after this migration.
+- [x] Re-run touch and hardware parity, modifier lifecycle, repeat, focus changes, and keyboard dismissal on a physical device after this migration (confirmed by the user for 0.0.8.2).
 
 ### 0.0.8.3 — Complete Emacs editing profile
 
-- Specify every supported Emacs command and exact behavior.
-- Complete cursor movement, word/line/paragraph operations, region and mark behavior, kill ring, yank rotation, search, numeric arguments, insertion, transformation, undo/redo capability handling, and cancellation.
-- Make command execution return explicit results.
-- Keep terminal behavior terminal-owned and editor privacy restrictions intact.
-- Add fake-editor tests asserting resulting text and cursor positions, not just command lookup.
+**Goal:** make every advertised Emacs command a specified, executable, capability-aware operation with observable results and deterministic behavioral tests.
+
+- [x] Define the exact built-in command and shortcut inventory, including prefix sequences, custom-only commands, and commands not bound in the default Emacs map.
+- [x] Specify movement semantics, Unicode/code-point behavior, word boundaries, logical line boundaries, vertical goal-column behavior, sentence rules, paragraph boundaries, and buffer-navigation requirements.
+- [x] Specify signed numeric-argument behavior and bounded repetition for every repeatable command.
+- [x] Complete mark, point, native selection, mark-word, mark-paragraph, exchange-point-and-mark, and full-buffer selection semantics.
+- [x] Make region copy/kill distinguish native selections from the saved mark and preserve the mark when an operation is unsupported or fails.
+- [x] Define kill-ring capacity, insertion order, duplicate handling, yank position, immediate yank rotation, and invalidation after unrelated commands.
+- [x] Complete incremental forward/reverse search, repeat, backspace, accept, no-match behavior, and cancellation/restoration.
+- [x] Complete quoted insertion, newline/open-line/newline-and-indent/tab, horizontal-space deletion, line joining, blank-line deletion, and line transposition.
+- [x] Complete character/word/line/region transformations with Unicode-safe boundaries and deterministic cursor placement.
+- [x] Treat undo and redo as explicit host capabilities; report unsupported operations instead of silently consuming them as successful.
+- [x] Make editor command execution return explicit outcomes: not handled, pending, executed, no-op, unsupported, failed, or cancelled.
+- [x] Keep terminal-owned input outside the editor executor. Never inspect terminal command buffers, password fields, or no-personalized-learning fields.
+- [x] Add a fake editor with observable text, point, mark, selection, kill ring, and undo/redo history.
+- [x] Assert resulting text, cursor, mark, selection, kill ring and state transitions for every command family, not only registry lookup.
+- [x] Verify prepared IME routing uses the same command executor and report contract tested by the host-JVM suite.
+- [x] Add the version-specific release acceptance checklist and persistent-key GitHub pre-release workflow.
+- [ ] Verify the completed Emacs workflow on representative Android editors and record capabilities that remain host-dependent.
 
 ### 0.0.8.4 — Emacs learning and configuration
 

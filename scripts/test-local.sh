@@ -4,6 +4,9 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
 
+BUILD_REF="$(git symbolic-ref --quiet --short HEAD || git describe --tags --exact-match 2>/dev/null || true)"
+bash scripts/check-build-ref.sh "$(scripts/version.sh --name)" "$BUILD_REF"
+
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Android}"
 BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
 HOST_OS="$(uname -s)"
@@ -18,7 +21,7 @@ export ANDROID_HOME ANDROID_BUILD_TOOLS="$BUILD_TOOLS"
 
 printf '\n== SoulKeys %s: local verification ==\n' "$(scripts/version.sh --name)"
 bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh \
-  scripts/test-version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh scripts/test-local.sh
+  scripts/check-build-ref.sh scripts/test-version.sh scripts/smoke-settings-emulator.sh scripts/test-foundation.sh scripts/test-local.sh
 python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py \
   scripts/soulkeys_sound.py scripts/test-prepared-layout.py
 

@@ -443,6 +443,17 @@ if "mSoulKeysEmacsEngine.dispatch(" not in ime_source:
 if "SoulKeysCommandResult handleSoulKeysRegion" not in ime_source:
     sys.exit("Region operations must expose execution outcomes.")
 
+if "mSoulKeysEmacsCommandExecutor.execute(" not in ime_source:
+    sys.exit("Emacs commands are not routed through the platform-independent executor.")
+if "new SoulKeysEmacsCommandExecutor()" not in ime_source:
+    sys.exit("The generated IME does not own a session-scoped Emacs command executor.")
+if "SoulKeysCommandResult execution" not in ime_source:
+    sys.exit("The generated IME is not consuming explicit Emacs execution outcomes.")
+if "handleSoulKeysExecutorSearch(" not in ime_source:
+    sys.exit("Incremental Emacs search is not routed through the command executor.")
+if "mSoulKeysEmacsCommandExecutor.reset()" not in ime_source:
+    sys.exit("The Emacs executor is not reset at input-session boundaries.")
+
 if 'mSoulKeysGotoLinePromptActive' not in ime_source or 'goToSoulKeysLine' not in ime_source:
     sys.exit("The M-g g interactive line-navigation command is missing from the generated IME.")
 

@@ -38,6 +38,13 @@ expect_version "0.0.8" "8000"
 expect_version "0.0.8.0" "8000"
 expect_version "0.0.8.1" "8001"
 expect_version "0.0.8.2" "8002"
+expect_version "0.0.8.3" "8003"
+bash "$ROOT/scripts/check-build-ref.sh" "0.0.8.3" "0.0.8.3" >/dev/null
+bash "$ROOT/scripts/check-build-ref.sh" "0.0.8.3" "v0.0.8.3" >/dev/null
+bash "$ROOT/scripts/check-build-ref.sh" "0.0.8.3" "main" >/dev/null
+if bash "$ROOT/scripts/check-build-ref.sh" "0.0.8.3" "0.0.8.2" >/dev/null 2>&1; then
+  fail "Mismatched milestone branch was allowed to build another version"
+fi
 expect_version "0.0.8.9" "8009"
 expect_version "0.0.9" "9000"
 expect_version "0.1.0" "1000000"
