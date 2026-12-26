@@ -3088,11 +3088,29 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private final class GuidePracticeEditText extends EditText {
         private final SoulKeysGuidePractice.Trace trace;
+        private boolean inputConnectionOperation;
+        private boolean suppressSelectionTracking;
 
         GuidePracticeEditText(android.content.Context context,
                 SoulKeysGuidePractice.Trace trace) {
             super(context);
             this.trace = trace;
+        }
+
+        void resetPracticeState(SoulKeysGuidePractice.EditorState state) {
+            suppressSelectionTracking = true;
+            setText(state.text);
+            setSelection(state.selectionStart, state.selectionEnd);
+            trace.reset();
+            suppressSelectionTracking = false;
+        }
+
+        @Override
+        protected void onSelectionChanged(int selStart, int selEnd) {
+            super.onSelectionChanged(selStart, selEnd);
+            if (!suppressSelectionTracking && !inputConnectionOperation) {
+                trace.recordExternalSelectionChange();
+            }
         }
 
         @Override
@@ -3102,28 +3120,52 @@ public final class SoulKeysSettingsActivity extends Activity {
             return new InputConnectionWrapper(target, false) {
                 @Override
                 public boolean setSelection(int start, int end) {
-                    boolean accepted = super.setSelection(start, end);
+                    boolean accepted;
+                    inputConnectionOperation = true;
+                    try {
+                        accepted = super.setSelection(start, end);
+                    } finally {
+                        inputConnectionOperation = false;
+                    }
                     if (accepted) trace.recordSelection();
                     return accepted;
                 }
 
                 @Override
                 public boolean commitText(CharSequence text, int newCursorPosition) {
-                    boolean accepted = super.commitText(text, newCursorPosition);
+                    boolean accepted;
+                    inputConnectionOperation = true;
+                    try {
+                        accepted = super.commitText(text, newCursorPosition);
+                    } finally {
+                        inputConnectionOperation = false;
+                    }
                     if (accepted) trace.recordTextMutation();
                     return accepted;
                 }
 
                 @Override
                 public boolean setComposingText(CharSequence text, int newCursorPosition) {
-                    boolean accepted = super.setComposingText(text, newCursorPosition);
+                    boolean accepted;
+                    inputConnectionOperation = true;
+                    try {
+                        accepted = super.setComposingText(text, newCursorPosition);
+                    } finally {
+                        inputConnectionOperation = false;
+                    }
                     if (accepted) trace.recordTextMutation();
                     return accepted;
                 }
 
                 @Override
                 public boolean deleteSurroundingText(int beforeLength, int afterLength) {
-                    boolean accepted = super.deleteSurroundingText(beforeLength, afterLength);
+                    boolean accepted;
+                    inputConnectionOperation = true;
+                    try {
+                        accepted = super.deleteSurroundingText(beforeLength, afterLength);
+                    } finally {
+                        inputConnectionOperation = false;
+                    }
                     if (accepted) trace.recordTextMutation();
                     return accepted;
                 }
@@ -3131,15 +3173,27 @@ public final class SoulKeysSettingsActivity extends Activity {
                 @Override
                 public boolean deleteSurroundingTextInCodePoints(
                         int beforeLength, int afterLength) {
-                    boolean accepted = super.deleteSurroundingTextInCodePoints(
-                            beforeLength, afterLength);
+                    boolean accepted;
+                    inputConnectionOperation = true;
+                    try {
+                        accepted = super.deleteSurroundingTextInCodePoints(
+                                beforeLength, afterLength);
+                    } finally {
+                        inputConnectionOperation = false;
+                    }
                     if (accepted) trace.recordTextMutation();
                     return accepted;
                 }
 
                 @Override
                 public boolean sendKeyEvent(KeyEvent event) {
-                    boolean accepted = super.sendKeyEvent(event);
+                    boolean accepted;
+                    inputConnectionOperation = true;
+                    try {
+                        accepted = super.sendKeyEvent(event);
+                    } finally {
+                        inputConnectionOperation = false;
+                    }
                     if (accepted && event != null && event.getAction() == KeyEvent.ACTION_DOWN) {
                         trace.recordKeyEvent();
                     }
@@ -3148,7 +3202,13 @@ public final class SoulKeysSettingsActivity extends Activity {
 
                 @Override
                 public boolean performContextMenuAction(int id) {
-                    boolean accepted = super.performContextMenuAction(id);
+                    boolean accepted;
+                    inputConnectionOperation = true;
+                    try {
+                        accepted = super.performContextMenuAction(id);
+                    } finally {
+                        inputConnectionOperation = false;
+                    }
                     if (accepted) trace.recordTextMutation();
                     return accepted;
                 }
@@ -3240,22 +3300,21 @@ public final class SoulKeysSettingsActivity extends Activity {
         practiceParams.topMargin = dp(9);
         item.addView(practice, practiceParams);
 
-        TextView practiceTitle = text("YOUR TURN · LIVE PRACTICE", 10, accentColor());
+        TextView practiceTitle = text("PRACTICE LAB · REAL SOULKEYS INPUT", 10, accentColor());
         practiceTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         practice.addView(practiceTitle);
         practice.addView(text(
-                "Tap the editor below, place the cursor as shown, then use the actual SoulKeys "
-                + "shortcut. The demo above is only a walkthrough; this field lets you try the "
-                + "real keyboard command yourself.",
+                "Start from the marked cursor or selection and use the actual SoulKeys shortcut. "
+                + "The checker observes operations received by this field and verifies the "
+                + "resulting text, cursor and selection. Touching or dragging the cursor does "
+                + "not count as running the command.",
                 11, mutedColor()));
 
         SoulKeysGuidePractice.Scenario scenario =
                 SoulKeysGuidePractice.forCommand(command, emacs, preview.before, preview.after);
         SoulKeysGuidePractice.Trace practiceTrace = new SoulKeysGuidePractice.Trace();
         GuidePracticeEditText practiceInput = new GuidePracticeEditText(this, practiceTrace);
-        practiceInput.setText(scenario.before.text);
-        practiceInput.setSelection(
-                scenario.before.selectionStart, scenario.before.selectionEnd);
+        practiceInput.resetPracticeState(scenario.before);
         practiceInput.setTextColor(textColor());
         practiceInput.setHintTextColor(mutedColor());
         practiceInput.setTextSize(14);
@@ -3341,10 +3400,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
 
         Button resetPractice = action("Reset exercise", false, view -> {
-            practiceInput.setText(scenario.before.text);
-            practiceInput.setSelection(
-                    scenario.before.selectionStart, scenario.before.selectionEnd);
-            practiceTrace.reset();
+            practiceInput.resetPracticeState(scenario.before);
             result.setText(scenario.isCheckable()
                     ? "Reset. Start from the marked cursor/selection and use " + shortcut + "."
                     : "Reset. " + scenario.manualReason);
