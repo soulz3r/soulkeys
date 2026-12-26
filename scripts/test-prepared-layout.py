@@ -551,8 +551,8 @@ for marker in (
 for marker in (
     "if (handleSoulKeysHardwareKeyDown(keyCode, event)) return true;",
     "if (handleSoulKeysHardwareKeyUp(keyCode)) return true;",
-    "mModCtrl = control;",
-    "mModAlt = alt || meta;",
+    "mModCtrl = control || mSoulKeysInputState.isControlActive();",
+    "mModAlt = alt || meta || mSoulKeysInputState.isMetaActive();",
     "mSoulKeysConsumedHardwareKeys.add(keyCode);",
 ):
     if marker not in ime_source:
