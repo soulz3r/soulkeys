@@ -3385,7 +3385,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 11, mutedColor()));
 
         SoulKeysGuidePractice.Scenario scenario =
-                SoulKeysGuidePractice.forCommand(command, emacs, preview.before, preview.after);
+                SoulKeysGuidePractice.forCommand(command, emacs, shortcut,
+                        preview.before, preview.after);
         SoulKeysGuidePractice.Trace practiceTrace = new SoulKeysGuidePractice.Trace();
         GuidePracticeEditText practiceInput = new GuidePracticeEditText(this, practiceTrace);
         practiceInput.setTextColor(textColor());
