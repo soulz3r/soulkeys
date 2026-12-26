@@ -1550,14 +1550,20 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return true;
         }
         if ("kill-line".equals(command)) {
+            int count = 0;
             if (argument >= 0) {
                 if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return true;
-                int count = 0;
                 String remaining = after;
                 int remainingWindow = 2048;
-                for (int i = 0; i < Math.min(100, argument); i++) {
+                int repetitions = Math.min(100, argument);
+                for (int i = 0; i < repetitions; i++) {
                     if (!SoulKeysReadline.hasCompleteLineAfter(remaining, remainingWindow)) break;
-                    int step = SoulKeysReadline.charsToKillLine(remaining);
+                    int lineLength = charsToLineBoundary(remaining, false);
+                    int terminator = SoulKeysReadline.lineTerminatorWidthAfter(
+                            remaining, lineLength);
+                    int step = lineLength;
+                    if (step == 0) step = terminator;
+                    else if (i + 1 < repetitions) step += terminator;
                     if (step <= 0 || step > remaining.length()) break;
                     count += step;
                     remaining = remaining.substring(step);
@@ -1569,21 +1575,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 }
             } else {
                 if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return true;
-                int count = 0;
                 String remaining = before;
                 int remainingWindow = 2048;
-                for (int i = 0; i < Math.min(100, -argument); i++) {
+                int repetitions = Math.min(100, -argument);
+                for (int i = 0; i < repetitions; i++) {
                     if (!SoulKeysReadline.hasCompleteLineBefore(remaining, remainingWindow)) break;
-                    int step = charsToLineBoundary(remaining, true);
-                    if (step == 0 && !remaining.isEmpty()) {
-                        char last = remaining.charAt(remaining.length() - 1);
-                        if (last == '\n') {
-                            step = remaining.length() > 1
-                                    && remaining.charAt(remaining.length() - 2) == '\r' ? 2 : 1;
-                        } else if (last == '\r') {
-                            step = 1;
-                        }
-                    }
+                    int lineLength = charsToLineBoundary(remaining, true);
+                    int terminator = SoulKeysReadline.lineTerminatorWidthBefore(remaining);
+                    int step = lineLength;
+                    if (i + 1 < repetitions) step += terminator;
                     if (step <= 0 || step > remaining.length()) break;
                     count += step;
                     remaining = remaining.substring(0, remaining.length() - step);
