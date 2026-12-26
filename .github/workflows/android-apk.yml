@@ -43,7 +43,7 @@ jobs:
       - name: Validate project scripts
         id: version
         run: |
-          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/test-version.sh
+          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/check-build-ref.sh scripts/test-version.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py
           bash scripts/test-foundation.sh
           VERSION_NAME="$(scripts/version.sh --name)"
