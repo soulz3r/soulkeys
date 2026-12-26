@@ -91,7 +91,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" \
-            | grep -F "package: name='com.soulz3r.soulkeys' versionCode='8' versionName='0.0.8.1'"
+            | grep -F "package: name='com.soulz3r.soulkeys' versionCode='8001' versionName='0.0.8.1'"
           python3 scripts/test-prepared-layout.py
           (cd build && sha256sum soulkeys-0.0.8.1.apk > SHA256SUMS)
           cat build/SHA256SUMS
