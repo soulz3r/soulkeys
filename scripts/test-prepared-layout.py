@@ -1248,7 +1248,9 @@ for widget_name in (
         "SoulKeysThemePreviewView.java",
         "SoulKeysGuideMotionDemoView.java",
         "SoulKeysMotionDemoView.java",
-        "SoulKeysGuidePages.java"):
+        "SoulKeysGuidePages.java",
+        "SoulKeysGuideCatalog.java",
+        "SoulKeysGuideCommandReference.java"):
     widget_path = base / "build/work/java/org/pocketworkstation/pckeyboard" / widget_name
     if not widget_path.is_file():
         sys.exit(f"Missing extracted Settings UI module: {widget_name}")
@@ -1327,7 +1329,7 @@ for marker in (
     "addGuideQuickStart(root, false)",
     "private CharSequence guidePreviewContent(",
     "guideTouchInstruction(shortcut)",
-    "host.guideShortcutSteps(shortcut)",
+    "guidePages.guideShortcutSteps(shortcut)",
     "private CharSequence guideShortcutKeycaps(String shortcut)",
     'new android.text.SpannableStringBuilder("TAP  ")',
     "NO KEYS  ·  POSITION THE CURSOR",
