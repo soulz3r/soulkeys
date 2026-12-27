@@ -94,6 +94,10 @@ public final class SoulKeysVimMotion {
             return supported(target, column(text, target), true, false);
         }
         if ("$".equals(motion)) {
+            if (explicitCount && repetitions > 1
+                    && lineNumber(text, cursor) == lineCount(text) - 1) {
+                return new Move(true, false, cursor, column(text, cursor), true, false);
+            }
             int target = cursor;
             for (int i = 0; i < repetitions; i++) {
                 int end = lineEnd(text, target);
@@ -128,6 +132,19 @@ public final class SoulKeysVimMotion {
             int start = lineStartByNumber(text, targetLine);
             int target = firstNonBlank(text, start, lineEnd(text, start));
             return supported(target, column(text, target), false, true);
+        }
+
+        if ("gM".equals(motion)) {
+            int start = lineStart(text, cursor);
+            int end = lineEnd(text, cursor);
+            int[] boundaries = graphemeBoundaries(text.substring(start, end));
+            int graphemes = Math.max(0, boundaries.length - 1);
+            if (graphemes == 0) return supported(start, 0, false, false);
+            int percent = explicitCount ? Math.max(1, Math.min(100, repetitions)) : 50;
+            int targetIndex = Math.min(graphemes - 1,
+                    Math.max(0, (percent * graphemes + 50) / 100));
+            int target = start + boundaries[targetIndex];
+            return supported(target, column(text, target), false, false);
         }
 
         if ("|".equals(motion)) {
@@ -444,7 +461,9 @@ public final class SoulKeysVimMotion {
         boolean wide = false;
         for (int offset = start; offset < end;) {
             int cp = text.codePointAt(offset);
-            if (isWideDisplayCodePoint(cp)) wide = true;
+            if (isWideDisplayCodePoint(cp)
+                    || cp == 0xFE0F || cp == 0x20E3
+                    || isRegionalIndicator(cp)) wide = true;
             int type = Character.getType(cp);
             if (cp != 0x200D && !isExtend(cp) && !isSpacingMark(cp)
                     && type != Character.FORMAT && type != Character.CONTROL) {
@@ -511,14 +530,38 @@ public final class SoulKeysVimMotion {
      * one class for every non-whitespace grapheme. Empty logical lines are
      * represented as zero-width word positions, matching Vim's word rules.
      */
-    private static int wordClassAt(String text, int offset, boolean bigWord) {
-        if (offset < 0 || offset > text.length()) return 0;
+    public static int wordClassAt(String text, int offset, boolean bigWord) {
+        if (text == null || offset < 0 || offset > text.length()) return 0;
         if (isEmptyLogicalLineAt(text, offset)) return 3;
         if (offset == text.length()) return 0;
         int codePoint = text.codePointAt(offset);
         if (isVimWhitespace(codePoint)) return 0;
         if (bigWord) return 1;
-        return isSmallWordCodePoint(codePoint) ? 1 : 2;
+        return smallWordClass(codePoint);
+    }
+
+    public static boolean isWhitespaceAt(String text, int offset) {
+        return text != null && offset >= 0 && offset < text.length()
+                && isVimWhitespace(text.codePointAt(offset));
+    }
+
+    private static int smallWordClass(int codePoint) {
+        int type = Character.getType(codePoint);
+        if (codePoint <= 0xFF) {
+            return Character.isLetterOrDigit(codePoint) || codePoint == '_'
+                    || type == Character.NON_SPACING_MARK
+                    || type == Character.COMBINING_SPACING_MARK
+                    || type == Character.ENCLOSING_MARK ? 1 : 2;
+        }
+        if (type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK) {
+            return 0x10000 + Character.UnicodeScript.of(codePoint).ordinal();
+        }
+        int script = Character.UnicodeScript.of(codePoint).ordinal();
+        if (Character.isLetter(codePoint)) return 0x20000 + script;
+        if (Character.isDigit(codePoint)) return 0x30000 + script;
+        return 0x40000 + type * 256 + script;
     }
 
     private static int wordRunStart(String text, int point, boolean bigWord) {
@@ -976,8 +1019,7 @@ public final class SoulKeysVimMotion {
                 else break;
             }
             if (current <= 0) return starts.isEmpty() ? 0 : starts.get(0);
-            int currentStart = starts.get(current);
-            return point == currentStart ? starts.get(current - 1) : currentStart;
+            return starts.get(current - 1);
         }
         for (int start : starts) {
             if (start > point) return start;
@@ -1072,19 +1114,12 @@ public final class SoulKeysVimMotion {
         return false;
     }
 
-    private static boolean isSmallWordCodePoint(int cp) {
-        int type = Character.getType(cp);
-        return Character.isLetterOrDigit(cp) || cp == '_'
-                || type == Character.NON_SPACING_MARK
-                || type == Character.COMBINING_SPACING_MARK
-                || type == Character.ENCLOSING_MARK;
-    }
-
     private static boolean shouldBreak(String text, int previousOffset, int previous,
             int currentOffset, int current, int regionalRun) {
         if (previous == 0x000D && current == 0x000A) return false;
         if (isGraphemeControl(previous) || isGraphemeControl(current)) return true;
         if (hangulNoBreak(previous, current)) return false;
+        if (indicConjunctNoBreak(text, previousOffset, current)) return false;
         if (isExtend(current) || current == 0x200D || isSpacingMark(current)) return false;
         if (isPrepend(previous)) return false;
         if (previous == 0x200D && isExtendedPictographic(current)) {
@@ -1102,6 +1137,91 @@ public final class SoulKeysVimMotion {
             return regionalRun % 2 == 0;
         }
         return true;
+    }
+
+    private static boolean indicConjunctNoBreak(
+            String text, int previousOffset, int current) {
+        if (!isIndicConsonant(current)) return false;
+        int position = previousOffset;
+        boolean sawLinker = false;
+        while (position >= 0) {
+            int codePoint = text.codePointAt(position);
+            if (isIndicLinker(codePoint)) {
+                sawLinker = true;
+            } else if (codePoint != 0x200D
+                    && !isExtend(codePoint) && !isSpacingMark(codePoint)) {
+                return sawLinker && isIndicConsonant(codePoint);
+            }
+            if (position == 0) return false;
+            position -= Character.charCount(text.codePointBefore(position));
+        }
+        return false;
+    }
+
+    private static boolean isIndicConsonant(int codePoint) {
+        if (!Character.isLetter(codePoint)) return false;
+        Character.UnicodeScript script = Character.UnicodeScript.of(codePoint);
+        switch (script) {
+            case BENGALI:
+            case DEVANAGARI:
+            case GUJARATI:
+            case GURMUKHI:
+            case KANNADA:
+            case MALAYALAM:
+            case ORIYA:
+            case SINHALA:
+            case TAMIL:
+            case TELUGU:
+            case MYANMAR:
+            case KHMER:
+            case BALINESE:
+            case JAVANESE:
+            case SUNDANESE:
+            case BRAHMI:
+            case KAITHI:
+            case CHAKMA:
+            case SHARADA:
+            case TAKRI:
+            case TIRHUTA:
+            case SIDDHAM:
+            case MODI:
+            case AHOM:
+            case DOGRA:
+            case NANDINAGARI:
+            case MASARAM_GONDI:
+            case GUNJALA_GONDI:
+            case SOYOMBO:
+            case ZANABAZAR_SQUARE:
+            case MEETEI_MAYEK:
+            case TAI_THAM:
+            case NEW_TAI_LUE:
+            case TAI_LE:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static boolean isIndicLinker(int codePoint) {
+        switch (codePoint) {
+            case 0x094D: case 0x09CD: case 0x0A4D: case 0x0ACD:
+            case 0x0B4D: case 0x0BCD: case 0x0C4D: case 0x0CCD:
+            case 0x0D4D: case 0x0DCA: case 0x1039: case 0x103A:
+            case 0x17D2: case 0x1A60: case 0x1B44: case 0x1BAA:
+            case 0x1BAB: case 0x1BF2: case 0x1BF3: case 0x2D7F:
+            case 0xA806: case 0xA8C4: case 0xA953: case 0xA9C0:
+            case 0xAAF6: case 0xABED: case 0x10A3F: case 0x11046:
+            case 0x11070: case 0x1107F: case 0x110B9: case 0x11133:
+            case 0x11134: case 0x111C0: case 0x11235: case 0x112EA:
+            case 0x1134D: case 0x11442: case 0x114C2: case 0x115BF:
+            case 0x1163F: case 0x116B6: case 0x1172B: case 0x11839:
+            case 0x1193D: case 0x1193E: case 0x119E0: case 0x11A34:
+            case 0x11A47: case 0x11A99: case 0x11C3F: case 0x11D44:
+            case 0x11D45: case 0x11D97: case 0x11F41: case 0x11F42:
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static boolean isGraphemeControl(int cp) {
