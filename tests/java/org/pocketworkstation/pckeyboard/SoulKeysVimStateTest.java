@@ -148,8 +148,11 @@ final class SoulKeysVimStateTest {
         check(match.found && match.offset == 5,
                 "g# finds a partial keyword match backward");
         match = partial.repeat("cat scatter cat", match.offset, false, 1);
-        check(match.found && match.offset == 12 && partial.lastBackwards(),
-                "n follows the original backward g# direction and wraps");
+        check(match.found && match.offset == 0 && partial.lastBackwards(),
+                "n continues the original backward g# direction before wrapping");
+        match = partial.repeat("cat scatter cat", match.offset, false, 1);
+        check(match.found && match.offset == 12,
+                "a second backward n wraps to the final partial-word match");
         match = search.searchWord("one two one", 1, false, 1);
         check(match.found && match.offset == 8,
                 "word-under-cursor search starts at the next occurrence");
