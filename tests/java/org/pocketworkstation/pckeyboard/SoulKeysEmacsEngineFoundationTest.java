@@ -267,6 +267,6 @@ final class SoulKeysEmacsEngineFoundationTest {
     }
 
     static void run() {
-        testEmacsEngine;
+        testEmacsEngine();
     }
 }
