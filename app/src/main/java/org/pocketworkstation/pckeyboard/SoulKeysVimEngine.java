@@ -100,6 +100,13 @@ public final class SoulKeysVimEngine {
 
     public synchronized long pendingGeneration() { return pendingGeneration; }
 
+    synchronized void enterVisualCharacterMode() {
+        mode = Mode.VISUAL_CHARACTER;
+        clearPending();
+        selectedRegister = null;
+        clearCount();
+    }
+
     public synchronized String pendingSequence() {
         if (awaiting == Awaiting.SEARCH_FORWARD || awaiting == Awaiting.SEARCH_BACKWARD) {
             return (awaiting == Awaiting.SEARCH_FORWARD ? "/" : "?")
@@ -323,7 +330,7 @@ public final class SoulKeysVimEngine {
         awaiting = Awaiting.NONE;
         prefix = "";
         if (pendingOperator != null) {
-            if (oneOf(key, "g", "e", "E", "_", "0", "^", "m", "M", "$", "j", "k", "o")) {
+            if (oneOf(key, "g", "e", "E", "_", "0", "^", "m", "M", "$", "j", "k", "o", "n", "N")) {
                 return completeOperator("g" + key, null);
             }
             return invalid();
@@ -334,6 +341,12 @@ public final class SoulKeysVimEngine {
         }
         if ("*".equals(key)) return action("search-word-forward-partial", effectiveCount(), null);
         if ("#".equals(key)) return action("search-word-backward-partial", effectiveCount(), null);
+        if ("n".equals(key) || "N".equals(key)) {
+            return action(visual(mode)
+                    ? ("n".equals(key) ? "search-match-extend-forward" : "search-match-extend-backward")
+                    : ("n".equals(key) ? "search-match-select-forward" : "search-match-select-backward"),
+                    effectiveCount(), null);
+        }
         if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
         if (oneOf(key, "u", "U", "~")) {
             if (visual(mode)) {
