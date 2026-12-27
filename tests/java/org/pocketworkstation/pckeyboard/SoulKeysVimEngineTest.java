@@ -89,6 +89,24 @@ final class SoulKeysVimEngineTest {
                 "zero without a count is the start-of-line motion");
 
         engine.reset();
+        result = key(engine, "G", 31L);
+        check("G".equals(result.command.motion) && !result.command.explicitCount,
+                "G without a count retains its special last-line meaning");
+
+        engine.reset();
+        key(engine, "2", 32L);
+        result = key(engine, "G", 33L);
+        check("G".equals(result.command.motion) && result.command.explicitCount
+                        && result.command.count == 2,
+                "an explicit count on G is distinguishable from the default count");
+
+        engine.reset();
+        key(engine, "1", 34L);
+        result = key(engine, "G", 35L);
+        check(result.command.explicitCount && result.command.count == 1,
+                "an explicit count of one on G is not confused with the default");
+
+        engine.reset();
         key(engine, "9", 40L);
         key(engine, "9", 41L);
         key(engine, "9", 42L);
