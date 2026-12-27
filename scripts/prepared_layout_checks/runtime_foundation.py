@@ -30,7 +30,7 @@ for page_module in (
     page_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard" / page_module
     if not page_path.is_file():
         sys.exit(f"Missing Settings customization owner: {page_module}")
-    activity += "\\n" + page_path.read_text(encoding="utf-8")
+    activity += "\n" + page_path.read_text(encoding="utf-8")
 for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
                "MOTION INTENSITY", "INTERRUPTION BEHAVIOUR",
