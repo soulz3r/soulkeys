@@ -328,11 +328,11 @@ final class SoulKeysVimMotionTest {
         check(move.target == 10 && move.goalColumn == 2,
                 "vertical movement restores the preferred column on a longer line");
         move = SoulKeysVimMotion.move("one\n\ntwo\n\nthree", 0, "}", 1, -1, false);
-        check(move.target == 5,
-                "right brace moves to the next paragraph start");
+        check(move.target == 4,
+                "right brace moves to the next paragraph separator line");
         move = SoulKeysVimMotion.move("one\n\ntwo", 7, "{", 1, -1, false);
-        check(move.target == 0,
-                "left brace moves to the previous paragraph start");
+        check(move.target == 4,
+                "left brace moves to the previous paragraph separator line");
         move = SoulKeysVimMotion.move("abc\ndef", 1, "gj", 1, -1, false);
         check(!move.supported,
                 "visual-row movement is unsupported until the Android host provides viewport geometry");
