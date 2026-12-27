@@ -53,7 +53,7 @@ for marker in (
     "target.preferenceRevision != settingsPreferenceRevision",
     "settingsPageContainer.bringChildToFront(pageRoot)",
     "restoreScroll(entry, restoreScrollY)",
-    "trim(keepPage)",
+    "private void trim(String keepPage)",
 ):
     if marker not in cache_source:
         sys.exit(f"Settings page cache is missing: {marker}")
