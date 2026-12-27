@@ -140,6 +140,27 @@ if "handleSoulKeysExecutorSearch(" not in ime_source:
 if "mSoulKeysEmacsCommandExecutor.reset()" not in ime_source:
     sys.exit("The Emacs executor is not reset at input-session boundaries.")
 
+if 'if ("vim".equals(mSoulKeysEditorMode))' not in ime_source:
+    sys.exit("Vim mode is not routed independently before the Emacs/Readline dispatcher.")
+if "mSoulKeysVimCommandExecutor.dispatch(" not in ime_source:
+    sys.exit("The generated IME is not dispatching Vim input through its independent executor.")
+if "new SoulKeysVimAndroidEditor(" not in ime_source:
+    sys.exit("Vim is not using its dedicated Android InputConnection adapter.")
+if "mSoulKeysVimCommandExecutor.reset()" not in ime_source:
+    sys.exit("The Vim executor is not reset at editor-session boundaries.")
+if "SoulKeysModeLine.vim(modalState, vimPending)" not in ime_source:
+    sys.exit("The keyboard mode line is not rendering Vim's modal state.")
+if 'boolean waiting = "vim".equals(mSoulKeysEditorMode)' not in ime_source:
+    sys.exit("Physical keyboard input is not routed through Vim mode.")
+vim_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysVimAndroidEditor.java"
+if not vim_adapter_path.is_file():
+    sys.exit("The dedicated Vim Android editor adapter is missing from prepared sources.")
+vim_adapter_source = vim_adapter_path.read_text(encoding="utf-8")
+for marker in ("SoulKeysVimEditor.isValid(current)", "getExtractedText(request, 0)",
+               "IME_FLAG_NO_PERSONALIZED_LEARNING", "replaceRanges(List<Edit> edits)"):
+    if marker not in vim_adapter_source:
+        sys.exit("Vim Android editor adapter is missing required safety/validation logic: " + marker)
+
 if 'mSoulKeysGotoLinePromptActive' not in ime_source or 'goToSoulKeysLine' not in ime_source:
     sys.exit("The M-g g interactive line-navigation command is missing from the generated IME.")
 
