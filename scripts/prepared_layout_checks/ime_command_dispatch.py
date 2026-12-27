@@ -77,7 +77,7 @@ if touch_dispatch < 0 or touch_consume < touch_dispatch:
 touch_end = ime_source.find("final boolean distinctMultiTouch", touch_dispatch)
 touch_dispatch_source = ime_source[touch_dispatch:touch_end] if (
     touch_dispatch >= 0 and touch_end > touch_dispatch) else ""
-if ("mKeyboardSwitcher.onKey(primaryCode);\\n            syncSoulKeysModifiers();"
+if ("mKeyboardSwitcher.onKey(primaryCode);\n            syncSoulKeysModifiers();"
         not in touch_dispatch_source):
     sys.exit("The touch modifier indicator must be restored from controller state after keyboard dispatch.")
 text_start = ime_source.find("public void onText(CharSequence text)")
