@@ -466,18 +466,18 @@ public final class SoulKeysVimMotion {
 
     private static int paragraphTarget(String text, int point, boolean backwards) {
         if (backwards) {
-            int position = lineStart(text, point);
-            while (position > 0) {
-                int previous = previousBoundary(text, position);
-                if (isBlankLine(text, previous)) {
-                    while (position > 0 && isBlankLine(text, previousBoundary(text, position))) {
-                        position = previousBoundary(text, position);
-                    }
-                    return position;
-                }
-                position = previousBoundary(text, position);
+            int current = lineStart(text, point);
+            int candidate = previousLineStart(text, current);
+            while (candidate >= 0 && isBlankLine(text, candidate)) {
+                candidate = previousLineStart(text, candidate);
             }
-            return 0;
+            if (candidate < 0) return 0;
+            while (true) {
+                int previous = previousLineStart(text, candidate);
+                if (previous < 0 || isBlankLine(text, previous)) break;
+                candidate = previous;
+            }
+            return firstNonBlank(text, candidate, lineEnd(text, candidate));
         }
         int position = lineStart(text, point);
         while (position < text.length()) {
@@ -489,11 +489,22 @@ public final class SoulKeysVimMotion {
                     int blankEnd = lineEnd(text, next);
                     next = nextLineStart(text, blankEnd);
                 }
-                return next < 0 ? text.length() : next;
+                if (next < 0) return text.length();
+                return firstNonBlank(text, next, lineEnd(text, next));
             }
             position = next;
         }
         return text.length();
+    }
+
+    private static int previousLineStart(String text, int currentLineStart) {
+        if (currentLineStart <= 0) return -1;
+        int separator = currentLineStart - 1;
+        if (text.charAt(separator) == '\\n' && separator > 0
+                && text.charAt(separator - 1) == '\\r') {
+            separator--;
+        }
+        return lineStart(text, separator);
     }
 
     private static boolean isBlankLine(String text, int lineStart) {
