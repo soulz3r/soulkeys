@@ -219,6 +219,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysGotoLinePromptActive = false;
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
+        mSoulKeysModeLinePressTime = 0L;
         updateSoulKeysModeLine();
         mKeyboardSwitcher.onCancelInput();
     }"""
@@ -293,14 +294,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
-        boolean compactLanguageModeLine = "space".equals(
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                        .getString("soulkeys_mode_line_layout", "seventh"));
-        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE
-                || (primaryCode == ' ' && compactLanguageModeLine
-                        && isSoulKeysLanguageControlHit(x))) {
+        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+            long pressedAt = mSoulKeysModeLinePressTime;
+            mSoulKeysModeLinePressTime = 0L;
             if (isSoulKeysLanguageControlHit(x)) {
-                if (mLanguageSwitcher != null
+                long pressDuration = pressedAt <= 0L ? 0L
+                        : android.os.SystemClock.uptimeMillis() - pressedAt;
+                if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
+                    showInputMethodPicker();
+                } else if (mLanguageSwitcher != null
                         && mLanguageSwitcher.getLocaleCount() > 1) {
                     toggleLanguage(false, true);
                 } else {
@@ -333,7 +335,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return;
         }
         final boolean distinctMultiTouch = mKeyboardSwitcher
-                .hasDistinctMultitouch();'''
+                .hasDistinctMultitouch();
     if text.count(onkey_body_anchor) != 1:
         fail("Could not hook SoulKeys editor commands into LatinIME.onKey")
     text = text.replace(onkey_body_anchor, onkey_body_new)

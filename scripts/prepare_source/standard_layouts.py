@@ -217,21 +217,31 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     source = replace_once(
         source,
         """    private KeyboardId makeSymbolsId(boolean hasVoice) {
-        if (mFullMode == 1) {""",
+        if (mFullMode == 1) {
+            return new KeyboardId(R.xml.kbd_symbols_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
+        }""",
         """    private KeyboardId makeSymbolsId(boolean hasVoice) {
         if (isStandardLayout()) {
             return new KeyboardId(standardSymbolsXml(false), KEYBOARDMODE_SYMBOLS, false, hasVoice);
         }
-        if (mFullMode == 1) {""",
+        if (mFullMode == 1) {
+            return new KeyboardId(R.xml.kbd_symbols_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
+        }""",
         "Standard symbol page routing",
     )
     source = replace_once(
         source,
         """    private KeyboardId makeSymbolsShiftedId(boolean hasVoice) {
+        if (mFullMode == 1) {
+            return new KeyboardId(R.xml.kbd_symbols_shift_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
+        }
         if (mFullMode > 0)""",
         """    private KeyboardId makeSymbolsShiftedId(boolean hasVoice) {
         if (isStandardLayout()) {
             return new KeyboardId(standardSymbolsXml(true), KEYBOARDMODE_SYMBOLS, false, hasVoice);
+        }
+        if (mFullMode == 1) {
+            return new KeyboardId(R.xml.kbd_symbols_shift_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
         }
         if (mFullMode > 0)""",
         "Standard shifted symbol page routing",
@@ -281,14 +291,19 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     )
     source = replace_once(
         source,
-        """        } else if ("soulkeys_mode_line_layout".equals(key)) {
-            mKeyboards.clear();""",
-        """        } else if ("soulkeys_mode_line_layout".equals(key)
-                || SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
+        """        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
             mSymbolsId = makeSymbolsId(mHasVoice && !mVoiceOnPrimary);
             mSymbolsShiftedId = makeSymbolsShiftedId(mHasVoice && !mVoiceOnPrimary);
-            mKeyboards.clear();""",
-        "Keyboard layout and mode-line preference listener",
+            mKeyboards.clear();
+            setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+            mInputMethodService.updateSoulKeysModeLine();""",
+        """        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
+            mSymbolsId = makeSymbolsId(mHasVoice && !mVoiceOnPrimary);
+            mSymbolsShiftedId = makeSymbolsShiftedId(mHasVoice && !mVoiceOnPrimary);
+            mKeyboards.clear();
+            setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+            mInputMethodService.updateSoulKeysModeLine();""",
+        "Keyboard layout preference listener",
     )
 
     helper = """    private boolean isStandardLayout() {
@@ -298,20 +313,12 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     }
 
     private int standardKeyboardXml() {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"))
-                ? R.xml.soulkeys_standard_seventh : R.xml.soulkeys_standard;
+        return R.xml.soulkeys_standard_seventh;
     }
 
     private int standardSymbolsXml(boolean shifted) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        boolean seventh = "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"));
-        if (shifted) {
-            return seventh ? R.xml.soulkeys_standard_symbols_shift_seventh
-                    : R.xml.soulkeys_standard_symbols_shift;
-        }
-        return seventh ? R.xml.soulkeys_standard_symbols_seventh
-                : R.xml.soulkeys_standard_symbols;
+        return shifted ? R.xml.soulkeys_standard_symbols_shift_seventh
+                : R.xml.soulkeys_standard_symbols_seventh;
     }
 
 """

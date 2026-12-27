@@ -1,24 +1,139 @@
 package org.pocketworkstation.pckeyboard;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /** Live, renderer-independent editor status and key-hint model. */
 public final class SoulKeysModeLine {
+    /** Stable identities and overflow priorities for the seventh-row components. */
+    public enum ComponentId {
+        BRAND("brand", 100), MODE("mode", 95), STATUS("status", 100),
+        DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
+        POSITION("position", 30), LANGUAGE("language", 110);
+
+        public final String key;
+        public final int priority;
+        ComponentId(String key, int priority) {
+            this.key = key;
+            this.priority = priority;
+        }
+    }
+
+    /** Immutable renderer-ready value for one independent mode-line component. */
+    public static final class Component {
+        public final ComponentId id;
+        public final String value;
+        public final int priority;
+        private Component(ComponentId id, String value) {
+            this.id = id;
+            this.value = value == null ? "" : value;
+            this.priority = id.priority;
+        }
+    }
+
+    /** Immutable snapshot. Legacy fields remain read-only aliases for guide compatibility. */
     public static final class Display {
         public final String label;
         public final String hint;
         public final String detail;
         public final String position;
         public final String suggestions;
+        private final List<Component> components;
 
         public Display(String label, String hint, String detail,
                 String position, String suggestions) {
-            this.label = label;
-            this.hint = hint;
-            this.detail = detail;
-            this.position = position;
-            this.suggestions = suggestions;
+            this(label, hint, detail, position, suggestions,
+                    defaultComponents(label, hint, detail, position, suggestions));
+        }
+
+        private Display(String label, String hint, String detail,
+                String position, String suggestions, List<Component> components) {
+            this.label = safe(label);
+            this.hint = safe(hint);
+            this.detail = safe(detail);
+            this.position = safe(position);
+            this.suggestions = safe(suggestions);
+            this.components = Collections.unmodifiableList(
+                    new ArrayList<Component>(components));
+        }
+
+        private static List<Component> defaultComponents(
+                String label, String hint, String detail,
+                String position, String suggestions) {
+            ArrayList<Component> result = new ArrayList<Component>();
+            result.add(new Component(ComponentId.BRAND, ">_"));
+            result.add(new Component(ComponentId.MODE, label));
+            result.add(new Component(ComponentId.STATUS, hint));
+            result.add(new Component(ComponentId.DETAIL, detail));
+            result.add(new Component(ComponentId.SUGGESTIONS, suggestions));
+            result.add(new Component(ComponentId.POSITION, position));
+            result.add(new Component(ComponentId.LANGUAGE, ""));
+            return result;
+        }
+
+        /** Components are returned in the stable default visual order. */
+        public List<Component> components() {
+            return components;
+        }
+
+        public Component component(ComponentId id) {
+            if (id == null) return null;
+            for (Component component : components) {
+                if (component.id == id) return component;
+            }
+            return null;
+        }
+
+        public String componentText(ComponentId id) {
+            Component component = component(id);
+            return component == null ? "" : component.value;
+        }
+
+        /** Returns a new snapshot with one component value replaced. */
+        public Display with(ComponentId id, String value) {
+            if (id == null) return this;
+            ArrayList<Component> updated = new ArrayList<Component>(components.size());
+            boolean replaced = false;
+            for (Component component : components) {
+                if (component.id == id) {
+                    updated.add(new Component(id, value));
+                    replaced = true;
+                } else {
+                    updated.add(component);
+                }
+            }
+            if (!replaced) updated.add(new Component(id, value));
+            String nextLabel = label;
+            String nextHint = hint;
+            String nextDetail = detail;
+            String nextPosition = position;
+            String nextSuggestions = suggestions;
+            switch (id) {
+            case MODE:
+                nextLabel = safe(value);
+                break;
+            case STATUS:
+                nextHint = safe(value);
+                break;
+            case DETAIL:
+                nextDetail = safe(value);
+                break;
+            case POSITION:
+                nextPosition = safe(value);
+                break;
+            case SUGGESTIONS:
+                nextSuggestions = safe(value);
+                break;
+            case BRAND:
+            case LANGUAGE:
+            default:
+                break;
+            }
+            return new Display(nextLabel, nextHint, nextDetail,
+                    nextPosition, nextSuggestions, updated);
         }
     }
-
     private SoulKeysModeLine() {
     }
 

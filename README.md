@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. The active application exposes two editing modes: **Standard** and **Readline**. Readline is the default when no mode has been saved. Keyboard layouts and editing behaviour are independent: Standard QWERTY is a layout, while Standard and Readline determine how text commands are handled. The goal is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The active development branch and app version are `0.0.8.6`. The [0.0.8.5 GitHub pre-release](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.5) is published with its APK and `SHA256SUMS`. The active application exposes Standard and Readline only; the previous Emacs and Vim implementations remain preserved but disabled. Version 0.0.8.6 is a focused reliability milestone: verify touch and hardware input, existing layouts, Readline behavior in real editors, lifecycle handling and privacy boundaries before adding another feature system. See the [0.0.8.6 development plan](docs/0.0.8.6-PLAN.md). This is not the 0.1.0 feature-complete release.
+> **Development status:** The active development branch and app version are `0.0.8.7`. The [0.0.8.6 GitHub pre-release](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6) is published with its APK and `SHA256SUMS`. The active application exposes Standard and Readline only; the previous Emacs and Vim implementations remain preserved but disabled. Version 0.0.8.7 is the mode-line component foundation: a dedicated seventh row, immutable component state, responsive rendering, and a right-aligned globe control. The spacebar remains a normal typing key. See the [0.0.8.7 development plan](docs/0.0.8.7-PLAN.md). This is not the 0.1.0 feature-complete release.
 
 ## Current state
 
@@ -14,10 +14,9 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Readline editing profile and guide | Default editing profile; included in the published 0.0.8.5 baseline |
 | Standard editing profile | Available as an optional editor path |
 | Seven-row mode-line layout | Available and enabled by default |
-| Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
-| Standard QWERTY keyboard layout | Implemented as an optional layout; physical touch, Shift and layout-switch acceptance is tracked in 0.0.8.6; Terminal remains the default |
+| Standard QWERTY keyboard layout | Implemented and device-accepted in 0.0.8.6; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.10 |
 | Configurable mode-line components | Planned for 0.0.8.8 |
 | Saved character favorites and custom character sets | Planned for 0.0.8.10 |
@@ -164,17 +163,16 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-## Current development — 0.0.8.6
+## Current development — 0.0.8.7
 
-The 0.0.8.6 milestone does not add another editing engine or redesign the keyboard input stack. It closes the real-device and editor-compatibility gaps carried forward from earlier milestones:
+The 0.0.8.7 milestone replaces the old hard-coded status strip with a small component system:
 
-- Verify on-screen Ctrl/Alt tap, latch, double-tap lock, cancellation and repeat behavior.
-- Verify physical keyboard modifiers, named keys, repeat and multi-key sequences, including source-isolated cancellation.
-- Validate Terminal and Standard QWERTY layout switching, touch targets, Shift output and sizing on the device.
-- Exercise the active Readline command set in two representative Android editors and record host-dependent operations honestly.
-- Recheck protected fields, terminal-owned input, focus changes and input-session reset.
-- Add a regression test for every confirmed software defect and keep prepared-source checks aligned with the actual runtime path.
+- Give each mode-line component a stable identifier, immutable value and layout priority.
+- Render one component snapshot through a dedicated seventh-row surface on Terminal, Standard QWERTY and symbol layouts.
+- Use a compact modern hierarchy: SoulKeys identity, editing mode, live state, contextual information, cursor position and language.
+- Keep the language/globe control fixed at the far right. Tap opens SoulKeys Settings; hold opens Android's system keyboard picker.
+- Remove the old Spacebar mode-line path and migrate its saved preference out of profiles and settings.
+- Preserve restricted-field privacy and terminal-owned input. The component provider must not expose protected editor text.
+- Keep component visibility and ordering as a later configuration milestone.
 
-The work is evidence-led: reproduce one failure, define the expected behavior, add a failing regression test, fix the narrow owner, then verify the prepared source and physical keyboard. Avoid broad rewrites when the existing boundary can be corrected.
-
-See [the 0.0.8.6 plan](docs/0.0.8.6-PLAN.md), [the roadmap](ROADMAP.md), and the [0.0.8.6 acceptance checklist](docs/RELEASE-0.0.8.6.md).
+This milestone establishes the renderer and state contract. It does not add suggestions, a mode selector or per-component customization.

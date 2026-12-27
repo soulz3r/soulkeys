@@ -171,8 +171,8 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
     compact_root.set(keyboard_attr("layoutRows"), "6")
     compact_tree.write(compact, encoding="utf-8", xml_declaration=True)
     
-    # The full mode-line option is the default separate layout resource.
-    # Space-key compact mode remains available as an alternate.
+    # The dedicated seventh row is the only supported mode-line surface.
+    # The six-row base remains a generation input, never an alternate mode-line layout.
     seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
     mode_line_row = ET.Element("Row", {
         keyboard_attr("keyHeight"): "30dp",
@@ -188,3 +188,34 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
     seventh_layout = res_dir / "xml/kbd_compact_seventh.xml"
     ET.ElementTree(seventh_root).write(
         seventh_layout, encoding="utf-8", xml_declaration=True)
+    # Terminal symbol pages get the same dedicated status row as the main layout.
+    for source_name, output_name in (
+        ("kbd_symbols.xml", "kbd_symbols_seventh.xml"),
+        ("kbd_symbols_shift.xml", "kbd_symbols_shift_seventh.xml"),
+    ):
+        symbol_path = res_dir / "xml" / source_name
+        if not symbol_path.is_file():
+            fail(f"Required Terminal symbol keyboard resource is missing: {symbol_path}")
+        try:
+            symbol_root = ET.parse(symbol_path).getroot()
+        except ET.ParseError as exc:
+            fail(f"Cannot parse {symbol_path}: {exc}")
+        original_rows = symbol_root.get(keyboard_attr("layoutRows"), "4")
+        try:
+            row_count = int(original_rows)
+        except ValueError:
+            fail(f"Invalid layoutRows value in {symbol_path}: {original_rows}")
+        symbol_mode_row = ET.Element("Row", {
+            keyboard_attr("keyHeight"): "30dp",
+            keyboard_attr("verticalGap"): "0px",
+        })
+        symbol_mode_row.append(ET.Element("Key", {
+            keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
+            keyboard_attr("keyWidth"): "100%p",
+            keyboard_attr("isModifier"): "true",
+        }))
+        symbol_root.insert(0, symbol_mode_row)
+        symbol_root.set(keyboard_attr("layoutRows"), str(row_count + 1))
+        output_path = res_dir / "xml" / output_name
+        ET.ElementTree(symbol_root).write(
+            output_path, encoding="utf-8", xml_declaration=True)

@@ -5,6 +5,7 @@ public final class SoulKeysFoundationTest {
 
     public static void main(String[] args) {
         SoulKeysModeAndReadlineTest.run();
+        SoulKeysModeLineTest.run();
         SoulKeysKeymapTest.run();
         SoulKeysProfileThemeSoundTest.run();
         SoulKeysGuidePracticeTest.run();

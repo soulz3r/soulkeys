@@ -36,9 +36,7 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
     if text.count(compact_constant) != 1:
         fail("Could not locate compact Fn resource constant")
     compact_selector = """    private int compactKeyboardXml() {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"))
-                ? R.xml.kbd_compact_seventh : R.xml.kbd_compact;
+        return R.xml.kbd_compact_seventh;
     }
     
     """
@@ -53,7 +51,7 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
             updateSettingsKeyState(sharedPreferences);
             recreateInputView();
         }"""
-    new_listener = """        } else if ("soulkeys_mode_line_layout".equals(key)) {
+    new_listener = """        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
             mKeyboards.clear();
             setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
             mInputMethodService.updateSoulKeysModeLine();

@@ -8,17 +8,22 @@ readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyb
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 for marker in (
     "isSoulKeysLanguageControlHit(x)",
+    "mSoulKeysModeLinePressTime",
+    "getLongPressTimeout()",
+    "showInputMethodPicker();",
     "toggleLanguage(false, true)",
-    "new Intent(this, InputLanguageSelection.class)",
     "mLanguageSwitcher.getLocaleCount() > 1",
-    "key.soulKeysModeLineLanguage = languageCode",
-    "key.soulKeysModeLineLanguageCount = languageCount",
-    "compactLanguageModeLine",
-    "primaryCode == ' '",
+    "new Intent(this, InputLanguageSelection.class)",
+    "key.soulKeysModeLineDisplay = display",
+    "SoulKeysModeLine.ComponentId.LANGUAGE",
+    "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE",
 ):
 
     if marker not in ime_source and marker not in prepare_source:
         sys.exit(f"The mode-line language control is incomplete: {marker}")
+
+if "primaryCode == ' '" in ime_source:
+    sys.exit("Spacebar must not dispatch any mode-line or language-control action.")
 
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)

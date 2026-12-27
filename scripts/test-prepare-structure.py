@@ -556,15 +556,24 @@ if "if marker not in prepare_source:" in settings_check_source:
 
 practice_check_source = (CHECK_PACKAGE / "practice_input.py").read_text(
     encoding="utf-8")
-if '"soulkeys_mode_line_layout" not in ime_source' not in practice_check_source:
-    fail("prepared IME checks must verify use of the canonical mode-line preference")
+if '"SoulKeysModes.KEYCODE_MODE_LINE" not in ime_source' not in practice_check_source:
+    fail("prepared IME checks must verify the dedicated mode-line key")
 for marker in (
         'keyboard_settings_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"',
-        'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
-        'editor.putString("soulkeys_mode_line_layout", "seventh");'):
+        'private static final String MODE_LINE_SPACEBAR_MIGRATION_KEY',
+        '.remove("soulkeys_mode_line_layout")',
+        'profile.remove("soulkeys_mode_line_layout")',
+        'public static void migrateDefaults(SharedPreferences preferences)'):
     if marker not in practice_check_source:
-        fail("seventh-row defaults and migration must be checked in their canonical owner: "
+        fail("seventh-row layout and obsolete Spacebar preference migration must be checked: "
              + marker)
+
+foundation_runner = (ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java").read_text(
+    encoding="utf-8")
+mode_line_test = (ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java").read_text(
+    encoding="utf-8")
+if "SoulKeysModeLineTest.run();" not in foundation_runner or "testImmutableSnapshots();" not in mode_line_test:
+    fail("the immutable mode-line component regression suite must be part of host-JVM acceptance")
 if "ime_source.count(" in practice_check_source:
     fail("prepared IME behavior must not be defined by literal occurrence counts")
 

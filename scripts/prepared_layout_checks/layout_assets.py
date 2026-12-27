@@ -22,7 +22,7 @@ arrow_codes = {
 if any(key.get(ns + "codes") in arrow_codes for key in keys):
     sys.exit("The main keyboard must not expose dedicated arrow keys.")
 if any(key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line" for key in keys):
-    sys.exit("Compact default must render the status on the Space key, not a separate key.")
+    sys.exit("The six-row base template must never turn the ordinary Space key into a mode line.")
 
 bottom = list(rows[-1].findall("Key"))
 bottom_codes = [key.get(ns + "codes") for key in bottom]
@@ -37,6 +37,27 @@ if widths[0] != 18.635 or widths[2] != 18.635:
 
 
 seventh_path = root.parent / "kbd_compact_seventh.xml"
+switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+switcher_source = switcher_path.read_text(encoding="utf-8")
+if "return R.xml.kbd_compact_seventh;" not in switcher_source:
+    sys.exit("The active Terminal layout must always select its dedicated seventh-row resource.")
+if "return R.xml.soulkeys_standard_seventh;" not in switcher_source:
+    sys.exit("The active Standard QWERTY layout must always select its dedicated seventh-row resource.")
+
+for symbol_name in ("kbd_symbols_seventh.xml", "kbd_symbols_shift_seventh.xml"):
+    symbol_path = root.parent / symbol_name
+    if not symbol_path.is_file():
+        sys.exit(f"Missing dedicated Terminal symbol mode-line resource: {symbol_name}")
+    symbol_root = ET.parse(symbol_path).getroot()
+    symbol_rows = [node for node in symbol_root if node.tag == "Row"]
+    symbol_top = symbol_rows[0].findall("Key") if symbol_rows else []
+    if (len(symbol_top) != 1
+            or symbol_top[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"):
+        sys.exit(f"Terminal symbol page must begin with its own mode-line row: {symbol_name}")
+    if any(key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
+           for key in ET.parse(root.parent / symbol_name.replace("_seventh", "")).getroot().iter("Key")):
+        sys.exit(f"Base Terminal symbol page must not contain a mode-line key: {symbol_name}")
+
 if not seventh_path.is_file():
     sys.exit("Missing the seventh-row mode-line layout.")
 seventh = ET.parse(seventh_path).getroot()

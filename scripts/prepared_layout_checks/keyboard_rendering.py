@@ -11,10 +11,16 @@ for obsolete in ("Function and navigation keys", "Fn, arrows and other utility k
 
 keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 backup_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
-if "soulkeys_mode_line_layout" not in keyboard_settings.read_text(encoding="utf-8"):
-    sys.exit("Mode-line layout must be included in profile persistence.")
-if "soulkeys_mode_line_layout" not in backup_settings.read_text(encoding="utf-8"):
-    sys.exit("Mode-line layout must be included in settings backup/restore.")
+keyboard_settings_source = keyboard_settings.read_text(encoding="utf-8")
+backup_settings_source = backup_settings.read_text(encoding="utf-8")
+if keyboard_settings_source.count('"soulkeys_mode_line_layout"') != 2:
+    sys.exit("The obsolete Spacebar preference must exist only in top-level and profile cleanup.")
+if 'profile.remove("soulkeys_mode_line_layout")' not in keyboard_settings_source:
+    sys.exit("Previously saved profiles must drop the obsolete Spacebar mode-line key.")
+if '"soulkeys_mode_line_layout"' in backup_settings_source:
+    sys.exit("The obsolete Spacebar mode-line preference must not be backed up.")
+if '.remove("soulkeys_mode_line_layout")' not in keyboard_settings_source:
+    sys.exit("Existing Spacebar mode-line preferences must be removed during migration.")
 
 for marker in (
     "drawSoulKeysModeLine",
@@ -23,32 +29,26 @@ for marker in (
     "SoulKeysTheme.pressedBackground(theme)",
     "key.pressed",
     "SoulKeysModes.KEYCODE_MODE_LINE",
-    'boolean readlineIdentity = "READLINE".equals(engine);',
-    'canvas.drawText(">_", identity.centerX(), terminalBaseline, terminalPaint);',
-    "Paint.Align.RIGHT",
-    "key.soulKeysModeLineEngine",
-    "key.soulKeysModeLinePosition",
-    "key.soulKeysModeLineSuggestions",
-    "key.soulKeysModeLineLanguage",
-    "key.soulKeysModeLineLanguageCount",
+    "key.soulKeysModeLineDisplay",
+    "componentText(SoulKeysModeLine.ComponentId.BRAND)",
+    "componentText(SoulKeysModeLine.ComponentId.MODE)",
+    "componentText(SoulKeysModeLine.ComponentId.STATUS)",
+    "componentText(SoulKeysModeLine.ComponentId.DETAIL)",
+    "componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS)",
+    "componentText(SoulKeysModeLine.ComponentId.POSITION)",
+    "componentText(SoulKeysModeLine.ComponentId.LANGUAGE)",
     "globeCenterX",
     "canvas.drawCircle(globeCenterX",
-    "canvas.drawOval(longitude",
-    "canvas.drawText(language, panel.left + 18.0f * unit",
-    "identityLeft = panel.left + 33.0f * unit",
-    "soulkeys_mode_line_layout",
-    "key.hint",
-    "key.altHint",
-    "stateBlockPaint",
-    "statePill",
+    "canvas.drawOval",
+    "panel.right - 52.0f * unit",
 ):
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
 mode_line_dispatch = renderer_source.find("drawSoulKeysModeLine(canvas")
-space_dispatch = renderer_source.find("key.codes[0] == ' '")
 ordinary_key_render = renderer_source.find("boolean shouldDrawIcon = true;")
-if mode_line_dispatch < 0 or space_dispatch < 0 or ordinary_key_render < mode_line_dispatch:
-    sys.exit("Full and compact mode-line rendering must bypass ordinary key-label drawing.")
+if (mode_line_dispatch < 0 or ordinary_key_render < mode_line_dispatch
+        or "key.codes[0] == ' '" in renderer_source):
+    sys.exit("The mode line must render only from its dedicated seventh-row key.")
 
 keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
@@ -61,8 +61,8 @@ if not switcher_path.is_file():
 switcher_source = switcher_path.read_text(encoding="utf-8")
 for marker in (
     "compactKeyboardXml()",
-    "soulkeys_mode_line_layout",
-    "R.xml.kbd_compact_seventh",
+    "return R.xml.kbd_compact_seventh;",
+
     "isStandardLayout()",
     "standardKeyboardXml()",
     "standardSymbolsXml(boolean shifted)",
@@ -72,6 +72,8 @@ for marker in (
     "mFullMode > 0 && !isStandardLayout()",
     "standardSymbols",
     "mSymbolsId = makeSymbolsId(mHasVoice && !mVoiceOnPrimary)",
+    "R.xml.kbd_symbols_seventh",
+    "R.xml.kbd_symbols_shift_seventh",
     "mInputMethodService.updateSoulKeysModeLine()",
 ):
     if marker not in switcher_source:
@@ -81,8 +83,7 @@ keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/K
 if not keyboard_model_path.is_file():
     sys.exit("Missing the prepared Keyboard.Key mode-line model.")
 keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
-for marker in ("soulKeysModeLineEngine", "soulKeysModeLineLanguage",
-               "soulKeysModeLineLanguageCount"):
+for marker in ("SoulKeysModeLine.Display soulKeysModeLineDisplay",):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
 
@@ -108,11 +109,10 @@ for marker in (
     "SoulKeysModeLine.describe",
     "updateSoulKeysModeLine",
     "public void updateSoulKeysModeLine()",
-    "boolean compactModeLine",
-    "compactModeLine && code == ' '",
-    "!compactModeLine && code == SoulKeysModes.KEYCODE_MODE_LINE",
-    "key.soulKeysModeLineEngine = display.label",
-    'key.label = "Editor status"',
+    "key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE",
+    "key.soulKeysModeLineDisplay = display",
+    "SoulKeysModeLine.ComponentId.LANGUAGE",
+    'key.label = "Editor status.',
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
     "KEYCODE_CHARACTER_PANEL",

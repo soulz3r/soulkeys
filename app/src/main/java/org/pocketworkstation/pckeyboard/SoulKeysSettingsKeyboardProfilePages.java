@@ -112,9 +112,8 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE,
                 host.currentEditorLabel());
         host.addPageCard(root, "▤", "Mode line",
-                "Choose the full seventh row or compact Spacebar arrangement.",
-                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE,
-                host.prefs.getString("soulkeys_mode_line_layout", "seventh"));
+                "A dedicated seventh row for editor state and language controls.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE, "7TH ROW");
         host.addPageCard(root, "↕", "Keyboard size",
                 "Set independent portrait and landscape keyboard heights.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE, "PORTRAIT / LANDSCAPE");
@@ -168,12 +167,15 @@ final class SoulKeysSettingsKeyboardProfilePages {
 
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
             host.addPageHeader(root, "Mode line",
-                    "Choose the full-height seventh row or the compact Spacebar layout.");
-            LinearLayout modeLine = host.section(root, "MODE LINE LAYOUT",
-                    "The seventh row is the default. The compact layout keeps the controls beside Space.");
-            host.addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh",
-                    new String[] {"seventh", "space"},
-                    new String[] {"7th row · Full", "Spacebar · Compact"});
+                    "A modern status surface that stays separate from every typing key.");
+            host.section(root, "DEDICATED SEVENTH ROW",
+                    "The mode line always occupies its own row on Terminal, Standard QWERTY and symbol layouts. Space remains an ordinary typing key.");
+            host.section(root, "LIVE COMPONENTS",
+                    "SoulKeys identity, editing mode, command state, contextual hints, cursor position and the active input language.");
+            host.section(root, "GLOBE CONTROL",
+                    "The control sits at the far right. Tap it to cycle enabled input languages, or open the language selector when only one is configured; hold it to open Android's system keyboard picker.");
+            host.section(root, "CONFIGURATION",
+                    "Component visibility and ordering will be configurable in a later milestone.");
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS.equals(page)) {
             host.addPageHeader(root, "Key bindings",
                     "Inspect the active Emacs command map and configure custom shortcuts.");

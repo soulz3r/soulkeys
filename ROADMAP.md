@@ -1,7 +1,7 @@
 # SoulKeys roadmap
 
-**Current development milestone and public app version:** 0.0.8.6  
-**Latest published pre-release:** [v0.0.8.5](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.5)  
+**Current development milestone and public app version:** 0.0.8.7  
+**Latest published pre-release:** [v0.0.8.6](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6)  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard whose active editing modes are Standard and Readline. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel. The Emacs and Vim implementations are preserved as deferred source and are unavailable in the current app.
@@ -57,7 +57,7 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Define the primary letter row, secondary number row, and symbol-page access using the pinned upstream keyboard resources.
 - [x] Keep keyboard layout and Readline/Standard/Emacs editor-engine preferences independent across Settings and runtime keyboard routing.
 - [x] Preserve independent portrait and landscape sizing controls.
-- [x] Keep the dedicated seventh-row and compact Spacebar mode-line options available on Standard QWERTY and its symbol pages.
+- [x] Keep the dedicated seventh-row mode line available on Standard QWERTY and its symbol pages.
 - [x] Add prepared-layout checks for row geometry, stagger, hit-target widths, punctuation output and mode-line resources.
 - [x] Add a character-picker entry point to both Standard symbol pages; keep persistent favorites in the 0.0.8.9 character-panel milestone.
 Physical verification of actual touch hit targets, typing, Shift behavior and layout switching is carried into the 0.0.8.6 device acceptance matrix.
@@ -141,36 +141,44 @@ The disabled Emacs engine has no active device-acceptance target. Resume this wo
 
 The archived prototype is a documented SoulKeys Vim subset, not a claim of full desktop Vim, Ex, Vimscript, plugin or terminal compatibility. It remains disabled and is not part of the active 0.1.0 scope. Its deferred backlog is configurable indentation/re-indent, complete dot-repeat coverage including Visual-block edits, exhaustive fake-editor command verification, and physical-device acceptance. Resume it only under a separately approved milestone.
 
-### 0.0.8.6 — Input and editor compatibility hardening (active)
+### 0.0.8.6 — Input and editor compatibility hardening (published)
 
-**Goal:** make the existing Standard and Readline experience dependable on the actual device and across real Android editors. This is a reliability milestone, not a feature expansion.
+**Status:** Released as the signed GitHub pre-release [v0.0.8.6](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6). Local acceptance, exact-commit CI and physical-device/editor acceptance were completed before publication.
 
-- [ ] Record a baseline for the current published 0.0.8.5 APK: device, Android version, primary and secondary editor, input source, and APK hash.
-- [ ] Verify touch Ctrl/Alt one-shot latch, slow-tap cancellation, double-tap lock, unlock, held chords, key-up, repeat and cancellation.
-- [ ] Verify physical keyboard Ctrl/Alt/Shift/Meta, named keys, repeat and multi-key sequences.
-- [ ] Confirm touch cancellation cannot clear a physically held modifier; confirm focus/session reset clears stale transient state.
-- [ ] Verify Terminal and Standard QWERTY layout selection, key hit targets, punctuation/Shift output, Backspace, Space, Enter and portrait/landscape sizing.
-- [ ] Exercise every active Readline command family in the primary editor and at least one independent second editor; record unsupported host capabilities instead of implying they work.
-- [ ] Verify password and no-personalized-learning fields remain unread, and terminal-owned TYPE_NULL input remains terminal-owned.
-- [ ] Verify editor focus changes, keyboard dismissal/reopen, external cursor/selection movement and input-session reset.
-- [ ] Add a focused regression test for every confirmed software defect and keep prepared-source checks aligned with the runtime owner.
-- [ ] Complete local source/JVM/prepared-source/Android build acceptance and exact-commit CI.
-- [ ] Complete physical-device acceptance and record the exact commit, APK SHA-256, editor versions and any host limitations.
+- [x] Record a baseline for the current published 0.0.8.5 APK: device, Android version, primary and secondary editor, input source, and APK hash.
+- [x] Verify touch Ctrl/Alt one-shot latch, slow-tap cancellation, double-tap lock, unlock, held chords, key-up, repeat and cancellation.
+- [x] Verify physical keyboard Ctrl/Alt/Shift/Meta, named keys, repeat and multi-key sequences.
+- [x] Confirm touch cancellation cannot clear a physically held modifier; confirm focus/session reset clears stale transient state.
+- [x] Verify Terminal and Standard QWERTY layout selection, key hit targets, punctuation/Shift output, Backspace, Space, Enter and portrait/landscape sizing.
+- [x] Exercise every active Readline command family in the primary editor and at least one independent second editor; record unsupported host capabilities instead of implying they work.
+- [x] Verify password and no-personalized-learning fields remain unread, and terminal-owned TYPE_NULL input remains terminal-owned.
+- [x] Verify editor focus changes, keyboard dismissal/reopen, external cursor/selection movement and input-session reset.
+- [x] Add a focused regression test for every confirmed software defect and keep prepared-source checks aligned with the runtime owner.
+- [x] Complete local source/JVM/prepared-source/Android build acceptance and exact-commit CI.
+- [x] Complete physical-device acceptance and record the exact commit, APK SHA-256, editor versions and any host limitations.
 
 **Non-goals:** no Emacs or Vim reactivation, no new editing mode, no mode-line customization, no suggestion/completion feature, no character-panel expansion, and no broad input-stack rewrite. Change an existing boundary only when a reproducible defect or missing contract requires it.
 
 The work sequence is deliberately strict: baseline and reproduce; write the behavior contract; add a failing regression test; fix the narrowest responsible layer; run host and prepared-source tests; then verify the exact APK on the phone. A failure that depends on an Android editor is recorded as a host capability or compatibility issue, not hidden behind a successful unit test.
 
-### 0.0.8.7 — Mode-line component foundation
+### 0.0.8.7 — Mode-line component foundation (active)
 
-**Goal:** turn the existing seventh-row/compact mode line into a small, well-defined component system without changing its current default appearance or stealing input ownership from the editor.
+**Goal:** replace the old hard-coded status strip with a small, responsive component system on one dedicated seventh row. The spacebar is never a mode-line surface.
 
-- Define stable component identifiers, immutable display state and clear data-provider boundaries.
-- Separate component layout, priority, overflow and rendering from editor-mode command logic.
-- Keep the globe action fixed at the far right: tap opens SoulKeys Settings; hold opens Android's system keyboard picker.
-- Keep the mode line display-only; it must not become an editing-mode selector.
-- Define minimum touch targets, accessibility descriptions and behavior at narrow widths and different keyboard heights.
-- Test the component model independently and verify both seventh-row and compact Spacebar render paths in prepared source.
+- [ ] Define stable component identifiers, immutable display snapshots, values and layout priorities.
+- [ ] Keep mode/editor state providers separate from the drawing code; pass one immutable snapshot into the renderer.
+- [ ] Render a modern hierarchy: SoulKeys identity, editing mode, live status, contextual detail, command hints, cursor position and active language.
+- [ ] Use a responsive layout with explicit space priorities, truncation and safe omission when the keyboard becomes narrow.
+- [ ] Keep the language/globe control fixed at the far right. Tap cycles enabled input languages or opens the language selector; hold opens Android's system keyboard picker.
+- [ ] Use the dedicated seventh-row resource for Terminal, Standard QWERTY and symbol layouts. Remove every Spacebar mode-line dispatch path.
+- [ ] Migrate the obsolete Spacebar preference out of keyboard settings, profiles and backup/restore.
+- [ ] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
+- [ ] Add JVM tests for stable component identity/order, immutable snapshots, state mapping, priority and privacy.
+- [ ] Add prepared-source checks for renderer wiring, dedicated row selection, globe hit testing and old-preference migration.
+- [ ] Complete local source/JVM/prepared-source/Android build checks, exact-commit CI and physical-device acceptance.
+
+**Non-goals:** no per-component user configuration, no suggestion/completion system, no new editing mode, and no mode-line editor selector. Those belong to later milestones.
+
 
 ### 0.0.8.8 — Configurable mode-line components
 
@@ -202,7 +210,7 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 ## 0.0.9 — Integration and quality
 
 - Integrate Standard and Readline with the shared input controller.
-- Verify mode-line selectors, globe tap/hold, settings persistence, completion, and character panel.
+- Verify the mode-line component renderer, dedicated seventh row, globe tap/hold, settings persistence, completion and character panel.
 - Audit privacy and permissions.
 - Verify TalkBack behavior, touch targets, key sizing, and reduced-motion support.
 - Verify portrait, landscape, different screen sizes, keyboard hardware, and multiple Android editor implementations.

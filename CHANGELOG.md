@@ -1,4 +1,19 @@
-## 0.0.8.6 — Input reliability and editor compatibility (development)
+## 0.0.8.7 — Mode-line component foundation (development)
+
+- Replace the old status-strip fields with immutable, stable-identity mode-line components and an explicit display snapshot.
+- Render a modern, responsive status surface on the dedicated seventh row across Terminal, Standard QWERTY and symbol layouts.
+- Keep SoulKeys identity, editing mode, live command state, context, cursor position and language as independent components.
+- Move the language/globe control to the far right; tap cycles enabled input languages or opens the language selector, while hold opens Android's system keyboard picker.
+- Remove the Spacebar mode-line layout and migrate its obsolete preference from profile storage and backup/restore.
+- Preserve privacy-aware status data: restricted fields and terminal-owned input never expose editor contents.
+- Add component-model and prepared-source regression checks for order, immutability, layout selection and control dispatch.
+
+## 0.0.8.6 — Input reliability and editor compatibility (published GitHub pre-release)
+
+- Harden the existing Standard and Readline experience across touch and hardware input, layouts, Android editor compatibility, privacy and lifecycle behavior.
+- Preserve the existing normalized input controller and apply narrow fixes with regression coverage.
+- Publish the signed APK and SHA256SUMS as GitHub pre-release v0.0.8.6.
+
 
 This milestone is focused on validating and hardening the existing Standard and Readline experience. It intentionally adds no new editing engine or major feature surface.
 

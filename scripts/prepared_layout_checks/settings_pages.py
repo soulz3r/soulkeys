@@ -358,9 +358,9 @@ if ('addTextHeightSlider(size, "Portrait height", "settings_height_portrait")' n
 keyboard_defaults_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 keyboard_defaults = keyboard_defaults_path.read_text(encoding="utf-8")
 for marker in (
-    'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
-    'return oneOf(value, "seventh", "seventh", "space");',
-    "MODE_LINE_DEFAULT_MIGRATION_KEY",
+    "MODE_LINE_SPACEBAR_MIGRATION_KEY",
+    '.remove("soulkeys_mode_line_layout")',
+    'profile.remove("soulkeys_mode_line_layout")',
     "public static void migrateDefaults(SharedPreferences preferences)",
 ):
     if marker not in keyboard_defaults:
@@ -409,8 +409,10 @@ if 'preferences.getString("soulkeys_sound_pack", "akko-lavenders")' not in profi
 
 settings_defaults = (
     'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
-    'addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh"',
-    'new String[] {"seventh", "space"}',
+    'host.section(root, "DEDICATED SEVENTH ROW"',
+    '"Space remains an ordinary typing key."',
+    'host.section(root, "GLOBE CONTROL"',
+    'host.section(root, "CONFIGURATION"',
     'String soundFilter = "Mechanical";',
     '"Akko Lavenders is selected when no sound pack has been saved.',
 )
