@@ -335,7 +335,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return;
         }
         final boolean distinctMultiTouch = mKeyboardSwitcher
-                .hasDistinctMultitouch();
+                .hasDistinctMultitouch();'''
     if text.count(onkey_body_anchor) != 1:
         fail("Could not hook SoulKeys editor commands into LatinIME.onKey")
     text = text.replace(onkey_body_anchor, onkey_body_new)

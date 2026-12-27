@@ -13,7 +13,7 @@ git switch 0.0.8.7
 git pull --ff-only origin 0.0.8.7
 test "$(git branch --show-current)" = "0.0.8.7"
 test "$(scripts/version.sh --name)" = "0.0.8.7"
-test "$(scripts/version.sh --code)" = "8005"
+test "$(scripts/version.sh --code)" = "8007"
 test "$(scripts/version.sh --apk)" = "soulkeys-0.0.8.7.apk"
 test "$(scripts/version.sh --tag)" = "v0.0.8.7"
 test -z "$(git status --porcelain)"
