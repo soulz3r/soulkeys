@@ -362,6 +362,51 @@ keymap_api_path = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 )
 keymap_api_source = keymap_api_path.read_text(encoding="utf-8")
+mode_line_config_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
+)
+mode_line_config_source = mode_line_config_path.read_text(encoding="utf-8")
+mode_line_presets_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePresets.java"
+)
+mode_line_presets_source = mode_line_presets_path.read_text(encoding="utf-8")
+mode_line_settings_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
+)
+mode_line_settings_source = mode_line_settings_path.read_text(encoding="utf-8")
+keyboard_switcher_preparation_path = base / "scripts/prepare_source/keyboard_switcher.py"
+keyboard_switcher_preparation_source = keyboard_switcher_preparation_path.read_text(encoding="utf-8")
+
+default_visible_match = re.search(
+    r'DEFAULT_VISIBLE\\s*=\\s*"([^"]+)"', mode_line_config_source
+)
+if default_visible_match is None:
+    sys.exit("Mode-line component defaults are missing.")
+default_visible = set(default_visible_match.group(1).split(","))
+if default_visible.intersection({"brand", "mode", "status", "language"}):
+    sys.exit("The default mode line must not show a brand/mode icon, READY state or language icon.")
+if "engine" not in default_visible:
+    sys.exit("The default mode line must identify the active editor engine as text.")
+
+if len(re.findall(r'^\\s*p\\("', mode_line_presets_source, re.MULTILINE)) < 27:
+    sys.exit("The mode-line preset catalogue must contain at least 27 complete presets.")
+for component in ("ENGINE", "SELECTION", "SEARCH", "PREFIX", "MODIFIERS"):
+    if "ComponentId." + component not in mode_line_api_source:
+        sys.exit(f"Mode-line component model is missing {component}.")
+    if component.lower() not in mode_line_config_source:
+        sys.exit(f"Mode-line component configuration is missing {component.lower()}.")
+
+for animation in ("breathe", "scan"):
+    if '"' + animation + '"' not in mode_line_renderer_source:
+        sys.exit(f"Mode-line renderer is missing the {animation} animation.")
+    if '"' + animation + '"' not in mode_line_settings_source:
+        sys.exit(f"Mode-line settings are missing the {animation} animation option.")
+if "postInvalidateOnAnimation()" not in mode_line_renderer_source:
+    sys.exit("Mode-line animations must redraw continuously while enabled.")
+if "soulkeys_mode_line_text_scale" not in mode_line_renderer_source:
+    sys.exit("Mode-line renderer is missing independent text scaling.")
+if 'key.startsWith("soulkeys_mode_line_")' not in keyboard_switcher_preparation_source:
+    sys.exit("Mode-line preferences must invalidate the live keyboard renderer.")
 
 for marker in (
     "display.components()",
