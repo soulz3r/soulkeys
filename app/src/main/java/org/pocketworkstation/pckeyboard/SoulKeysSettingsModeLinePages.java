@@ -235,7 +235,7 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addGeometry(LinearLayout root) {
         LinearLayout section = host.section(root, "SURFACE GEOMETRY",
-                "Width resizes the surface. Height changes the actual keyboard row geometry.");
+                "Width and height resize the visible surface inside its dedicated keyboard row.");
         addStepper(section, "Width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
         addStepper(section, "Height", SoulKeysModeLinePresets.HEIGHT_KEY, 16, 42, 1, 32, " dp");
         addStepper(section, "Component gap", SoulKeysModeLinePresets.GAP_KEY, 0, 14, 1, 7, " dp");
