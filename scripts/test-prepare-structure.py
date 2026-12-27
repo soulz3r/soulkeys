@@ -453,6 +453,21 @@ dispatch_check_source = (CHECK_PACKAGE / "ime_command_dispatch.py").read_text(
 if r"mKeyboardSwitcher.onKey(primaryCode);\\n" in dispatch_check_source:
     fail("touch modifier regression check must match a real newline, not a literal backslash-n")
 
+settings_check_source = (CHECK_PACKAGE / "settings_pages.py").read_text(
+    encoding="utf-8")
+if "practice_report_template =" not in settings_check_source or (
+        "practice_dispatch_template =" not in settings_check_source):
+    fail("guide-practice source checks must inspect their owning Java templates")
+if "if marker not in prepare_source:" in settings_check_source:
+    fail("guide-practice checks must not search the top-level preparation orchestrator")
+
+practice_check_source = (CHECK_PACKAGE / "practice_input.py").read_text(
+    encoding="utf-8")
+if 'ime_source.count(\'getString("soulkeys_mode_line_layout", "seventh")\')' not in practice_check_source:
+    fail("seventh-row occurrence checks must inspect the generated IME source")
+if "prepare_source.count(" in practice_check_source:
+    fail("generated IME defaults must not be counted in the preparation orchestrator")
+
 smoke_source = (ROOT / "scripts/smoke-settings-emulator.sh").read_text(encoding="utf-8")
 if 'APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"' not in smoke_source:
     fail("emulator smoke test must use the APK name derived from VERSION")
