@@ -100,6 +100,32 @@ final class SoulKeysVimCommandExecutorTest {
                 "x deletes a full supplementary grapheme without splitting its surrogate pair");
     }
 
+    private static void testDotRepeatLinewiseDelete() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor(
+                "one\ntwo\nthree\nfour", 0);
+        key(executor, editor, "d", 1L);
+        key(executor, editor, "d", 2L);
+        check("two\nthree\nfour".equals(editor.text()),
+                "dd deletes the current logical line");
+        editor.setSelection(4, 4);
+        SoulKeysCommandResult repeated = key(executor, editor, ".", 3L).result;
+        check(repeated == SoulKeysCommandResult.EXECUTED
+                        && "two\nfour".equals(editor.text()),
+                "dot repeats a linewise delete at the current line");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("one\ntwo\nthree\nfour\nfive", 0);
+        key(executor, editor, "2", 10L);
+        key(executor, editor, "d", 11L);
+        key(executor, editor, "d", 12L);
+        check("three\nfour\nfive".equals(editor.text()),
+                "2dd deletes two logical lines");
+        key(executor, editor, ".", 13L);
+        check("five".equals(editor.text()),
+                "dot preserves the original count of a counted linewise delete");
+    }
+
     private static void testTextObjectsAndChangeTransactions() {
         SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
         SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("hello world", 2);
