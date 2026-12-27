@@ -104,6 +104,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInput();"""
     finish_input_new = """    public void onFinishInput() {
         super.onFinishInput();
+        finishSoulKeysVimSession();
         mSoulKeysEmacsCommandExecutor.reset();
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
@@ -116,6 +117,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInputView(finishingInput);"""
     finish_view_new = """    public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        finishSoulKeysVimSession();
         mSoulKeysEmacsCommandExecutor.reset();
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
