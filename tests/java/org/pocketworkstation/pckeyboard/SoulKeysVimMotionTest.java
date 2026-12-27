@@ -234,6 +234,11 @@ final class SoulKeysVimMotionTest {
         check(range != null && range.kind == SoulKeysVimMotion.RangeKind.CHARACTERWISE
                         && range.start == 1 && range.end == 3,
                 "exclusive } from inside a line ends at the previous line content boundary");
+        move = SoulKeysVimMotion.supportedMove(6, -1, false, false);
+        range = SoulKeysVimMotion.operatorRange("first\nmethod();", 0, move, "]m");
+        check(range != null && range.kind == SoulKeysVimMotion.RangeKind.CHARACTERWISE
+                        && range.start == 0 && range.end == 6,
+                "semantic operator motions preserve the provider's exact exclusive line-start target");
     }
 
     private static void testFindAndDelimiterMotions() {
