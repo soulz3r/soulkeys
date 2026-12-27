@@ -268,6 +268,21 @@ public final class SoulKeysVimMotion {
             if (afterEnd >= 0) end = afterEnd;
             return new Range(start, end, RangeKind.LINEWISE);
         }
+        if (!move.inclusive && target > cursor
+                && target == lineStart(text, target)
+                && lineNumber(text, target) > lineNumber(text, cursor)) {
+            int firstLine = lineNumber(text, cursor);
+            int targetLine = lineNumber(text, target);
+            int firstLineStart = lineStartByNumber(text, firstLine);
+            int firstLineEnd = lineEnd(text, firstLineStart);
+            int firstNonBlank = firstNonBlankOffset(text, firstLineStart, firstLineEnd);
+            if (cursor <= firstNonBlank) {
+                return new Range(firstLineStart, target, RangeKind.LINEWISE);
+            }
+            int previousLineStart = lineStartByNumber(text, targetLine - 1);
+            return new Range(cursor, lineEnd(text, previousLineStart),
+                    RangeKind.CHARACTERWISE);
+        }
         int start = Math.min(cursor, target);
         int end = Math.max(cursor, target);
         if (move.inclusive) {
@@ -511,6 +526,19 @@ public final class SoulKeysVimMotion {
                 || (cp >= 0xFFE0 && cp <= 0xFFE6)
                 || (cp >= 0x1F000 && cp <= 0x1FAFF)
                 || (cp >= 0x20000 && cp <= 0x3FFFD);
+    }
+
+    private static int firstNonBlankOffset(String text, int start, int end) {
+        int position = Math.max(0, Math.min(text.length(), start));
+        int limit = Math.max(position, Math.min(text.length(), end));
+        while (position < limit) {
+            int codePoint = text.codePointAt(position);
+            if (!isVimWhitespace(codePoint)) return position;
+            int next = nextBoundary(text, position);
+            if (next <= position) break;
+            position = next;
+        }
+        return position;
     }
 
     private static int firstNonBlank(String text, int start, int end) {
