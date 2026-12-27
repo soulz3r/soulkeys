@@ -266,6 +266,23 @@ for filename, limit in JAVA_LIMITS.items():
     if line_count(path) > limit:
         fail(f"{filename} is {line_count(path)} lines; the limit is {limit}")
 
+editor_mode_pipeline_source = (
+    PACKAGE / "editor_mode_pipeline.py").read_text(encoding="utf-8")
+if "public void onStartInput(EditorInfo attribute, boolean restarting)" not in editor_mode_pipeline_source:
+    fail("Vim mode must initialize from the Android editor-session callback")
+if "boolean sameEditorSession = restarting" not in editor_mode_pipeline_source:
+    fail("Vim restart handling must distinguish the same editor session")
+finish_view_block = editor_mode_pipeline_source.split(
+    'finish_view_new = """', 1)[1].split('"""', 1)[0]
+if "finishSoulKeysVimSession()" in finish_view_block or (
+        "mSoulKeysVimCommandExecutor.reset()" in finish_view_block):
+    fail("hiding the keyboard view must preserve the active Vim editor session")
+finish_input_block = editor_mode_pipeline_source.split(
+    'finish_input_new = """', 1)[1].split('"""', 1)[0]
+if finish_input_block.find("finishSoulKeysVimSession()") > finish_input_block.find(
+        "super.onFinishInput()"):
+    fail("Vim edit transactions must finalize before the Android input connection closes")
+
 vim_command_source = (
     TEMPLATE_DIR / "36_handle_soul_keys_vim_command.javafrag").read_text(
         encoding="utf-8")
@@ -284,6 +301,21 @@ vim_text_source = (
         encoding="utf-8")
 if vim_text_source.count("if (connection == null || info == null) return false;") != 2:
     fail("Vim text dispatch must guard both text and token callbacks before resetting state")
+
+vim_engine_source = (
+    JAVA_SOURCE / "SoulKeysVimEngine.java").read_text(encoding="utf-8")
+if "return result(Status.CANCELLED, null);" not in vim_engine_source:
+    fail("Vim Escape must be consumed even when Normal mode has no pending command")
+if "public synchronized long pendingGeneration()" not in vim_engine_source:
+    fail("Vim parser must expose a generation token for pending-prefix timers")
+vim_expiry_source = (
+    TEMPLATE_DIR / "37_schedule_soul_keys_vim_prefix_expiry.javafrag").read_text(
+        encoding="utf-8")
+for expiry_contract in (
+        "final String pendingSequence, final long pendingGeneration",
+        "pendingGeneration != engine.pendingGeneration()"):
+    if expiry_contract not in vim_expiry_source:
+        fail("Vim timeout callback is missing stale-generation protection: " + expiry_contract)
 
 vim_android_adapter_source = (
     JAVA_SOURCE / "SoulKeysVimAndroidEditor.java").read_text(encoding="utf-8")
