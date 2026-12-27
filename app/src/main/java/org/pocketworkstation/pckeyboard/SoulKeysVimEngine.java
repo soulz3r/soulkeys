@@ -68,13 +68,16 @@ public final class SoulKeysVimEngine {
         public final Command command;
         public final String pendingSequence;
         public final int pendingCount;
+        public final long pendingGeneration;
 
-        private Result(Status status, Mode mode, Command command, String pending, int count) {
+        private Result(Status status, Mode mode, Command command, String pending,
+                int count, long pendingGeneration) {
             this.status = status;
             this.mode = mode;
             this.command = command;
             this.pendingSequence = pending;
             this.pendingCount = count;
+            this.pendingGeneration = pendingGeneration;
         }
 
         public boolean consumed() { return status != Status.NOT_HANDLED; }
@@ -91,8 +94,11 @@ public final class SoulKeysVimEngine {
     private String selectedRegister;
     private StringBuilder searchQuery;
     private long pendingSince;
+    private long pendingGeneration;
 
     public synchronized Mode mode() { return mode; }
+
+    public synchronized long pendingGeneration() { return pendingGeneration; }
 
     public synchronized String pendingSequence() {
         if (awaiting == Awaiting.SEARCH_FORWARD || awaiting == Awaiting.SEARCH_BACKWARD) {
@@ -116,6 +122,7 @@ public final class SoulKeysVimEngine {
 
     public synchronized Result dispatch(String key, long now) {
         if (key == null || key.isEmpty()) return result(Status.NOT_HANDLED, null);
+        pendingGeneration++;
         String token = normalize(key);
         if (isEscape(token)) return escape();
 
@@ -525,18 +532,20 @@ public final class SoulKeysVimEngine {
     }
 
     private Result escape() {
-        boolean hadPending = hasPending() || mode != Mode.NORMAL;
         clearPending();
         selectedRegister = null;
         clearCount();
         mode = Mode.NORMAL;
-        return result(hadPending ? Status.CANCELLED : Status.NOT_HANDLED, null);
+        // Escape always belongs to Vim, including when already in Normal mode.
+        // It must never fall through to LatinIME's host-Escape or dismiss path.
+        return result(Status.CANCELLED, null);
     }
 
     public synchronized boolean expire(long now, long timeoutMillis) {
         if (awaiting == Awaiting.NONE && pendingOperator == null && selectedRegister == null) return false;
         long timeout = Math.max(0L, timeoutMillis);
         if (now < pendingSince || now - pendingSince < timeout) return false;
+        pendingGeneration++;
         clearPending();
         selectedRegister = null;
         clearCount();
@@ -545,6 +554,7 @@ public final class SoulKeysVimEngine {
     }
 
     public synchronized void cancelToNormal() {
+        pendingGeneration++;
         mode = Mode.NORMAL;
         clearPending();
         clearCount();
@@ -588,7 +598,8 @@ public final class SoulKeysVimEngine {
     }
 
     private Result result(Status status, Command command) {
-        return new Result(status, mode, command, pendingSequence(), pendingCount());
+        return new Result(status, mode, command, pendingSequence(), pendingCount(),
+                pendingGeneration);
     }
 
     private static boolean visual(Mode mode) {
