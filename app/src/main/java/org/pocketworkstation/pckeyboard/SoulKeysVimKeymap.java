@@ -12,7 +12,7 @@ public final class SoulKeysVimKeymap {
 
     private static final Set<String> MOTIONS = immutable(
             "h", "j", "k", "l", "w", "W", "e", "E", "b", "B", "ge", "gE",
-            "0", "^", "$", "g_", "g0", "g^", "gm", "gM", "g$", "gg", "G",
+            "0", "^", "$", "g_", "g0", "g^", "gm", "gM", "g$", "gg", "G", "go",
             "f", "F", "t", "T", ";", ",", "%", "{", "}", "(", ")",
             "[[", "]]", "][", "[]", "+", "-", "_", "|", "H", "M", "L", "gj", "gk");
 
