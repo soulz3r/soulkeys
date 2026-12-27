@@ -40,7 +40,14 @@ public final class SoulKeysVimTextObject {
         if (kind == 'w' || kind == 'W') {
             return selectWord(text, point, kind == 'W', around, repetitions);
         }
+        if (kind == 's') {
+            SoulKeysVimMotion.Range range =
+                    SoulKeysVimMotion.sentenceRange(text, point, repetitions, around);
+            return range == null ? notFound()
+                    : new Selection(true, true, range);
+        }
         if (kind == 'p') return selectParagraph(text, point, around, repetitions);
+        if (kind == 't') return selectTag(text, point, around, repetitions);
         if (kind == '"' || kind == '\'' || kind == 96) {
             return selectQuote(text, point, kind, around, repetitions);
         }
@@ -130,25 +137,26 @@ public final class SoulKeysVimTextObject {
 
     private static Selection selectDelimited(String text, int cursor,
             char open, char close, boolean around, int count) {
-        Pair best = null;
+        java.util.ArrayList<Pair> enclosing = new java.util.ArrayList<Pair>();
         int position = 0;
         while (position < text.length()) {
             int next = SoulKeysVimMotion.nextBoundary(text, position);
             if (next <= position) break;
-            if (text.charAt(position) == open) {
+            if (text.charAt(position) == open && !isEscaped(text, position)) {
                 int depth = 1;
                 int scan = next;
                 while (scan < text.length()) {
                     int scanNext = SoulKeysVimMotion.nextBoundary(text, scan);
-                    if (text.charAt(scan) == open) depth++;
-                    else if (text.charAt(scan) == close) {
-                        depth--;
-                        if (depth == 0) {
-                            if (cursor >= position && cursor <= scan
-                                    && (best == null || position > best.open)) {
-                                best = new Pair(position, scan);
+                    if (!isEscaped(text, scan)) {
+                        if (text.charAt(scan) == open) depth++;
+                        else if (text.charAt(scan) == close) {
+                            depth--;
+                            if (depth == 0) {
+                                if (cursor >= position && cursor <= scan) {
+                                    enclosing.add(new Pair(position, scan));
+                                }
+                                break;
                             }
-                            break;
                         }
                     }
                     if (scanNext <= scan) break;
@@ -157,9 +165,16 @@ public final class SoulKeysVimTextObject {
             }
             position = next;
         }
-        if (best == null) return notFound();
-        int start = around ? best.open : SoulKeysVimMotion.nextBoundary(text, best.open);
-        int end = around ? SoulKeysVimMotion.nextBoundary(text, best.close) : best.close;
+        if (enclosing.isEmpty()) return notFound();
+        java.util.Collections.sort(enclosing, (left, right) ->
+                Integer.compare(right.open, left.open));
+        if (count > enclosing.size()) return notFound();
+        Pair selected = enclosing.get(count - 1);
+        int start = around ? selected.open
+                : SoulKeysVimMotion.nextBoundary(text, selected.open);
+        int end = around ? SoulKeysVimMotion.nextBoundary(text, selected.close)
+                : selected.close;
+        if (!around && start >= end) return notFound();
         return found(start, end, SoulKeysVimMotion.RangeKind.CHARACTERWISE);
     }
 
@@ -170,48 +185,215 @@ public final class SoulKeysVimTextObject {
         int total = SoulKeysVimMotion.lineCount(text);
         int startLine = line;
         int endLine = line;
-        if (isBlankLine(text, line)) {
-            int next = line;
-            while (next < total - 1 && isBlankLine(text, next)) next++;
-            if (isBlankLine(text, next)) {
-                next = line;
-                while (next > 0 && isBlankLine(text, next)) next--;
+        boolean blank = isBlankLine(text, line);
+
+        if (blank) {
+            while (startLine > 0 && isBlankLine(text, startLine - 1)) startLine--;
+            while (endLine + 1 < total && isBlankLine(text, endLine + 1)) endLine++;
+            if (!around) {
+                int start = SoulKeysVimMotion.lineStartByNumber(text, startLine);
+                int last = SoulKeysVimMotion.lineStartByNumber(text, endLine);
+                int end = SoulKeysVimMotion.lineEnd(text, last);
+                return found(start, end, SoulKeysVimMotion.RangeKind.LINEWISE);
             }
-            if (isBlankLine(text, next)) return notFound();
-            startLine = next;
-            endLine = next;
+            int next = endLine + 1;
+            if (next < total) {
+                endLine = paragraphEndLine(text, next);
+            } else if (startLine > 0) {
+                startLine = paragraphStartLine(text, startLine - 1);
+            }
+        } else {
+            startLine = paragraphStartLine(text, line);
+            endLine = paragraphEndLine(text, line);
         }
-        while (startLine > 0 && !isBlankLine(text, startLine - 1)) startLine--;
-        while (endLine + 1 < total && !isBlankLine(text, endLine + 1)) endLine++;
 
         for (int i = 1; i < count; i++) {
             int candidate = endLine + 1;
-            while (candidate < total && isBlankLine(text, candidate)) candidate++;
+            while (candidate < total
+                    && SoulKeysVimMotion.isParagraphBoundaryAt(text,
+                            SoulKeysVimMotion.lineStartByNumber(text, candidate), true)) {
+                candidate++;
+            }
             if (candidate >= total) break;
-            endLine = candidate;
-            while (endLine + 1 < total && !isBlankLine(text, endLine + 1)) endLine++;
+            endLine = paragraphEndLine(text, candidate);
         }
 
         int start = SoulKeysVimMotion.lineStartByNumber(text, startLine);
         int lastStart = SoulKeysVimMotion.lineStartByNumber(text, endLine);
         int end = SoulKeysVimMotion.lineEnd(text, lastStart);
-        if (around) {
-            int nextStart = SoulKeysVimMotion.nextLineStart(text, end);
-            if (nextStart >= 0 && isBlankLineAt(text, nextStart)) {
-                int lineStart = nextStart;
-                while (lineStart >= 0 && isBlankLineAt(text, lineStart)) {
-                    int blankEnd = SoulKeysVimMotion.lineEnd(text, lineStart);
-                    lineStart = SoulKeysVimMotion.nextLineStart(text, blankEnd);
-                }
-                if (lineStart >= 0) end = lineStart;
-                else end = text.length();
+        if (around && !blank) {
+            int nextLine = endLine + 1;
+            if (nextLine < total && isBlankLine(text, nextLine)) {
+                while (nextLine < total && isBlankLine(text, nextLine)) nextLine++;
+                end = nextLine < total
+                        ? SoulKeysVimMotion.lineStartByNumber(text, nextLine)
+                        : text.length();
             } else if (startLine > 0 && isBlankLine(text, startLine - 1)) {
                 int previous = startLine - 1;
                 while (previous > 0 && isBlankLine(text, previous - 1)) previous--;
                 start = SoulKeysVimMotion.lineStartByNumber(text, previous);
             }
         }
+        int afterLine = endLine + 1;
+        if (afterLine < total && end == SoulKeysVimMotion.lineEnd(text, lastStart)) {
+            int nextStart = SoulKeysVimMotion.lineStartByNumber(text, afterLine);
+            end = nextStart;
+        }
         return found(start, end, SoulKeysVimMotion.RangeKind.LINEWISE);
+    }
+
+    private static int paragraphStartLine(String text, int line) {
+        int start = Math.max(0, Math.min(SoulKeysVimMotion.lineCount(text) - 1, line));
+        while (start > 0) {
+            int previous = start - 1;
+            int previousStart = SoulKeysVimMotion.lineStartByNumber(text, previous);
+            if (SoulKeysVimMotion.isParagraphBoundaryAt(text, previousStart, true)) break;
+            start = previous;
+        }
+        return start;
+    }
+
+    private static int paragraphEndLine(String text, int line) {
+        int total = SoulKeysVimMotion.lineCount(text);
+        int end = Math.max(0, Math.min(total - 1, line));
+        while (end + 1 < total) {
+            int next = end + 1;
+            int nextStart = SoulKeysVimMotion.lineStartByNumber(text, next);
+            if (SoulKeysVimMotion.isParagraphBoundaryAt(text, nextStart, true)) break;
+            end = next;
+        }
+        return end;
+    }
+
+    private static Selection selectTag(String text, int cursor,
+            boolean around, int count) {
+        java.util.ArrayList<Pair> pairs = new java.util.ArrayList<Pair>();
+        java.util.ArrayList<TagOpen> stack = new java.util.ArrayList<TagOpen>();
+        int position = 0;
+        while (position < text.length()) {
+            int open = text.indexOf('<', position);
+            if (open < 0 || open >= text.length()) break;
+            TagToken token = parseTag(text, open);
+            if (token == null) {
+                position = open + 1;
+                continue;
+            }
+            position = token.end;
+            if (token.closing) {
+                for (int i = stack.size() - 1; i >= 0; i--) {
+                    TagOpen candidate = stack.get(i);
+                    if (candidate.name.equalsIgnoreCase(token.name)) {
+                        stack.remove(i);
+                        if (cursor >= candidate.start && cursor <= token.end) {
+                            pairs.add(new Pair(candidate.start, token.end));
+                        }
+                        break;
+                    }
+                }
+            } else if (!token.selfClosing && !isVoidTag(token.name)) {
+                stack.add(new TagOpen(token.name, open, token.end));
+            }
+        }
+        if (pairs.isEmpty()) return notFound();
+        java.util.Collections.sort(pairs, (left, right) ->
+                Integer.compare(right.open, left.open));
+        if (count > pairs.size()) return notFound();
+        Pair selected = pairs.get(count - 1);
+        TagToken opening = parseTag(text, selected.open);
+        TagToken closing = previousTag(text, selected.close - 1);
+        if (opening == null || closing == null) return notFound();
+        int start = around ? selected.open : opening.end;
+        int end = around ? selected.close : closing.start;
+        if (start >= end) return notFound();
+        return found(start, end, SoulKeysVimMotion.RangeKind.CHARACTERWISE);
+    }
+
+    private static final class TagOpen {
+        final String name;
+        final int start;
+        final int end;
+
+        TagOpen(String name, int start, int end) {
+            this.name = name;
+            this.start = start;
+            this.end = end;
+        }
+    }
+
+    private static final class TagToken {
+        final String name;
+        final int start;
+        final int end;
+        final boolean closing;
+        final boolean selfClosing;
+
+        TagToken(String name, int start, int end, boolean closing, boolean selfClosing) {
+            this.name = name;
+            this.start = start;
+            this.end = end;
+            this.closing = closing;
+            this.selfClosing = selfClosing;
+        }
+    }
+
+    private static TagToken parseTag(String text, int start) {
+        if (start < 0 || start >= text.length() || text.charAt(start) != '<'
+                || isEscaped(text, start) || start + 1 >= text.length()) return null;
+        if (text.startsWith("<!--", start)) return null;
+        int position = start + 1;
+        boolean closing = false;
+        if (text.charAt(position) == '/') {
+            closing = true;
+            position++;
+        }
+        if (position >= text.length()
+                || !(Character.isLetter(text.charAt(position))
+                    || text.charAt(position) == '_' || text.charAt(position) == ':')) return null;
+        int nameStart = position++;
+        while (position < text.length()) {
+            char ch = text.charAt(position);
+            if (!(Character.isLetterOrDigit(ch) || ch == '_' || ch == '-'
+                    || ch == ':' || ch == '.')) break;
+            position++;
+        }
+        String name = text.substring(nameStart, position);
+        char quote = 0;
+        while (position < text.length()) {
+            char ch = text.charAt(position++);
+            if (quote != 0) {
+                if (ch == quote && !isEscaped(text, position - 1)) quote = 0;
+            } else if (ch == '"' || ch == ''') {
+                quote = ch;
+            } else if (ch == '>') {
+                int end = position;
+                int scan = end - 2;
+                while (scan >= start && Character.isWhitespace(text.charAt(scan))) scan--;
+                boolean selfClosing = !closing && scan >= start && text.charAt(scan) == '/';
+                return new TagToken(name, start, end, closing, selfClosing);
+            }
+        }
+        return null;
+    }
+
+    private static TagToken previousTag(String text, int before) {
+        int position = text.lastIndexOf('<', Math.max(0, before));
+        while (position >= 0) {
+            TagToken token = parseTag(text, position);
+            if (token != null && token.end - 1 <= before) return token;
+            if (position == 0) break;
+            position = text.lastIndexOf('<', position - 1);
+        }
+        return null;
+    }
+
+    private static boolean isVoidTag(String name) {
+        return "area".equalsIgnoreCase(name) || "base".equalsIgnoreCase(name)
+                || "br".equalsIgnoreCase(name) || "col".equalsIgnoreCase(name)
+                || "embed".equalsIgnoreCase(name) || "hr".equalsIgnoreCase(name)
+                || "img".equalsIgnoreCase(name) || "input".equalsIgnoreCase(name)
+                || "link".equalsIgnoreCase(name) || "meta".equalsIgnoreCase(name)
+                || "param".equalsIgnoreCase(name) || "source".equalsIgnoreCase(name)
+                || "track".equalsIgnoreCase(name) || "wbr".equalsIgnoreCase(name);
     }
 
     private static boolean isWordCluster(String text, int offset, boolean bigWord) {
@@ -261,16 +443,18 @@ public final class SoulKeysVimTextObject {
     }
 
     private static char opening(char kind) {
-        if (kind == '(' || kind == ')') return '(';
+        if (kind == '(' || kind == ')' || kind == 'b') return '(';
         if (kind == '[' || kind == ']') return '[';
-        if (kind == '{' || kind == '}') return '{';
+        if (kind == '{' || kind == '}' || kind == 'B') return '{';
+        if (kind == '<' || kind == '>') return '<';
         return 0;
     }
 
     private static char closing(char kind) {
-        if (kind == '(' || kind == ')') return ')';
+        if (kind == '(' || kind == ')' || kind == 'b') return ')';
         if (kind == '[' || kind == ']') return ']';
-        if (kind == '{' || kind == '}') return '}';
+        if (kind == '{' || kind == '}' || kind == 'B') return '}';
+        if (kind == '<' || kind == '>') return '>';
         return 0;
     }
 
