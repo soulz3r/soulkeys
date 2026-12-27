@@ -84,6 +84,10 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_APPEARANCE_KEYS = "appearance_keys";
      static final String PAGE_APPEARANCE_LABELS = "appearance_labels";
      static final String PAGE_APPEARANCE_HINTS = "appearance_hints";
+     static final String PAGE_APPEARANCE_PALETTES = "appearance_palettes";
+     static final String PAGE_APPEARANCE_PRESETS = "appearance_presets";
+     static final String PAGE_APPEARANCE_GEOMETRY = "appearance_geometry";
+     static final String PAGE_APPEARANCE_FILL = "appearance_fill";
      static final String PAGE_MOTION = "motion";
      static final String PAGE_SOUND = "sound";
      static final String PAGE_FEEDBACK = "feedback";
@@ -706,6 +710,10 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_APPEARANCE_KEYS.equals(requestedPage)
                 || PAGE_APPEARANCE_LABELS.equals(requestedPage)
                 || PAGE_APPEARANCE_HINTS.equals(requestedPage)
+                || PAGE_APPEARANCE_PALETTES.equals(requestedPage)
+                || PAGE_APPEARANCE_PRESETS.equals(requestedPage)
+                || PAGE_APPEARANCE_GEOMETRY.equals(requestedPage)
+                || PAGE_APPEARANCE_FILL.equals(requestedPage)
                 || PAGE_MOTION.equals(requestedPage)
                 || PAGE_MOTION_SHIFT.equals(requestedPage) || PAGE_MOTION_FN.equals(requestedPage)
                 || PAGE_MOTION_PRESS.equals(requestedPage) || PAGE_MOTION_POPUP.equals(requestedPage)
@@ -793,7 +801,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         } else if (PAGE_APPEARANCE_COLORS.equals(page)
                 || PAGE_APPEARANCE_KEYS.equals(page)
                 || PAGE_APPEARANCE_LABELS.equals(page)
-                || PAGE_APPEARANCE_HINTS.equals(page)) {
+                || PAGE_APPEARANCE_HINTS.equals(page)
+                || PAGE_APPEARANCE_PALETTES.equals(page)
+                || PAGE_APPEARANCE_PRESETS.equals(page)
+                || PAGE_APPEARANCE_GEOMETRY.equals(page)
+                || PAGE_APPEARANCE_FILL.equals(page)) {
             buildAppearanceDetail(root, page);
         } else if (PAGE_MOTION.equals(page)) {
             buildMotion(root);
