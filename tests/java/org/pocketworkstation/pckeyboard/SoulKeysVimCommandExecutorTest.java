@@ -346,12 +346,19 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "w", 3L);
         check(executor.marks().get('a') == 0,
                 "ma stores a session mark at the current text offset");
-        key(executor, editor, "'", 5L);
+        SoulKeysVimCommandExecutor.Dispatch markJump = key(executor, editor, "'", 5L);
         key(executor, editor, "a", 6L);
-        check(editor.cursor() == 0, "apostrophe jumps to the mark's logical line");
+        check(markJump.result == SoulKeysCommandResult.PENDING
+                        || markJump.result == SoulKeysCommandResult.EXECUTED,
+                "apostrophe mark prefix is accepted");
+        check(editor.cursor() == 0 && executor.marks().previousContext() != null
+                        && executor.marks().previousContext() == 4,
+                "apostrophe mark jump saves the cursor's previous context");
         key(executor, editor, "'", 7L);
-        key(executor, editor, "'", 8L);
-        check(editor.cursor() == 4, "double apostrophe jumps to the previous context");
+        SoulKeysVimCommandExecutor.Dispatch previousJump = key(executor, editor, "'", 8L);
+        check(previousJump.result == SoulKeysCommandResult.EXECUTED
+                        && editor.cursor() == 4,
+                "double apostrophe jumps to the previous context");
         key(executor, editor, "`", 9L);
         key(executor, editor, "a", 10L);
         check(editor.cursor() == 0, "backtick jumps to the exact mark position");
