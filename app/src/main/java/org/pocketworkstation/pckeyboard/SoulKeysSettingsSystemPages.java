@@ -69,107 +69,158 @@ final class SoulKeysSettingsSystemPages {
 
     void buildAccessibility(LinearLayout root) {
         host.addPageHeader(root, "Accessibility",
-                "Improve readability and reduce visual strain.");
-        LinearLayout labels = host.section(root, "KEY LEGIBILITY",
-                "Adjust key labels independently from the enlarged character preview.");
-        host.addSlider(labels, "Key label scale", "soulkeys_key_label_scale",
-                80, 120, 100, "%");
-        LinearLayout contrast = host.section(root, "CONTRAST",
-                "For stronger separation, choose Phosphor High Contrast or another high-contrast palette in Appearance.");
-        contrast.addView(host.action("Open appearance palettes", false,
-                view -> host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE)),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
-        LinearLayout motion = host.section(root, "MOTION SENSITIVITY",
-                "Reduce decorative movement while preserving essential key-state feedback.");
-        host.addToggle(motion, "Reduce motion",
-                "Use near-instant transitions across keyboard animation systems.",
-                "soulkeys_reduce_motion", false);
+                "Tune readability and motion sensitivity independently.");
+        host.addPageCard(root, "Aa", "Key legibility & contrast",
+                "Adjust key-label size and open high-contrast palette choices.",
+                SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_LEGIBILITY,
+                host.prefs.getInt("soulkeys_key_label_scale", 100) + "%");
+        host.addPageCard(root, "◌", "Motion sensitivity",
+                "Reduce decorative movement while preserving essential key-state feedback.",
+                SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_MOTION,
+                host.prefs.getBoolean("soulkeys_reduce_motion", false) ? "REDUCED" : "NORMAL");
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_ACCESSIBILITY);
+    }
+
+    void buildAccessibilityDetail(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_LEGIBILITY.equals(page)) {
+            host.addPageHeader(root, "Key legibility & contrast",
+                    "Adjust primary key-label size and choose a palette with stronger separation.");
+            LinearLayout labels = host.section(root, "KEY LEGIBILITY",
+                    "The scale applies to primary key legends, not the enlarged character preview.");
+            host.addSlider(labels, "Key label scale", "soulkeys_key_label_scale",
+                    80, 120, 100, "%");
+            LinearLayout contrast = host.section(root, "CONTRAST",
+                    "For stronger separation, choose Phosphor High Contrast or another high-contrast palette.");
+            contrast.addView(host.action("Open appearance palettes", false,
+                    view -> host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES)),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+        } else {
+            host.addPageHeader(root, "Motion sensitivity",
+                    "Reduce decorative movement without removing essential key-state feedback.");
+            LinearLayout motion = host.section(root, "MOTION SENSITIVITY",
+                    "This preference applies to the keyboard's motion systems globally.");
+            host.addToggle(motion, "Reduce motion",
+                    "Use near-instant transitions across keyboard animation systems.",
+                    "soulkeys_reduce_motion", false);
+        }
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_ACCESSIBILITY);
     }
 
     void buildSystem(LinearLayout root) {
         host.addPageHeader(root, "System",
-                "Backup, restore, inspect and reset SoulKeys configuration.");
-        LinearLayout backup = host.section(root, "BACKUP & RESTORE",
-                "Export your SoulKeys preferences and saved local data to a JSON file.");
-        backup.addView(host.text(
-                "Privacy warning: backups are unencrypted JSON and may contain your saved text snippets, macros, clipboard entries, custom key bindings and profiles. Store the file securely and share it only when you intend to disclose that data.",
-                12, host.mutedColor()));
-        backup.addView(host.action("Export settings backup", true,
-                view -> host.launchSettingsExport()),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
-        Button importButton = host.action("Import settings backup", false,
-                view -> host.launchSettingsImport());
-        LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46));
-        importParams.topMargin = host.dp(8);
-        backup.addView(importButton, importParams);
+                "Manage backups, diagnostics, privacy information and application details.");
+        host.addPageCard(root, "⇧", "Backup & restore",
+                "Export and restore preferences and locally saved data.",
+                SoulKeysSettingsActivity.PAGE_SYSTEM_BACKUP, "JSON");
+        host.addPageCard(root, "ⓘ", "Diagnostics",
+                "Inspect device, app and keyboard status. Copy a local report.",
+                SoulKeysSettingsActivity.PAGE_SYSTEM_DIAGNOSTICS, "LOCAL");
+        host.addPageCard(root, "◈", "Privacy & data",
+                "Understand local storage and what is included in backups.",
+                SoulKeysSettingsActivity.PAGE_SYSTEM_PRIVACY, "ON DEVICE");
+        host.addPageCard(root, "ℹ", "About SoulKeys",
+                "Version, licenses, repository and architecture notes.",
+                SoulKeysSettingsActivity.PAGE_SYSTEM_ABOUT, installedVersion());
+        host.addPageCard(root, "⚙", "Accessibility",
+                "Key legibility, contrast and reduced-motion controls.",
+                SoulKeysSettingsActivity.PAGE_ACCESSIBILITY, "2 PANELS");
+        host.addPageCard(root, "↺", "Reset",
+                "Reset active settings without deleting saved local libraries.",
+                SoulKeysSettingsActivity.PAGE_SYSTEM_RESET, "ADVANCED");
+    }
 
-        LinearLayout diagnostics = host.section(root, "DIAGNOSTICS",
-                "Useful local information for bug reports. No diagnostic data is uploaded.");
-        host.refreshKeyboardStatus();
-        String model = Build.MANUFACTURER + " " + Build.MODEL;
-        diagnostics.addView(host.text("Version  ·  " + installedVersion(), 13, host.textColor()));
-        diagnostics.addView(host.text("Android  ·  " + Build.VERSION.RELEASE
-                + "  /  API " + Build.VERSION.SDK_INT, 13, host.mutedColor()));
-        diagnostics.addView(host.text("Device  ·  " + model, 13, host.mutedColor()));
-        diagnostics.addView(host.text("Package  ·  " + host.getPackageName(), 12, host.mutedColor()));
-        diagnostics.addView(host.text("Keyboard  ·  "
-                + (host.keyboardSelected ? "Selected" : (host.keyboardEnabled ? "Enabled" : "Not enabled")),
-                13, host.accentColor()));
-        diagnostics.addView(host.text("Profiles  ·  " + SoulKeysProfileStore.list(host.prefs).size(),
-                13, host.mutedColor()));
-        Button copyDiagnostics = host.action("Copy diagnostics", false, view -> {
-            String report = "SoulKeys " + installedVersion() + "\n"
-                    + "Android: " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT + "\n"
-                    + "Device: " + model + "\n"
-                    + "Package: " + host.getPackageName() + "\n"
-                    + "Keyboard: " + (host.keyboardSelected ? "Selected"
-                            : (host.keyboardEnabled ? "Enabled" : "Not enabled")) + "\n"
-                    + "Layout: " + SoulKeysPreferences.getKeyboardLayout(host.prefs).storageValue() + "\n"
-                    + "Editor: " + SoulKeysPreferences.getEditorEngine(host.prefs).storageValue() + "\n"
-                    + "Theme: " + host.currentTheme() + "\n"
-                    + "Profiles: " + SoulKeysProfileStore.list(host.prefs).size();
-            host.copyText("SoulKeys diagnostics", report);
-        });
-        LinearLayout.LayoutParams diagnosticsButtonParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
-        diagnosticsButtonParams.topMargin = host.dp(8);
-        diagnostics.addView(copyDiagnostics, diagnosticsButtonParams);
-
-        LinearLayout privacy = host.section(root, "PRIVACY",
-                "SoulKeys does not require an account or send typing data to a server. Clipboard entries are saved only when you explicitly tap Save.");
-        privacy.addView(host.text("Read the project privacy and licensing notes in the repository.",
-                12, host.mutedColor()));
-
-        LinearLayout accessibility = host.section(root, "ACCESSIBILITY",
-                "Key legibility, contrast and reduced-motion preferences.");
-        accessibility.addView(host.action("Open accessibility settings", false,
-                view -> host.renderPage(SoulKeysSettingsActivity.PAGE_ACCESSIBILITY)),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
-
-        LinearLayout about = host.section(root, "ABOUT SOULKEYS",
-                "A local-first Android keyboard for everyday typing, terminal work and deliberate input.");
-        about.addView(host.text("Version  ·  " + installedVersion(), 13, host.textColor()));
-        about.addView(host.text("Application  ·  " + host.getPackageName(), 12, host.mutedColor()));
-        about.addView(host.text("App source  ·  MIT", 12, host.mutedColor()));
-        about.addView(host.text("Hacker's Keyboard engine  ·  Apache-2.0", 12, host.mutedColor()));
-        about.addView(host.text("Monkeytype WAV recordings  ·  GPL-3.0", 12, host.mutedColor()));
-        about.addView(host.action("Project repository  ↗", false,
-                view -> host.openExternal("https://github.com/soulz3r/soulkeys")),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
-        Button roadmap = host.action("Roadmap and architecture  ↗", false,
-                view -> host.openExternal("https://github.com/soulz3r/soulkeys/blob/0.0.8/ROADMAP.md"));
-        LinearLayout.LayoutParams roadmapParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
-        roadmapParams.topMargin = host.dp(7);
-        about.addView(roadmap, roadmapParams);
-
-        LinearLayout reset = host.section(root, "RESET",
-                "Reset active settings without deleting saved profiles, snippets or manually saved clipboard entries.");
-        reset.addView(host.action("Reset all SoulKeys settings", false,
-                view -> resetAllSoulKeysSettings()),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+    void buildSystemDetail(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.PAGE_SYSTEM_BACKUP.equals(page)) {
+            host.addPageHeader(root, "Backup & restore",
+                    "Export your preferences and saved local data to a JSON file.");
+            LinearLayout backup = host.section(root, "BACKUP & RESTORE",
+                    "Backups are unencrypted JSON files. Keep them somewhere private.");
+            backup.addView(host.text(
+                    "Privacy warning: backups may contain saved text snippets, macros, clipboard entries, custom key bindings and profiles. Store the file securely and share it only when you intend to disclose that data.",
+                    12, host.mutedColor()));
+            backup.addView(host.action("Export settings backup", true,
+                    view -> host.launchSettingsExport()),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+            Button importButton = host.action("Import settings backup", false,
+                    view -> host.launchSettingsImport());
+            LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46));
+            importParams.topMargin = host.dp(8);
+            backup.addView(importButton, importParams);
+        } else if (SoulKeysSettingsActivity.PAGE_SYSTEM_DIAGNOSTICS.equals(page)) {
+            host.addPageHeader(root, "Diagnostics",
+                    "Useful local information for bug reports. No diagnostic data is uploaded.");
+            LinearLayout diagnostics = host.section(root, "DEVICE & APPLICATION",
+                    "Refresh the keyboard status before copying the report.");
+            host.refreshKeyboardStatus();
+            String model = Build.MANUFACTURER + " " + Build.MODEL;
+            diagnostics.addView(host.text("Version  ·  " + installedVersion(), 13, host.textColor()));
+            diagnostics.addView(host.text("Android  ·  " + Build.VERSION.RELEASE
+                    + "  /  API " + Build.VERSION.SDK_INT, 13, host.mutedColor()));
+            diagnostics.addView(host.text("Device  ·  " + model, 13, host.mutedColor()));
+            diagnostics.addView(host.text("Package  ·  " + host.getPackageName(), 12, host.mutedColor()));
+            diagnostics.addView(host.text("Keyboard  ·  "
+                    + (host.keyboardSelected ? "Selected" : (host.keyboardEnabled ? "Enabled" : "Not enabled")),
+                    13, host.accentColor()));
+            diagnostics.addView(host.text("Profiles  ·  " + SoulKeysProfileStore.list(host.prefs).size(),
+                    13, host.mutedColor()));
+            Button copyDiagnostics = host.action("Copy diagnostics", false, view -> {
+                String report = "SoulKeys " + installedVersion() + "\n"
+                        + "Android: " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT + "\n"
+                        + "Device: " + model + "\n"
+                        + "Package: " + host.getPackageName() + "\n"
+                        + "Keyboard: " + (host.keyboardSelected ? "Selected"
+                                : (host.keyboardEnabled ? "Enabled" : "Not enabled")) + "\n"
+                        + "Layout: " + SoulKeysPreferences.getKeyboardLayout(host.prefs).storageValue() + "\n"
+                        + "Editor: " + SoulKeysPreferences.getEditorEngine(host.prefs).storageValue() + "\n"
+                        + "Theme: " + host.currentTheme() + "\n"
+                        + "Profiles: " + SoulKeysProfileStore.list(host.prefs).size();
+                host.copyText("SoulKeys diagnostics", report);
+            });
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+            buttonParams.topMargin = host.dp(8);
+            diagnostics.addView(copyDiagnostics, buttonParams);
+        } else if (SoulKeysSettingsActivity.PAGE_SYSTEM_PRIVACY.equals(page)) {
+            host.addPageHeader(root, "Privacy & data",
+                    "SoulKeys is designed to keep keyboard activity on the device.");
+            LinearLayout privacy = host.section(root, "LOCAL-FIRST BEHAVIOUR",
+                    "SoulKeys does not require an account or send typing data to a server. Clipboard entries are saved only when you explicitly tap Save.");
+            privacy.addView(host.text("Saved snippets, macros, clipboard entries, profiles and custom bindings remain in local application storage.",
+                    12, host.mutedColor()));
+            LinearLayout backup = host.section(root, "BACKUP CONTENT",
+                    "Exported backups are unencrypted JSON and may contain saved text. Treat them like private documents.");
+            backup.addView(host.action("Review backup options", false,
+                    view -> host.renderPage(SoulKeysSettingsActivity.PAGE_SYSTEM_BACKUP)),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+        } else if (SoulKeysSettingsActivity.PAGE_SYSTEM_ABOUT.equals(page)) {
+            host.addPageHeader(root, "About SoulKeys",
+                    "Application details, open-source licenses and project links.");
+            LinearLayout about = host.section(root, "ABOUT SOULKEYS",
+                    "A local-first Android keyboard for everyday typing, terminal work and deliberate input.");
+            about.addView(host.text("Version  ·  " + installedVersion(), 13, host.textColor()));
+            about.addView(host.text("Application  ·  " + host.getPackageName(), 12, host.mutedColor()));
+            about.addView(host.text("App source  ·  MIT", 12, host.mutedColor()));
+            about.addView(host.text("Hacker's Keyboard engine  ·  Apache-2.0", 12, host.mutedColor()));
+            about.addView(host.text("Monkeytype WAV recordings  ·  GPL-3.0", 12, host.mutedColor()));
+            about.addView(host.action("Project repository  ↗", false,
+                    view -> host.openExternal("https://github.com/soulz3r/soulkeys")),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+            Button roadmap = host.action("Roadmap and architecture  ↗", false,
+                    view -> host.openExternal("https://github.com/soulz3r/soulkeys/blob/0.0.8/ROADMAP.md"));
+            LinearLayout.LayoutParams roadmapParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+            roadmapParams.topMargin = host.dp(7);
+            about.addView(roadmap, roadmapParams);
+        } else {
+            host.addPageHeader(root, "Reset SoulKeys",
+                    "Reset active settings without deleting saved profiles, snippets or manually saved clipboard entries.");
+            LinearLayout reset = host.section(root, "RESET",
+                    "This affects preferences, not saved text libraries or profile records.");
+            reset.addView(host.action("Reset all SoulKeys settings", false,
+                    view -> resetAllSoulKeysSettings()),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+        }
     }
 
     void buildSearch(LinearLayout root) {

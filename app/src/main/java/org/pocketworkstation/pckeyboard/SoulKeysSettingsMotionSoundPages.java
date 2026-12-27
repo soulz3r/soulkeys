@@ -81,27 +81,38 @@ final class SoulKeysSettingsMotionSoundPages {
 
     void buildMotion(LinearLayout root) {
         host.addPageHeader(root, "Motion lab",
-                "Three independent systems. Open one to tune it and see exactly what it does.");
-
-        LinearLayout globalMotion = host.section(root, "GLOBAL MOTION",
-                "Set the overall animation pace or reduce movement across the keyboard.");
-        host.addSlider(globalMotion, "Animation speed", "soulkeys_motion_speed",
-                50, 150, 100, "%");
-        host.addToggle(globalMotion, "Reduce motion",
-                "Use near-instant keyboard transitions while keeping key state feedback.",
-                "soulkeys_reduce_motion", false);
-
+                "Global movement and each animated transition have independent controls.");
+        host.addPageCard(root, "◌", "Global motion",
+                "Overall speed and reduced-motion behaviour.",
+                SoulKeysSettingsActivity.PAGE_MOTION_GLOBAL,
+                host.prefs.getInt("soulkeys_motion_speed", 100) + "%");
         host.addPageCard(root, "⇧", "Shift transition",
                 "How case changes and corner hints move.",
                 SoulKeysSettingsActivity.PAGE_MOTION_SHIFT, host.prefs.getString("soulkeys_shift_animation", "morph"));
+        host.addPageCard(root, "Fn", "Fn transition",
+                "How the keyboard labels transform between layers.",
+                SoulKeysSettingsActivity.PAGE_MOTION_FN, host.prefs.getString("soulkeys_fn_animation", "morph"));
         host.addPageCard(root, "●", "Keypress response",
                 "The feel of a key going down and returning.",
                 SoulKeysSettingsActivity.PAGE_MOTION_PRESS, host.prefs.getString("soulkeys_press_animation", "spring"));
         host.addPageCard(root, "Aa", "Character preview",
                 "Entry, exit, direction, scale and movement controls.",
-                SoulKeysSettingsActivity.PAGE_MOTION_POPUP, host.prefs.getString("soulkeys_preview_entry_animation",
+                SoulKeysSettingsActivity.PAGE_MOTION_POPUP,
+                host.prefs.getString("soulkeys_preview_entry_animation",
                         host.prefs.getString("soulkeys_popup_animation", "bounce")));
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_MOTION);
+    }
 
+    void buildMotionGlobal(LinearLayout root) {
+        host.addPageHeader(root, "Global motion",
+                "Set the overall animation pace or reduce movement across the keyboard.");
+        LinearLayout globalMotion = host.section(root, "GLOBAL MOTION",
+                "This multiplier applies in addition to each transition's own speed.");
+        host.addSlider(globalMotion, "Animation speed", "soulkeys_motion_speed",
+                50, 150, 100, "%");
+        host.addToggle(globalMotion, "Reduce motion",
+                "Use near-instant keyboard transitions while keeping key state feedback.",
+                "soulkeys_reduce_motion", false);
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_MOTION);
     }
 

@@ -89,6 +89,14 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_APPEARANCE_GEOMETRY = "appearance_geometry";
      static final String PAGE_APPEARANCE_FILL = "appearance_fill";
      static final String PAGE_MOTION = "motion";
+     static final String PAGE_MOTION_GLOBAL = "motion_global";
+     static final String PAGE_SYSTEM_BACKUP = "system_backup";
+     static final String PAGE_SYSTEM_DIAGNOSTICS = "system_diagnostics";
+     static final String PAGE_SYSTEM_PRIVACY = "system_privacy";
+     static final String PAGE_SYSTEM_ABOUT = "system_about";
+     static final String PAGE_SYSTEM_RESET = "system_reset";
+     static final String PAGE_ACCESSIBILITY_LEGIBILITY = "accessibility_legibility";
+     static final String PAGE_ACCESSIBILITY_MOTION = "accessibility_motion";
      static final String PAGE_SOUND = "sound";
      static final String PAGE_FEEDBACK = "feedback";
      static final String PAGE_SOUND_OUTPUT = "sound_output";
@@ -424,6 +432,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsMotionSound.buildMotionDetail(root, page);
     }
 
+    void buildMotionGlobal(LinearLayout root) {
+        settingsMotionSound.buildMotionGlobal(root);
+    }
+
 
     void buildSound(LinearLayout root) {
         settingsMotionSound.buildSound(root);
@@ -597,8 +609,16 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsSystem.buildAccessibility(root);
     }
 
+    void buildAccessibilityDetail(LinearLayout root, String page) {
+        settingsSystem.buildAccessibilityDetail(root, page);
+    }
+
     void buildSystem(LinearLayout root) {
         settingsSystem.buildSystem(root);
+    }
+
+    void buildSystemDetail(LinearLayout root, String page) {
+        settingsSystem.buildSystemDetail(root, page);
     }
 
 
@@ -715,6 +735,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_APPEARANCE_GEOMETRY.equals(requestedPage)
                 || PAGE_APPEARANCE_FILL.equals(requestedPage)
                 || PAGE_MOTION.equals(requestedPage)
+                || PAGE_MOTION_GLOBAL.equals(requestedPage)
                 || PAGE_MOTION_SHIFT.equals(requestedPage) || PAGE_MOTION_FN.equals(requestedPage)
                 || PAGE_MOTION_PRESS.equals(requestedPage) || PAGE_MOTION_POPUP.equals(requestedPage)
                 || PAGE_SOUND.equals(requestedPage)
@@ -731,7 +752,15 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_PRODUCTIVITY_SNIPPETS.equals(requestedPage)
                 || PAGE_PRODUCTIVITY_MACROS.equals(requestedPage)
                 || PAGE_PRODUCTIVITY_CLIPBOARD.equals(requestedPage)
-                || PAGE_SYSTEM.equals(requestedPage) || PAGE_ACCESSIBILITY.equals(requestedPage)
+                || PAGE_SYSTEM.equals(requestedPage)
+                || PAGE_SYSTEM_BACKUP.equals(requestedPage)
+                || PAGE_SYSTEM_DIAGNOSTICS.equals(requestedPage)
+                || PAGE_SYSTEM_PRIVACY.equals(requestedPage)
+                || PAGE_SYSTEM_ABOUT.equals(requestedPage)
+                || PAGE_SYSTEM_RESET.equals(requestedPage)
+                || PAGE_ACCESSIBILITY.equals(requestedPage)
+                || PAGE_ACCESSIBILITY_LEGIBILITY.equals(requestedPage)
+                || PAGE_ACCESSIBILITY_MOTION.equals(requestedPage)
                 || PAGE_SEARCH.equals(requestedPage) || PAGE_READLINE.equals(requestedPage)
                 || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage)
                 || guidePages.isGuideSubPage(requestedPage);
@@ -809,6 +838,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildAppearanceDetail(root, page);
         } else if (PAGE_MOTION.equals(page)) {
             buildMotion(root);
+        } else if (PAGE_MOTION_GLOBAL.equals(page)) {
+            buildMotionGlobal(root);
         } else if (PAGE_MOTION_SHIFT.equals(page) || PAGE_MOTION_FN.equals(page)
                 || PAGE_MOTION_PRESS.equals(page) || PAGE_MOTION_POPUP.equals(page)) {
             buildMotionDetail(root, page);
@@ -835,8 +866,17 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildProductivityDetail(root, page);
         } else if (PAGE_SYSTEM.equals(page)) {
             buildSystem(root);
+        } else if (PAGE_SYSTEM_BACKUP.equals(page)
+                || PAGE_SYSTEM_DIAGNOSTICS.equals(page)
+                || PAGE_SYSTEM_PRIVACY.equals(page)
+                || PAGE_SYSTEM_ABOUT.equals(page)
+                || PAGE_SYSTEM_RESET.equals(page)) {
+            buildSystemDetail(root, page);
         } else if (PAGE_ACCESSIBILITY.equals(page)) {
             buildAccessibility(root);
+        } else if (PAGE_ACCESSIBILITY_LEGIBILITY.equals(page)
+                || PAGE_ACCESSIBILITY_MOTION.equals(page)) {
+            buildAccessibilityDetail(root, page);
         } else if (PAGE_SEARCH.equals(page)) {
             buildSearch(root);
         } else {
