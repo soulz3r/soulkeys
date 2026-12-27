@@ -101,6 +101,12 @@ public final class SoulKeysSettingsActivity extends Activity {
      SoulKeysThemePreviewView themePreviewView;
      String currentPage = PAGE_HOME;
      ScrollView settingsScrollView;
+     LinearLayout settingsRoot;
+     LinearLayout settingsToolbar;
+     LinearLayout settingsPageContainer;
+     Button settingsBackButton;
+     final ArrayList<String> pageHistory = new ArrayList<String>();
+     final android.graphics.Rect homeSignalVisibleRect = new android.graphics.Rect();
      final HashMap<String, Integer> pageScrollPositions =
             new HashMap<String, Integer>();
      String appearanceFilter = "All";
@@ -545,7 +551,90 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsSystem.buildSearch(root);
     }
 
+    private void createSettingsLayout() {
+        settingsRoot = new LinearLayout(this);
+        settingsRoot.setOrientation(LinearLayout.VERTICAL);
+        settingsRoot.setBackgroundColor(pageBackground());
+
+        settingsToolbar = new LinearLayout(this);
+        settingsToolbar.setGravity(Gravity.CENTER_VERTICAL);
+        settingsToolbar.setMinimumHeight(dp(56));
+        settingsToolbar.setBackgroundColor(pageBackground());
+
+        settingsBackButton = new Button(this);
+        settingsBackButton.setText("‹");
+        settingsBackButton.setTextSize(27);
+        settingsBackButton.setAllCaps(false);
+        settingsBackButton.setMinHeight(dp(48));
+        settingsBackButton.setMinimumHeight(dp(48));
+        settingsBackButton.setContentDescription("Navigate back");
+        styleSettingsButton(settingsBackButton, false, 14);
+        settingsBackButton.setOnClickListener(view -> navigateBack());
+        settingsToolbar.addView(settingsBackButton,
+                new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        TextView brand = text("soulkeys", 16, accentColor());
+        brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        brandParams.leftMargin = dp(10);
+        settingsToolbar.addView(brand, brandParams);
+
+        TextView tag = text("SETTINGS", 10, mutedColor());
+        tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        settingsToolbar.addView(tag);
+        settingsRoot.addView(settingsToolbar, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        settingsScrollView = new ScrollView(this);
+        settingsScrollView.setFillViewport(true);
+        settingsScrollView.setClipToPadding(false);
+        settingsScrollView.setVerticalScrollBarEnabled(false);
+        settingsScrollView.setBackgroundColor(pageBackground());
+        settingsPageContainer = new LinearLayout(this);
+        settingsPageContainer.setOrientation(LinearLayout.VERTICAL);
+        settingsPageContainer.setBackgroundColor(pageBackground());
+        settingsScrollView.addView(settingsPageContainer, new ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        settingsScrollView.setOnScrollChangeListener((View view, int scrollX, int scrollY,
+                int oldScrollX, int oldScrollY) -> updateHomeSignalAnimation());
+        settingsRoot.addView(settingsScrollView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
+        settingsRoot.setOnApplyWindowInsetsListener((view, insets) -> {
+            int[] bars = SoulKeysWindow.systemBarInsets(insets);
+            settingsToolbar.setPadding(dp(16) + bars[0], bars[1],
+                    dp(16) + bars[2], dp(4));
+            int topInset = PAGE_HOME.equals(currentPage) ? bars[1] : 0;
+            settingsScrollView.setPadding(dp(16) + bars[0], dp(12) + topInset,
+                    dp(16) + bars[2], dp(18) + bars[3]);
+            return insets;
+        });
+        settingsToolbar.setVisibility(View.GONE);
+        settingsRoot.setFocusableInTouchMode(true);
+        setContentView(settingsRoot);
+    }
+
+    private void updateHomeSignalAnimation() {
+        if (homeSignalView == null) return;
+        boolean visible = homeSignalView.isShown()
+                && homeSignalView.getGlobalVisibleRect(homeSignalVisibleRect);
+        homeSignalView.setActive(visible);
+    }
+
+    void navigateBack() {
+        String previous = settingsNavigation.previousPage(currentPage, pageHistory);
+        if (previous == null) {
+            super.onBackPressed();
+            return;
+        }
+        renderPage(previous, false);
+    }
+
     void renderPage(String requestedPage) {
+        renderPage(requestedPage, true);
+    }
+
+    private void renderPage(String requestedPage, boolean recordHistory) {
         boolean knownPage = PAGE_HOME.equals(requestedPage) || PAGE_KEYBOARD.equals(requestedPage)
                 || PAGE_APPEARANCE.equals(requestedPage)
                 || PAGE_APPEARANCE_COLORS.equals(requestedPage)
@@ -562,11 +651,18 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage)
                 || guidePages.isGuideSubPage(requestedPage);
         final String page = knownPage ? requestedPage : PAGE_HOME;
+        final boolean samePage = page.equals(currentPage);
+        final int currentScrollY = settingsScrollView != null
+                ? settingsScrollView.getScrollY() : 0;
         if (settingsScrollView != null) {
-            pageScrollPositions.put(currentPage, settingsScrollView.getScrollY());
+            pageScrollPositions.put(currentPage, currentScrollY);
         }
-        final int restoreScrollY = pageScrollPositions.containsKey(page)
-                ? pageScrollPositions.get(page) : 0;
+        if (recordHistory && !samePage && settingsPageContainer != null) {
+            if (pageHistory.size() >= 32) pageHistory.remove(0);
+            pageHistory.add(currentPage);
+        }
+        final int restoreScrollY = samePage ? currentScrollY
+                : (pageScrollPositions.containsKey(page) ? pageScrollPositions.get(page) : 0);
         if (!isAppearancePage(page)) themePreviewView = null;
         if (!PAGE_HOME.equals(page) && homeSignalView != null) {
             homeSignalView.setActive(false);
@@ -594,45 +690,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         root.setPadding(0, dp(6), 0, dp(20));
         root.setBackgroundColor(pageBackground());
 
-        if (!PAGE_HOME.equals(page)) {
-            LinearLayout top = new LinearLayout(this);
-            top.setGravity(Gravity.CENTER_VERTICAL);
-            top.setMinimumHeight(dp(48));
-
-            Button back = new Button(this);
-            back.setText("‹");
-            back.setTextSize(27);
-            back.setAllCaps(false);
-            styleSettingsButton(back, false, 14);
-            back.setMinHeight(dp(48));
-            back.setMinimumHeight(dp(48));
-            back.setOnClickListener(view -> {
-                String guideParent = guidePages.guideParentPage(page);
-                if (guideParent != null) {
-                    renderPage(guideParent);
-                } else {
-                    renderPage(PAGE_MOTION_SHIFT.equals(page) || PAGE_MOTION_FN.equals(page)
-                            || PAGE_MOTION_PRESS.equals(page) || PAGE_MOTION_POPUP.equals(page)
-                            ? PAGE_MOTION
-                            : (isAppearancePage(page) && !PAGE_APPEARANCE.equals(page)
-                                    ? PAGE_APPEARANCE : PAGE_HOME));
-                }
-            });
-            LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(dp(48), dp(48));
-            top.addView(back, backParams);
-
-            TextView brand = text("soulkeys", 16, accentColor());
-            brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-            brandParams.leftMargin = dp(10);
-            top.addView(brand, brandParams);
-
-            TextView tag = text("SETTINGS", 10, mutedColor());
-            tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            top.addView(tag);
-            root.addView(top);
-        }
+        settingsToolbar.setVisibility(PAGE_HOME.equals(page) ? View.GONE : View.VISIBLE);
+        settingsToolbar.setBackgroundColor(pageBackground());
+        settingsScrollView.setBackgroundColor(pageBackground());
+        settingsPageContainer.setBackgroundColor(pageBackground());
 
         if (PAGE_READLINE.equals(page)) {
             guidePages.buildReadlineGuide(root);
@@ -681,26 +742,19 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildHome(root);
         }
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setBackgroundColor(pageBackground());
-        scroll.addView(root, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-            int[] bars = SoulKeysWindow.systemBarInsets(insets);
-            scroll.setPadding(dp(16) + bars[0], dp(12) + bars[1],
-                    dp(16) + bars[2], dp(18) + bars[3]);
-            return insets;
+        settingsPageContainer.removeAllViews();
+        settingsPageContainer.addView(root, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        settingsRoot.setBackgroundColor(pageBackground());
+        settingsRoot.requestApplyInsets();
+        settingsScrollView.post(() -> {
+            if (settingsPageContainer.getChildCount() > 0
+                    && settingsPageContainer.getChildAt(0) == root) {
+                settingsScrollView.scrollTo(0, restoreScrollY);
+                pageScrollPositions.put(page, settingsScrollView.getScrollY());
+                updateHomeSignalAnimation();
+            }
         });
-        scroll.setPadding(dp(16), dp(12), dp(16), dp(18));
-        scroll.setAlpha(1.0f);
-        scroll.setTranslationY(0.0f);
-        setContentView(scroll);
-        settingsScrollView = scroll;
-        scroll.post(() -> scroll.scrollTo(0, restoreScrollY));
-        scroll.requestApplyInsets();
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -719,18 +773,37 @@ public final class SoulKeysSettingsActivity extends Activity {
                 : getIntent().getStringExtra(PAGE_EXTRA);
         if (page == null) page = PAGE_HOME;
         if (state != null) {
+            Bundle savedScrollPositions = state.getBundle("soulkeys.settings.scroll_positions");
+            if (savedScrollPositions != null) {
+                for (String savedPage : savedScrollPositions.keySet()) {
+                    pageScrollPositions.put(savedPage,
+                            Math.max(0, savedScrollPositions.getInt(savedPage, 0)));
+                }
+            }
             pageScrollPositions.put(page, Math.max(0,
                     state.getInt("soulkeys.settings.scroll_y", 0)));
+            ArrayList<String> restoredHistory = state.getStringArrayList("soulkeys.settings.history");
+            if (restoredHistory != null) pageHistory.addAll(restoredHistory);
         }
-        renderPage(page);
+        createSettingsLayout();
         SoulKeysWindow.applyFullscreen(this);
+        renderPage(page, false);
+        settingsRoot.requestApplyInsets();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putString("soulkeys.settings.current_page", currentPage);
         if (settingsScrollView != null) {
-            state.putInt("soulkeys.settings.scroll_y", settingsScrollView.getScrollY());
+            int scrollY = settingsScrollView.getScrollY();
+            state.putInt("soulkeys.settings.scroll_y", scrollY);
+            pageScrollPositions.put(currentPage, scrollY);
         }
+        Bundle savedScrollPositions = new Bundle();
+        for (String savedPage : pageScrollPositions.keySet()) {
+            savedScrollPositions.putInt(savedPage, pageScrollPositions.get(savedPage));
+        }
+        state.putBundle("soulkeys.settings.scroll_positions", savedScrollPositions);
+        state.putStringArrayList("soulkeys.settings.history", new ArrayList<String>(pageHistory));
         super.onSaveInstanceState(state);
     }
 
@@ -749,16 +822,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (PAGE_MOTION_SHIFT.equals(currentPage) || PAGE_MOTION_FN.equals(currentPage)
-                || PAGE_MOTION_PRESS.equals(currentPage) || PAGE_MOTION_POPUP.equals(currentPage)) {
-            renderPage(PAGE_MOTION);
-            return;
-        }
-        if (!PAGE_HOME.equals(currentPage)) {
-            renderPage(PAGE_HOME);
-            return;
-        }
-        super.onBackPressed();
+        navigateBack();
     }
 
     @Override protected void onDestroy() {
