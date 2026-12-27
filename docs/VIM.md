@@ -94,8 +94,8 @@ Word classes:
 | --- | --- |
 | h / l | Move one grapheme cluster left / right. Never move beyond the first or last character of a non-empty logical line in Normal mode. |
 | j / k | Move to the same preferred display-cell column on the next / previous logical line, clamped to its final character. Repeated movement keeps the goal column until another cursor movement, edit or external cursor reposition. As an operator motion, these are linewise. |
-| gj / gk | Move by displayed visual rows only when the host exposes a reliable visual-row capability; otherwise return unsupported and leave the cursor unchanged. |
-| g0 / g^ / g$ / gm | Move to the start, first non-blank, end or screen-width midpoint of the current displayed row. These require viewport geometry and are unsupported by the current Android host. |
+| gj / gk | Move by displayed visual rows while preserving horizontal screen position. They remain characterwise operator motions. |
+| g0 / g^ / g$ / gm | Move to the start, first non-blank, end or half-screen-width position of the current displayed row. g$ includes its destination; the others are exclusive. |
 | gM | Move to the midpoint of the current logical line's text. A count selects the corresponding percentage of the line. |
 | w / W | Move to the beginning of the next small word / WORD. |
 | e / E | Move to the end of the current or next small word / WORD. |
@@ -114,9 +114,9 @@ Word classes:
 | + / - | Move to the first non-blank grapheme of the next / previous logical line. |
 | _ | Move to the first non-blank grapheme of the current line plus the counted number of lines downward. |
 | \| | Move to the counted display-cell column, 1-based, on the current logical line. |
-| H / M / L | Move to the top / middle / bottom visible editor row only when the host exposes viewport geometry; otherwise report unsupported. |
+| H / M / L | Move to the first non-blank position of the count-selected top / middle / bottom visible row. These are linewise motions. |
 
-Normal-mode horizontal motions do not cross line boundaries. The current Android InputConnection host has no reliable visual-row or viewport geometry, so gj/gk, g0/g^/g$, gm and H/M/L deliberately report unsupported instead of guessing from logical lines. gM is a separate logical-line motion and is supported. Linewise motions and operators use logical line terminators and preserve the document's newline convention where the host exposes it. The cursor is clamped safely on empty lines and at end of document.
+Normal-mode horizontal motions do not cross logical line boundaries. Visual-row motions use the optional editor-owned bridge described in [VIM-EDITOR-BRIDGE.md](VIM-EDITOR-BRIDGE.md). Editors without the bridge, or with stale/incomplete layout data, report unsupported and leave the cursor unchanged. The map is checked against document length, selection and a document fingerprint; it contains offsets and caret geometry, never document text. gM remains a separate logical-line motion. Linewise motions and operators use logical line terminators and preserve the document's newline convention where the host exposes it. The cursor is clamped safely on empty lines and at end of document.
 
 ### Operator inclusivity
 

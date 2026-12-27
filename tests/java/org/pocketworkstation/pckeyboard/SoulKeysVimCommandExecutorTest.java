@@ -2,6 +2,8 @@ package org.pocketworkstation.pckeyboard;
 
 import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
 
+import java.util.ArrayList;
+
 /** End-to-end Vim command tests against a deterministic in-memory editor. */
 final class SoulKeysVimCommandExecutorTest {
     private SoulKeysVimCommandExecutorTest() {
@@ -21,6 +23,7 @@ final class SoulKeysVimCommandExecutorTest {
         testFindRepeatAcrossModes();
         testBackwardFindOperators();
         testZeroMotionOperator();
+        testViewportBackedMotions();
         testPreferredColumnResetsAfterSearch();
         testExternalEditInvalidatesUndo();
         testPrivacyAndReadOnlyBoundaries();
@@ -737,6 +740,50 @@ final class SoulKeysVimCommandExecutorTest {
                         && "def".equals(editor.text())
                         && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
                 "d0 deletes to the line start and leaves Operator-pending mode");
+    }
+
+    private static void testViewportBackedMotions() {
+        SoulKeysVimCommandExecutor executor=new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor=new SoulKeysVimFakeEditor("abcdef",1);
+        editor.setViewport(viewportFor(editor.snapshot()));
+        key(executor,editor,"g",1L);
+        SoulKeysCommandResult moved=key(executor,editor,"j",2L).result;
+        check(moved==SoulKeysCommandResult.EXECUTED&&editor.cursor()==4,
+                "gj uses host visual-row offsets and preserves screen X");
+
+        executor.reset();
+        editor=new SoulKeysVimFakeEditor("abcdef",1);
+        editor.setViewport(viewportFor(editor.snapshot()));
+        key(executor,editor,"d",3L);
+        key(executor,editor,"g",4L);
+        SoulKeysCommandResult deleted=key(executor,editor,"j",5L).result;
+        check(deleted==SoulKeysCommandResult.EXECUTED&&"aef".equals(editor.text())
+                        &&"bcd".equals(executor.registers().get(null).text),
+                "dgj reuses its validated viewport result for operator range calculation");
+
+        executor.reset();
+        editor=new SoulKeysVimFakeEditor("abcdef",1);
+        key(executor,editor,"g",6L);
+        check(key(executor,editor,"j",7L).result==SoulKeysCommandResult.UNSUPPORTED
+                        &&editor.cursor()==1,
+                "visual-row motions remain unsupported without an opted-in editor bridge");
+    }
+
+    private static SoulKeysVimViewport viewportFor(SoulKeysVimEditor.Snapshot s) {
+        ArrayList<SoulKeysVimViewport.VisualRow> rows=new ArrayList<SoulKeysVimViewport.VisualRow>();
+        rows.add(viewportRow(0,3,0,20));
+        rows.add(viewportRow(3,6,20,40));
+        return new SoulKeysVimViewport(1L,s.text.length(),s.selectionStart,s.selectionEnd,
+                SoulKeysVimViewport.fingerprint(s.text),0,40,0,40,0,0,1,rows);
+    }
+
+    private static SoulKeysVimViewport.VisualRow viewportRow(int start,int end,
+            float top,float bottom) {
+        ArrayList<SoulKeysVimViewport.CaretStop> stops=new ArrayList<SoulKeysVimViewport.CaretStop>();
+        for(int i=0;i<=end-start;i++) {
+            stops.add(new SoulKeysVimViewport.CaretStop(start+i,10+i*10));
+        }
+        return new SoulKeysVimViewport.VisualRow(start,end,top,bottom,bottom-3,stops);
     }
 
     private static void testPreferredColumnResetsAfterSearch() {

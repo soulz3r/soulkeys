@@ -15,6 +15,7 @@ public final class SoulKeysFoundationTest {
         SoulKeysInputControllerTest.run();
         SoulKeysVimEngineTest.run();
         SoulKeysVimMotionTest.run();
+        SoulKeysVimViewportTest.run();
         SoulKeysVimTextObjectTest.run();
         SoulKeysVimStateTest.run();
         SoulKeysVimCommandExecutorTest.run();
