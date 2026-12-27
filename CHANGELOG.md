@@ -2,6 +2,12 @@
 
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
+
+- Cache a bounded set of recent Settings page view trees so returning to a page preserves scroll, focus and practice state when preferences are unchanged.
+- Invalidate cached Settings pages whenever persisted preferences change, preventing stale controls or previews after profile apply, reset or backup restore.
+- Replace destructive remove-all page swaps with animated outgoing/incoming transitions and targeted page-host resizing.
+- Limit automatic layout transitions to the page host and dynamic Settings search results instead of installing transitions on every nested column.
+- Keep reduced-motion changes synchronized with the persistent page-host transition.
 - Repair the prepared-source version assertion so it follows the version lookup into the dedicated Settings system-page owner instead of requiring obsolete Activity-local UI code.
 - Replace push-triggered APK packaging CI with source, prepared-source and host-JVM validation; APK creation remains a local acceptance action.
 - Validate imported integer preferences as finite, integral 32-bit values before restoring them; reject decimals and overflow rather than silently truncating or wrapping.

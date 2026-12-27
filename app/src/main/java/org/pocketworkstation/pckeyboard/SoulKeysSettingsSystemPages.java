@@ -185,6 +185,7 @@ final class SoulKeysSettingsSystemPages {
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(52)));
 
         LinearLayout results = host.column();
+        host.settingsUiComponents.enableSmoothLayoutChanges(results);
         LinearLayout.LayoutParams resultsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         resultsParams.topMargin = host.dp(12);

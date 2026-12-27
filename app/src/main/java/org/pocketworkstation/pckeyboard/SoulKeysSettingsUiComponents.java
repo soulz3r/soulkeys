@@ -149,7 +149,6 @@ final class SoulKeysSettingsUiComponents {
     LinearLayout column() {
         LinearLayout view = new LinearLayout(host);
         view.setOrientation(LinearLayout.VERTICAL);
-        enableSmoothLayoutChanges(view);
         return view;
     }
 

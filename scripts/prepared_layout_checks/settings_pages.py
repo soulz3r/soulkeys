@@ -32,6 +32,34 @@ for widget_name in (
     settings_source += "\n" + widget_path.read_text(encoding="utf-8")
 if '"Readline editing  ·  default"' not in settings_source:
     sys.exit("Settings must identify Readline as the default editing profile.")
+
+for marker in (
+    "MAX_CACHED_SETTINGS_PAGES",
+    "settingsPageCache",
+    "settingsPreferenceRevision",
+    "settingsPreferenceChangeListener",
+    "activateCachedSettingsPage(",
+    "entry.preferenceRevision != settingsPreferenceRevision",
+    "settingsPageContainer.bringChildToFront(pageRoot)",
+    "restoreSettingsScroll(entry, restoreScrollY)",
+    "trimSettingsPageCache(page)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings page-state cache is missing: {marker}")
+if "settingsPageContainer.removeAllViews()" in settings_source:
+    sys.exit("Settings navigation must not destroy every page view on each render.")
+if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in settings_source:
+    sys.exit("Settings layout transitions must not be installed on the entire Activity root.")
+
+ui_components_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
+ui_components_source = ui_components_path.read_text(encoding="utf-8")
+if "enableSmoothLayoutChanges(view);" in ui_components_source:
+    sys.exit("LayoutTransition must not be attached to every Settings column.")
+system_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsSystemPages.java"
+system_pages_source = system_pages_path.read_text(encoding="utf-8")
+if "enableSmoothLayoutChanges(results);" not in system_pages_source:
+    sys.exit("Dynamic Settings search results must retain their targeted resize transition.")
+
 home_start = settings_source.rfind("void buildHome(LinearLayout root)")
 home_end = settings_source.find("\n    }", home_start + 1)
 if home_start < 0 or home_end < 0:

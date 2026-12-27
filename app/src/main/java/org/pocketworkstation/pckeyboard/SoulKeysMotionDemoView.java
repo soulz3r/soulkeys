@@ -160,6 +160,12 @@ import android.widget.TextView;
             }
         }
 
+        void resume() {
+            post(() -> {
+                if (isShown()) play(kind, style);
+            });
+        }
+
 
 
 
