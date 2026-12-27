@@ -269,7 +269,8 @@ for filename, limit in JAVA_LIMITS.items():
 vim_command_source = (
     TEMPLATE_DIR / "36_handle_soul_keys_vim_command.javafrag").read_text(
         encoding="utf-8")
-if 'case LatinKeyboardView.KEYCODE_ESCAPE:\n                key = "Esc";' not in vim_command_source:
+escape_case = vim_command_source.find("case LatinKeyboardView.KEYCODE_ESCAPE:")
+if escape_case < 0 or 'key = "Esc";' not in vim_command_source[escape_case:escape_case + 250]:
     fail("Vim command dispatch must consume the on-screen Escape key before LatinIME fallback")
 for command_contract in (
         "final InputConnection connection = getCurrentInputConnection();",
