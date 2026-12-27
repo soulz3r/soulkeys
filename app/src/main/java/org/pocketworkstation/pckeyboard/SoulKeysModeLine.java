@@ -111,8 +111,16 @@ public final class SoulKeysModeLine {
             if (config == null) return this;
             ArrayList<Component> configured = new ArrayList<Component>();
             for (ComponentId id : config.order()) {
-                if (!config.isVisible(id)) continue;
                 Component current = component(id);
+                if (id == ComponentId.LANGUAGE) {
+                    // The globe is a fixed control; visibility only toggles its language label.
+                    if (current != null) {
+                        configured.add(config.isVisible(id)
+                                ? current : new Component(id, ""));
+                    }
+                    continue;
+                }
+                if (!config.isVisible(id)) continue;
                 if (current != null) configured.add(current);
             }
             return new Display(label, hint, detail, position, suggestions,
