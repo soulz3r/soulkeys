@@ -174,7 +174,7 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 - [x] Reserve row space for the 16–42 dp visible panel-height range; update the actual rendered surface and refresh it immediately after preference changes.
 - [x] Provide 27 complete starting presets, including Developer HUD, Command Flow, and Selection Focus.
 - [x] Add controls for component visibility/order/alignment, density, width, height, text scale, spacing, radius, opacity, border width, and Glass/Solid/Outline surface style.
-- [x] Add continuously animated Glow, Pulse, Soft, Breathe, and Scan effects with global speed and reduced-motion support.
+- [x] Add continuously animated Glow, Pulse, Soft, Breathe, and Scan effects with independent mode-line speed and global reduced-motion support.
 - [x] Keep the settings preview animated and synchronized with the selected surface style, geometry, component layout, and motion.
 - [x] Persist component configuration, geometry, style, animation and custom text per named profile and in JSON backup/restore.
 - [x] Migrate untouched legacy Phosphor defaults and saved Phosphor profiles without replacing customized layouts.
