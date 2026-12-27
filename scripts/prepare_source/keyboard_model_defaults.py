@@ -20,12 +20,13 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                             android.content.SharedPreferences modeLinePrefs =
                                     android.preference.PreferenceManager.getDefaultSharedPreferences(context);
                             int modeLineHeightDp = Math.max(16, Math.min(42,
-                                    modeLinePrefs.getInt("soulkeys_mode_line_height", 28)));
+                                    modeLinePrefs.getInt("soulkeys_mode_line_height", 32)));
                             int modeLineHeightPx = Math.round(modeLineHeightDp
                                     * res.getDisplayMetrics().density);
                             currentRow.defaultHeight = modeLineHeightPx;
-                            key.height = Math.max(1, Math.round(
-                                    modeLineHeightPx - mVerticalPad));
+                            // The configured value is the actual visible key height.
+                            // Do not subtract keyboard-wide padding a second time.
+                            key.height = Math.max(1, modeLineHeightPx);
                         }
                         key.realX = x;"""
     if model_text.count(mode_line_key_anchor) != 1:
