@@ -49,7 +49,7 @@ The 0.1.0 release target is a complete, coherent keyboard product rather than a 
 - The mode line is configurable: users can choose which components appear, their order, and mode-specific content.
 - The Standard-mode mode line also presents word completions and suggestions.
 - The mode line displays the active Standard or Readline identity and editor status. It is not an editor-mode selector.
-- The globe control is fixed at the far right. Tapping it cycles enabled input languages or opens the language selector; holding it opens Android's system keyboard picker.
+- The globe control is fixed at the far right. Tapping it opens SoulKeys keyboard settings; holding it opens Android's system keyboard picker.
 
 ### Character panel
 
