@@ -71,8 +71,8 @@ final class SoulKeysConfigurationTest {
     }
 
     static void run() {
-        testEditorModeDefaults;
-        testKeyboardLayoutSeparation;
-        testCharacterPanelCatalog;
+        testEditorModeDefaults();
+        testKeyboardLayoutSeparation();
+        testCharacterPanelCatalog();
     }
 }
