@@ -1,6 +1,7 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.graphics.Canvas;
+import android.graphics.Color;
 
 /** Renders Shift and Fn state transition previews. */
 final class SoulKeysMotionTransitionRenderer extends SoulKeysMotionDrawingBase {

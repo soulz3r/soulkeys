@@ -1,6 +1,8 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 
 /** Renders key-press and popup interaction previews. */
 final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase {
