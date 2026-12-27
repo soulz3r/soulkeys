@@ -72,6 +72,7 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
                 .putInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
                 .putString(SoulKeysModeLinePresets.STYLE_KEY, "glass")
+                .putString("soulkeys_mode_line_accent", "theme")
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, preset.animation)
                 .apply();
