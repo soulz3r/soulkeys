@@ -234,11 +234,6 @@ public final class SoulKeysVimTextObject {
                 start = SoulKeysVimMotion.lineStartByNumber(text, previous);
             }
         }
-        int afterLine = endLine + 1;
-        if (afterLine < total && end == SoulKeysVimMotion.lineEnd(text, lastStart)) {
-            int nextStart = SoulKeysVimMotion.lineStartByNumber(text, afterLine);
-            end = nextStart;
-        }
         return found(start, end, SoulKeysVimMotion.RangeKind.LINEWISE);
     }
 
@@ -280,14 +275,13 @@ public final class SoulKeysVimTextObject {
             }
             position = token.end;
             if (token.closing) {
-                for (int i = stack.size() - 1; i >= 0; i--) {
-                    TagOpen candidate = stack.get(i);
+                if (!stack.isEmpty()) {
+                    TagOpen candidate = stack.get(stack.size() - 1);
                     if (candidate.name.equalsIgnoreCase(token.name)) {
-                        stack.remove(i);
+                        stack.remove(stack.size() - 1);
                         if (cursor >= candidate.start && cursor <= token.end) {
                             pairs.add(new Pair(candidate.start, token.end));
                         }
-                        break;
                     }
                 }
             } else if (!token.selfClosing && !isVoidTag(token.name)) {
