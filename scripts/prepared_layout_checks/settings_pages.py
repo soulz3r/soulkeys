@@ -140,8 +140,8 @@ for marker in (
         sys.exit(f"Settings guide walkthrough support is missing: {marker}")
 for marker in (
     "pageScrollPositions.put(currentPage, currentScrollY)",
-    "settingsPageContainer.removeAllViews()",
-    "settingsScrollView.post(() -> {",
+    "settingsPageCache.activate(page, restoreScrollY)",
+    "settingsPageCache.install(page, root, restoreScrollY)",
     "soulkeys.settings.scroll_y",
     'state.putBundle("soulkeys.settings.scroll_positions", savedScrollPositions)',
     'state.putStringArrayList("soulkeys.settings.history", new ArrayList<String>(pageHistory))',
@@ -154,7 +154,11 @@ for marker in (
 if "setContentView(scroll)" in settings_source:
     sys.exit("Settings must not replace the Activity content when a page is rendered.")
 if "scroll.post(() -> scroll.scrollTo(0, restoreScrollY))" in settings_source:
-    sys.exit("Settings must restore scroll on the persistent ScrollView, not a new one.")
+    sys.exit("Settings must not restore scroll through a newly-created ScrollView.")
+cache_source = cache_path.read_text(encoding="utf-8")
+if "entry.root.post(() -> {" not in cache_source or (
+        "settingsScrollView.scrollTo(0, Math.max(0, scrollY))" not in cache_source):
+    sys.exit("Cached Settings pages must restore and clamp scroll after the persistent view is laid out.")
 render_start = settings_source.find("private void renderPage(String requestedPage, boolean recordHistory)")
 render_end = settings_source.find("\n    @Override protected void onCreate", render_start)
 if render_start < 0 or render_end < 0 or "setContentView(" in settings_source[render_start:render_end]:
