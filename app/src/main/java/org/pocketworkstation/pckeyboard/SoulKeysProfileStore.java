@@ -174,7 +174,7 @@ public final class SoulKeysProfileStore {
         value.put("alignment", config.alignment());
         value.put("preset", preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor"));
         value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100));
-        value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 28));
+        value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 32));
         value.put("gap", preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 7));
         value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
         value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
@@ -237,7 +237,7 @@ public final class SoulKeysProfileStore {
                 : value.optInt("alignment", SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
         String preset = value == null ? "phosphor" : value.optString("preset", "phosphor");
         int width = value == null ? 100 : value.optInt("width", 100);
-        int height = value == null ? 28 : value.optInt("height", 28);
+        int height = value == null ? 32 : value.optInt("height", 32);
         int gap = value == null ? 7 : value.optInt("gap", 7);
         int radius = value == null ? 8 : value.optInt("radius", 8);
         int opacity = value == null ? 92 : value.optInt("opacity", 92);
