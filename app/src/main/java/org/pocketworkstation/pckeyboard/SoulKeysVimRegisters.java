@@ -107,8 +107,10 @@ public final class SoulKeysVimRegisters {
             Value previous = named.get(name);
             String text = previous == null ? value.text : previous.text + value.text;
             Kind kind = previous == null ? value.kind
-                    : (previous.kind == Kind.LINEWISE || value.kind == Kind.LINEWISE
-                        ? Kind.LINEWISE : Kind.CHARACTERWISE);
+                    : (previous.kind == Kind.BLOCKWISE || value.kind == Kind.BLOCKWISE
+                        ? Kind.BLOCKWISE
+                        : (previous.kind == Kind.LINEWISE || value.kind == Kind.LINEWISE
+                            ? Kind.LINEWISE : Kind.CHARACTERWISE));
             named.put(name, new Value(text, kind));
             return;
         }
