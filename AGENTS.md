@@ -16,8 +16,10 @@ The user's task list will be added to `WORKPLAN.md). The user's natural-language
 
 ## Branch and repository safety
 
-- Work only on the active branch recorded in `.work/state.json`. The initial configured branch is `0.0.8.7`.
-- Never switch branches, create worktrees, merge into `main`, modify `main`, create release tags, publish a release, or change the public app version unless the user explicitly authorizes that exact action.
+- The 0.1.0 development target is the active integration branch recorded in `.work/state.json`; it is initially `0.1.0-development`, based on `0.0.8.7`.
+- The user explicitly authorizes creating as many internal feature branches as needed for the 0.1.0 effort. Name all such branches with the `0.1.0-` prefix, keep their scope below the 0.1.0 release target, and integrate them into `0.1.0-development` when verified.
+- Never create a public version greater than `0.1.0`. Do not bump public version numbers casually; the only intended public release target is `0.1.0`.
+- Never merge into `main`, modify `main`, create release tags, publish a release, or alter release publication settings unless the user explicitly authorizes that exact release action.
 - Do not overwrite unrelated user changes. Inspect repository status and the current diff before editing.
 - Keep commits focused and descriptive. Push only to the authorized active branch.
 - Do not modify fetched upstream source or generated build output when project documentation says those are disposable; change the SoulKeys-owned overlay or preparation scripts instead.
