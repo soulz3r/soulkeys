@@ -145,6 +145,6 @@ final class SoulKeysKeymapTest {
     }
 
     static void run() {
-        runBody;
+        runBody();
     }
 }
