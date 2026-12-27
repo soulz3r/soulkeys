@@ -192,6 +192,13 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("no brackets", 0, "%", 1, -1, false);
         check(!move.found,
                 "percent with no nearby delimiter is a no-op");
+        String escaped = "x \\(skip\\) (ok)";
+        move = SoulKeysVimMotion.move(escaped, 0, "%", 1, -1, false);
+        check(move.found && move.target == escaped.lastIndexOf(')'),
+                "percent skips escaped delimiters and finds the next real pair");
+        move = SoulKeysVimMotion.move("prefix (inner)", 0, "%", 1, -1, false);
+        check(move.found && move.target == 13,
+                "percent searches forward when the cursor is not on a delimiter");
     }
 
     private static void testSectionSentenceAndLineTailMotions() {
@@ -212,6 +219,21 @@ final class SoulKeysVimMotionTest {
                 32, "[]", 1, -1, false);
         check(move.found && move.target == 30,
                 "[] searches backward for a first-column closing brace");
+        String sectionText = "before\n{one\n}\n.SH second\nbody\n{two\n}\n.SH third\nend";
+        move = SoulKeysVimMotion.move(sectionText, 0, "]]", 2, -1, true);
+        check(move.found && move.target == sectionText.indexOf(".SH second"),
+                "2]] counts section and first-column brace boundaries");
+        move = SoulKeysVimMotion.move(sectionText, sectionText.length() - 1,
+                "[[", 2, -1, true);
+        check(move.found && move.target == sectionText.indexOf(".SH second"),
+                "2[[ counts backward across section and brace boundaries");
+        move = SoulKeysVimMotion.move(sectionText, 0, "][", 1, -1, false);
+        check(move.found && move.target == sectionText.indexOf('}'),
+                "][ targets the next first-column closing brace");
+        move = SoulKeysVimMotion.move(sectionText, sectionText.length() - 1,
+                "[]", 1, -1, false);
+        check(move.found && move.target == sectionText.lastIndexOf('}'),
+                "[] targets the previous first-column closing brace");
         move = SoulKeysVimMotion.move(
                 "First sentence.) Next sentence!\n\nThird.", 0, ")", 1, -1, false);
         check(move.target == 17 && !move.inclusive,
@@ -226,6 +248,10 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("one\n.IP item\nbody\nnext", 0, "}", 1, -1, false);
         check(move.target == 4,
                 "} recognizes a default nroff paragraph macro at column zero");
+        String macroSentence = "First.\n.PP\nSecond.";
+        move = SoulKeysVimMotion.move(macroSentence, 0, ")", 1, -1, false);
+        check(move.target == macroSentence.indexOf(".PP"),
+                ") recognizes a paragraph macro as a sentence boundary");
         move = SoulKeysVimMotion.move("abc \n   \nxyz", 0, "}", 1, -1, false);
         check(move.target == 12,
                 "a whitespace-only line is not a Vim paragraph boundary");
