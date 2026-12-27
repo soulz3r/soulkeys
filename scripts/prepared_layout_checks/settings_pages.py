@@ -15,15 +15,22 @@ for widget_name in (
         "SoulKeysMotionDemoView.java",
         "SoulKeysGuidePages.java",
         "SoulKeysGuideCatalog.java",
-        "SoulKeysGuideCommandReference.java"):
+        "SoulKeysGuideCommandReference.java",
+        "SoulKeysSettingsAppearancePages.java",
+        "SoulKeysSettingsMotionSoundPages.java",
+        "SoulKeysSettingsFeedbackPages.java",
+        "SoulKeysSettingsHomePages.java",
+        "SoulKeysSettingsKeyboardProfilePages.java",
+        "SoulKeysSettingsProductivityPages.java",
+        "SoulKeysSettingsSystemPages.java"):
     widget_path = base / "build/work/java/org/pocketworkstation/pckeyboard" / widget_name
     if not widget_path.is_file():
         sys.exit(f"Missing extracted Settings UI module: {widget_name}")
     settings_source += "\n" + widget_path.read_text(encoding="utf-8")
 if '"Readline editing  ·  default"' not in settings_source:
     sys.exit("Settings must identify Readline as the default editing profile.")
-home_start = settings_source.find("private void buildHome(LinearLayout root)")
-home_end = settings_source.find("\n    private void ", home_start + 1)
+home_start = settings_source.rfind("void buildHome(LinearLayout root)")
+home_end = settings_source.find("\n    }", home_start + 1)
 if home_start < 0 or home_end < 0:
     sys.exit("Could not inspect the Settings home navigation.")
 home_source = settings_source[home_start:home_end]
@@ -145,11 +152,11 @@ guide_demo_source = guide_demo_path.read_text(encoding="utf-8")
 if "ValueAnimator.INFINITE" in guide_demo_source:
     sys.exit("Guide demos must play once and return to the beginning, not loop forever.")
 
-if settings_source.count("new Button(this)") != 7:
+if settings_source.count("new Button(this)") + settings_source.count("new Button(host)") != 7:
     sys.exit("Every Settings button must be included in shared palette styling.")
 
 for marker in (
-    "private android.graphics.drawable.StateListDrawable buttonBackground(",
+    "android.graphics.drawable.StateListDrawable buttonBackground(",
     "button.setBackgroundTintList(null)",
     "button.setBackground(buttonBackground(normal, pressed, radius, outline))",
     "SoulKeysTheme.functionBackground(currentTheme())",
@@ -233,7 +240,7 @@ settings_defaults = (
     'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
     'addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh"',
     'new String[] {"seventh", "space"}',
-    'private String soundFilter = "Mechanical";',
+    'String soundFilter = "Mechanical";',
     '"Akko Lavenders is selected when no sound pack has been saved.',
 )
 for marker in settings_defaults:

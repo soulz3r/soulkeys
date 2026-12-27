@@ -1,0 +1,288 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Build;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.List;
+import java.util.HashMap;
+import java.util.ArrayList;
+import android.content.Intent;
+import android.net.Uri;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.HorizontalScrollView;
+import android.preference.PreferenceManager;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+/** MotionSound settings page construction and interactions. */
+final class SoulKeysSettingsMotionSoundPages {
+    private final SoulKeysSettingsActivity host;
+
+    SoulKeysSettingsMotionSoundPages(SoulKeysSettingsActivity host) {
+        this.host = host;
+    }
+
+    String soundCategoryForPack(String pack) {
+        if ("gboard".equals(pack)) return "System";
+        if ("sine".equals(pack) || "sawtooth".equals(pack) || "square".equals(pack)
+                || "triangle".equals(pack) || "pentatonic".equals(pack)
+                || "wholetone".equals(pack)) return "Synthesized";
+        if ("akko-lavenders".equals(pack) || pack.startsWith("cherrymx-")
+                || "kailh-box-white".equals(pack) || "razer-green".equals(pack)
+                || "tealios-v2".equals(pack) || "trust-gxt-865".equals(pack)) {
+            return "Mechanical";
+        }
+        return "Classic";
+    }
+
+    String selectedMotionStyle() {
+        if ("soulkeys_shift_animation".equals(host.motionDemoKind)
+                || "soulkeys_fn_animation".equals(host.motionDemoKind)) {
+            return host.prefs.getString(host.motionDemoKind, "morph");
+        }
+        if ("soulkeys_popup_animation".equals(host.motionDemoKind)) {
+            return host.prefs.getString(host.motionDemoKind, "bounce");
+        }
+        return host.prefs.getString("soulkeys_press_animation", "spring");
+    }
+
+    void buildMotion(LinearLayout root) {
+        host.addPageHeader(root, "Motion lab",
+                "Three independent systems. Open one to tune it and see exactly what it does.");
+
+        LinearLayout globalMotion = host.section(root, "GLOBAL MOTION",
+                "Set the overall animation pace or reduce movement across the keyboard.");
+        host.addSlider(globalMotion, "Animation speed", "soulkeys_motion_speed",
+                50, 150, 100, "%");
+        host.addToggle(globalMotion, "Reduce motion",
+                "Use near-instant keyboard transitions while keeping key state feedback.",
+                "soulkeys_reduce_motion", false);
+
+        host.addPageCard(root, "⇧", "Shift transition",
+                "How case changes and corner hints move.",
+                SoulKeysSettingsActivity.PAGE_MOTION_SHIFT, host.prefs.getString("soulkeys_shift_animation", "morph"));
+        host.addPageCard(root, "●", "Keypress response",
+                "The feel of a key going down and returning.",
+                SoulKeysSettingsActivity.PAGE_MOTION_PRESS, host.prefs.getString("soulkeys_press_animation", "spring"));
+        host.addPageCard(root, "Aa", "Character preview",
+                "Entry, exit, direction, scale and movement controls.",
+                SoulKeysSettingsActivity.PAGE_MOTION_POPUP, host.prefs.getString("soulkeys_preview_entry_animation",
+                        host.prefs.getString("soulkeys_popup_animation", "bounce")));
+
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_MOTION);
+    }
+
+    void buildMotionDetail(LinearLayout root, String page) {
+        String preference;
+        String fallback;
+        String title;
+        String description;
+        String[] values;
+        String[] labels;
+        String speedPreference;
+        if (SoulKeysSettingsActivity.PAGE_MOTION_SHIFT.equals(page)) {
+            preference = "soulkeys_shift_animation";
+            speedPreference = "soulkeys_shift_speed";
+            fallback = "morph";
+            title = "Shift transition";
+            description = "The small corner hint becomes the main character as Shift changes state.";
+            values = new String[] {"morph","flip","cascade","slide","ripple","zoom","off"};
+            labels = new String[] {"Hint Morph","Vertical Flip","Cascade","Slide","Ripple","Zoom","Off"};
+        } else if (SoulKeysSettingsActivity.PAGE_MOTION_FN.equals(page)) {
+            preference = "soulkeys_fn_animation";
+            speedPreference = "soulkeys_fn_speed";
+            fallback = "morph";
+            title = "Fn layer transition";
+            description = "Watch the key labels transform between the typing layer and terminal layer.";
+            values = new String[] {"morph","cascade","crossfade","slide","flip","ripple","zoom","dissolve","off"};
+            labels = new String[] {"Morph","Cascade","Crossfade","Slide","Vertical Flip","Ripple","Zoom","Dissolve","Off"};
+        } else if (SoulKeysSettingsActivity.PAGE_MOTION_PRESS.equals(page)) {
+            preference = "soulkeys_press_animation";
+            speedPreference = "soulkeys_press_speed";
+            fallback = "spring";
+            title = "Keypress response";
+            description = "The keycap compresses, reacts and settles. Pick the amount of character it has.";
+            values = new String[] {"spring","soft","impact","bounce","glow","pulse","tilt","squish","off"};
+            labels = new String[] {"Spring","Soft","Impact","Bounce","Glow","Pulse","Tilt","Squish","Off"};
+        } else {
+            preference = "soulkeys_popup_animation";
+            speedPreference = "soulkeys_popup_speed";
+            fallback = "bounce";
+            title = "Character preview";
+            description = "Tune the character popup, including independent entry and exit motion.";
+            values = new String[] {"bounce","soft","elastic","fade","slide","off"};
+            labels = new String[] {"Bounce","Soft","Elastic","Fade","Slide","Off"};
+        }
+
+        String demoPreference = SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)
+                ? "soulkeys_preview_entry_animation" : preference;
+        String demoFallback = SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)
+                ? host.prefs.getString("soulkeys_popup_animation", "bounce") : fallback;
+        host.motionDemoKind = demoPreference;
+        host.addPageHeader(root, title, description);
+        LinearLayout timing = host.section(root, "TRANSITION TIMING",
+                "Adjust this motion system independently. Global Motion settings apply as an additional multiplier.");
+        host.addSlider(timing, "System speed", speedPreference, 50, 150, 100, "%");
+        if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)) {
+            LinearLayout entry = host.section(root, "ENTRY ANIMATION",
+                    "Choose how the enlarged character enters and updates while moving across keys.");
+            host.addOptionTiles(entry, "soulkeys_preview_entry_animation",
+                    host.prefs.getString("soulkeys_popup_animation", "bounce"),
+                    new String[] {"bounce", "soft", "elastic", "fade", "slide", "off"},
+                    new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
+            host.addSlider(entry, "Entry duration", "soulkeys_preview_entry_duration",
+                    60, 400, 210, " ms");
+            host.addOptionTiles(entry, "soulkeys_preview_entry_direction", "up",
+                    new String[] {"up", "down", "left", "right", "center"},
+                    new String[] {"Up", "Down", "Left", "Right", "Center"});
+
+            LinearLayout exit = host.section(root, "EXIT ANIMATION",
+                    "Exit motion is independent from the entry animation.");
+            host.addOptionTiles(exit, "soulkeys_preview_exit_animation", "fade",
+                    new String[] {"bounce", "soft", "elastic", "fade", "slide", "off"},
+                    new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
+            host.addSlider(exit, "Exit duration", "soulkeys_preview_exit_duration",
+                    60, 400, 130, " ms");
+            host.addOptionTiles(exit, "soulkeys_preview_exit_direction", "down",
+                    new String[] {"up", "down", "left", "right", "center"},
+                    new String[] {"Up", "Down", "Left", "Right", "Center"});
+            host.addOptionTiles(exit, "soulkeys_preview_easing", "system",
+                    new String[] {"system", "decelerate", "accelerate", "bounce", "overshoot", "linear"},
+                    new String[] {"System", "Decelerate", "Accelerate", "Bounce", "Overshoot", "Linear"});
+            LinearLayout intensity = host.section(root, "MOTION INTENSITY",
+                    "Adjust travel distance and scale independently from timing.");
+            host.addSlider(intensity, "Movement intensity", "soulkeys_preview_movement_intensity",
+                    0, 200, 100, "%");
+            host.addSlider(intensity, "Scale intensity", "soulkeys_preview_scale_intensity",
+                    0, 150, 100, "%");
+            host.section(root, "INTERRUPTION BEHAVIOUR",
+                    "A new key press continues from the preview current visual state instead of snapping back to its start.");
+        }
+        if (SoulKeysSettingsActivity.PAGE_MOTION_PRESS.equals(page)) {
+            host.addSlider(timing, "Press intensity", "soulkeys_press_intensity",
+                    50, 150, 100, "%");
+        }
+        LinearLayout previewCard = host.section(root, "LIVE PREVIEW",
+                "Tap replay to see the selected transition again.");
+        host.motionPreview = new SoulKeysMotionDemoView(host);
+        previewCard.addView(host.motionPreview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
+        Button replay = host.action("Replay animation  ↻", true,
+                view -> host.motionPreview.play(demoPreference,
+                        host.prefs.getString(demoPreference, demoFallback)));
+        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
+        replayParams.topMargin = host.dp(10);
+        previewCard.addView(replay, replayParams);
+        host.motionPreview.play(demoPreference, host.prefs.getString(demoPreference, demoFallback));
+
+        if (!SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)) {
+            LinearLayout choices = host.section(root, "CHOOSE A STYLE",
+                    "Changes are saved immediately and apply to the keyboard.");
+            host.addOptionTiles(choices, preference, fallback, values, labels);
+        }
+        host.addResetButton(root, page);
+    }
+
+    void buildSound(LinearLayout root) {
+        host.addPageHeader(root, "Sound library",
+                "Find a sound that feels right, then tune its output.");
+
+        LinearLayout output = host.section(root, "Sound output",
+                "Sound is independent from haptic feedback.");
+        host.addToggle(output, "Enable key sounds",
+                "Play a sample on the initial key press, not on every repeat.",
+                "sound_on", false);
+        host.addSlider(output, "Output level", "soulkeys_sound_volume",
+                0, 100, 65, "%");
+        LinearLayout events = host.section(root, "PER-KEY SOUND EVENTS",
+                "Choose which classes of key presses make a sound. The master switch above still overrides all events.");
+        host.addToggle(events, "Printable characters", "Letters, numbers and punctuation.",
+                "soulkeys_sound_characters", true);
+        host.addToggle(events, "Space", "Play a sound when Space is pressed.",
+                "soulkeys_sound_space", true);
+        host.addToggle(events, "Delete", "Play a sound on Backspace or Delete.",
+                "soulkeys_sound_delete", true);
+        host.addToggle(events, "Enter", "Play a sound when Enter is pressed.",
+                "soulkeys_sound_enter", true);
+        host.addToggle(events, "Modifiers", "Shift, Ctrl, Alt and Meta keys.",
+                "soulkeys_sound_modifiers", true);
+
+        LinearLayout packs = host.section(root, "Sound packs",
+                "Akko Lavenders is selected when no sound pack has been saved. Preview a pack before selecting it.");
+        host.addFilterChips(packs,
+                new String[] {"System", "Classic", "Mechanical", "Synthesized"},
+                host.soundFilter, value -> {
+                    host.soundFilter = value;
+                    host.renderPage(SoulKeysSettingsActivity.PAGE_SOUND);
+                });
+
+        if ("System".equals(host.soundFilter)) {
+            host.chooseSoundPack(packs, "gboard", "Gboard system click");
+        } else if ("Classic".equals(host.soundFilter)) {
+            host.chooseSoundPack(packs, "click", "Click");
+            host.chooseSoundPack(packs, "beep", "Beep");
+            host.chooseSoundPack(packs, "pop", "Pop");
+            host.chooseSoundPack(packs, "nk-creams", "NK Creams");
+            host.chooseSoundPack(packs, "typewriter", "Typewriter");
+            host.chooseSoundPack(packs, "osu", "osu!");
+            host.chooseSoundPack(packs, "hitmarker", "Hitmarker");
+            host.chooseSoundPack(packs, "fist-fight", "Fist Fight");
+            host.chooseSoundPack(packs, "rubber-keys", "Rubber Keys");
+            host.chooseSoundPack(packs, "fart", "Fart");
+        } else if ("Mechanical".equals(host.soundFilter)) {
+            host.chooseSoundPack(packs, "akko-lavenders", "Akko Lavenders");
+            host.chooseSoundPack(packs, "cherrymx-black-abs", "Cherry MX Black ABS");
+            host.chooseSoundPack(packs, "cherrymx-black-pbt", "Cherry MX Black PBT");
+            host.chooseSoundPack(packs, "cherrymx-blue-abs", "Cherry MX Blue ABS");
+            host.chooseSoundPack(packs, "cherrymx-blue-pbt", "Cherry MX Blue PBT");
+            host.chooseSoundPack(packs, "cherrymx-brown-pbt", "Cherry MX Brown PBT");
+            host.chooseSoundPack(packs, "kailh-box-white", "Kailh Box White");
+            host.chooseSoundPack(packs, "razer-green", "Razer Green");
+            host.chooseSoundPack(packs, "tealios-v2", "Tealios V2");
+            host.chooseSoundPack(packs, "trust-gxt-865", "Trust GXT 865");
+        } else {
+            host.chooseSoundPack(packs, "sine", "Sine");
+            host.chooseSoundPack(packs, "sawtooth", "Sawtooth");
+            host.chooseSoundPack(packs, "square", "Square");
+            host.chooseSoundPack(packs, "triangle", "Triangle");
+            host.chooseSoundPack(packs, "pentatonic", "Pentatonic");
+            host.chooseSoundPack(packs, "wholetone", "Wholetone");
+        }
+
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_SOUND);
+    }
+}

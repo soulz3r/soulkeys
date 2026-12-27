@@ -1,0 +1,477 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Build;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.List;
+import java.util.HashMap;
+import java.util.ArrayList;
+import android.content.Intent;
+import android.net.Uri;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.HorizontalScrollView;
+import android.preference.PreferenceManager;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+/** Appearance settings page construction and interactions. */
+final class SoulKeysSettingsAppearancePages {
+    private final SoulKeysSettingsActivity host;
+
+    SoulKeysSettingsAppearancePages(SoulKeysSettingsActivity host) {
+        this.host = host;
+    }
+
+    boolean isAppearancePage(String page) {
+        return SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)
+                || SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)
+                || SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)
+                || SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)
+                || SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS.equals(page);
+    }
+
+    void addAppearancePreview(LinearLayout root) {
+        LinearLayout previewCard = host.section(root, "LIVE KEYBOARD",
+                "Changes appear here immediately, using the same palette and key geometry as the keyboard.");
+        host.themePreviewView = new SoulKeysThemePreviewView(host);
+        host.themePreviewView.setContentDescription(
+                "Live six-row keyboard preview using the selected palette, keycap geometry and label styling.");
+        previewCard.addView(host.themePreviewView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(158)));
+    }
+
+    String paletteGroup(String id) {
+        if (id.startsWith("phosphor")) return "Phosphor";
+        if (id.startsWith("catppuccin")) return "Catppuccin";
+        if (id.startsWith("dracula")) return "Dracula";
+        if (id.startsWith("tokyo")) return "Tokyo Night";
+        return "More";
+    }
+
+    void addPaletteGrid(LinearLayout parent) {
+        String[][] palettes = {
+            {"phosphor","Phosphor"},{"phosphor-dim","Phosphor Dim"},
+            {"phosphor-amber","Phosphor Amber"},{"phosphor-ice","Phosphor Ice"},
+            {"phosphor-violet","Phosphor Violet"},{"phosphor-rose","Phosphor Rose"},
+            {"phosphor-cyan","Phosphor Cyan"},{"phosphor-mint","Phosphor Mint"},
+            {"phosphor-red","Phosphor Red"},{"phosphor-high-contrast","Phosphor High Contrast"},
+            {"catppuccin-latte","Latte"},{"catppuccin-frappe","Frappé"},
+            {"catppuccin-macchiato","Macchiato"},{"catppuccin-mocha","Mocha"},
+            {"dracula","Dracula"},{"dracula-soft","Dracula Soft"},
+            {"dracula-alucard","Dracula Alucard"},{"tokyo-night","Tokyo Night"},
+            {"tokyo-storm","Tokyo Storm"},{"tokyo-moon","Tokyo Moon"},
+            {"tokyo-day","Tokyo Day"},{"everforest-dark","Everforest Dark"},
+            {"everforest-medium","Everforest Medium"},{"everforest-light","Everforest Light"},
+            {"gruvbox-dark","Gruvbox Dark"},{"gruvbox-light","Gruvbox Light"},
+            {"nord","Nord"},{"rose-pine","Rosé Pine"},{"rose-pine-moon","Rosé Pine Moon"},
+            {"kanagawa-wave","Kanagawa Wave"},{"kanagawa-dragon","Kanagawa Dragon"},
+            {"kanagawa-lotus","Kanagawa Lotus"},{"one-dark","One Dark"},
+            {"solarized-dark","Solarized Dark"},{"solarized-light","Solarized Light"},
+            {"monokai-pro","Monokai Pro"},{"github-dark","GitHub Dark"},
+            {"github-light","GitHub Light"},{"ayu-dark","Ayu Dark"},
+            {"ayu-mirage","Ayu Mirage"},{"ayu-light","Ayu Light"},
+            {"material-ocean","Material Ocean"},{"amber","Terminal Amber"},
+            {"mono","Monochrome"}
+        };
+
+        LinearLayout row = null;
+        int column = 0;
+        for (String[] palette : palettes) {
+            String id = palette[0];
+            if (!"All".equals(host.appearanceFilter)
+                    && !paletteGroup(id).equals(host.appearanceFilter)) continue;
+
+            if (row == null || column == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.topMargin = host.dp(7);
+                parent.addView(row, rowParams);
+            }
+
+            boolean selected = id.equals(host.currentTheme());
+            Button tile = new Button(host);
+            tile.setAllCaps(false);
+            tile.setTextSize(12);
+            tile.setGravity(Gravity.CENTER);
+            tile.setMinHeight(host.dp(58));
+            tile.setMinimumHeight(host.dp(58));
+            tile.setPadding(host.dp(5), host.dp(6), host.dp(5), host.dp(6));
+            tile.setText(palette[1] + (selected ? "\n✓ Selected" : ""));
+            host.styleSettingsButton(tile,
+                    SoulKeysTheme.background(id), SoulKeysTheme.pressedBackground(id),
+                    SoulKeysTheme.text(id, SoulKeysSettingsActivity.FALLBACK_TEXT),
+                    selected ? SoulKeysTheme.accent(id) : SoulKeysTheme.functionBackground(id),
+                    13);
+            tile.setContentDescription(palette[1] + (selected ? ", selected" : ""));
+            tile.setOnClickListener(view -> {
+                host.prefs.edit().putString("soulkeys_theme", id).apply();
+                host.renderPage(host.currentPage);
+            });
+
+            LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                    0, host.dp(64), 1.0f);
+            tileParams.leftMargin = host.dp(3);
+            tileParams.rightMargin = host.dp(3);
+            row.addView(tile, tileParams);
+            column = (column + 1) % 2;
+        }
+        if (row != null && column == 1) {
+            View spacer = new View(host);
+            row.addView(spacer, new LinearLayout.LayoutParams(0, host.dp(64), 1.0f));
+        }
+    }
+
+    void showCustomPaletteDialog(String returnPage) {
+        String[] labels = {"Key and deck base", "Function key", "Pressed key",
+                "Foreground", "Hint text", "Accent", "Cursor"};
+        int[] defaults = {
+            SoulKeysTheme.background("phosphor"),
+            SoulKeysTheme.functionBackground("phosphor"),
+            SoulKeysTheme.pressedBackground("phosphor"),
+            SoulKeysTheme.text("phosphor", SoulKeysSettingsActivity.FALLBACK_TEXT),
+            SoulKeysTheme.hint("phosphor", SoulKeysSettingsActivity.FALLBACK_MUTED),
+            SoulKeysTheme.accent("phosphor"),
+            SoulKeysTheme.cursor("phosphor", SoulKeysSettingsActivity.FALLBACK_TEXT)
+        };
+        LinearLayout form = host.column();
+        form.setPadding(host.dp(4), host.dp(6), host.dp(4), host.dp(2));
+        EditText[] fields = new EditText[labels.length];
+        for (int i = 0; i < labels.length; i++) {
+            TextView title = host.text(labels[i], 12, host.mutedColor());
+            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            titleParams.topMargin = host.dp(i == 0 ? 0 : 8);
+            form.addView(title, titleParams);
+            EditText field = new EditText(host);
+            field.setSingleLine(true);
+            field.setHint("#RRGGBB");
+            field.setText(String.format(java.util.Locale.ROOT, "#%06X", defaults[i] & 0xffffff));
+            field.setTextColor(host.textColor());
+            field.setHintTextColor(host.mutedColor());
+            form.addView(field, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+            fields[i] = field;
+        }
+        new AlertDialog.Builder(host)
+                .setTitle("Custom keyboard palette")
+                .setMessage("Enter seven hexadecimal colors. The palette is stored locally in your settings.")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply palette", (dialog, which) -> {
+                    StringBuilder encoded = new StringBuilder("custom:");
+                    try {
+                        for (int i = 0; i < fields.length; i++) {
+                            int color = Color.parseColor(fields[i].getText().toString().trim());
+                            if (i > 0) encoded.append(',');
+                            encoded.append(String.format(java.util.Locale.ROOT,
+                                    "#%06X", color & 0xffffff));
+                        }
+                    } catch (IllegalArgumentException error) {
+                        Toast.makeText(host, "Use valid #RRGGBB colors for every field.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (!SoulKeysTheme.isValid(encoded.toString())) {
+                        Toast.makeText(host, "The custom palette is invalid.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    host.prefs.edit().putString("soulkeys_theme", encoded.toString()).apply();
+                    host.renderPage(returnPage);
+                }).show();
+    }
+
+    void buildAppearance(LinearLayout root) {
+        host.addPageHeader(root, "Appearance",
+                "A visual workspace for the keyboard. Preview changes, then open a focused panel to tune each part.");
+        addAppearancePreview(root);
+
+        LinearLayout active = host.section(root, "ACTIVE APPEARANCE",
+                "The selected palette and visual settings are applied immediately.");
+        active.addView(host.text("PALETTE  ·  " + host.currentThemeLabel(), 13, host.accentColor()));
+        active.addView(host.text("KEYCAPS  ·  "
+                + host.prefs.getString("soulkeys_key_shape", "rounded") + "  /  "
+                + host.prefs.getInt("soulkeys_key_radius", 10) + " dp radius  /  "
+                + host.prefs.getInt("soulkeys_key_gap", 2) + " gap", 12, host.mutedColor()));
+        active.addView(host.text("TYPE  ·  "
+                + host.prefs.getString("soulkeys_key_font", "system") + "  /  "
+                + host.prefs.getString("soulkeys_key_label_weight", "medium"), 12, host.mutedColor()));
+
+        host.addPageCard(root, "◉", "Colors & palettes",
+                "Browse the palette library, make a custom palette or apply a complete preset.",
+                SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS, host.currentThemeLabel());
+        host.addPageCard(root, "▦", "Keycap geometry",
+                "Shape, fill, spacing, borders, function-key contrast and shadow.",
+                SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS,
+                host.prefs.getString("soulkeys_key_shape", "rounded") + "  ·  "
+                        + host.prefs.getInt("soulkeys_key_radius", 10) + " dp");
+        host.addPageCard(root, "Aa", "Key typography",
+                "Typeface, size, weight, alignment, color and label placement.",
+                SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS,
+                host.prefs.getString("soulkeys_key_font", "system") + "  ·  "
+                        + host.prefs.getInt("soulkeys_key_label_scale", 100) + "%");
+        host.addPageCard(root, "˙", "Shift & alternate hints",
+                "Tune the small corner legends independently from primary key labels.",
+                SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS,
+                host.prefs.getString("soulkeys_hint_font", "system") + "  ·  "
+                        + host.prefs.getInt("soulkeys_hint_scale", 100) + "%");
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_APPEARANCE);
+    }
+
+    void buildAppearanceDetail(LinearLayout root, String page) {
+        String title;
+        String description;
+        if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)) {
+            title = "Colors & palettes";
+            description = "Choose the keyboard's color identity and build a palette that belongs to you.";
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) {
+            title = "Keycap geometry";
+            description = "Shape and separate keycaps without changing their touch targets.";
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)) {
+            title = "Key typography";
+            description = "Tune primary legends independently from their smaller alternate hints.";
+        } else {
+            title = "Shift & alternate hints";
+            description = "Control the small secondary legends shown in key corners.";
+        }
+        host.addPageHeader(root, title, description);
+        addAppearancePreview(root);
+
+        if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)) {
+            LinearLayout themes = host.section(root, "COLOR PALETTES",
+                    "Browse all 44 built-in palettes. Selection is applied immediately.");
+            host.addFilterChips(themes,
+                    new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"},
+                    host.appearanceFilter, value -> {
+                        host.appearanceFilter = value;
+                        host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS);
+                    });
+            addPaletteGrid(themes);
+
+            LinearLayout presets = host.section(root, "QUICK APPEARANCE PRESETS",
+                    "Apply a complete visual starting point, then fine-tune individual settings.");
+            presets.addView(host.action("Minimal", false, view -> applyAppearancePreset("minimal")),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+            presets.addView(host.action("Soft", false, view -> applyAppearancePreset("soft")),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+            presets.addView(host.action("Terminal contrast", false,
+                    view -> applyAppearancePreset("terminal")),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+
+            LinearLayout custom = host.section(root, "CUSTOM PALETTE",
+                    "Create a local seven-color palette for the keyboard deck, keycaps and labels.");
+            custom.addView(host.action("Edit custom palette", true,
+                    view -> showCustomPaletteDialog(SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+            custom.addView(host.action("Return to Phosphor", false, view -> {
+                host.prefs.edit().putString("soulkeys_theme", "phosphor").apply();
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS);
+            }), new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) {
+            LinearLayout geometry = host.section(root, "KEYCAP GEOMETRY",
+                    "Spacing and radius affect appearance only. The underlying hit areas remain unchanged.");
+            host.addSlider(geometry, "Corner radius", "soulkeys_key_radius", 4, 16, 10, " dp");
+            host.addSlider(geometry, "Key separation", "soulkeys_key_gap", 0, 6, 2, " dp");
+            host.addSlider(geometry, "Key outline width", "soulkeys_key_border_width", 0, 3, 0, " dp");
+            host.addOptionTiles(geometry, "soulkeys_key_shape", "rounded",
+                    new String[] {"rounded", "square", "pill"},
+                    new String[] {"Rounded", "Square", "Pill"});
+            host.addSlider(geometry, "Key shadow depth", "soulkeys_key_shadow", 0, 8, 0, " dp");
+
+            LinearLayout fill = host.section(root, "KEYCAP FILL",
+                    "Choose the surface treatment for primary and function keys.");
+            host.addOptionTiles(fill, "soulkeys_key_fill", "theme",
+                    new String[] {"theme", "accent", "function", "custom"},
+                    new String[] {"Theme", "Accent", "Function", "Custom"});
+            fill.addView(host.action("Set custom keycap fill", false,
+                    view -> promptCustomColor("Custom keycap fill",
+                            "soulkeys_key_fill_custom_color", "soulkeys_key_fill",
+                            "#202C24", SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+            host.addSlider(fill, "Function key emphasis", "soulkeys_function_key_tint",
+                    0, 100, 100, "%");
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)) {
+            LinearLayout typography = host.section(root, "PRIMARY KEY LABELS",
+                    "Choose the typeface used for key legends. System preserves platform symbol fallback.");
+            host.addOptionTiles(typography, "soulkeys_key_font", "system",
+                    new String[] {"system", "sans", "serif", "monospace"},
+                    new String[] {"System", "Sans", "Serif", "Monospace"});
+            host.addSlider(typography, "Primary label size", "soulkeys_key_label_scale",
+                    80, 120, 100, "%");
+            host.addOptionTiles(typography, "soulkeys_key_label_weight", "medium",
+                    new String[] {"regular", "medium", "bold"},
+                    new String[] {"Regular", "Medium", "Bold"});
+            host.addOptionTiles(typography, "soulkeys_key_label_color", "theme",
+                    new String[] {"theme", "accent", "muted", "custom"},
+                    new String[] {"Theme", "Accent", "Muted", "Custom"});
+            typography.addView(host.action("Set custom key-label color", false,
+                    view -> promptKeyLabelColor()),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+            host.addOptionTiles(typography, "soulkeys_key_label_alignment", "center",
+                    new String[] {"left", "center", "right"},
+                    new String[] {"Left", "Center", "Right"});
+            host.addSlider(typography, "Label opacity", "soulkeys_key_label_opacity",
+                    10, 100, 100, "%");
+            host.addSlider(typography, "Vertical label position", "soulkeys_key_label_offset_y",
+                    -10, 10, 0, " dp");
+        } else {
+            LinearLayout hints = host.section(root, "SECONDARY LEGENDS",
+                    "Small shift and alternate characters can use their own type, weight, color and alignment.");
+            host.addOptionTiles(hints, "soulkeys_hint_font", "system",
+                    new String[] {"system", "sans", "serif", "monospace"},
+                    new String[] {"System", "Sans", "Serif", "Monospace"});
+            host.addOptionTiles(hints, "soulkeys_hint_weight", "regular",
+                    new String[] {"regular", "medium", "bold"},
+                    new String[] {"Regular", "Medium", "Bold"});
+            host.addOptionTiles(hints, "soulkeys_hint_color", "theme",
+                    new String[] {"theme", "accent", "muted", "custom"},
+                    new String[] {"Theme", "Accent", "Muted", "Custom"});
+            hints.addView(host.action("Set custom hint color", false,
+                    view -> promptHintColor()),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+            host.addOptionTiles(hints, "soulkeys_hint_alignment", "right",
+                    new String[] {"left", "right"},
+                    new String[] {"Left", "Right"});
+            host.addSlider(hints, "Hint size", "soulkeys_hint_scale", 60, 140, 100, "%");
+            host.addSlider(hints, "Hint opacity", "soulkeys_hint_opacity", 10, 100, 75, "%");
+            host.addSlider(hints, "Horizontal position", "soulkeys_hint_offset_x",
+                    -12, 12, 0, " dp");
+            host.addSlider(hints, "Vertical position", "soulkeys_hint_offset_y",
+                    -12, 12, 0, " dp");
+        }
+        host.addResetButton(root, page);
+    }
+
+    void applyAppearancePreset(String preset) {
+        SharedPreferences.Editor editor = host.prefs.edit();
+        if ("minimal".equals(preset)) {
+            editor.putString("soulkeys_theme", "mono")
+                    .putString("soulkeys_key_shape", "square")
+                    .putInt("soulkeys_key_radius", 4)
+                    .putInt("soulkeys_key_gap", 2)
+                    .putInt("soulkeys_key_shadow", 0)
+                    .putInt("soulkeys_key_border_width", 0)
+                    .putString("soulkeys_key_font", "system")
+                    .putString("soulkeys_key_label_weight", "regular")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_weight", "regular")
+                    .putString("soulkeys_hint_color", "muted");
+        } else if ("soft".equals(preset)) {
+            editor.putString("soulkeys_theme", "catppuccin-mocha")
+                    .putString("soulkeys_key_shape", "rounded")
+                    .putInt("soulkeys_key_radius", 14)
+                    .putInt("soulkeys_key_gap", 3)
+                    .putInt("soulkeys_key_shadow", 3)
+                    .putInt("soulkeys_key_border_width", 0)
+                    .putString("soulkeys_key_font", "sans")
+                    .putString("soulkeys_key_label_weight", "medium")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_weight", "regular")
+                    .putString("soulkeys_hint_color", "muted");
+        } else {
+            editor.putString("soulkeys_theme", "phosphor-high-contrast")
+                    .putString("soulkeys_key_shape", "square")
+                    .putInt("soulkeys_key_radius", 6)
+                    .putInt("soulkeys_key_gap", 1)
+                    .putInt("soulkeys_key_shadow", 0)
+                    .putInt("soulkeys_key_border_width", 1)
+                    .putString("soulkeys_key_font", "monospace")
+                    .putString("soulkeys_key_label_weight", "bold")
+                    .putString("soulkeys_key_label_color", "theme")
+                    .putInt("soulkeys_key_label_opacity", 100)
+                    .putString("soulkeys_hint_font", "monospace")
+                    .putString("soulkeys_hint_weight", "medium")
+                    .putString("soulkeys_hint_color", "accent");
+        }
+        editor.apply();
+        host.renderPage(isAppearancePage(host.currentPage) ? host.currentPage : SoulKeysSettingsActivity.PAGE_APPEARANCE);
+    }
+
+    void promptKeyLabelColor() {
+        promptCustomColor("Custom key-label color", "soulkeys_key_label_custom_color",
+                "soulkeys_key_label_color", "#C6CAD8", SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS);
+    }
+
+    void promptHintColor() {
+        promptCustomColor("Custom hint color", "soulkeys_hint_custom_color",
+                "soulkeys_hint_color", "#777D99", SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS);
+    }
+
+    void promptCustomColor(String title, String storageKey, String modeKey,
+            String fallback, String page) {
+        EditText value = new EditText(host);
+        value.setSingleLine(true);
+        value.setHint(fallback);
+        value.setText(host.prefs.getString(storageKey, fallback));
+        value.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        new AlertDialog.Builder(host)
+                .setTitle(title)
+                .setMessage("Enter a six- or eight-digit hexadecimal color, for example " + fallback + ".")
+                .setView(value)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply", (dialog, which) -> {
+                    String color = value.getText().toString().trim();
+                    try {
+                        Color.parseColor(color);
+                        if (!color.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) {
+                            throw new host.IllegalArgumentException("Invalid hexadecimal color.");
+                        }
+                        host.prefs.edit().putString(storageKey,
+                                color.toUpperCase(java.util.Locale.ROOT))
+                                .putString(modeKey, "custom").apply();
+                        host.renderPage(page);
+                    } catch (IllegalArgumentException error) {
+                        Toast.makeText(host, "Use #RRGGBB or #AARRGGBB.",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .show();
+    }
+}
