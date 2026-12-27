@@ -137,13 +137,12 @@ public final class SoulKeysVimMotion {
         if ("gM".equals(motion)) {
             int start = lineStart(text, cursor);
             int end = lineEnd(text, cursor);
-            int[] boundaries = graphemeBoundaries(text.substring(start, end));
-            int graphemes = Math.max(0, boundaries.length - 1);
-            if (graphemes == 0) return supported(start, 0, false, false);
+            if (end == start) return supported(start, 0, false, false);
+            int totalCells = column(text, end);
             int percent = explicitCount ? Math.max(1, Math.min(100, repetitions)) : 50;
-            int targetIndex = Math.min(graphemes - 1,
-                    Math.max(0, (percent * graphemes + 50) / 100));
-            int target = start + boundaries[targetIndex];
+            int targetCell = Math.min(totalCells,
+                    Math.max(0, (percent * totalCells + 50) / 100));
+            int target = offsetAtColumn(text, lineNumber(text, cursor), targetCell);
             return supported(target, column(text, target), false, false);
         }
 
