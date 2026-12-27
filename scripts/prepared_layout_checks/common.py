@@ -31,3 +31,11 @@ ime_source = read_prepared_source(
     "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java",
     "prepared input-method implementation",
 )
+renderer_source = view_source
+manifest_source = read_prepared_source(
+    "build/work/AndroidManifest.xml", "prepared Android manifest"
+)
+manifest = ET.fromstring(manifest_source)
+application = manifest.find("application")
+if application is None:
+    sys.exit("Prepared Android manifest has no application element.")

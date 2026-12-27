@@ -25,7 +25,8 @@ for widget_name in (
         "SoulKeysSettingsSystemPages.java",
         "SoulKeysSettingsUiComponents.java",
         "SoulKeysSettingsControls.java",
-        "SoulKeysSettingsNavigation.java"):
+        "SoulKeysSettingsNavigation.java",
+        "SoulKeysSettingsPageCache.java"):
     widget_path = base / "build/work/java/org/pocketworkstation/pckeyboard" / widget_name
     if not widget_path.is_file():
         sys.exit(f"Missing extracted Settings UI module: {widget_name}")
@@ -34,20 +35,28 @@ if '"Readline editing  ·  default"' not in settings_source:
     sys.exit("Settings must identify Readline as the default editing profile.")
 
 for marker in (
-    "MAX_CACHED_SETTINGS_PAGES",
-    "settingsPageCache",
-    "settingsPreferenceRevision",
-    "settingsPreferenceChangeListener",
-    "activateCachedSettingsPage(",
-    "entry.preferenceRevision != settingsPreferenceRevision",
-    "settingsPageContainer.bringChildToFront(pageRoot)",
-    "restoreSettingsScroll(entry, restoreScrollY)",
-    "trimSettingsPageCache(page)",
+    "SoulKeysSettingsPageCache",
+    "settingsPageCache.activate(page, restoreScrollY)",
+    "settingsPageCache.deactivate()",
+    "settingsPageCache.install(page, root, restoreScrollY)",
 ):
     if marker not in settings_source:
         sys.exit(f"Settings page-state cache is missing: {marker}")
 if "settingsPageContainer.removeAllViews()" in settings_source:
     sys.exit("Settings navigation must not destroy every page view on each render.")
+cache_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsPageCache.java"
+cache_source = cache_path.read_text(encoding="utf-8")
+for marker in (
+    "MAX_CACHED_SETTINGS_PAGES",
+    "settingsPreferenceRevision",
+    "settingsPreferenceChangeListener",
+    "entry.preferenceRevision != settingsPreferenceRevision",
+    "settingsPageContainer.bringChildToFront(pageRoot)",
+    "restoreSettingsScroll(entry, restoreScrollY)",
+    "trimSettingsPageCache(page)",
+):
+    if marker not in cache_source:
+        sys.exit(f"Settings page cache is missing: {marker}")
 if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in settings_source:
     sys.exit("Settings layout transitions must not be installed on the entire Activity root.")
 

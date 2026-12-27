@@ -17,7 +17,6 @@ import java.io.OutputStream;
 import java.util.List;
 import java.util.HashMap;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.SharedPreferences;
@@ -52,28 +51,6 @@ import android.widget.TextView;
 
 /** SoulKeys settings hub with focused appearance, motion, sound and feedback screens. */
 public final class SoulKeysSettingsActivity extends Activity {
-    private static final int MAX_CACHED_SETTINGS_PAGES = 6;
-
-    private static final class SettingsPageEntry {
-        final String page;
-        final View root;
-        final long preferenceRevision;
-        final SoulKeysMotionDemoView motionPreview;
-        final SoulKeysControlDeckView homeSignalView;
-        final SoulKeysThemePreviewView themePreviewView;
-
-        SettingsPageEntry(String page, View root, long preferenceRevision,
-                SoulKeysMotionDemoView motionPreview,
-                SoulKeysControlDeckView homeSignalView,
-                SoulKeysThemePreviewView themePreviewView) {
-            this.page = page;
-            this.root = root;
-            this.preferenceRevision = preferenceRevision;
-            this.motionPreview = motionPreview;
-            this.homeSignalView = homeSignalView;
-            this.themePreviewView = themePreviewView;
-        }
-    }
      static final String TAG = "SoulKeysSettings";
      static final String PAGE_EXTRA = "soulkeys.settings.page";
      static final String PAGE_HOME = "home";
@@ -130,17 +107,8 @@ public final class SoulKeysSettingsActivity extends Activity {
      LinearLayout settingsToolbar;
      FrameLayout settingsPageContainer;
      LayoutTransition settingsPageTransition;
-     SettingsPageEntry activeSettingsPageEntry;
-     final LinkedHashMap<String, SettingsPageEntry> settingsPageCache =
-            new LinkedHashMap<String, SettingsPageEntry>(8, 0.75f, true);
-     long settingsPreferenceRevision;
-     final SharedPreferences.OnSharedPreferenceChangeListener settingsPreferenceChangeListener =
-            (preferences, key) -> {
-                settingsPreferenceRevision++;
-                if ("soulkeys_reduce_motion".equals(key)) {
-                    updateSettingsLayoutTransition();
-                }
-            };
+     final SoulKeysSettingsPageCache settingsPageCache =
+            new SoulKeysSettingsPageCache(this);
      Button settingsBackButton;
      final ArrayList<String> pageHistory = new ArrayList<String>();
      final android.graphics.Rect homeSignalVisibleRect = new android.graphics.Rect();
@@ -693,13 +661,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         transition.setInterpolator(LayoutTransition.CHANGING, easing);
     }
 
-    private void updateSettingsLayoutTransition() {
+    void updateSettingsPageTransition() {
         if (settingsPageTransition != null) {
             configureSettingsLayoutTransition(settingsPageTransition);
         }
     }
 
-    private void setSettingsToolbarVisible(boolean visible) {
+    void setSettingsToolbarVisible(boolean visible) {
         settingsToolbar.animate().cancel();
         if (!settingsAnimationsEnabled()) {
             settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -729,146 +697,11 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
     }
 
-    private void updateHomeSignalAnimation() {
+    void updateHomeSignalAnimation() {
         if (homeSignalView == null) return;
         boolean visible = homeSignalView.isShown()
                 && homeSignalView.getGlobalVisibleRect(homeSignalVisibleRect);
         homeSignalView.setActive(visible);
-    }
-
-    private void deactivateActiveSettingsPage() {
-        if (motionPreview != null) {
-            motionPreview.stop();
-            motionPreview = null;
-        }
-        if (homeSignalView != null) {
-            homeSignalView.setActive(false);
-            homeSignalView = null;
-        }
-        themePreviewView = null;
-    }
-
-    private void removeCachedSettingsPage(String page) {
-        SettingsPageEntry removed = settingsPageCache.remove(page);
-        if (removed != null && removed.root.getParent() == settingsPageContainer) {
-            removed.root.animate().cancel();
-            settingsPageContainer.removeView(removed.root);
-        }
-    }
-
-    private void trimSettingsPageCache(String keepPage) {
-        while (settingsPageCache.size() > MAX_CACHED_SETTINGS_PAGES) {
-            String oldestPage = null;
-            for (String cachedPage : settingsPageCache.keySet()) {
-                if (!cachedPage.equals(keepPage)) {
-                    oldestPage = cachedPage;
-                    break;
-                }
-            }
-            if (oldestPage == null) return;
-            removeCachedSettingsPage(oldestPage);
-        }
-    }
-
-    private void restoreSettingsScroll(final SettingsPageEntry entry, final int scrollY) {
-        entry.root.post(() -> {
-            int childCount = settingsPageContainer.getChildCount();
-            if (activeSettingsPageEntry == entry && childCount > 0
-                    && entry.root.getVisibility() == View.VISIBLE
-                    && settingsPageContainer.getChildAt(childCount - 1) == entry.root) {
-                settingsScrollView.scrollTo(0, Math.max(0, scrollY));
-                pageScrollPositions.put(entry.page, settingsScrollView.getScrollY());
-                updateHomeSignalAnimation();
-            }
-        });
-    }
-
-    private void showSettingsPage(SettingsPageEntry entry,
-            SettingsPageEntry previousEntry, int restoreScrollY) {
-        View pageRoot = entry.root;
-        if (pageRoot.getParent() == null) {
-            settingsPageContainer.addView(pageRoot, new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        }
-        pageRoot.animate().cancel();
-        pageRoot.setVisibility(View.VISIBLE);
-        settingsPageContainer.bringChildToFront(pageRoot);
-
-        boolean animate = previousEntry != null && previousEntry != entry
-                && !isFinishing() && settingsAnimationsEnabled();
-        if (animate) {
-            pageRoot.setAlpha(0.0f);
-            pageRoot.setTranslationY(dp(8));
-            pageRoot.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(225L).setInterpolator(new DecelerateInterpolator())
-                    .start();
-
-            View previousRoot = previousEntry.root;
-            if (previousRoot != pageRoot && previousRoot.getParent() == settingsPageContainer) {
-                previousRoot.animate().cancel();
-                previousRoot.animate().alpha(0.0f).translationY(-dp(5))
-                        .setDuration(145L).setInterpolator(new DecelerateInterpolator())
-                        .withEndAction(() -> {
-                            if (activeSettingsPageEntry != previousEntry) {
-                                previousRoot.setVisibility(View.GONE);
-                                previousRoot.setAlpha(1.0f);
-                                previousRoot.setTranslationY(0.0f);
-                                if (!settingsPageCache.containsValue(previousEntry)
-                                        && previousRoot.getParent() == settingsPageContainer) {
-                                    settingsPageContainer.removeView(previousRoot);
-                                }
-                            }
-                        }).start();
-            }
-        } else {
-            pageRoot.setAlpha(1.0f);
-            pageRoot.setTranslationY(0.0f);
-            if (previousEntry != null && previousEntry != entry
-                    && previousEntry.root.getParent() == settingsPageContainer) {
-                previousEntry.root.animate().cancel();
-                previousEntry.root.setVisibility(View.GONE);
-                previousEntry.root.setAlpha(1.0f);
-                previousEntry.root.setTranslationY(0.0f);
-                if (!settingsPageCache.containsValue(previousEntry)) {
-                    settingsPageContainer.removeView(previousEntry.root);
-                }
-            }
-        }
-
-        settingsRoot.setBackgroundColor(pageBackground());
-        settingsRoot.requestApplyInsets();
-        restoreSettingsScroll(entry, restoreScrollY);
-    }
-
-    private boolean activateCachedSettingsPage(String page,
-            SettingsPageEntry entry, int restoreScrollY) {
-        if (entry == null || entry.preferenceRevision != settingsPreferenceRevision) {
-            return false;
-        }
-        SettingsPageEntry previousEntry = activeSettingsPageEntry;
-        deactivateActiveSettingsPage();
-        if (PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage)) {
-            soundFilter = soundCategoryForPack(
-                    prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
-        }
-        currentPage = page;
-        motionPreview = entry.motionPreview;
-        homeSignalView = entry.homeSignalView;
-        themePreviewView = entry.themePreviewView;
-        if (PAGE_SOUND.equals(page) && previewSounds == null) {
-            previewSounds = new SoulKeysSoundManager(this);
-            previewSounds.configure(prefs);
-        }
-        setSettingsToolbarVisible(!PAGE_HOME.equals(page));
-        settingsToolbar.setBackgroundColor(pageBackground());
-        settingsScrollView.setBackgroundColor(pageBackground());
-        settingsPageContainer.setBackgroundColor(pageBackground());
-        activeSettingsPageEntry = entry;
-        showSettingsPage(entry, previousEntry, restoreScrollY);
-        if (motionPreview != null) motionPreview.resume();
-        trimSettingsPageCache(page);
-        return true;
     }
 
     void navigateBack() {
@@ -913,16 +746,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
         final int restoreScrollY = samePage ? currentScrollY
                 : (pageScrollPositions.containsKey(page) ? pageScrollPositions.get(page) : 0);
-        if (!samePage) {
-            SettingsPageEntry cachedEntry = settingsPageCache.get(page);
-            if (cachedEntry != null) {
-                if (activateCachedSettingsPage(page, cachedEntry, restoreScrollY)) return;
-                removeCachedSettingsPage(page);
-            }
-        }
-        SettingsPageEntry previousEntry = activeSettingsPageEntry;
-        deactivateActiveSettingsPage();
-
         boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
         if (enteringSound) {
             soundFilter = soundCategoryForPack(
@@ -932,6 +755,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             previewSounds = new SoulKeysSoundManager(this);
             previewSounds.configure(prefs);
         }
+        if (!samePage && settingsPageCache.activate(page, restoreScrollY)) return;
+        settingsPageCache.deactivate();
         currentPage = page;
         LinearLayout root = column();
         root.setGravity(Gravity.TOP);
@@ -991,13 +816,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildHome(root);
         }
 
-        SettingsPageEntry entry = new SettingsPageEntry(page, root,
-                settingsPreferenceRevision, motionPreview, homeSignalView, themePreviewView);
-        settingsPageCache.put(page, entry);
-        activeSettingsPageEntry = entry;
-        showSettingsPage(entry, previousEntry, restoreScrollY);
-        if (motionPreview != null) motionPreview.resume();
-        trimSettingsPageCache(page);
+        settingsPageCache.install(page, root, restoreScrollY);
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -1006,7 +825,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         SoulKeysPreferences.migrate(prefs);
         SoulKeysPreviewSettings.sanitizePreferences(prefs);
         SoulKeysKeyboardSettings.sanitizePreferences(prefs);
-        prefs.registerOnSharedPreferenceChangeListener(settingsPreferenceChangeListener);
+        settingsPageCache.register(prefs);
 
         if (!prefs.contains("soulkeys_press_animation")
                 && prefs.contains("soulkeys_press_scale")
@@ -1072,11 +891,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (prefs != null) {
-            prefs.unregisterOnSharedPreferenceChangeListener(settingsPreferenceChangeListener);
-        }
+        settingsPageCache.unregister(prefs);
         settingsPageCache.clear();
-        activeSettingsPageEntry = null;
         if (motionPreview != null) {
             motionPreview.stop();
             motionPreview = null;

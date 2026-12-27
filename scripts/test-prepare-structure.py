@@ -432,7 +432,10 @@ check_common_source = (CHECK_PACKAGE / "common.py").read_text(encoding="utf-8")
 for shared_input in (
         'prepare_source = read_prepared_source(',
         'view_source = read_prepared_source(',
-        'ime_source = read_prepared_source('):
+        'ime_source = read_prepared_source(',
+        'renderer_source = view_source',
+        'manifest_source = read_prepared_source(',
+        'application = manifest.find("application")'):
     if shared_input not in check_common_source:
         fail("prepared-layout common context is missing explicit input: " + shared_input)
 
