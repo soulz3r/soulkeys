@@ -113,8 +113,8 @@ final class SoulKeysModeAndReadlineTest {
                     "Readline must have a distinct mode-line identity");
             modeLine = SoulKeysModeLine.describe(
                     "vim", false, false, "", false, false, "", false, false, false);
-            check("VIM".equals(modeLine.label) && "NOT READY".equals(modeLine.hint),
-                    "mode line never implies the not-yet-implemented Vim engine is active");
+            check("VIM".equals(modeLine.label) && "NORMAL".equals(modeLine.hint),
+                    "mode line exposes the active Vim engine's Normal state");
             check(SoulKeysModes.KEYCODE_MODE_LINE == -29001,
                     "mode-line display key uses its reserved non-text keycode");
             check(SoulKeysModes.KeyboardLayout.fromStorage("standard") == SoulKeysModes.KeyboardLayout.STANDARD,
