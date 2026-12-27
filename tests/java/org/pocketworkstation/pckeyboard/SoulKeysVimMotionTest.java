@@ -154,11 +154,14 @@ final class SoulKeysVimMotionTest {
         check(move.target == 7,
                 "2e skips empty lines consistently with repeated e commands");
         move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 0, "w", 1, -1, false);
-        check(move.target == 5,
-                "Unicode small words split when the Unicode character class changes");
-        move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 7, "w", 1, -1, false);
-        check(move.target == 9,
-                "an emoji symbol forms a distinct small word from following punctuation");
+        check(move.target == 7,
+                "Latin and CJK letters share the Unicode letter word class");
+        move = SoulKeysVimMotion.move("a\u00B2b", 0, "w", 1, -1, false);
+        check(move.target == 1,
+                "a Unicode subscript number starts a distinct Unicode word class");
+        move = SoulKeysVimMotion.move("a\u00B2b", 1, "w", 1, -1, false);
+        check(move.target == 2,
+                "word motion leaves the subscript class for the following letter class");
     }
 
     private static void testDisplayCellColumns() {
