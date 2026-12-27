@@ -30,6 +30,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimRegisters.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimMarks.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimSearch.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimJumpList.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeySequence.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEngine.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysInputState.java" \
