@@ -346,6 +346,33 @@ final class SoulKeysVimCommandExecutorTest {
                 "Visual motions continue correctly after a prefix timeout");
 
         executor.reset();
+        editor = new SoulKeysVimFakeEditor("one\ntwo\nthree", 1);
+        key(executor, editor, "V", 60L);
+        key(executor, editor, "j", 61L);
+        key(executor, editor, "V", 62L);
+        key(executor, editor, "g", 63L);
+        restored = key(executor, editor, "v", 64L).result;
+        check(restored == SoulKeysCommandResult.EXECUTED
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_LINE
+                        && editor.snapshot().selectionStart == 0
+                        && editor.snapshot().selectionEnd == 8,
+                "gv restores a linewise selection as linewise Visual mode");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcd\nefgh", 1);
+        key(executor, editor, "Ctrl-v", 70L);
+        key(executor, editor, "j", 71L);
+        key(executor, editor, "l", 72L);
+        key(executor, editor, "Ctrl-v", 73L);
+        key(executor, editor, "g", 74L);
+        restored = key(executor, editor, "v", 75L).result;
+        check(restored == SoulKeysCommandResult.EXECUTED
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_BLOCK
+                        && editor.snapshot().selectionStart == 1
+                        && editor.snapshot().selectionEnd == 6,
+                "gv restores a blockwise selection as blockwise Visual mode");
+
+        executor.reset();
         editor = new SoulKeysVimFakeEditor("AbC\nNext\nTAIL", 1);
         key(executor, editor, "g", 50L);
         key(executor, editor, "u", 51L);

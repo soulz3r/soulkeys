@@ -71,6 +71,8 @@ public final class SoulKeysVimCommandExecutor {
     private int visualActive = -1;
     private int previousVisualAnchor = -1;
     private int previousVisualActive = -1;
+    private SoulKeysVimEngine.Mode previousVisualMode =
+            SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
     private int goalColumn = -1;
     private int verticalMotionCursor = -1;
     private String verticalMotionText;
@@ -221,14 +223,17 @@ public final class SoulKeysVimCommandExecutor {
             if (!isVisual(beforeMode)) {
                 visualAnchor = before.point();
                 visualActive = before.point();
-                previousVisualAnchor = visualAnchor;
-                previousVisualActive = visualActive;
             } else if (visualAnchor < 0 || visualActive < 0) {
                 visualAnchor = before.anchor();
                 visualActive = before.point();
             }
             boolean selected = setVisualSelection(editor, before.text,
                     parsed.mode, visualAnchor, visualActive);
+            if (selected) {
+                previousVisualAnchor = visualAnchor;
+                previousVisualActive = visualActive;
+                previousVisualMode = parsed.mode;
+            }
             return new Dispatch(parsed, selected
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
         }
@@ -317,6 +322,7 @@ public final class SoulKeysVimCommandExecutor {
             visualActive = target;
             previousVisualAnchor = anchor;
             previousVisualActive = target;
+            previousVisualMode = command.sourceMode;
             if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_LINE) {
                 int firstLine = Math.min(SoulKeysVimMotion.lineNumber(snapshot.text, anchor),
                         SoulKeysVimMotion.lineNumber(snapshot.text, target));
@@ -976,6 +982,7 @@ public final class SoulKeysVimCommandExecutor {
                 visualActive = last;
                 previousVisualAnchor = visualAnchor;
                 previousVisualActive = visualActive;
+                previousVisualMode = SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
                 if (!editor.setSelection(visualAnchor, matchEnd)) {
                     clearVisualState();
                     return SoulKeysCommandResult.FAILED;
@@ -990,6 +997,7 @@ public final class SoulKeysVimCommandExecutor {
             visualActive = backwards ? match.offset : last;
             previousVisualAnchor = visualAnchor;
             previousVisualActive = visualActive;
+            previousVisualMode = SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
             engine.enterVisualCharacterMode();
             if (!setVisualSelection(editor, before.text,
                     SoulKeysVimEngine.Mode.VISUAL_CHARACTER, visualAnchor, visualActive)) {
@@ -1008,12 +1016,11 @@ public final class SoulKeysVimCommandExecutor {
             visualAnchor = previousVisualAnchor;
             visualActive = previousVisualActive;
             if (!setVisualSelection(editor, before.text,
-                    SoulKeysVimEngine.Mode.VISUAL_CHARACTER,
-                    visualAnchor, visualActive)) {
+                    previousVisualMode, visualAnchor, visualActive)) {
                 clearVisualState();
                 return SoulKeysCommandResult.FAILED;
             }
-            engine.enterVisualCharacterMode();
+            engine.enterVisualMode(previousVisualMode);
             resetPreferredColumn();
             return SoulKeysCommandResult.EXECUTED;
         }
@@ -1025,6 +1032,7 @@ public final class SoulKeysVimCommandExecutor {
             visualActive = active;
             previousVisualAnchor = anchor;
             previousVisualActive = active;
+            previousVisualMode = command.sourceMode;
             if (!setVisualSelection(editor, before.text, command.sourceMode, anchor, active)) {
                 return SoulKeysCommandResult.FAILED;
             }
@@ -1490,6 +1498,7 @@ public final class SoulKeysVimCommandExecutor {
                     : selection.range.start;
             previousVisualAnchor = visualAnchor;
             previousVisualActive = visualActive;
+            previousVisualMode = command.sourceMode;
             if (!setVisualSelection(editor, before.text, command.sourceMode,
                     visualAnchor, visualActive)) return SoulKeysCommandResult.FAILED;
             resetPreferredColumn();
@@ -1955,6 +1964,7 @@ public final class SoulKeysVimCommandExecutor {
         visualActive = -1;
         previousVisualAnchor = -1;
         previousVisualActive = -1;
+        previousVisualMode = SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
         resetPreferredColumn();
         lastFind = null;
         insertBefore = null;

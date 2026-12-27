@@ -101,7 +101,12 @@ public final class SoulKeysVimEngine {
     public synchronized long pendingGeneration() { return pendingGeneration; }
 
     synchronized void enterVisualCharacterMode() {
-        mode = Mode.VISUAL_CHARACTER;
+        enterVisualMode(Mode.VISUAL_CHARACTER);
+    }
+
+    synchronized void enterVisualMode(Mode visualMode) {
+        if (!visual(visualMode)) return;
+        mode = visualMode;
         clearPending();
         selectedRegister = null;
         clearCount();
