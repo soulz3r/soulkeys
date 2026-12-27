@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-APK="$ROOT/build/soulkeys-0.0.5.apk"
+APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"
 PACKAGE="com.soulz3r.soulkeys"
 MAIN="org.pocketworkstation.pckeyboard.Main"
 SETTINGS="org.pocketworkstation.pckeyboard.SoulKeysSettingsActivity"
