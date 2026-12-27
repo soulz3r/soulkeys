@@ -388,7 +388,11 @@ if default_visible.intersection({"brand", "mode", "status", "language"}):
 if "engine" not in default_visible:
     sys.exit("The default mode line must identify the active editor engine as text.")
 
-if len(re.findall(r'^\s*p\\("', mode_line_presets_source, re.MULTILINE)) < 27:
+preset_count = sum(
+    1 for line in mode_line_presets_source.splitlines()
+    if line.lstrip().startswith('p("')
+)
+if preset_count < 27:
     sys.exit("The mode-line preset catalogue must contain at least 27 complete presets.")
 for component in ("ENGINE", "SELECTION", "SEARCH", "PREFIX", "MODIFIERS"):
     if "ComponentId." + component not in mode_line_api_source:
