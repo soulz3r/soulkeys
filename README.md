@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. The active application exposes two editing modes: **Standard** and **Readline**. Readline is the default when no mode has been saved. Keyboard layouts and editing behaviour are independent: Standard QWERTY is a layout, while Standard and Readline determine how text commands are handled. The goal is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The active development branch and app version are 0.0.8.5. The current app surface is limited to Standard and Readline. The previous Emacs and Vim implementations remain in the repository but are disabled, hidden from Settings and excluded from profile selection. The Android candidate build and physical-device acceptance for the current branch remain outstanding. This is not the 0.1.0 feature-complete release.
+> **Development status:** The active development branch and app version are 0.0.8.5. The current app surface is limited to Standard and Readline. The previous Emacs and Vim implementations remain in the repository but are disabled, hidden from Settings and excluded from profile selection. The 0.0.8.5 APK has been built and its package identity verified locally; prepared-source validation, exact-commit CI and physical-device acceptance remain release gates. This is not the 0.1.0 feature-complete release.
 
 ## Current state
 
