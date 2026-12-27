@@ -333,17 +333,18 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             }
         }
 
-        // The globe hit target is always present; only its adjacent language label is optional.
-        Paint globePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        globePaint.setStyle(Paint.Style.STROKE);
-        globePaint.setStrokeWidth(Math.max(1.0f, 1.0f * unit));
-        globePaint.setColor(accentColor);
-        canvas.drawCircle(globeCenterX, centerY, globeRadius, globePaint);
-        canvas.drawOval(new RectF(globeCenterX - globeRadius * 0.46f,
-                centerY - globeRadius, globeCenterX + globeRadius * 0.46f,
-                centerY + globeRadius), globePaint);
-        canvas.drawLine(globeCenterX - globeRadius * 0.9f, centerY,
-                globeCenterX + globeRadius * 0.9f, centerY, globePaint);
+        if (language != null) {
+            Paint globePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            globePaint.setStyle(Paint.Style.STROKE);
+            globePaint.setStrokeWidth(Math.max(1.0f, 1.0f * unit));
+            globePaint.setColor(accentColor);
+            canvas.drawCircle(globeCenterX, centerY, globeRadius, globePaint);
+            canvas.drawOval(new RectF(globeCenterX - globeRadius * 0.46f,
+                    centerY - globeRadius, globeCenterX + globeRadius * 0.46f,
+                    centerY + globeRadius), globePaint);
+            canvas.drawLine(globeCenterX - globeRadius * 0.9f, centerY,
+                    globeCenterX + globeRadius * 0.9f, centerY, globePaint);
+        }
         canvas.restore();
     }
 
