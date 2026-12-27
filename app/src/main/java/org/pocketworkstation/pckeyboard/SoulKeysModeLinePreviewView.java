@@ -53,9 +53,13 @@ final class SoulKeysModeLinePreviewView extends View {
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(Math.max(1.0f, density * 0.6f));
         border.setColor(SoulKeysTheme.accent(theme));
-        String animation = preferences.getString(
-                SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
-        float phase = (android.os.SystemClock.uptimeMillis() % 1800L) / 1800.0f;
+        String animation = preferences.getBoolean("soulkeys_reduce_motion", false)
+                ? "none" : preferences.getString(
+                        SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
+        int motionSpeed = clamp(preferences.getInt("soulkeys_motion_speed", 100), 50, 150);
+        long animationDuration = Math.max(600L, Math.min(2700L, 180000L / motionSpeed));
+        float phase = (android.os.SystemClock.uptimeMillis() % animationDuration)
+                / (float) animationDuration;
         float wave = 0.5f + 0.5f
                 * (float) Math.sin(phase * Math.PI * 2.0);
         if (!"none".equals(animation)) postInvalidateOnAnimation();
@@ -100,7 +104,7 @@ final class SoulKeysModeLinePreviewView extends View {
         float unit = Math.max(1.0f, density);
         float centerY = panel.centerY();
         float contentLeft = panel.left + 9.0f * unit;
-        float contentRight = panel.right - 27.0f * unit;
+        float contentRight = panel.right - (language == null ? 7.0f : 27.0f) * unit;
         SoulKeysModeLine.Component language =
                 display.component(SoulKeysModeLine.ComponentId.LANGUAGE);
         if (language != null) contentRight -= 18.0f * unit;
@@ -147,7 +151,7 @@ final class SoulKeysModeLinePreviewView extends View {
             String[] values = suggestions.value.split("  ·  ");
             int count = Math.min(3, values.length);
             float end = language != null ? panel.right - 48.0f * unit
-                    : panel.right - 27.0f * unit;
+                    : panel.right - 7.0f * unit;
             float chipGap = 2.0f * unit;
             float chipWidth = (end - suggestionLeft
                     - chipGap * (count - 1)) / count;
