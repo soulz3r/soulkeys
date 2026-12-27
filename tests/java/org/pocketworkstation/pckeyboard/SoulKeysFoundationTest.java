@@ -13,6 +13,7 @@ public final class SoulKeysFoundationTest {
         SoulKeysEditorOperationsTest.run();
         SoulKeysEmacsEngineFoundationTest.run();
         SoulKeysInputControllerTest.run();
+        SoulKeysVimEngineTest.run();
         System.out.println("SoulKeys foundation tests passed.");
     }
 }
