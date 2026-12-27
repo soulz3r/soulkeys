@@ -117,7 +117,7 @@ final class SoulKeysSettingsModeLinePages {
     private String modeLineComponentLabel(SoulKeysModeLine.ComponentId id) {
         switch (id) {
         case BRAND: return "Brand mark";
-        case MODE: return "Editor icon";
+        case MODE: return "Mode glyph";
         case STATUS: return "Live state";
         case ENGINE: return "Editor engine";
         case SELECTION: return "Selection / mark";
