@@ -48,7 +48,7 @@ public final class SoulKeysModeLinePresets {
     private static final String ALL =
             "brand,mode,status,engine,detail,suggestions,position,selection,search,prefix,modifiers,custom,language";
     private static final String DEFAULT_VISIBLE =
-            "engine,detail,suggestions,position,language";
+            "engine,detail,suggestions,position";
     private static final String EDITOR =
             "mode,status,detail,suggestions,position,language";
     private static final String STATUS =
