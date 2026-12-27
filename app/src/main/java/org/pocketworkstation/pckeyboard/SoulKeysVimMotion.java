@@ -663,6 +663,52 @@ public final class SoulKeysVimMotion {
         return text.length();
     }
 
+    private static int lastNonBlank(String text, int start, int end) {
+        if (end <= start) return start;
+        int position = previousBoundary(text, end);
+        while (position >= start) {
+            if (!isVimWhitespace(text.codePointAt(position))) return position;
+            if (position == start) break;
+            position = previousBoundary(text, position);
+        }
+        return start;
+    }
+
+    private static int sectionTarget(String text, int point, String motion) {
+        boolean forward = motion.charAt(0) == ']';
+        char brace = motion.charAt(1) == ']' ? '{' : '}';
+        int currentLine = lineStart(text, point);
+        int candidate = forward
+                ? nextLineStart(text, lineEnd(text, currentLine))
+                : previousLineStart(text, currentLine);
+        while (candidate >= 0) {
+            int end = lineEnd(text, candidate);
+            if (isSectionStart(text, candidate)
+                    || (candidate < end && text.charAt(candidate) == brace)) {
+                return candidate;
+            }
+            candidate = forward
+                    ? nextLineStart(text, end)
+                    : previousLineStart(text, candidate);
+        }
+        return -1;
+    }
+
+    private static boolean isSectionStart(String text, int start) {
+        int end = lineEnd(text, start);
+        if (start < end && text.charAt(start) == '\\f') return true;
+        String line = text.substring(start, end);
+        String[] macros = {".SH", ".NH", ".H", ".HU", ".nh", ".sh"};
+        for (String macro : macros) {
+            if (line.startsWith(macro)
+                    && (line.length() == macro.length()
+                        || Character.isWhitespace(line.charAt(macro.length())))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static int previousLineStart(String text, int currentLineStart) {
         if (currentLineStart <= 0) return -1;
         int separator = currentLineStart - 1;
@@ -674,30 +720,97 @@ public final class SoulKeysVimMotion {
     }
 
     private static boolean isBlankLine(String text, int lineStart) {
-        int end = lineEnd(text, lineStart);
-        for (int i = lineStart; i < end; i++) {
-            if (!Character.isWhitespace(text.charAt(i))) return false;
+        return lineEnd(text, lineStart) == lineStart;
+    }
+
+    private static boolean isSentenceCloser(int codePoint) {
+        return codePoint == ')' || codePoint == ']' || codePoint == '}'
+                || codePoint == '\\'' || codePoint == '"'
+                || codePoint == 0x2019 || codePoint == 0x201D
+                || codePoint == 0x00BB;
+    }
+
+    private static int skipSentenceWhitespace(String text, int offset) {
+        int position = offset;
+        while (position < text.length()) {
+            int codePoint = text.codePointAt(position);
+            if (!isVimWhitespace(codePoint)) break;
+            int next = nextBoundary(text, position);
+            if (next <= position) break;
+            position = next;
         }
-        return true;
+        while (position < text.length() && isEmptyLogicalLineAt(text, position)) {
+            int next = nextLineStart(text, position);
+            if (next < 0 || next == position) break;
+            position = next;
+            while (position < text.length()
+                    && isVimWhitespace(text.codePointAt(position))
+                    && !isEmptyLogicalLineAt(text, position)) {
+                int nextWhitespace = nextBoundary(text, position);
+                if (nextWhitespace <= position) break;
+                position = nextWhitespace;
+            }
+        }
+        return position;
+    }
+
+    private static ArrayList<Integer> sentenceStarts(String text) {
+        ArrayList<Integer> starts = new ArrayList<Integer>();
+        if (text.isEmpty()) {
+            starts.add(0);
+            return starts;
+        }
+        int firstLineEnd = lineEnd(text, 0);
+        starts.add(firstNonBlank(text, 0, firstLineEnd));
+        for (int position = 0; position < text.length();) {
+            int line = lineStart(text, position);
+            if (position == line && line > 0 && isSectionStart(text, line)) {
+                int sectionStart = firstNonBlank(text, line, lineEnd(text, line));
+                if (!starts.contains(sectionStart)) starts.add(sectionStart);
+            }
+            int codePoint = text.codePointAt(position);
+            if (codePoint == '.' || codePoint == '!' || codePoint == '?') {
+                int after = nextBoundary(text, position);
+                while (after < text.length()
+                        && isSentenceCloser(text.codePointAt(after))) {
+                    int nextCloser = nextBoundary(text, after);
+                    if (nextCloser <= after) break;
+                    after = nextCloser;
+                }
+                boolean boundary = after >= text.length()
+                        || isLineTerminatorAt(text, after)
+                        || (after < text.length()
+                            && (text.charAt(after) == ' ' || text.charAt(after) == '\\t'));
+                if (boundary) {
+                    int nextStart = skipSentenceWhitespace(text, after);
+                    if (nextStart < text.length() && !starts.contains(nextStart)) {
+                        starts.add(nextStart);
+                    }
+                }
+            }
+            int next = nextBoundary(text, position);
+            if (next <= position) break;
+            position = next;
+        }
+        return starts;
     }
 
     private static int sentenceTarget(String text, int point, boolean backwards) {
+        ArrayList<Integer> starts = sentenceStarts(text);
         if (backwards) {
-            for (int i = Math.min(point - 1, text.length() - 1); i >= 0; i--) {
-                char ch = text.charAt(i);
-                if (ch == '.' || ch == '!' || ch == '?') {
-                    int start = i + 1;
-                    while (start < text.length() && Character.isWhitespace(text.charAt(start))) start++;
-                    return snapToBoundary(text, start);
-                }
+            int current = -1;
+            for (int i = 0; i < starts.size(); i++) {
+                if (starts.get(i) <= point) current = i;
+                else break;
             }
-            return 0;
+            if (current <= 0) return starts.isEmpty() ? 0 : starts.get(0);
+            int currentStart = starts.get(current);
+            return point == currentStart ? starts.get(current - 1) : currentStart;
         }
-        for (int i = Math.min(point, text.length()); i < text.length(); i++) {
-            char ch = text.charAt(i);
-            if (ch == '.' || ch == '!' || ch == '?') return snapToBoundary(text, i + 1);
+        for (int start : starts) {
+            if (start > point) return start;
         }
-        return text.length();
+        return point;
     }
 
     private static int matchingDelimiter(String text, int point) {
