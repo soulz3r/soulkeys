@@ -113,7 +113,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
         float widthRatio = Math.max(0.60f, Math.min(1.0f,
                 modeLinePrefs.getInt("soulkeys_mode_line_width", 100) / 100.0f));
-        float requestedHeight = Math.max(16.0f, Math.min(30.0f,
+        float requestedHeight = Math.max(16.0f, Math.min(42.0f,
                 modeLinePrefs.getInt("soulkeys_mode_line_height", 28))) * unit;
         float panelWidth = Math.max(0.0f, (key.width - 4.0f * unit) * widthRatio);
         float panelHeight = Math.min(Math.max(0.0f, key.height - 2.0f * unit),

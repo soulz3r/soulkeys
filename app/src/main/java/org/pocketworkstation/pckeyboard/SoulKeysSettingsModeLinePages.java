@@ -182,7 +182,7 @@ final class SoulKeysSettingsModeLinePages {
         LinearLayout section = host.section(root, "SURFACE GEOMETRY",
                 "Width and height resize the visible mode-line surface inside its keyboard row.");
         addStepper(section, "Width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
-        addStepper(section, "Height", SoulKeysModeLinePresets.HEIGHT_KEY, 16, 30, 1, 28, " dp");
+        addStepper(section, "Height", SoulKeysModeLinePresets.HEIGHT_KEY, 16, 42, 1, 28, " dp");
         addStepper(section, "Component gap", SoulKeysModeLinePresets.GAP_KEY, 0, 14, 1, 7, " dp");
         addStepper(section, "Corner radius", SoulKeysModeLinePresets.RADIUS_KEY, 0, 16, 1, 8, " dp");
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");

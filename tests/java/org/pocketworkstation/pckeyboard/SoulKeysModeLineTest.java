@@ -151,7 +151,7 @@ final class SoulKeysModeLineTest {
         for (SoulKeysModeLinePresets.Preset preset : presets) {
             check(ids.add(preset.id), "preset IDs are unique");
             check(preset.width >= 60 && preset.width <= 100
-                            && preset.height >= 16 && preset.height <= 30
+                            && preset.height >= 16 && preset.height <= 42
                             && preset.gap >= 0 && preset.gap <= 14
                             && preset.radius >= 0 && preset.radius <= 16
                             && preset.opacity >= 20 && preset.opacity <= 100,

@@ -248,7 +248,7 @@ public final class SoulKeysProfileStore {
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
                 .putString(SoulKeysModeLinePresets.PRESET_KEY, preset)
                 .putInt(SoulKeysModeLinePresets.WIDTH_KEY, Math.max(60, Math.min(100, width)))
-                .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, Math.max(16, Math.min(30, height)))
+                .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, Math.max(16, Math.min(42, height)))
                 .putInt(SoulKeysModeLinePresets.GAP_KEY, Math.max(0, Math.min(14, gap)))
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, Math.max(0, Math.min(16, radius)))
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, Math.max(20, Math.min(100, opacity)))
