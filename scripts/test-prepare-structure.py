@@ -436,17 +436,17 @@ for shared_input in (
         'renderer_source = view_source',
         'manifest_source = read_prepared_source(',
         'application = manifest.find("application")'):
-for implementation_owner in (
-        "editing_source = editing_path.read_text(encoding=\"utf-8\")",
-        "method = editing_source.find(method_marker)",
-):
-    if implementation_owner not in (CHECK_PACKAGE / "readline_editor.py").read_text(
-            encoding="utf-8"):
-        fail("Readline word-edit checks must inspect the implementation owner: "
-             + implementation_owner)
-
     if shared_input not in check_common_source:
         fail("prepared-layout common context is missing explicit input: " + shared_input)
+
+readline_check_source = (CHECK_PACKAGE / "readline_editor.py").read_text(
+    encoding="utf-8")
+for implementation_owner in (
+        'editing_source = editing_path.read_text(encoding="utf-8")',
+        "method = editing_source.find(method_marker)"):
+    if implementation_owner not in readline_check_source:
+        fail("Readline word-edit checks must inspect the implementation owner: "
+             + implementation_owner)
 
 for module_name in (
         "layout_assets.py",
