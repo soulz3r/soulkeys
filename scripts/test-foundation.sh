@@ -70,6 +70,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysProfileThemeSoundTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimEngineTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimMotionTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimMotionReferenceCli.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimViewportTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimTextObjectTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimStateTest.java" \

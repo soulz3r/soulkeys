@@ -272,3 +272,21 @@ Capabilities are explicit. Unsupported viewport movement, host clipboard access,
 - The user verifies the exact candidate on a physical Android device in at least two different editor apps and records host limitations.
 
 0.0.8.6 owns the beginner-friendly Vim guide, generated command reference, keybinding configuration and interactive practice curriculum. The engine contract and engine tests belong to 0.0.8.5; the guide must be generated from the same canonical registry in the later milestone.
+
+
+## Reference differential testing
+
+Run the foundation suite first, then compare the text-based motion resolver against
+an installed Vim or Neovim:
+
+```sh
+bash scripts/test-foundation.sh
+python3 scripts/test-vim-reference.py
+```
+
+The differential corpus covers representative word, line, find-character, count,
+and unmatched-block motions using ASCII fixtures so Vim byte columns and Java UTF-16
+offsets are directly comparable. The regular foundation suite remains responsible
+for Unicode graphemes, operator ranges, Visual selections and editor-provider
+validation. Viewport-dependent motions require a cooperating editor and are tested
+through the viewport bridge fixtures instead of this terminal reference runner.
