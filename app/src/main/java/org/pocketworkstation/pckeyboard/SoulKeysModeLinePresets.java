@@ -82,7 +82,16 @@ public final class SoulKeysModeLinePresets {
         p("outline", "Outline", ALL, EDITOR, 1, 0, 100, 26, 7, 5, 45, "pulse"),
         p("pill", "Pill", ALL, "mode,status,detail,position,language", 1, 1, 86, 34, 9, 14, 100, "glow"),
         p("utility", "Utility", ALL, "status,suggestions,position,language", 1, 2, 100, 24, 5, 3, 94, "none"),
-        p("bare", "Bare", ALL, "mode,position", 0, 0, 68, 18, 2, 0, 52, "none")
+        p("bare", "Bare", ALL, "mode,position", 0, 0, 68, 18, 2, 0, 52, "none"),
+        p("developer-hud", "Developer HUD", ALL,
+                "engine,selection,search,prefix,modifiers,detail,position,language",
+                1, 0, 100, 36, 6, 8, 94, "scan"),
+        p("command-flow", "Command Flow", ALL,
+                "engine,prefix,suggestions,modifiers,position,language",
+                1, 0, 100, 34, 8, 10, 96, "breathe"),
+        p("selection-focus", "Selection Focus", ALL,
+                "engine,selection,detail,position,language",
+                1, 1, 88, 30, 6, 12, 90, "pulse")
     };
 
     private SoulKeysModeLinePresets() {
