@@ -75,6 +75,7 @@ public final class SoulKeysVimCommandExecutor {
     private String lastFind;
     private SoulKeysVimEditor.Snapshot insertBefore;
     private ChangeRecipe insertRecipe;
+    private boolean insertMarksAdjusted;
     private boolean insertTransaction;
     private String insertIdentity = "";
     private ArrayList<Integer> blockInsertPositions;
@@ -371,7 +372,7 @@ public final class SoulKeysVimCommandExecutor {
                             ? SoulKeysVimRegisters.Kind.LINEWISE
                             : SoulKeysVimRegisters.Kind.CHARACTERWISE,
                     command.register);
-            marks.adjustEdit(start, end, 0);
+            if (!"c".equals(command.operator)) marks.adjustEdit(start, end, 0);
             if (!editor.setSelection(start, start)) return SoulKeysCommandResult.FAILED;
             if ("c".equals(command.operator)) {
                 visualAnchor = -1;
@@ -440,6 +441,7 @@ public final class SoulKeysVimCommandExecutor {
                 insertRecipe = new ChangeRecipe(null, null, "block",
                         "visual-block-change", command.count, null);
                 beginInsertTransaction(before);
+                insertMarksAdjusted = true;
                 if (!populateBlockInsertPositions(editor, after, selection.firstColumn, true)) {
                     engine.cancelToNormal();
                     blockInsertPositions = null;
@@ -548,6 +550,7 @@ public final class SoulKeysVimCommandExecutor {
             if (!editor.replaceRanges(padding)) return false;
             for (SoulKeysVimEditor.Edit edit : padding) {
                 marks.adjustEdit(edit.start, edit.end, edit.replacement.length());
+                insertMarksAdjusted = true;
             }
         }
         SoulKeysVimEditor.Snapshot current = safeSnapshot(editor);
@@ -611,6 +614,7 @@ public final class SoulKeysVimCommandExecutor {
         }
         for (SoulKeysVimEditor.Edit edit : edits) {
             marks.adjustEdit(edit.start, edit.end, edit.replacement.length());
+            insertMarksAdjusted = true;
         }
         sortOffsetsDescending(updated);
         blockInsertPositions = updated;
@@ -937,6 +941,7 @@ public final class SoulKeysVimCommandExecutor {
             int end = advanceGraphemes(snapshot.text, start, 1);
             if (!editor.replace(start, end, value)) return SoulKeysCommandResult.FAILED;
             marks.adjustEdit(start, end, value.length());
+            insertMarksAdjusted = true;
             return editor.setSelection(start + value.length(), start + value.length())
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
@@ -970,7 +975,6 @@ public final class SoulKeysVimCommandExecutor {
             String insertion = newline;
             if (end == text.length()) insertion = newline;
             if (!editor.replace(insertAt, insertAt, insertion)) return failInsert();
-            marks.adjustEdit(insertAt, insertAt, insertion.length());
             point = insertAt + insertion.length();
             return editor.setSelection(point, point)
                     ? SoulKeysCommandResult.EXECUTED : failInsert();
@@ -978,7 +982,6 @@ public final class SoulKeysVimCommandExecutor {
             int start = SoulKeysVimMotion.lineStart(text, point);
             String newline = newlineFor(text);
             if (!editor.replace(start, start, newline)) return failInsert();
-            marks.adjustEdit(start, start, newline.length());
             point = start;
         }
         if (!editor.setSelection(point, point)) return failInsert();
@@ -988,6 +991,7 @@ public final class SoulKeysVimCommandExecutor {
     private SoulKeysCommandResult failInsert() {
         insertBefore = null;
         insertRecipe = null;
+        insertMarksAdjusted = false;
         insertTransaction = false;
         insertIdentity = "";
         blockInsertPositions = null;
@@ -1000,6 +1004,7 @@ public final class SoulKeysVimCommandExecutor {
         if (before == null || !before.complete) return;
         insertBefore = before;
         insertIdentity = before.identity;
+        insertMarksAdjusted = false;
         insertTransaction = true;
     }
 
@@ -1037,12 +1042,15 @@ public final class SoulKeysVimCommandExecutor {
                         recipe.textObject, recipe.action, recipe.count,
                         change.inserted, change.deleted, startDelta,
                         recipe.baseStart, recipe.baseEnd);
-                marks.adjustEdit(change.start,
-                        change.start + change.deleted.length(), change.inserted.length());
+                if (!insertMarksAdjusted) {
+                    marks.adjustEdit(change.start,
+                            change.start + change.deleted.length(), change.inserted.length());
+                }
             }
         }
         insertBefore = null;
         insertRecipe = null;
+        insertMarksAdjusted = false;
         insertTransaction = false;
         insertIdentity = "";
         blockInsertPositions = null;
@@ -1061,7 +1069,6 @@ public final class SoulKeysVimCommandExecutor {
         registers.delete(removed, end > start && containsLineBreak(removed)
                 ? SoulKeysVimRegisters.Kind.LINEWISE
                 : SoulKeysVimRegisters.Kind.CHARACTERWISE, selectedRegister);
-        marks.adjustEdit(start, end, 0);
         if (!editor.setSelection(start, start)) return SoulKeysCommandResult.FAILED;
         beginInsertTransaction(before);
         return SoulKeysCommandResult.EXECUTED;
@@ -1690,6 +1697,7 @@ public final class SoulKeysVimCommandExecutor {
         lastFind = null;
         insertBefore = null;
         insertRecipe = null;
+        insertMarksAdjusted = false;
         insertTransaction = false;
         insertIdentity = "";
         blockInsertPositions = null;
