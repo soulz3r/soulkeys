@@ -115,7 +115,7 @@ public final class SoulKeysVimMotion {
         if ("+".equals(motion) || "-".equals(motion) || "_".equals(motion)) {
             int direction = "-".equals(motion) ? -1 : 1;
             int line = lineNumber(text, cursor);
-            int steps = "_".equals(motion) ? repetitions : repetitions;
+            int steps = "_".equals(motion) ? repetitions - 1 : repetitions;
             int targetLine = Math.max(0, Math.min(lineCount(text) - 1,
                     line + direction * steps));
             int start = lineStartByNumber(text, targetLine);
@@ -378,6 +378,19 @@ public final class SoulKeysVimMotion {
         return position;
     }
 
+    private static int firstNonBlank(String text, int start, int end) {
+        int position = Math.max(0, Math.min(text.length(), start));
+        int limit = Math.max(position, Math.min(text.length(), end));
+        while (position < limit) {
+            int codePoint = text.codePointAt(position);
+            if (!Character.isWhitespace(codePoint)) return position;
+            int next = nextBoundary(text, position);
+            if (next <= position) break;
+            position = next;
+        }
+        return position;
+    }
+
     private static int lastGraphemeStart(String text, int lineStart, int lineEnd) {
         if (lineEnd <= lineStart) return lineStart;
         return previousBoundary(text, lineEnd);
@@ -406,7 +419,8 @@ public final class SoulKeysVimMotion {
                 || motion.equals("ge") || motion.equals("gE");
         int pos = point;
         if (backward) {
-            if (pos > 0) pos = previousBoundary(text, pos);
+            if (pos == 0) return 0;
+            pos = previousBoundary(text, pos);
             while (pos > 0 && !isWord(text, pos, big)) pos = previousBoundary(text, pos);
             if (!toEnd) {
                 while (pos > 0) {
