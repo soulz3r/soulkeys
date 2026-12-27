@@ -423,6 +423,8 @@ for misplaced_test in (
 prepared_runner_source = runner.read_text(encoding="utf-8")
 if "namespace = dict(vars(common))" not in prepared_runner_source:
     fail("prepared-layout suites must share the original sequential test context")
+if 'namespace["prepare_source"] = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")' not in prepared_runner_source:
+    fail("prepared-layout suites must receive the source-preparation text in their shared context")
 if 'exec(compile(source, str(path), "exec"), namespace)' not in prepared_runner_source:
     fail("prepared-layout suites are not executed in their shared namespace")
 
