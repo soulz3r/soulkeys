@@ -141,8 +141,8 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 0, "w", 1, -1, false);
         check(move.target == 5,
                 "Unicode small words split when the Unicode character class changes");
-        move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 5, "w", 1, -1, false);
-        check(move.target == 7,
+        move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 7, "w", 1, -1, false);
+        check(move.target == 9,
                 "an emoji symbol forms a distinct small word from following punctuation");
     }
 
