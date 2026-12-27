@@ -111,7 +111,7 @@ final class SoulKeysVimStateTest {
         match = search.accept("x only", "only", false, 2, 1);
         check(!match.found,
                 "forward search at the only occurrence does not return that same occurrence");
-        match = search.accept("only x", "only", true, 1, 1);
+        match = search.accept("only x", "only", true, 0, 1);
         check(!match.found,
                 "backward search at the only occurrence does not return that same occurrence");
 
