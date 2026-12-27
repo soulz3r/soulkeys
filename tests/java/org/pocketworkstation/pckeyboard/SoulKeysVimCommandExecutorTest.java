@@ -160,23 +160,23 @@ final class SoulKeysVimCommandExecutorTest {
                 "linewise deletion retains its newline and register type");
 
         executor.reset();
-        editor = new SoulKeysVimFakeEditor("one\\n\\ntwo", 0);
+        editor = new SoulKeysVimFakeEditor("one\n\ntwo", 0);
         key(executor, editor, "d", 16L);
         SoulKeysCommandResult paragraphDelete =
                 key(executor, editor, "}", 17L).result;
         check(paragraphDelete == SoulKeysCommandResult.EXECUTED
-                        && "\\ntwo".equals(editor.text())
+                        && "\ntwo".equals(editor.text())
                         && executor.registers().get(null).kind
                                 == SoulKeysVimRegisters.Kind.LINEWISE,
                 "d} from the first non-blank position applies Vim's exclusive-linewise rule");
 
         executor.reset();
-        editor = new SoulKeysVimFakeEditor("one\\n\\ntwo", 1);
+        editor = new SoulKeysVimFakeEditor("one\n\ntwo", 1);
         key(executor, editor, "d", 18L);
         SoulKeysCommandResult characterDelete =
                 key(executor, editor, "}", 19L).result;
         check(characterDelete == SoulKeysCommandResult.EXECUTED
-                        && "o\\n\\ntwo".equals(editor.text())
+                        && "o\n\ntwo".equals(editor.text())
                         && executor.registers().get(null).kind
                                 == SoulKeysVimRegisters.Kind.CHARACTERWISE,
                 "d} from inside a line remains characterwise and stops before the line break");
