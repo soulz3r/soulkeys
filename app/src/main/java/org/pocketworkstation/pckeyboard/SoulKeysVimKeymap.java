@@ -14,7 +14,8 @@ public final class SoulKeysVimKeymap {
             "h", "j", "k", "l", "w", "W", "e", "E", "b", "B", "ge", "gE",
             "0", "^", "$", "g_", "g0", "g^", "gm", "gM", "g$", "gg", "G", "go",
             "f", "F", "t", "T", ";", ",", "%", "{", "}", "(", ")",
-            "[[", "]]", "][", "[]", "+", "-", "_", "|", "H", "M", "L", "gj", "gk");
+            "[[", "]]", "][", "[]", "g*", "g#", "gn", "gN",
+            "+", "-", "_", "|", "H", "M", "L", "gj", "gk");
 
     private static final Set<String> OPERATORS = immutable(
             "d", "c", "y", ">", "<", "=", "gu", "gU", "g~");
