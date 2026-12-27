@@ -69,7 +69,7 @@ final class SoulKeysVimTextObjectTest {
     }
 
     private static void testDelimiters() {
-        String text = "f(a[b]c)";
+        text = "f(a\\)b)";
         SoulKeysVimTextObject.Selection selection =
                 SoulKeysVimTextObject.select(text, 4, "i[", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
@@ -120,7 +120,7 @@ final class SoulKeysVimTextObjectTest {
         text = "f(a\)b)";
         selection = SoulKeysVimTextObject.select(text, 4, "i(", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
-                        .equals("a\)b"),
+                        .equals("a\\)b"),
                 "escaped closing delimiters do not terminate an enclosing block");
     }
 
