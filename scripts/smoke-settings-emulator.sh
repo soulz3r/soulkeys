@@ -130,7 +130,16 @@ raise SystemExit("Settings back toolbar is not visible")
 assert_back_toolbar_fixed() {
     local before after
     before="$(settings_back_top)"
-    adb shell input swipe 700 820 700 250 400
+    read -r swipe_x swipe_start swipe_end < <(adb shell wm size | python3 -c '
+import re
+import sys
+sizes = re.findall(r"(\\d+)x(\\d+)", sys.stdin.read())
+if not sizes:
+    raise SystemExit("Could not determine emulator display size")
+width, height = map(int, sizes[-1])
+print(width // 2, int(height * 0.76), int(height * 0.28))
+')
+    adb shell input swipe "$swipe_x" "$swipe_start" "$swipe_x" "$swipe_end" 400
     sleep 1
     after="$(settings_back_top)"
     if [[ "$before" != "$after" ]]; then
