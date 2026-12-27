@@ -154,8 +154,11 @@ final class SoulKeysVimMotionTest {
         check(move.target == 7,
                 "2e skips empty lines consistently with repeated e commands");
         move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 0, "w", 1, -1, false);
+        check(move.target == 5,
+                "Vim treats a CJK word class as distinct from the preceding Latin word");
+        move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 5, "w", 1, -1, false);
         check(move.target == 7,
-                "Latin and CJK letters share the Unicode letter word class");
+                "a CJK word motion advances to the following emoji word class");
         move = SoulKeysVimMotion.move("a\u00B2b", 0, "w", 1, -1, false);
         check(move.target == 1,
                 "a Unicode subscript number starts a distinct Unicode word class");
