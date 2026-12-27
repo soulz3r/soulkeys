@@ -10,6 +10,7 @@ modules = (
     "keyboard_rendering",
     "readline_editor",
     "settings_pages",
+    "settings_guides",
     "practice_input",
 )
 for module in modules:
