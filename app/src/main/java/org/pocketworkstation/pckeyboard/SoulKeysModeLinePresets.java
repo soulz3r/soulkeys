@@ -47,7 +47,7 @@ public final class SoulKeysModeLinePresets {
     private static final String ALL =
             "brand,mode,status,detail,suggestions,position,custom,language";
     private static final String DEFAULT_VISIBLE =
-            "brand,mode,status,detail,suggestions,position,language";
+            "detail,suggestions,position,language";
     private static final String EDITOR =
             "mode,status,detail,suggestions,position,language";
     private static final String STATUS =
@@ -56,7 +56,7 @@ public final class SoulKeysModeLinePresets {
             "mode,detail,suggestions,position,language";
 
     private static final Preset[] PRESETS = {
-        p("phosphor", "Phosphor", ALL, DEFAULT_VISIBLE, 1, 0, 100, 28, 7, 8, 92, "glow"),
+        p("phosphor", "Phosphor", ALL, DEFAULT_VISIBLE, 1, 0, 100, 32, 7, 8, 92, "glow"),
         p("minimal", "Minimal", EDITOR, "mode,status,position", 0, 0, 88, 22, 4, 3, 72, "none"),
         p("vimline", "Vimline", ALL, "mode,status,detail,position,language", 1, 0, 96, 28, 5, 5, 100, "pulse"),
         p("emacs", "Emacs", ALL, "mode,status,suggestions,position", 1, 0, 100, 30, 7, 7, 96, "glow"),
