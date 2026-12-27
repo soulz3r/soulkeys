@@ -69,7 +69,7 @@ final class SoulKeysVimTextObjectTest {
     }
 
     private static void testDelimiters() {
-        text = "f(a\\)b)";
+        String text = "f(a[b]c)";
         SoulKeysVimTextObject.Selection selection =
                 SoulKeysVimTextObject.select(text, 4, "i[", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
