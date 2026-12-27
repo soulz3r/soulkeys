@@ -176,7 +176,7 @@ final class SoulKeysModeLineTest {
 
     private static void testPresetCatalog() {
         SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
-        check(presets.length >= 20, "mode line has at least twenty built-in presets");
+        check(presets.length == 27, "mode line exposes the complete 27-preset catalogue");
         java.util.HashSet<String> ids = new java.util.HashSet<String>();
         java.util.HashSet<String> layouts = new java.util.HashSet<String>();
         for (SoulKeysModeLinePresets.Preset preset : presets) {
@@ -193,8 +193,11 @@ final class SoulKeysModeLineTest {
         }
         check(layouts.size() >= 20, "presets contain distinct layouts and geometry");
         check(SoulKeysModeLinePresets.find("phosphor") != null
+                        && SoulKeysModeLinePresets.find("developer-hud") != null
+                        && SoulKeysModeLinePresets.find("command-flow") != null
+                        && SoulKeysModeLinePresets.find("selection-focus") != null
                         && SoulKeysModeLinePresets.find("missing") == null,
-                "preset lookup rejects unknown IDs");
+                "preset lookup includes the new context-rich layouts and rejects unknown IDs");
     }
 
     private static void testContextAndPrivacy() {
