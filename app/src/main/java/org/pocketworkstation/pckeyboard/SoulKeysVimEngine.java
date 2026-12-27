@@ -197,6 +197,14 @@ public final class SoulKeysVimEngine {
             String register = selectedRegister;
             selectedRegister = null;
             clearCount();
+            if ("change-to-line-end".equals(action)
+                    || "substitute-character".equals(action)
+                    || "substitute-line".equals(action)) {
+                Mode source = mode;
+                mode = Mode.INSERT;
+                return result(Status.MODE_CHANGED,
+                        Command.action(action, n, register, null, source));
+            }
             return result(Status.COMMAND, Command.action(action, n, register, null, mode));
         }
 
@@ -245,10 +253,10 @@ public final class SoulKeysVimEngine {
             String register = selectedRegister;
             boolean explicit = hasCount;
             selectedRegister = null;
-            mode = Mode.NORMAL;
+            mode = "c".equals(key) ? Mode.INSERT : Mode.NORMAL;
             clearCount();
-            return result(Status.COMMAND, Command.operator(
-                    key, n, "visual-selection", null, register, source, explicit));
+            return result("c".equals(key) ? Status.MODE_CHANGED : Status.COMMAND,
+                    Command.operator(key, n, "visual-selection", null, register, source, explicit));
         }
         if (SoulKeysVimKeymap.isMotion(key)) return motion(key);
         return invalid();
@@ -413,8 +421,8 @@ public final class SoulKeysVimEngine {
         clearPending();
         selectedRegister = null;
         clearCount();
-        mode = Mode.NORMAL;
-        return result(Status.COMMAND,
+        mode = "c".equals(operation) ? Mode.INSERT : Mode.NORMAL;
+        return result("c".equals(operation) ? Status.MODE_CHANGED : Status.COMMAND,
                 Command.operator(operation, n, motion, textObject, register, source, explicit));
     }
 
