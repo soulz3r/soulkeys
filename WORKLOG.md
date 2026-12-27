@@ -50,6 +50,14 @@ The user's 500,000-line request is treated as a desire for a substantial product
 
 ## Session entries
 
+### 2026-12-28 00:48 +06:00 — mode-line interaction surface inventory
+
+- **Task:** Inventory current mode-line touch behavior before designing the 0.1.0 action system.
+- **Finding:** The active seventh row has two routed interaction types: the fixed globe control and pending key-chord suggestion chips. Other components are display-only; there is no general per-component action registry or configurable action binding yet.
+- **Changes:** Updated the feature matrix to distinguish the existing two interaction types from the missing general action system.
+- **Verification:** Compared `getSoulKeysModeLineSuggestionIndex` geometry with the renderer's suggestion region and confirmed the fixed globe reservation now matches when the language label is hidden or shown. No local tests/build/device test run.
+- **Next:** Finish the remaining source/settings/build audit, then design the action registry and user-facing component action editor as the next implementation milestone.
+
 ### 2026-12-28 00:46 +06:00 — timestamp field declaration completed
 
 - **Task:** Finish the mode-line long-press state lifecycle audit.
