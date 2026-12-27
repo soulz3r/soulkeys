@@ -116,8 +116,14 @@ final class SoulKeysVimStateTest {
 
         check("one_two".equals(SoulKeysVimSearch.wordUnderCursor("one_two, next", 3)),
                 "star/hash word lookup includes underscore");
-        check(SoulKeysVimSearch.wordUnderCursor("one, next", 3) == null,
-                "star/hash does not invent a word beneath punctuation");
+        check("next".equals(SoulKeysVimSearch.wordUnderCursor("one, next", 3)),
+                "star/hash falls forward to the next keyword when over punctuation");
+        check(",".equals(SoulKeysVimSearch.wordUnderCursor("one, !!!", 3)),
+                "star/hash falls back to the non-blank word under the cursor");
+        check("漢字".equals(SoulKeysVimSearch.wordUnderCursor("latin漢字, next", 5)),
+                "star/hash recognizes Unicode letter classes as keywords");
+        check("😀".equals(SoulKeysVimSearch.wordUnderCursor("x😀, next", 1)),
+                "star/hash recognizes emoji keyword classes");
         match = search.searchWord("one two one", 1, false, 1);
         check(match.found && match.offset == 8,
                 "word-under-cursor search starts at the next occurrence");
