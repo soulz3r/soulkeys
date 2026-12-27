@@ -174,7 +174,7 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 - [ ] Migrate the obsolete Spacebar preference out of keyboard settings, profiles and backup/restore.
 - [x] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
 
-- [ ] Let users independently show or hide built-in components and reorder the display components in Settings.
+- [ ] Let users independently show or hide built-in components, reorder the display components and align them left, center or right in Settings.
 - [ ] Provide compact, balanced and spacious density presets plus reset-to-defaults.
 - [ ] Keep the globe action pinned to the trailing edge even when the language text is hidden.
 - [ ] Persist configuration per named profile and include it in backup/restore.

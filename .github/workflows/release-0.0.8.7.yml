@@ -130,7 +130,7 @@ jobs:
           body: |
             ## SoulKeys 0.0.8.7
 
-            A configurable seventh-row mode-line system with independently toggleable components, user-defined display ordering, density presets and per-profile persistence. Spacebar remains a normal typing key.
+            A configurable seventh-row mode-line system with independently toggleable components, user-defined ordering, left/center/right alignment, density presets and per-profile persistence. Spacebar remains a normal typing key.
 
             ### Mode-line components and rendering
             - Give the brand, editor mode, live status, detail, command hints, cursor position and language stable component identities.

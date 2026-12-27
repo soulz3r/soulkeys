@@ -24,7 +24,7 @@
 - [ ] Terminal layout shows the dedicated seventh row and leaves Spacebar untouched.
 - [ ] Standard QWERTY and every symbol/shifted-symbol page use the same dedicated row.
 - [ ] Every enabled component updates without stale values; hidden components remain absent.
-- [ ] Component visibility, order and density controls update the mode line; narrow rows omit the lowest-priority visible components without overlap.
+- [ ] Component visibility, order, left/center/right alignment and density controls update the mode line; narrow rows omit the lowest-priority visible components without overlap.
 - [ ] Language code and globe remain visible at the far right.
 - [ ] Tapping the globe cycles enabled input languages, or opens the language selector when only one is configured.
 - [ ] Holding the globe opens Android's system keyboard picker.
