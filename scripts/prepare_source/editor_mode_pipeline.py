@@ -69,37 +69,60 @@ def prepare_editor_modes(java_dir: Path) -> None:
     text = text.replace(field_anchor, field_add)
 
     start_anchor = '        sKeyboardSettings.editorPackageName = attribute.packageName;'
-    start_add = '''        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-        SoulKeysPreferences.migrate(soulKeysPreferences);
-        mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
-        mSoulKeysKillBuffer = "";
-        mSoulKeysEmacsEngine.clear();
-        mSoulKeysEmacsCommandExecutor.reset();
-        mSoulKeysVimCommandExecutor.reset();
-        mSoulKeysInputController.resetSession();
-        mSoulKeysMark = -1;
-        java.util.Arrays.fill(mSoulKeysKillRing, null);
-        mSoulKeysKillRingIndex = -1;
-        mSoulKeysLastYankLength = 0;
-        mSoulKeysCanRotateYank = false;
-        mSoulKeysSearchActive = false;
-        mSoulKeysSearchBackward = false;
-        mSoulKeysSearchQuery = "";
-        mSoulKeysSearchOriginStart = -1;
-        mSoulKeysSearchOriginEnd = -1;
-        mSoulKeysSearchMatchStart = -1;
-        mSoulKeysSearchNoMatchShown = false;
-        mSoulKeysArgumentActive = false;
-        mSoulKeysArgumentHasDigits = false;
-        mSoulKeysArgumentNegative = false;
-        mSoulKeysArgumentValue = 1;
-        mSoulKeysQuotedInsertActive = false;
-        mSoulKeysGotoLinePromptActive = false;
-        mSoulKeysConsumedHardwareKeys.clear();
-        sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
-        fail("Could not locate LatinIME input-view start anchor")
-    text = text.replace(start_anchor, start_add)
+        fail("Could not locate LatinIME input-view editor metadata")
+    text = text.replace(start_anchor, start_anchor)
+
+    input_start_anchor = '''    @Override
+    public void onStartInputView(EditorInfo attribute, boolean restarting) {'''
+    input_start_method = """    @Override
+    public void onStartInput(EditorInfo attribute, boolean restarting) {
+        super.onStartInput(attribute, restarting);
+        SharedPreferences soulKeysPreferences =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysPreferences.migrate(soulKeysPreferences);
+        String nextEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
+        String nextInputIdentity = attribute == null ? ""
+                : String.valueOf(attribute.packageName) + ":"
+                        + attribute.fieldId + ":" + attribute.inputType + ":"
+                        + String.valueOf(attribute.fieldName);
+        boolean sameEditorSession = restarting
+                && nextInputIdentity.equals(mSoulKeysInputIdentity)
+                && nextEditorMode.equals(mSoulKeysEditorMode);
+        if (!sameEditorSession) {
+            mSoulKeysEditorMode = nextEditorMode;
+            mSoulKeysInputIdentity = nextInputIdentity;
+            mSoulKeysKillBuffer = "";
+            mSoulKeysEmacsEngine.clear();
+            mSoulKeysEmacsCommandExecutor.reset();
+            mSoulKeysVimCommandExecutor.reset();
+            mSoulKeysInputController.resetSession();
+            mSoulKeysMark = -1;
+            java.util.Arrays.fill(mSoulKeysKillRing, null);
+            mSoulKeysKillRingIndex = -1;
+            mSoulKeysLastYankLength = 0;
+            mSoulKeysCanRotateYank = false;
+            mSoulKeysSearchActive = false;
+            mSoulKeysSearchBackward = false;
+            mSoulKeysSearchQuery = "";
+            mSoulKeysSearchOriginStart = -1;
+            mSoulKeysSearchOriginEnd = -1;
+            mSoulKeysSearchMatchStart = -1;
+            mSoulKeysSearchNoMatchShown = false;
+            mSoulKeysArgumentActive = false;
+            mSoulKeysArgumentHasDigits = false;
+            mSoulKeysArgumentNegative = false;
+            mSoulKeysArgumentValue = 1;
+            mSoulKeysQuotedInsertActive = false;
+            mSoulKeysGotoLinePromptActive = false;
+            mSoulKeysConsumedHardwareKeys.clear();
+        }
+    }
+
+"""
+    if text.count(input_start_anchor) != 1:
+        fail("Could not locate LatinIME input-view lifecycle callback")
+    text = text.replace(input_start_anchor, input_start_method + input_start_anchor)
 
     finish_input_anchor = """    public void onFinishInput() {
         super.onFinishInput();"""
