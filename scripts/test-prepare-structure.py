@@ -421,11 +421,37 @@ for misplaced_test in (
              + misplaced_test)
 
 prepared_runner_source = runner.read_text(encoding="utf-8")
-if "namespace = dict(vars(common))" not in prepared_runner_source:
-    fail("prepared-layout suites must share the original sequential test context")
-if 'namespace["prepare_source"] = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")' not in prepared_runner_source:
-    fail("prepared-layout suites must receive the source-preparation text in their shared context")
-if 'exec(compile(source, str(path), "exec"), namespace)' not in prepared_runner_source:
-    fail("prepared-layout suites are not executed in their shared namespace")
+if "from importlib import import_module" not in prepared_runner_source:
+    fail("prepared-layout suites must be imported as isolated Python modules")
+if "import_module(f\".{module}\", package=\"prepared_layout_checks\")" not in prepared_runner_source:
+    fail("prepared-layout runner does not execute each suite through its package")
+if "exec(" in prepared_runner_source or "namespace" in prepared_runner_source:
+    fail("prepared-layout runner must not share mutable execution globals")
+
+check_common_source = (CHECK_PACKAGE / "common.py").read_text(encoding="utf-8")
+for shared_input in (
+        'prepare_source = read_prepared_source(',
+        'view_source = read_prepared_source(',
+        'ime_source = read_prepared_source('):
+    if shared_input not in check_common_source:
+        fail("prepared-layout common context is missing explicit input: " + shared_input)
+
+for module_name in (
+        "layout_assets.py",
+        "ime_command_dispatch.py",
+        "runtime_foundation.py",
+        "keyboard_rendering.py",
+        "readline_editor.py",
+        "settings_pages.py",
+        "practice_input.py"):
+    module_source = (CHECK_PACKAGE / module_name).read_text(encoding="utf-8")
+    if "from .common import *" not in module_source:
+        fail("prepared-layout suite must import its explicit common context: " + module_name)
+
+smoke_source = (ROOT / "scripts/smoke-settings-emulator.sh").read_text(encoding="utf-8")
+if 'APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"' not in smoke_source:
+    fail("emulator smoke test must use the APK name derived from VERSION")
+if "soulkeys-0.0.5.apk" in smoke_source:
+    fail("emulator smoke test still points at an obsolete APK")
 
 print("[OK] Modular source-preparation structure is consistent.")
