@@ -220,13 +220,7 @@ public final class SoulKeysVimCommandExecutor {
             return executeOperator(command, editor, before);
         }
         if ("select-text-object".equals(command.name)) {
-            if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
-            SoulKeysVimTextObject.Selection selection = SoulKeysVimTextObject.select(
-                    before.text, before.point(), command.target, command.count);
-            if (!selection.supported) return SoulKeysCommandResult.UNSUPPORTED;
-            if (!selection.found) return SoulKeysCommandResult.NO_OP;
-            return editor.setSelection(selection.range.start, selection.range.end)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            return selectTextObject(command, editor, before);
         }
         return executeAction(command, editor, before);
     }
@@ -770,7 +764,7 @@ public final class SoulKeysVimCommandExecutor {
         if (value == null || value.text.isEmpty()) return SoulKeysCommandResult.NO_OP;
         int start;
         int end;
-        if (visualPut) {
+        if (visualPut && value.kind != SoulKeysVimRegisters.Kind.LINEWISE) {
             start = before.selectionLow();
             end = before.selectionHigh();
         } else if (value.kind == SoulKeysVimRegisters.Kind.LINEWISE) {
@@ -795,8 +789,13 @@ public final class SoulKeysVimCommandExecutor {
             end = visualPut ? end : start;
         }
         String insertion = repeat(value.text, command.count);
-        return replaceAndRecord(editor, before, start, end, insertion,
+        SoulKeysCommandResult result = replaceAndRecord(editor, before, start, end, insertion,
                 start + insertion.length(), start + insertion.length(), true);
+        if (visualPut) {
+            visualAnchor = -1;
+            visualActive = -1;
+        }
+        return result;
     }
 
     private SoulKeysCommandResult selectTextObject(SoulKeysVimEngine.Command command,
@@ -1080,12 +1079,14 @@ public final class SoulKeysVimCommandExecutor {
         return SoulKeysVimEditor.isValid(snapshot) ? snapshot : null;
     }
 
-    private static void collapseNormalCursor(SoulKeysVimEditor editor) {
+    private void collapseNormalCursor(SoulKeysVimEditor editor) {
         SoulKeysVimEditor.Snapshot snapshot = safeSnapshot(editor);
-        if (snapshot == null) return;
-        int point = clampNormalPoint(snapshot.text, snapshot.point());
-        editor.setSelection(point, point);
+        if (snapshot != null) {
+            int point = clampNormalPoint(snapshot.text, snapshot.point());
+            editor.setSelection(point, point);
+        }
         visualAnchor = -1;
+        visualActive = -1;
     }
 
     private static String repeat(String value, int count) {
