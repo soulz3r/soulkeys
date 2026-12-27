@@ -50,6 +50,14 @@ The user's 500,000-line request is treated as a desire for a substantial product
 
 ## Session entries
 
+### 2026-12-28 00:42 +06:00 — globe remains fixed when label is hidden
+
+- **Task:** Complete the default-preset globe visibility audit.
+- **Finding:** The globe was only rendered when a visible `LANGUAGE` component survived `Display.withConfiguration`. The default preset hides the language label, so the globe could disappear entirely; hit testing also rejected it. Suggestion hit regions could overlap the globe area when the label was hidden.
+- **Changes:** `SoulKeysModeLine.Display.withConfiguration` now always retains a language component as the fixed globe anchor and blanks only its label when hidden. The globe hit test no longer depends on label visibility. Renderer and suggestion hit geometry reserve the globe area. Added host-JVM coverage for the fixed globe and optional language label, plus prepared-source checks for touch/render geometry.
+- **Verification:** Re-fetched the updated Java model, hit-test template, prepared-source checks, and JVM test from `0.1.0-development` and confirmed the new logic is present. Tests/build still have not been executed locally; no device test performed.
+- **Next:** Inspect the remaining mode-line hit regions and check that every configured component's touch behavior matches its visual bounds; then finish task `0.1.0-01` and move to the next dependency-ready implementation task.
+
 ### 2026-12-28 00:38 +06:00 — fixed globe visibility and touch target
 
 - **Task:** Continue the mode-line runtime audit after tracing the default preset configuration.
