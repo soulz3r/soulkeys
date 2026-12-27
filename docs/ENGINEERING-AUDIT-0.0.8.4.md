@@ -37,11 +37,15 @@ The reported local failure was:
 NameError: name 'prepare_source' is not defined
 ```
 
-At the branch revision reviewed after that report, the runner explicitly seeded `prepare_source` into its shared namespace, so a local checkout that still raised this error was behind that runner change. The source-marker assertions themselves are not false positives: `SoulKeysModeLine.cursorPosition` and `SoulKeysKeymap.availableBindings` are present in the source-preparation template, and the generated renderer consumes the resulting fields. Do not weaken or relocate those checks without changing the actual ownership contract.
+The runner was subsequently updated to supply this input. A later CI run then exposed the separate source-ownership defect: after the source-preparation code was modularized, `SoulKeysModeLine.cursorPosition` and `SoulKeysKeymap.availableBindings` moved into `31_update_soul_keys_mode_line.javafrag`, while visual mode-line generation lives in `scripts/prepare_source/mode_line_renderer.py`. The check still searched only the generated view and the small top-level `prepare-source.py` orchestrator, so it failed even though the correct implementation existed.
 
-The runner did have a separate architectural weakness: all suites executed in one mutable `exec()` namespace, so modules could silently depend on variables created by earlier suites. This made test order an undocumented API.
+**Hardening follow-up:** the assertions now check each marker at its actual owner:
+- renderer and visual fields in `mode_line_renderer.py`;
+- live IME calls in `31_update_soul_keys_mode_line.javafrag`;
+- public formatter APIs in `SoulKeysModeLine.java` and `SoulKeysKeymap.java`;
+- drawable consumption in the generated keyboard view.
 
-**Hardening follow-up:** the suites now import as isolated package modules. Their genuinely shared inputs (`prepare_source`, generated `view_source`, and generated `ime_source`) are loaded explicitly by `prepared_layout_checks.common`. The structural test guards this arrangement and rejects a return to shared `exec()` globals.
+The runner also previously executed all suites in one mutable `exec()` namespace, so modules could silently depend on variables created by earlier suites. It now imports each suite as an isolated package module. Genuinely shared inputs (`prepare_source`, generated `view_source`, and generated `ime_source`) are loaded explicitly by `prepared_layout_checks.common`. The structural test guards this arrangement and rejects a return to shared `exec()` globals.
 
 **Gate:** prepared-layout tests must pass on the same exact commit as APK verification before this branch is considered green.
 
