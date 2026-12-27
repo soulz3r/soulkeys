@@ -77,6 +77,8 @@ public final class SoulKeysVimCommandExecutor {
     private boolean insertTransaction;
     private String insertIdentity = "";
     private ArrayList<Integer> blockInsertPositions;
+    private int insertBlockFirstLine = -1;
+    private int insertBlockLastLine = -1;
     private ChangeRecipe lastChange;
 
     private static final class ChangeRecipe {
@@ -539,9 +541,11 @@ public final class SoulKeysVimCommandExecutor {
                 else if (!backwards && !forwards && edit.start == original) {
                     next += edit.replacement.length();
                 }
-                marks.adjustEdit(edit.start, edit.end, edit.replacement.length());
             }
             updated.add(next);
+        }
+        for (SoulKeysVimEditor.Edit edit : edits) {
+            marks.adjustEdit(edit.start, edit.end, edit.replacement.length());
         }
         sortOffsetsDescending(updated);
         blockInsertPositions = updated;
@@ -897,6 +901,9 @@ public final class SoulKeysVimCommandExecutor {
         insertBefore = null;
         insertTransaction = false;
         insertIdentity = "";
+        blockInsertPositions = null;
+        insertBlockFirstLine = -1;
+        insertBlockLastLine = -1;
         return SoulKeysCommandResult.FAILED;
     }
 
@@ -924,6 +931,8 @@ public final class SoulKeysVimCommandExecutor {
         insertTransaction = false;
         insertIdentity = "";
         blockInsertPositions = null;
+        insertBlockFirstLine = -1;
+        insertBlockLastLine = -1;
     }
 
     private SoulKeysCommandResult changeRangeToInsert(SoulKeysVimEditor.Snapshot before,
