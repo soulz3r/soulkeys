@@ -120,9 +120,7 @@ public final class SoulKeysVimSearch {
     }
 
     private static boolean isKeywordClass(String text, int offset, int wordClass) {
-        if (wordClass == 1 || (wordClass >= 0x10000 && wordClass < 0x40000)) return true;
-        return offset >= 0 && offset < text.length()
-                && isExtendedPictographic(text.codePointAt(offset));
+        return wordClass == 1;
     }
 
     private static boolean isExtendedPictographic(int codePoint) {
