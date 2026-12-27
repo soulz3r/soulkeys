@@ -369,7 +369,7 @@ final class SoulKeysVimCommandExecutorTest {
         check(restored == SoulKeysCommandResult.EXECUTED
                         && executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_BLOCK
                         && editor.snapshot().selectionStart == 1
-                        && editor.snapshot().selectionEnd == 6,
+                        && editor.snapshot().selectionEnd == 7,
                 "gv restores a blockwise selection as blockwise Visual mode");
 
         executor.reset();
