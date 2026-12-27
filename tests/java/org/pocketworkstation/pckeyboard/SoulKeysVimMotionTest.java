@@ -300,6 +300,15 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abcdefghij", 0, "gM", 90, -1, true);
         check(move.supported && move.target == 9,
                 "90gM moves near the end of the logical line text");
+        move = SoulKeysVimMotion.move("a\\tb", 0, "gM", 50, -1, true);
+        check(move.target == 1,
+                "gM percentage uses display cells when a tab spans several columns");
+        move = SoulKeysVimMotion.move("a界bc", 0, "gM", 40, -1, true);
+        check(move.target == 1,
+                "gM percentage never splits a wide grapheme when targeting its second cell");
+        move = SoulKeysVimMotion.move("a界bc", 0, "gM", 60, -1, true);
+        check(move.target == 2,
+                "gM percentage resolves to the following grapheme at a display-cell boundary");
         move = SoulKeysVimMotion.move("a\nb\nc\nd", 0, "%", 50, -1, true);
         check(move.linewise && move.target == 2,
                 "50% moves to the first non-blank character on the midpoint line");
