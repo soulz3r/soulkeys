@@ -629,10 +629,10 @@ public final class SoulKeysVimMotion {
         if (previous == 0x200D && isExtendedPictographic(current)) {
             int look = previousOffset;
             if (look > 0) {
-                look = previousBoundary(text, look);
+                look -= Character.charCount(text.codePointBefore(look));
                 while (look >= 0 && isExtend(text.codePointAt(look))) {
                     if (look == 0) break;
-                    look = previousBoundary(text, look);
+                    look -= Character.charCount(text.codePointBefore(look));
                 }
                 if (look >= 0 && isExtendedPictographic(text.codePointAt(look))) return false;
             }
