@@ -13,7 +13,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Terminal-oriented keyboard layout | Available |
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
-| Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; beginner tutorial system being rebuilt in 0.0.8.4 |
+| Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; shared beginner tutorial system implemented in 0.0.8.4 |
 | Emacs binding reference and practice screen | Shared curriculum with chaptered lessons, live demos, command-aware practice, saved progress and practice state, prerequisite guidance, dynamic custom/disabled binding status, and direct configure/disable/restore actions |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
