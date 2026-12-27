@@ -16,6 +16,7 @@ final class SoulKeysVimEngineTest {
         testCountsAndOperators();
         testTextObjectsAndRegisters();
         testFindReplaceAndSearch();
+        testGraphemeAwareSearchEditing();
         testVisualAndCancellation();
         testPrefixesAndTimeout();
     }
@@ -200,6 +201,23 @@ final class SoulKeysVimEngineTest {
                         && !engine.hasPending()
                         && engine.pendingSequence().isEmpty(),
                 "search acceptance clears its prompt and returns to a clean Normal state");
+    }
+
+    private static void testGraphemeAwareSearchEditing() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        engine.dispatch("/", 1L);
+        engine.dispatch("e\u0301", 2L);
+        check("/e\u0301".equals(engine.pendingSequence()),
+                "search appends a complete combining grapheme");
+        engine.dispatch("Backspace", 3L);
+        check("/".equals(engine.pendingSequence()),
+                "search Backspace removes an entire combining grapheme");
+        engine.dispatch("👩‍💻", 4L);
+        check("/👩‍💻".equals(engine.pendingSequence()),
+                "search appends a joined emoji as one grapheme");
+        engine.dispatch("Backspace", 5L);
+        check("/".equals(engine.pendingSequence()),
+                "search Backspace removes a joined emoji as one grapheme");
     }
 
     private static void testVisualAndCancellation() {
