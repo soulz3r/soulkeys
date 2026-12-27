@@ -34,11 +34,65 @@
                 || mSoulKeysGotoLinePromptActive
                 ? "" : SoulKeysKeymap.availableBindings(emacsMode,
                         SoulKeysKeymapStore.customBindings(modeLinePreferences), pendingPrefix);
-        SoulKeysModeLine.Display display = SoulKeysModeLine.describe(
-                mSoulKeysEditorMode, terminalOwned, restricted,
-                pendingPrefix, mSoulKeysSearchActive, mSoulKeysSearchBackward,
-                mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
-                cursorPosition, availableBindings);
+        SoulKeysModeLine.Display display;
+        if ("vim".equals(mSoulKeysEditorMode)) {
+            if (terminalOwned) {
+                display = new SoulKeysModeLine.Display(
+                        "VIM", "HOST", "TERMINAL", "", "");
+            } else if (restricted) {
+                display = new SoulKeysModeLine.Display(
+                        "VIM", "PRIVATE", "PROTECTED", "", "");
+            } else {
+                SoulKeysVimEngine.Mode vimMode = mSoulKeysVimCommandExecutor.engine().mode();
+                String modalState;
+                String modalDetail = "";
+                switch (vimMode) {
+                case INSERT:
+                    modalState = "INSERT";
+                    break;
+                case REPLACE:
+                    modalState = "REPLACE";
+                    break;
+                case VISUAL_CHARACTER:
+                    modalState = "VISUAL";
+                    modalDetail = "CHAR";
+                    break;
+                case VISUAL_LINE:
+                    modalState = "VISUAL";
+                    modalDetail = "LINE";
+                    break;
+                case VISUAL_BLOCK:
+                    modalState = "VISUAL";
+                    modalDetail = "BLOCK";
+                    break;
+                case OPERATOR_PENDING:
+                    modalState = "OPERATOR";
+                    break;
+                case NORMAL:
+                default:
+                    modalState = "NORMAL";
+                    break;
+                }
+                String vimPending = mSoulKeysVimCommandExecutor.engine().pendingSequence();
+                if ((vimPending == null || vimPending.isEmpty())
+                        && mSoulKeysVimCommandExecutor.engine().hasPending()) {
+                    vimPending = Integer.toString(
+                            mSoulKeysVimCommandExecutor.engine().pendingCount());
+                }
+                SoulKeysModeLine.Display vimDisplay =
+                        SoulKeysModeLine.vim(modalState, vimPending);
+                display = new SoulKeysModeLine.Display(vimDisplay.label,
+                        vimDisplay.hint,
+                        vimDisplay.detail.isEmpty() ? modalDetail : vimDisplay.detail,
+                        cursorPosition, "");
+            }
+        } else {
+            display = SoulKeysModeLine.describe(
+                    mSoulKeysEditorMode, terminalOwned, restricted,
+                    pendingPrefix, mSoulKeysSearchActive, mSoulKeysSearchBackward,
+                    mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
+                    cursorPosition, availableBindings);
+        }
         java.util.Locale activeLanguage = mLanguageSwitcher == null
                 ? null : mLanguageSwitcher.getInputLocale();
         String languageCode = activeLanguage == null ? "??"
