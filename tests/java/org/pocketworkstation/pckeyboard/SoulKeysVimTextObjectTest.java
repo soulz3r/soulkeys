@@ -117,15 +117,15 @@ final class SoulKeysVimTextObjectTest {
                         .equals("<node>"),
                 "a> is an alias for the around angle block");
 
-        text = "f(a\\)b)";
+        text = "f(a\)b)";
         selection = SoulKeysVimTextObject.select(text, 4, "i(", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
-                        .equals("a\\)b"),
+                        .equals("a\)b"),
                 "escaped closing delimiters do not terminate an enclosing block");
     }
 
     private static void testSentences() {
-        String text = "One. Two!)\\n\\nThree?";
+        String text = "One. Two!)\n\nThree?";
         SoulKeysVimTextObject.Selection selection =
                 SoulKeysVimTextObject.select(text, 1, "is", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
