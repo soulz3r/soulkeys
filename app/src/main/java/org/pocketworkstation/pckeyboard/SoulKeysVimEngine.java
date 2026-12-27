@@ -243,11 +243,12 @@ public final class SoulKeysVimEngine {
         if (SoulKeysVimKeymap.isOperator(key)) {
             Mode source = mode;
             String register = selectedRegister;
+            boolean explicit = hasCount;
             selectedRegister = null;
             mode = Mode.NORMAL;
             clearCount();
             return result(Status.COMMAND, Command.operator(
-                    key, n, "visual-selection", null, register, source, hasCount));
+                    key, n, "visual-selection", null, register, source, explicit));
         }
         if (SoulKeysVimKeymap.isMotion(key)) return motion(key);
         return invalid();
@@ -277,6 +278,7 @@ public final class SoulKeysVimEngine {
                 Mode source = mode;
                 String register = selectedRegister;
                 selectedRegister = null;
+                mode = Mode.NORMAL;
                 clearCount();
                 return result(Status.COMMAND, Command.operator(
                         "g" + key, n, "visual-selection", null, register, source, explicit));
@@ -469,6 +471,7 @@ public final class SoulKeysVimEngine {
         long timeout = Math.max(0L, timeoutMillis);
         if (now < pendingSince || now - pendingSince < timeout) return false;
         clearPending();
+        selectedRegister = null;
         clearCount();
         if (mode == Mode.OPERATOR_PENDING) mode = Mode.NORMAL;
         return true;
