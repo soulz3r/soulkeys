@@ -87,7 +87,7 @@ for marker in (
     "mSoulKeysInputController.noteOtherKeyPressed()",
     "mSoulKeysInputController.consumeLatchedModifiers()",
     "syncSoulKeysModifiers()",
-    "if ((mModCtrl || mModAlt)",
+    'if ("vim".equals(mSoulKeysEditorMode) && handleSoulKeysVimText(text))',
     "Character.codePointCount(text, 0, text.length()) == 1",
     "handleSoulKeysEditorCommand(primaryCode)",
     "mKeyboardSwitcher.onKey(primaryCode)",
@@ -152,6 +152,24 @@ if "SoulKeysModeLine.vim(modalState, vimPending)" not in ime_source:
     sys.exit("The keyboard mode line is not rendering Vim's modal state.")
 if 'boolean waiting = "vim".equals(mSoulKeysEditorMode)' not in ime_source:
     sys.exit("Physical keyboard input is not routed through Vim mode.")
+vim_text_template = (base / "scripts/prepare_source/templates/editor_mode/38_handle_soul_keys_vim_text.javafrag").read_text(encoding="utf-8")
+for marker in ("handleSoulKeysVimText(CharSequence input)",
+               "SoulKeysVimMotion.nextBoundary(value, offset)",
+               "editor.commitText(value)",
+               "isBlockInsertActive()",
+               "handleSoulKeysVimToken(token)"):
+    if marker not in vim_text_template:
+        sys.exit("Vim text input path is missing grapheme-aware handling: " + marker)
+
+vim_settings = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java").read_text(encoding="utf-8")
+for marker in ('"vim".equals(selected)',
+               "SoulKeysModes.EditorEngine.VIM",
+               "Vim modal editing"):
+    if marker not in vim_settings:
+        sys.exit("Vim editing engine is not enabled in Settings: " + marker)
+if "vim.setEnabled(false)" in vim_settings or "planned for a future milestone" in vim_settings:
+    sys.exit("Vim editing engine must not remain disabled in Settings.")
+
 vim_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysVimAndroidEditor.java"
 if not vim_adapter_path.is_file():
     sys.exit("The dedicated Vim Android editor adapter is missing from prepared sources.")
