@@ -37,6 +37,8 @@ for marker in (
     "key.soulKeysModeLineDisplay",
     "display.components()",
     "ComponentId.BRAND",
+    "ComponentId.ENGINE",
+    "ComponentId.LAYOUT",
     "ComponentId.MODE",
     "ComponentId.STATUS",
     "ComponentId.DETAIL",
