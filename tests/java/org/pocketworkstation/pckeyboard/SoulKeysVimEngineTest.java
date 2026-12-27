@@ -99,7 +99,17 @@ final class SoulKeysVimEngineTest {
                 "zero without a count is the start-of-line motion");
 
         engine.reset();
-        result = key(engine, "G", 31L);
+        key(engine, "d", 31L);
+        result = key(engine, "0", 32L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "operator".equals(result.command.name)
+                        && "d".equals(result.command.operator)
+                        && "0".equals(result.command.motion)
+                        && result.mode == SoulKeysVimEngine.Mode.NORMAL,
+                "d0 completes the pending operator with the start-of-line motion");
+
+        engine.reset();
+        result = key(engine, "G", 33L);
         check("G".equals(result.command.motion) && !result.command.explicitCount,
                 "G without a count retains its special last-line meaning");
 

@@ -154,7 +154,10 @@ public final class SoulKeysVimEngine {
 
         if (token.length() == 1 && token.charAt(0) >= '0' && token.charAt(0) <= '9') {
             int digit = token.charAt(0) - '0';
-            if (digit == 0 && !hasCount) return motion("0");
+            if (digit == 0 && !hasCount) {
+                return mode == Mode.OPERATOR_PENDING
+                        ? operatorInput(token, now) : motion("0");
+            }
             appendCount(digit);
             return result(Status.PENDING, null);
         }

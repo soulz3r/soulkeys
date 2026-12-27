@@ -20,6 +20,7 @@ final class SoulKeysVimCommandExecutorTest {
         testSearchAndMarks();
         testFindRepeatAcrossModes();
         testBackwardFindOperators();
+        testZeroMotionOperator();
         testPreferredColumnResetsAfterSearch();
         testExternalEditInvalidatesUndo();
         testPrivacyAndReadOnlyBoundaries();
@@ -635,6 +636,17 @@ final class SoulKeysVimCommandExecutorTest {
         check(backwardTill == SoulKeysCommandResult.EXECUTED
                         && "abXcdX".equals(editor.text()),
                 "dTX deletes from the backward till landing point through the cursor");
+    }
+
+    private static void testZeroMotionOperator() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("abc def", 4);
+        key(executor, editor, "d", 1L);
+        SoulKeysCommandResult deleted = key(executor, editor, "0", 2L).result;
+        check(deleted == SoulKeysCommandResult.EXECUTED
+                        && "def".equals(editor.text())
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "d0 deletes to the line start and leaves Operator-pending mode");
     }
 
     private static void testPreferredColumnResetsAfterSearch() {
