@@ -891,7 +891,7 @@ public final class SoulKeysVimCommandExecutor {
                 move = wordEnd;
             }
         }
-        return SoulKeysVimMotion.operatorRange(text, point, move);
+        return SoulKeysVimMotion.operatorRange(text, point, move, operatorMotion);
     }
 
     private SoulKeysCommandResult indentRange(SoulKeysVimEngine.Command command,
@@ -1709,7 +1709,8 @@ public final class SoulKeysVimCommandExecutor {
                         before.point(), lastChange.motion, repetitions, true, editor, before);
                 if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
                 if (!move.found) return SoulKeysCommandResult.NO_OP;
-                range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
+                range = SoulKeysVimMotion.operatorRange(
+                        before.text, before.point(), move, lastChange.motion);
             }
             if (range == null) return SoulKeysCommandResult.NO_OP;
             String inserted = repeat(lastChange.insertedText,
@@ -1732,7 +1733,8 @@ public final class SoulKeysVimCommandExecutor {
                         before.point(), lastChange.motion, repetitions, true, editor, before);
                 if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
                 if (!move.found) return SoulKeysCommandResult.NO_OP;
-                range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
+                range = SoulKeysVimMotion.operatorRange(
+                        before.text, before.point(), move, lastChange.motion);
             }
             if (range == null || range.isEmpty()) return SoulKeysCommandResult.NO_OP;
             String selectedText = before.text.substring(range.start, range.end);
@@ -1761,7 +1763,7 @@ public final class SoulKeysVimCommandExecutor {
             if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
             if (!move.found) return SoulKeysCommandResult.NO_OP;
             SoulKeysVimMotion.Range range = SoulKeysVimMotion.operatorRange(
-                    before.text, before.point(), move);
+                    before.text, before.point(), move, lastChange.motion);
             if (range == null) return SoulKeysCommandResult.NO_OP;
             return deleteRange(before, editor, range, null);
         }
