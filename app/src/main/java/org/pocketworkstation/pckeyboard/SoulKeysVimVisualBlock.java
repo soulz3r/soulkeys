@@ -64,15 +64,15 @@ public final class SoulKeysVimVisualBlock {
         for (int line = selection.firstLine; line <= selection.lastLine; line++) {
             int lineStart = SoulKeysVimMotion.lineStartByNumber(text, line);
             int lineEnd = SoulKeysVimMotion.lineEnd(text, lineStart);
-            int first = SoulKeysVimMotion.offsetAtColumn(text, line, selection.firstColumn);
-            int last = SoulKeysVimMotion.offsetAtColumn(text, line, selection.lastColumn);
-            if (first >= lineEnd) {
+            int lineWidth = SoulKeysVimMotion.column(text, lineEnd);
+            if (selection.firstColumn >= lineWidth) {
                 rows.add(new Row(line, lineEnd, lineEnd));
                 continue;
             }
-            int end = last < lineEnd
-                    ? SoulKeysVimMotion.nextBoundary(text, last)
-                    : lineEnd;
+            int first = SoulKeysVimMotion.offsetAtColumn(text, line, selection.firstColumn);
+            int actualLastColumn = Math.min(selection.lastColumn, lineWidth - 1);
+            int last = SoulKeysVimMotion.offsetAtColumn(text, line, actualLastColumn);
+            int end = SoulKeysVimMotion.nextBoundary(text, last);
             rows.add(new Row(line, Math.min(first, lineEnd), Math.min(end, lineEnd)));
         }
         return Collections.unmodifiableList(rows);
@@ -86,7 +86,7 @@ public final class SoulKeysVimVisualBlock {
             Row row = rows.get(i);
             String value = text.substring(row.start, row.end);
             result.append(value);
-            if (padShortRows && !row.isEmpty()) {
+            if (padShortRows) {
                 int width = SoulKeysVimMotion.graphemeCount(value);
                 for (int j = width; j < selection.width(); j++) result.append(' ');
             }
