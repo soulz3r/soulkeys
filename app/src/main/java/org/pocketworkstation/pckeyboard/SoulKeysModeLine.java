@@ -40,8 +40,8 @@ public final class SoulKeysModeLine {
         String position = safe(cursorPosition);
         String suggestions = safe(availableBindings);
         if ("vim".equals(engine)) {
-            Display vim = vim("UNAVAILABLE", pendingPrefix);
-            return new Display(vim.label, vim.hint, vim.detail, "", "");
+            Display vim = vim("NORMAL", pendingPrefix);
+            return new Display(vim.label, vim.hint, vim.detail, position, "");
         }
         if ("readline".equals(engine)) {
             if (restricted) return new Display("READLINE", "PRIVATE", "PROTECTED", "", "");
