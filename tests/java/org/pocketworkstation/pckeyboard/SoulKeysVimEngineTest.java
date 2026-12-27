@@ -245,13 +245,12 @@ final class SoulKeysVimEngineTest {
                 "gg is parsed as one complete document motion");
 
         engine.reset();
-        key(engine, "d", 10L);
-        key(engine, "g", 11L);
-        key(engine, "u", 12L);
-        result = key(engine, "w", 13L);
+        key(engine, "g", 10L);
+        key(engine, "u", 11L);
+        result = key(engine, "w", 12L);
         check("gu".equals(result.command.operator)
                         && "w".equals(result.command.motion),
-                "dguw parses gU/gu case operators through the independent operator grammar");
+                "guw parses the lowercase case operator through the independent grammar");
 
         engine.reset();
         key(engine, "d", 20L);
@@ -270,11 +269,17 @@ final class SoulKeysVimEngineTest {
                 "2gj preserves the count across a g-prefixed motion");
 
         engine.reset();
-        key(engine, "d", 40L);
-        key(engine, "g", 41L);
-        key(engine, "U", 42L);
-        result = key(engine, "e", 43L);
+        key(engine, "g", 40L);
+        key(engine, "U", 41L);
+        result = key(engine, "e", 42L);
         check("gU".equals(result.command.operator) && "e".equals(result.command.motion),
-                "gU composes as an operator followed by its motion");
+                "gU composes as an independent operator followed by its motion");
+
+        engine.reset();
+        key(engine, "d", 43L);
+        key(engine, "g", 44L);
+        result = key(engine, "u", 45L);
+        check(result.status == SoulKeysVimEngine.Status.INVALID,
+                "an operator cannot be nested inside a second g-prefixed operator");
     }
 }
