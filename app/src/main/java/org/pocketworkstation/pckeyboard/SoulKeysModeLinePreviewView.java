@@ -34,7 +34,7 @@ final class SoulKeysModeLinePreviewView extends View {
                 SoulKeysModeLinePresets.WIDTH_KEY, 100), 60, 100) / 100.0f;
         float panelWidth = Math.max(0.0f, (width - 8.0f * density) * widthRatio);
         float panelHeight = Math.min(height - 8.0f * density,
-                clamp(preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 28),
+                clamp(preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 32),
                         16, 42) * density);
         float left = (width - panelWidth) * 0.5f;
         float top = (height - panelHeight) * 0.5f;
