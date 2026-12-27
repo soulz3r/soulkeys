@@ -301,8 +301,8 @@ if "host.prefs.edit().putInt(key, selected).apply()" not in slider_source:
 if "Standard QWERTY layout" not in settings_source or "Terminal layout" not in settings_source:
     sys.exit("Settings must expose both selectable keyboard layouts.")
 if ("SoulKeysPreferences.setKeyboardLayout(" not in settings_source
-        or "SoulKeysPreferences.getKeyboardLayout(prefs)" not in settings_source):
-    sys.exit("Keyboard layout selection is not persisted independently.")
+        or "SoulKeysPreferences.getKeyboardLayout(host.prefs)" not in settings_source):
+    sys.exit("Keyboard layout selection is not persisted independently by its Settings owner.")
 if "SoulKeysPreferences.setEditorEngine(" not in settings_source:
     sys.exit("Editing engine selection must remain a separate Settings control.")
 if ('addTextHeightSlider(size, "Portrait height", "settings_height_portrait")' not in settings_source
