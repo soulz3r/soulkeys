@@ -341,9 +341,7 @@ public final class SoulKeysVimCommandExecutor {
     }
 
     private static boolean isViewportMotion(String motion) {
-        return "gj".equals(motion)||"gk".equals(motion)||"g0".equals(motion)
-                ||"g^".equals(motion)||"gm".equals(motion)||"g$".equals(motion)
-                ||"H".equals(motion)||"M".equals(motion)||"L".equals(motion);
+        return SoulKeysVimMotionRegistry.requiresViewport(motion);
     }
 
     private SoulKeysCommandResult applyMotion(SoulKeysVimMotion.Move move,

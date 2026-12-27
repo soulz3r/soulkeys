@@ -222,6 +222,20 @@ public final class SoulKeysVimMotion {
             return supported(target, column(text, target), false, false);
         }
 
+        if (isUnmatchedBlockMotion(motion)) {
+            int target = cursor;
+            for (int i = 0; i < repetitions; i++) {
+                int next = unmatchedBlockTarget(text, target, motion);
+                if (next < 0) {
+                    if (i == 0) return new Move(true, false, cursor,
+                            column(text, cursor), false, false);
+                    break;
+                }
+                target = next;
+            }
+            return supported(target, column(text, target), false, false);
+        }
+
         if ("{".equals(motion) || "}".equals(motion)) {
             int target = cursor;
             for (int i = 0; i < repetitions; i++) {
@@ -938,6 +952,47 @@ public final class SoulKeysVimMotion {
             position = previousBoundary(text, position);
         }
         return start;
+    }
+
+    private static boolean isUnmatchedBlockMotion(String motion) {
+        return "[(".equals(motion) || "[{".equals(motion)
+                || "])".equals(motion) || "]}".equals(motion);
+    }
+
+    private static int unmatchedBlockTarget(String text, int point, String motion) {
+        boolean backwards = motion.charAt(0) == '[';
+        char opening = motion.charAt(1) == '(' || motion.charAt(1) == ')' ? '(' : '{';
+        char closing = opening == '(' ? ')' : '}';
+        int depth = 0;
+        if (backwards && point <= 0) return -1;
+        int position = backwards ? previousBoundary(text, point) : nextBoundary(text, point);
+
+        while (position >= 0 && position < text.length()) {
+            int codePoint = text.codePointAt(position);
+            if (backwards) {
+                if (codePoint == closing) {
+                    depth++;
+                } else if (codePoint == opening) {
+                    if (depth == 0) return position;
+                    depth--;
+                }
+                if (position == 0) break;
+                int previous = previousBoundary(text, position);
+                if (previous >= position) break;
+                position = previous;
+            } else {
+                if (codePoint == opening) {
+                    depth++;
+                } else if (codePoint == closing) {
+                    if (depth == 0) return position;
+                    depth--;
+                }
+                int next = nextBoundary(text, position);
+                if (next <= position) break;
+                position = next;
+            }
+        }
+        return -1;
     }
 
     private static int sectionTarget(String text, int point, String motion) {

@@ -10,12 +10,7 @@ public final class SoulKeysVimKeymap {
     public static final int MAX_COUNT = 9999;
     public static final long PREFIX_TIMEOUT_MS = 1500L;
 
-    private static final Set<String> MOTIONS = immutable(
-            "h", "j", "k", "l", "w", "W", "e", "E", "b", "B", "ge", "gE",
-            "0", "^", "$", "g_", "g0", "g^", "gm", "gM", "g$", "gg", "G", "go",
-            "f", "F", "t", "T", ";", ",", "%", "{", "}", "(", ")",
-            "[[", "]]", "][", "[]", "g*", "g#", "gn", "gN",
-            "+", "-", "_", "|", "H", "M", "L", "gj", "gk");
+    private static final Set<String> MOTIONS = SoulKeysVimMotionRegistry.sequences();
 
     private static final Set<String> OPERATORS = immutable(
             "d", "c", "y", ">", "<", "=", "gu", "gU", "g~");

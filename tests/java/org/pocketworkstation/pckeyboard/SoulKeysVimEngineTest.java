@@ -384,6 +384,16 @@ final class SoulKeysVimEngineTest {
         check(result.status == SoulKeysVimEngine.Status.INVALID,
                 "an operator cannot be nested inside a second g-prefixed operator");
 
+        for (String sequence : new String[] {"[(", "[{", "])", "]}"}) {
+            engine.reset();
+            key(engine, sequence.substring(0, 1), 48L);
+            SoulKeysVimEngine.Result blockMotion =
+                    key(engine, sequence.substring(1), 49L);
+            check(blockMotion.command != null && "motion".equals(blockMotion.command.name)
+                            && sequence.equals(blockMotion.command.motion),
+                    sequence + " is parsed as a complete unmatched-block motion");
+        }
+
         engine.reset();
         key(engine, "g", 50L);
         result = key(engine, "*", 51L);

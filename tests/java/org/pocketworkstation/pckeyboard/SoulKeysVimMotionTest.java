@@ -14,6 +14,8 @@ final class SoulKeysVimMotionTest {
         testDisplayCellColumns();
         testOperatorRanges();
         testFindAndDelimiterMotions();
+        testUnmatchedBlockMotions();
+        testMotionRegistry();
         testSectionSentenceAndLineTailMotions();
         testParagraphAndVerticalMotions();
     }
@@ -282,6 +284,62 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move(quoted, 0, "%", 1, -1, false);
         check(move.found && move.target == quoted.lastIndexOf(')'),
                 "percent skips matching brackets inside quoted strings");
+    }
+
+    private static void testUnmatchedBlockMotions() {
+        String nested = "call(outer(inner) tail) after";
+        int tail = nested.indexOf("tail");
+        SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(
+                nested, tail, "[(", 1, -1, false);
+        check(move.supported && move.found && move.target == nested.indexOf('(')
+                        && !move.inclusive,
+                "[ ( finds the previous unmatched opening parenthesis across nesting");
+        move = SoulKeysVimMotion.move(nested, tail, "])", 1, -1, false);
+        check(move.supported && move.found && move.target == nested.lastIndexOf(')')
+                        && !move.inclusive,
+                "] ) finds the next unmatched closing parenthesis across nesting");
+
+        String braces = "{outer {inner} tail} after";
+        int braceTail = braces.indexOf("tail");
+        move = SoulKeysVimMotion.move(braces, braceTail, "[{", 1, -1, false);
+        check(move.found && move.target == braces.indexOf('{'),
+                "[ { finds the previous unmatched opening brace");
+        move = SoulKeysVimMotion.move(braces, braceTail, "]}", 1, -1, false);
+        check(move.found && move.target == braces.lastIndexOf('}'),
+                "] } finds the next unmatched closing brace");
+
+        move = SoulKeysVimMotion.move("(a) )", 1, "])", 2, -1, true);
+        check(move.found && move.target == 4,
+                "a count repeats unmatched-close navigation without treating earlier text as current nesting");
+        move = SoulKeysVimMotion.move("plain text", 0, "[(", 1, -1, false);
+        check(move.supported && !move.found && move.target == 0,
+                "unmatched-block motions fail as safe no-ops when no delimiter exists");
+
+        String operatorText = "foo(bar)baz";
+        move = SoulKeysVimMotion.move(operatorText, 4, "])", 1, -1, false);
+        SoulKeysVimMotion.Range range =
+                SoulKeysVimMotion.operatorRange(operatorText, 4, move);
+        check(range != null && range.start == 4 && range.end == 7
+                        && range.kind == SoulKeysVimMotion.RangeKind.CHARACTERWISE,
+                "d]) uses an exclusive range and does not consume the closing delimiter");
+    }
+
+    private static void testMotionRegistry() {
+        check(SoulKeysVimKeymap.motions().equals(SoulKeysVimMotionRegistry.sequences()),
+                "the parser keymap and motion registry share one authoritative vocabulary");
+        for (SoulKeysVimMotionRegistry.Spec spec : SoulKeysVimMotionRegistry.all()) {
+            check(spec != null && spec.sequence != null && !spec.sequence.isEmpty()
+                            && SoulKeysVimMotionRegistry.get(spec.sequence) == spec
+                            && spec.supportsOperator && spec.supportsVisual,
+                    "every registered built-in motion exposes invocation metadata");
+        }
+        check(SoulKeysVimMotionRegistry.requiresViewport("gj")
+                        && SoulKeysVimMotionRegistry.requiresViewport("g0")
+                        && !SoulKeysVimMotionRegistry.requiresViewport("w")
+                        && SoulKeysVimMotionRegistry.requiresSearchSelection("gn"),
+                "the registry identifies viewport and search-selection providers explicitly");
+        check(!SoulKeysVimKeymap.isMotion("g*") && !SoulKeysVimKeymap.isMotion("g#"),
+                "partial-word search commands are not misclassified as operator motions");
     }
 
     private static void testSectionSentenceAndLineTailMotions() {

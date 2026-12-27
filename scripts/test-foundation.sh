@@ -20,6 +20,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineGuide.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimMotionRegistry.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimKeymap.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimEngine.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimEditor.java" \

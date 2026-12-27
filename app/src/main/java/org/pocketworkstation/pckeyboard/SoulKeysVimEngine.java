@@ -386,7 +386,8 @@ public final class SoulKeysVimEngine {
 
     private Result sectionInput(String key) {
         String sequence = prefix + key;
-        if (!oneOf(sequence, "[[", "]]", "][", "[]")) return invalid();
+        if (!oneOf(sequence, "[[", "]]", "][", "[]",
+                "[(", "[{", "])", "]}")) return invalid();
         if (pendingOperator != null) return completeOperator(sequence, null);
         awaiting = Awaiting.NONE;
         prefix = "";

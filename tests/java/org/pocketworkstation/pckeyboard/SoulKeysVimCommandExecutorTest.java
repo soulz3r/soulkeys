@@ -22,6 +22,7 @@ final class SoulKeysVimCommandExecutorTest {
         testSearchAndMarks();
         testFindRepeatAcrossModes();
         testBackwardFindOperators();
+        testUnmatchedBlockMotionOperators();
         testZeroMotionOperator();
         testViewportBackedMotions();
         testViewportDotRepeat();
@@ -730,6 +731,24 @@ final class SoulKeysVimCommandExecutorTest {
         check(backwardTill == SoulKeysCommandResult.EXECUTED
                         && "abXcdXf".equals(editor.text()),
                 "dTX deletes the till landing character but excludes the far cursor endpoint");
+    }
+
+    private static void testUnmatchedBlockMotionOperators() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("foo(bar)baz", 4);
+        key(executor, editor, "d", 1L);
+        key(executor, editor, "]", 2L);
+        SoulKeysCommandResult forward = key(executor, editor, ")", 3L).result;
+        check(forward == SoulKeysCommandResult.EXECUTED && "foo()baz".equals(editor.text()),
+                "d]) deletes up to but not including the next unmatched closing parenthesis");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("foo(bar)baz", 4);
+        key(executor, editor, "d", 4L);
+        key(executor, editor, "[", 5L);
+        SoulKeysCommandResult backward = key(executor, editor, "(", 6L).result;
+        check(backward == SoulKeysCommandResult.EXECUTED && "foobar)baz".equals(editor.text()),
+                "d[( includes the unmatched opening parenthesis at the backward endpoint");
     }
 
     private static void testZeroMotionOperator() {
