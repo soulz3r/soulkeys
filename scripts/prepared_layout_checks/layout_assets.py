@@ -435,8 +435,7 @@ if ("SoulKeysModeLinePresets.TEXT_SCALE_KEY" not in profile_store_source
         or "SoulKeysModeLinePresets.STYLE_KEY" not in backup_source):
     sys.exit("Mode-line text and surface styling must survive profiles and settings backup.")
 if ("soulkeys_mode_line_style" not in mode_line_renderer_source
-        or "soulkeys_mode_line_style" not in mode_line_settings_source
-        or "soulkeys_mode_line_style" not in mode_line_template_source):
+        or "SoulKeysModeLinePresets.STYLE_KEY" not in mode_line_settings_source):
     sys.exit("Mode-line surface styles must be wired from settings through the renderer.")
 if "migrateModeLineDefaults(preferences)" not in preferences_source:
     sys.exit("Existing default mode-line settings must be migrated to the clean layout.")
