@@ -182,6 +182,8 @@ JAVA_LIMITS = {
     "SoulKeysSettingsActivity.java": 3400,
     "SoulKeysGuidePages.java": 500,
     "SoulKeysGuidePageExamples.java": 420,
+    "SoulKeysMotionDemoView.java": 250,
+    "SoulKeysMotionDemoRenderer.java": 550,
     "SoulKeysGuideCatalog.java": 300,
     "SoulKeysGuideCommandReference.java": 350,
     "SoulKeysGuidePractice.java": 450,
