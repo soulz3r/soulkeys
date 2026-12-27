@@ -165,6 +165,7 @@ final class SoulKeysModeLineTest {
                 .withVisibility(SoulKeysModeLine.ComponentId.MODE, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.STATUS, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.ENGINE, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.LAYOUT, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.DETAIL, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.POSITION, false)
