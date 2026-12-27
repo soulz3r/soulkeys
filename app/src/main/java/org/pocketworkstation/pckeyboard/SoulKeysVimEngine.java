@@ -248,15 +248,22 @@ public final class SoulKeysVimEngine {
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
-        if ("p".equals(key) || "P".equals(key)) return action("visual-put", n, null);
+        if ("p".equals(key) || "P".equals(key)) {
+            Mode source = mode;
+            mode = Mode.NORMAL;
+            clearCount();
+            return result(Status.COMMAND, Command.action("visual-put", n,
+                    selectedRegister, key, source));
+        }
         if ("x".equals(key) || "X".equals(key)) {
             Mode source = mode;
             String register = selectedRegister;
+            boolean explicit = hasCount;
             selectedRegister = null;
             mode = Mode.NORMAL;
             clearCount();
             return result(Status.COMMAND, Command.operator(
-                    "d", n, "visual-selection", null, register, source, hasCount));
+                    "d", n, "visual-selection", null, register, source, explicit));
         }
         if ("~".equals(key)) {
             Mode source = mode;
