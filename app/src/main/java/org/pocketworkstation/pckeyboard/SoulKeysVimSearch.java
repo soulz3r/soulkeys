@@ -45,13 +45,18 @@ public final class SoulKeysVimSearch {
 
     public synchronized Match searchWord(String text, int cursor,
             boolean backwards, int count) {
+        return searchWord(text, cursor, backwards, count, true);
+    }
+
+    public synchronized Match searchWord(String text, int cursor,
+            boolean backwards, int count, boolean wholeWord) {
         String word = wordUnderCursor(text, cursor);
         if (word == null || word.isEmpty()) return new Match(false, -1, null, backwards);
-        Match match = find(text, word, cursor, backwards, count, true);
+        Match match = find(text, word, cursor, backwards, count, wholeWord);
         if (match.found) {
             lastQuery = word;
             lastBackwards = backwards;
-            lastWholeWord = true;
+            lastWholeWord = wholeWord;
         }
         return match;
     }
