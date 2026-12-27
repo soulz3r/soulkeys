@@ -452,6 +452,25 @@ final class SoulKeysVimCommandExecutorTest {
         check(editor.cursor() == 4,
                 "n wraps to the next occurrence after reaching the document end");
 
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("cat scatter cat", 0);
+        key(executor, editor, "*", 20L);
+        check(editor.cursor() == 12,
+                "* searches for the complete small word and skips substring matches");
+        key(executor, editor, "n", 21L);
+        check(editor.cursor() == 0,
+                "n preserves whole-word semantics when repeating a * search");
+        key(executor, editor, "N", 22L);
+        check(editor.cursor() == 12,
+                "N repeats a whole-word search in the opposite direction");
+        editor.setSelection(12, 12);
+        key(executor, editor, "#", 23L);
+        check(editor.cursor() == 0,
+                "# searches backward for the complete small word");
+        key(executor, editor, "n", 24L);
+        check(editor.cursor() == 12,
+                "n preserves backward whole-word search direction and wraps");
+
         key(executor, editor, "a", 10L);
         check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
                 "the search integration leaves Normal mode ready for editing");
