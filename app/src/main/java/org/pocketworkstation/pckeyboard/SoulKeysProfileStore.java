@@ -146,6 +146,96 @@ public final class SoulKeysProfileStore {
                 preferences.getInt("soulkeys_press_intensity", 100));
     }
 
+
+    private static JSONObject modeLineProfiles(SharedPreferences preferences) {
+        try {
+            return new JSONObject(preferences.getString(
+                    SoulKeysModeLineConfig.PROFILE_MAP_KEY, "{}"));
+        } catch (Exception ignored) {
+            return new JSONObject();
+        }
+    }
+
+    private static JSONObject currentModeLineProfile(SharedPreferences preferences)
+            throws JSONException {
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
+                preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ORDER),
+                preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
+                preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_DENSITY));
+        JSONObject value = new JSONObject();
+        value.put("order", config.orderStorage());
+        value.put("visible", config.visibilityStorage());
+        value.put("density", config.density());
+        return value;
+    }
+
+    private static void writeModeLineProfiles(
+            SharedPreferences preferences, JSONObject profiles) {
+        preferences.edit().putString(
+                SoulKeysModeLineConfig.PROFILE_MAP_KEY, profiles.toString()).apply();
+    }
+
+    private static void captureModeLineProfileIfMissing(
+            SharedPreferences preferences, String id) {
+        if (preferences == null || id == null) return;
+        JSONObject profiles = modeLineProfiles(preferences);
+        if (profiles.has(id)) return;
+        try {
+            profiles.put(id, currentModeLineProfile(preferences));
+            writeModeLineProfiles(preferences, profiles);
+        } catch (JSONException ignored) { }
+    }
+
+    public static void captureModeLineProfile(SharedPreferences preferences, String id) {
+        if (preferences == null || id == null) return;
+        JSONObject profiles = modeLineProfiles(preferences);
+        try {
+            profiles.put(id, currentModeLineProfile(preferences));
+            writeModeLineProfiles(preferences, profiles);
+        } catch (JSONException ignored) { }
+    }
+
+    public static void copyModeLineProfile(
+            SharedPreferences preferences, String sourceId, String targetId) {
+        if (preferences == null || sourceId == null || targetId == null) return;
+        JSONObject profiles = modeLineProfiles(preferences);
+        JSONObject source = profiles.optJSONObject(sourceId);
+        try {
+            profiles.put(targetId, source == null
+                    ? currentModeLineProfile(preferences)
+                    : new JSONObject(source.toString()));
+            writeModeLineProfiles(preferences, profiles);
+        } catch (JSONException ignored) { }
+    }
+
+    private static void applyModeLineProfile(SharedPreferences preferences, String id) {
+        if (preferences == null) return;
+        JSONObject value = modeLineProfiles(preferences).optJSONObject(id);
+        String order = value == null ? SoulKeysModeLineConfig.DEFAULT_ORDER
+                : value.optString("order", SoulKeysModeLineConfig.DEFAULT_ORDER);
+        String visible = value == null ? SoulKeysModeLineConfig.DEFAULT_VISIBLE
+                : value.optString("visible", SoulKeysModeLineConfig.DEFAULT_VISIBLE);
+        int density = value == null ? SoulKeysModeLineConfig.DEFAULT_DENSITY
+                : value.optInt("density", SoulKeysModeLineConfig.DEFAULT_DENSITY);
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
+                order, visible, density);
+        preferences.edit()
+                .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
+                .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
+                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
+                .apply();
+    }
+
+    private static void deleteModeLineProfile(SharedPreferences preferences, String id) {
+        if (preferences == null || id == null) return;
+        JSONObject profiles = modeLineProfiles(preferences);
+        profiles.remove(id);
+        writeModeLineProfiles(preferences, profiles);
+    }
+
     public static void save(SharedPreferences preferences, SoulKeysProfile profile) {
         if (preferences == null || profile == null) return;
         ArrayList<SoulKeysProfile> profiles =
@@ -167,6 +257,7 @@ public final class SoulKeysProfileStore {
             }
         }
         preferences.edit().putString(PROFILES_KEY, array.toString()).apply();
+        captureModeLineProfileIfMissing(preferences, profile.getId());
         SoulKeysPreviewSettings.captureProfile(preferences, profile.getId());
         SoulKeysKeyboardSettings.captureProfile(preferences, profile.getId());
         SoulKeysKeymapStore.captureProfile(preferences, profile.getId());
@@ -198,6 +289,7 @@ public final class SoulKeysProfileStore {
         SoulKeysPreviewSettings.deleteProfile(preferences, id);
         SoulKeysKeyboardSettings.deleteProfile(preferences, id);
         SoulKeysKeymapStore.deleteProfile(preferences, id);
+        deleteModeLineProfile(preferences, id);
     }
 
     public static void apply(SharedPreferences preferences, SoulKeysProfile profile) {
@@ -243,5 +335,6 @@ public final class SoulKeysProfileStore {
         SoulKeysPreviewSettings.applyProfile(preferences, profile.getId());
         SoulKeysKeyboardSettings.applyProfile(preferences, profile.getId());
         SoulKeysKeymapStore.applyProfile(preferences, profile.getId());
+        applyModeLineProfile(preferences, profile.getId());
     }
 }
