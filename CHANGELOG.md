@@ -7,7 +7,8 @@
 - Reserve sufficient row height for a 16–42 dp visible mode-line surface and redraw the keyboard immediately when geometry or component settings change.
 - Add 27 presets, including Developer HUD, Command Flow, and Selection Focus.
 - Add independent text scale, border width, Glass/Solid/Outline surface styles, width, height, spacing, radius, opacity, density, alignment, visibility, and ordering controls.
-- Add continuously animated Glow, Pulse, Soft, Breathe, and Scan effects; respect independent mode-line speed and global reduced-motion settings.
+- Add continuously animated Glow, Pulse, Soft, Breathe, Scan, Orbit, and Ripple effects; respect independent mode-line speed and global reduced-motion settings.
+- Add an independently selectable keyboard-layout element and six accent choices, with matching live preview, profile persistence, and settings backup/restore.
 - Animate the settings preview using the same selected effect and timing as the keyboard renderer.
 - Persist all mode-line geometry and surface styling in named profiles and JSON backup/restore.
 - Migrate untouched legacy Phosphor defaults and saved Phosphor profiles to the cleaner icon-free layout without overwriting customized layouts.
