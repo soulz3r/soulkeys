@@ -102,7 +102,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     @Override
     public boolean setSelection(int anchor, int active) {
         Snapshot current = snapshot();
-        if (!isValid(current) || anchor < 0 || active < 0
+        if (!SoulKeysVimEditor.isValid(current) || anchor < 0 || active < 0
                 || anchor > current.text.length() || active > current.text.length()) return false;
         try {
             return connection.setSelection(anchor, active);
@@ -114,7 +114,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     @Override
     public boolean replace(int start, int end, String replacement) {
         Snapshot current = snapshot();
-        if (!isValid(current) || replacement == null || start < 0 || end < start
+        if (!SoulKeysVimEditor.isValid(current) || replacement == null || start < 0 || end < start
                 || end > current.text.length()) return false;
         String updated = current.text.substring(0, start)
                 + replacement + current.text.substring(end);
@@ -128,7 +128,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         if (!isSafeForTextCommands() || !isWritable()
                 || expectedText == null || replacement == null) return false;
         Snapshot current = snapshot();
-        if (!isValid(current) || !expectedText.equals(current.text)
+        if (!SoulKeysVimEditor.isValid(current) || !expectedText.equals(current.text)
                 || selectionStart < 0 || selectionEnd < 0
                 || selectionStart > replacement.length()
                 || selectionEnd > replacement.length()) return false;
@@ -156,7 +156,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     @Override
     public boolean replaceRanges(List<Edit> edits) {
         Snapshot current = snapshot();
-        if (!isValid(current) || edits == null || edits.isEmpty()
+        if (!SoulKeysVimEditor.isValid(current) || edits == null || edits.isEmpty()
                 || !supportsAtomicMultiEdit()) return false;
         ArrayList<Edit> ordered = new ArrayList<Edit>(edits);
         Collections.sort(ordered, (left, right) -> Integer.compare(right.start, left.start));
