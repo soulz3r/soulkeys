@@ -18,6 +18,7 @@ final class SoulKeysVimCommandExecutorTest {
         testPutAndReplaceMode();
         testDotRepeat();
         testSearchAndMarks();
+        testFindRepeatAcrossModes();
         testExternalEditInvalidatesUndo();
         testPrivacyAndReadOnlyBoundaries();
     }
@@ -474,6 +475,44 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "a", 10L);
         check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
                 "the search integration leaves Normal mode ready for editing");
+    }
+
+    private static void testFindRepeatAcrossModes() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("aXbXc", 0);
+        key(executor, editor, "f", 1L);
+        key(executor, editor, "X", 2L);
+        check(editor.cursor() == 1, "fX establishes the last character-find recipe");
+        key(executor, editor, "d", 3L);
+        SoulKeysVimCommandExecutor.Dispatch deleted = key(executor, editor, ";", 4L);
+        check(deleted.result == SoulKeysCommandResult.EXECUTED
+                        && "ac".equals(editor.text()),
+                "d; repeats the last forward find as an operator motion");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("aXbXc", 0);
+        key(executor, editor, "f", 10L);
+        key(executor, editor, "X", 11L);
+        editor.setSelection(4, 4);
+        key(executor, editor, "d", 12L);
+        SoulKeysCommandResult reverseDelete = key(executor, editor, ",", 13L).result;
+        check(reverseDelete == SoulKeysCommandResult.EXECUTED
+                        && "aXb".equals(editor.text()),
+                "d, reverses the previous find direction when used by an operator");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("aXbXc", 0);
+        key(executor, editor, "f", 20L);
+        key(executor, editor, "X", 21L);
+        key(executor, editor, "v", 22L);
+        SoulKeysCommandResult visualRepeat = key(executor, editor, ";", 23L).result;
+        SoulKeysVimEditor.Snapshot selected = editor.snapshot();
+        check(visualRepeat == SoulKeysCommandResult.EXECUTED
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
+                        && selected.hasSelection()
+                        && selected.selectionLow() == 1
+                        && selected.selectionHigh() == 4,
+                "Visual ; repeats the last find and extends the active selection");
     }
 
     private static void testExternalEditInvalidatesUndo() {
