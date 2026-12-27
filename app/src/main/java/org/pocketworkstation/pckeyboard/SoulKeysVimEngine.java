@@ -442,8 +442,11 @@ public final class SoulKeysVimEngine {
         }
         if ("Backspace".equals(key)) {
             if (searchQuery != null && searchQuery.length() > 0) {
-                int start = searchQuery.offsetByCodePoints(searchQuery.length(), -1);
-                searchQuery.delete(start, searchQuery.length());
+                int[] boundaries = SoulKeysVimMotion.graphemeBoundaries(searchQuery.toString());
+                if (boundaries.length > 1) {
+                    searchQuery.delete(boundaries[boundaries.length - 2],
+                            boundaries[boundaries.length - 1]);
+                }
             }
             return result(Status.PENDING, null);
         }
@@ -451,7 +454,9 @@ public final class SoulKeysVimEngine {
         if (oneOf(key, "Enter", "Tab", "Delete", "Esc", "Ctrl-v")) {
             return result(Status.PENDING, null);
         }
-        if (searchQuery != null && searchQuery.codePointCount(0, searchQuery.length()) < 256) {
+        if (searchQuery != null
+                && SoulKeysVimMotion.graphemeCount(searchQuery.toString()) < 256
+                && SoulKeysVimMotion.graphemeCount(key) == 1) {
             searchQuery.append(key);
         }
         return result(Status.PENDING, null);
