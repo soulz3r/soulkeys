@@ -349,6 +349,22 @@ final class SoulKeysVimCommandExecutorTest {
         check(caseRepeat == SoulKeysCommandResult.EXECUTED
                         && "hello world".equals(editor.text()),
                 "dot repeats a case operator over the next motion range");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("one two three four", 0);
+        key(executor, editor, "2", 40L);
+        key(executor, editor, "c", 41L);
+        key(executor, editor, "w", 42L);
+        key(executor, editor, "X", 43L);
+        key(executor, editor, "Space", 44L);
+        key(executor, editor, "Esc", 45L);
+        check("X three four".equals(editor.text()),
+                "2cw inserts its typed replacement once after changing two words");
+        editor.setSelection(2, 2);
+        SoulKeysCommandResult countedChangeRepeat = key(executor, editor, ".", 46L).result;
+        check(countedChangeRepeat == SoulKeysCommandResult.EXECUTED
+                        && "X X ".equals(editor.text()),
+                "dot preserves the two-word change range without duplicating its Insert payload");
     }
 
     private static void testSearchAndMarks() {
