@@ -111,6 +111,26 @@ final class SoulKeysSettingsNavigation {
         return "System";
     }
 
+    String previousPage(String page, ArrayList<String> history) {
+        if (history != null && !history.isEmpty()) {
+            return history.remove(history.size() - 1);
+        }
+        String guideParent = host.guidePages.guideParentPage(page);
+        if (guideParent != null) return guideParent;
+        if (SoulKeysSettingsActivity.PAGE_MOTION_SHIFT.equals(page)
+                || SoulKeysSettingsActivity.PAGE_MOTION_FN.equals(page)
+                || SoulKeysSettingsActivity.PAGE_MOTION_PRESS.equals(page)
+                || SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)) {
+            return SoulKeysSettingsActivity.PAGE_MOTION;
+        }
+        if (host.isAppearancePage(page)
+                && !SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)) {
+            return SoulKeysSettingsActivity.PAGE_APPEARANCE;
+        }
+        return SoulKeysSettingsActivity.PAGE_HOME.equals(page)
+                ? null : SoulKeysSettingsActivity.PAGE_HOME;
+    }
+
     void togglePinnedPage(String page) {
         ArrayList<String> pages = new ArrayList<String>(pinnedPages());
         if (pages.contains(page)) pages.remove(page);
