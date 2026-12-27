@@ -448,6 +448,10 @@ for implementation_owner in (
         fail("Readline word-edit checks must inspect the implementation owner: "
              + implementation_owner)
 
+if "keyboard_profile_source = keyboard_profile_path.read_text(encoding=\"utf-8\")" not in readline_check_source:
+    fail("Readline integration checks must inspect the owning Settings keyboard/profile module.")
+
+
 for module_name in (
         "layout_assets.py",
         "ime_command_dispatch.py",

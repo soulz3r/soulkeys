@@ -367,6 +367,8 @@ if "setSoulKeysInputView" in switcher_source:
 if "mInputMethodService.setInputView(mInputView);" not in switcher_source:
     sys.exit("KeyboardSwitcher does not attach its input view directly.")
 
+keyboard_profile_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
+keyboard_profile_source = keyboard_profile_path.read_text(encoding="utf-8")
 for marker in ("KEYBINDINGS", "addKeybindingEditor", "promptForKeyBinding"):
-    if marker not in activity:
-        sys.exit(f"Settings UI is missing custom keybinding support: {marker}")
+    if marker not in keyboard_profile_source:
+        sys.exit(f"Settings keyboard/profile page is missing custom keybinding support: {marker}")
