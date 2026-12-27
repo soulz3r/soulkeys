@@ -161,15 +161,18 @@ public final class SoulKeysVimSearch {
         int after = SoulKeysVimMotion.nextBoundary(text, origin);
         int found = scanForward(text, query, after, text.length(), wholeWord);
         if (found >= 0) return found;
-        return scanForward(text, query, 0, after, wholeWord);
+        // The wrapped interval ends strictly before the original cursor.
+        return scanForward(text, query, 0, Math.max(0, origin), wholeWord);
     }
 
     private static int findBackward(String text, String query, int origin,
             boolean wholeWord) {
-        int before = SoulKeysVimMotion.previousBoundary(text, origin);
-        int found = scanBackward(text, query, before, wholeWord);
+        int before = origin <= 0 ? -1
+                : SoulKeysVimMotion.previousBoundary(text, origin);
+        int found = before < 0 ? -1 : scanBackward(text, query, before, wholeWord);
         if (found >= 0) return found;
-        return scanBackward(text, query, text.length(), wholeWord);
+        // The wrapped interval starts strictly after the original cursor.
+        return scanBackwardAbove(text, query, text.length(), origin, wholeWord);
     }
 
     private static int scanForward(String text, String query, int start, int end,
@@ -192,8 +195,13 @@ public final class SoulKeysVimSearch {
 
     private static int scanBackward(String text, String query, int start,
             boolean wholeWord) {
+        return scanBackwardAbove(text, query, start, -1, wholeWord);
+    }
+
+    private static int scanBackwardAbove(String text, String query, int start,
+            int exclusiveMinimum, boolean wholeWord) {
         int position = Math.min(start, text.length());
-        while (position >= 0) {
+        while (position > exclusiveMinimum) {
             int matchEnd = position + query.length();
             if (matchEnd <= text.length() && text.startsWith(query, position)
                     && SoulKeysVimMotion.isGraphemeBoundary(text, position)
