@@ -16,9 +16,11 @@ public final class SoulKeysVimEngine {
         public final String register;
         public final String target;
         public final Mode sourceMode;
+        public final boolean explicitCount;
 
         private Command(String name, int count, String operator, String motion,
-                String textObject, String register, String target, Mode sourceMode) {
+                String textObject, String register, String target, Mode sourceMode,
+                boolean explicitCount) {
             this.name = name;
             this.count = count;
             this.operator = operator;
@@ -27,19 +29,36 @@ public final class SoulKeysVimEngine {
             this.register = register;
             this.target = target;
             this.sourceMode = sourceMode;
+            this.explicitCount = explicitCount;
         }
 
         static Command action(String name, int count, String register, String target, Mode source) {
-            return new Command(name, count, null, null, null, register, target, source);
+            return action(name, count, register, target, source, false);
+        }
+
+        static Command action(String name, int count, String register, String target,
+                Mode source, boolean explicitCount) {
+            return new Command(name, count, null, null, null, register, target, source, explicitCount);
         }
 
         static Command motion(String motion, int count, String register, Mode source) {
-            return new Command("motion", count, null, motion, null, register, null, source);
+            return motion(motion, count, register, source, false);
+        }
+
+        static Command motion(String motion, int count, String register, Mode source,
+                boolean explicitCount) {
+            return new Command("motion", count, null, motion, null, register, null, source, explicitCount);
         }
 
         static Command operator(String operator, int count, String motion,
                 String textObject, String register, Mode source) {
-            return new Command("operator", count, operator, motion, textObject, register, null, source);
+            return operator(operator, count, motion, textObject, register, source, false);
+        }
+
+        static Command operator(String operator, int count, String motion,
+                String textObject, String register, Mode source, boolean explicitCount) {
+            return new Command("operator", count, operator, motion, textObject,
+                    register, null, source, explicitCount);
         }
     }
 
@@ -66,6 +85,7 @@ public final class SoulKeysVimEngine {
     private String prefix = "";
     private String pendingOperator;
     private int operatorCount = 1;
+    private boolean operatorHasCount;
     private int count;
     private boolean hasCount;
     private String selectedRegister;
@@ -146,6 +166,7 @@ public final class SoulKeysVimEngine {
         if (SoulKeysVimKeymap.isOperator(key)) {
             pendingOperator = key;
             operatorCount = n;
+            operatorHasCount = hasCount;
             clearCount();
             mode = Mode.OPERATOR_PENDING;
             prefix = "";
@@ -226,7 +247,7 @@ public final class SoulKeysVimEngine {
             mode = Mode.NORMAL;
             clearCount();
             return result(Status.COMMAND, Command.operator(
-                    key, n, "visual-selection", null, register, source));
+                    key, n, "visual-selection", null, register, source, hasCount));
         }
         if (SoulKeysVimKeymap.isMotion(key)) return motion(key);
         return invalid();
@@ -257,7 +278,7 @@ public final class SoulKeysVimEngine {
                 selectedRegister = null;
                 clearCount();
                 return result(Status.COMMAND, Command.operator(
-                        "g" + key, n, "visual-selection", null, register, source));
+                        "g" + key, n, "visual-selection", null, register, source, hasCount));
             }
             pendingOperator = "g" + key;
             operatorCount = effectiveCount();
@@ -275,6 +296,7 @@ public final class SoulKeysVimEngine {
                 || SoulKeysVimKeymap.isTextObject(object)) {
             int n = pendingOperator == null ? effectiveCount()
                     : safeMultiply(operatorCount, effectiveCount());
+            boolean explicit = pendingOperator == null ? hasCount : operatorHasCount || hasCount;
             Mode source = mode;
             String register = selectedRegister;
             String operation = pendingOperator;
@@ -283,11 +305,11 @@ public final class SoulKeysVimEngine {
             clearCount();
             if (operation == null) {
                 return result(Status.COMMAND,
-                        Command.action("select-text-object", n, register, object, source));
+                        Command.action("select-text-object", n, register, object, source, explicit));
             }
             mode = Mode.NORMAL;
             return result(Status.COMMAND,
-                    Command.operator(operation, n, null, object, register, source));
+                    Command.operator(operation, n, null, object, register, source, explicit));
         }
         return invalid();
     }
@@ -297,6 +319,7 @@ public final class SoulKeysVimEngine {
         String find = prefix + target;
         int n = pendingOperator == null ? effectiveCount()
                 : safeMultiply(operatorCount, effectiveCount());
+        boolean explicit = pendingOperator == null ? hasCount : operatorHasCount || hasCount;
         Mode source = mode;
         String register = selectedRegister;
         String operation = pendingOperator;
@@ -306,10 +329,10 @@ public final class SoulKeysVimEngine {
         if (operation != null) {
             mode = Mode.NORMAL;
             return result(Status.COMMAND,
-                    Command.operator(operation, n, find, null, register, source));
+                    Command.operator(operation, n, find, null, register, source, explicit));
         }
         return result(Status.COMMAND,
-                Command.action("find-character", n, register, find, source));
+                Command.action("find-character", n, register, find, source, explicit));
     }
 
     private Result replaceInput(String target) {
@@ -379,6 +402,7 @@ public final class SoulKeysVimEngine {
 
     private Result completeOperator(String motion, String textObject) {
         int n = safeMultiply(operatorCount, effectiveCount());
+        boolean explicit = operatorHasCount || hasCount;
         Mode source = mode;
         String operation = pendingOperator;
         String register = selectedRegister;
@@ -387,16 +411,17 @@ public final class SoulKeysVimEngine {
         clearCount();
         mode = Mode.NORMAL;
         return result(Status.COMMAND,
-                Command.operator(operation, n, motion, textObject, register, source));
+                Command.operator(operation, n, motion, textObject, register, source, explicit));
     }
 
     private Result motion(String value) {
         int n = effectiveCount();
+        boolean explicit = hasCount;
         Mode source = mode;
         String register = selectedRegister;
         selectedRegister = null;
         clearCount();
-        return result(Status.COMMAND, Command.motion(value, n, register, source));
+        return result(Status.COMMAND, Command.motion(value, n, register, source, explicit));
     }
 
     private Result action(String name, int n, String target) {
@@ -482,6 +507,7 @@ public final class SoulKeysVimEngine {
         prefix = "";
         pendingOperator = null;
         operatorCount = 1;
+        operatorHasCount = false;
         searchQuery = null;
     }
 
