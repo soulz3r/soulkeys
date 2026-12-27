@@ -179,7 +179,10 @@ if not vim_adapter_path.is_file():
     sys.exit("The dedicated Vim Android editor adapter is missing from prepared sources.")
 vim_adapter_source = vim_adapter_path.read_text(encoding="utf-8")
 for marker in ("SoulKeysVimEditor.isValid(current)", "getExtractedText(request, 0)",
-               "IME_FLAG_NO_PERSONALIZED_LEARNING", "replaceRanges(List<Edit> edits)"):
+               "IME_FLAG_NO_PERSONALIZED_LEARNING", "replaceRanges(List<Edit> edits)",
+               "rollbackDocument(Snapshot original, String replacement)",
+               "restoreSelection(Snapshot snapshot)",
+               "if (!isSafeForTextCommands()) return false;"):
     if marker not in vim_adapter_source:
         sys.exit("Vim Android editor adapter is missing required safety/validation logic: " + marker)
 
