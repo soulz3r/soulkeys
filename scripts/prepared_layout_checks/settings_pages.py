@@ -250,15 +250,24 @@ for marker in settings_defaults:
     if marker not in settings_source:
         sys.exit(f"Settings UI is missing the new default selection: {marker}")
 
+practice_report_template = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "20_report_soul_keys_guide_practice_command.javafrag"
+).read_text(encoding="utf-8")
+practice_dispatch_template = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "22_handle_soul_keys_editor_command.javafrag"
+).read_text(encoding="utf-8")
+for marker in ("GUIDE_PRACTICE_COMMAND", "editorInfo.privateImeOptions"):
+    if marker not in practice_report_template:
+        sys.exit(f"Guide practice reporting template is missing: {marker}")
 for marker in (
     "reportSoulKeysGuidePracticeCommand(ic, command);",
     'ic, "prefix:" + dispatch.pendingPrefix',
     'reportSoulKeysGuidePracticeCommand(ic, "keyboard-quit");',
-    "GUIDE_PRACTICE_COMMAND",
-    "editorInfo.privateImeOptions",
 ):
-    if marker not in prepare_source:
-        sys.exit(f"Prepared IME is missing practice command signaling: {marker}")
+    if marker not in practice_dispatch_template:
+        sys.exit(f"Guide practice dispatch template is missing: {marker}")
 for marker in (
     "final class SoulKeysGuidePracticeEditText extends EditText",
     "if (trace != null && !suppressSelectionTracking && !inputConnectionOperation)",
