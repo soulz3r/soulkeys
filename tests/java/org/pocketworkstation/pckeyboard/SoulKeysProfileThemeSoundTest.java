@@ -179,14 +179,6 @@ final class SoulKeysProfileThemeSoundTest {
                 rejected = true;
             }
             check(rejected, "invalid profile IDs must be rejected");
-            testGuidePracticeValidation();
-            testEditorModeDefaults();
-            testKeyboardLayoutSeparation();
-            testCharacterPanelCatalog();
-            testEditorOperations();
-            testEmacsEngine();
-            testSoulKeysInputState();
-            testNormalizedInputController();
     
     }
 

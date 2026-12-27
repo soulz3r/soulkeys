@@ -1,5 +1,6 @@
 package org.pocketworkstation.pckeyboard;
 
+import java.util.Map;
 import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
 
 final class SoulKeysKeymapTest {

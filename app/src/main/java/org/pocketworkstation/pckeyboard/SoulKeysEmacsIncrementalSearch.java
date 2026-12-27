@@ -5,6 +5,12 @@ import org.pocketworkstation.pckeyboard.SoulKeysEmacsCommandExecutor.Snapshot;
 
 /** Stateful incremental search for one Emacs editor session. */
 final class SoulKeysEmacsIncrementalSearch {
+    private boolean searchActive;
+    private boolean searchBackward;
+    private String searchQuery = "";
+    private int searchOriginStart = -1;
+    private int searchOriginEnd = -1;
+    private int searchMatchStart = -1;
     SoulKeysCommandResult beginSearch(Editor editor, boolean backwards) {
         if (!editor.isSafeForTextCommands()) return SoulKeysCommandResult.UNSUPPORTED;
         Snapshot snapshot = editor.snapshot();

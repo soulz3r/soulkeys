@@ -6,16 +6,16 @@ import java.util.Deque;
 /** Shared deterministic editor fixture and assertions for Emacs executor tests. */
 abstract class SoulKeysEmacsCommandExecutorTestSupport {
 static final class FakeEditor implements SoulKeysEmacsCommandExecutor.Editor {
-        private String text;
-        private int selectionStart;
-        private int selectionEnd;
-        private boolean safe = true;
-        private boolean allowSelection = true;
-        private boolean allowReplace = true;
-        private boolean undoSupported;
-        private boolean redoSupported;
-        private final Deque<String> undo = new ArrayDeque<String>();
-        private final Deque<String> redo = new ArrayDeque<String>();
+        String text;
+        int selectionStart;
+        int selectionEnd;
+        boolean safe = true;
+        boolean allowSelection = true;
+        boolean allowReplace = true;
+        boolean undoSupported;
+        boolean redoSupported;
+        final Deque<String> undo = new ArrayDeque<String>();
+        final Deque<String> redo = new ArrayDeque<String>();
 
         FakeEditor(String text, int point) {
             this.text = text;
