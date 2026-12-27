@@ -11,7 +11,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
     keyboard_model = java_dir / "org/pocketworkstation/pckeyboard/Keyboard.java"
     model_text = keyboard_model.read_text(encoding="utf-8")
     mode_line_key_anchor = (
-        "                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser)\n"
+        "                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser);\n"
         "                        key.realX = x;"
     )
     mode_line_key_replacement = """                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser)
