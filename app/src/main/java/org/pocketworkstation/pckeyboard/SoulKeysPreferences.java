@@ -67,7 +67,7 @@ public final class SoulKeysPreferences {
             SharedPreferences preferences, SoulKeysModes.EditorEngine engine) {
         if (preferences == null) return;
         SoulKeysModes.EditorEngine value =
-                engine == null ? SoulKeysModes.EditorEngine.defaultEngine() : engine;
+                SoulKeysModes.EditorEngine.normalizeForApplication(engine);
         preferences.edit()
                 .putString(EDITOR_ENGINE, value.storageValue())
                 .putString(LEGACY_EDITOR_MODE, value.legacyPreferenceValue())

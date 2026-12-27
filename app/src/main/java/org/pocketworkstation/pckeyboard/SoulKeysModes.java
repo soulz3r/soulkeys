@@ -54,10 +54,21 @@ public final class SoulKeysModes {
             return READLINE;
         }
 
+        /** Only engines exposed by the current application may be selected. */
+        public boolean isAvailable() {
+            return this == STANDARD || this == READLINE;
+        }
+
+        /** Normalize deferred engines to the supported default without deleting their identifiers. */
+        public static EditorEngine normalizeForApplication(EditorEngine engine) {
+            return engine != null && engine.isAvailable() ? engine : READLINE;
+        }
+
         public static EditorEngine fromStorage(String value) {
             if ("readline".equalsIgnoreCase(value)) return READLINE;
-            if ("emacs".equalsIgnoreCase(value)) return EMACS;
-            if ("vim".equalsIgnoreCase(value)) return VIM;
+            if ("emacs".equalsIgnoreCase(value) || "vim".equalsIgnoreCase(value)) {
+                return READLINE;
+            }
             return STANDARD;
         }
     }

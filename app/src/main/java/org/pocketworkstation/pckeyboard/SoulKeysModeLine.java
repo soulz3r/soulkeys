@@ -37,6 +37,7 @@ public final class SoulKeysModeLine {
             String searchQuery, boolean markSet, boolean controlHeld, boolean altHeld,
             String cursorPosition, String availableBindings) {
         String engine = editorMode == null ? "default" : editorMode.trim().toLowerCase();
+        if ("emacs".equals(engine) || "vim".equals(engine)) engine = "readline";
         String position = safe(cursorPosition);
         String suggestions = safe(availableBindings);
         if ("vim".equals(engine)) {

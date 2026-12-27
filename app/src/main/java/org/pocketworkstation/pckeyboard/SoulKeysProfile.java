@@ -76,8 +76,7 @@ public final class SoulKeysProfile {
         this.id = id;
         this.name = name.trim();
         this.layout = layout == null ? SoulKeysModes.KeyboardLayout.TERMINAL : layout;
-        this.editorEngine = editorEngine == null
-                ? SoulKeysModes.EditorEngine.defaultEngine() : editorEngine;
+        this.editorEngine = SoulKeysModes.EditorEngine.normalizeForApplication(editorEngine);
         this.keyboardHeightPortraitPercent = clamp(keyboardHeightPortraitPercent, 20, 45);
         this.keyboardHeightLandscapePercent = clamp(keyboardHeightLandscapePercent, 20, 45);
         this.theme = SoulKeysTheme.isValid(theme) ? theme : "phosphor";
