@@ -9,7 +9,7 @@ public final class SoulKeysModeLine {
     /** Stable identities and overflow priorities for the seventh-row components. */
     public enum ComponentId {
         BRAND("brand", 100), MODE("mode", 95), STATUS("status", 100),
-        ENGINE("engine", 90), DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
+        ENGINE("engine", 90), LAYOUT("layout", 55), DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
         POSITION("position", 30), SELECTION("selection", 75), SEARCH("search", 80),
         PREFIX("prefix", 85), MODIFIERS("modifiers", 60),
         CUSTOM("custom", 20), LANGUAGE("language", 110);
@@ -75,6 +75,7 @@ public final class SoulKeysModeLine {
             result.add(new Component(ComponentId.MODE, label));
             result.add(new Component(ComponentId.STATUS, hint));
             result.add(new Component(ComponentId.ENGINE, ""));
+            result.add(new Component(ComponentId.LAYOUT, ""));
             result.add(new Component(ComponentId.DETAIL, detail));
             result.add(new Component(ComponentId.SUGGESTIONS, suggestions));
             result.add(new Component(ComponentId.POSITION, position));
@@ -155,6 +156,7 @@ public final class SoulKeysModeLine {
                 break;
             case BRAND:
             case ENGINE:
+            case LAYOUT:
             case SELECTION:
             case SEARCH:
             case PREFIX:
