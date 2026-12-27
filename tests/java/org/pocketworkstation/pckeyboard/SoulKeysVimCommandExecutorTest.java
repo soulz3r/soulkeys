@@ -404,12 +404,12 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "X", 43L);
         key(executor, editor, "Space", 44L);
         key(executor, editor, "Esc", 45L);
-        check("X three four".equals(editor.text()),
-                "2cw inserts its typed replacement once after changing two words");
-        editor.setSelection(2, 2);
+        check("X  three four".equals(editor.text()),
+                "2cw preserves the whitespace after the second changed word");
+        editor.setSelection(3, 3);
         SoulKeysCommandResult countedChangeRepeat = key(executor, editor, ".", 46L).result;
         check(countedChangeRepeat == SoulKeysCommandResult.EXECUTED
-                        && "X X ".equals(editor.text()),
+                        && "X  X ".equals(editor.text()),
                 "dot preserves the two-word change range without duplicating its Insert payload");
     }
 
