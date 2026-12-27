@@ -1,6 +1,7 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.animation.ValueAnimator;
+import android.animation.LayoutTransition;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -42,6 +43,7 @@ import android.view.animation.LinearInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
@@ -103,7 +105,8 @@ public final class SoulKeysSettingsActivity extends Activity {
      ScrollView settingsScrollView;
      LinearLayout settingsRoot;
      LinearLayout settingsToolbar;
-     LinearLayout settingsPageContainer;
+     FrameLayout settingsPageContainer;
+     boolean hasRenderedSettingsPage;
      Button settingsBackButton;
      final ArrayList<String> pageHistory = new ArrayList<String>();
      final android.graphics.Rect homeSignalVisibleRect = new android.graphics.Rect();
@@ -568,6 +571,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsRoot = new LinearLayout(this);
         settingsRoot.setOrientation(LinearLayout.VERTICAL);
         settingsRoot.setBackgroundColor(pageBackground());
+        settingsRoot.setLayoutTransition(createSettingsLayoutTransition());
 
         settingsToolbar = new LinearLayout(this);
         settingsToolbar.setGravity(Gravity.CENTER_VERTICAL);
@@ -604,9 +608,9 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsScrollView.setClipToPadding(false);
         settingsScrollView.setVerticalScrollBarEnabled(false);
         settingsScrollView.setBackgroundColor(pageBackground());
-        settingsPageContainer = new LinearLayout(this);
-        settingsPageContainer.setOrientation(LinearLayout.VERTICAL);
+        settingsPageContainer = new FrameLayout(this);
         settingsPageContainer.setBackgroundColor(pageBackground());
+        settingsPageContainer.setLayoutTransition(createSettingsLayoutTransition());
         settingsScrollView.addView(settingsPageContainer, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         settingsScrollView.setOnScrollChangeListener((View view, int scrollX, int scrollY,
@@ -625,6 +629,45 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsToolbar.setVisibility(View.GONE);
         settingsRoot.setFocusableInTouchMode(true);
         setContentView(settingsRoot);
+    }
+
+    private LayoutTransition createSettingsLayoutTransition() {
+        LayoutTransition transition = new LayoutTransition();
+        transition.setDuration(LayoutTransition.APPEARING, 190);
+        transition.setDuration(LayoutTransition.DISAPPEARING, 150);
+        transition.setDuration(LayoutTransition.CHANGE_APPEARING, 230);
+        transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, 230);
+        transition.setDuration(LayoutTransition.CHANGING, 230);
+        transition.setInterpolator(LayoutTransition.APPEARING, new DecelerateInterpolator());
+        transition.setInterpolator(LayoutTransition.DISAPPEARING, new DecelerateInterpolator());
+        transition.setInterpolator(LayoutTransition.CHANGE_APPEARING, new DecelerateInterpolator());
+        transition.setInterpolator(LayoutTransition.CHANGE_DISAPPEARING, new DecelerateInterpolator());
+        transition.setInterpolator(LayoutTransition.CHANGING, new DecelerateInterpolator());
+        return transition;
+    }
+
+    private void setSettingsToolbarVisible(boolean visible) {
+        settingsToolbar.animate().cancel();
+        if (visible) {
+            if (settingsToolbar.getVisibility() != View.VISIBLE) {
+                settingsToolbar.setVisibility(View.VISIBLE);
+                settingsToolbar.setAlpha(0.0f);
+                settingsToolbar.setTranslationY(-dp(7));
+            }
+            settingsToolbar.animate().alpha(1.0f).translationY(0.0f)
+                    .setDuration(210L).setInterpolator(new DecelerateInterpolator())
+                    .start();
+        } else if (settingsToolbar.getVisibility() == View.VISIBLE) {
+            settingsToolbar.animate().alpha(0.0f).translationY(-dp(7))
+                    .setDuration(160L).setInterpolator(new DecelerateInterpolator())
+                    .withEndAction(() -> {
+                        if (PAGE_HOME.equals(currentPage)) {
+                            settingsToolbar.setVisibility(View.GONE);
+                            settingsToolbar.setTranslationY(0.0f);
+                            settingsToolbar.setAlpha(1.0f);
+                        }
+                    }).start();
+        }
     }
 
     private void updateHomeSignalAnimation() {
@@ -703,7 +746,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         root.setPadding(0, dp(6), 0, dp(20));
         root.setBackgroundColor(pageBackground());
 
-        settingsToolbar.setVisibility(PAGE_HOME.equals(page) ? View.GONE : View.VISIBLE);
+        setSettingsToolbarVisible(!PAGE_HOME.equals(page));
         settingsToolbar.setBackgroundColor(pageBackground());
         settingsScrollView.setBackgroundColor(pageBackground());
         settingsPageContainer.setBackgroundColor(pageBackground());
@@ -755,9 +798,21 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildHome(root);
         }
 
+        boolean animatePage = hasRenderedSettingsPage && !isFinishing();
         settingsPageContainer.removeAllViews();
-        settingsPageContainer.addView(root, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (animatePage) {
+            root.setAlpha(0.0f);
+            root.setTranslationY(dp(9));
+        }
+        settingsPageContainer.addView(root, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP));
+        if (animatePage) {
+            root.animate().alpha(1.0f).translationY(0.0f)
+                    .setDuration(245L).setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
+        hasRenderedSettingsPage = true;
         settingsRoot.setBackgroundColor(pageBackground());
         settingsRoot.requestApplyInsets();
         settingsScrollView.post(() -> {
