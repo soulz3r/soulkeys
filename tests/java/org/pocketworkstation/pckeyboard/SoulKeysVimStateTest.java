@@ -139,8 +139,8 @@ final class SoulKeysVimStateTest {
                 "star/hash recognizes Hiragana as a distinct word class");
         check("한글".equals(SoulKeysVimSearch.wordUnderCursor("latin한글, next", 5)),
                 "star/hash recognizes Hangul as a distinct word class");
-        check("next".equals(SoulKeysVimSearch.wordUnderCursor("one\\n\\n next", 4)),
-                "star/hash on an empty logical line skips to the next searchable word");
+        check(SoulKeysVimSearch.wordUnderCursor("one\\n\\n next", 4) == null,
+                "star/hash on an empty logical line does not match a newline");
         check("😀".equals(SoulKeysVimSearch.wordUnderCursor("x😀, next", 1)),
                 "star/hash recognizes emoji's distinct Vim word class");
         SoulKeysVimSearch partial = new SoulKeysVimSearch();
