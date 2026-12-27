@@ -150,6 +150,10 @@ globe_route = """                if (pressDuration >= android.view.ViewConfigura
                 }"""
 if globe_route not in ime_source:
     sys.exit("Mode-line globe must open SoulKeys keyboard settings on tap and Android's IME picker on long-press.")
+if "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();" not in ime_source:
+    sys.exit("Mode-line press time must be captured on key-down so long-press can be distinguished.")
+if "mSoulKeysModeLinePressTime = 0L;" not in ime_source:
+    sys.exit("Mode-line press time must be cleared after dispatch and on cancellation.")
 
 
 for marker in (
