@@ -42,6 +42,10 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         this.identity = packageName + ":" + fieldId + ":" + sessionId;
     }
 
+    public boolean isTerminalOwned() {
+        return terminalOwned;
+    }
+
     @Override
     public boolean isSafeForTextCommands() {
         if (connection == null || editorInfo == null || terminalOwned) return false;
@@ -177,7 +181,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     private void rollbackDocument(Snapshot original, String replacement) {
         try {
             Snapshot current = snapshot();
-            if (!isValid(current) || !replacement.equals(current.text)) return;
+            if (!SoulKeysVimEditor.isValid(current) || !replacement.equals(current.text)) return;
             if (!connection.setSelection(0, current.text.length())) return;
             if (!connection.commitText(original.text, 1)) return;
             revision++;
