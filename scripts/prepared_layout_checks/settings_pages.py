@@ -236,8 +236,8 @@ for marker in (
     "android.graphics.drawable.StateListDrawable buttonBackground(",
     "button.setBackgroundTintList(null)",
     "button.setBackground(buttonBackground(normal, pressed, radius, outline))",
-    "SoulKeysTheme.functionBackground(currentTheme())",
-    "SoulKeysTheme.pressedBackground(currentTheme())",
+    "SoulKeysTheme.functionBackground(host.currentTheme())",
+    "SoulKeysTheme.pressedBackground(host.currentTheme())",
     "styleSettingsButton(button, primary, 13)",
     "styleSettingsButton(select, selected, 12)",
     "styleSettingsButton(preview, false, 12)",
@@ -254,20 +254,23 @@ if "previewIntegerOverrides.put(key, selected)" not in settings_source:
     sys.exit("Preview sliders must use transient values while dragging.")
 if "setSettingsToolbarVisible(!PAGE_HOME.equals(page))" not in settings_source:
     sys.exit("Settings toolbar visibility must use the animated fixed toolbar.")
+if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in settings_source:
+    sys.exit("Settings layout transitions must not run across the whole Activity root.")
 for marker in (
-    "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())",
     "settingsPageContainer = new FrameLayout(this)",
-    "settingsPageContainer.setLayoutTransition(createSettingsLayoutTransition())",
+    "settingsPageTransition = createSettingsLayoutTransition()",
+    "settingsPageContainer.setLayoutTransition(settingsPageTransition)",
     "transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing)",
-    "root.animate().alpha(1.0f).translationY(0.0f)",
+    "pageRoot.animate().alpha(1.0f).translationY(0.0f)",
     "settingsToolbar.animate().alpha(1.0f).translationY(0.0f)",
     "boolean settingsAnimationsEnabled()",
     "if (!settingsAnimationsEnabled())",
     "&& settingsAnimationsEnabled()",
-    "enableSmoothLayoutChanges(view)",
 ):
     if marker not in settings_source:
-        sys.exit(f"Settings UI is missing its smooth layout transition: {marker}")
+        sys.exit(f"Settings UI is missing its targeted page transition: {marker}")
+if "enableSmoothLayoutChanges(view)" in settings_source:
+    sys.exit("Settings must not install a layout animator on every generic column.")
 for marker in (
     "paletteGrid.removeAllViews()",
     "ArrayList<Button> paletteButtons",
