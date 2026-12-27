@@ -111,9 +111,9 @@ final class SoulKeysGuideProgressTest {
         SoulKeysGuideCurriculum.Guide readline = SoulKeysGuideCurriculum.build(
                 "readline", readlineLessons, Arrays.asList("Deletion and kill ring"));
         check("readline".equals(readline.mode)
-                        && readline.lessons.get(0).relatedMode.contains("Emacs")
+                        && readline.lessons.get(0).relatedMode.isEmpty()
                         && readline.lessons.get(0).practice.isCheckable(),
-                "Readline lessons must use the same model and provide an Emacs comparison");
+                "Readline lessons must use the shared model without deferred-engine comparisons");
 
         ArrayList<SoulKeysGuideCurriculum.Lesson> vimLessons =
                 new ArrayList<SoulKeysGuideCurriculum.Lesson>();
