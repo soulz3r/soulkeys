@@ -746,42 +746,21 @@ public final class SoulKeysVimMotion {
     }
 
     private static int paragraphTarget(String text, int point, boolean backwards) {
-        if (backwards) {
-            int current = lineStart(text, point);
-            int candidate = previousLineStart(text, current);
-            while (candidate >= 0 && isBlankLine(text, candidate)) {
-                candidate = previousLineStart(text, candidate);
-            }
-            if (candidate < 0) return 0;
-            if (isParagraphMacro(text, candidate) || isSectionStart(text, candidate)) {
+        int line = lineStart(text, point);
+        int candidate = backwards
+                ? previousLineStart(text, line)
+                : nextLineStart(text, lineEnd(text, line));
+        while (candidate >= 0) {
+            if (isBlankLine(text, candidate)
+                    || isSectionStart(text, candidate)
+                    || isParagraphMacro(text, candidate)) {
                 return candidate;
             }
-            while (true) {
-                int previous = previousLineStart(text, candidate);
-                if (previous < 0 || isParagraphBoundaryLine(text, previous)) break;
-                candidate = previous;
-            }
-            return firstNonBlank(text, candidate, lineEnd(text, candidate));
+            candidate = backwards
+                    ? previousLineStart(text, candidate)
+                    : nextLineStart(text, lineEnd(text, candidate));
         }
-        int position = lineStart(text, point);
-        while (position < text.length()) {
-            int end = lineEnd(text, position);
-            int next = nextLineStart(text, end);
-            if (next < 0) return text.length();
-            if (isParagraphBoundaryLine(text, next)) {
-                if (isParagraphMacro(text, next) || isSectionStart(text, next)) {
-                    return firstNonBlank(text, next, lineEnd(text, next));
-                }
-                while (next >= 0 && isBlankLine(text, next)) {
-                    int blankEnd = lineEnd(text, next);
-                    next = nextLineStart(text, blankEnd);
-                }
-                if (next < 0) return text.length();
-                return firstNonBlank(text, next, lineEnd(text, next));
-            }
-            position = next;
-        }
-        return text.length();
+        return backwards ? 0 : text.length();
     }
 
     private static int lastNonBlank(String text, int start, int end) {
