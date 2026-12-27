@@ -181,6 +181,7 @@ public final class SoulKeysProfileStore {
         value.put("textScale", preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100));
         value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1));
         value.put("style", preferences.getString(SoulKeysModeLinePresets.STYLE_KEY, "glass"));
+        value.put("accent", preferences.getString("soulkeys_mode_line_accent", "theme"));
         value.put("animationSpeed", preferences.getInt(
                 SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100));
         value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
@@ -248,6 +249,8 @@ public final class SoulKeysProfileStore {
         int textScale = value == null ? 100 : value.optInt("textScale", 100);
         int border = value == null ? 1 : value.optInt("border", 1);
         String style = value == null ? "glass" : value.optString("style", "glass");
+        String accent = value == null ? "theme" : value.optString("accent", "theme");
+        if (!"theme".equals(accent) && !accent.matches("#[0-9A-Fa-f]{6}")) accent = "theme";
         int animationSpeed = value == null ? 100 : value.optInt("animationSpeed", 100);
         if (!"glass".equals(style) && !"solid".equals(style) && !"outline".equals(style)) {
             style = "glass";
@@ -276,6 +279,7 @@ public final class SoulKeysProfileStore {
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, Math.max(75, Math.min(140, textScale)))
                 .putInt(SoulKeysModeLinePresets.BORDER_KEY, Math.max(0, Math.min(3, border)))
                 .putString(SoulKeysModeLinePresets.STYLE_KEY, style)
+                .putString("soulkeys_mode_line_accent", accent)
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY,
                         Math.max(50, Math.min(150, animationSpeed)))
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, animation)
