@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. The 0.0.8.3 Emacs command executor and behavioral tests are complete. The 0.0.8.4 learning system uses a shared curriculum for Readline and Emacs, with chapter and lesson pages, persistent completion and practice state, data-driven animated demos/self-checks, prerequisite guidance, two-way comparisons and Emacs keybinding configuration actions. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
+> **Development status:** The active development branch and app version are 0.0.8.5. The 0.0.8.4 learning system is implemented and its signed pre-release has been published. The 0.0.8.5 milestone now contains an independent Vim parser/executor, Android editor adapter, generated IME dispatch, Settings selection, modal mode-line state, and host-JVM regression coverage. Source/JVM and prepared-source CI pass; the Android candidate build and physical-device acceptance are still pending. This is not the 0.1.0 feature-complete release.
 
 ## Current state
 
@@ -22,7 +22,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
 | Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.8.4 |
+| Vim modal editing profile | Independent engine, Android adapter, IME routing, Settings selection and mode-line state implemented in 0.0.8.5; Android build and device acceptance pending |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Saved character favorites and custom character sets | Planned for 0.0.8.9 |
 
@@ -55,7 +55,9 @@ The 0.0.8.4 learning system is being built around shared, data-driven lessons fo
 
 ### Vim mode
 
-The Vim Settings page remains a roadmap/learning placeholder in 0.0.8.3. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
+The Vim profile is now selectable in Settings and has its own parser, modal state machine, command executor, Android editor adapter, and generated IME dispatch path. It does not route editing through the Emacs executor. The on-screen and physical-keyboard paths use the same Vim command grammar, and the mode line reports Normal, Insert, Replace, Visual and Operator-pending states.
+
+The supported SoulKeys Vim subset, exact command semantics, privacy rules and host-dependent limitations are specified in [docs/VIM.md](docs/VIM.md). The host-JVM regression suite covers the core parser, motions, operators, text objects, registers, search, marks, undo/redo and selected dot-repeat recipes. The current gate is a successful local Android build followed by physical-device verification in representative Android editors. Vim's guided command reference and interactive practice curriculum belong to 0.0.8.6.
 
 ## 0.1.0 product target
 
