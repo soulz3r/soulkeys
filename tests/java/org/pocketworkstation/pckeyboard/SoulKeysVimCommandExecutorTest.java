@@ -222,6 +222,13 @@ final class SoulKeysVimCommandExecutorTest {
                 "p puts the unnamed characterwise register after the cursor");
 
         executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcdef\nuvwxyz", 1);
+        executor.registers().yankBlock("XY\n12", 2, null);
+        key(executor, editor, "p", 2L);
+        check("abXYcdef\nuv12wxyz".equals(editor.text()),
+                "block register put inserts each row at the cursor's grapheme column");
+
+        executor.reset();
         editor = new SoulKeysVimFakeEditor("cat", 0);
         key(executor, editor, "R", 10L);
         key(executor, editor, "X", 11L);
