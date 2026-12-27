@@ -26,7 +26,8 @@ activity = activity_path.read_text(encoding="utf-8")
 for page_module in (
         "SoulKeysSettingsAppearancePages.java",
         "SoulKeysSettingsMotionSoundPages.java",
-        "SoulKeysSettingsFeedbackPages.java"):
+        "SoulKeysSettingsFeedbackPages.java",
+        "SoulKeysSettingsKeyboardProfilePages.java"):
     page_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard" / page_module
     if not page_path.is_file():
         sys.exit(f"Missing Settings customization owner: {page_module}")
