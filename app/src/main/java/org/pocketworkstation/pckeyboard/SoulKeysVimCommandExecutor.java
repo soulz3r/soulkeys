@@ -1443,7 +1443,8 @@ public final class SoulKeysVimCommandExecutor {
                 range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
             }
             if (range == null) return SoulKeysCommandResult.NO_OP;
-            String inserted = repeat(lastChange.insertedText, repetitions);
+            String inserted = repeat(lastChange.insertedText,
+                    explicitCount ? repetitions : 1);
             int cursor = range.start + inserted.length();
             return replaceAndRecord(editor, before, range.start, range.end,
                     inserted, cursor, cursor, false);
