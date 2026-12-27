@@ -280,7 +280,35 @@ final class SoulKeysSettingsModeLinePages {
         root.addView(row, params);
     }
 
+    private void addAccentChoices(LinearLayout root) {
+        LinearLayout section = host.section(root, "ACCENT COLOR",
+                "Use the keyboard theme accent or choose a dedicated mode-line color.");
+        String[] colors = {"theme", "#8BCF9A", "#7DD3FC", "#F6C177", "#C4A7E7", "#E78A9B"};
+        String[] labels = {"Theme", "Phosphor", "Cyan", "Amber", "Violet", "Rose"};
+        String selected = host.prefs.getString("soulkeys_mode_line_accent", "theme");
+        for (int rowIndex = 0; rowIndex < colors.length; rowIndex += 3) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = rowIndex; i < Math.min(rowIndex + 3, colors.length); i++) {
+                final String color = colors[i];
+                Button choice = host.action(labels[i], color.equalsIgnoreCase(selected), view -> {
+                    host.prefs.edit().putString("soulkeys_mode_line_accent", color).apply();
+                    saveAndRender();
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        0, host.dp(42), 1.0f);
+                if (i > rowIndex) params.leftMargin = host.dp(5);
+                row.addView(choice, params);
+            }
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));
+            if (rowIndex > 0) rowParams.topMargin = host.dp(5);
+            section.addView(row, rowParams);
+        }
+    }
+
     private void addMotion(LinearLayout root) {
+        addAccentChoices(root);
         LinearLayout surface = host.section(root, "SURFACE STYLE",
                 "Choose how the mode-line panel separates from the keyboard.");
         LinearLayout styles = new LinearLayout(host);
