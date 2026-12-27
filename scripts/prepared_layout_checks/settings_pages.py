@@ -92,12 +92,26 @@ for marker in (
     if marker not in settings_source:
         sys.exit(f"Settings guide walkthrough support is missing: {marker}")
 for marker in (
-    "pageScrollPositions.put(currentPage, settingsScrollView.getScrollY())",
-    "scroll.post(() -> scroll.scrollTo(0, restoreScrollY))",
+    "pageScrollPositions.put(currentPage, currentScrollY)",
+    "settingsPageContainer.removeAllViews()",
+    "settingsScrollView.post(() -> {",
     "soulkeys.settings.scroll_y",
+    'state.putBundle("soulkeys.settings.scroll_positions", savedScrollPositions)',
+    'state.putStringArrayList("soulkeys.settings.history", new ArrayList<String>(pageHistory))',
+    'settingsNavigation.previousPage(currentPage, pageHistory)',
+    'settingsBackButton.setContentDescription("Navigate back")',
 ):
     if marker not in settings_source:
-        sys.exit(f"Settings navigation does not preserve scroll position: {marker}")
+        sys.exit(f"Settings navigation/lifecycle contract is missing: {marker}")
+
+if "setContentView(scroll)" in settings_source:
+    sys.exit("Settings must not replace the Activity content when a page is rendered.")
+if "scroll.post(() -> scroll.scrollTo(0, restoreScrollY))" in settings_source:
+    sys.exit("Settings must restore scroll on the persistent ScrollView, not a new one.")
+render_start = settings_source.find("private void renderPage(String requestedPage, boolean recordHistory)")
+render_end = settings_source.find("\n    @Override protected void onCreate", render_start)
+if render_start < 0 or render_end < 0 or "setContentView(" in settings_source[render_start:render_end]:
+    sys.exit("Settings renderPage must update the persistent page container only.")
 
 for marker in (
     "addGuideQuickStart(root, true)",
@@ -169,15 +183,15 @@ for marker in (
     "styleSettingsButton(preview, false, 12)",
     "styleSettingsButton(chip, active, 20)",
     "styleSettingsButton(tile, selected, 12)",
-    "styleSettingsButton(back, false, 14)",
+    "styleSettingsButton(settingsBackButton, false, 14)",
 ):
     if marker not in settings_source:
         sys.exit(f"Settings buttons are missing visible palette styling: {marker}")
 
-if "scroll.animate().alpha" in settings_source or "scroll.setAlpha(0.96f)" in settings_source:
-    sys.exit("Settings navigation must not fade or slide the entire screen on every rebuild.")
-if "scroll.setAlpha(1.0f)" not in settings_source or "scroll.setTranslationY(0.0f)" not in settings_source:
-    sys.exit("Settings content must be laid out at its final position without a transition flash.")
+if "setContentView(settingsRoot)" not in settings_source:
+    sys.exit("Settings must install its Activity root exactly once and reuse it.")
+if "settingsToolbar.setVisibility(PAGE_HOME.equals(page) ? View.GONE : View.VISIBLE)" not in settings_source:
+    sys.exit("Settings toolbar visibility must be independent of the scrolling page content.")
 
 if "Standard QWERTY layout" not in settings_source or "Terminal layout" not in settings_source:
     sys.exit("Settings must expose both selectable keyboard layouts.")
