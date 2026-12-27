@@ -47,6 +47,15 @@
         }
 
         SoulKeysVimEngine.Mode mode = mSoulKeysVimCommandExecutor.engine().mode();
+        if (mode != SoulKeysVimEngine.Mode.INSERT
+                && mode != SoulKeysVimEngine.Mode.REPLACE) {
+            if ("Left".equals(key)) key = "h";
+            else if ("Right".equals(key)) key = "l";
+            else if ("Up".equals(key)) key = "k";
+            else if ("Down".equals(key)) key = "j";
+            else if ("Home".equals(key)) key = "0";
+            else if ("End".equals(key)) key = "$";
+        }
         boolean control = mSoulKeysInputController.isControlActive();
         boolean meta = mSoulKeysInputController.isMetaActive();
         if (meta) return false;
