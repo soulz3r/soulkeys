@@ -126,21 +126,23 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 
 **Goal:** deliver a dependable, genuinely modal Vim-style editor profile for Android. Vim must own its grammar and state; it must never borrow the Emacs dispatcher or pretend a consumed key is a successful edit. The normative command list and exact behavior live in [the Vim command contract](docs/VIM.md).
 
-- [ ] Implement an independent pure-Java Vim keymap, parser/state machine, command executor and Android editor adapter.
-- [ ] Implement Normal, Insert, Replace, Visual character, Visual line, Visual block and Operator-pending states, including cancellation and input-session reset.
-- [ ] Implement typed motions with explicit inclusive, exclusive and linewise ranges; support composable counts and count multiplication.
-- [ ] Implement word/WORD motions, line and paragraph navigation, character find/till/repeat, matching delimiters and sentence motions.
-- [ ] Implement d/c/y, indent/dedent/re-indent, case operators, doubled line operators, line-tail commands, paste, join, substitute and replace.
-- [ ] Implement inner/around text objects for words, WORDs, quotes, brackets, braces and paragraphs.
-- [ ] Implement unnamed, named, append, yank, numbered-delete, small-delete and black-hole registers with characterwise/linewise types.
-- [ ] Implement session marks, forward/reverse search, repeat-search, word-under-cursor search and safe wrap behavior.
-- [ ] Implement independent bounded undo/redo transactions and dot-repeat recipes, with external-edit detection.
-- [ ] Make motion and edit boundaries grapheme-safe for Unicode text, including combining sequences and joined emoji.
-- [ ] Route touch and hardware input through one normalized key grammar; make every required command reachable on the on-screen keyboard.
-- [ ] Expose accurate Vim mode and pending-command state in the mode line; reset state on profile/editor/session changes.
-- [ ] Add behavioral fake-editor tests for final text, cursor, selection, mode, pending parser state, registers, marks, search, undo and repeat.
-- [ ] Add prepared-source checks proving Vim routes to its own engine/adapter and cannot fall through to Emacs execution.
-- [ ] Verify the exact build on a physical phone in at least two Android editor apps and record unsupported host capabilities honestly.
+- [x] Implement an independent pure-Java Vim keymap, parser/state machine, command executor and dedicated Android editor adapter.
+- [x] Implement Normal, Insert, Replace, Visual character, Visual line, Visual block and Operator-pending states, including cancellation and input-session reset.
+- [x] Implement typed motions with explicit inclusive, exclusive and linewise ranges; support composable counts and count multiplication.
+- [x] Implement word/WORD motions, line and paragraph navigation, character find/till/repeat, matching delimiters and sentence motions; viewport-dependent motions remain explicitly unsupported without host geometry.
+- [x] Implement d/c/y, indent/dedent, case operators, doubled line operators, line-tail commands, paste, join, substitute and replace.
+- [ ] Implement the configurable re-indent operator; it remains unsupported until an indentation profile is exposed to the engine.
+- [x] Implement inner/around text objects for words, WORDs, quotes, brackets, braces and paragraphs.
+- [x] Implement unnamed, named, append, yank, numbered-delete, small-delete and black-hole registers with characterwise/linewise types.
+- [x] Implement session marks, forward/reverse search, repeat-search, word-under-cursor search and safe wrap behavior.
+- [ ] Complete dot-repeat coverage for every change family, including Visual-block edits; the current regression-tested subset is documented in the test suite.
+- [x] Implement independent bounded undo/redo transactions with external-edit detection.
+- [x] Make motion and edit boundaries grapheme-safe for Unicode text, including combining sequences and joined emoji.
+- [x] Route touch and hardware input through the independent normalized Vim command path; physical/on-screen parity still requires device acceptance.
+- [x] Expose Vim mode and pending-command state in the mode line; reset state on profile/editor/session changes.
+- [ ] Expand fake-editor tests to cover every documented command and final text, cursor, selection, mode, pending parser state, registers, marks, search, undo and repeat.
+- [x] Add prepared-source checks proving Vim routes to its own engine/adapter and cannot fall through to Emacs execution.
+- [ ] Build the exact Android candidate and verify it on a physical phone in at least two Android editor apps; record unsupported host capabilities honestly.
 
 The 0.0.8.5 profile is a documented SoulKeys Vim subset, not a claim of full desktop Vim, Ex, Vimscript, plugin or terminal compatibility. A command is not done until its behavior is tested and reachable from touch input.
 
