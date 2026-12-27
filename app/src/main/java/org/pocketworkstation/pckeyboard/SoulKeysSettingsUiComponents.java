@@ -155,11 +155,14 @@ final class SoulKeysSettingsUiComponents {
 
     void enableSmoothLayoutChanges(ViewGroup group) {
         LayoutTransition transition = new LayoutTransition();
-        transition.setDuration(LayoutTransition.APPEARING, 175);
-        transition.setDuration(LayoutTransition.DISAPPEARING, 135);
-        transition.setDuration(LayoutTransition.CHANGE_APPEARING, 210);
-        transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, 210);
-        transition.setDuration(LayoutTransition.CHANGING, 210);
+        int appearing = host.settingsAnimationsEnabled() ? 175 : 0;
+        int disappearing = host.settingsAnimationsEnabled() ? 135 : 0;
+        int resizing = host.settingsAnimationsEnabled() ? 210 : 0;
+        transition.setDuration(LayoutTransition.APPEARING, appearing);
+        transition.setDuration(LayoutTransition.DISAPPEARING, disappearing);
+        transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing);
+        transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, resizing);
+        transition.setDuration(LayoutTransition.CHANGING, resizing);
         DecelerateInterpolator easing = new DecelerateInterpolator();
         transition.setInterpolator(LayoutTransition.APPEARING, easing);
         transition.setInterpolator(LayoutTransition.DISAPPEARING, easing);
