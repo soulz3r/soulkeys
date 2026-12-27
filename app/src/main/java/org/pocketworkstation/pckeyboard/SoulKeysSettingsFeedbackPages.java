@@ -186,7 +186,7 @@ final class SoulKeysSettingsFeedbackPages {
         String weight = host.prefs.getString("soulkeys_preview_weight", "medium");
         int style = "regular".equals(weight) ? Typeface.NORMAL : Typeface.BOLD;
         demo.setTypeface(Typeface.create(family, style));
-        demo.setTextSize(Math.max(20, Math.min(34, host.prefs.getInt("soulkeys_preview_size", 26))));
+        demo.setTextSize(Math.max(20, Math.min(34, host.previewIntegerSetting("soulkeys_preview_size", 26))));
         String textChoice = host.prefs.getString("soulkeys_preview_text_color", "accent");
         int foreground = host.accentColor();
         if ("key".equals(textChoice)) foreground = host.textColor();
@@ -200,27 +200,27 @@ final class SoulKeysSettingsFeedbackPages {
         }
         demo.setTextColor(foreground);
         int opacity = Math.max(20, Math.min(100,
-                host.prefs.getInt("soulkeys_preview_opacity", 100)));
+                host.previewIntegerSetting("soulkeys_preview_opacity", 100)));
         demo.setAlpha(opacity / 100.0f);
-        int demoWidth = SoulKeysPreviewSettings.integer(host.prefs, "soulkeys_preview_width");
-        int demoHeight = SoulKeysPreviewSettings.integer(host.prefs, "soulkeys_preview_height");
+        int demoWidth = host.previewTypedIntegerSetting("soulkeys_preview_width");
+        int demoHeight = host.previewTypedIntegerSetting("soulkeys_preview_height");
         LinearLayout.LayoutParams demoParams = (LinearLayout.LayoutParams) demo.getLayoutParams();
         if (demoParams != null) {
             demoParams.width = demoWidth > 0 ? host.dp(demoWidth) : LinearLayout.LayoutParams.WRAP_CONTENT;
             demoParams.height = host.dp(demoHeight);
             demoParams.gravity = Gravity.CENTER;
             demoParams.leftMargin = host.dp(Math.max(-48, Math.min(48,
-                    host.prefs.getInt("soulkeys_preview_offset_x", 0))));
+                    host.previewIntegerSetting("soulkeys_preview_offset_x", 0))));
             demoParams.topMargin = host.dp(Math.max(-48, Math.min(48,
-                    host.prefs.getInt("soulkeys_preview_offset_y", 0))));
+                    host.previewIntegerSetting("soulkeys_preview_offset_y", 0))));
             demo.setLayoutParams(demoParams);
         }
         demo.setMinWidth(host.dp(44));
         if (Build.VERSION.SDK_INT >= 21) {
-            demo.setElevation(host.dp(SoulKeysPreviewSettings.integer(host.prefs, "soulkeys_preview_shadow")));
+            demo.setElevation(host.dp(host.previewTypedIntegerSetting("soulkeys_preview_shadow")));
         }
         int padding = host.dp(Math.max(0, Math.min(16,
-                host.prefs.getInt("soulkeys_preview_padding", 5))));
+                host.previewIntegerSetting("soulkeys_preview_padding", 5))));
         demo.setPadding(padding, padding, padding, padding);
         String background = host.prefs.getString("soulkeys_preview_background", "none");
         if ("none".equals(background)) {
@@ -235,13 +235,13 @@ final class SoulKeysSettingsFeedbackPages {
         shape.setColor(fill);
         String kind = host.prefs.getString("soulkeys_preview_shape", "rounded");
         float radius = host.dp(Math.max(0, Math.min(24,
-                host.prefs.getInt("soulkeys_preview_radius", 8))));
+                host.previewIntegerSetting("soulkeys_preview_radius", 8))));
         if ("pill".equals(kind)) radius = host.dp(36);
         else if ("square".equals(kind)) radius = 0;
         else if ("keycap".equals(kind)) radius = host.dp(5);
         shape.setCornerRadius(radius);
         int border = Math.max(0, Math.min(3,
-                host.prefs.getInt("soulkeys_preview_border_width", 0)));
+                host.previewIntegerSetting("soulkeys_preview_border_width", 0)));
         if (border > 0) shape.setStroke(host.dp(border), host.accentColor());
         demo.setBackground(shape);
     }
