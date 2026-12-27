@@ -336,6 +336,19 @@ final class SoulKeysVimCommandExecutorTest {
         check(replaceRepeat == SoulKeysCommandResult.EXECUTED
                         && "XXt".equals(editor.text()),
                 "dot repeats a grapheme replacement over the same relative range");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("HELLO WORLD", 0);
+        key(executor, editor, "g", 30L);
+        key(executor, editor, "u", 31L);
+        key(executor, editor, "w", 32L);
+        check("hello WORLD".equals(editor.text()),
+                "guw lowercases the selected word");
+        editor.setSelection(6, 6);
+        SoulKeysCommandResult caseRepeat = key(executor, editor, ".", 33L).result;
+        check(caseRepeat == SoulKeysCommandResult.EXECUTED
+                        && "hello world".equals(editor.text()),
+                "dot repeats a case operator over the next motion range");
     }
 
     private static void testSearchAndMarks() {
