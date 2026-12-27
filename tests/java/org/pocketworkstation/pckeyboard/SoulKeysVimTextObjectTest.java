@@ -11,7 +11,9 @@ final class SoulKeysVimTextObjectTest {
         testWords();
         testQuotes();
         testDelimiters();
+        testSentences();
         testParagraphs();
+        testTags();
         testMissingObjects();
     }
 
@@ -89,6 +91,54 @@ final class SoulKeysVimTextObjectTest {
         check(selection.found && text.substring(selection.range.start, selection.range.end)
                         .equals("(b)"),
                 "closing-delimiter alias selects the same balanced pair");
+
+        selection = SoulKeysVimTextObject.select(text, 7, "ib", 2);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("(a(b)c)"),
+                "counted ib expands to the requested enclosing parenthesis block");
+
+        text = "f{a{b}c}";
+        selection = SoulKeysVimTextObject.select(text, 4, "iB", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("b"),
+                "iB selects the inner brace block");
+        selection = SoulKeysVimTextObject.select(text, 4, "aB", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("{b}"),
+                "aB includes the braces around a block");
+
+        text = "wrap <node>value</node> tail";
+        selection = SoulKeysVimTextObject.select(text, 13, "i<", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("node"),
+                "i< selects the contents of the nearest angle block");
+        selection = SoulKeysVimTextObject.select(text, 13, "a>", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("<node>"),
+                "a> is an alias for the around angle block");
+
+        text = "f(a\\)b)";
+        selection = SoulKeysVimTextObject.select(text, 4, "i(", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("a\\)b"),
+                "escaped closing delimiters do not terminate an enclosing block");
+    }
+
+    private static void testSentences() {
+        String text = "One. Two!)\\n\\nThree?";
+        SoulKeysVimTextObject.Selection selection =
+                SoulKeysVimTextObject.select(text, 1, "is", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("One."),
+                "is selects the current sentence without following whitespace");
+        selection = SoulKeysVimTextObject.select(text, 1, "as", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("One. "),
+                "as includes the adjacent trailing sentence separator");
+        selection = SoulKeysVimTextObject.select(text, 1, "is", 2);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("One. Two!)"),
+                "a counted sentence object spans the requested sentence count");
     }
 
     private static void testParagraphs() {
@@ -108,6 +158,34 @@ final class SoulKeysVimTextObjectTest {
         check(selection.found && text.substring(selection.range.start, selection.range.end)
                         .equals("next\nparagraph"),
                 "paragraph object resolves the paragraph under the cursor");
+    }
+
+    private static void testTags() {
+        String text = "<root><node data=\">\">value</node></root>";
+        int cursor = text.indexOf("value") + 1;
+        SoulKeysVimTextObject.Selection selection =
+                SoulKeysVimTextObject.select(text, cursor, "it", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("value"),
+                "it matches nested tag names and ignores > characters inside quoted attributes");
+        selection = SoulKeysVimTextObject.select(text, cursor, "at", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("<node data=\">\">value</node>"),
+                "at includes the matching opening and closing tags");
+        selection = SoulKeysVimTextObject.select(text, cursor, "at", 2);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("<root><node data=\">\">value</node></root>"),
+                "counted at expands to the enclosing parent tag");
+
+        text = "<root><br/><item>ok</item></root>";
+        selection = SoulKeysVimTextObject.select(text, text.indexOf("ok"), "it", 1);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("ok"),
+                "self-closing and void tags do not corrupt tag pairing");
+
+        selection = SoulKeysVimTextObject.select("<root><item>oops</root>", 14, "it", 1);
+        check(!selection.found,
+                "malformed tag nesting never fabricates a tag block");
     }
 
     private static void testMissingObjects() {
