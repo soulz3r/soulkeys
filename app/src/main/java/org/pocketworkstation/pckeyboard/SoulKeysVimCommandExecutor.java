@@ -360,6 +360,21 @@ public final class SoulKeysVimCommandExecutor {
                 && SoulKeysVimMotion.isNonBlankAt(before.text, operationPoint)) {
             operatorMotion = "E";
         }
+        boolean explicitSelection = isVisual(command.sourceMode)
+                || "line".equals(command.motion);
+        if (command.textObject == null && !explicitSelection) {
+            SoulKeysVimMotion.Move preflight = SoulKeysVimMotion.move(
+                    before.text, operationPoint, operatorMotion, command.count,
+                    goalColumn, command.explicitCount);
+            if (!preflight.supported) {
+                if ("c".equals(command.operator)) engine.cancelToNormal();
+                return SoulKeysCommandResult.UNSUPPORTED;
+            }
+            if (!preflight.found) {
+                if ("c".equals(command.operator)) engine.cancelToNormal();
+                return SoulKeysCommandResult.NO_OP;
+            }
+        }
         SoulKeysVimMotion.Range range = resolveOperatorRange(
                 command, before, operatorMotion);
         if (range == null) {
