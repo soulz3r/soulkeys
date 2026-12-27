@@ -50,6 +50,13 @@ The user's 500,000-line request is treated as a desire for a substantial product
 
 ## Session entries
 
+### 2026-12-28 00:32 +06:00 — settings destination wiring confirmed
+
+- **Task:** Close the settings-launch side of the globe route audit.
+- **Changes:** Added prepared-source assertions that `SoulKeysSettingsActivity` is declared as an internal activity and exposes `PAGE_EXTRA` / `PAGE_KEYBOARD` for the globe destination. Clarified README wording so the historical 0.0.8.7 tap behavior is not confused with the 0.1.0 target.
+- **Verification:** Inspected `scripts/prepare_source/resources.py`; it registers `SoulKeysSettingsActivity` with `android:exported="false"`. Confirmed the activity declares `PAGE_EXTRA` and `PAGE_KEYBOARD`. Regression checks are authored but not run locally.
+- **Next:** Inspect mode-line press-time capture and touch dispatch for short/long press correctness; then finish the broader audit.
+
 ### 2026-12-28 00:30 +06:00 — globe routing audit and first behavior correction
 
 - **Task:** Continue `0.1.0-01` runtime audit; correct a directly observed mismatch against the user's requested globe behavior.
