@@ -269,11 +269,6 @@ public final class SoulKeysVimEngine {
             if ("g".equals(key) || "e".equals(key) || "E".equals(key)) {
                 return completeOperator("g" + key, null);
             }
-            if (oneOf(key, "u", "U", "~")) {
-                pendingOperator = "g" + key;
-                pendingSince = now;
-                return result(Status.MODE_CHANGED, null);
-            }
             return invalid();
         }
         if ("g".equals(key)) return motion("gg");
@@ -295,6 +290,7 @@ public final class SoulKeysVimEngine {
             operatorCount = effectiveCount();
             operatorHasCount = hasCount;
             clearCount();
+            pendingSince = now;
             mode = Mode.OPERATOR_PENDING;
             return result(Status.MODE_CHANGED, null);
         }
