@@ -147,7 +147,7 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     def with_mode_line(root: ET.Element, row_count: int) -> ET.Element:
         clone = ET.fromstring(ET.tostring(root, encoding="utf-8"))
         mode_row = ET.Element("Row", {
-            keyboard_attr("keyHeight"): "30dp",
+            keyboard_attr("keyHeight"): "44dp",
             keyboard_attr("verticalGap"): "0px",
         })
         mode_row.append(ET.Element("Key", {
