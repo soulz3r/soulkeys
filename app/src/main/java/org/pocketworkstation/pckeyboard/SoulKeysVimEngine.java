@@ -359,6 +359,7 @@ public final class SoulKeysVimEngine {
     }
 
     private Result findInput(String target) {
+        if ("Space".equals(target)) target = " ";
         if (isNamedControl(target) || target.length() == 0) return invalid();
         String find = prefix + target;
         int n = pendingOperator == null ? effectiveCount()
@@ -380,6 +381,7 @@ public final class SoulKeysVimEngine {
     }
 
     private Result replaceInput(String target) {
+        if ("Space".equals(target)) target = " ";
         if (isNamedControl(target) || target.length() == 0) return invalid();
         int n = effectiveCount();
         String register = selectedRegister;
@@ -582,6 +584,7 @@ public final class SoulKeysVimEngine {
     }
 
     private static String normalize(String key) {
+        if (" ".equals(key)) return "Space";
         String value = key.trim();
         if ("Esc".equalsIgnoreCase(value) || "Escape".equalsIgnoreCase(value)) return "Esc";
         if ("Return".equalsIgnoreCase(value) || "Enter".equalsIgnoreCase(value)) return "Enter";
