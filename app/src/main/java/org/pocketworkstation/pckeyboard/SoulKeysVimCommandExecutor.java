@@ -279,13 +279,21 @@ public final class SoulKeysVimCommandExecutor {
 
     private SoulKeysCommandResult executeOperator(SoulKeysVimEngine.Command command,
             SoulKeysVimEditor editor, SoulKeysVimEditor.Snapshot before) {
-        if (before == null || !editor.isWritable()) return before == null
-                ? SoulKeysCommandResult.UNSUPPORTED : SoulKeysCommandResult.FAILED;
+        if (before == null || !editor.isWritable()) {
+            if ("c".equals(command.operator)) engine.cancelToNormal();
+            return before == null ? SoulKeysCommandResult.UNSUPPORTED : SoulKeysCommandResult.FAILED;
+        }
         if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_BLOCK) {
-            return executeVisualBlockOperator(command, editor, before);
+            SoulKeysCommandResult blockResult = executeVisualBlockOperator(command, editor, before);
+            if ("c".equals(command.operator)
+                    && blockResult != SoulKeysCommandResult.EXECUTED) engine.cancelToNormal();
+            return blockResult;
         }
         SoulKeysVimMotion.Range range = resolveOperatorRange(command, before);
-        if (range == null) return SoulKeysCommandResult.NO_OP;
+        if (range == null) {
+            if ("c".equals(command.operator)) engine.cancelToNormal();
+            return SoulKeysCommandResult.NO_OP;
+        }
         int start = range.start;
         int end = range.end;
         if (start < 0 || end < start || end > before.text.length()) {
@@ -306,7 +314,10 @@ public final class SoulKeysVimCommandExecutor {
         }
         if ("d".equals(command.operator) || "c".equals(command.operator)) {
             String killed = before.text.substring(start, end);
-            if (!editor.replace(start, end, "")) return SoulKeysCommandResult.FAILED;
+            if (!editor.replace(start, end, "")) {
+                if ("c".equals(command.operator)) engine.cancelToNormal();
+                return SoulKeysCommandResult.FAILED;
+            }
             registers.delete(killed,
                     range.kind == SoulKeysVimMotion.RangeKind.LINEWISE
                             ? SoulKeysVimRegisters.Kind.LINEWISE
