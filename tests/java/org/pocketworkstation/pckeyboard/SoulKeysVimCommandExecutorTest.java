@@ -255,11 +255,11 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "w", 6L);
         key(executor, editor, "o", 7L);
         key(executor, editor, "Enter", 8L);
-        check(editor.cursor() == 4,
-                "forward search accepts a query and moves to its first match");
-        key(executor, editor, "n", 9L);
         check(editor.cursor() == 8,
-                "n repeats the accepted search");
+                "forward search starts after the cursor and finds the next occurrence");
+        key(executor, editor, "n", 9L);
+        check(editor.cursor() == 4,
+                "n wraps to the next occurrence after reaching the document end");
 
         key(executor, editor, "a", 10L);
         check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
