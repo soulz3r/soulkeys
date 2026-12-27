@@ -5,7 +5,12 @@
 - Start the dedicated Vim engine milestone on the published 0.0.8.4 baseline.
 - Specify the Normal, Insert, Replace, Visual and Operator-pending state model, composable counts, typed motions, operators, text objects, registers, marks, search, independent undo and dot-repeat in `docs/VIM.md`.
 - Require grapheme-safe cursor/edit boundaries, explicit Android editor capabilities, terminal ownership and strict password/no-personalized-learning protections.
-- Keep Vim resolution and execution independent from the Emacs dispatcher and require touch/hardware behavioral parity.
+- Add the dedicated Vim Android editor adapter and route generated IME text, touch keys and hardware keys through the independent Vim executor.
+- Enable Vim in the Settings profile selector and expose Normal, Insert, Replace, Visual and Operator-pending status in the mode line.
+- Finalize Insert/Replace undo transactions and collapse Visual selections when the Android input session ends.
+- Extend host-JVM coverage for dot-repeat of Insert, change, replacement, linewise delete and case-operator changes; test previous-context marks and grapheme-aware search editing.
+- Add prepared-source assertions for independent Vim routing, privacy-safe editor access, Settings selection, mode-line reporting and lifecycle cleanup.
+- Source/JVM and prepared-source CI pass. Android compilation and physical-device acceptance remain required before this milestone can be called complete.
 
 
 ## 0.0.8.4 — Beginner-friendly editing tutorials and configuration (development)
