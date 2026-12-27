@@ -49,11 +49,11 @@ public final class SoulKeysModeLinePresets {
     }
 
     private static final String ALL =
-            "brand,mode,status,engine,detail,suggestions,position,selection,search,prefix,modifiers,custom,language";
+            "brand,mode,status,engine,layout,detail,suggestions,position,selection,search,prefix,modifiers,custom,language";
     private static final String DEFAULT_ORDER =
-            "engine,detail,selection,search,prefix,modifiers,position,suggestions,custom,brand,mode,status,language";
+            "engine,layout,detail,selection,search,prefix,modifiers,position,suggestions,custom,brand,mode,status,language";
     private static final String DEFAULT_VISIBLE =
-            "engine,detail,selection,search,prefix,modifiers,position,suggestions";
+            "engine,layout,detail,selection,search,prefix,modifiers,position,suggestions";
     private static final String EDITOR =
             "mode,status,detail,suggestions,position,language";
     private static final String STATUS =
@@ -89,10 +89,10 @@ public final class SoulKeysModeLinePresets {
         p("utility", "Utility", ALL, "status,suggestions,position,language", 1, 2, 100, 24, 5, 3, 94, "none"),
         p("bare", "Bare", ALL, "mode,position", 0, 0, 68, 18, 2, 0, 52, "none"),
         p("developer-hud", "Developer HUD", ALL,
-                "engine,selection,search,prefix,modifiers,detail,position,language",
+                "engine,layout,selection,search,prefix,modifiers,detail,position,language",
                 1, 0, 100, 36, 6, 8, 94, "scan"),
         p("command-flow", "Command Flow", ALL,
-                "engine,prefix,suggestions,modifiers,position,language",
+                "engine,layout,prefix,suggestions,modifiers,position,language",
                 1, 0, 100, 34, 8, 10, 96, "breathe"),
         p("selection-focus", "Selection Focus", ALL,
                 "engine,selection,detail,position,language",
