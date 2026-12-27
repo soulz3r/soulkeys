@@ -186,7 +186,8 @@ JAVA_LIMITS = {
     "SoulKeysGuidePractice.java": 450,
     "SoulKeysGuideScenarioCatalog.java": 350,
     "SoulKeysReadline.java": 300,
-    "SoulKeysEmacsCommandExecutor.java": 700,
+    "SoulKeysEmacsCommandExecutor.java": 570,
+    "SoulKeysEmacsTextOperations.java": 220,
 }
 for filename, limit in JAVA_LIMITS.items():
     path = JAVA_SOURCE / filename
@@ -214,6 +215,7 @@ required_foundation_sources = {
     "SoulKeysModeAndReadlineTest.java",
     "SoulKeysKeymapTest.java",
     "SoulKeysProfileThemeSoundTest.java",
+    "SoulKeysEmacsTextOperations.java",
     "SoulKeysEmacsCommandExecutorTestSupport.java",
     "SoulKeysEmacsNavigationTest.java",
     "SoulKeysEmacsRegionTest.java",

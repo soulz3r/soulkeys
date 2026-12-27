@@ -33,6 +33,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsIncrementalSearch.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsKillRing.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsLineNavigation.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsTextOperations.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutor.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCommands.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalForwarder.java" \
