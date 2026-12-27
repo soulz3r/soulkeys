@@ -129,7 +129,7 @@ final class SoulKeysVimCommandExecutorTest {
         editor = new SoulKeysVimFakeEditor("one\ntwo", 0);
         key(executor, editor, "d", 4L);
         key(executor, editor, "w", 5L);
-        check("\\ntwo".equals(editor.text())
+        check("\ntwo".equals(editor.text())
                         && "one".equals(executor.registers().get(null).text),
                 "dw at column one of the next line uses Vim's cross-line exclusive exception");
 
