@@ -461,7 +461,7 @@ final class SoulKeysSettingsAppearancePages {
                     try {
                         Color.parseColor(color);
                         if (!color.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) {
-                            throw new host.IllegalArgumentException("Invalid hexadecimal color.");
+                            throw new IllegalArgumentException("Invalid hexadecimal color.");
                         }
                         host.prefs.edit().putString(storageKey,
                                 color.toUpperCase(java.util.Locale.ROOT))
