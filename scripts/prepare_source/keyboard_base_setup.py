@@ -4,7 +4,6 @@ from .common import *
 
 
 def prepare_base_view_setup(base_text: str) -> str:
-    base_text = base_view.read_text(encoding="utf-8")
     import_anchor = "import android.graphics.PorterDuff;\n"
     if base_text.count(import_anchor) != 1:
         fail("Could not locate graphics imports for key settings")
