@@ -72,6 +72,7 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
                 .putInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
                 .putString(SoulKeysModeLinePresets.STYLE_KEY, "glass")
+                .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, preset.animation)
                 .apply();
     }
@@ -245,6 +246,7 @@ final class SoulKeysSettingsModeLinePages {
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
         addStepper(section, "Text scale", SoulKeysModeLinePresets.TEXT_SCALE_KEY, 75, 140, 5, 100, "%");
         addStepper(section, "Border width", SoulKeysModeLinePresets.BORDER_KEY, 0, 3, 1, 1, " dp");
+        addStepper(section, "Animation speed", SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 50, 150, 10, 100, "%");
     }
 
     private void addStepper(LinearLayout root, String label, String key,
