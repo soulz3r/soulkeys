@@ -26,6 +26,7 @@ final class SoulKeysModeLineTest {
             SoulKeysModeLine.ComponentId.MODE,
             SoulKeysModeLine.ComponentId.STATUS,
             SoulKeysModeLine.ComponentId.ENGINE,
+            SoulKeysModeLine.ComponentId.LAYOUT,
             SoulKeysModeLine.ComponentId.DETAIL,
             SoulKeysModeLine.ComponentId.SUGGESTIONS,
             SoulKeysModeLine.ComponentId.POSITION,
@@ -95,6 +96,7 @@ final class SoulKeysModeLineTest {
                         && defaults.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE
                         && defaults.order().get(8) == SoulKeysModeLine.ComponentId.CUSTOM
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SEARCH)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
@@ -209,6 +211,7 @@ final class SoulKeysModeLineTest {
                     "R", "SEARCH", "DETAIL", "Ln 12 · Col 4",
                     "C-x C-f  ·  C-x u")
                     .with(SoulKeysModeLine.ComponentId.ENGINE, "READLINE")
+                    .with(SoulKeysModeLine.ComponentId.LAYOUT, "TERMINAL")
                     .with(SoulKeysModeLine.ComponentId.SELECTION, "MARK")
                     .with(SoulKeysModeLine.ComponentId.SEARCH, "SEARCH")
                     .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
