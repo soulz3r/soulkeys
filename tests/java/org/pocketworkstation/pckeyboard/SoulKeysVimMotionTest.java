@@ -86,6 +86,21 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abc\ndef\nghi", 8, "gg", 2, -1, true);
         check(move.target == 4,
                 "counted gg moves to the requested line");
+        move = SoulKeysVimMotion.move("abc", 2, "go", 1, -1, false);
+        check(move.target == 0 && !move.linewise,
+                "go defaults to the first byte of the buffer");
+        move = SoulKeysVimMotion.move("abc\\nxyz", 0, "go", 5, -1, true);
+        check(move.target == 4,
+                "5go moves to the fifth UTF-8 byte");
+        move = SoulKeysVimMotion.move("aé😀z", 0, "go", 3, -1, true);
+        check(move.target == 1,
+                "go never lands inside a UTF-8 multibyte character");
+        move = SoulKeysVimMotion.move("aé😀z", 0, "go", 5, -1, true);
+        check(move.target == 3,
+                "go resolves a byte inside an emoji to the emoji grapheme boundary");
+        move = SoulKeysVimMotion.move("aé😀z", 0, "go", 99, -1, true);
+        check(move.target == 5,
+                "go clamps positions beyond the buffer to the end");
     }
 
     private static void testWordMotions() {
