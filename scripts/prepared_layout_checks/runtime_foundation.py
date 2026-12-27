@@ -23,6 +23,14 @@ for marker in (
 
 activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 activity = activity_path.read_text(encoding="utf-8")
+for page_module in (
+        "SoulKeysSettingsAppearancePages.java",
+        "SoulKeysSettingsMotionSoundPages.java",
+        "SoulKeysSettingsFeedbackPages.java"):
+    page_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard" / page_module
+    if not page_path.is_file():
+        sys.exit(f"Missing Settings customization owner: {page_module}")
+    activity += "\\n" + page_path.read_text(encoding="utf-8")
 for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
                "MOTION INTENSITY", "INTERRUPTION BEHAVIOUR",
