@@ -347,7 +347,7 @@ public final class SoulKeysVimCommandExecutor {
             if ("c".equals(command.operator)) engine.cancelToNormal();
             return SoulKeysCommandResult.NO_OP;
         }
-        if (operatorMotion.length() > 1
+        if (operatorMotion != null && operatorMotion.length() > 1
                 && ("f".equals(operatorMotion.substring(0, 1))
                     || "F".equals(operatorMotion.substring(0, 1))
                     || "t".equals(operatorMotion.substring(0, 1))
