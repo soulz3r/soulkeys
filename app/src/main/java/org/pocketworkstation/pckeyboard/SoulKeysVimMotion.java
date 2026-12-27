@@ -1064,25 +1064,27 @@ public final class SoulKeysVimMotion {
     }
 
     private static int matchingDelimiter(String text, int point) {
-        if (text.isEmpty()) return -1;
+        if (text.isEmpty() || point < 0 || point >= text.length()) return -1;
+        int lineEnd = lineEnd(text, point);
         int offset = snapToBoundary(text, Math.max(0, point));
-        if (offset >= text.length()) return -1;
-        while (offset < text.length()
+        while (offset < lineEnd
                 && (!isOpen(text.codePointAt(offset))
                     && !isClose(text.codePointAt(offset))
-                    || isEscapedDelimiter(text, offset))) {
+                    || isEscapedDelimiter(text, offset)
+                    || isInsideQuoteOnLine(text, offset))) {
             int next = nextBoundary(text, offset);
             if (next <= offset) return -1;
             offset = next;
         }
-        if (offset >= text.length()) return -1;
+        if (offset >= lineEnd) return -1;
         int cp = text.codePointAt(offset);
         int direction = isOpen(cp) ? 1 : -1;
         int depth = 0;
         int cursor = offset;
         while (cursor >= 0 && cursor < text.length()) {
             int current = text.codePointAt(cursor);
-            if (!isEscapedDelimiter(text, cursor)) {
+            if (!isEscapedDelimiter(text, cursor)
+                    && !isInsideQuoteOnLine(text, cursor)) {
                 if (direction > 0) {
                     if (current == cp) depth++;
                     else if (current == matchingClose(cp)) {
@@ -1101,6 +1103,23 @@ public final class SoulKeysVimMotion {
                     ? nextBoundary(text, cursor) : previousBoundary(text, cursor);
         }
         return -1;
+    }
+
+    private static boolean isInsideQuoteOnLine(String text, int offset) {
+        int start = lineStart(text, offset);
+        char quote = 0;
+        for (int position = start; position < offset;) {
+            int codePoint = text.codePointAt(position);
+            if (quote == 0) {
+                if (codePoint == '"' || codePoint == '\'') quote = (char) codePoint;
+            } else if (codePoint == quote && !isEscapedDelimiter(text, position)) {
+                quote = 0;
+            }
+            int next = nextBoundary(text, position);
+            if (next <= position) break;
+            position = next;
+        }
+        return quote != 0;
     }
 
     private static boolean isEscapedDelimiter(String text, int offset) {
