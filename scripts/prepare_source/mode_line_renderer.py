@@ -127,6 +127,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 modeLinePrefs.getInt("soulkeys_mode_line_radius", 8))) * unit;
         int panelOpacity = Math.max(20, Math.min(100,
                 modeLinePrefs.getInt("soulkeys_mode_line_opacity", 92)));
+        String panelStyle = modeLinePrefs.getString("soulkeys_mode_line_style", "glass");
+        int borderWidth = Math.max(0, Math.min(3,
+                modeLinePrefs.getInt("soulkeys_mode_line_border", 1)));
         String modeLineAnimation = modeLinePrefs.getBoolean("soulkeys_reduce_motion", false)
                 ? "none" : modeLinePrefs.getString("soulkeys_mode_line_animation", "glow");
         RectF panel = new RectF(panelLeft, panelTop,
@@ -135,12 +138,14 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         panelPaint.setColor(key.pressed
                 ? SoulKeysTheme.pressedBackground(theme)
                 : SoulKeysTheme.functionBackground(theme));
-        panelPaint.setAlpha(panelOpacity * 255 / 100);
+        panelPaint.setAlpha("outline".equals(panelStyle) ? 0
+                : ("solid".equals(panelStyle) ? 255 : panelOpacity * 255 / 100));
         canvas.drawRoundRect(panel, panelRadius, panelRadius, panelPaint);
 
         Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         edgePaint.setStyle(Paint.Style.STROKE);
-        edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
+        edgePaint.setStrokeWidth(borderWidth * unit);
+        if (borderWidth == 0) edgePaint.setAlpha(0);
         edgePaint.setColor(Color.argb(panelOpacity, Color.red(accentColor),
                 Color.green(accentColor), Color.blue(accentColor)));
         int motionSpeed = Math.max(50, Math.min(150,
