@@ -139,9 +139,16 @@ public abstract class SoulKeysVimSemanticBridge extends Binder {
                 && start >= 0 && start <= length && end >= 0 && end <= length
                 && count >= 1 && count <= 10000
                 && motion != null && !motion.isEmpty()
-                && motion.length() <= MAX_MOTION_LENGTH) {
-            move = resolveMotion(new Request(
-                    length, start, end, count, fingerprint, motion));
+                && motion.length() <= MAX_MOTION_LENGTH
+                && SoulKeysVimMotionRegistry.requiresSemanticProvider(motion)) {
+            try {
+                move = resolveMotion(new Request(
+                        length, start, end, count, fingerprint, motion));
+            } catch (RuntimeException ignored) {
+                move = null;
+            }
+            if (move != null && move.found
+                    && (move.target < 0 || move.target > length)) move = null;
         }
         boolean supported = move != null && move.supported;
         boolean found = supported && move.found;
@@ -161,7 +168,8 @@ public abstract class SoulKeysVimSemanticBridge extends Binder {
                 || snapshot.text.length() > 1024 * 1024
                 || motion == null || motion.isEmpty()
                 || motion.length() > MAX_MOTION_LENGTH
-                || count < 1 || count > 10000) {
+                || count < 1 || count > 10000
+                || !SoulKeysVimMotionRegistry.requiresSemanticProvider(motion)) {
             return SoulKeysVimMotion.unsupportedMove(point, -1);
         }
         Parcel request = Parcel.obtain();

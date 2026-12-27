@@ -771,6 +771,26 @@ final class SoulKeysVimCommandExecutorTest {
                 "]m accepts a validated method boundary supplied by the editor");
 
         executor.reset();
+        editor = new SoulKeysVimFakeEditor("first\\nmethod();", 0);
+        editor.setSemanticMotion("]m", SoulKeysVimMotion.notFoundMove(0, -1));
+        key(executor, editor, "]", 41L);
+        check(key(executor, editor, "m", 42L).result == SoulKeysCommandResult.NO_OP
+                        && editor.cursor() == 0 && "first\\nmethod();".equals(editor.text()),
+                "a supported semantic search with no method is a no-op, not unsupported");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("first\\nmethod();", 0);
+        editor.setSemanticMotion("]m",
+                SoulKeysVimMotion.supportedMove(6, -1, false, false));
+        key(executor, editor, "v", 43L);
+        key(executor, editor, "]", 44L);
+        SoulKeysCommandResult visual = key(executor, editor, "m", 45L).result;
+        check(visual == SoulKeysCommandResult.EXECUTED
+                        && editor.snapshot().selectionStart == 0
+                        && editor.snapshot().selectionEnd == 7,
+                "a semantic motion extends a Visual selection using the same resolved destination");
+
+        executor.reset();
         editor = new SoulKeysVimFakeEditor("first\nmethod();", 0);
         editor.setSemanticMotion("]m",
                 SoulKeysVimMotion.supportedMove(6, -1, false, false));
