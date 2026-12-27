@@ -585,9 +585,12 @@ public final class SoulKeysVimMotion {
         if (text == null || offset < 0 || offset > text.length()) return 0;
         if (isEmptyLogicalLineAt(text, offset)) return 3;
         if (offset == text.length()) return 0;
-        int codePoint = text.codePointAt(offset);
+        int boundary = snapToBoundary(text, offset);
+        if (boundary >= text.length()) return 0;
+        int codePoint = text.codePointAt(boundary);
         if (isVimWhitespace(codePoint)) return 0;
         if (bigWord) return 1;
+        if (isEmojiGrapheme(text, boundary)) return 0x40000;
         return smallWordClass(codePoint);
     }
 
@@ -596,28 +599,96 @@ public final class SoulKeysVimMotion {
                 && isVimWhitespace(text.codePointAt(offset));
     }
 
+    /**
+     * Mirrors Vim's utf_class() groupings for the ranges that change word
+     * boundaries. ASCII uses the current default iskeyword subset; most other
+     * Unicode characters share the general word class.
+     */
     private static int smallWordClass(int codePoint) {
-        int type = Character.getType(codePoint);
         if (codePoint <= 0xFF) {
             return Character.isLetterOrDigit(codePoint) || codePoint == '_' ? 1 : 2;
         }
-        if (Character.isLetter(codePoint) || Character.isDigit(codePoint)
-                || codePoint == '_'
-                || type == Character.NON_SPACING_MARK
-                || type == Character.COMBINING_SPACING_MARK
-                || type == Character.ENCLOSING_MARK) {
-            return 1;
+        if (codePoint >= 0x2070 && codePoint <= 0x207F) return 0x2070;
+        if (codePoint >= 0x2080 && codePoint <= 0x2094) return 0x2080;
+        if (codePoint >= 0x2800 && codePoint <= 0x28FF) return 0x2800;
+        if (codePoint >= 0x3040 && codePoint <= 0x309F) return 0x3040;
+        if (codePoint >= 0x30A0 && codePoint <= 0x30FF) return 0x30A0;
+        if ((codePoint >= 0x3300 && codePoint <= 0x9FFF)
+                || (codePoint >= 0xF900 && codePoint <= 0xFAFF)
+                || (codePoint >= 0x20000 && codePoint <= 0x2FA1F)) return 0x4E00;
+        if (codePoint >= 0xAC00 && codePoint <= 0xD7A3) return 0xAC00;
+
+        int type = Character.getType(codePoint);
+        if (isUnicodePunctuationOrSymbol(type, codePoint)) return 2;
+        return 1;
+    }
+
+    private static boolean isUnicodePunctuationOrSymbol(int type, int codePoint) {
+        if (type >= Character.DASH_PUNCTUATION
+                && type <= Character.OTHER_PUNCTUATION) return true;
+        if (type == Character.INITIAL_QUOTE_PUNCTUATION
+                || type == Character.FINAL_QUOTE_PUNCTUATION) return true;
+        if (type >= Character.MATH_SYMBOL && type <= Character.OTHER_SYMBOL) return true;
+        if (type == Character.FORMAT) return true;
+        return (codePoint >= 0x037E && codePoint <= 0x037E)
+                || codePoint == 0x0387
+                || (codePoint >= 0x055A && codePoint <= 0x055F)
+                || codePoint == 0x0589
+                || (codePoint >= 0x05BE && codePoint <= 0x05C3)
+                || (codePoint >= 0x05F3 && codePoint <= 0x05F4)
+                || codePoint == 0x060C || codePoint == 0x061B || codePoint == 0x061F
+                || (codePoint >= 0x066A && codePoint <= 0x066D)
+                || codePoint == 0x06D4
+                || (codePoint >= 0x0700 && codePoint <= 0x070D)
+                || (codePoint >= 0x0964 && codePoint <= 0x0965)
+                || codePoint == 0x0970 || codePoint == 0x0DF4
+                || codePoint == 0x0E4F || (codePoint >= 0x0E5A && codePoint <= 0x0E5B)
+                || (codePoint >= 0x0F04 && codePoint <= 0x0F12)
+                || (codePoint >= 0x0F3A && codePoint <= 0x0F3D)
+                || codePoint == 0x0F85
+                || (codePoint >= 0x104A && codePoint <= 0x104F)
+                || codePoint == 0x10FB
+                || (codePoint >= 0x1361 && codePoint <= 0x1368)
+                || (codePoint >= 0x166D && codePoint <= 0x166E)
+                || (codePoint >= 0x169B && codePoint <= 0x169C)
+                || (codePoint >= 0x16EB && codePoint <= 0x16ED)
+                || (codePoint >= 0x1735 && codePoint <= 0x1736)
+                || (codePoint >= 0x17D4 && codePoint <= 0x17DC)
+                || (codePoint >= 0x1800 && codePoint <= 0x180A)
+                || (codePoint >= 0x200C && codePoint <= 0x2027)
+                || (codePoint >= 0x202A && codePoint <= 0x202E)
+                || (codePoint >= 0x2030 && codePoint <= 0x205E)
+                || (codePoint >= 0x2060 && codePoint <= 0x206F)
+                || (codePoint >= 0x20A0 && codePoint <= 0x27FF)
+                || (codePoint >= 0x2900 && codePoint <= 0x2998)
+                || (codePoint >= 0x29D8 && codePoint <= 0x29DB)
+                || (codePoint >= 0x29FC && codePoint <= 0x29FD)
+                || (codePoint >= 0x2E00 && codePoint <= 0x2E7F)
+                || codePoint == 0x3001
+                || (codePoint >= 0x3002 && codePoint <= 0x3020)
+                || codePoint == 0x3030 || codePoint == 0x303D
+                || (codePoint >= 0xFD3E && codePoint <= 0xFD3F)
+                || (codePoint >= 0xFE30 && codePoint <= 0xFE6B)
+                || (codePoint >= 0xFF00 && codePoint <= 0xFF0F)
+                || (codePoint >= 0xFF1A && codePoint <= 0xFF20)
+                || (codePoint >= 0xFF3B && codePoint <= 0xFF40)
+                || (codePoint >= 0xFF5B && codePoint <= 0xFF65)
+                || (codePoint >= 0x1D000 && codePoint <= 0x1D24F)
+                || (codePoint >= 0x1D400 && codePoint <= 0x1D7FF);
+    }
+
+    private static boolean isEmojiGrapheme(String text, int start) {
+        int end = nextBoundary(text, start);
+        boolean variationEmoji = false;
+        for (int offset = start; offset < end;) {
+            int codePoint = text.codePointAt(offset);
+            if (codePoint == 0xFE0F || codePoint == 0x20E3) variationEmoji = true;
+            if (isRegionalIndicator(codePoint)
+                    || (codePoint >= 0x1F000 && codePoint <= 0x1FAFF)
+                    || isExtendedPictographic(codePoint)) return true;
+            offset += Character.charCount(codePoint);
         }
-        if (type == Character.LETTER_NUMBER || type == Character.OTHER_NUMBER) {
-            return 0x30000 + type;
-        }
-        if (isExtendedPictographic(codePoint)) return 0x40000;
-        if (type >= Character.CONNECTOR_PUNCTUATION
-                && type <= Character.OTHER_PUNCTUATION) return 0x50000;
-        if (type >= Character.MATH_SYMBOL && type <= Character.OTHER_SYMBOL) {
-            return 0x60000 + type;
-        }
-        return 0x70000 + type;
+        return variationEmoji;
     }
 
     private static int wordRunStart(String text, int point, boolean bigWord) {
@@ -1320,8 +1391,7 @@ public final class SoulKeysVimMotion {
         return (cp >= 0x1F000 && cp <= 0x1FAFF)
                 || (cp >= 0x2300 && cp <= 0x23FF)
                 || (cp >= 0x2600 && cp <= 0x27BF)
-                || cp == 0x00A9 || cp == 0x00AE || cp == 0x203C
-                || cp == 0x2049 || cp == 0x2122 || cp == 0x2139;
+                || cp == 0x203C || cp == 0x2049 || cp == 0x2122 || cp == 0x2139;
     }
 
     private static boolean hangulNoBreak(int left, int right) {
