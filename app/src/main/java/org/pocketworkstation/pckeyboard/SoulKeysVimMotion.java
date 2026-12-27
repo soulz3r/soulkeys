@@ -676,7 +676,7 @@ public final class SoulKeysVimMotion {
 
     private static int sectionTarget(String text, int point, String motion) {
         boolean forward = motion.charAt(0) == ']';
-        char brace = motion.charAt(1) == ']' ? '{' : '}';
+        char brace = ("[[".equals(motion) || "]]".equals(motion)) ? '{' : '}';
         int currentLine = lineStart(text, point);
         int candidate = forward
                 ? nextLineStart(text, lineEnd(text, currentLine))
@@ -764,6 +764,15 @@ public final class SoulKeysVimMotion {
         starts.add(firstNonBlank(text, 0, firstLineEnd));
         for (int position = 0; position < text.length();) {
             int line = lineStart(text, position);
+            if (position == line && isEmptyLogicalLineAt(text, line)) {
+                int nextLine = nextLineStart(text, line);
+                if (nextLine >= 0) {
+                    int paragraphStart = firstNonBlank(text, nextLine, lineEnd(text, nextLine));
+                    if (paragraphStart < text.length() && !starts.contains(paragraphStart)) {
+                        starts.add(paragraphStart);
+                    }
+                }
+            }
             if (position == line && line > 0 && isSectionStart(text, line)) {
                 int sectionStart = firstNonBlank(text, line, lineEnd(text, line));
                 if (!starts.contains(sectionStart)) starts.add(sectionStart);
