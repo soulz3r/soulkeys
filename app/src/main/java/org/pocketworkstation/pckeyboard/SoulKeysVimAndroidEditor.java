@@ -11,6 +11,8 @@ import android.view.inputmethod.InputConnection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -23,23 +25,45 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     private static final int MAX_EXTRACTED_CHARS = 1024 * 1024;
     private static final AtomicLong NEXT_SESSION = new AtomicLong(1L);
+    private static final Map<InputConnection, Session> SESSIONS =
+            new WeakHashMap<InputConnection, Session>();
+
+    private static final class Session {
+        final long id;
+        final AtomicLong revision = new AtomicLong();
+
+        Session(long id) {
+            this.id = id;
+        }
+    }
 
     private final InputConnection connection;
     private final EditorInfo editorInfo;
     private final boolean terminalOwned;
     private final String identity;
+    private final Session session;
     private final long sessionId;
-    private long revision;
 
     public SoulKeysVimAndroidEditor(InputConnection connection, EditorInfo editorInfo,
             boolean terminalOwned) {
         this.connection = connection;
         this.editorInfo = editorInfo;
         this.terminalOwned = terminalOwned;
-        this.sessionId = NEXT_SESSION.getAndIncrement();
+        this.session = sessionFor(connection);
+        this.sessionId = session.id;
         String packageName = editorInfo == null ? "" : safe(editorInfo.packageName);
         int fieldId = editorInfo == null ? -1 : editorInfo.fieldId;
         this.identity = packageName + ":" + fieldId + ":" + sessionId;
+    }
+
+    private static synchronized Session sessionFor(InputConnection connection) {
+        if (connection == null) return new Session(NEXT_SESSION.getAndIncrement());
+        Session current = SESSIONS.get(connection);
+        if (current == null) {
+            current = new Session(NEXT_SESSION.getAndIncrement());
+            SESSIONS.put(connection, current);
+        }
+        return current;
     }
 
     public boolean isTerminalOwned() {
@@ -100,7 +124,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         if (start < 0 || end < 0 || start > extracted.text.length()
                 || end > extracted.text.length()) return null;
         return new Snapshot(extracted.text.toString(), start, end,
-                true, revision, identity);
+                true, session.revision.get(), identity);
     }
 
     @Override
@@ -149,7 +173,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
                 return false;
             }
             textCommitted = true;
-            revision++;
+            session.revision.incrementAndGet();
             if (!connection.setSelection(selectionStart, selectionEnd)) {
                 rollbackDocument(current, replacement);
                 return false;
@@ -184,7 +208,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
             if (!SoulKeysVimEditor.isValid(current) || !replacement.equals(current.text)) return;
             if (!connection.setSelection(0, current.text.length())) return;
             if (!connection.commitText(original.text, 1)) return;
-            revision++;
+            session.revision.incrementAndGet();
             restoreSelection(original);
         } catch (RuntimeException ignored) {
             // Never overwrite a document that no longer matches our committed replacement.
@@ -222,7 +246,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         if (!isSafeForTextCommands() || text == null) return false;
         try {
             boolean accepted = connection.commitText(text, 1);
-            if (accepted) revision++;
+            if (accepted) session.revision.incrementAndGet();
             return accepted;
         } catch (RuntimeException error) {
             return false;
