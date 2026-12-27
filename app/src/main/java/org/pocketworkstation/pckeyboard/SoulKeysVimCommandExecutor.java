@@ -338,7 +338,17 @@ public final class SoulKeysVimCommandExecutor {
                     && blockResult != SoulKeysCommandResult.EXECUTED) engine.cancelToNormal();
             return blockResult;
         }
-        SoulKeysVimMotion.Range range = resolveOperatorRange(command, before);
+        String operatorMotion = command.motion;
+        int operationPoint = before.point();
+        if ("c".equals(command.operator) && "w".equals(operatorMotion)
+                && SoulKeysVimMotion.isNonBlankAt(before.text, operationPoint)) {
+            operatorMotion = "e";
+        } else if ("c".equals(command.operator) && "W".equals(operatorMotion)
+                && SoulKeysVimMotion.isNonBlankAt(before.text, operationPoint)) {
+            operatorMotion = "E";
+        }
+        SoulKeysVimMotion.Range range = resolveOperatorRange(
+                command, before, operatorMotion);
         if (range == null) {
             if ("c".equals(command.operator)) engine.cancelToNormal();
             return SoulKeysCommandResult.NO_OP;
@@ -377,7 +387,7 @@ public final class SoulKeysVimCommandExecutor {
             if ("c".equals(command.operator)) {
                 visualAnchor = -1;
                 visualActive = -1;
-                insertRecipe = new ChangeRecipe("c", command.motion,
+                insertRecipe = new ChangeRecipe("c", operatorMotion,
                         command.textObject, "change", command.count, null,
                         before.text.substring(range.start, range.end), 0,
                         range.start, range.end);
@@ -658,6 +668,12 @@ public final class SoulKeysVimCommandExecutor {
 
     private SoulKeysVimMotion.Range resolveOperatorRange(
             SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot) {
+        return resolveOperatorRange(command, snapshot, command.motion);
+    }
+
+    private SoulKeysVimMotion.Range resolveOperatorRange(
+            SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot,
+            String operatorMotion) {
         String text = snapshot.text;
         int point = snapshot.point();
         if ("visual-selection".equals(command.motion)
@@ -703,9 +719,20 @@ public final class SoulKeysVimCommandExecutor {
                     text, point, command.textObject, command.count);
             return selection.supported && selection.found ? selection.range : null;
         }
-        if (command.motion == null) return null;
+        if (operatorMotion == null) return null;
         SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(text, point,
-                command.motion, command.count, goalColumn, command.explicitCount);
+                operatorMotion, command.count, goalColumn, command.explicitCount);
+        if (("w".equals(operatorMotion) || "W".equals(operatorMotion))
+                && move.found && SoulKeysVimMotion.lineNumber(text, move.target)
+                        > SoulKeysVimMotion.lineNumber(text, point)) {
+            SoulKeysVimMotion.Move wordEnd = SoulKeysVimMotion.move(text, move.target,
+                    "w".equals(operatorMotion) ? "ge" : "gE", 1, -1, false);
+            if (wordEnd.found && wordEnd.target >= point
+                    && SoulKeysVimMotion.lineNumber(text, wordEnd.target)
+                            < SoulKeysVimMotion.lineNumber(text, move.target)) {
+                move = wordEnd;
+            }
+        }
         return SoulKeysVimMotion.operatorRange(text, point, move);
     }
 
