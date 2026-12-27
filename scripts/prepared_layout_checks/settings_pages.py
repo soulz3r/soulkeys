@@ -192,8 +192,18 @@ if "setContentView(settingsRoot)" not in settings_source:
     sys.exit("Settings must install its Activity root exactly once and reuse it.")
 if "previewIntegerOverrides.put(key, selected)" not in settings_source:
     sys.exit("Preview sliders must use transient values while dragging.")
-if "settingsToolbar.setVisibility(PAGE_HOME.equals(page) ? View.GONE : View.VISIBLE)" not in settings_source:
-    sys.exit("Settings toolbar visibility must be independent of the scrolling page content.")
+if "setSettingsToolbarVisible(!PAGE_HOME.equals(page))" not in settings_source:
+    sys.exit("Settings toolbar visibility must use the animated fixed toolbar.")
+for marker in (
+    "settingsPageContainer = new FrameLayout(this)",
+    "settingsPageContainer.setLayoutTransition(createSettingsLayoutTransition())",
+    "transition.setDuration(LayoutTransition.CHANGE_APPEARING, 230)",
+    "root.animate().alpha(1.0f).translationY(0.0f)",
+    "settingsToolbar.animate().alpha(1.0f).translationY(0.0f)",
+    "enableSmoothLayoutChanges(view)",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings UI is missing its smooth layout transition: {marker}")
 for marker in (
     "paletteGrid.removeAllViews()",
     "ArrayList<Button> paletteButtons",
