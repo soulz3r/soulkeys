@@ -68,6 +68,7 @@ public final class SoulKeysVimCommandExecutor {
     private int undoBytes;
     private int redoBytes;
     private int visualAnchor = -1;
+    private int visualActive = -1;
     private int previousVisualAnchor = -1;
     private int previousVisualActive = -1;
     private int goalColumn = -1;
@@ -137,8 +138,10 @@ public final class SoulKeysVimCommandExecutor {
 
         if (parsed.status == SoulKeysVimEngine.Status.CANCELLED) {
             if (isVisual(beforeMode) && before != null) {
-                editor.setSelection(before.point(), before.point());
+                int cursor = visualActive >= 0 ? visualActive : before.point();
+                editor.setSelection(cursor, cursor);
                 visualAnchor = -1;
+                visualActive = -1;
             } else if (beforeMode == SoulKeysVimEngine.Mode.OPERATOR_PENDING) {
                 result = SoulKeysCommandResult.CANCELLED;
             }
@@ -155,13 +158,15 @@ public final class SoulKeysVimCommandExecutor {
             if (before == null) return new Dispatch(parsed, SoulKeysCommandResult.UNSUPPORTED);
             if (!isVisual(beforeMode)) {
                 visualAnchor = before.point();
+                visualActive = before.point();
                 previousVisualAnchor = visualAnchor;
-                previousVisualActive = visualAnchor;
-            } else if (visualAnchor < 0) {
+                previousVisualActive = visualActive;
+            } else if (visualAnchor < 0 || visualActive < 0) {
                 visualAnchor = before.anchor();
+                visualActive = before.point();
             }
             boolean selected = setVisualSelection(editor, before.text,
-                    parsed.mode, visualAnchor, before.point());
+                    parsed.mode, visualAnchor, visualActive);
             return new Dispatch(parsed, selected
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
         }
@@ -200,14 +205,14 @@ public final class SoulKeysVimCommandExecutor {
         if ("find-character".equals(command.name)) {
             lastFind = command.target;
             SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before == null ? null : before.text,
-                    before == null ? -1 : before.point(), command.target,
+                    before == null ? -1 : pointForCommand(command, before), command.target,
                     command.count, goalColumn, command.explicitCount);
             return applyMotion(move, command, editor, before);
         }
         if ("motion".equals(command.name)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
-                    before.point(), command.motion, command.count,
+                    pointForCommand(command, before), command.motion, command.count,
                     goalColumn, command.explicitCount);
             return applyMotion(move, command, editor, before);
         }
@@ -235,6 +240,7 @@ public final class SoulKeysVimCommandExecutor {
         int target = clampNormalPoint(snapshot.text, move.target);
         if (isVisual(command.sourceMode)) {
             int anchor = visualAnchor >= 0 ? visualAnchor : snapshot.anchor();
+            visualActive = target;
             previousVisualAnchor = anchor;
             previousVisualActive = target;
             if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_LINE) {
@@ -330,16 +336,27 @@ public final class SoulKeysVimCommandExecutor {
                 || isVisual(command.sourceMode)) {
             int start = snapshot.selectionLow();
             int end = snapshot.selectionHigh();
-            if (start == end && visualAnchor >= 0) {
-                start = Math.min(visualAnchor, point);
-                end = Math.max(visualAnchor, point);
-                if (end < text.length()) end = SoulKeysVimMotion.nextBoundary(text, end);
+            int anchor = visualAnchor >= 0 ? visualAnchor : point;
+            int active = visualActive >= 0 ? visualActive : point;
+            if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_LINE) {
+                int firstLine = Math.min(SoulKeysVimMotion.lineNumber(text, anchor),
+                        SoulKeysVimMotion.lineNumber(text, active));
+                int lastLine = Math.max(SoulKeysVimMotion.lineNumber(text, anchor),
+                        SoulKeysVimMotion.lineNumber(text, active));
+                int lineStart = SoulKeysVimMotion.lineStartByNumber(text, firstLine);
+                int lastStart = SoulKeysVimMotion.lineStartByNumber(text, lastLine);
+                int lineEnd = SoulKeysVimMotion.lineEnd(text, lastStart);
+                int afterEnd = SoulKeysVimMotion.nextLineStart(text, lineEnd);
+                return SoulKeysVimMotion.createRange(lineStart,
+                        afterEnd >= 0 ? afterEnd : lineEnd,
+                        SoulKeysVimMotion.RangeKind.LINEWISE);
             }
-            SoulKeysVimMotion.RangeKind kind = command.sourceMode
-                    == SoulKeysVimEngine.Mode.VISUAL_LINE
-                    ? SoulKeysVimMotion.RangeKind.LINEWISE
-                    : SoulKeysVimMotion.RangeKind.CHARACTERWISE;
-            return SoulKeysVimMotion.createRange(start, end, kind);
+            int low = Math.min(anchor, active);
+            int high = Math.max(anchor, active);
+            int inclusiveEnd = high < text.length()
+                    ? SoulKeysVimMotion.nextBoundary(text, high) : high;
+            return SoulKeysVimMotion.createRange(low, inclusiveEnd,
+                    SoulKeysVimMotion.RangeKind.CHARACTERWISE);
         }
         if ("line".equals(command.motion)) {
             int line = SoulKeysVimMotion.lineNumber(text, point);
@@ -489,12 +506,13 @@ public final class SoulKeysVimCommandExecutor {
         }
         if ("visual-swap".equals(action)) {
             if (before == null || !isVisual(command.sourceMode)) return SoulKeysCommandResult.NO_OP;
-            int anchor = before.point();
-            int active = before.anchor();
+            int anchor = visualActive >= 0 ? visualActive : before.point();
+            int active = visualAnchor >= 0 ? visualAnchor : before.anchor();
             visualAnchor = anchor;
+            visualActive = active;
             previousVisualAnchor = anchor;
             previousVisualActive = active;
-            return editor.setSelection(anchor, active)
+            return setVisualSelection(editor, before.text, command.sourceMode, anchor, active)
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
         if ("delete-character".equals(action) || "delete-previous-character".equals(action)) {
@@ -780,8 +798,16 @@ public final class SoulKeysVimCommandExecutor {
                 before.text, before.point(), command.target, command.count);
         if (!selection.supported) return SoulKeysCommandResult.UNSUPPORTED;
         if (!selection.found) return SoulKeysCommandResult.NO_OP;
-        if (isVisual(command.sourceMode) && visualAnchor >= 0) {
+        if (isVisual(command.sourceMode)) {
             visualAnchor = selection.range.start;
+            visualActive = selection.range.end > selection.range.start
+                    ? SoulKeysVimMotion.previousBoundary(before.text, selection.range.end)
+                    : selection.range.start;
+            previousVisualAnchor = visualAnchor;
+            previousVisualActive = visualActive;
+            return setVisualSelection(editor, before.text, command.sourceMode,
+                    visualAnchor, visualActive)
+                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
         return editor.setSelection(selection.range.start, selection.range.end)
                 ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
@@ -993,6 +1019,18 @@ public final class SoulKeysVimCommandExecutor {
         return text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0;
     }
 
+    private static int pointForCommand(SoulKeysVimEngine.Command command,
+            SoulKeysVimEditor.Snapshot snapshot) {
+        return isVisual(command.sourceMode) && visualPointAvailable(command.sourceMode)
+                ? snapshot.point() : snapshot.point();
+    }
+
+    private static boolean visualPointAvailable(SoulKeysVimEngine.Mode mode) {
+        return mode == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
+                || mode == SoulKeysVimEngine.Mode.VISUAL_LINE
+                || mode == SoulKeysVimEngine.Mode.VISUAL_BLOCK;
+    }
+
     private static boolean setVisualSelection(SoulKeysVimEditor editor, String text,
             SoulKeysVimEngine.Mode mode, int anchor, int active) {
         if (mode == SoulKeysVimEngine.Mode.VISUAL_LINE) {
@@ -1071,6 +1109,7 @@ public final class SoulKeysVimCommandExecutor {
         search.clear();
         clearHistory();
         visualAnchor = -1;
+        visualActive = -1;
         previousVisualAnchor = -1;
         previousVisualActive = -1;
         goalColumn = -1;
