@@ -344,7 +344,6 @@ final class SoulKeysSettingsSystemPages {
             {"V", "Vim guide", "Supported Vim modes, motions, operators and practice lessons.",
                 SoulKeysSettingsActivity.PAGE_VIM, "vim modal normal insert visual operator motion text objects tutorial guide"}
         };
-        Runnable[] update = new Runnable[] {() -> { }};        Runnable[] update = new Runnable[] {() -> { }};
         query.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
