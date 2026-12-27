@@ -1,0 +1,80 @@
+    private boolean handleSoulKeysVimText(CharSequence input) {
+        if (input == null || input.length() == 0) return true;
+        final InputConnection connection = getCurrentInputConnection();
+        final EditorInfo info = getCurrentInputEditorInfo();
+        final SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
+                connection, info, new SoulKeysEditorAdapter(connection, info).isTerminalOwned());
+        if (editor.isTerminalOwned()) return false;
+        if (!editor.isSafeForTextCommands()) {
+            mSoulKeysVimCommandExecutor.reset();
+            return false;
+        }
+
+        String value = input.toString();
+        SoulKeysVimEngine.Mode mode = mSoulKeysVimCommandExecutor.engine().mode();
+        if (mode == SoulKeysVimEngine.Mode.INSERT
+                && !mSoulKeysVimCommandExecutor.isBlockInsertActive()) {
+            SoulKeysCommandResult result = editor.commitText(value)
+                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            reportSoulKeysCommandResult(result, "Vim insert text");
+            updateSoulKeysModeLine();
+            return true;
+        }
+
+        int offset = 0;
+        while (offset < value.length()) {
+            int next = SoulKeysVimMotion.nextBoundary(value, offset);
+            if (next <= offset || next > value.length()) {
+                next = offset + Character.charCount(value.codePointAt(offset));
+            }
+            String token = value.substring(offset, next);
+            if (!handleSoulKeysVimToken(token)) return false;
+            offset = next;
+        }
+        return true;
+    }
+
+    private boolean handleSoulKeysVimToken(String key) {
+        if (key == null || key.isEmpty()) return false;
+        final InputConnection connection = getCurrentInputConnection();
+        final EditorInfo info = getCurrentInputEditorInfo();
+        final SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
+                connection, info, new SoulKeysEditorAdapter(connection, info).isTerminalOwned());
+        if (editor.isTerminalOwned()) return false;
+        if (!editor.isSafeForTextCommands()) {
+            mSoulKeysVimCommandExecutor.reset();
+            return false;
+        }
+
+        SoulKeysVimEngine.Mode mode = mSoulKeysVimCommandExecutor.engine().mode();
+        boolean control = mSoulKeysInputController.isControlActive();
+        boolean meta = mSoulKeysInputController.isMetaActive();
+        if (meta) return false;
+        if (control) {
+            if ("v".equalsIgnoreCase(key) && mode != SoulKeysVimEngine.Mode.INSERT
+                    && mode != SoulKeysVimEngine.Mode.REPLACE) {
+                key = "Ctrl-v";
+            } else if ("r".equalsIgnoreCase(key)
+                    && mode == SoulKeysVimEngine.Mode.NORMAL) {
+                key = "Ctrl-r";
+            } else if ("[".equals(key)) {
+                key = "Ctrl-[";
+            } else if (!"Esc".equals(key)) {
+                return false;
+            }
+        }
+
+        long now = android.os.SystemClock.uptimeMillis();
+        SoulKeysVimCommandExecutor.Dispatch dispatch =
+                mSoulKeysVimCommandExecutor.dispatch(key, now, editor);
+        if (dispatch.status == SoulKeysVimEngine.Status.PENDING
+                && dispatch.pendingSequence != null
+                && !dispatch.pendingSequence.isEmpty()
+                && !dispatch.pendingSequence.startsWith("/")
+                && !dispatch.pendingSequence.startsWith("?")) {
+            scheduleSoulKeysVimPrefixExpiry(dispatch.pendingSequence);
+        }
+        reportSoulKeysCommandResult(dispatch.result, "Vim " + key);
+        updateSoulKeysModeLine();
+        return dispatch.status != SoulKeysVimEngine.Status.NOT_HANDLED;
+    }
