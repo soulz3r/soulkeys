@@ -240,6 +240,9 @@ final class SoulKeysSettingsMotionSoundPages {
                 "soulkeys_sound_enter", true);
         host.addToggle(events, "Modifiers", "Shift, Ctrl, Alt and Meta keys.",
                 "soulkeys_sound_modifiers", true);
+        host.addToggle(events, "Function keys",
+                "Navigation, editor commands and other non-character keys.",
+                "soulkeys_sound_function", true);
 
         LinearLayout packs = host.section(root, "Sound packs",
                 "Akko Lavenders is selected when no sound pack has been saved. Preview a pack before selecting it.");
