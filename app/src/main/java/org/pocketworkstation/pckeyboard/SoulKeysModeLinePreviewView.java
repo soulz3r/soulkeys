@@ -59,6 +59,11 @@ final class SoulKeysModeLinePreviewView extends View {
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
                 "⌘", "READY", "INSERT", "Ln 12 · Col 4",
                 "C-x C-f  ·  C-x u")
+                .with(SoulKeysModeLine.ComponentId.ENGINE, "EMACS")
+                .with(SoulKeysModeLine.ComponentId.SELECTION, "MARK")
+                .with(SoulKeysModeLine.ComponentId.SEARCH, "SEARCH")
+                .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
+                .with(SoulKeysModeLine.ComponentId.MODIFIERS, "CTRL")
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .with(SoulKeysModeLine.ComponentId.CUSTOM,
                         preferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
@@ -88,8 +93,11 @@ final class SoulKeysModeLinePreviewView extends View {
             contentRight = suggestionLeft - 3.0f * unit;
         }
 
-        float scale = config.density() == 0 ? 0.88f
+        float densityScale = config.density() == 0 ? 0.88f
                 : (config.density() == 2 ? 1.14f : 1.0f);
+        float textScale = clamp(preferences.getInt(
+                SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100), 75, 140) / 100.0f;
+        float scale = densityScale * textScale;
         float gap = clamp(preferences.getInt(
                 SoulKeysModeLinePresets.GAP_KEY, 7), 0, 14) * unit * scale;
         float cursor = contentLeft;
