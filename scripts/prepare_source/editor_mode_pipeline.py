@@ -35,6 +35,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
     private final SoulKeysEmacsCommandExecutor mSoulKeysEmacsCommandExecutor =
             new SoulKeysEmacsCommandExecutor();
+    private final SoulKeysVimCommandExecutor mSoulKeysVimCommandExecutor =
+            new SoulKeysVimCommandExecutor();
     private final SoulKeysInputController mSoulKeysInputController =
             new SoulKeysInputController();
     private final SoulKeysSoftInputAdapter mSoulKeysSoftInputAdapter =
@@ -72,6 +74,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysKillBuffer = "";
         mSoulKeysEmacsEngine.clear();
         mSoulKeysEmacsCommandExecutor.reset();
+        mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysMark = -1;
         java.util.Arrays.fill(mSoulKeysKillRing, null);
@@ -102,6 +105,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     finish_input_new = """    public void onFinishInput() {
         super.onFinishInput();
         mSoulKeysEmacsCommandExecutor.reset();
+        mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
@@ -113,6 +117,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     finish_view_new = """    public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
         mSoulKeysEmacsCommandExecutor.reset();
+        mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         syncSoulKeysModifiers();"""
     if text.count(finish_view_anchor) != 1:
@@ -210,7 +215,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         on_text_start_anchor + """
         mSoulKeysInputController.noteOtherKeyPressed();
         syncSoulKeysModifiers();
-        if ((mModCtrl || mModAlt)
+        if (("vim".equals(mSoulKeysEditorMode) || mModCtrl || mModAlt)
                 && Character.codePointCount(text, 0, text.length()) == 1) {
             int primaryCode = Character.codePointAt(text, 0);
             if (handleSoulKeysEditorCommand(primaryCode)) {
