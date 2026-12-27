@@ -265,7 +265,7 @@ for marker in (
     "settingsToolbar.animate().alpha(1.0f).translationY(0.0f)",
     "boolean settingsAnimationsEnabled()",
     "if (!settingsAnimationsEnabled())",
-    "&& settingsAnimationsEnabled()",
+    "!host.isFinishing() && host.settingsAnimationsEnabled()",
 ):
     if marker not in settings_source:
         sys.exit(f"Settings UI is missing its targeted page transition: {marker}")
