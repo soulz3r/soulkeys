@@ -78,6 +78,18 @@ missing_modules = sorted(required_modules - available_modules)
 if missing_modules:
     fail("missing focused modules: " + ", ".join(missing_modules))
 
+MOTION_TEMPLATE_DIR = ROOT / "scripts/soulkeys_motion_templates"
+if not MOTION_TEMPLATE_DIR.is_dir():
+    fail("the modular motion Java template directory is missing")
+motion_fragments = sorted(MOTION_TEMPLATE_DIR.glob("*.javafrag"))
+if len(motion_fragments) != 3:
+    fail(f"expected 3 motion Java fragments, found {len(motion_fragments)}")
+for path in motion_fragments:
+    if line_count(path) > 350:
+        fail(f"{path.name} is still oversized at {line_count(path)} lines")
+if line_count(ROOT / "scripts/soulkeys_motion.py") > 320:
+    fail("soulkeys_motion.py should remain a small motion-preparation orchestrator")
+
 if not TEMPLATE_DIR.is_dir():
     fail("the ordered editor-mode Java template directory is missing")
 fragments = sorted(TEMPLATE_DIR.glob("*.javafrag"))
