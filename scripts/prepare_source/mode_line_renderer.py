@@ -214,6 +214,28 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                     scanX + 1.2f * unit, panel.top + 2.0f * unit),
                     1.0f * unit, 1.0f * unit, scanPaint);
         }
+
+        if ("orbit".equals(modeLineAnimation)) {
+            Paint orbitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            orbitPaint.setColor(accentColor);
+            orbitPaint.setAlpha(Math.round(210.0f * borderOpacity));
+            float orbitX = panel.left + 4.0f * unit
+                    + animationPhase * Math.max(0.0f, panel.width() - 8.0f * unit);
+            float orbitY = panel.centerY()
+                    + (float) Math.sin(animationPhase * Math.PI * 2.0)
+                    * Math.max(0.0f, panel.height() * 0.18f);
+            canvas.drawCircle(orbitX, orbitY, 2.0f * unit, orbitPaint);
+        } else if ("ripple".equals(modeLineAnimation)) {
+            Paint ripplePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ripplePaint.setStyle(Paint.Style.STROKE);
+            ripplePaint.setStrokeWidth(1.1f * unit);
+            ripplePaint.setColor(accentColor);
+            ripplePaint.setAlpha(Math.round((175.0f * (1.0f - animationWave))
+                    * borderOpacity));
+            float maximumRadius = Math.min(panel.width(), panel.height()) * 0.43f;
+            float rippleRadius = Math.max(0.0f, maximumRadius * animationWave);
+            canvas.drawCircle(panel.centerX(), panel.centerY(), rippleRadius, ripplePaint);
+        }
         canvas.clipRect(panel);
 
         final float globeCenterX = panel.right - 12.0f * unit;
