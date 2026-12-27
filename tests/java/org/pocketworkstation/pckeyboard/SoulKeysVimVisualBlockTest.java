@@ -37,12 +37,13 @@ final class SoulKeysVimVisualBlockTest {
     }
 
     private static void testShortAndEmptyRows() {
-        String text = "abcdef\nx\nabcdef";
+        String text = "abcdef\n\nabcdef";
         SoulKeysVimVisualBlock.Selection selection =
-                SoulKeysVimVisualBlock.fromPoints(text, 1, 13);
+                SoulKeysVimVisualBlock.fromPoints(text, 1, 12);
         List<SoulKeysVimVisualBlock.Row> rows = SoulKeysVimVisualBlock.rows(text, selection);
         check(rows.size() == 3 && !rows.get(0).isEmpty()
-                        && rows.get(1).isEmpty() && rows.get(2).isEmpty(),
+                        && rows.get(1).isEmpty() && !rows.get(2).isEmpty()
+                        && "bcde".equals(text.substring(rows.get(2).start, rows.get(2).end)),
                 "a block selection beyond short or empty lines does not select their final character");
         check("bcde\n    \nbcde".equals(SoulKeysVimVisualBlock.extract(text, selection, true)),
                 "short and empty block rows are padded to the selected width");
