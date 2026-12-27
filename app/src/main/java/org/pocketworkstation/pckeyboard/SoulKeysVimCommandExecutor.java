@@ -1440,9 +1440,12 @@ public final class SoulKeysVimCommandExecutor {
         }
 
         if ("d".equals(lastChange.operator)) {
-            if ("block".equals(lastChange.textObject) || lastChange.motion == null) {
-                return SoulKeysCommandResult.UNSUPPORTED;
+            if ("block".equals(lastChange.textObject)) return SoulKeysCommandResult.UNSUPPORTED;
+            if ("line".equals(lastChange.motion)) {
+                return deleteRange(before, editor,
+                        lineRange(before.text, before.point(), repetitions), null);
             }
+            if (lastChange.motion == null) return SoulKeysCommandResult.UNSUPPORTED;
             SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
                     before.point(), lastChange.motion, repetitions, goalColumn, true);
             SoulKeysVimMotion.Range range = SoulKeysVimMotion.operatorRange(
