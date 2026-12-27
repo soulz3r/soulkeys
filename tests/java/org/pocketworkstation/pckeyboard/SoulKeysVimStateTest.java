@@ -135,6 +135,12 @@ final class SoulKeysVimStateTest {
                 "star/hash falls back to the non-blank word under the cursor");
         check("漢字".equals(SoulKeysVimSearch.wordUnderCursor("latin漢字, next", 5)),
                 "star/hash treats a CJK word class as a separate keyword");
+        check("かな".equals(SoulKeysVimSearch.wordUnderCursor("latinかな, next", 5)),
+                "star/hash recognizes Hiragana as a distinct word class");
+        check("한글".equals(SoulKeysVimSearch.wordUnderCursor("latin한글, next", 5)),
+                "star/hash recognizes Hangul as a distinct word class");
+        check("next".equals(SoulKeysVimSearch.wordUnderCursor("one\\n\\n next", 4)),
+                "star/hash on an empty logical line skips to the next searchable word");
         check("😀".equals(SoulKeysVimSearch.wordUnderCursor("x😀, next", 1)),
                 "star/hash recognizes emoji's distinct Vim word class");
         SoulKeysVimSearch partial = new SoulKeysVimSearch();

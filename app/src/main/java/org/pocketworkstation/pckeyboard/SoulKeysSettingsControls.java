@@ -219,9 +219,13 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_hint_color")
                         .remove("soulkeys_hint_alignment")
                         .remove("soulkeys_hint_custom_color");
-            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)) {
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)) {
                 editor.remove("soulkeys_theme").remove("soulkeys_custom_palette");
-            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) {
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL.equals(page)) {
                 editor.remove("soulkeys_key_radius")
                         .remove("soulkeys_key_gap")
                         .remove("soulkeys_key_border_width")

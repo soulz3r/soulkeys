@@ -134,11 +134,10 @@ public final class SoulKeysVimSearch {
     }
 
     private static boolean isKeywordClass(String text, int offset, int wordClass) {
-        // Vim's utf_class() treats every non-whitespace class as a word class.
-        // This includes ASCII keyword characters, punctuation runs, script-
-        // specific Unicode classes (including CJK), emoji and empty-line
-        // positions. Whitespace alone is class zero.
-        return wordClass > 0;
+        // Vim's utf_class() treats punctuation and non-whitespace script
+        // classes as words too. Empty logical lines use the synthetic class 3
+        // and must not become newline search patterns.
+        return wordClass == 1 || wordClass == 2 || wordClass > 3;
     }
 
     private static Match find(String text, String query, int origin,
