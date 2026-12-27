@@ -80,6 +80,10 @@ final class SoulKeysVimViewportTest {
         SoulKeysVimViewport missingCursor=viewport(snapshot,0,0,0,
                 row(0,3,0,20,stops(0,0,2,10,3,20)));
         check(!missingCursor.isValidFor(snapshot),"missing cursor stop rejects the map");
+        SoulKeysVimViewport overlapping=viewport(snapshot,0,0,1,
+                row(0,2,0,20,stops(0,0,1,10,2,20)),
+                row(1,3,20,40,stops(1,0,2,10,3,20)));
+        check(!overlapping.isValidFor(snapshot),"overlapping row offsets reject inconsistent layout");
         SoulKeysVimViewport badBounds=new SoulKeysVimViewport(1,3,1,1,
                 SoulKeysVimViewport.fingerprint(text),0,0,0,20,0,0,0,
                 Arrays.asList(row(0,3,0,20,stops(0,0,1,10,2,20,3,30))));

@@ -18,6 +18,15 @@ public abstract class SoulKeysVimViewportBridge extends Binder {
         }
     }
     public SoulKeysVimViewportBridge(){attachInterface(null,DESCRIPTOR);}
+
+    /** Simple immutable-snapshot publisher for cooperating editor applications. */
+    public static final class Cached extends SoulKeysVimViewportBridge {
+        private volatile SoulKeysVimViewport current;
+        public void publish(SoulKeysVimViewport viewport){current=viewport;}
+        public void clear(){current=null;}
+        @Override protected SoulKeysVimViewport getViewport(Request request){return current;}
+    }
+
     /** Return null unless the cached layout matches this live editor state exactly. */
     protected abstract SoulKeysVimViewport getViewport(Request request);
     @Override protected final boolean onTransact(int code,Parcel data,Parcel reply,int flags)

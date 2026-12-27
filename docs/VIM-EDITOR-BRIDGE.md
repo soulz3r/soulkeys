@@ -7,17 +7,25 @@ SoulKeys cannot reliably infer wrapped visual rows from an Android `InputConnect
 Attach a subclass Binder to the `EditorInfo` returned for the same input connection:
 
 ```java
+private final SoulKeysVimViewportBridge.Cached viewportBridge =
+        new SoulKeysVimViewportBridge.Cached();
+
+// In onCreateInputConnection, after creating the connection:
 if (outAttrs.extras == null) outAttrs.extras = new Bundle();
-outAttrs.extras.putBinder(
-        SoulKeysVimViewportBridge.EXTRA_KEY,
-        new MyVimViewportBridge(...));
+outAttrs.extras.putBinder(SoulKeysVimViewportBridge.EXTRA_KEY, viewportBridge);
+
+// On the editor UI thread, after a fresh layout/selection snapshot is available:
+viewportBridge.publish(buildViewportSnapshot());
+
+// Clear it immediately whenever the cached map becomes stale:
+viewportBridge.clear();
 ```
 
 The snippet assumes the editor's normal InputConnection creation is complete. The bridge is opt-in and does not change behavior for other editors.
 
 ## Provider contract
 
-Implement `getViewport(Request request)` using an already-computed immutable layout snapshot. Verify that the live document length, selection start/end and document fingerprint still match the request. Return null if any value changed or the cached layout is stale.
+Use `SoulKeysVimViewportBridge.Cached` when the host can compile against the shared Java API. Publish a freshly constructed immutable viewport on the editor UI thread after layout and selection settle; call `clear()` immediately when text, selection, focus or layout invalidates it. The Binder thread reads only the last published snapshot. A custom subclass may override `getViewport(Request request)` instead, but it must apply the same live-state checks.
 
 The Binder call is synchronous. It must be a fast cache read: do not measure or lay out a view, wait for the UI thread, move the cursor, edit text or perform I/O. Never include document text, composing text, surrounding text or private metadata in the response.
 

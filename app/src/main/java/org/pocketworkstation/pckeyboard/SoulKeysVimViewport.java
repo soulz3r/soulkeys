@@ -54,14 +54,17 @@ public final class SoulKeysVimViewport {
                 ||editorBottom<=editorTop||rows.isEmpty()||rows.size()>MAX_ROWS
                 ||cursorRow<0||cursorRow>=rows.size()||visibleFirstRow<0
                 ||visibleLastRow<visibleFirstRow||visibleLastRow>=rows.size())return false;
-        int total=0,previousStart=-1;float previousTop=Float.NEGATIVE_INFINITY;
+        int total=0,previousStart=-1,previousEnd=-1;
+        float previousTop=Float.NEGATIVE_INFINITY;
         for(VisualRow row:rows){
             if(row==null||row.startOffset<0||row.endOffset<row.startOffset
                     ||row.endOffset>documentLength||row.startOffset<previousStart
+                    ||row.startOffset<previousEnd||row.endOffset<previousEnd
                     ||!finite(row.top)||!finite(row.bottom)||!finite(row.baseline)
                     ||row.top<previousTop||row.bottom<=row.top||row.stops.isEmpty()
                     ||row.stops.size()>MAX_STOPS_PER_ROW)return false;
-            previousStart=row.startOffset;previousTop=row.top;total+=row.stops.size();
+            previousStart=row.startOffset;previousEnd=row.endOffset;
+            previousTop=row.top;total+=row.stops.size();
             if(total>MAX_TOTAL_STOPS||row.stops.get(0)==null
                     ||row.stops.get(0).offset!=row.startOffset
                     ||row.stops.get(row.stops.size()-1)==null
