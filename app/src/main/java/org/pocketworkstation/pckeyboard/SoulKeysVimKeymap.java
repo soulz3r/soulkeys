@@ -36,7 +36,8 @@ public final class SoulKeysVimKeymap {
     private static final Set<String> TEXT_OBJECTS = immutable(
             "iw", "aw", "iW", "aW", "i\"", "a\"", "i'", "a'",
             "i(", "a(", "i)", "a)", "i[", "a[", "i]", "a]",
-            "i{", "a{", "i}", "a}", "ip", "ap");
+            "i{", "a{", "i}", "a}", "i<", "a<", "i>", "a>",
+            "ib", "ab", "iB", "aB", "is", "as", "it", "at", "ip", "ap");
 
     private static final Set<String> REGISTERS = buildRegisters();
 
@@ -99,14 +100,18 @@ public final class SoulKeysVimKeymap {
     }
 
     public static boolean isDelimiterObject(String object) {
-        return "i\"".equals(object) || "a\"".equals(object)
+        return "i\\"".equals(object) || "a\\"".equals(object)
                 || "i'".equals(object) || "a'".equals(object)
                 || "i(".equals(object) || "a(".equals(object)
                 || "i)".equals(object) || "a)".equals(object)
                 || "i[".equals(object) || "a[".equals(object)
                 || "i]".equals(object) || "a]".equals(object)
                 || "i{".equals(object) || "a{".equals(object)
-                || "i}".equals(object) || "a}".equals(object);
+                || "i}".equals(object) || "a}".equals(object)
+                || "i<".equals(object) || "a<".equals(object)
+                || "i>".equals(object) || "a>".equals(object)
+                || "ib".equals(object) || "ab".equals(object)
+                || "iB".equals(object) || "aB".equals(object);
     }
 
     public static String backtickObject(boolean around) {
