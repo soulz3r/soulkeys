@@ -388,7 +388,7 @@ if default_visible.intersection({"brand", "mode", "status", "language"}):
 if "engine" not in default_visible:
     sys.exit("The default mode line must identify the active editor engine as text.")
 preset_default_match = re.search(
-    r'DEFAULT_VISIBLE\\s*=\\s*"([^"]+)"', mode_line_presets_source
+    r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_presets_source
 )
 if preset_default_match is None or set(preset_default_match.group(1).split(",")).intersection(
         {"brand", "mode", "status", "language"}):
