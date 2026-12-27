@@ -123,7 +123,12 @@ public final class SoulKeysVimCommandExecutor {
             return new Dispatch(parsed, SoulKeysCommandResult.UNSUPPORTED);
         }
         SoulKeysVimEngine.Mode beforeMode = engine.mode();
-        SoulKeysVimEditor.Snapshot before = safeSnapshot(editor);
+        // Ordinary Insert keystrokes are streamed directly to InputConnection.
+        // Re-reading an entire extracted document for every typed character is
+        // both unnecessary and prohibitively expensive in large editor buffers.
+        SoulKeysVimEditor.Snapshot before =
+                beforeMode == SoulKeysVimEngine.Mode.INSERT && blockInsertPositions == null
+                        ? null : safeSnapshot(editor);
         SoulKeysVimEngine.Result parsed = engine.dispatch(normalizedKey, now);
         SoulKeysCommandResult result = SoulKeysCommandResult.NOT_HANDLED;
 
