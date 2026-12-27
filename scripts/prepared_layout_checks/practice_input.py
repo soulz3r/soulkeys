@@ -23,9 +23,16 @@ if 'print("[INFO] Default mode line: dedicated seventh row")' not in prepare_sou
 if "soulkeys_mode_line_layout" not in ime_source:
     sys.exit("Prepared IME is missing the dedicated seventh-row layout preference.")
 
-foundation_test = (base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java").read_text(encoding="utf-8")
-if '"akko-lavenders".equals(defaults.getSoundPack())' not in foundation_test:
-    sys.exit("Host-JVM tests do not assert Akko Lavenders as the default profile sound.")
+sound_profile_test = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysProfileThemeSoundTest.java"
+).read_text(encoding="utf-8")
+foundation_test = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
+).read_text(encoding="utf-8")
+if '"akko-lavenders".equals(defaults.getSoundPack())' not in sound_profile_test:
+    sys.exit("Host-JVM profile tests do not assert Akko Lavenders as the default sound pack.")
+if "SoulKeysProfileThemeSoundTest.run();" not in foundation_test:
+    sys.exit("The default sound-pack regression suite is not part of the foundation runner.")
 
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
