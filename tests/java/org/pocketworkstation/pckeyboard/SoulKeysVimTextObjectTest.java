@@ -117,7 +117,7 @@ final class SoulKeysVimTextObjectTest {
                         .equals("<node>"),
                 "a> is an alias for the around angle block");
 
-        text = "f(a\)b)";
+        text = "f(a\\)b)";
         selection = SoulKeysVimTextObject.select(text, 4, "i(", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
                         .equals("a\\)b"),
