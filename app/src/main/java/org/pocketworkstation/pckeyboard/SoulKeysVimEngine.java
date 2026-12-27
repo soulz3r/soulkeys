@@ -351,8 +351,8 @@ public final class SoulKeysVimEngine {
                 return result(Status.COMMAND,
                         Command.action("select-text-object", n, register, object, source, explicit));
             }
-            mode = Mode.NORMAL;
-            return result(Status.COMMAND,
+            mode = "c".equals(operation) ? Mode.INSERT : Mode.NORMAL;
+            return result("c".equals(operation) ? Status.MODE_CHANGED : Status.COMMAND,
                     Command.operator(operation, n, null, object, register, source, explicit));
         }
         return invalid();
@@ -371,8 +371,8 @@ public final class SoulKeysVimEngine {
         clearPending();
         clearCount();
         if (operation != null) {
-            mode = Mode.NORMAL;
-            return result(Status.COMMAND,
+            mode = "c".equals(operation) ? Mode.INSERT : Mode.NORMAL;
+            return result("c".equals(operation) ? Status.MODE_CHANGED : Status.COMMAND,
                     Command.operator(operation, n, find, null, register, source, explicit));
         }
         return result(Status.COMMAND,
