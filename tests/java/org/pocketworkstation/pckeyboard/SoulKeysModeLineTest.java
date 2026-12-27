@@ -92,9 +92,9 @@ final class SoulKeysModeLineTest {
 
     private static void testUserConfiguration() {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
-        check(defaults.order().size() == 13
+        check(defaults.order().size() == 14
                         && defaults.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE
-                        && defaults.order().get(8) == SoulKeysModeLine.ComponentId.CUSTOM
+                        && defaults.order().get(9) == SoulKeysModeLine.ComponentId.CUSTOM
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
