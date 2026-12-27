@@ -118,6 +118,11 @@ final class SoulKeysSettingsModeLinePages {
         case BRAND: return "Brand mark";
         case MODE: return "Editor icon";
         case STATUS: return "Live state";
+        case ENGINE: return "Editor engine";
+        case SELECTION: return "Selection / mark";
+        case SEARCH: return "Search context";
+        case PREFIX: return "Pending command";
+        case MODIFIERS: return "Held modifiers";
         case DETAIL: return "Context detail";
         case SUGGESTIONS: return "Command hints";
         case POSITION: return "Cursor position";
