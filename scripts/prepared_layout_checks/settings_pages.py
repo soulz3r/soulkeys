@@ -419,10 +419,12 @@ motion_sound_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/S
 motion_sound_source = motion_sound_path.read_text(encoding="utf-8")
 for marker in (
     'String soundFilter = "Mechanical";',
-    '"Akko Lavenders is selected when no sound pack has been saved.',
+    'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
 ):
-    if marker not in motion_sound_source:
-        sys.exit("Settings UI is missing the sound-pack default: " + marker)
+    if marker not in settings_source:
+        sys.exit("Settings Activity is missing the sound-pack default: " + marker)
+if '"Akko Lavenders is selected when no sound pack has been saved.' not in motion_sound_source:
+    sys.exit("Sound settings are missing the Akko Lavenders default description.")
 
 for marker in (
     'host.section(root, "DEDICATED SEVENTH ROW"',
