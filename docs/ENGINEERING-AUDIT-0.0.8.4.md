@@ -29,17 +29,19 @@ This conflicts with the intended Emacs-first Android keyboard direction. It must
 
 **Migration warning:** older installs may already have a persisted `readline` value even when the user never explicitly chose it. The current preferences do not reliably distinguish an explicit choice from a value written by an earlier default migration. Do not blindly overwrite stored Readline preferences. Define a safe fresh-install policy and a transparent upgrade policy that preserves intentional choices.
 
-### 2. Prepared-layout CI currently has a false-positive source-ownership check
+### 2. Prepared-layout test execution must remain self-contained
 
-The latest Android workflow can build, package, sign, and verify the APK, then fail the prepared-layout check because `layout_assets.py` asks the generated `LatinKeyboardBaseView` or the small `prepare-source.py` orchestration script to contain APIs owned by `SoulKeysModeLine` and `SoulKeysKeymap`.
+The reported local failure was:
 
-Examples include:
-- `SoulKeysModeLine.cursorPosition`
-- `SoulKeysKeymap.availableBindings`
+```
+NameError: name 'prepare_source' is not defined
+```
 
-Those APIs exist in their owning Java classes and are consumed by the generated IME/mode-line template. The test is checking the wrong source layers. Fix the assertions to inspect the actual owner and the generated integration point.
+At the branch revision reviewed after that report, the runner explicitly seeded `prepare_source` into its shared namespace, so a local checkout that still raised this error was behind that runner change. The source-marker assertions themselves are not false positives: `SoulKeysModeLine.cursorPosition` and `SoulKeysKeymap.availableBindings` are present in the source-preparation template, and the generated renderer consumes the resulting fields. Do not weaken or relocate those checks without changing the actual ownership contract.
 
-The runner also executes modules in a single mutable `exec()` namespace. Suites silently depend on variables created by earlier suites. This makes test order part of the undocumented API and lets unrelated suites break one another. Replace implicit globals with an explicit prepared-source test context or independently initialized suites.
+The runner did have a separate architectural weakness: all suites executed in one mutable `exec()` namespace, so modules could silently depend on variables created by earlier suites. This made test order an undocumented API.
+
+**Hardening follow-up:** the suites now import as isolated package modules. Their genuinely shared inputs (`prepare_source`, generated `view_source`, and generated `ime_source`) are loaded explicitly by `prepared_layout_checks.common`. The structural test guards this arrangement and rejects a return to shared `exec()` globals.
 
 **Gate:** prepared-layout tests must pass on the same exact commit as APK verification before this branch is considered green.
 
@@ -191,9 +193,9 @@ Snippets/macros/clipboard shelf entries are stored as JSON strings in SharedPref
 
 Set clear per-entry and total-storage limits, use collision-resistant IDs, report errors in the UI, and consider moving larger text payloads out of SharedPreferences. Manual clipboard capture is a good privacy choice and should remain explicit.
 
-### 21. The optional emulator smoke script points at an obsolete APK
+### 21. The optional emulator smoke script previously pointed at an obsolete APK
 
-`scripts/smoke-settings-emulator.sh` hardcodes `build/soulkeys-0.0.5.apk`, while the current version is 0.0.8.4. Therefore the `--emulator` route in `test-local.sh` is stale. Derive the APK path through `scripts/version.sh --apk` and verify it tests the same build created by the current run.
+At the audit baseline, `scripts/smoke-settings-emulator.sh` hardcoded `build/soulkeys-0.0.5.apk` even though the active version was 0.0.8.4. This made the `--emulator` route stale. The hardening follow-up now derives the APK path through `scripts/version.sh --apk`, and the structural test rejects a return to the obsolete filename.
 
 The smoke test covers several settings surfaces, but not the active IME, Emacs command execution, touch/hardware modifier parity, real editor compatibility, or full accessibility behavior.
 
