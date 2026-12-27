@@ -293,12 +293,25 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "w", 3L);
         check(executor.marks().get('a') == 0,
                 "ma stores a session mark at the current text offset");
+        key(executor, editor, "w", 4L);
+        key(executor, editor, "'", 5L);
+        key(executor, editor, "a", 6L);
+        check(editor.cursor() == 0, "apostrophe jumps to the mark's logical line");
+        key(executor, editor, "'", 7L);
+        key(executor, editor, "'", 8L);
+        check(editor.cursor() == 4, "double apostrophe jumps to the previous context");
+        key(executor, editor, "`", 9L);
+        key(executor, editor, "a", 10L);
+        check(editor.cursor() == 0, "backtick jumps to the exact mark position");
+        key(executor, editor, "`", 11L);
+        key(executor, editor, "`", 12L);
+        check(editor.cursor() == 4, "double backtick jumps to the previous exact position");
 
-        key(executor, editor, "/", 4L);
-        key(executor, editor, "t", 5L);
-        key(executor, editor, "w", 6L);
-        key(executor, editor, "o", 7L);
-        key(executor, editor, "Enter", 8L);
+        key(executor, editor, "/", 13L);
+        key(executor, editor, "t", 14L);
+        key(executor, editor, "w", 15L);
+        key(executor, editor, "o", 16L);
+        key(executor, editor, "Enter", 17L);
         check(editor.cursor() == 8,
                 "forward search starts after the cursor and finds the next occurrence");
         key(executor, editor, "n", 9L);
