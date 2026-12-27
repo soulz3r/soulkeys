@@ -100,7 +100,7 @@ public final class SoulKeysVimKeymap {
     }
 
     public static boolean isDelimiterObject(String object) {
-        return "i\\"".equals(object) || "a\\"".equals(object)
+        return "i\"".equals(object) || "a\"".equals(object)
                 || "i'".equals(object) || "a'".equals(object)
                 || "i(".equals(object) || "a(".equals(object)
                 || "i)".equals(object) || "a)".equals(object)
