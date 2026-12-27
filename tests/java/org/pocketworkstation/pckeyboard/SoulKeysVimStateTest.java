@@ -50,6 +50,17 @@ final class SoulKeysVimStateTest {
         check("new".equals(registers.get("b").text)
                         && "new".equals(registers.get(null).text),
                 "a new yank replaces the named and unnamed register values");
+
+        registers.yankBlock("bc\\ny\\nbc", 2, "c");
+        check(registers.get("c").kind == SoulKeysVimRegisters.Kind.BLOCKWISE
+                        && registers.get("c").width == 2
+                        && "bc\\ny\\nbc".equals(registers.get("c").text),
+                "blockwise yanks preserve rectangular width and row contents");
+        registers.yankBlock("z\\nz", 1, "C");
+        check(registers.get("c").kind == SoulKeysVimRegisters.Kind.BLOCKWISE
+                        && registers.get("c").width == 2
+                        && "bc\\ny\\nbcz\\nz".equals(registers.get("c").text),
+                "uppercase block registers append while retaining blockwise type");
     }
 
     private static void testMarks() {
