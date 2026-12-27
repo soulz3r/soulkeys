@@ -126,6 +126,29 @@ final class SoulKeysVimCommandExecutorTest {
                 "Vim undo restores an operator deletion");
 
         executor.reset();
+        editor = new SoulKeysVimFakeEditor("one\ntwo", 0);
+        key(executor, editor, "d", 4L);
+        key(executor, editor, "w", 5L);
+        check("\\ntwo".equals(editor.text())
+                        && "one".equals(executor.registers().get(null).text),
+                "dw at column one of the next line uses Vim's cross-line exclusive exception");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("hello world", 2);
+        key(executor, editor, "c", 6L);
+        key(executor, editor, "w", 7L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT
+                        && "he world".equals(editor.text()),
+                "cw on a non-blank character uses ce semantics and preserves following whitespace");
+        key(executor, editor, "X", 8L);
+        key(executor, editor, "Esc", 9L);
+        check("heX world".equals(editor.text()),
+                "cw inserts at the original cursor after the special-case change range");
+        key(executor, editor, "u", 10L);
+        check("hello world".equals(editor.text()),
+                "one undo restores the complete cw change transaction");
+
+        executor.reset();
         editor = new SoulKeysVimFakeEditor("one\ntwo\nthree", 0);
         key(executor, editor, "2", 10L);
         key(executor, editor, "d", 11L);
