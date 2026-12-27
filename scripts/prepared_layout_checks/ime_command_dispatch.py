@@ -165,14 +165,18 @@ for marker in ("handleSoulKeysVimText(CharSequence input)",
     if marker not in vim_text_template:
         sys.exit("Vim text input path is missing grapheme-aware handling: " + marker)
 
-vim_settings = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java").read_text(encoding="utf-8")
-for marker in ('"vim".equals(selected)',
-               "SoulKeysModes.EditorEngine.VIM",
-               "Vim modal editing"):
-    if marker not in vim_settings:
-        sys.exit("Vim editing engine is not enabled in Settings: " + marker)
-if "vim.setEnabled(false)" in vim_settings or "planned for a future milestone" in vim_settings:
-    sys.exit("Vim editing engine must not remain disabled in Settings.")
+engine_settings = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java").read_text(encoding="utf-8")
+for marker in ("Standard editing", "Readline editing  ·  default"):
+    if marker not in engine_settings:
+        sys.exit("Supported editing behaviour is missing from Settings: " + marker)
+for hidden_label in ("Emacs editing", "Vim modal editing",
+                     "Open Emacs guide", "Open Vim guide"):
+    if hidden_label in engine_settings:
+        sys.exit("Deferred editor mode is still exposed in Settings: " + hidden_label)
+modes_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java").read_text(encoding="utf-8")
+if ('if ("emacs".equalsIgnoreCase(value) || "vim".equalsIgnoreCase(value))' not in modes_source
+        or "return READLINE;" not in modes_source):
+    sys.exit("The generated IME must map saved Emacs/Vim values to Readline.")
 
 vim_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysVimAndroidEditor.java"
 if not vim_adapter_path.is_file():

@@ -44,6 +44,10 @@ for widget_name in (
     settings_source += "\n" + widget_path.read_text(encoding="utf-8")
 if '"Readline editing  ·  default"' not in settings_source:
     sys.exit("Settings must identify Readline as the default editing profile.")
+for hidden_label in ("Emacs editing", "Vim modal editing",
+                     "Open Emacs guide", "Open Vim guide"):
+    if hidden_label in settings_source:
+        sys.exit("Deferred editor mode is still exposed by Settings: " + hidden_label)
 
 for marker in (
     "SoulKeysSettingsPageCache",
@@ -91,13 +95,16 @@ system_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/S
 system_pages_source = system_pages_path.read_text(encoding="utf-8")
 if "enableSmoothLayoutChanges(results);" in system_pages_source:
     sys.exit("Search results must not animate every item on each keystroke.")
+if "PAGE_EMACS" in system_pages_source or "PAGE_VIM" in system_pages_source:
+    sys.exit("Settings search must not expose deferred editor guides.")
 
 home_start = settings_source.rfind("void buildHome(LinearLayout root)")
 home_end = settings_source.find("\n    }", home_start + 1)
 if home_start < 0 or home_end < 0:
     sys.exit("Could not inspect the Settings home navigation.")
 home_source = settings_source[home_start:home_end]
-if 'addDeckTile(fifthRow, "10", "Readline guide"' not in home_source:
+if ('addDeckTile(fifthRow, "09", "Readline guide"' not in home_source
+        and 'addDeckTile(fifthRow, "10", "Readline guide"' not in home_source):
     sys.exit("The Settings home page must expose the Readline guide as a visible module.")
 if "PAGE_READLINE" not in home_source:
     sys.exit("The Settings home Readline guide tile must open the Readline guide page.")
@@ -344,8 +351,11 @@ if "public static EditorEngine defaultEngine()" not in modes_source or "return R
     sys.exit("Readline must be the default editing engine.")
 if "SoulKeysModes.EditorEngine.defaultEngine()" not in preferences_source:
     sys.exit("Missing editor-mode preferences must fall back to the Readline default.")
-if 'engine == null ? SoulKeysModes.EditorEngine.defaultEngine() : engine' not in preferences_source:
-    sys.exit("Resetting the editor engine must use the Readline default.")
+if "SoulKeysModes.EditorEngine.normalizeForApplication(engine)" not in preferences_source:
+    sys.exit("Editor preferences must reject deferred engine selections.")
+if ('if ("emacs".equalsIgnoreCase(value) || "vim".equalsIgnoreCase(value))' not in modes_source
+        or "return READLINE;" not in modes_source):
+    sys.exit("Legacy Emacs/Vim values must migrate to Readline.")
 
 sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
 sound_manager_source = sound_manager_path.read_text(encoding="utf-8")
