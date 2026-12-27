@@ -206,12 +206,6 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         }
         canvas.clipRect(panel);
 
-        Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        accentPaint.setColor(accentColor);
-        canvas.drawRoundRect(new RectF(panel.left, panel.top + 5.0f * unit,
-                panel.left + 2.0f * unit, panel.bottom - 5.0f * unit),
-                1.0f * unit, 1.0f * unit, accentPaint);
-
         final float globeCenterX = panel.right - 12.0f * unit;
         final float globeRadius = 5.3f * unit;
         SoulKeysModeLine.Component language =
