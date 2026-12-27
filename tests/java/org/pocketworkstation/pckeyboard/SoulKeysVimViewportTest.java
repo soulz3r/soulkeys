@@ -31,8 +31,12 @@ final class SoulKeysVimViewportTest {
         move=viewport.move(text,2,"g$",2,Float.NaN);
         check(move.supported&&move.target==8&&move.inclusive,"counted g$ advances visual rows");
         move=viewport.move(text,2,"gj",1,Float.NaN);
-        check(move.supported&&move.target==8&&!move.linewise&&move.goalColumn==20,
-                "gj preserves caret X and remains characterwise");
+        check(move.supported&&move.target==8&&!move.linewise&&move.goalColumn==20
+                        &&move.goalX==20.0f,
+                "gj preserves exact caret X and remains characterwise");
+        move=viewport.move(text,2,"gj",1,20.25f);
+        check(move.supported&&move.goalX==20.25f,
+                "visual-row movement retains fractional caret coordinates");
 
         SoulKeysVimEditor.Snapshot lower=new SoulKeysVimEditor.Snapshot(
                 text,8,8,true,2L,"viewport-test");
@@ -87,6 +91,10 @@ final class SoulKeysVimViewportTest {
         SoulKeysVimViewport missingCursor=viewport(snapshot,0,0,0,
                 row(0,3,0,20,stops(0,0,2,10,3,20)));
         check(!missingCursor.isValidFor(snapshot),"missing cursor stop rejects the map");
+        SoulKeysVimViewport missingIntermediate=viewport(snapshot,0,0,0,
+                row(0,3,0,20,stops(0,0,2,20,3,30)));
+        check(!missingIntermediate.isValidFor(snapshot),
+                "maps must include every selectable grapheme boundary, not a sparse approximation");
         SoulKeysVimViewport overlapping=viewport(snapshot,0,0,1,
                 row(0,2,0,20,stops(0,0,1,10,2,20)),
                 row(1,3,20,40,stops(1,0,2,10,3,20)));
@@ -95,6 +103,32 @@ final class SoulKeysVimViewportTest {
                 SoulKeysVimViewport.fingerprint(text),0,0,0,20,0,0,0,
                 Arrays.asList(row(0,3,0,20,stops(0,0,1,10,2,20,3,30))));
         check(!badBounds.isValidFor(snapshot),"degenerate editor bounds reject the map");
+
+        String wrappedText="abcdefghij\nxyz\nend";
+        SoulKeysVimEditor.Snapshot wrappedSnapshot=new SoulKeysVimEditor.Snapshot(
+                wrappedText,4,4,true,1L,"wrapped-lines");
+        SoulKeysVimViewport wrapped=viewport(wrappedSnapshot,1,1,4,
+                row(0,3,0,20,stops(0,0,1,10,2,20,3,30)),
+                row(3,6,20,40,stops(3,0,4,10,5,20,6,30)),
+                row(6,10,40,60,stops(6,0,7,10,8,20,9,30,10,40)),
+                row(11,14,60,80,stops(11,0,12,10,13,20,14,30)),
+                row(15,18,80,100,stops(15,0,16,10,17,20,18,30)));
+        check(wrapped.isValidFor(wrappedSnapshot),"wrapped logical lines form a valid viewport");
+        move=wrapped.move(wrappedText,4,"H",1,Float.NaN);
+        check(move.supported&&move.target==0&&move.linewise,
+                "H counts visible logical lines, not wrapped display rows");
+        move=wrapped.move(wrappedText,4,"M",1,Float.NaN);
+        check(move.supported&&move.target==11&&move.linewise,
+                "M selects the middle visible logical line");
+        move=wrapped.move(wrappedText,4,"L",1,Float.NaN);
+        check(move.supported&&move.target==15&&move.linewise,
+                "L selects the last visible logical line");
+        move=wrapped.move(wrappedText,4,"H",2,Float.NaN);
+        check(move.supported&&move.target==11&&move.linewise,
+                "a count on H advances through visible logical lines, not wrap fragments");
+        move=wrapped.move(wrappedText,4,"L",2,Float.NaN);
+        check(move.supported&&move.target==11&&move.linewise,
+                "a count on L selects logical lines upward from the viewport bottom");
     }
 
     private static SoulKeysVimViewport viewport(SoulKeysVimEditor.Snapshot s,

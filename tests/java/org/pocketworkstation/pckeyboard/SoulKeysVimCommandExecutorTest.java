@@ -24,6 +24,7 @@ final class SoulKeysVimCommandExecutorTest {
         testBackwardFindOperators();
         testZeroMotionOperator();
         testViewportBackedMotions();
+        testViewportDotRepeat();
         testPreferredColumnResetsAfterSearch();
         testExternalEditInvalidatesUndo();
         testPrivacyAndReadOnlyBoundaries();
@@ -793,6 +794,41 @@ final class SoulKeysVimCommandExecutorTest {
             stops.add(new SoulKeysVimViewport.CaretStop(start+i,10+i*10));
         }
         return new SoulKeysVimViewport.VisualRow(start,end,top,bottom,bottom-3,stops);
+    }
+
+    private static void testViewportDotRepeat() {
+        SoulKeysVimCommandExecutor executor=new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor=new SoulKeysVimFakeEditor("abcdefghi",1);
+        editor.setViewport(viewportForThreeRows(editor.snapshot()));
+        key(executor,editor,"d",1L);
+        key(executor,editor,"g",2L);
+        SoulKeysCommandResult deleted=key(executor,editor,"j",3L).result;
+        check(deleted==SoulKeysCommandResult.EXECUTED&&"aefghi".equals(editor.text()),
+                "dgj records a viewport-aware change recipe");
+
+        SoulKeysVimEditor.Snapshot after=editor.snapshot();
+        editor.setViewport(viewportForRepeatedRows(after));
+        SoulKeysCommandResult repeated=key(executor,editor,".",4L).result;
+        check(repeated==SoulKeysCommandResult.EXECUTED&&"aghi".equals(editor.text()),
+                "dot-repeat resolves the original visual-row motion through the current bridge");
+    }
+
+    private static SoulKeysVimViewport viewportForThreeRows(SoulKeysVimEditor.Snapshot s) {
+        ArrayList<SoulKeysVimViewport.VisualRow> rows=new ArrayList<SoulKeysVimViewport.VisualRow>();
+        rows.add(viewportRow(0,3,0,20));
+        rows.add(viewportRow(3,6,20,40));
+        rows.add(viewportRow(6,9,40,60));
+        return new SoulKeysVimViewport(1L,s.text.length(),s.selectionStart,s.selectionEnd,
+                SoulKeysVimViewport.fingerprint(s.text),0,40,0,60,0,0,2,rows);
+    }
+
+    private static SoulKeysVimViewport viewportForRepeatedRows(SoulKeysVimEditor.Snapshot s) {
+        ArrayList<SoulKeysVimViewport.VisualRow> rows=new ArrayList<SoulKeysVimViewport.VisualRow>();
+        rows.add(viewportRow(0,2,0,20));
+        rows.add(viewportRow(2,4,20,40));
+        rows.add(viewportRow(4,6,40,60));
+        return new SoulKeysVimViewport(2L,s.text.length(),s.selectionStart,s.selectionEnd,
+                SoulKeysVimViewport.fingerprint(s.text),0,40,0,60,0,0,2,rows);
     }
 
     private static void testPreferredColumnResetsAfterSearch() {

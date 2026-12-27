@@ -393,7 +393,7 @@ public final class SoulKeysVimCommandExecutor {
             verticalMotionIdentity = snapshot.identity;
             resetViewportPreferredColumn();
         } else if ("gj".equals(command.motion) || "gk".equals(command.motion)) {
-            viewportGoalX = move.goalColumn;
+            viewportGoalX = move.goalX;
             viewportMotionCursor = target;
             viewportMotionText = snapshot.text;
             viewportMotionIdentity = snapshot.identity;
@@ -1737,8 +1737,10 @@ public final class SoulKeysVimCommandExecutor {
                         lineRange(before.text, before.point(), repetitions), null);
             }
             if (lastChange.motion == null) return SoulKeysCommandResult.UNSUPPORTED;
-            SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
-                    before.point(), lastChange.motion, repetitions, goalColumn, true);
+            SoulKeysVimMotion.Move move = resolveMotion(before.text,
+                    before.point(), lastChange.motion, repetitions, true, editor, before);
+            if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
+            if (!move.found) return SoulKeysCommandResult.NO_OP;
             SoulKeysVimMotion.Range range = SoulKeysVimMotion.operatorRange(
                     before.text, before.point(), move);
             if (range == null) return SoulKeysCommandResult.NO_OP;

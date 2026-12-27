@@ -62,7 +62,7 @@ The viewport also contains a layout revision, editor bounds, the row containing 
 - `g0` / `g^`: first caret position / first non-blank on the current visual row; exclusive.
 - `gm`: nearest caret to half an editor width right of the row's first caret position; exclusive.
 - `g$`: final grapheme on the current or counted visual row; inclusive.
-- `H` / `M` / `L`: first non-blank position on the count-selected top / middle / bottom visible row; linewise.
+- `H` / `M` / `L`: first non-blank position on the count-selected top / middle / bottom visible logical line; linewise.
 
 A target outside the bounded row map is unsupported. The host should include enough adjacent rows to handle ordinary count values without exporting the entire document layout. Visual Block mode currently rejects viewport-dependent motions because the block editing engine still represents logical-line rectangles, not wrapped display-row rectangles.
 

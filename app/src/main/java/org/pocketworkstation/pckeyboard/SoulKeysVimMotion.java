@@ -15,15 +15,23 @@ public final class SoulKeysVimMotion {
         public final boolean found;
         public final int target;
         public final int goalColumn;
+        /** Exact editor-local X for visual-row vertical motions; NaN otherwise. */
+        public final float goalX;
         public final boolean inclusive;
         public final boolean linewise;
 
         private Move(boolean supported, boolean found, int target, int goalColumn,
                 boolean inclusive, boolean linewise) {
+            this(supported, found, target, goalColumn, Float.NaN, inclusive, linewise);
+        }
+
+        private Move(boolean supported, boolean found, int target, int goalColumn,
+                float goalX, boolean inclusive, boolean linewise) {
             this.supported = supported;
             this.found = found;
             this.target = target;
             this.goalColumn = goalColumn;
+            this.goalX = goalX;
             this.inclusive = inclusive;
             this.linewise = linewise;
         }
@@ -252,6 +260,12 @@ public final class SoulKeysVimMotion {
     public static Move supportedMove(int target,int goalColumn,
             boolean inclusive,boolean linewise) {
         return supported(target,goalColumn,inclusive,linewise);
+    }
+
+    /** Creates a visual-row vertical move retaining its full horizontal coordinate. */
+    public static Move supportedViewportMove(int target,float goalX,
+            boolean inclusive,boolean linewise) {
+        return new Move(true,true,target,Math.round(goalX),goalX,inclusive,linewise);
     }
 
     /** Explicit unsupported result for an optional editor capability. */

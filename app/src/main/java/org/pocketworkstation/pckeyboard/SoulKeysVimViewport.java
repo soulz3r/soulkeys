@@ -69,12 +69,16 @@ public final class SoulKeysVimViewport {
                     ||row.stops.get(0).offset!=row.startOffset
                     ||row.stops.get(row.stops.size()-1)==null
                     ||row.stops.get(row.stops.size()-1).offset!=row.endOffset)return false;
-            int previousOffset=-1;
-            for(CaretStop stop:row.stops){
-                if(stop==null||stop.offset<row.startOffset||stop.offset>row.endOffset
-                        ||stop.offset<=previousOffset||!finite(stop.x)
+            int expected=row.startOffset;
+            for(int i=0;i<row.stops.size();i++){
+                CaretStop stop=row.stops.get(i);
+                if(stop==null||stop.offset!=expected||!finite(stop.x)
                         ||!SoulKeysVimMotion.isGraphemeBoundary(s.text,stop.offset))return false;
-                previousOffset=stop.offset;
+                if(i+1<row.stops.size()){
+                    int next=SoulKeysVimMotion.nextBoundary(s.text,expected);
+                    if(next<=expected||next>row.endOffset)return false;
+                    expected=next;
+                }
             }
         }
         return stopAt(rows.get(cursorRow),s.point())!=null;
@@ -104,14 +108,26 @@ public final class SoulKeysVimViewport {
             int index=cursorRow+("gj".equals(motion)?n:-n);
             if(index<0||index>=rows.size())return SoulKeysVimMotion.unsupportedMove(point,-1);
             float goal=finite(preferredX)?preferredX:currentStop.x;
-            return resolved(nearestStop(rows.get(index),goal).offset,Math.round(goal),false,false);
+            return SoulKeysVimMotion.supportedViewportMove(
+                    nearestStop(rows.get(index),goal).offset,goal,false,false);
         }
-        int index;
-        if("H".equals(motion))index=Math.min(visibleLastRow,visibleFirstRow+n-1);
-        else if("M".equals(motion))index=visibleFirstRow+(visibleLastRow-visibleFirstRow)/2;
-        else if("L".equals(motion))index=Math.max(visibleFirstRow,visibleLastRow-n+1);
-        else return SoulKeysVimMotion.unsupportedMove(point,-1);
-        return resolved(firstNonBlank(text,rows.get(index)),-1,false,true);
+        int firstVisibleLine=SoulKeysVimMotion.lineNumber(
+                text,rows.get(visibleFirstRow).startOffset);
+        int lastVisibleLine=SoulKeysVimMotion.lineNumber(
+                text,rows.get(visibleLastRow).startOffset);
+        int targetLine;
+        if("H".equals(motion)){
+            targetLine=Math.min(SoulKeysVimMotion.lineCount(text)-1,firstVisibleLine+n-1);
+        }else if("M".equals(motion)){
+            targetLine=firstVisibleLine+(lastVisibleLine-firstVisibleLine)/2;
+        }else if("L".equals(motion)){
+            targetLine=Math.max(0,lastVisibleLine-n+1);
+        }else{
+            return SoulKeysVimMotion.unsupportedMove(point,-1);
+        }
+        int lineStart=SoulKeysVimMotion.lineStartByNumber(text,targetLine);
+        int lineEnd=SoulKeysVimMotion.lineEnd(text,lineStart);
+        return resolved(firstNonBlank(text,lineStart,lineEnd),-1,false,true);
     }
     public float cursorX(int point){
         CaretStop stop=cursorRow>=0&&cursorRow<rows.size()?stopAt(rows.get(cursorRow),point):null;
@@ -120,6 +136,16 @@ public final class SoulKeysVimViewport {
     private static SoulKeysVimMotion.Move resolved(int target,int goal,boolean inclusive,boolean linewise){
         return SoulKeysVimMotion.supportedMove(target,goal,inclusive,linewise);
     }
+    private static int firstNonBlank(String text,int start,int end){
+        for(int offset=start;offset<end;){
+            if(!SoulKeysVimMotion.isWhitespaceAt(text,offset))return offset;
+            int next=SoulKeysVimMotion.nextBoundary(text,offset);
+            if(next<=offset)break;
+            offset=next;
+        }
+        return start;
+    }
+
     private static int firstNonBlank(String text,VisualRow row){
         for(int i=0;i+1<row.stops.size();i++){
             int offset=row.stops.get(i).offset;
