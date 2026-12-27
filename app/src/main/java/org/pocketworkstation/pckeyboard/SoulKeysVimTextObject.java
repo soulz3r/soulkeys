@@ -68,22 +68,53 @@ public final class SoulKeysVimTextObject {
         if (index >= bounds.length - 1) index = bounds.length - 2;
         if (index < 0) return notFound();
 
+        int wordClass = SoulKeysVimMotion.wordClassAt(
+                text, bounds[index], bigWord);
         int startIndex = index;
         int endIndex = index + 1;
-        if (!isWordCluster(text, bounds[index], bigWord)) return notFound();
-        while (startIndex > 0
-                && isWordCluster(text, bounds[startIndex - 1], bigWord)) startIndex--;
-        while (endIndex < bounds.length - 1
-                && isWordCluster(text, bounds[endIndex], bigWord)) endIndex++;
+
+        if (wordClass == 0) {
+            while (startIndex > 0 && SoulKeysVimMotion.wordClassAt(
+                    text, bounds[startIndex - 1], bigWord) == 0) startIndex--;
+            while (endIndex < bounds.length - 1 && SoulKeysVimMotion.wordClassAt(
+                    text, bounds[endIndex], bigWord) == 0) endIndex++;
+            if (around) {
+                int nextClass = endIndex < bounds.length - 1
+                        ? SoulKeysVimMotion.wordClassAt(text, bounds[endIndex], bigWord) : 0;
+                if (nextClass != 0) {
+                    while (endIndex < bounds.length - 1
+                            && SoulKeysVimMotion.wordClassAt(
+                                    text, bounds[endIndex], bigWord) == nextClass) endIndex++;
+                } else {
+                    int previousClass = startIndex > 0
+                            ? SoulKeysVimMotion.wordClassAt(
+                                    text, bounds[startIndex - 1], bigWord) : 0;
+                    while (startIndex > 0 && previousClass != 0
+                            && SoulKeysVimMotion.wordClassAt(
+                                    text, bounds[startIndex - 1], bigWord) == previousClass) {
+                        startIndex--;
+                    }
+                }
+            }
+            return found(bounds[startIndex], bounds[endIndex],
+                    SoulKeysVimMotion.RangeKind.CHARACTERWISE);
+        }
+
+        while (startIndex > 0 && SoulKeysVimMotion.wordClassAt(
+                text, bounds[startIndex - 1], bigWord) == wordClass) startIndex--;
+        while (endIndex < bounds.length - 1 && SoulKeysVimMotion.wordClassAt(
+                text, bounds[endIndex], bigWord) == wordClass) endIndex++;
 
         for (int i = 1; i < count; i++) {
             int next = endIndex;
             while (next < bounds.length - 1
-                    && !isWordCluster(text, bounds[next], bigWord)) next++;
+                    && SoulKeysVimMotion.wordClassAt(text, bounds[next], bigWord) == 0) next++;
             if (next >= bounds.length - 1) break;
+            int nextClass = SoulKeysVimMotion.wordClassAt(text, bounds[next], bigWord);
             endIndex = next + 1;
             while (endIndex < bounds.length - 1
-                    && isWordCluster(text, bounds[endIndex], bigWord)) endIndex++;
+                    && SoulKeysVimMotion.wordClassAt(
+                            text, bounds[endIndex], bigWord) == nextClass) endIndex++;
         }
 
         int start = bounds[startIndex];
@@ -91,13 +122,14 @@ public final class SoulKeysVimTextObject {
         if (around) {
             int trailing = endIndex;
             while (trailing < bounds.length - 1
-                    && isWhitespaceCluster(text, bounds[trailing])) trailing++;
+                    && SoulKeysVimMotion.isWhitespaceAt(text, bounds[trailing])) trailing++;
             if (trailing > endIndex) {
                 end = bounds[trailing];
             } else {
                 int leading = startIndex;
                 while (leading > 0
-                        && isWhitespaceCluster(text, bounds[leading - 1])) leading--;
+                        && SoulKeysVimMotion.isWhitespaceAt(
+                                text, bounds[leading - 1])) leading--;
                 start = bounds[leading];
             }
         }
@@ -388,21 +420,6 @@ public final class SoulKeysVimTextObject {
                 || "link".equalsIgnoreCase(name) || "meta".equalsIgnoreCase(name)
                 || "param".equalsIgnoreCase(name) || "source".equalsIgnoreCase(name)
                 || "track".equalsIgnoreCase(name) || "wbr".equalsIgnoreCase(name);
-    }
-
-    private static boolean isWordCluster(String text, int offset, boolean bigWord) {
-        if (offset < 0 || offset >= text.length()) return false;
-        int codePoint = text.codePointAt(offset);
-        if (bigWord) return !Character.isWhitespace(codePoint);
-        int type = Character.getType(codePoint);
-        return Character.isLetterOrDigit(codePoint) || codePoint == '_'
-                || type == Character.NON_SPACING_MARK
-                || type == Character.COMBINING_SPACING_MARK
-                || type == Character.ENCLOSING_MARK;
-    }
-
-    private static boolean isWhitespaceCluster(String text, int offset) {
-        return offset < text.length() && Character.isWhitespace(text.codePointAt(offset));
     }
 
     private static boolean isBlankLine(String text, int line) {
