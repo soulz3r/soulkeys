@@ -218,32 +218,36 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
         source,
         """    private KeyboardId makeSymbolsId(boolean hasVoice) {
         if (mFullMode == 1) {
-            return new KeyboardId(R.xml.kbd_symbols_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
-        }""",
+            return new KeyboardId(KBD_COMPACT_FN, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        } else if (mFullMode == 2) {
+            return new KeyboardId(KBD_FULL_FN, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        }
+        return new KeyboardId(KBD_SYMBOLS,""",
         """    private KeyboardId makeSymbolsId(boolean hasVoice) {
         if (isStandardLayout()) {
             return new KeyboardId(standardSymbolsXml(false), KEYBOARDMODE_SYMBOLS, false, hasVoice);
         }
         if (mFullMode == 1) {
-            return new KeyboardId(R.xml.kbd_symbols_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
-        }""",
-        "Standard symbol page routing",
+            return new KeyboardId(R.xml.kbd_compact_fn_seventh, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        } else if (mFullMode == 2) {
+            return new KeyboardId(R.xml.kbd_full_fn_seventh, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        }
+        return new KeyboardId(R.xml.kbd_symbols_seventh,""",
+        "Standard and Terminal symbol page routing",
     )
     source = replace_once(
         source,
         """    private KeyboardId makeSymbolsShiftedId(boolean hasVoice) {
-        if (mFullMode == 1) {
-            return new KeyboardId(R.xml.kbd_symbols_shift_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
-        }
-        if (mFullMode > 0)""",
+        if (mFullMode > 0)
+            return null;
+        return new KeyboardId(KBD_SYMBOLS_SHIFT,""",
         """    private KeyboardId makeSymbolsShiftedId(boolean hasVoice) {
         if (isStandardLayout()) {
             return new KeyboardId(standardSymbolsXml(true), KEYBOARDMODE_SYMBOLS, false, hasVoice);
         }
-        if (mFullMode == 1) {
-            return new KeyboardId(R.xml.kbd_symbols_shift_seventh, KEYBOARDMODE_SYMBOLS, false, hasVoice);
-        }
-        if (mFullMode > 0)""",
+        if (mFullMode > 0)
+            return null;
+        return new KeyboardId(R.xml.kbd_symbols_shift_seventh,""",
         "Standard shifted symbol page routing",
     )
     source = replace_once(
@@ -265,7 +269,7 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
         """                        KBD_SYMBOLS,
                         mHasSettingsKey ? KEYBOARDMODE_SYMBOLS_WITH_SETTINGS_KEY
                                 : KEYBOARDMODE_SYMBOLS, false, hasVoice);""",
-        """                        isStandardLayout() ? standardSymbolsXml(false) : KBD_SYMBOLS,
+        """                        isStandardLayout() ? standardSymbolsXml(false) : R.xml.kbd_symbols_seventh,
                         mHasSettingsKey ? KEYBOARDMODE_SYMBOLS_WITH_SETTINGS_KEY
                                 : KEYBOARDMODE_SYMBOLS, false, hasVoice);""",
         "Standard symbols resource selection",
@@ -278,7 +282,8 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
                     || id.mXml == R.xml.soulkeys_standard_symbols_shift
                     || id.mXml == R.xml.soulkeys_standard_symbols_shift_seventh;
             keyboard.setVoiceMode(
-                    hasVoiceButton(id.mXml == R.xml.kbd_symbols || standardSymbols), mHasVoice);""",
+                    hasVoiceButton(id.mXml == R.xml.kbd_symbols
+                            || id.mXml == R.xml.kbd_symbols_seventh || standardSymbols), mHasVoice);""",
         "Standard symbols voice key routing",
     )
     source = replace_once(

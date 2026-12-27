@@ -74,6 +74,8 @@ for marker in (
     "mSymbolsId = makeSymbolsId(mHasVoice && !mVoiceOnPrimary)",
     "R.xml.kbd_symbols_seventh",
     "R.xml.kbd_symbols_shift_seventh",
+    "R.xml.kbd_compact_fn_seventh",
+    "R.xml.kbd_full_fn_seventh",
     "mInputMethodService.updateSoulKeysModeLine()",
 ):
     if marker not in switcher_source:

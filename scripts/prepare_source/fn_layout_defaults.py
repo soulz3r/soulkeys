@@ -129,3 +129,40 @@ def prepare_fn_layout_defaults(res_dir: Path) -> None:
                 key.set(keyboard_attr("isRepeatable"), "true")
     
     fn_tree.write(fn_layout, encoding="utf-8", xml_declaration=True)
+
+    def write_mode_line_variant(source_root: ET.Element, source_name: str,
+            output_name: str) -> None:
+        root = ET.fromstring(ET.tostring(source_root, encoding="utf-8"))
+        rows = [node for node in root if node.tag == "Row"]
+        if not rows:
+            fail(f"Function layout has no rows: {source_name}")
+        mode_line_row = ET.Element("Row", {
+            keyboard_attr("keyHeight"): "30dp",
+            keyboard_attr("verticalGap"): "0px",
+        })
+        mode_line_row.append(ET.Element("Key", {
+            keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
+            keyboard_attr("keyWidth"): "100%p",
+            keyboard_attr("isModifier"): "true",
+        }))
+        root.insert(0, mode_line_row)
+        try:
+            original_rows = int(root.get(keyboard_attr("layoutRows"), str(len(rows))))
+        except ValueError:
+            fail(f"Invalid layoutRows value in {source_name}")
+        root.set(keyboard_attr("layoutRows"), str(original_rows + 1))
+        output = res_dir / "xml" / output_name
+        ET.ElementTree(root).write(output, encoding="utf-8", xml_declaration=True)
+
+    write_mode_line_variant(
+        fn_tree.getroot(), "kbd_compact_fn.xml", "kbd_compact_fn_seventh.xml")
+
+    full_fn_path = res_dir / "xml/kbd_full_fn.xml"
+    if not full_fn_path.is_file():
+        fail(f"Required full function layout is missing: {full_fn_path}")
+    try:
+        full_fn_root = ET.parse(full_fn_path).getroot()
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {full_fn_path}: {exc}")
+    write_mode_line_variant(
+        full_fn_root, "kbd_full_fn.xml", "kbd_full_fn_seventh.xml")

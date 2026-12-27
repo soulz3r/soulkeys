@@ -58,6 +58,17 @@ for symbol_name in ("kbd_symbols_seventh.xml", "kbd_symbols_shift_seventh.xml"):
            for key in ET.parse(root.parent / symbol_name.replace("_seventh", "")).getroot().iter("Key")):
         sys.exit(f"Base Terminal symbol page must not contain a mode-line key: {symbol_name}")
 
+for function_name in ("kbd_compact_fn_seventh.xml", "kbd_full_fn_seventh.xml"):
+    function_path = root.parent / function_name
+    if not function_path.is_file():
+        sys.exit(f"Missing dedicated function-layer mode-line resource: {function_name}")
+    function_root = ET.parse(function_path).getroot()
+    function_rows = [node for node in function_root if node.tag == "Row"]
+    function_top = function_rows[0].findall("Key") if function_rows else []
+    if (len(function_top) != 1
+            or function_top[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"):
+        sys.exit(f"Function layer must begin with its own mode-line row: {function_name}")
+
 if not seventh_path.is_file():
     sys.exit("Missing the seventh-row mode-line layout.")
 seventh = ET.parse(seventh_path).getroot()
