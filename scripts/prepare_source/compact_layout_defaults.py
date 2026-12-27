@@ -175,7 +175,7 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
     # The six-row base remains a generation input, never an alternate mode-line layout.
     seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
     mode_line_row = ET.Element("Row", {
-        keyboard_attr("keyHeight"): "30dp",
+        keyboard_attr("keyHeight"): "44dp",
         keyboard_attr("verticalGap"): "0px",
     })
     mode_line_row.append(ET.Element("Key", {
@@ -206,7 +206,7 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
         except ValueError:
             fail(f"Invalid layoutRows value in {symbol_path}: {original_rows}")
         symbol_mode_row = ET.Element("Row", {
-            keyboard_attr("keyHeight"): "30dp",
+            keyboard_attr("keyHeight"): "44dp",
             keyboard_attr("verticalGap"): "0px",
         })
         symbol_mode_row.append(ET.Element("Key", {
