@@ -1160,42 +1160,42 @@ public final class SoulKeysVimMotion {
 
     private static boolean isIndicConsonant(int codePoint) {
         if (!Character.isLetter(codePoint)) return false;
-        Character.UnicodeScript script = Character.UnicodeScript.of(codePoint);
+        String script = Character.UnicodeScript.of(codePoint).name();
         switch (script) {
-            case BENGALI:
-            case DEVANAGARI:
-            case GUJARATI:
-            case GURMUKHI:
-            case KANNADA:
-            case MALAYALAM:
-            case ORIYA:
-            case SINHALA:
-            case TAMIL:
-            case TELUGU:
-            case MYANMAR:
-            case KHMER:
-            case BALINESE:
-            case JAVANESE:
-            case SUNDANESE:
-            case BRAHMI:
-            case KAITHI:
-            case CHAKMA:
-            case SHARADA:
-            case TAKRI:
-            case TIRHUTA:
-            case SIDDHAM:
-            case MODI:
-            case AHOM:
-            case DOGRA:
-            case NANDINAGARI:
-            case MASARAM_GONDI:
-            case GUNJALA_GONDI:
-            case SOYOMBO:
-            case ZANABAZAR_SQUARE:
-            case MEETEI_MAYEK:
-            case TAI_THAM:
-            case NEW_TAI_LUE:
-            case TAI_LE:
+            case "BENGALI":
+            case "DEVANAGARI":
+            case "GUJARATI":
+            case "GURMUKHI":
+            case "KANNADA":
+            case "MALAYALAM":
+            case "ORIYA":
+            case "SINHALA":
+            case "TAMIL":
+            case "TELUGU":
+            case "MYANMAR":
+            case "KHMER":
+            case "BALINESE":
+            case "JAVANESE":
+            case "SUNDANESE":
+            case "BRAHMI":
+            case "KAITHI":
+            case "CHAKMA":
+            case "SHARADA":
+            case "TAKRI":
+            case "TIRHUTA":
+            case "SIDDHAM":
+            case "MODI":
+            case "AHOM":
+            case "DOGRA":
+            case "NANDINAGARI":
+            case "MASARAM_GONDI":
+            case "GUNJALA_GONDI":
+            case "SOYOMBO":
+            case "ZANABAZAR_SQUARE":
+            case "MEETEI_MAYEK":
+            case "TAI_THAM":
+            case "NEW_TAI_LUE":
+            case "TAI_LE":
                 return true;
             default:
                 return false;
