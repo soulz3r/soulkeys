@@ -137,6 +137,19 @@ final class SoulKeysVimStateTest {
                 "star/hash treats adjacent Latin and CJK letters as one keyword");
         check("next".equals(SoulKeysVimSearch.wordUnderCursor("x😀, next", 1)),
                 "star/hash skips a non-keyword emoji for the next keyword on the line");
+        SoulKeysVimSearch partial = new SoulKeysVimSearch();
+        match = partial.searchWord("cat scatter cat", 0, false, 1, false);
+        check(match.found && match.offset == 7,
+                "g* finds a partial keyword match in the middle of a WORD");
+        match = partial.repeat("cat scatter cat", match.offset, false, 1);
+        check(match.found && match.offset == 12 && !partial.lastBackwards(),
+                "n preserves g* partial-match behavior and wraps");
+        match = partial.searchWord("cat scatter cat", 12, true, 1, false);
+        check(match.found && match.offset == 7,
+                "g# finds a partial keyword match backward");
+        match = partial.repeat("cat scatter cat", match.offset, false, 1);
+        check(match.found && match.offset == 12 && partial.lastBackwards(),
+                "n follows the original backward g# direction and wraps");
         match = search.searchWord("one two one", 1, false, 1);
         check(match.found && match.offset == 8,
                 "word-under-cursor search starts at the next occurrence");
