@@ -39,17 +39,19 @@ final class SoulKeysSettingsPageCache {
     private Entry active;
     private long settingsPreferenceRevision;
 
-    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =
-            (preferences, key) -> {
-                if (key != null && key.startsWith("soulkeys_guide_practice_v1_")) return;
-                settingsPreferenceRevision++;
-                if ("soulkeys_reduce_motion".equals(key)) {
-                    host.updateSettingsPageTransition();
-                }
-            };
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener;
 
     SoulKeysSettingsPageCache(SoulKeysSettingsActivity host) {
         this.host = host;
+        this.preferenceListener = (preferences, key) -> onPreferenceChanged(key);
+    }
+
+    private void onPreferenceChanged(String key) {
+        if (key != null && key.startsWith("soulkeys_guide_practice_v1_")) return;
+        settingsPreferenceRevision++;
+        if ("soulkeys_reduce_motion".equals(key)) {
+            host.updateSettingsPageTransition();
+        }
     }
 
     void register(SharedPreferences preferences) {
