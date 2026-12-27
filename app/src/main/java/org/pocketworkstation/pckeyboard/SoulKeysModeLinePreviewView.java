@@ -53,8 +53,27 @@ final class SoulKeysModeLinePreviewView extends View {
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(Math.max(1.0f, density * 0.6f));
         border.setColor(SoulKeysTheme.accent(theme));
-        border.setAlpha(opacity);
+        String animation = preferences.getString(
+                SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
+        float phase = (android.os.SystemClock.uptimeMillis() % 1800L) / 1800.0f;
+        float wave = 0.5f + 0.5f
+                * (float) Math.sin(phase * Math.PI * 2.0);
+        if (!"none".equals(animation)) postInvalidateOnAnimation();
+        border.setAlpha("none".equals(animation) ? opacity
+                : Math.round(45.0f + 190.0f * wave));
+        if ("pulse".equals(animation) || "breathe".equals(animation)) {
+            border.setStrokeWidth((0.6f + 1.2f * wave) * density);
+        }
         canvas.drawRoundRect(panel, radius, radius, border);
+        if ("scan".equals(animation)) {
+            Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
+            scan.setColor(SoulKeysTheme.accent(theme));
+            scan.setAlpha(190);
+            float x = panel.left + phase * panel.width();
+            canvas.drawRoundRect(new RectF(x - density, panel.top,
+                    x + density, panel.top + 2.0f * density),
+                    density, density, scan);
+        }
 
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
                 "⌘", "READY", "INSERT", "Ln 12 · Col 4",
