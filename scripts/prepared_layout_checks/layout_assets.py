@@ -309,12 +309,11 @@ view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboa
 if not view_path.is_file():
     sys.exit("Missing prepared keyboard renderer.")
 view_source = view_path.read_text(encoding="utf-8")
-emacs_logo = base / "app/src/main/res/drawable/soulkeys_editor_emacs.xml"
-emacs_logo_root = ET.parse(emacs_logo).getroot()
-if len(emacs_logo_root.findall("path")) != 1:
-    sys.exit("The Emacs logo must be a transparent foreground mark without its purple background.")
-if "R.drawable.soulkeys_editor_emacs" not in view_source or "boolean emacsIdentity" not in view_source:
-    sys.exit("The Emacs mode line must draw the transparent GNU Emacs logo asset.")
+if ("R.drawable.soulkeys_editor_emacs" in view_source
+        or "R.drawable.soulkeys_editor_vim" in view_source
+        or "boolean emacsIdentity" in view_source
+        or "emacsLogo.draw(canvas)" in view_source):
+    sys.exit("The active mode-line renderer must not reference deferred editor logos.")
 if 'boolean readlineIdentity = "READLINE".equals(engine);' not in view_source:
     sys.exit("The Readline mode line must have its own terminal identity.")
 readline_identity_start = view_source.find("} else if (readlineIdentity) {")
@@ -344,8 +343,8 @@ keymap_api_path = (
 keymap_api_source = keymap_api_path.read_text(encoding="utf-8")
 
 for marker in (
-    "boolean emacsIdentity",
-    "emacsLogo.draw(canvas)",
+    'boolean readlineIdentity = "READLINE".equals(engine);',
+    'canvas.drawText(">_", identity.centerX(), terminalBaseline, terminalPaint);',
     "Paint.Align.RIGHT",
     "soulKeysModeLinePosition",
     "soulKeysModeLineSuggestions",
@@ -364,5 +363,8 @@ if "static String cursorPosition(" not in mode_line_api_source:
     sys.exit("SoulKeysModeLine does not own the cursor-position formatter.")
 if "static String availableBindings(" not in keymap_api_source:
     sys.exit("SoulKeysKeymap does not own the prefix-binding formatter.")
-if "R.drawable.soulkeys_editor_emacs" not in view_source:
-    sys.exit("The generated keyboard renderer does not consume the Emacs identity drawable.")
+if any(
+    marker in view_source
+    for marker in ("R.drawable.soulkeys_editor_emacs", "R.drawable.soulkeys_editor_vim")
+):
+    sys.exit("The generated keyboard renderer must not consume deferred editor logo assets.")
