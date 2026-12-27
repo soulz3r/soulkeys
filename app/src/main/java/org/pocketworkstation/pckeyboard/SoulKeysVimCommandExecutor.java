@@ -375,7 +375,7 @@ public final class SoulKeysVimCommandExecutor {
                 insertBlockFirstLine = selection.firstLine;
                 insertBlockLastLine = selection.lastLine;
                 beginInsertTransaction(before);
-                if (!populateBlockInsertPositions(editor, after, selection.firstColumn, false)) {
+                if (!populateBlockInsertPositions(editor, after, selection.firstColumn, true)) {
                     engine.cancelToNormal();
                     blockInsertPositions = null;
                     insertBlockFirstLine = -1;
@@ -488,7 +488,7 @@ public final class SoulKeysVimCommandExecutor {
         SoulKeysVimEditor.Snapshot current = safeSnapshot(editor);
         if (current == null) return false;
         for (int line = insertBlockFirstLine; line <= insertBlockLastLine; line++) {
-            offsets.add(SoulKeysVimMotion.offsetAtColumn(current.text, line, column));
+            offsets.add(insertionOffsetAtColumn(current.text, line, column));
         }
         sortOffsetsDescending(offsets);
         blockInsertPositions = offsets;
@@ -552,6 +552,18 @@ public final class SoulKeysVimCommandExecutor {
         int topCursor = updated.get(updated.size() - 1);
         return editor.setSelection(topCursor, topCursor)
                 ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+    }
+
+    private static int insertionOffsetAtColumn(String text, int line, int column) {
+        int start = SoulKeysVimMotion.lineStartByNumber(text, line);
+        int end = SoulKeysVimMotion.lineEnd(text, start);
+        int position = start;
+        for (int i = 0; i < Math.max(0, column) && position < end; i++) {
+            int next = SoulKeysVimMotion.nextBoundary(text, position);
+            if (next <= position || next > end) break;
+            position = next;
+        }
+        return position;
     }
 
     private static int lineEndAfterLine(String text, int line) {
