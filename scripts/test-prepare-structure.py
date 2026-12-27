@@ -474,7 +474,13 @@ for page_module in (
         "SoulKeysSettingsAppearancePages.java",
         "SoulKeysSettingsMotionSoundPages.java",
         "SoulKeysSettingsFeedbackPages.java",
-        "SoulKeysSettingsKeyboardProfilePages.java"):
+        "SoulKeysSettingsHomePages.java",
+        "SoulKeysSettingsKeyboardProfilePages.java",
+        "SoulKeysSettingsProductivityPages.java",
+        "SoulKeysSettingsSystemPages.java",
+        "SoulKeysSettingsUiComponents.java",
+        "SoulKeysSettingsControls.java",
+        "SoulKeysSettingsNavigation.java"):
     if page_module not in runtime_check_source:
         fail("Settings customization checks must inspect the owning page module: "
              + page_module)
