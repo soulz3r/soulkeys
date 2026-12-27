@@ -29,6 +29,8 @@ for marker in (
     'modeLinePrefs.getString("soulkeys_mode_line_animation", "glow")',
     "postInvalidateOnAnimation()",
     "animationWave",
+    '"orbit".equals(modeLineAnimation)',
+    '"ripple".equals(modeLineAnimation)',
     "fitSoulKeysModeLineText",
     "SoulKeysTheme.functionBackground(theme)",
     "SoulKeysTheme.pressedBackground(theme)",
