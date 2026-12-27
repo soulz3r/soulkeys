@@ -133,14 +133,27 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
                 || selectionStart > replacement.length()
                 || selectionEnd > replacement.length()) return false;
         boolean batch = false;
+        boolean selectionChanged = false;
+        boolean textCommitted = false;
         try {
             batch = connection.beginBatchEdit();
+            if (!batch) return false;
             if (!connection.setSelection(0, current.text.length())) return false;
-            if (!connection.commitText(replacement, 1)) return false;
+            selectionChanged = true;
+            if (!connection.commitText(replacement, 1)) {
+                restoreSelection(current);
+                return false;
+            }
+            textCommitted = true;
             revision++;
-            connection.setSelection(selectionStart, selectionEnd);
+            if (!connection.setSelection(selectionStart, selectionEnd)) {
+                rollbackDocument(current, replacement);
+                return false;
+            }
             return true;
         } catch (RuntimeException error) {
+            if (textCommitted) rollbackDocument(current, replacement);
+            else if (selectionChanged) restoreSelection(current);
             return false;
         } finally {
             if (batch) {
@@ -153,12 +166,37 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         }
     }
 
+    private void restoreSelection(Snapshot snapshot) {
+        try {
+            connection.setSelection(snapshot.selectionStart, snapshot.selectionEnd);
+        } catch (RuntimeException ignored) {
+            // Selection restoration is best effort when the host has failed.
+        }
+    }
+
+    private void rollbackDocument(Snapshot original, String replacement) {
+        try {
+            Snapshot current = snapshot();
+            if (!isValid(current) || !replacement.equals(current.text)) return;
+            if (!connection.setSelection(0, current.text.length())) return;
+            if (!connection.commitText(original.text, 1)) return;
+            revision++;
+            restoreSelection(original);
+        } catch (RuntimeException ignored) {
+            // Never overwrite a document that no longer matches our committed replacement.
+        }
+    }
+
     @Override
     public boolean replaceRanges(List<Edit> edits) {
         Snapshot current = snapshot();
         if (!SoulKeysVimEditor.isValid(current) || edits == null || edits.isEmpty()
                 || !supportsAtomicMultiEdit()) return false;
-        ArrayList<Edit> ordered = new ArrayList<Edit>(edits);
+        ArrayList<Edit> ordered = new ArrayList<Edit>(edits.size());
+        for (Edit edit : edits) {
+            if (edit == null) return false;
+            ordered.add(edit);
+        }
         Collections.sort(ordered, (left, right) -> Integer.compare(right.start, left.start));
         StringBuilder updated = new StringBuilder(current.text);
         int previousStart = current.text.length() + 1;
@@ -177,7 +215,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
 
     @Override
     public boolean commitText(String text) {
-        if (connection == null || text == null) return false;
+        if (!isSafeForTextCommands() || text == null) return false;
         try {
             boolean accepted = connection.commitText(text, 1);
             if (accepted) revision++;
@@ -189,7 +227,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
 
     @Override
     public boolean sendDelete(boolean backwards) {
-        if (connection == null) return false;
+        if (!isSafeForTextCommands()) return false;
         int keyCode = backwards ? KeyEvent.KEYCODE_DEL : KeyEvent.KEYCODE_FORWARD_DEL;
         return sendKeyCode(keyCode);
     }
