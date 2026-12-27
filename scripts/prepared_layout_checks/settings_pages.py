@@ -57,18 +57,16 @@ if "settingsPageContainer.removeAllViews()" in settings_source:
     sys.exit("Settings navigation must not destroy every page view on each render.")
 cache_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsPageCache.java"
 cache_source = cache_path.read_text(encoding="utf-8")
-if 'key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source:
-    sys.exit("Saving a practice field must not invalidate the Settings page cache on every keystroke.")
-if ("private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener;" not in cache_source
-        or "this.preferenceListener = (preferences, key) -> onPreferenceChanged(key);" not in cache_source
-        or "private void onPreferenceChanged(String key)" not in cache_source):
-    sys.exit("Settings cache listener must be initialized after its host dependency.")
-if "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =" in cache_source:
-    sys.exit("Settings cache listener must not capture the host in a field initializer.")
+if ('key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source
+        or "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =" in cache_source):
+    sys.exit("Settings cache listener must ignore practice writes and initialize after host assignment.")
 for marker in (
     "MAX_CACHED_SETTINGS_PAGES",
     "settingsPreferenceRevision",
     "preferenceListener",
+    "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener;",
+    "this.preferenceListener = (preferences, key) -> onPreferenceChanged(key);",
+    "private void onPreferenceChanged(String key)",
     "target.preferenceRevision != settingsPreferenceRevision",
     "settingsPageContainer.bringChildToFront(pageRoot)",
     "restoreScroll(entry, restoreScrollY)",
