@@ -128,6 +128,13 @@ for path in fragments:
     if line_count(path) > 350:
         fail(f"{path.name} is still oversized at {line_count(path)} lines")
 
+# Resource preparation runs from scripts/prepare_source; project-owned inputs live at the repository root.
+resource_source = (PACKAGE / "resources.py").read_text(encoding="utf-8")
+if resource_source.count("Path(__file__).resolve().parents[2]") != 5:
+    fail("resource preparation must resolve project-owned inputs from the repository root")
+if "Path(__file__).resolve().parents[1] / \"app/src/main/res\"" in resource_source:
+    fail("resource preparation resolves project-owned Android resources under scripts/")
+
 common_source = (PACKAGE / "common.py").read_text(encoding="utf-8")
 pipeline_source = (PACKAGE / "editor_mode_pipeline.py").read_text(encoding="utf-8")
 if "sorted(directory.glob(\"*.javafrag\"))" not in common_source:
