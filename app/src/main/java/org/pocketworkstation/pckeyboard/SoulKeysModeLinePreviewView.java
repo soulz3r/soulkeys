@@ -141,16 +141,38 @@ final class SoulKeysModeLinePreviewView extends View {
                     || component.id == SoulKeysModeLine.ComponentId.SUGGESTIONS
                     || component.value.isEmpty()) continue;
             if (cursor >= contentRight) break;
+            boolean chip = component.id == SoulKeysModeLine.ComponentId.ENGINE
+                    || component.id == SoulKeysModeLine.ComponentId.SELECTION
+                    || component.id == SoulKeysModeLine.ComponentId.SEARCH
+                    || component.id == SoulKeysModeLine.ComponentId.PREFIX
+                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS;
             text.setTextSize((component.id == SoulKeysModeLine.ComponentId.MODE
-                    ? 10.0f : 8.0f) * unit * scale);
-            text.setColor(component.id == SoulKeysModeLine.ComponentId.MODE
+                    ? 10.0f : (chip ? 7.2f : 8.0f)) * unit * scale);
+            text.setColor(component.id == SoulKeysModeLine.ComponentId.MODE || chip
                     ? SoulKeysTheme.accent(theme)
                     : SoulKeysTheme.hint(theme, Color.WHITE));
-            String value = fit(component.value, text, contentRight - cursor);
+            float chipPadding = chip ? 8.0f * unit * scale : 0.0f;
+            String value = fit(component.value, text,
+                    Math.max(0.0f, contentRight - cursor - chipPadding));
             if (value.isEmpty()) continue;
-            canvas.drawText(value, cursor,
-                    centerY - (text.ascent() + text.descent()) * 0.5f, text);
-            cursor += text.measureText(value) + gap;
+            float textWidth = text.measureText(value);
+            if (chip) {
+                RectF chipBounds = new RectF(cursor, centerY - 8.0f * unit * scale,
+                        cursor + textWidth + chipPadding,
+                        centerY + 8.0f * unit * scale);
+                Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                chipPaint.setColor(SoulKeysTheme.accent(theme));
+                chipPaint.setAlpha(42);
+                canvas.drawRoundRect(chipBounds, 4.0f * unit, 4.0f * unit, chipPaint);
+                text.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText(value, chipBounds.centerX(),
+                        centerY - (text.ascent() + text.descent()) * 0.5f, text);
+                text.setTextAlign(Paint.Align.LEFT);
+            } else {
+                canvas.drawText(value, cursor,
+                        centerY - (text.ascent() + text.descent()) * 0.5f, text);
+            }
+            cursor += textWidth + chipPadding + gap;
         }
 
         if (suggestions != null && !suggestions.value.isEmpty()
