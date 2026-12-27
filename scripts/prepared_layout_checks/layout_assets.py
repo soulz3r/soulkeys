@@ -414,6 +414,10 @@ for animation in ("breathe", "scan"):
         sys.exit(f"Mode-line settings are missing the {animation} animation option.")
 if "postInvalidateOnAnimation()" not in mode_line_renderer_source:
     sys.exit("Mode-line animations must redraw continuously while enabled.")
+if ("int suggestionCount = Math.min(3, suggestionItems.length);" not in mode_line_renderer_source
+        or "ComponentId.MODIFIERS" not in mode_line_renderer_source
+        or "boolean pill = component.id == SoulKeysModeLine.ComponentId.MODE" not in mode_line_renderer_source):
+    sys.exit("Mode-line contextual chips and completion hit targets must use the same layout.")
 if "soulkeys_mode_line_text_scale" not in mode_line_renderer_source:
     sys.exit("Mode-line renderer is missing independent text scaling.")
 profile_store_path = (
