@@ -169,7 +169,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         edgePaint.setColor(Color.argb(panelOpacity, Color.red(accentColor),
                 Color.green(accentColor), Color.blue(accentColor)));
         int motionSpeed = Math.max(50, Math.min(150,
-                modeLinePrefs.getInt("soulkeys_motion_speed", 100)));
+                modeLinePrefs.getInt("soulkeys_mode_line_animation_speed", 100)));
         long animationDuration = Math.max(320L, Math.min(1440L,
                 72000L / motionSpeed));
         float animationPhase = (android.os.SystemClock.uptimeMillis() % animationDuration)
