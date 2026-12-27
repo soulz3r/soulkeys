@@ -56,7 +56,7 @@ final class SoulKeysSettingsProductivityPages {
     }
 
     void copyText(String label, String value) {
-        ClipboardManager clipboard = (ClipboardManager) host.getSystemService(CLIPBOARD_SERVICE);
+        ClipboardManager clipboard = (ClipboardManager) host.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
         if (clipboard == null) {
             Toast.makeText(host, "Clipboard is unavailable.", Toast.LENGTH_SHORT).show();
             return;
@@ -150,7 +150,7 @@ final class SoulKeysSettingsProductivityPages {
     }
 
     void saveClipboardEntry() {
-        ClipboardManager clipboard = (ClipboardManager) host.getSystemService(CLIPBOARD_SERVICE);
+        ClipboardManager clipboard = (ClipboardManager) host.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
         if (clipboard == null || !clipboard.hasPrimaryClip()
                 || clipboard.getPrimaryClip() == null
                 || clipboard.getPrimaryClip().getItemCount() == 0) {
