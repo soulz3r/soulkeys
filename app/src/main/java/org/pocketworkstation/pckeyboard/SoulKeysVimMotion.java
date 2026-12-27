@@ -159,14 +159,16 @@ public final class SoulKeysVimMotion {
                 return unsupported(cursor, goalColumn);
             }
             int target = cursor;
+            int searchCursor = cursor;
             for (int i = 0; i < repetitions; i++) {
-                int found = findOnLine(text, target, targetText,
+                int found = findOnLine(text, searchCursor, targetText,
                         "F".equals(motion.substring(0, 1)) || "T".equals(motion.substring(0, 1)));
                 if (found < 0) return new Move(true, false, cursor, column(text, cursor), false, false);
                 String prefix = motion.substring(0, 1);
                 if ("t".equals(prefix)) target = previousBoundary(text, found);
                 else if ("T".equals(prefix)) target = nextBoundary(text, found);
                 else target = found;
+                searchCursor = found;
             }
             String findPrefix = motion.substring(0, 1);
             boolean inclusiveFind = "f".equals(findPrefix) || "t".equals(findPrefix);
@@ -601,6 +603,19 @@ public final class SoulKeysVimMotion {
         return 0;
     }
 
+    private static int nextWordEnd(String text, int point, boolean bigWord) {
+        int currentClass = wordClassAt(text, point, bigWord);
+        if (currentClass == 3) return point;
+        if (currentClass != 0) {
+            int end = wordRunEnd(text, point, bigWord);
+            if (point < end) return end;
+        }
+        int next = nextWordStart(text, point, bigWord);
+        if (next >= text.length()) return currentClass == 0 ? text.length() : point;
+        if (wordClassAt(text, next, bigWord) == 3) return next;
+        return wordRunEnd(text, next, bigWord);
+    }
+
     private static int wordStep(String text, int point, String motion) {
         boolean bigWord = motion.endsWith("W") || "W".equals(motion)
                 || "E".equals(motion) || "B".equals(motion) || "gE".equals(motion);
@@ -613,18 +628,14 @@ public final class SoulKeysVimMotion {
                     : previousWordStart(text, point, bigWord);
         }
         if (!toEnd) return nextWordStart(text, point, bigWord);
-        int wordClass = wordClassAt(text, point, bigWord);
-        if (wordClass == 3) return point;
-        if (wordClass != 0) return wordRunEnd(text, point, bigWord);
-        int next = nextWordStart(text, point, bigWord);
-        return wordClassAt(text, next, bigWord) == 3
-                ? next : wordRunEnd(text, next, bigWord);
+        return nextWordEnd(text, point, bigWord);
     }
 
     private static int findOnLine(String text, int point, String target, boolean backwards) {
         int start = lineStart(text, point);
         int end = lineEnd(text, point);
         if (backwards) {
+            if (point <= start) return -1;
             int position = previousBoundary(text, point);
             while (position >= start) {
                 int next = nextBoundary(text, position);
