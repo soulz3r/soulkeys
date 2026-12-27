@@ -91,6 +91,15 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move(text, 4, "b", 1, -1, false);
         check(move.target == 0,
                 "b moves to the previous small-word start");
+        move = SoulKeysVimMotion.move("one two three", 0, "e", 2, -1, true);
+        check(move.target == 6,
+                "2e advances to the end of the second word");
+        move = SoulKeysVimMotion.move("one", 2, "e", 1, -1, false);
+        check(move.target == 2,
+                "e at the final word end does not move beyond the document");
+        move = SoulKeysVimMotion.move("one two three", 8, "ge", 1, -1, false);
+        check(move.target == 6,
+                "ge from the next word returns to the previous word end");
         move = SoulKeysVimMotion.move(text, 4, "ge", 1, -1, false);
         check(move.target == 2 && move.inclusive,
                 "ge moves to the previous small-word end inclusively");
