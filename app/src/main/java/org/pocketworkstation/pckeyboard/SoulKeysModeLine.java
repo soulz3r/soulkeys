@@ -9,7 +9,7 @@ public final class SoulKeysModeLine {
         public final String position;
         public final String suggestions;
 
-        private Display(String label, String hint, String detail,
+        public Display(String label, String hint, String detail,
                 String position, String suggestions) {
             this.label = label;
             this.hint = hint;
