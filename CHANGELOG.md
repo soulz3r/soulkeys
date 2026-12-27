@@ -1,4 +1,13 @@
-# Changelog
+## 0.0.8.6 — Input reliability and editor compatibility (development)
+
+This milestone is focused on validating and hardening the existing Standard and Readline experience. It intentionally adds no new editing engine or major feature surface.
+
+- Consolidate outstanding physical-device checks for on-screen and hardware modifiers, repeats, cancellation and multi-key sequences.
+- Validate Terminal and Standard QWERTY layouts, touch targets, Shift output and layout switching on the device.
+- Exercise active Readline command families across representative Android editors and document host-dependent capabilities.
+- Recheck restricted-field privacy, terminal ownership, focus changes and input-session lifecycle.
+- Add targeted regression coverage for every confirmed defect before changing the responsible runtime layer.
+- Require exact-commit CI, complete local verification and physical-device/editor acceptance before publishing.
 
 ## 0.0.8.5 — Readline-focused application and deferred editor modes
 

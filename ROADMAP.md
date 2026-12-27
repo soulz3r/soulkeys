@@ -1,11 +1,12 @@
 # SoulKeys roadmap
 
-**Current development milestone and public app version:** 0.0.8.5  
+**Current development milestone and public app version:** 0.0.8.6  
+**Latest published pre-release:** [v0.0.8.5](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.5)  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard whose active editing modes are Standard and Readline. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel. The Emacs and Vim implementations are preserved as deferred source and are unavailable in the current app.
 
-A milestone is complete only when its behavior is implemented, tested, documented, and verified on representative Android devices and editors. A successful APK build alone does not complete a feature.
+A milestone is complete only when its behavior is implemented, tested, documented, and verified on representative Android devices and editors. A successful APK build alone does not complete a feature. Keep each milestone focused on one problem area; do not begin the next feature while the current acceptance contract still has unexplained failures.
 
 ## Product rules
 
@@ -38,19 +39,15 @@ A milestone is complete only when its behavior is implemented, tested, documente
 - [x] Add a SoulKeys-owned, device-independent on-screen Ctrl/Alt lifecycle for tap-to-latch, held chords, one-shot consumption, and cancellation.
 - [x] Cover the soft modifier state machine and its Emacs dispatcher handoff with host-JVM tests.
 - [x] Audit every built-in Readline and Emacs binding against the prepared IME runtime executor; fail prepared-source checks if a binding has no executor branch.
-- [ ] Verify tap-to-latch and held Ctrl/Alt behavior across touch devices.
-- [ ] Verify physical keyboard modifiers, named keys, repeats, and multi-key sequences.
-- [ ] Verify Readline whitespace word deletion, line deletion, word movement, Unicode, search, and numeric arguments across representative Android editors.
-- [ ] Verify cursor, selection, region, kill-ring, Unicode, search, and numeric argument behavior across representative Android editors.
+The active Readline and input behavior checks that still need physical-device evidence are consolidated into the 0.0.8.6 acceptance matrix. Emacs-only command verification remains deferred with the Emacs engine.
 - [x] Add host-JVM editor-operation tests that apply the same edit plans as the IME and assert resulting text and cursor positions for word rubout/kills, line kills, Unicode deletion, paragraph marks and line joining.
-- [ ] Have the user complete physical-device verification before declaring 0.0.7 finished.
-- [ ] Record device, Android version, input source and editor app results using [the 0.0.7 release checklist](docs/RELEASE-0.0.7.md).
+Historical device acceptance that has not been explicitly recorded is tracked in [the 0.0.8.6 acceptance checklist](docs/RELEASE-0.0.8.6.md), rather than left as orphaned work in this closed milestone.
 
-The host audit confirms that every built-in binding has a runtime executor branch. Host-JVM edit-plan tests assert concrete text and cursor results for the operations extracted into the shared pure-Java layer. Touch/hardware event acceptance and cross-editor behavior still require real-device verification; a branch match or passing unit test does not prove every Android host implements the same optional capability.
+The host audit confirms that every built-in active Readline binding has a runtime executor branch. Host-JVM edit-plan tests assert concrete text and cursor results for the shared pure-Java operations. The remaining touch, hardware, layout and cross-editor checks are now owned by 0.0.8.6; Emacs-specific acceptance is deferred.
 
 ## 0.0.8.x implementation milestones
 
-The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.5 development build uses versionName 0.0.8.5, versionCode 8005 and APK name soulkeys-0.0.8.5.apk.
+The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The published 0.0.8.5 baseline uses versionName 0.0.8.5, versionCode 8005 and APK name soulkeys-0.0.8.5.apk. The active 0.0.8.6 branch uses versionName 0.0.8.6, versionCode 8006 and APK name soulkeys-0.0.8.6.apk.
 
 ### 0.0.8.1 — Standard QWERTY layout
 
@@ -63,7 +60,7 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Keep the dedicated seventh-row and compact Spacebar mode-line options available on Standard QWERTY and its symbol pages.
 - [x] Add prepared-layout checks for row geometry, stagger, hit-target widths, punctuation output and mode-line resources.
 - [x] Add a character-picker entry point to both Standard symbol pages; keep persistent favorites in the 0.0.8.9 character-panel milestone.
-- [ ] Verify actual touch hit targets, typing, Shift behavior and layout switching on a physical Android device.
+Physical verification of actual touch hit targets, typing, Shift behavior and layout switching is carried into the 0.0.8.6 device acceptance matrix.
 
 ### 0.0.8.2 — Shared input controller
 
@@ -99,7 +96,7 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Assert resulting text, cursor, mark, selection, kill ring and state transitions for every command family, not only registry lookup.
 - [x] Verify prepared IME routing uses the same command executor and report contract tested by the host-JVM suite.
 - [x] Add the version-specific release acceptance checklist and persistent-key GitHub pre-release workflow.
-- [ ] Verify the completed Emacs workflow on representative Android editors and record capabilities that remain host-dependent.
+The disabled Emacs engine has no active device-acceptance target. Resume this work only as a separately scoped milestone after explicit approval.
 
 ### 0.0.8.4 — Readline learning guide
 
@@ -133,50 +130,74 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Implement typed motions with explicit inclusive, exclusive and linewise ranges; support composable counts and count multiplication.
 - [x] Implement word/WORD motions, line and paragraph navigation, character find/till/repeat, matching delimiters and sentence motions; viewport-dependent motions remain explicitly unsupported without host geometry.
 - [x] Implement d/c/y, indent/dedent, case operators, doubled line operators, line-tail commands, paste, join, substitute and replace.
-- [ ] Implement the configurable re-indent operator; it remains unsupported until an indentation profile is exposed to the engine.
 - [x] Implement inner/around text objects for words, WORDs, quotes, brackets, braces and paragraphs.
 - [x] Implement unnamed, named, append, yank, numbered-delete, small-delete and black-hole registers with characterwise/linewise types.
 - [x] Implement session marks, forward/reverse search, repeat-search, word-under-cursor search and safe wrap behavior.
-- [ ] Complete dot-repeat coverage for every change family, including Visual-block edits; the current regression-tested subset is documented in the test suite.
 - [x] Implement independent bounded undo/redo transactions with external-edit detection.
 - [x] Make motion and edit boundaries grapheme-safe for Unicode text, including combining sequences and joined emoji.
 - [x] Route touch and hardware input through the independent normalized Vim command path; physical/on-screen parity still requires device acceptance.
 - [x] Expose Vim mode and pending-command state in the mode line; reset state on profile/editor/session changes.
-- [ ] Expand fake-editor tests to cover every documented command and final text, cursor, selection, mode, pending parser state, registers, marks, search, undo and repeat.
 - [x] Add prepared-source checks proving Vim routes to its own engine/adapter and cannot fall through to Emacs execution.
-- [ ] Build the exact Android candidate and verify it on a physical phone in at least two Android editor apps; record unsupported host capabilities honestly.
 
-The 0.0.8.5 profile is a documented SoulKeys Vim subset, not a claim of full desktop Vim, Ex, Vimscript, plugin or terminal compatibility. A command is not done until its behavior is tested and reachable from touch input.
+The archived prototype is a documented SoulKeys Vim subset, not a claim of full desktop Vim, Ex, Vimscript, plugin or terminal compatibility. It remains disabled and is not part of the active 0.1.0 scope. Its deferred backlog is configurable indentation/re-indent, complete dot-repeat coverage including Visual-block edits, exhaustive fake-editor command verification, and physical-device acceptance. Resume it only under a separately approved milestone.
 
-### 0.0.8.6 — Deferred
+### 0.0.8.6 — Input and editor compatibility hardening (active)
 
-Vim learning and configuration remain parked until the user explicitly resumes the Vim engine work.
+**Goal:** make the existing Standard and Readline experience dependable on the actual device and across real Android editors. This is a reliability milestone, not a feature expansion.
 
-### 0.0.8.7 — Seventh-row mode line
+- [ ] Record a baseline for the current published 0.0.8.5 APK: device, Android version, primary and secondary editor, input source, and APK hash.
+- [ ] Verify touch Ctrl/Alt one-shot latch, slow-tap cancellation, double-tap lock, unlock, held chords, key-up, repeat and cancellation.
+- [ ] Verify physical keyboard Ctrl/Alt/Shift/Meta, named keys, repeat and multi-key sequences.
+- [ ] Confirm touch cancellation cannot clear a physically held modifier; confirm focus/session reset clears stale transient state.
+- [ ] Verify Terminal and Standard QWERTY layout selection, key hit targets, punctuation/Shift output, Backspace, Space, Enter and portrait/landscape sizing.
+- [ ] Exercise every active Readline command family in the primary editor and at least one independent second editor; record unsupported host capabilities instead of implying they work.
+- [ ] Verify password and no-personalized-learning fields remain unread, and terminal-owned TYPE_NULL input remains terminal-owned.
+- [ ] Verify editor focus changes, keyboard dismissal/reopen, external cursor/selection movement and input-session reset.
+- [ ] Add a focused regression test for every confirmed software defect and keep prepared-source checks aligned with the runtime owner.
+- [ ] Complete local source/JVM/prepared-source/Android build acceptance and exact-commit CI.
+- [ ] Complete physical-device acceptance and record the exact commit, APK SHA-256, editor versions and any host limitations.
 
-- [x] Make the seventh row the default mode-line placement.
-- Keep the mode line as a display-only status surface for the active Standard or Readline mode.
-- Keep the globe control at the far right.
-- Globe tap opens SoulKeys Settings.
-- Globe hold opens Android's system keyboard picker.
-- Define component layout, minimum touch targets, and behavior when the row has limited width.
+**Non-goals:** no Emacs or Vim reactivation, no new editing mode, no mode-line customization, no suggestion/completion feature, no character-panel expansion, and no broad input-stack rewrite. Change an existing boundary only when a reproducible defect or missing contract requires it.
 
-### 0.0.8.8 — Configurable mode line and completion
+The work sequence is deliberately strict: baseline and reproduce; write the behavior contract; add a failing regression test; fix the narrowest responsible layer; run host and prepared-source tests; then verify the exact APK on the phone. A failure that depends on an Android editor is recorded as a host capability or compatibility issue, not hidden behind a successful unit test.
 
-- Allow users to show/hide and reorder supported mode-line components.
-- Support mode-specific content.
-- Make the Standard-mode mode line a completion and suggestion menu.
-- Define empty, loading, overflow, selection, and dismissal behavior.
-- Persist and migrate mode-line configuration independently from the Settings UI.
-- Test layout and behavior at different screen sizes and keyboard heights.
+### 0.0.8.7 — Mode-line component foundation
 
-### 0.0.8.9 — Character panel
+**Goal:** turn the existing seventh-row/compact mode line into a small, well-defined component system without changing its current default appearance or stealing input ownership from the editor.
 
-- Replace the legacy Fn-key expectation with a dedicated character-library panel.
-- Include emoji, ASCII, and Unicode browsing.
-- Add search, recent characters, manually pinned entries, and custom collections.
-- Persist saved characters independently from keyboard layouts and profiles.
-- Add tests for Unicode code points, variation selectors, and multi-code-point emoji sequences.
+- Define stable component identifiers, immutable display state and clear data-provider boundaries.
+- Separate component layout, priority, overflow and rendering from editor-mode command logic.
+- Keep the globe action fixed at the far right: tap opens SoulKeys Settings; hold opens Android's system keyboard picker.
+- Keep the mode line display-only; it must not become an editing-mode selector.
+- Define minimum touch targets, accessibility descriptions and behavior at narrow widths and different keyboard heights.
+- Test the component model independently and verify both seventh-row and compact Spacebar render paths in prepared source.
+
+### 0.0.8.8 — Configurable mode-line components
+
+- Let users show or hide supported components and reorder them.
+- Keep defaults identical to the existing mode line.
+- Persist configuration independently of Settings screen state and keyboard layouts.
+- Migrate missing, malformed and legacy values safely to defaults.
+- Define behavior when a selected component cannot be shown because of space, privacy restrictions or unavailable host data.
+- Add Settings preview, persistence, migration, layout and prepared-renderer tests.
+
+### 0.0.8.9 — Standard-mode suggestions and completion
+
+- Specify the candidate source before implementation: Android editor completions, the local dictionary, or a deliberately bounded combination.
+- Never read restricted text or inspect terminal-owned input to generate suggestions.
+- Define enable/disable behavior, candidate ranking, replacement ranges, punctuation handling, empty/loading states, overflow and dismissal.
+- Keep suggestions out of Readline unless the product contract explicitly changes.
+- Implement the smallest useful Standard-mode candidate flow and verify it in representative editors.
+- Test privacy, editor capability fallbacks, latency, memory and lifecycle behavior.
+
+### 0.0.8.10 — Character library
+
+- Expand the existing Standard symbol-page character-picker entry point into a dedicated character library.
+- Include emoji, ASCII and Unicode browsing, search and recently used characters.
+- Add manually pinned characters and custom collections with local persistence.
+- Preserve Unicode code points, variation selectors, combining marks and multi-code-point emoji sequences.
+- Define import/export and backup behavior before exposing user-created collections.
+- Test search, insertion, persistence, migration, touch targets and TalkBack descriptions.
 
 ## 0.0.9 — Integration and quality
 
@@ -219,4 +240,4 @@ AI chat, speech, and translation must have separate service boundaries, clear ne
 - Do not create release tags or public releases before the user approves the release candidate.
 - Build and source checks may run in CI; physical-device verification remains a separate user acceptance step.
 - Never describe a feature as universally compatible without a documented device/editor test matrix.
-- The 0.0.7 release operator checklist and signing-key instructions live in [docs/RELEASE-0.0.7.md](docs/RELEASE-0.0.7.md).
+- The active 0.0.8.6 candidate checklist and persistent-key signing instructions live in [docs/RELEASE-0.0.8.6.md](docs/RELEASE-0.0.8.6.md).
