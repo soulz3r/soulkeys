@@ -215,7 +215,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         on_text_start_anchor + """
         mSoulKeysInputController.noteOtherKeyPressed();
         syncSoulKeysModifiers();
-        if (("vim".equals(mSoulKeysEditorMode) || mModCtrl || mModAlt)
+        if ("vim".equals(mSoulKeysEditorMode) && handleSoulKeysVimText(text)) {
+            mSoulKeysInputController.consumeLatchedModifiers();
+            syncSoulKeysModifiers();
+            updateSoulKeysModeLine();
+            mEnteredText = null;
+            return;
+        }
+        if (!"vim".equals(mSoulKeysEditorMode) && (mModCtrl || mModAlt)
                 && Character.codePointCount(text, 0, text.length()) == 1) {
             int primaryCode = Character.codePointAt(text, 0);
             if (handleSoulKeysEditorCommand(primaryCode)) {
