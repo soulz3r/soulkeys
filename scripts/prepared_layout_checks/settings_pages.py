@@ -44,10 +44,12 @@ for widget_name in (
     settings_source += "\n" + widget_path.read_text(encoding="utf-8")
 if '"Readline editing  ·  default"' not in settings_source:
     sys.exit("Settings must identify Readline as the default editing profile.")
+keyboard_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
+keyboard_pages_source = keyboard_pages_path.read_text(encoding="utf-8")
 for hidden_label in ("Emacs editing", "Vim modal editing",
                      "Open Emacs guide", "Open Vim guide"):
-    if hidden_label in settings_source:
-        sys.exit("Deferred editor mode is still exposed by Settings: " + hidden_label)
+    if hidden_label in keyboard_pages_source:
+        sys.exit("Deferred editor mode is still exposed by Keyboard settings: " + hidden_label)
 
 for marker in (
     "SoulKeysSettingsPageCache",

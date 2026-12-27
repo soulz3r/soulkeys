@@ -169,7 +169,7 @@ Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/
 
 SoulKeys 0.0.8.3 completes the documented Emacs executor foundation. Its Android versionName is `0.0.8.3`, versionCode is `8003`, and local APK name is `soulkeys-0.0.8.3.apk`. The branch-level build preflight rejects a milestone branch whose name does not match the version in `VERSION`, before Android build tools or the APK compiler run.
 
-The Emacs contract in `docs/EMACS.md` defines supported default and custom-only commands, exact movement and editing semantics, signed numeric arguments, mark and region behavior, kill-ring/yank rotation, search, insertion, transformation, cancellation, host capability handling, and explicit execution outcomes. `SoulKeysEmacsCommandExecutor` contains the platform-independent edit operations; fake-editor host tests assert resulting document text, point, mark, selection, kill-ring state, and undo/redo capability outcomes.
+The archived Emacs contract in `docs/deferred/EMACS.md` records the earlier command inventory and execution design. `SoulKeysEmacsCommandExecutor` contains the platform-independent edit operations; fake-editor host tests assert resulting document text, point, mark, selection, kill-ring state, and undo/redo capability outcomes.
 
 Terminal-owned input remains terminal-owned. Password and no-personalized-learning fields are excluded from text snapshots. The remaining acceptance gate is running the full local suite, building the exact 0.0.8.3 APK, and testing the Emacs workflow in representative Android editors on the physical device. No 0.0.8.3 release tag has been created.
 

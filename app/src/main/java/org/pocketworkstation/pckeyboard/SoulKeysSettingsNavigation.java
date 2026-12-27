@@ -116,7 +116,7 @@ final class SoulKeysSettingsNavigation {
     String pageDisplayName(String page) {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD.equals(page)) return "Keyboard";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT.equals(page)) return "Keyboard layout";
-        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE.equals(page)) return "Editing engine";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE.equals(page)) return "Editing behaviour";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) return "Mode line";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE.equals(page)) return "Keyboard size";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT.equals(page)) return "Key repeat";
