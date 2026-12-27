@@ -263,6 +263,70 @@ if missing_test_sources:
     fail("foundation compiler is missing extracted sources: "
          + ", ".join(missing_test_sources))
 
+search_source = (JAVA_SOURCE / "SoulKeysEmacsIncrementalSearch.java").read_text(encoding="utf-8")
+for state_field in (
+        "private boolean searchActive;",
+        "private boolean searchBackward;",
+        'private String searchQuery = "";',
+        "private int searchOriginStart = -1;",
+        "private int searchOriginEnd = -1;",
+        "private int searchMatchStart = -1;"):
+    if state_field not in search_source:
+        fail("incremental search is missing owned state: " + state_field)
+
+line_navigation_source = (JAVA_SOURCE / "SoulKeysEmacsLineNavigation.java").read_text(
+    encoding="utf-8")
+for signature in (
+        "static int lineNavigationTarget(",
+        "static int lineNumberStart(",
+        "static int lineStart(",
+        "static int lineContentEnd(",
+        "static int lineTerminatorLength(",
+        "static int lineEndAfterTerminator(",
+        "static int previousLineContentEnd(",
+        "static boolean isHorizontalSpace("):
+    if signature not in line_navigation_source:
+        fail("line-navigation helper must be static: " + signature)
+
+test_root = ROOT / "tests/java/org/pocketworkstation/pckeyboard"
+test_support = (test_root / "SoulKeysEmacsCommandExecutorTestSupport.java").read_text(
+    encoding="utf-8")
+for fixture_field in (
+        "String text;",
+        "int selectionStart;",
+        "int selectionEnd;",
+        "boolean safe = true;",
+        "boolean allowSelection = true;",
+        "boolean allowReplace = true;",
+        "boolean undoSupported;",
+        "boolean redoSupported;",
+        "final Deque<String> undo",
+        "final Deque<String> redo"):
+    if "private " + fixture_field in test_support:
+        fail("Emacs fake-editor fixture field must be visible to test suites: "
+             + fixture_field)
+    if fixture_field not in test_support:
+        fail("Emacs fake-editor fixture is missing field: " + fixture_field)
+
+keymap_test = (test_root / "SoulKeysKeymapTest.java").read_text(encoding="utf-8")
+if "import java.util.Map;" not in keymap_test:
+    fail("SoulKeysKeymapTest must import java.util.Map")
+
+profile_test = (test_root / "SoulKeysProfileThemeSoundTest.java").read_text(
+    encoding="utf-8")
+for misplaced_test in (
+        "testGuidePracticeValidation();",
+        "testEditorModeDefaults();",
+        "testKeyboardLayoutSeparation();",
+        "testCharacterPanelCatalog();",
+        "testEditorOperations();",
+        "testEmacsEngine();",
+        "testSoulKeysInputState();",
+        "testNormalizedInputController();"):
+    if misplaced_test in profile_test:
+        fail("profile/theme suite still calls a test owned by another suite: "
+             + misplaced_test)
+
 prepared_runner_source = runner.read_text(encoding="utf-8")
 if "namespace = dict(vars(common))" not in prepared_runner_source:
     fail("prepared-layout suites must share the original sequential test context")
