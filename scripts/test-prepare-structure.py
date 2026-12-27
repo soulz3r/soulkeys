@@ -266,12 +266,33 @@ for filename, limit in JAVA_LIMITS.items():
     if line_count(path) > limit:
         fail(f"{filename} is {line_count(path)} lines; the limit is {limit}")
 
+vim_command_source = (
+    TEMPLATE_DIR / "36_handle_soul_keys_vim_command.javafrag").read_text(
+        encoding="utf-8")
+if 'case LatinKeyboardView.KEYCODE_ESCAPE:\n                key = "Esc";' not in vim_command_source:
+    fail("Vim command dispatch must consume the on-screen Escape key before LatinIME fallback")
+for command_contract in (
+        "final InputConnection connection = getCurrentInputConnection();",
+        "final EditorInfo info = getCurrentInputEditorInfo();",
+        "if (connection == null || info == null) return false;"):
+    if command_contract not in vim_command_source:
+        fail("Vim command dispatch is missing stable input-context guard: " + command_contract)
+
+vim_text_source = (
+    TEMPLATE_DIR / "38_handle_soul_keys_vim_text.javafrag").read_text(
+        encoding="utf-8")
+if vim_text_source.count("if (connection == null || info == null) return false;") != 2:
+    fail("Vim text dispatch must guard both text and token callbacks before resetting state")
+
 vim_android_adapter_source = (
     JAVA_SOURCE / "SoulKeysVimAndroidEditor.java").read_text(encoding="utf-8")
 for adapter_contract in (
         "public boolean isTerminalOwned()",
         "return terminalOwned;",
-        "SoulKeysVimEditor.isValid(current)"):
+        "SoulKeysVimEditor.isValid(current)",
+        "private static final Map<InputConnection, Session> SESSIONS",
+        "private static synchronized Session sessionFor(InputConnection connection)",
+        "session.revision.incrementAndGet()"):
     if adapter_contract not in vim_android_adapter_source:
         fail("Vim Android editor adapter is missing contract: " + adapter_contract)
 if "if (!isValid(current)" in vim_android_adapter_source:
