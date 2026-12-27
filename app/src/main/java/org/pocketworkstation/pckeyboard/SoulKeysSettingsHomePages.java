@@ -340,12 +340,12 @@ final class SoulKeysSettingsHomePages {
         LinearLayout.LayoutParams fifthRowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         fifthRowParams.topMargin = host.dp(8);
-        addDeckTile(fifthRow, "09", "Emacs guide",
-                "Learn every built-in binding and practise editing.",
-                "COMMAND REFERENCE", SoulKeysSettingsActivity.PAGE_EMACS);
-        addDeckTile(fifthRow, "10", "Readline guide",
-                "Learn Readline bindings and practise line editing.",
+        addDeckTile(fifthRow, "09", "Readline guide",
+                "Learn supported Readline bindings and practise line editing.",
                 "COMMAND REFERENCE", SoulKeysSettingsActivity.PAGE_READLINE);
+        addDeckTile(fifthRow, "10", "Input test",
+                "Try ordinary typing and supported editing controls.",
+                "LOCAL  /  TEST", SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST);
         root.addView(fifthRow, fifthRowParams);
 
         LinearLayout pinned = host.section(root, "PINNED SETTINGS",

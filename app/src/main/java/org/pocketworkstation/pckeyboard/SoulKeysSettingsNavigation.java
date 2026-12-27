@@ -64,7 +64,6 @@ final class SoulKeysSettingsNavigation {
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT.equals(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE.equals(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)
-                || SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS.equals(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE.equals(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT.equals(page)
                 || host.isAppearancePage(page)
@@ -98,9 +97,7 @@ final class SoulKeysSettingsNavigation {
                 || SoulKeysSettingsActivity.PAGE_ACCESSIBILITY.equals(page)
                 || SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_LEGIBILITY.equals(page)
                 || SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_MOTION.equals(page)
-                || SoulKeysSettingsActivity.PAGE_READLINE.equals(page)
-                || SoulKeysSettingsActivity.PAGE_EMACS.equals(page)
-                || SoulKeysSettingsActivity.PAGE_VIM.equals(page);
+                || SoulKeysSettingsActivity.PAGE_READLINE.equals(page);
     }
     List<String> pinnedPages() {
         ArrayList<String> result = new ArrayList<String>();
@@ -121,7 +118,6 @@ final class SoulKeysSettingsNavigation {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT.equals(page)) return "Keyboard layout";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE.equals(page)) return "Editing engine";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) return "Mode line";
-        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS.equals(page)) return "Key bindings";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE.equals(page)) return "Keyboard size";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT.equals(page)) return "Key repeat";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST.equals(page)) return "Input test";
@@ -166,8 +162,6 @@ final class SoulKeysSettingsNavigation {
         if (SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_LEGIBILITY.equals(page)) return "Key legibility & contrast";
         if (SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_MOTION.equals(page)) return "Motion sensitivity";
         if (SoulKeysSettingsActivity.PAGE_READLINE.equals(page)) return "Readline guide";
-        if (SoulKeysSettingsActivity.PAGE_EMACS.equals(page)) return "Emacs guide";
-        if (SoulKeysSettingsActivity.PAGE_VIM.equals(page)) return "Vim guide";
         if (host.guidePages.isEmacsChapterPage(page)) return page.substring(SoulKeysSettingsActivity.PAGE_EMACS_CHAPTER_PREFIX.length());
         if (host.guidePages.isReadlineChapterPage(page)) return page.substring(SoulKeysSettingsActivity.PAGE_READLINE_CHAPTER_PREFIX.length());
         if (host.guidePages.isEmacsLessonPage(page)) return host.guidePages.guideLessonCommand(page).replace('-', ' ');
@@ -184,7 +178,6 @@ final class SoulKeysSettingsNavigation {
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT,
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE,
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE,
-                SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS,
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE,
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT,
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST,
