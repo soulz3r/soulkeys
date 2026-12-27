@@ -468,6 +468,18 @@ if 'ime_source.count(\'getString("soulkeys_mode_line_layout", "seventh")\')' not
 if "prepare_source.count(" in practice_check_source:
     fail("generated IME defaults must not be counted in the preparation orchestrator")
 
+runtime_check_source = (CHECK_PACKAGE / "runtime_foundation.py").read_text(
+    encoding="utf-8")
+for page_module in (
+        "SoulKeysSettingsAppearancePages.java",
+        "SoulKeysSettingsMotionSoundPages.java",
+        "SoulKeysSettingsFeedbackPages.java"):
+    if page_module not in runtime_check_source:
+        fail("Settings customization checks must inspect the owning page module: "
+             + page_module)
+if 'activity += "\\n" + page_path.read_text(encoding="utf-8")' not in runtime_check_source:
+    fail("Settings customization source aggregation must preserve real line boundaries")
+
 smoke_source = (ROOT / "scripts/smoke-settings-emulator.sh").read_text(encoding="utf-8")
 if 'APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"' not in smoke_source:
     fail("emulator smoke test must use the APK name derived from VERSION")
