@@ -267,8 +267,10 @@ public final class SoulKeysVimCommandExecutor {
         }
         if ("motion".equals(command.name)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
+            String motion = resolveFindRepeatMotion(command.motion);
+            if (motion == null) return SoulKeysCommandResult.NO_OP;
             SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
-                    pointForCommand(command, before), command.motion, command.count,
+                    pointForCommand(command, before), motion, command.count,
                     goalColumn, command.explicitCount);
             return applyMotion(move, command, editor, before);
         }
@@ -338,7 +340,15 @@ public final class SoulKeysVimCommandExecutor {
                     && blockResult != SoulKeysCommandResult.EXECUTED) engine.cancelToNormal();
             return blockResult;
         }
-        String operatorMotion = command.motion;
+        String operatorMotion = resolveFindRepeatMotion(command.motion);
+        if (operatorMotion == null) {
+            if ("c".equals(command.operator)) engine.cancelToNormal();
+            return SoulKeysCommandResult.NO_OP;
+        }
+        if (operatorMotion.length() > 1
+                && oneOf(operatorMotion.substring(0, 1), "f", "F", "t", "T")) {
+            lastFind = operatorMotion;
+        }
         int operationPoint = before.point();
         if ("c".equals(command.operator) && "w".equals(operatorMotion)
                 && SoulKeysVimMotion.isNonBlankAt(before.text, operationPoint)) {
@@ -666,6 +676,19 @@ public final class SoulKeysVimCommandExecutor {
         visualActive = -1;
     }
 
+    private String resolveFindRepeatMotion(String motion) {
+        if (!";".equals(motion) && !",".equals(motion)) return motion;
+        if (lastFind == null || lastFind.length() < 2) return null;
+        String prefix = lastFind.substring(0, 1);
+        if (",".equals(motion)) {
+            if ("f".equals(prefix)) prefix = "F";
+            else if ("F".equals(prefix)) prefix = "f";
+            else if ("t".equals(prefix)) prefix = "T";
+            else if ("T".equals(prefix)) prefix = "t";
+        }
+        return prefix + lastFind.substring(1);
+    }
+
     private SoulKeysVimMotion.Range resolveOperatorRange(
             SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot) {
         return resolveOperatorRange(command, snapshot, command.motion);
@@ -674,6 +697,10 @@ public final class SoulKeysVimCommandExecutor {
     private SoulKeysVimMotion.Range resolveOperatorRange(
             SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot,
             String operatorMotion) {
+        operatorMotion = resolveFindRepeatMotion(operatorMotion);
+        if (operatorMotion == null && command.textObject == null
+                && !"line".equals(command.motion)
+                && !"visual-selection".equals(command.motion)) return null;
         String text = snapshot.text;
         int point = snapshot.point();
         if ("visual-selection".equals(command.motion)
