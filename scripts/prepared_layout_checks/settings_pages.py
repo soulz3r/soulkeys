@@ -195,11 +195,15 @@ if "previewIntegerOverrides.put(key, selected)" not in settings_source:
 if "setSettingsToolbarVisible(!PAGE_HOME.equals(page))" not in settings_source:
     sys.exit("Settings toolbar visibility must use the animated fixed toolbar.")
 for marker in (
+    "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())",
     "settingsPageContainer = new FrameLayout(this)",
     "settingsPageContainer.setLayoutTransition(createSettingsLayoutTransition())",
-    "transition.setDuration(LayoutTransition.CHANGE_APPEARING, 230)",
+    "transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing)",
     "root.animate().alpha(1.0f).translationY(0.0f)",
     "settingsToolbar.animate().alpha(1.0f).translationY(0.0f)",
+    "boolean settingsAnimationsEnabled()",
+    "if (!settingsAnimationsEnabled())",
+    "&& settingsAnimationsEnabled()",
     "enableSmoothLayoutChanges(view)",
 ):
     if marker not in settings_source:
