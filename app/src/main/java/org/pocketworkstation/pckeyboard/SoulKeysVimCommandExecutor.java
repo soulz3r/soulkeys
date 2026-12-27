@@ -1015,7 +1015,10 @@ public final class SoulKeysVimCommandExecutor {
     private void finishInsertTransaction(SoulKeysVimEditor editor) {
         if (!insertTransaction || insertBefore == null) {
             insertBefore = null;
+            insertRecipe = null;
+            insertMarksAdjusted = false;
             insertTransaction = false;
+            insertIdentity = "";
             return;
         }
         SoulKeysVimEditor.Snapshot after = safeSnapshot(editor);
@@ -1688,6 +1691,21 @@ public final class SoulKeysVimCommandExecutor {
         redo.clear();
         undoBytes = 0;
         redoBytes = 0;
+    }
+
+    /** Closes editor-session transactions before Android ends or hides the input view. */
+    public synchronized void finishSession(SoulKeysVimEditor editor) {
+        SoulKeysVimEngine.Mode mode = engine.mode();
+        if (mode == SoulKeysVimEngine.Mode.INSERT
+                || mode == SoulKeysVimEngine.Mode.REPLACE) {
+            finishInsertTransaction(editor);
+            collapseNormalCursor(editor);
+        } else if (isVisual(mode) && editor != null && editor.isSafeForTextCommands()
+                && visualActive >= 0) {
+            editor.setSelection(visualActive, visualActive);
+        }
+        clearVisualState();
+        engine.cancelToNormal();
     }
 
     public synchronized void reset() {
