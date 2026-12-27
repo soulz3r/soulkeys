@@ -69,6 +69,7 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.GAP_KEY, preset.gap)
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
+                .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, preset.animation)
                 .apply();
     }
@@ -240,6 +241,7 @@ final class SoulKeysSettingsModeLinePages {
         addStepper(section, "Component gap", SoulKeysModeLinePresets.GAP_KEY, 0, 14, 1, 7, " dp");
         addStepper(section, "Corner radius", SoulKeysModeLinePresets.RADIUS_KEY, 0, 16, 1, 8, " dp");
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
+        addStepper(section, "Text scale", SoulKeysModeLinePresets.TEXT_SCALE_KEY, 75, 140, 5, 100, "%");
     }
 
     private void addStepper(LinearLayout root, String label, String key,
