@@ -71,7 +71,7 @@ final class SoulKeysModeLineTest {
                 SoulKeysModeLine.ComponentId.STATUS, "SEARCH");
         check("SEARCH".equals(statusUpdated.componentText(SoulKeysModeLine.ComponentId.STATUS))
                         && "SEARCH".equals(statusUpdated.hint)
-                        && "READY".equals(original.hint),
+                        && original.hint.isEmpty(),
                 "copy-on-write component updates keep the compatibility alias synchronized");
 
         SoulKeysModeLine.Display customUpdated = original.with(
