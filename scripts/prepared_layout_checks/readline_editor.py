@@ -170,12 +170,19 @@ if kill_word_operation < 0 or "nextWordEnd(remaining)" not in editing_source[
         kill_word_operation:kill_word_operation + 1800]:
     sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
 
-foundation_test_path = base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
-if not foundation_test_path.is_file():
-    sys.exit("Missing host-JVM editor-operation tests.")
-foundation_test_source = foundation_test_path.read_text(encoding="utf-8")
+emacs_engine_test_path = base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEngineFoundationTest.java"
+editor_operations_test_path = base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysEditorOperationsTest.java"
+input_controller_test_path = base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysInputControllerTest.java"
+for test_path in (emacs_engine_test_path, editor_operations_test_path, input_controller_test_path):
+    if not test_path.is_file():
+        sys.exit(f"Missing focused host-JVM regression suite: {test_path.name}")
+
+emacs_engine_test_source = emacs_engine_test_path.read_text(encoding="utf-8")
+if "assertAllBindingsDispatch" not in emacs_engine_test_source:
+    sys.exit("Host-JVM suite must dispatch every built-in Emacs binding.")
+
+editor_operations_test_source = editor_operations_test_path.read_text(encoding="utf-8")
 for marker in (
-    "assertAllBindingsDispatch",
     "testEditorOperations()",
     "SoulKeysReadline.deleteIndentation(",
     "SoulKeysReadline.paragraphRegion(",
@@ -184,9 +191,10 @@ for marker in (
     "sentenceBefore.codePointCount(sentenceStart, sentenceBefore.length())",
     "sentenceAfter.codePointCount(0, sentenceEnd)",
 ):
-    if marker not in foundation_test_source:
-        sys.exit(f"Host-JVM release-candidate coverage is missing: {marker}")
+    if marker not in editor_operations_test_source:
+        sys.exit(f"Host-JVM editor-operation coverage is missing: {marker}")
 
+input_controller_test_source = input_controller_test_path.read_text(encoding="utf-8")
 for marker in (
     "slow second Ctrl tap",
     "slow second Alt tap",
@@ -204,8 +212,8 @@ for marker in (
     "pointer cancellation must clear one-shot modifiers without locks",
     "pointer cancellation must release physically held soft modifiers",
 ):
-    if marker not in foundation_test_source:
-        sys.exit(f"Shift-matching Ctrl/Alt modifier regression coverage is missing: {marker}")
+    if marker not in input_controller_test_source:
+        sys.exit(f"Normalized input-controller regression coverage is missing: {marker}")
 
 unbound_command_branch = ime_source.find(
     "dispatch.status == SoulKeysEmacsEngine.Status.UNBOUND_SEQUENCE")
