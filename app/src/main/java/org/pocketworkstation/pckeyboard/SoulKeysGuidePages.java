@@ -208,8 +208,10 @@ final class SoulKeysGuidePages {
 
 
     private void addGuideCommandReference(LinearLayout parent, String shortcut,
-            String command, String description, String example, boolean emacs) {
-        commandReference.add(parent, shortcut, command, description, example, emacs);
+            String command, String description, String example, boolean emacs,
+            SoulKeysGuideCurriculum.Lesson lesson) {
+        commandReference.add(
+                parent, shortcut, command, description, example, emacs, lesson);
     }
 
 

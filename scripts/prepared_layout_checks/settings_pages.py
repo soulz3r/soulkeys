@@ -442,6 +442,9 @@ for marker in (
     "catalog.lesson(emacs, category, commandName)",
     "SoulKeysGuideLessonUi.addMetadata",
     "SoulKeysGuideLessonUi.addConfigurationActions",
+    "commandReference.add(",
+    "description, example, emacs, lesson);",
+    "SoulKeysGuideCurriculum.Lesson lesson)",
     "promptForCommand(command, shortcut)",
     "restoreCommand(command)",
     "Remove all custom shortcuts",
@@ -481,12 +484,13 @@ for marker in (
     "key.on = activeIndicator",
     "boolean activeIndicator = control || controlLocked",
     "boolean activeIndicator = meta || metaLocked",
-    "view.invalidateKey(i)",
+    "view.invalidateKey(key)",
 ):
     if marker not in modifier_template:
         sys.exit(f"Locked Ctrl/Alt visual state is not synchronized: {marker}")
 
 if "mSoulKeysInputController.isMetaLocked()" not in ime_source or (
         "boolean activeIndicator = meta || metaLocked" not in ime_source
-        or "key.on = activeIndicator" not in ime_source):
+        or "key.on = activeIndicator" not in ime_source
+        or "view.invalidateKey(key)" not in ime_source):
     sys.exit("Prepared LatinIME must render the persistent Alt lock indicator.")

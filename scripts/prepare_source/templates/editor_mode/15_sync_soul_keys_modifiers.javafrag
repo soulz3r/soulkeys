@@ -17,13 +17,13 @@
                 boolean activeIndicator = control || controlLocked;
                 if (key.on != activeIndicator) {
                     key.on = activeIndicator;
-                    view.invalidateKey(i);
+                    view.invalidateKey(key);
                 }
             } else if (code == LatinKeyboardView.KEYCODE_ALT_LEFT) {
                 boolean activeIndicator = meta || metaLocked;
                 if (key.on != activeIndicator) {
                     key.on = activeIndicator;
-                    view.invalidateKey(i);
+                    view.invalidateKey(key);
                 }
             }
         }
