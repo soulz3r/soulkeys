@@ -43,15 +43,21 @@ final class SoulKeysModeLinePreviewView extends View {
                 SoulKeysModeLinePresets.RADIUS_KEY, 8), 0, 16) * density;
         int opacity = clamp(preferences.getInt(
                 SoulKeysModeLinePresets.OPACITY_KEY, 92), 20, 100);
+        String panelStyle = preferences.getString(
+                SoulKeysModeLinePresets.STYLE_KEY, "glass");
+        int borderWidth = clamp(preferences.getInt(
+                SoulKeysModeLinePresets.BORDER_KEY, 1), 0, 3);
 
         Paint surface = new Paint(Paint.ANTI_ALIAS_FLAG);
         surface.setColor(SoulKeysTheme.functionBackground(theme));
-        surface.setAlpha(opacity * 255 / 100);
+        surface.setAlpha("outline".equals(panelStyle) ? 0
+                : ("solid".equals(panelStyle) ? 255 : opacity * 255 / 100));
         canvas.drawRoundRect(panel, radius, radius, surface);
 
         Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
         border.setStyle(Paint.Style.STROKE);
-        border.setStrokeWidth(Math.max(1.0f, density * 0.6f));
+        border.setStrokeWidth(borderWidth * density);
+        if (borderWidth == 0) border.setAlpha(0);
         border.setColor(SoulKeysTheme.accent(theme));
         String animation = preferences.getBoolean("soulkeys_reduce_motion", false)
                 ? "none" : preferences.getString(
