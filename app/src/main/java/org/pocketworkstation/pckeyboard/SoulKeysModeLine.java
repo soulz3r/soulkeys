@@ -40,15 +40,17 @@ public final class SoulKeysModeLine {
         public final String position;
         public final String suggestions;
         private final List<Component> components;
+        public final int density;
 
         public Display(String label, String hint, String detail,
                 String position, String suggestions) {
             this(label, hint, detail, position, suggestions,
-                    defaultComponents(label, hint, detail, position, suggestions));
+                    defaultComponents(label, hint, detail, position, suggestions),
+                    SoulKeysModeLineConfig.DEFAULT_DENSITY);
         }
 
         private Display(String label, String hint, String detail,
-                String position, String suggestions, List<Component> components) {
+                String position, String suggestions, List<Component> components, int density) {
             this.label = safe(label);
             this.hint = safe(hint);
             this.detail = safe(detail);
@@ -56,6 +58,7 @@ public final class SoulKeysModeLine {
             this.suggestions = safe(suggestions);
             this.components = Collections.unmodifiableList(
                     new ArrayList<Component>(components));
+            this.density = Math.max(0, Math.min(2, density));
         }
 
         private static List<Component> defaultComponents(
@@ -88,6 +91,19 @@ public final class SoulKeysModeLine {
         public String componentText(ComponentId id) {
             Component component = component(id);
             return component == null ? "" : component.value;
+        }
+
+        /** Applies the configured order, visibility set and density. */
+        public Display withConfiguration(SoulKeysModeLineConfig config) {
+            if (config == null) return this;
+            ArrayList<Component> configured = new ArrayList<Component>();
+            for (ComponentId id : config.order()) {
+                if (!config.isVisible(id)) continue;
+                Component current = component(id);
+                if (current != null) configured.add(current);
+            }
+            return new Display(label, hint, detail, position, suggestions,
+                    configured, config.density());
         }
 
         /** Returns a new snapshot with one component value replaced. */
@@ -131,7 +147,7 @@ public final class SoulKeysModeLine {
                 break;
             }
             return new Display(nextLabel, nextHint, nextDetail,
-                    nextPosition, nextSuggestions, updated);
+                    nextPosition, nextSuggestions, updated, density);
         }
     }
     private SoulKeysModeLine() {

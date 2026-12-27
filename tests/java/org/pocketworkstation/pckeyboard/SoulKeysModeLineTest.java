@@ -11,6 +11,7 @@ final class SoulKeysModeLineTest {
         testStableComponentContract();
         testImmutableSnapshots();
         testContextAndPrivacy();
+        testUserConfiguration();
     }
 
     private static void testStableComponentContract() {
@@ -71,6 +72,64 @@ final class SoulKeysModeLineTest {
         check("EN".equals(updated.componentText(SoulKeysModeLine.ComponentId.LANGUAGE))
                         && original.componentText(SoulKeysModeLine.ComponentId.LANGUAGE).isEmpty(),
                 "component updates create a new snapshot without mutating the previous one");
+    }
+
+
+    private static void testUserConfiguration() {
+        SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
+        check(defaults.order().size() == 7
+                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "default component order keeps language at the trailing edge");
+
+        SoulKeysModeLineConfig reordered = defaults
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1);
+        check(reordered.order().get(0) == SoulKeysModeLine.ComponentId.POSITION
+                        && reordered.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "component ordering is configurable while globe remains pinned");
+
+        SoulKeysModeLineConfig customized = reordered
+                .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
+                .withDensity(2);
+        check(!customized.isVisible(SoulKeysModeLine.ComponentId.BRAND)
+                        && !customized.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && customized.isVisible(SoulKeysModeLine.ComponentId.MODE)
+                        && customized.density() == 2,
+                "visibility and density are independently configurable");
+
+        SoulKeysModeLine.Display configured = SoulKeysModeLine.describe(
+                "readline", false, false, "", false, false, "",
+                false, false, false, "Ln 1 · Col 1", "")
+                .withConfiguration(customized);
+        check(configured.density == 2
+                        && configured.component(SoulKeysModeLine.ComponentId.BRAND) == null
+                        && configured.component(SoulKeysModeLine.ComponentId.SUGGESTIONS) == null
+                        && configured.components().get(0).id
+                                == SoulKeysModeLine.ComponentId.POSITION,
+                "display snapshot applies order, visibility and density");
+
+        SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromStorage(
+                "status,mode,status,invalid", "mode,language", 99);
+        check(restored.order().get(0) == SoulKeysModeLine.ComponentId.STATUS
+                        && restored.order().get(1) == SoulKeysModeLine.ComponentId.MODE
+                        && restored.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE
+                        && restored.isVisible(SoulKeysModeLine.ComponentId.MODE)
+                        && !restored.isVisible(SoulKeysModeLine.ComponentId.BRAND)
+                        && restored.density() == 2,
+                "stored config removes duplicates, ignores unknown IDs and clamps density");
+
+        SoulKeysModeLineConfig hidden = defaults
+                .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.MODE, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.STATUS, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.DETAIL, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.POSITION, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.LANGUAGE, false);
+        check(hidden.visibilityStorage().isEmpty(),
+                "users can hide every component label while globe hit target remains independent");
     }
 
     private static void testContextAndPrivacy() {
