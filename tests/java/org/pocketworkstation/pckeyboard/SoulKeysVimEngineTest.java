@@ -345,5 +345,35 @@ final class SoulKeysVimEngineTest {
         result = key(engine, "u", 45L);
         check(result.status == SoulKeysVimEngine.Status.INVALID,
                 "an operator cannot be nested inside a second g-prefixed operator");
+
+        engine.reset();
+        key(engine, "g", 50L);
+        result = key(engine, "*", 51L);
+        check("search-word-forward-partial".equals(result.command.name),
+                "g* parses as a partial-word search command");
+        engine.reset();
+        key(engine, "g", 52L);
+        result = key(engine, "#", 53L);
+        check("search-word-backward-partial".equals(result.command.name),
+                "g# parses as a backward partial-word search command");
+
+        engine.reset();
+        key(engine, "g", 54L);
+        result = key(engine, "n", 55L);
+        check("search-match-select-forward".equals(result.command.name),
+                "gn parses as a Visual match-selection command");
+        engine.reset();
+        key(engine, "v", 56L);
+        key(engine, "g", 57L);
+        result = key(engine, "N", 58L);
+        check("search-match-extend-backward".equals(result.command.name)
+                        && result.command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_CHARACTER,
+                "gN in Visual mode parses as a backward selection extension");
+        engine.reset();
+        key(engine, "d", 59L);
+        key(engine, "g", 60L);
+        result = key(engine, "n", 61L);
+        check("d".equals(result.command.operator) && "gn".equals(result.command.motion),
+                "dgn parses as an operator applied to the next search match");
     }
 }
