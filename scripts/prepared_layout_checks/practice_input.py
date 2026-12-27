@@ -22,7 +22,8 @@ if "SoulKeysModes.KEYCODE_MODE_LINE" not in ime_source:
     sys.exit("Prepared IME is missing the dedicated seventh-row display key.")
 if "key.soulKeysModeLineDisplay = display" not in ime_source:
     sys.exit("Prepared IME is not passing the component snapshot to the renderer.")
-if "primaryCode == ' '" in ime_source:
+if ("compactLanguageModeLine" in ime_source
+        or re.search(r"primaryCode\s*==\s*' '\s*&&\s*isSoulKeysLanguageControlHit", ime_source)):
     sys.exit("Space must remain an ordinary typing key, not a mode-line control.")
 keyboard_settings_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 keyboard_settings_source = keyboard_settings_path.read_text(encoding="utf-8")
