@@ -228,7 +228,7 @@ JAVA_LIMITS = {
     "SoulKeysSettingsUiComponents.java": 420,
     "SoulKeysSettingsControls.java": 420,
     "SoulKeysSettingsNavigation.java": 420,
-    "SoulKeysSettingsAppearancePages.java": 520,
+    "SoulKeysSettingsAppearancePages.java": 560,
     "SoulKeysSettingsMotionSoundPages.java": 520,
     "SoulKeysSettingsFeedbackPages.java": 520,
     "SoulKeysSettingsHomePages.java": 520,

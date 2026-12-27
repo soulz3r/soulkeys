@@ -866,19 +866,7 @@ public final class SoulKeysVimMotion {
                     return firstNonBlank(text, candidate, lineEnd(text, candidate));
                 }
                 if (isBlankLine(text, candidate)) {
-                    do {
-                        candidate = previousLineStart(text, candidate);
-                    } while (candidate >= 0 && isBlankLine(text, candidate));
-                    if (candidate < 0) {
-                        int firstLine = lineStartByNumber(text, 0);
-                        return firstNonBlank(text, firstLine, lineEnd(text, firstLine));
-                    }
-                    while (true) {
-                        int previous = previousLineStart(text, candidate);
-                        if (previous < 0 || isParagraphBoundaryLine(text, previous)) break;
-                        candidate = previous;
-                    }
-                    return firstNonBlank(text, candidate, lineEnd(text, candidate));
+                    return candidate;
                 }
                 candidate = previousLineStart(text, candidate);
             }
