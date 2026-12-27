@@ -103,8 +103,11 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         SoulKeysModeLine.Display display = key.soulKeysModeLineDisplay;
         if (display == null) return;
         final float unit = Math.max(1.0f, density);
-        final float scale = display.density == 0 ? 0.88f
+        final float densityScale = display.density == 0 ? 0.88f
                 : (display.density == 2 ? 1.14f : 1.0f);
+        final float textScale = Math.max(0.75f, Math.min(1.40f,
+                modeLinePrefs.getInt("soulkeys_mode_line_text_scale", 100) / 100.0f));
+        final float scale = densityScale * textScale;
         final float centerY = key.height * 0.5f;
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
