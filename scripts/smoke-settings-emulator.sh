@@ -133,7 +133,7 @@ assert_back_toolbar_fixed() {
     read -r swipe_x swipe_start swipe_end < <(adb shell wm size | python3 -c '
 import re
 import sys
-sizes = re.findall(r"(\\d+)x(\\d+)", sys.stdin.read())
+sizes = re.findall(r"(\d+)x(\d+)", sys.stdin.read())
 if not sizes:
     raise SystemExit("Could not determine emulator display size")
 width, height = map(int, sizes[-1])
