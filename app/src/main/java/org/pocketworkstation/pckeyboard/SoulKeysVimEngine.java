@@ -1,0 +1,514 @@
+package org.pocketworkstation.pckeyboard;
+
+import java.util.Locale;
+
+/** Pure-Java parser and modal state machine for the SoulKeys Vim profile. */
+public final class SoulKeysVimEngine {
+    public enum Mode { NORMAL, INSERT, VISUAL_CHARACTER, VISUAL_LINE, VISUAL_BLOCK, OPERATOR_PENDING, REPLACE }
+    public enum Status { NOT_HANDLED, MODE_CHANGED, PENDING, COMMAND, CANCELLED, INVALID }
+
+    private enum Awaiting { NONE, G_PREFIX, FIND_TARGET, REPLACE_TARGET, REGISTER, MARK_SET, MARK_LINE, MARK_EXACT, TEXT_OBJECT, SEARCH_FORWARD, SEARCH_BACKWARD }
+
+    public static final class Command {
+        public final String name;
+        public final int count;
+        public final String operator;
+        public final String motion;
+        public final String textObject;
+        public final String register;
+        public final String target;
+        public final Mode sourceMode;
+
+        private Command(String name, int count, String operator, String motion,
+                String textObject, String register, String target, Mode sourceMode) {
+            this.name = name;
+            this.count = count;
+            this.operator = operator;
+            this.motion = motion;
+            this.textObject = textObject;
+            this.register = register;
+            this.target = target;
+            this.sourceMode = sourceMode;
+        }
+
+        static Command action(String name, int count, String register, String target, Mode source) {
+            return new Command(name, count, null, null, null, register, target, source);
+        }
+
+        static Command motion(String motion, int count, String register, Mode source) {
+            return new Command("motion", count, null, motion, null, register, null, source);
+        }
+
+        static Command operator(String operator, int count, String motion,
+                String textObject, String register, Mode source) {
+            return new Command("operator", count, operator, motion, textObject, register, null, source);
+        }
+    }
+
+    public static final class Result {
+        public final Status status;
+        public final Mode mode;
+        public final Command command;
+        public final String pendingSequence;
+        public final int pendingCount;
+
+        private Result(Status status, Mode mode, Command command, String pending, int count) {
+            this.status = status;
+            this.mode = mode;
+            this.command = command;
+            this.pendingSequence = pending;
+            this.pendingCount = count;
+        }
+
+        public boolean consumed() { return status != Status.NOT_HANDLED; }
+    }
+
+    private Mode mode = Mode.NORMAL;
+    private Awaiting awaiting = Awaiting.NONE;
+    private String prefix = "";
+    private String pendingOperator;
+    private int operatorCount = 1;
+    private int count;
+    private boolean hasCount;
+    private String selectedRegister;
+    private StringBuilder searchQuery;
+    private long pendingSince;
+
+    public synchronized Mode mode() { return mode; }
+
+    public synchronized String pendingSequence() {
+        if (awaiting == Awaiting.SEARCH_FORWARD || awaiting == Awaiting.SEARCH_BACKWARD) {
+            return (awaiting == Awaiting.SEARCH_FORWARD ? "/" : "?")
+                    + (searchQuery == null ? "" : searchQuery.toString());
+        }
+        return pendingOperator == null ? prefix : pendingOperator + prefix;
+    }
+
+    public synchronized int pendingCount() {
+        return pendingOperator == null ? effectiveCount()
+                : safeMultiply(operatorCount, effectiveCount());
+    }
+
+    public synchronized boolean hasPending() {
+        return awaiting != Awaiting.NONE || pendingOperator != null || hasCount;
+    }
+
+    public synchronized Result dispatch(String key, long now) {
+        if (key == null || key.isEmpty()) return result(Status.NOT_HANDLED, null);
+        String token = normalize(key);
+        if (isEscape(token)) return escape();
+
+        if (mode == Mode.INSERT || mode == Mode.REPLACE) {
+            return result(Status.COMMAND, Command.action(
+                    mode == Mode.INSERT ? "insert-input" : "replace-input",
+                    1, null, token, mode));
+        }
+
+        if (awaiting == Awaiting.SEARCH_FORWARD || awaiting == Awaiting.SEARCH_BACKWARD) {
+            return searchInput(token);
+        }
+        if (awaiting == Awaiting.REGISTER) return registerInput(token);
+        if (awaiting == Awaiting.MARK_SET) return markInput(token, "set-mark");
+        if (awaiting == Awaiting.MARK_LINE) return markInput(token, "jump-mark-line");
+        if (awaiting == Awaiting.MARK_EXACT) return markInput(token, "jump-mark-exact");
+        if (awaiting == Awaiting.FIND_TARGET) return findInput(token);
+        if (awaiting == Awaiting.REPLACE_TARGET) return replaceInput(token);
+        if (awaiting == Awaiting.G_PREFIX) return gInput(token, now);
+        if (awaiting == Awaiting.TEXT_OBJECT) return textObjectInput(token);
+
+        if (token.length() == 1 && token.charAt(0) >= '0' && token.charAt(0) <= '9') {
+            int digit = token.charAt(0) - '0';
+            if (digit == 0 && !hasCount) return motion("0");
+            appendCount(digit);
+            return result(Status.PENDING, null);
+        }
+
+        if (token.equals(String.valueOf((char) 34))) {
+            return begin(Awaiting.REGISTER, token, now);
+        }
+        if (mode == Mode.OPERATOR_PENDING) return operatorInput(token, now);
+        if (visual(mode)) return visualInput(token, now);
+        return normalInput(token, now);
+    }
+
+    private Result normalInput(String key, long now) {
+        int n = effectiveCount();
+        if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
+        if ("r".equals(key)) return begin(Awaiting.REPLACE_TARGET, "r", now);
+        if ("m".equals(key)) return begin(Awaiting.MARK_SET, "m", now);
+        if ("'".equals(key)) return begin(Awaiting.MARK_LINE, "'", now);
+        if (key.equals(String.valueOf((char) 96))) return begin(Awaiting.MARK_EXACT, key, now);
+        if ("/".equals(key)) return beginSearch(false, now);
+        if ("?".equals(key)) return beginSearch(true, now);
+
+        if (SoulKeysVimKeymap.isOperator(key)) {
+            pendingOperator = key;
+            operatorCount = n;
+            clearCount();
+            mode = Mode.OPERATOR_PENDING;
+            prefix = "";
+            pendingSince = now;
+            return result(Status.MODE_CHANGED, null);
+        }
+
+        String action = actionFor(key);
+        if (action != null) {
+            if ("insert-before".equals(action) || "insert-after".equals(action)
+                    || "insert-line-start".equals(action) || "insert-line-end".equals(action)
+                    || "open-line-below".equals(action) || "open-line-above".equals(action)) {
+                Mode source = mode;
+                mode = Mode.INSERT;
+                clearCount();
+                return result(Status.MODE_CHANGED, Command.action(action, n, selectedRegister, null, source));
+            }
+            if ("replace-mode".equals(action)) {
+                Mode source = mode;
+                mode = Mode.REPLACE;
+                clearCount();
+                return result(Status.MODE_CHANGED, Command.action(action, n, selectedRegister, null, source));
+            }
+            clearCount();
+            return result(Status.COMMAND, Command.action(action, n, selectedRegister, null, mode));
+        }
+
+        if ("v".equals(key)) return enterVisual(Mode.VISUAL_CHARACTER);
+        if ("V".equals(key)) return enterVisual(Mode.VISUAL_LINE);
+        if ("Ctrl-v".equals(key)) return enterVisual(Mode.VISUAL_BLOCK);
+        if (SoulKeysVimKeymap.isMotion(key)) return motion(key);
+        return invalid();
+    }
+
+    private Result operatorInput(String key, long now) {
+        if (SoulKeysVimKeymap.isOperator(key)) {
+            if (!pendingOperator.equals(key)) return invalid();
+            return completeOperator("line", null);
+        }
+        if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
+        if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
+        if (SoulKeysVimKeymap.isMotion(key)) return completeOperator(key, null);
+        return invalid();
+    }
+
+    private Result visualInput(String key, long now) {
+        int n = effectiveCount();
+        if ("v".equals(key)) {
+            mode = Mode.NORMAL;
+            clearCount();
+            return result(Status.MODE_CHANGED, null);
+        }
+        if ("V".equals(key)) {
+            mode = mode == Mode.VISUAL_LINE ? Mode.NORMAL : Mode.VISUAL_LINE;
+            clearCount();
+            return result(Status.MODE_CHANGED, null);
+        }
+        if ("Ctrl-v".equals(key)) {
+            mode = mode == Mode.VISUAL_BLOCK ? Mode.NORMAL : Mode.VISUAL_BLOCK;
+            clearCount();
+            return result(Status.MODE_CHANGED, null);
+        }
+        if ("o".equals(key)) return action("visual-swap", n, null);
+        if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
+        if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
+        if (SoulKeysVimKeymap.isOperator(key)) {
+            Mode source = mode;
+            mode = Mode.NORMAL;
+            clearCount();
+            return result(Status.COMMAND, Command.operator(
+                    key, n, "visual-selection", null, selectedRegister, source));
+        }
+        if (SoulKeysVimKeymap.isMotion(key)) return motion(key);
+        return invalid();
+    }
+
+    private Result gInput(String key, long now) {
+        awaiting = Awaiting.NONE;
+        prefix = "";
+        if (pendingOperator != null) {
+            if ("g".equals(key) || "e".equals(key) || "E".equals(key)) {
+                return completeOperator("g" + key, null);
+            }
+            if (oneOf(key, "u", "U", "~")) {
+                pendingOperator = "g" + key;
+                pendingSince = now;
+                return result(Status.MODE_CHANGED, null);
+            }
+            return invalid();
+        }
+        if ("g".equals(key)) return motion("gg");
+        if (oneOf(key, "e", "E", "j", "k")) return motion("g" + key);
+        if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
+        return invalid();
+    }
+
+    private Result textObjectInput(String key) {
+        String object = prefix + key;
+        if (SoulKeysVimKeymap.backtickObject(false).equals(object)
+                || SoulKeysVimKeymap.backtickObject(true).equals(object)
+                || SoulKeysVimKeymap.isTextObject(object)) {
+            int n = pendingOperator == null ? effectiveCount()
+                    : safeMultiply(operatorCount, effectiveCount());
+            Mode source = mode;
+            String register = selectedRegister;
+            String operation = pendingOperator;
+            clearPending();
+            clearCount();
+            if (operation == null) {
+                return result(Status.COMMAND,
+                        Command.action("select-text-object", n, register, object, source));
+            }
+            mode = Mode.NORMAL;
+            return result(Status.COMMAND,
+                    Command.operator(operation, n, null, object, register, source));
+        }
+        return invalid();
+    }
+
+    private Result findInput(String target) {
+        if (isNamedControl(target) || target.length() == 0) return invalid();
+        String find = prefix + target;
+        int n = pendingOperator == null ? effectiveCount()
+                : safeMultiply(operatorCount, effectiveCount());
+        Mode source = mode;
+        String register = selectedRegister;
+        String operation = pendingOperator;
+        clearPending();
+        clearCount();
+        if (operation != null) {
+            mode = Mode.NORMAL;
+            return result(Status.COMMAND,
+                    Command.operator(operation, n, find, null, register, source));
+        }
+        return result(Status.COMMAND,
+                Command.action("find-character", n, register, find, source));
+    }
+
+    private Result replaceInput(String target) {
+        if (isNamedControl(target) || target.length() == 0) return invalid();
+        int n = effectiveCount();
+        clearPending();
+        clearCount();
+        return result(Status.COMMAND,
+                Command.action("replace-character", n, selectedRegister, target, mode));
+    }
+
+    private Result registerInput(String register) {
+        if (!SoulKeysVimKeymap.isRegister(register)) return invalid();
+        selectedRegister = register;
+        awaiting = Awaiting.NONE;
+        prefix = "";
+        return result(Status.PENDING, null);
+    }
+
+    private Result markInput(String target, String action) {
+        if (target.length() != 1 || !asciiLetter(target.charAt(0))) return invalid();
+        awaiting = Awaiting.NONE;
+        prefix = "";
+        return action(action, 1, target);
+    }
+
+    private Result searchInput(String key) {
+        if ("Enter".equals(key)) {
+            boolean backwards = awaiting == Awaiting.SEARCH_BACKWARD;
+            String query = searchQuery == null ? "" : searchQuery.toString();
+            clearPending();
+            clearCount();
+            return result(Status.COMMAND, Command.action(
+                    backwards ? "search-accept-backward" : "search-accept-forward",
+                    1, selectedRegister, query, mode));
+        }
+        if ("Backspace".equals(key)) {
+            if (searchQuery != null && searchQuery.length() > 0) {
+                int start = searchQuery.offsetByCodePoints(searchQuery.length(), -1);
+                searchQuery.delete(start, searchQuery.length());
+            }
+            return result(Status.PENDING, null);
+        }
+        if (isNamedControl(key)) return result(Status.PENDING, null);
+        if (searchQuery != null && searchQuery.codePointCount(0, searchQuery.length()) < 256) {
+            searchQuery.append(key);
+        }
+        return result(Status.PENDING, null);
+    }
+
+    private Result beginSearch(boolean backwards, long now) {
+        awaiting = backwards ? Awaiting.SEARCH_BACKWARD : Awaiting.SEARCH_FORWARD;
+        searchQuery = new StringBuilder();
+        prefix = backwards ? "?" : "/";
+        pendingSince = now;
+        clearCount();
+        return result(Status.PENDING, null);
+    }
+
+    private Result completeOperator(String motion, String textObject) {
+        int n = safeMultiply(operatorCount, effectiveCount());
+        Mode source = mode;
+        String operation = pendingOperator;
+        String register = selectedRegister;
+        clearPending();
+        clearCount();
+        mode = Mode.NORMAL;
+        return result(Status.COMMAND,
+                Command.operator(operation, n, motion, textObject, register, source));
+    }
+
+    private Result motion(String value) {
+        int n = effectiveCount();
+        Mode source = mode;
+        String register = selectedRegister;
+        clearCount();
+        return result(Status.COMMAND, Command.motion(value, n, register, source));
+    }
+
+    private Result action(String name, int n, String target) {
+        Mode source = mode;
+        clearCount();
+        return result(Status.COMMAND, Command.action(name, n, selectedRegister, target, source));
+    }
+
+    private Result enterVisual(Mode visualMode) {
+        mode = visualMode;
+        clearCount();
+        return result(Status.MODE_CHANGED, null);
+    }
+
+    private Result begin(Awaiting state, String value, long now) {
+        awaiting = state;
+        prefix = value;
+        pendingSince = now;
+        return result(Status.PENDING, null);
+    }
+
+    private Result invalid() {
+        clearPending();
+        clearCount();
+        if (mode == Mode.OPERATOR_PENDING) mode = Mode.NORMAL;
+        return result(Status.INVALID, null);
+    }
+
+    private Result escape() {
+        boolean hadPending = hasPending() || mode != Mode.NORMAL;
+        clearPending();
+        clearCount();
+        mode = Mode.NORMAL;
+        return result(hadPending ? Status.CANCELLED : Status.NOT_HANDLED, null);
+    }
+
+    public synchronized boolean expire(long now, long timeoutMillis) {
+        if (awaiting == Awaiting.NONE && pendingOperator == null) return false;
+        long timeout = Math.max(0L, timeoutMillis);
+        if (now < pendingSince || now - pendingSince < timeout) return false;
+        clearPending();
+        clearCount();
+        if (mode == Mode.OPERATOR_PENDING) mode = Mode.NORMAL;
+        return true;
+    }
+
+    public synchronized void reset() {
+        mode = Mode.NORMAL;
+        clearPending();
+        clearCount();
+        selectedRegister = null;
+    }
+
+    private void appendCount(int digit) {
+        if (!hasCount) {
+            count = digit;
+            hasCount = true;
+        } else {
+            count = Math.min(SoulKeysVimKeymap.MAX_COUNT, count * 10 + digit);
+        }
+    }
+
+    private int effectiveCount() {
+        return hasCount ? Math.max(1, Math.min(SoulKeysVimKeymap.MAX_COUNT, count)) : 1;
+    }
+
+    private static int safeMultiply(int left, int right) {
+        long value = (long) Math.max(1, left) * Math.max(1, right);
+        return (int) Math.min(SoulKeysVimKeymap.MAX_COUNT, value);
+    }
+
+    private void clearCount() {
+        count = 0;
+        hasCount = false;
+    }
+
+    private void clearPending() {
+        awaiting = Awaiting.NONE;
+        prefix = "";
+        pendingOperator = null;
+        operatorCount = 1;
+        searchQuery = null;
+    }
+
+    private Result result(Status status, Command command) {
+        return new Result(status, mode, command, pendingSequence(), pendingCount());
+    }
+
+    private static boolean visual(Mode mode) {
+        return mode == Mode.VISUAL_CHARACTER || mode == Mode.VISUAL_LINE || mode == Mode.VISUAL_BLOCK;
+    }
+
+    private static boolean asciiLetter(char ch) {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+    }
+
+    private static boolean oneOf(String value, String... choices) {
+        for (String choice : choices) if (choice.equals(value)) return true;
+        return false;
+    }
+
+    private static boolean isEscape(String key) {
+        return "Esc".equals(key) || "Escape".equals(key) || "Ctrl-[".equals(key);
+    }
+
+    private static boolean isNamedControl(String key) {
+        return oneOf(key, "Enter", "Backspace", "Delete", "Tab", "Space", "Esc", "Ctrl-v");
+    }
+
+    private static String normalize(String key) {
+        String value = key.trim();
+        if ("Esc".equalsIgnoreCase(value) || "Escape".equalsIgnoreCase(value)) return "Esc";
+        if ("Return".equalsIgnoreCase(value) || "Enter".equalsIgnoreCase(value)) return "Enter";
+        if ("Backspace".equalsIgnoreCase(value)) return "Backspace";
+        if ("Delete".equalsIgnoreCase(value)) return "Delete";
+        if ("Ctrl-v".equalsIgnoreCase(value) || "C-v".equalsIgnoreCase(value)) return "Ctrl-v";
+        if ("Ctrl-r".equalsIgnoreCase(value) || "C-r".equalsIgnoreCase(value)) return "Ctrl-r";
+        if ("Ctrl-[".equalsIgnoreCase(value) || "C-[".equalsIgnoreCase(value)) return "Ctrl-[";
+        return value;
+    }
+
+    private static String actionFor(String key) {
+        if ("i".equals(key)) return "insert-before";
+        if ("a".equals(key)) return "insert-after";
+        if ("I".equals(key)) return "insert-line-start";
+        if ("A".equals(key)) return "insert-line-end";
+        if ("o".equals(key)) return "open-line-below";
+        if ("O".equals(key)) return "open-line-above";
+        if ("R".equals(key)) return "replace-mode";
+        if ("x".equals(key)) return "delete-character";
+        if ("X".equals(key)) return "delete-previous-character";
+        if ("D".equals(key)) return "delete-to-line-end";
+        if ("C".equals(key)) return "change-to-line-end";
+        if ("Y".equals(key)) return "yank-line";
+        if ("s".equals(key)) return "substitute-character";
+        if ("S".equals(key)) return "substitute-line";
+        if ("J".equals(key)) return "join-lines";
+        if ("~".equals(key)) return "toggle-case-character";
+        if ("p".equals(key)) return "put-after";
+        if ("P".equals(key)) return "put-before";
+        if ("u".equals(key)) return "undo";
+        if ("Ctrl-r".equals(key)) return "redo";
+        if (".".equals(key)) return "repeat-change";
+        if ("n".equals(key)) return "search-next";
+        if ("N".equals(key)) return "search-previous";
+        if ("*".equals(key)) return "search-word-forward";
+        if ("#".equals(key)) return "search-word-backward";
+        if (";".equals(key)) return "find-repeat";
+        if (",".equals(key)) return "find-repeat-opposite";
+        return null;
+    }
+}
