@@ -87,8 +87,10 @@ public final class SoulKeysVimMotion {
             return supported(target, column(text, target), false, false);
         }
         if ("g_".equals(motion)) {
-            int start = lineStart(text, cursor);
-            int target = lastNonBlank(text, start, lineEnd(text, cursor));
+            int line = lineNumber(text, cursor);
+            int targetLine = Math.min(lineCount(text) - 1, line + repetitions - 1);
+            int start = lineStartByNumber(text, targetLine);
+            int target = lastNonBlank(text, start, lineEnd(text, start));
             return supported(target, column(text, target), true, false);
         }
         if ("$".equals(motion)) {
@@ -200,6 +202,15 @@ public final class SoulKeysVimMotion {
         }
 
         if ("%".equals(motion)) {
+            if (explicitCount) {
+                int percent = Math.max(1, Math.min(100, repetitions));
+                int targetLine = Math.max(0,
+                        Math.min(lineCount(text) - 1,
+                                (percent * lineCount(text) + 99) / 100 - 1));
+                int start = lineStartByNumber(text, targetLine);
+                int target = firstNonBlank(text, start, lineEnd(text, start));
+                return supported(target, column(text, target), false, true);
+            }
             int target = matchingDelimiter(text, cursor);
             return target < 0 ? new Move(true, false, cursor, column(text, cursor), false, false)
                     : supported(target, column(text, target), true, false);
@@ -263,6 +274,11 @@ public final class SoulKeysVimMotion {
         int[] result = new int[positions.size()];
         for (int i = 0; i < positions.size(); i++) result[i] = positions.get(i);
         return result;
+    }
+
+    public static boolean isNonBlankAt(String text, int offset) {
+        return text != null && offset >= 0 && offset < text.length()
+                && !isVimWhitespace(text.codePointAt(offset));
     }
 
     public static int graphemeCount(String text) {
@@ -605,14 +621,15 @@ public final class SoulKeysVimMotion {
 
     private static int nextWordEnd(String text, int point, boolean bigWord) {
         int currentClass = wordClassAt(text, point, bigWord);
-        if (currentClass == 3) return point;
-        if (currentClass != 0) {
+        if (currentClass != 0 && currentClass != 3) {
             int end = wordRunEnd(text, point, bigWord);
             if (point < end) return end;
         }
         int next = nextWordStart(text, point, bigWord);
+        while (next < text.length() && wordClassAt(text, next, bigWord) == 3) {
+            next = nextWordStart(text, next, bigWord);
+        }
         if (next >= text.length()) return currentClass == 0 ? text.length() : point;
-        if (wordClassAt(text, next, bigWord) == 3) return next;
         return wordRunEnd(text, next, bigWord);
     }
 
@@ -662,9 +679,12 @@ public final class SoulKeysVimMotion {
                 candidate = previousLineStart(text, candidate);
             }
             if (candidate < 0) return 0;
+            if (isParagraphMacro(text, candidate) || isSectionStart(text, candidate)) {
+                return candidate;
+            }
             while (true) {
                 int previous = previousLineStart(text, candidate);
-                if (previous < 0 || isBlankLine(text, previous)) break;
+                if (previous < 0 || isParagraphBoundaryLine(text, previous)) break;
                 candidate = previous;
             }
             return firstNonBlank(text, candidate, lineEnd(text, candidate));
@@ -674,7 +694,10 @@ public final class SoulKeysVimMotion {
             int end = lineEnd(text, position);
             int next = nextLineStart(text, end);
             if (next < 0) return text.length();
-            if (isBlankLine(text, next)) {
+            if (isParagraphBoundaryLine(text, next)) {
+                if (isParagraphMacro(text, next) || isSectionStart(text, next)) {
+                    return firstNonBlank(text, next, lineEnd(text, next));
+                }
                 while (next >= 0 && isBlankLine(text, next)) {
                     int blankEnd = lineEnd(text, next);
                     next = nextLineStart(text, blankEnd);
@@ -745,6 +768,30 @@ public final class SoulKeysVimMotion {
 
     private static boolean isBlankLine(String text, int lineStart) {
         return lineEnd(text, lineStart) == lineStart;
+    }
+
+    private static boolean isParagraphMacro(String text, int lineStart) {
+        int end = lineEnd(text, lineStart);
+        if (lineStart >= end || text.charAt(lineStart) != '.') return false;
+        String line = text.substring(lineStart, end);
+        String[] macros = {
+            ".IP", ".LP", ".PP", ".QP", ".TP", ".HP", ".LI",
+            ".Pp", ".Lp", ".It", ".pp", ".lp", ".ip", ".bp"
+        };
+        for (String macro : macros) {
+            if (line.startsWith(macro)
+                    && (line.length() == macro.length()
+                        || Character.isWhitespace(line.charAt(macro.length())))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isParagraphBoundaryLine(String text, int lineStart) {
+        return isBlankLine(text, lineStart)
+                || isSectionStart(text, lineStart)
+                || isParagraphMacro(text, lineStart);
     }
 
     private static boolean isSentenceCloser(int codePoint) {
