@@ -1051,7 +1051,20 @@ public final class SoulKeysVimCommandExecutor {
         if (value == null || value.text.isEmpty()) return SoulKeysCommandResult.NO_OP;
         int start;
         int end;
-        if (visualPut && value.kind != SoulKeysVimRegisters.Kind.LINEWISE) {
+        if (visualPut && value.kind == SoulKeysVimRegisters.Kind.LINEWISE) {
+            int firstLine = SoulKeysVimMotion.lineNumber(before.text, before.selectionLow());
+            int lastLine = SoulKeysVimMotion.lineNumber(before.text, before.selectionHigh());
+            start = SoulKeysVimMotion.lineStartByNumber(before.text, firstLine);
+            end = lineEndAfterLine(before.text, lastLine);
+            String insertion = value.text;
+            if (!insertion.endsWith("\n") && !insertion.endsWith("\r")) {
+                insertion += newlineFor(before.text);
+            }
+            SoulKeysCommandResult result = replaceAndRecord(editor, before, start, end,
+                    repeat(insertion, command.count), start, start + insertion.length(), true);
+            if (result == SoulKeysCommandResult.EXECUTED) clearVisualState();
+            return result;
+        } else if (visualPut) {
             start = before.selectionLow();
             end = before.selectionHigh();
         } else if (value.kind == SoulKeysVimRegisters.Kind.LINEWISE) {
@@ -1073,7 +1086,7 @@ public final class SoulKeysVimCommandExecutor {
                     repeat(insertion, command.count), start, start + insertion.length(), true);
         } else {
             start = after ? advanceGraphemes(before.text, before.point(), 1) : before.point();
-            end = visualPut ? end : start;
+            end = start;
         }
         String insertion = repeat(value.text, command.count);
         SoulKeysCommandResult result = replaceAndRecord(editor, before, start, end, insertion,
