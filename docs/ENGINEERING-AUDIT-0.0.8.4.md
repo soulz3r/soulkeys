@@ -47,6 +47,8 @@ The runner was subsequently updated to supply this input. A later CI run then ex
 
 The runner also previously executed all suites in one mutable `exec()` namespace, so modules could silently depend on variables created by earlier suites. It now imports each suite as an isolated package module. Genuinely shared inputs (`prepare_source`, generated `view_source`, and generated `ime_source`) are loaded explicitly by `prepared_layout_checks.common`. The structural test guards this arrangement and rejects a return to shared `exec()` globals.
 
+The next CI attempt passed the mode-line ownership checks and exposed another independent test defect: the touch modifier assertion searched for the two literal characters `\\n` instead of an actual newline between statements. The assertion now uses a real newline, and the structural test prevents the double-escaped form from returning.
+
 **Gate:** prepared-layout tests must pass on the same exact commit as APK verification before this branch is considered green.
 
 ## P1: editor-engine behavior and architecture
