@@ -14,6 +14,7 @@ final class SoulKeysVimFakeEditor implements SoulKeysVimEditor {
     private boolean safe = true;
     private boolean writable = true;
     private boolean atomicMultiEdit = true;
+    private SoulKeysVimViewport viewport;
     int snapshotCalls;
 
     SoulKeysVimFakeEditor(String text, int cursor) {
@@ -33,6 +34,11 @@ final class SoulKeysVimFakeEditor implements SoulKeysVimEditor {
     void setSafe(boolean value) { safe = value; }
     void setWritable(boolean value) { writable = value; }
     void setAtomicMultiEdit(boolean value) { atomicMultiEdit = value; }
+    void setViewport(SoulKeysVimViewport value) { viewport = value; }
+
+    @Override public SoulKeysVimViewport viewport(Snapshot snapshot) {
+        return viewport != null && viewport.isValidFor(snapshot) ? viewport : null;
+    }
 
     @Override public boolean isSafeForTextCommands() { return safe; }
     @Override public boolean isWritable() { return writable; }

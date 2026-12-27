@@ -77,6 +77,10 @@ public final class SoulKeysVimCommandExecutor {
     private int verticalMotionCursor = -1;
     private String verticalMotionText;
     private String verticalMotionIdentity;
+    private float viewportGoalX = Float.NaN;
+    private int viewportMotionCursor = -1;
+    private String viewportMotionText;
+    private String viewportMotionIdentity;
     private String lastFind;
     private SoulKeysVimEditor.Snapshot insertBefore;
     private ChangeRecipe insertRecipe;
@@ -279,9 +283,10 @@ public final class SoulKeysVimCommandExecutor {
         }
         if ("find-character".equals(command.name)) {
             lastFind = command.target;
-            SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before == null ? null : before.text,
+            SoulKeysVimMotion.Move move = resolveMotion(
+                    before == null ? null : before.text,
                     before == null ? -1 : pointForCommand(command, before), command.target,
-                    command.count, goalColumn, command.explicitCount);
+                    command.count, command.explicitCount, editor, before);
             return applyMotion(move, command, editor, before);
         }
         if ("motion".equals(command.name)) {
@@ -296,9 +301,9 @@ public final class SoulKeysVimCommandExecutor {
                     resetPreferredColumn();
                 }
             }
-            SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
+            SoulKeysVimMotion.Move move = resolveMotion(before.text,
                     pointForCommand(command, before), motion, command.count,
-                    goalColumn, command.explicitCount);
+                    command.explicitCount, editor, before);
             return applyMotion(move, command, editor, before);
         }
         if ("operator".equals(command.name)) {
@@ -308,6 +313,35 @@ public final class SoulKeysVimCommandExecutor {
             return selectTextObject(command, editor, before);
         }
         return executeAction(command, editor, before);
+    }
+
+    private SoulKeysVimMotion.Move resolveMotion(String text,int point,String motion,
+            int count,boolean explicitCount,SoulKeysVimEditor editor,
+            SoulKeysVimEditor.Snapshot snapshot) {
+        if (!isViewportMotion(motion)) {
+            return SoulKeysVimMotion.move(text,point,motion,count,goalColumn,explicitCount);
+        }
+        if (editor==null || snapshot==null || text==null) {
+            return SoulKeysVimMotion.unsupportedMove(point,-1);
+        }
+        SoulKeysVimViewport viewport=editor.viewport(snapshot);
+        if (viewport==null || !viewport.isValidFor(snapshot)) {
+            return SoulKeysVimMotion.unsupportedMove(point,-1);
+        }
+        float preferred=Float.NaN;
+        if (("gj".equals(motion)||"gk".equals(motion))
+                && viewportMotionCursor==point && text.equals(viewportMotionText)
+                && snapshot.identity.equals(viewportMotionIdentity)
+                && !Float.isNaN(viewportGoalX) && !Float.isInfinite(viewportGoalX)) {
+            preferred=viewportGoalX;
+        }
+        return viewport.move(text,point,motion,count,preferred);
+    }
+
+    private static boolean isViewportMotion(String motion) {
+        return "gj".equals(motion)||"gk".equals(motion)||"g0".equals(motion)
+                ||"g^".equals(motion)||"gm".equals(motion)||"g$".equals(motion)
+                ||"H".equals(motion)||"M".equals(motion)||"L".equals(motion);
     }
 
     private SoulKeysCommandResult applyMotion(SoulKeysVimMotion.Move move,
@@ -355,6 +389,13 @@ public final class SoulKeysVimCommandExecutor {
             verticalMotionCursor = target;
             verticalMotionText = snapshot.text;
             verticalMotionIdentity = snapshot.identity;
+            resetViewportPreferredColumn();
+        } else if ("gj".equals(command.motion) || "gk".equals(command.motion)) {
+            viewportGoalX = move.goalColumn;
+            viewportMotionCursor = target;
+            viewportMotionText = snapshot.text;
+            viewportMotionIdentity = snapshot.identity;
+            resetLogicalPreferredColumn();
         } else {
             resetPreferredColumn();
         }
@@ -399,21 +440,21 @@ public final class SoulKeysVimCommandExecutor {
         boolean explicitSelection = isVisual(command.sourceMode)
                 || "line".equals(command.motion)
                 || "gn".equals(operatorMotion) || "gN".equals(operatorMotion);
+        SoulKeysVimMotion.Move preparedMotion = null;
         if (command.textObject == null && !explicitSelection) {
-            SoulKeysVimMotion.Move preflight = SoulKeysVimMotion.move(
-                    before.text, operationPoint, operatorMotion, command.count,
-                    goalColumn, command.explicitCount);
-            if (!preflight.supported) {
+            preparedMotion = resolveMotion(before.text, operationPoint, operatorMotion,
+                    command.count, command.explicitCount, editor, before);
+            if (!preparedMotion.supported) {
                 if ("c".equals(command.operator)) engine.cancelToNormal();
                 return SoulKeysCommandResult.UNSUPPORTED;
             }
-            if (!preflight.found) {
+            if (!preparedMotion.found) {
                 if ("c".equals(command.operator)) engine.cancelToNormal();
                 return SoulKeysCommandResult.NO_OP;
             }
         }
         SoulKeysVimMotion.Range range = resolveOperatorRange(
-                command, before, operatorMotion);
+                command, before, operatorMotion, preparedMotion);
         if (range == null) {
             if ("c".equals(command.operator)) engine.cancelToNormal();
             return SoulKeysCommandResult.NO_OP;
@@ -746,12 +787,18 @@ public final class SoulKeysVimCommandExecutor {
 
     private SoulKeysVimMotion.Range resolveOperatorRange(
             SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot) {
-        return resolveOperatorRange(command, snapshot, command.motion);
+        return resolveOperatorRange(command, snapshot, command.motion, null);
     }
 
     private SoulKeysVimMotion.Range resolveOperatorRange(
             SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot,
             String operatorMotion) {
+        return resolveOperatorRange(command, snapshot, operatorMotion, null);
+    }
+
+    private SoulKeysVimMotion.Range resolveOperatorRange(
+            SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot,
+            String operatorMotion, SoulKeysVimMotion.Move preparedMotion) {
         operatorMotion = resolveFindRepeatMotion(operatorMotion);
         if (operatorMotion == null && command.textObject == null
                 && !"line".equals(command.motion)
@@ -811,8 +858,9 @@ public final class SoulKeysVimCommandExecutor {
             return selection.supported && selection.found ? selection.range : null;
         }
         if (operatorMotion == null) return null;
-        SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(text, point,
-                operatorMotion, command.count, goalColumn, command.explicitCount);
+        SoulKeysVimMotion.Move move = preparedMotion != null ? preparedMotion
+                : SoulKeysVimMotion.move(text, point, operatorMotion, command.count,
+                        goalColumn, command.explicitCount);
         if (("w".equals(operatorMotion) || "W".equals(operatorMotion))
                 && move.found
                 && move.target == SoulKeysVimMotion.lineStart(text, move.target)
@@ -1925,10 +1973,22 @@ public final class SoulKeysVimCommandExecutor {
     }
 
     private void resetPreferredColumn() {
-        goalColumn = -1;
-        verticalMotionCursor = -1;
-        verticalMotionText = null;
-        verticalMotionIdentity = null;
+        resetLogicalPreferredColumn();
+        resetViewportPreferredColumn();
+    }
+
+    private void resetLogicalPreferredColumn() {
+        goalColumn=-1;
+        verticalMotionCursor=-1;
+        verticalMotionText=null;
+        verticalMotionIdentity=null;
+    }
+
+    private void resetViewportPreferredColumn() {
+        viewportGoalX=Float.NaN;
+        viewportMotionCursor=-1;
+        viewportMotionText=null;
+        viewportMotionIdentity=null;
     }
 
     private void clearHistory() {
