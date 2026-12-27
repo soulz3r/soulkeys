@@ -50,7 +50,7 @@ for marker in (
     "MAX_CACHED_SETTINGS_PAGES",
     "settingsPreferenceRevision",
     "preferenceListener",
-    "entry.preferenceRevision != settingsPreferenceRevision",
+    "target.preferenceRevision != settingsPreferenceRevision",
     "settingsPageContainer.bringChildToFront(pageRoot)",
     "restoreScroll(entry, restoreScrollY)",
     "trim(keepPage)",
