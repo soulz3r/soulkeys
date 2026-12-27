@@ -63,7 +63,7 @@ jobs:
           TAG_NAME="$(scripts/version.sh --tag)"
           APK_NAME="$(scripts/version.sh --apk)"
           test "$VERSION_NAME" = "0.0.8.6"
-          test "$VERSION_CODE" = "8005"
+          test "$VERSION_CODE" = "8006"
           test "$TAG_NAME" = "v0.0.8.6"
           test "$APK_NAME" = "soulkeys-0.0.8.6.apk"
           test "$GITHUB_REF_NAME" = "$TAG_NAME"
