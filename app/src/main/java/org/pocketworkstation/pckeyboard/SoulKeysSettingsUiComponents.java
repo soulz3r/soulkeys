@@ -1,0 +1,235 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Build;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.widget.EditText;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.List;
+import java.util.HashMap;
+import java.util.ArrayList;
+import android.content.Intent;
+import android.net.Uri;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.util.Log;
+import android.widget.HorizontalScrollView;
+import android.preference.PreferenceManager;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
+
+/** Shared settings uicomponents construction and behavior. */
+final class SoulKeysSettingsUiComponents {
+    private final SoulKeysSettingsActivity host;
+
+    SoulKeysSettingsUiComponents(SoulKeysSettingsActivity host) {
+        this.host = host;
+    }
+
+    int pageBackground() {
+        return SoulKeysTheme.keyboardBackground(host.currentTheme());
+    }
+
+    int panelColor() {
+        return SoulKeysTheme.background(host.currentTheme());
+    }
+
+    int accentColor() {
+        return SoulKeysTheme.accent(host.currentTheme());
+    }
+
+    int textColor() {
+        return SoulKeysTheme.text(host.currentTheme(), SoulKeysSettingsActivity.FALLBACK_TEXT);
+    }
+
+    int mutedColor() {
+        return SoulKeysTheme.hint(host.currentTheme(), SoulKeysSettingsActivity.FALLBACK_MUTED);
+    }
+
+    int dp(float value) {
+        return Math.round(value * host.getResources().getDisplayMetrics().density);
+    }
+
+    GradientDrawable surface(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        return drawable;
+    }
+
+    GradientDrawable outlinedButtonSurface(
+            int fillColor, int radius, int strokeColor) {
+        GradientDrawable drawable = surface(fillColor, radius);
+        drawable.setStroke(dp(1), strokeColor);
+        return drawable;
+    }
+
+    android.graphics.drawable.StateListDrawable buttonBackground(
+            int normalColor, int pressedColor, int radius, int strokeColor) {
+        android.graphics.drawable.StateListDrawable states =
+                new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_pressed},
+                outlinedButtonSurface(pressedColor, radius, strokeColor));
+        states.addState(new int[] {android.R.attr.state_focused},
+                outlinedButtonSurface(pressedColor, radius, strokeColor));
+        states.addState(new int[0],
+                outlinedButtonSurface(normalColor, radius, strokeColor));
+        return states;
+    }
+
+    int mixButtonColor(int from, int to, float amount) {
+        float p = Math.max(0.0f, Math.min(1.0f, amount));
+        return Color.rgb(
+                Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p),
+                Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p),
+                Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p));
+    }
+
+    void styleSettingsButton(Button button, boolean highlighted, int radius) {
+        int normal = highlighted ? accentColor()
+                : SoulKeysTheme.functionBackground(host.currentTheme());
+        int pressed = highlighted
+                ? mixButtonColor(accentColor(), textColor(), 0.18f)
+                : SoulKeysTheme.pressedBackground(host.currentTheme());
+        int accent = accentColor();
+        int subtleOutline = Color.argb(132, Color.red(accent),
+                Color.green(accent), Color.blue(accent));
+        styleSettingsButton(button, normal, pressed,
+                highlighted ? pageBackground() : textColor(),
+                subtleOutline, radius);
+    }
+
+    void styleSettingsButton(Button button, int normal, int pressed,
+            int foreground, int outline, int radius) {
+        button.setBackgroundTintList(null);
+        button.setBackground(buttonBackground(normal, pressed, radius, outline));
+        button.setTextColor(foreground);
+    }
+
+    TextView text(String value, int size, int color) {
+        TextView view = new TextView(host);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        return view;
+    }
+
+    LinearLayout column() {
+        LinearLayout view = new LinearLayout(host);
+        view.setOrientation(LinearLayout.VERTICAL);
+        return view;
+    }
+
+    LinearLayout section(LinearLayout parent, String heading, String description) {
+        LinearLayout card = column();
+        card.setPadding(dp(16), dp(15), dp(16), dp(15));
+        card.setBackground(surface(panelColor(), 18));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(14);
+        parent.addView(card, params);
+
+        TextView title = text(heading, 17, textColor());
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        card.addView(title);
+
+        TextView detail = text(description, 13, mutedColor());
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailParams.topMargin = dp(5);
+        card.addView(detail, detailParams);
+        return card;
+    }
+
+    Button action(String label, boolean primary, View.OnClickListener listener) {
+        Button button = new Button(host);
+        button.setText(label);
+        button.setTextSize(14);
+        button.setAllCaps(false);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        styleSettingsButton(button, primary, 13);
+        button.setPadding(dp(14), dp(10), dp(14), dp(10));
+        button.setOnClickListener(listener);
+        return button;
+    }
+
+    void addPageCard(LinearLayout parent, String icon, String title,
+            String detail, String page, String summary) {
+        LinearLayout card = new LinearLayout(host);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(13), dp(14), dp(13));
+        card.setBackground(surface(panelColor(), 18));
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setContentDescription(title + ". " + detail + ". " + summary);
+
+        TextView glyph = text(icon, 17, accentColor());
+        glyph.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        glyph.setGravity(Gravity.CENTER);
+        glyph.setBackground(surface(pageBackground(), 13));
+        card.addView(glyph, new LinearLayout.LayoutParams(dp(46), dp(46)));
+
+        LinearLayout content = column();
+        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        contentParams.leftMargin = dp(13);
+        contentParams.rightMargin = dp(8);
+        card.addView(content, contentParams);
+
+        TextView name = text(title, 16, textColor());
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        content.addView(name);
+
+        TextView body = text(detail, 12, mutedColor());
+        LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bodyParams.topMargin = dp(3);
+        content.addView(body, bodyParams);
+
+        TextView current = text(summary, 11, accentColor());
+        current.setTag("summary:" + page);
+        LinearLayout.LayoutParams currentParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        currentParams.topMargin = dp(6);
+        content.addView(current, currentParams);
+
+        TextView arrow = text("›", 25, mutedColor());
+        card.addView(arrow);
+        card.setOnClickListener(view -> host.openPage(page));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(9);
+        parent.addView(card, params);
+    }
+}

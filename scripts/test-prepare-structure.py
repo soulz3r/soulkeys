@@ -179,7 +179,10 @@ if line_count(runner) > 80:
 
 JAVA_SOURCE = ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard"
 JAVA_LIMITS = {
-    "SoulKeysSettingsActivity.java": 1500,
+    "SoulKeysSettingsActivity.java": 1000,
+    "SoulKeysSettingsUiComponents.java": 420,
+    "SoulKeysSettingsControls.java": 420,
+    "SoulKeysSettingsNavigation.java": 420,
     "SoulKeysSettingsAppearancePages.java": 520,
     "SoulKeysSettingsMotionSoundPages.java": 520,
     "SoulKeysSettingsFeedbackPages.java": 520,
