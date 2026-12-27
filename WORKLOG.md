@@ -50,6 +50,14 @@ The user's 500,000-line request is treated as a desire for a substantial product
 
 ## Session entries
 
+### 2026-12-28 00:34 +06:00 — long-press timing defect corrected
+
+- **Task:** Continue `0.1.0-01` audit of the mode-line touch lifecycle.
+- **Finding:** `mSoulKeysModeLinePressTime` was read by the globe release handler and reset on cancellation, but no key-down path ever assigned it. Therefore the long-press duration check could not distinguish a hold from a tap.
+- **Changes:** `scripts/prepare_source/editor_mode_pipeline.py` now captures `SystemClock.uptimeMillis()` when the mode-line key receives `onPress`. Added prepared-source assertions for timestamp capture, reset, and the distinct tap/hold routes.
+- **Verification:** Source-level trace confirms capture is in the soft-key press callback, dispatch reads the timestamp, and cancel resets it. No local test/build or physical-device test has been run.
+- **Next:** Audit whether the globe remains hit-testable when its language component is hidden by the default/preset visibility configuration; ensure the rendered control and hit region cannot diverge.
+
 ### 2026-12-28 00:32 +06:00 — settings destination wiring confirmed
 
 - **Task:** Close the settings-launch side of the globe route audit.
