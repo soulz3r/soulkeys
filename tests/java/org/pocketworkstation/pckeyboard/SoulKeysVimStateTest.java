@@ -139,13 +139,13 @@ final class SoulKeysVimStateTest {
                 "star/hash skips a non-keyword emoji for the next keyword on the line");
         SoulKeysVimSearch partial = new SoulKeysVimSearch();
         match = partial.searchWord("cat scatter cat", 0, false, 1, false);
-        check(match.found && match.offset == 7,
+        check(match.found && match.offset == 5,
                 "g* finds a partial keyword match in the middle of a WORD");
         match = partial.repeat("cat scatter cat", match.offset, false, 1);
         check(match.found && match.offset == 12 && !partial.lastBackwards(),
                 "n preserves g* partial-match behavior and wraps");
         match = partial.searchWord("cat scatter cat", 12, true, 1, false);
-        check(match.found && match.offset == 7,
+        check(match.found && match.offset == 5,
                 "g# finds a partial keyword match backward");
         match = partial.repeat("cat scatter cat", match.offset, false, 1);
         check(match.found && match.offset == 12 && partial.lastBackwards(),
