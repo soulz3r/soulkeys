@@ -209,9 +209,13 @@ final class SoulKeysSettingsHomePages {
         boolean enabled = host.prefs.getBoolean(preference, fallback);
         Button toggle = host.action(title + "  ·  " + (enabled ? "ON" : "OFF"),
                 enabled, view -> {
-                    host.prefs.edit().putBoolean(preference,
-                            !host.prefs.getBoolean(preference, fallback)).apply();
-                    host.renderPage(SoulKeysSettingsActivity.PAGE_HOME);
+                    Button control = (Button) view;
+                    boolean next = !host.prefs.getBoolean(preference, fallback);
+                    host.prefs.edit().putBoolean(preference, next).apply();
+                    control.setText(title + "  ·  " + (next ? "ON" : "OFF"));
+                    control.setContentDescription(title + (next ? ", on" : ", off"));
+                    host.styleSettingsButton(control, next, 13);
+                    host.updateHomeSummaries();
                 });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, host.dp(44), 1.0f);
