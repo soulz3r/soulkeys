@@ -1,10 +1,13 @@
-    private void scheduleSoulKeysVimPrefixExpiry(final String pendingSequence) {
+    private void scheduleSoulKeysVimPrefixExpiry(
+            final String pendingSequence, final long pendingGeneration) {
         final LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null || pendingSequence == null || pendingSequence.isEmpty()) return;
         view.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!pendingSequence.equals(mSoulKeysVimCommandExecutor.engine().pendingSequence())) {
+                SoulKeysVimEngine engine = mSoulKeysVimCommandExecutor.engine();
+                if (pendingGeneration != engine.pendingGeneration()
+                        || !pendingSequence.equals(engine.pendingSequence())) {
                     return;
                 }
                 SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
