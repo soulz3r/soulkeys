@@ -25,6 +25,7 @@ The requested 500,000 lines of code is interpreted as a desire for a substantial
 The work is ordered by dependency and product risk. Reassess priorities after repository audit and after each completed task. Split work into internal `0.1.0-*` branches when parallel or isolated work materially helps; keep the integration branch current and do not create branches just for ceremony.
 
 ### 0.1.0-01 — Full product and architecture audit
+- [x] Create the initial source-tree inventory and feature matrix in [docs/0.1.0-FEATURE-MATRIX.md](docs/0.1.0-FEATURE-MATRIX.md). This is an initial pass, not a completed full audit.
 - [ ] Inventory all existing features, incomplete stubs, disabled/deferred code, known bugs, tests, and build/release constraints.
 - [ ] Map current Android IME lifecycle, keyboard layouts, editor/input pipeline, settings navigation, preferences, migrations, backup/restore, and prepared-source integration.
 - [ ] Build a feature matrix for every requested feature: existing / partial / missing, implementation location, dependencies, test plan, and device acceptance.
