@@ -34,6 +34,9 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.animation.LayoutTransition;
+import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
@@ -146,7 +149,24 @@ final class SoulKeysSettingsUiComponents {
     LinearLayout column() {
         LinearLayout view = new LinearLayout(host);
         view.setOrientation(LinearLayout.VERTICAL);
+        enableSmoothLayoutChanges(view);
         return view;
+    }
+
+    void enableSmoothLayoutChanges(ViewGroup group) {
+        LayoutTransition transition = new LayoutTransition();
+        transition.setDuration(LayoutTransition.APPEARING, 175);
+        transition.setDuration(LayoutTransition.DISAPPEARING, 135);
+        transition.setDuration(LayoutTransition.CHANGE_APPEARING, 210);
+        transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, 210);
+        transition.setDuration(LayoutTransition.CHANGING, 210);
+        DecelerateInterpolator easing = new DecelerateInterpolator();
+        transition.setInterpolator(LayoutTransition.APPEARING, easing);
+        transition.setInterpolator(LayoutTransition.DISAPPEARING, easing);
+        transition.setInterpolator(LayoutTransition.CHANGE_APPEARING, easing);
+        transition.setInterpolator(LayoutTransition.CHANGE_DISAPPEARING, easing);
+        transition.setInterpolator(LayoutTransition.CHANGING, easing);
+        group.setLayoutTransition(transition);
     }
 
     LinearLayout section(LinearLayout parent, String heading, String description) {
