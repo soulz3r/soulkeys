@@ -143,22 +143,33 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         float animationPhase = (android.os.SystemClock.uptimeMillis() % 720L) / 720.0f;
         float animationWave = 0.5f + 0.5f
                 * (float) Math.sin(animationPhase * Math.PI * 2.0);
-        if (key.pressed && ("glow".equals(modeLineAnimation)
-                || "pulse".equals(modeLineAnimation))) {
+        if (!"none".equals(modeLineAnimation)) {
             postInvalidateOnAnimation();
         }
-        if (key.pressed && "glow".equals(modeLineAnimation)) {
-            edgePaint.setShadowLayer((2.0f + 4.0f * animationWave) * unit,
+        if ("glow".equals(modeLineAnimation)) {
+            edgePaint.setShadowLayer((1.5f + 4.5f * animationWave) * unit,
                     0.0f, 0.0f, accentColor);
-            edgePaint.setAlpha(Math.round(90.0f + 165.0f * animationWave));
-        } else if (key.pressed && "pulse".equals(modeLineAnimation)) {
-            edgePaint.setStrokeWidth((0.8f + 1.4f * animationWave) * unit);
-            edgePaint.setAlpha(Math.round(80.0f + 150.0f * animationWave));
-        } else if (key.pressed && "soft".equals(modeLineAnimation)) {
-            edgePaint.setAlpha(panelOpacity / 2);
+            edgePaint.setAlpha(Math.round(70.0f + 185.0f * animationWave));
+        } else if ("pulse".equals(modeLineAnimation)) {
+            edgePaint.setStrokeWidth((0.7f + 1.6f * animationWave) * unit);
+            edgePaint.setAlpha(Math.round(55.0f + 190.0f * animationWave));
+        } else if ("soft".equals(modeLineAnimation)) {
+            edgePaint.setAlpha(Math.round(35.0f + 105.0f * animationWave));
+        } else if ("breathe".equals(modeLineAnimation)) {
+            edgePaint.setStrokeWidth((0.5f + 1.0f * animationWave) * unit);
+            edgePaint.setAlpha(Math.round(35.0f + 115.0f * animationWave));
         }
         canvas.drawRoundRect(panel, panelRadius, panelRadius, edgePaint);
         edgePaint.clearShadowLayer();
+        if ("scan".equals(modeLineAnimation)) {
+            Paint scanPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            scanPaint.setColor(accentColor);
+            scanPaint.setAlpha(165);
+            float scanX = panel.left + animationPhase * panel.width();
+            canvas.drawRoundRect(new RectF(scanX - 1.2f * unit, panel.top,
+                    scanX + 1.2f * unit, panel.top + 2.0f * unit),
+                    1.0f * unit, 1.0f * unit, scanPaint);
+        }
         canvas.clipRect(panel);
 
         Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
