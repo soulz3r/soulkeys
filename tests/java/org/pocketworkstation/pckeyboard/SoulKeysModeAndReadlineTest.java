@@ -64,9 +64,9 @@ final class SoulKeysModeAndReadlineTest {
     
             SoulKeysModeLine.Display modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "", false, false, "", false, false, false);
-            check("⌘".equals(modeLine.label) && "READY".equals(modeLine.hint)
+            check("⌘".equals(modeLine.label) && modeLine.hint.isEmpty()
                             && modeLine.detail.isEmpty(),
-                    "Emacs mode line starts in a clear ready state");
+                    "Readline mode line starts without an idle status label");
             modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "C-x", false, false, "", false, false, false);
             check("⌘".equals(modeLine.label) && "C-X".equals(modeLine.hint)
