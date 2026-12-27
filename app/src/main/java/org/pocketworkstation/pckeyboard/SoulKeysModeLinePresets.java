@@ -71,7 +71,7 @@ public final class SoulKeysModeLinePresets {
         p("focus", "Focus", ALL, "mode,status,position", 1, 1, 72, 24, 6, 12, 88, "soft"),
         p("compact", "Compact", ALL, "mode,status,position,language", 0, 0, 82, 20, 3, 4, 90, "none"),
         p("wide", "Wide", ALL, EDITOR, 2, 0, 100, 38, 12, 14, 100, "glow"),
-        p("centered", "Centered", ALL, EDITOR, 1, 1, 84, 26, 8, 13, 90, "soft"),
+        p("centered", "Centered", ALL, EDITOR, 1, 1, 84, 26, 8, 13, 90, "orbit"),
         p("split", "Split", ALL, CONTEXT, 1, 0, 100, 28, 10, 2, 94, "pulse"),
         p("left-rail", "Left Rail", ALL, EDITOR, 1, 0, 76, 26, 5, 1, 100, "none"),
         p("right-rail", "Right Rail", ALL, EDITOR, 1, 2, 76, 26, 5, 1, 100, "none"),
@@ -96,7 +96,7 @@ public final class SoulKeysModeLinePresets {
                 1, 0, 100, 34, 8, 10, 96, "breathe"),
         p("selection-focus", "Selection Focus", ALL,
                 "engine,selection,detail,position,language",
-                1, 1, 88, 30, 6, 12, 90, "pulse")
+                1, 1, 88, 30, 6, 12, 90, "ripple")
     };
 
     private SoulKeysModeLinePresets() {
