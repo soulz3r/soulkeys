@@ -164,8 +164,14 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         boolean selectionChanged = false;
         boolean textCommitted = false;
         try {
+            // Batch editing is an optional grouping capability, not a prerequisite
+            // for InputConnection edits. Some valid hosts return false here.
             batch = connection.beginBatchEdit();
-            if (!batch) return false;
+            if (!expectedText.equals(snapshotText())) return false;
+            // commitText replaces an active composing region before it replaces the
+            // selection. Finish composition first so the full-buffer replacement
+            // cannot accidentally replace only the IME's current composing word.
+            if (!connection.finishComposingText()) return false;
             if (!connection.setSelection(0, current.text.length())) return false;
             selectionChanged = true;
             if (!connection.commitText(replacement, 1)) {
@@ -194,6 +200,11 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         }
     }
 
+    private String snapshotText() {
+        Snapshot latest = snapshot();
+        return SoulKeysVimEditor.isValid(latest) ? latest.text : null;
+    }
+
     private void restoreSelection(Snapshot snapshot) {
         try {
             connection.setSelection(snapshot.selectionStart, snapshot.selectionEnd);
@@ -206,6 +217,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         try {
             Snapshot current = snapshot();
             if (!SoulKeysVimEditor.isValid(current) || !replacement.equals(current.text)) return;
+            if (!connection.finishComposingText()) return;
             if (!connection.setSelection(0, current.text.length())) return;
             if (!connection.commitText(original.text, 1)) return;
             session.revision.incrementAndGet();
@@ -228,13 +240,16 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         Collections.sort(ordered, (left, right) -> Integer.compare(right.start, left.start));
         StringBuilder updated = new StringBuilder(current.text);
         int previousStart = current.text.length() + 1;
+        boolean first = true;
         for (Edit edit : ordered) {
             if (edit == null || edit.start < 0 || edit.end < edit.start
-                    || edit.end > current.text.length() || edit.end > previousStart) return false;
+                    || edit.end > current.text.length() || edit.end > previousStart
+                    || (!first && edit.start >= previousStart)) return false;
             if (!isGraphemeBoundary(current.text, edit.start)
                     || !isGraphemeBoundary(current.text, edit.end)) return false;
             updated.replace(edit.start, edit.end, edit.replacement);
             previousStart = edit.start;
+            first = false;
         }
         return replaceDocument(current.text, updated.toString(),
                 Math.min(current.selectionStart, updated.length()),
