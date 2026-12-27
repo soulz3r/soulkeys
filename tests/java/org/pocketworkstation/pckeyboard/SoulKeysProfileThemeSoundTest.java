@@ -191,6 +191,6 @@ final class SoulKeysProfileThemeSoundTest {
     }
 
     static void run() {
-        runBody;
+        runBody();
     }
 }
