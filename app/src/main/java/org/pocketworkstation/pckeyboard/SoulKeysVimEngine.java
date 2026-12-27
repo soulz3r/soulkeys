@@ -230,7 +230,7 @@ public final class SoulKeysVimEngine {
     private Result visualInput(String key, long now) {
         int n = effectiveCount();
         if ("v".equals(key)) {
-            mode = Mode.NORMAL;
+            mode = mode == Mode.VISUAL_CHARACTER ? Mode.NORMAL : Mode.VISUAL_CHARACTER;
             clearCount();
             return result(Status.MODE_CHANGED, null);
         }
@@ -248,6 +248,35 @@ public final class SoulKeysVimEngine {
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
+        if ("p".equals(key) || "P".equals(key)) return action("visual-put", n, null);
+        if ("x".equals(key) || "X".equals(key)) {
+            Mode source = mode;
+            String register = selectedRegister;
+            selectedRegister = null;
+            mode = Mode.NORMAL;
+            clearCount();
+            return result(Status.COMMAND, Command.operator(
+                    "d", n, "visual-selection", null, register, source, hasCount));
+        }
+        if ("~".equals(key)) {
+            Mode source = mode;
+            String register = selectedRegister;
+            boolean explicit = hasCount;
+            selectedRegister = null;
+            mode = Mode.NORMAL;
+            clearCount();
+            return result(Status.COMMAND, Command.operator(
+                    "g~", n, "visual-selection", null, register, source, explicit));
+        }
+        if ("I".equals(key) || "A".equals(key)) {
+            if (mode != Mode.VISUAL_BLOCK) return invalid();
+            Mode source = mode;
+            mode = Mode.INSERT;
+            clearCount();
+            return result(Status.MODE_CHANGED, Command.action(
+                    "A".equals(key) ? "block-insert-end" : "block-insert-start",
+                    n, selectedRegister, null, source));
+        }
         if (SoulKeysVimKeymap.isOperator(key)) {
             Mode source = mode;
             String register = selectedRegister;
