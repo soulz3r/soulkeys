@@ -187,6 +187,13 @@ final class SoulKeysVimTextObjectTest {
         check(selection.found && text.substring(selection.range.start, selection.range.end)
                         .equals("next\nparagraph"),
                 "paragraph object resolves the paragraph under the cursor");
+
+        String unicodeSeparator = "alpha\n\u00A0\nnext";
+        selection = SoulKeysVimTextObject.select(unicodeSeparator, 2, "ap", 1);
+        check(selection.found
+                        && unicodeSeparator.substring(selection.range.start, selection.range.end)
+                                .equals("alpha\n\u00A0\n"),
+                "ap recognizes non-breaking-space-only lines as paragraph separators");
     }
 
     private static void testTags() {

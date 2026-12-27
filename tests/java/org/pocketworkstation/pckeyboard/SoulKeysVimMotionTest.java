@@ -71,6 +71,12 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("  alpha", 0, "^", 1, -1, false);
         check(move.target == 2,
                 "^ moves to the first non-blank grapheme");
+        move = SoulKeysVimMotion.move("\u00A0  alpha", 0, "^", 1, -1, false);
+        check(move.target == 3,
+                "^ treats non-breaking space as Vim whitespace");
+        move = SoulKeysVimMotion.move("\u00A0  alpha\nnext", 0, "gg", 1, -1, false);
+        check(move.target == 3,
+                "gg skips the complete Unicode whitespace prefix on its target line");
         move = SoulKeysVimMotion.move("abc\nxy", 0, "$", 2, -1, true);
         check(move.target == 5 && move.inclusive,
                 "counted dollar moves to the final grapheme of the counted line");
@@ -238,6 +244,20 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abc", 0, "fz", 1, -1, false);
         check(move.supported && !move.found && move.target == 0,
                 "a missing find target is a safe no-op");
+        move = SoulKeysVimMotion.move("abcxdef", 6, "Fx", 1, -1, false);
+        check(move.supported && move.found && move.target == 3 && move.inclusive,
+                "F is inclusive when moving backward");
+        move = SoulKeysVimMotion.move("abcxdef", 6, "Tx", 1, -1, false);
+        check(move.supported && move.found && move.target == 4 && move.inclusive,
+                "T is inclusive when landing after a backward find");
+        range = SoulKeysVimMotion.operatorRange("abXcdXef", 7,
+                SoulKeysVimMotion.move("abXcdXef", 7, "FX", 1, -1, false));
+        check(range != null && range.start == 5 && range.end == 8,
+                "dF includes both the found grapheme and the cursor grapheme");
+        range = SoulKeysVimMotion.operatorRange("abXcdXef", 7,
+                SoulKeysVimMotion.move("abXcdXef", 7, "TX", 1, -1, false));
+        check(range != null && range.start == 6 && range.end == 8,
+                "dT includes the landing grapheme through the cursor grapheme");
         move = SoulKeysVimMotion.move("call(a[bc])", 4, "%", 1, -1, false);
         check(move.found && move.target == 10,
                 "percent finds the matching nested delimiter");
@@ -372,8 +392,12 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("one\n\ntwo", 7, "{", 1, -1, false);
         check(move.target == 0,
                 "left brace moves to the first character of the preceding paragraph");
-        move = SoulKeysVimMotion.move("abc\ndef", 1, "gj", 1, -1, false);
-        check(!move.supported,
-                "visual-row movement is unsupported until the Android host provides viewport geometry");
+        for (String viewportMotion : new String[] {
+                "g0", "g^", "gm", "g$", "gj", "gk", "H", "M", "L"
+        }) {
+            move = SoulKeysVimMotion.move("abc\ndef", 1, viewportMotion, 1, -1, false);
+            check(!move.supported && !move.found && move.target == 1,
+                    viewportMotion + " is unsupported without Android viewport geometry");
+        }
     }
 }

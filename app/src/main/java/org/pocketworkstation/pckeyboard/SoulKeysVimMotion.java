@@ -193,9 +193,8 @@ public final class SoulKeysVimMotion {
                 else target = found;
                 searchCursor = found;
             }
-            String findPrefix = motion.substring(0, 1);
-            boolean inclusiveFind = "f".equals(findPrefix) || "t".equals(findPrefix);
-            return supported(target, column(text, target), inclusiveFind, false);
+            // All four find/till motions are inclusive, regardless of direction.
+            return supported(target, column(text, target), true, false);
         }
 
         if ("[[".equals(motion) || "]]".equals(motion)
@@ -554,7 +553,7 @@ public final class SoulKeysVimMotion {
         int limit = Math.max(position, Math.min(text.length(), end));
         while (position < limit) {
             int codePoint = text.codePointAt(position);
-            if (!Character.isWhitespace(codePoint)) return position;
+            if (!isVimWhitespace(codePoint)) return position;
             int next = nextBoundary(text, position);
             if (next <= position) break;
             position = next;

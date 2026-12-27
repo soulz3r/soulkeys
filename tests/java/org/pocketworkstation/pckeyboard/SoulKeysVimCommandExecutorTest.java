@@ -19,6 +19,8 @@ final class SoulKeysVimCommandExecutorTest {
         testDotRepeat();
         testSearchAndMarks();
         testFindRepeatAcrossModes();
+        testBackwardFindOperators();
+        testPreferredColumnResetsAfterSearch();
         testExternalEditInvalidatesUndo();
         testPrivacyAndReadOnlyBoundaries();
     }
@@ -597,8 +599,8 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "d", 12L);
         SoulKeysCommandResult reverseDelete = key(executor, editor, ",", 13L).result;
         check(reverseDelete == SoulKeysCommandResult.EXECUTED
-                        && "aXbc".equals(editor.text()),
-                "d, applies Vim's exclusive backward-F range without deleting the match");
+                        && "aXb".equals(editor.text()),
+                "d, applies an inclusive backward-F range through the cursor");
 
         executor.reset();
         editor = new SoulKeysVimFakeEditor("aXbXc", 0);
@@ -613,6 +615,54 @@ final class SoulKeysVimCommandExecutorTest {
                         && selected.selectionLow() == 1
                         && selected.selectionHigh() == 4,
                 "Visual ; repeats the last find and extends the active selection");
+    }
+
+    private static void testBackwardFindOperators() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("abXcdXef", 7);
+        key(executor, editor, "d", 1L);
+        key(executor, editor, "F", 2L);
+        SoulKeysCommandResult backwardFind = key(executor, editor, "X", 3L).result;
+        check(backwardFind == SoulKeysCommandResult.EXECUTED
+                        && "abXcd".equals(editor.text()),
+                "dFX deletes the found character through the original cursor");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abXcdXef", 7);
+        key(executor, editor, "d", 10L);
+        key(executor, editor, "T", 11L);
+        SoulKeysCommandResult backwardTill = key(executor, editor, "X", 12L).result;
+        check(backwardTill == SoulKeysCommandResult.EXECUTED
+                        && "abXcdX".equals(editor.text()),
+                "dTX deletes from the backward till landing point through the cursor");
+    }
+
+    private static void testPreferredColumnResetsAfterSearch() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor =
+                new SoulKeysVimFakeEditor("abcd\nx\nazzz\nabcd", 3);
+        key(executor, editor, "j", 1L);
+        check(editor.cursor() == 5,
+                "j clamps on a short line while retaining its preferred display column");
+        key(executor, editor, "/", 2L);
+        key(executor, editor, "z", 3L);
+        key(executor, editor, "Enter", 4L);
+        check(editor.cursor() == 8,
+                "search can move the cursor independently of the previous vertical motion");
+        key(executor, editor, "j", 5L);
+        check(editor.cursor() == 13,
+                "j derives a fresh preferred column after a search jump");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcd\nx\nabcdef\nabcdef", 3);
+        key(executor, editor, "j", 10L);
+        key(executor, editor, "j", 11L);
+        check(editor.cursor() == 10,
+                "successive j motions preserve the preferred column across a short line");
+        editor.setSelection(8, 8);
+        key(executor, editor, "j", 12L);
+        check(editor.cursor() == 15,
+                "an external cursor reposition invalidates the previous preferred column");
     }
 
     private static void testExternalEditInvalidatesUndo() {
@@ -646,6 +696,13 @@ final class SoulKeysVimCommandExecutorTest {
         check("Xsecret".equals(editor.text()),
                 "sensitive-field Insert input is forwarded without reading document contents");
         key(executor, editor, "Esc", 4L);
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("\u00A0  value", 0);
+        key(executor, editor, "I", 20L);
+        check(editor.cursor() == 3
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
+                "I skips Unicode whitespace and enters Insert at the first non-blank grapheme");
 
         executor.reset();
         editor = new SoulKeysVimFakeEditor("locked", 0);

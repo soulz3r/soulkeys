@@ -425,16 +425,22 @@ public final class SoulKeysVimTextObject {
     private static boolean isBlankLine(String text, int line) {
         int start = SoulKeysVimMotion.lineStartByNumber(text, line);
         int end = SoulKeysVimMotion.lineEnd(text, start);
-        for (int i = start; i < end; i++) {
-            if (!Character.isWhitespace(text.charAt(i))) return false;
+        for (int i = start; i < end;) {
+            if (!SoulKeysVimMotion.isWhitespaceAt(text, i)) return false;
+            int next = SoulKeysVimMotion.nextBoundary(text, i);
+            if (next <= i) return false;
+            i = next;
         }
         return true;
     }
 
     private static boolean isBlankLineAt(String text, int start) {
         int end = SoulKeysVimMotion.lineEnd(text, start);
-        for (int i = start; i < end; i++) {
-            if (!Character.isWhitespace(text.charAt(i))) return false;
+        for (int i = start; i < end;) {
+            if (!SoulKeysVimMotion.isWhitespaceAt(text, i)) return false;
+            int next = SoulKeysVimMotion.nextBoundary(text, i);
+            if (next <= i) return false;
+            i = next;
         }
         return true;
     }
