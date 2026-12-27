@@ -172,6 +172,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             edgePaint.setStrokeWidth((0.5f + 1.0f * animationWave) * unit);
             edgePaint.setAlpha(Math.round(35.0f + 115.0f * animationWave));
         }
+        if (borderWidth == 0) edgePaint.setAlpha(0);
         canvas.drawRoundRect(panel, panelRadius, panelRadius, edgePaint);
         edgePaint.clearShadowLayer();
         if ("scan".equals(modeLineAnimation)) {
