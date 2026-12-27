@@ -544,8 +544,8 @@ public final class SoulKeysVimMotion {
     private static int previousLineStart(String text, int currentLineStart) {
         if (currentLineStart <= 0) return -1;
         int separator = currentLineStart - 1;
-        if (text.charAt(separator) == '\\n' && separator > 0
-                && text.charAt(separator - 1) == '\\r') {
+        if (text.charAt(separator) == '\n' && separator > 0
+                && text.charAt(separator - 1) == '\r') {
             separator--;
         }
         return lineStart(text, separator);
