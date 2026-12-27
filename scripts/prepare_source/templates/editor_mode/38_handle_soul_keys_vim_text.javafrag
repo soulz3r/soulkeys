@@ -2,8 +2,11 @@
         if (input == null || input.length() == 0) return true;
         final InputConnection connection = getCurrentInputConnection();
         final EditorInfo info = getCurrentInputEditorInfo();
+        if (connection == null || info == null) return false;
+        final SoulKeysEditorAdapter capabilities =
+                new SoulKeysEditorAdapter(connection, info);
         final SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
-                connection, info, new SoulKeysEditorAdapter(connection, info).isTerminalOwned());
+                connection, info, capabilities.isTerminalOwned());
         if (editor.isTerminalOwned()) return false;
         if (!editor.isSafeForTextCommands()) {
             mSoulKeysVimCommandExecutor.reset();
@@ -38,8 +41,11 @@
         if (key == null || key.isEmpty()) return false;
         final InputConnection connection = getCurrentInputConnection();
         final EditorInfo info = getCurrentInputEditorInfo();
+        if (connection == null || info == null) return false;
+        final SoulKeysEditorAdapter capabilities =
+                new SoulKeysEditorAdapter(connection, info);
         final SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
-                connection, info, new SoulKeysEditorAdapter(connection, info).isTerminalOwned());
+                connection, info, capabilities.isTerminalOwned());
         if (editor.isTerminalOwned()) return false;
         if (!editor.isSafeForTextCommands()) {
             mSoulKeysVimCommandExecutor.reset();
