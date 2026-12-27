@@ -118,6 +118,20 @@ abstract class SoulKeysMotionDrawingBase {
         paint.setAlpha(255);
     }
 
+    protected long popupEntryDuration(String selectedStyle) {
+        if ("bounce".equals(selectedStyle)) return 330L;
+        if ("elastic".equals(selectedStyle)) return 300L;
+        if ("soft".equals(selectedStyle)) return 145L;
+        if ("fade".equals(selectedStyle)) return 155L;
+        if ("slide".equals(selectedStyle)) return 175L;
+        return 0L;
+    }
+
+    protected long popupExitDuration(String selectedStyle) {
+        if ("off".equals(selectedStyle)) return 0L;
+        return "soft".equals(selectedStyle) ? 105L : 145L;
+    }
+
     protected float localProgress(float centerX, float centerY, float width,
             float height, float center, boolean fn, boolean cascade,
             boolean ripple, boolean fnMorph) {
