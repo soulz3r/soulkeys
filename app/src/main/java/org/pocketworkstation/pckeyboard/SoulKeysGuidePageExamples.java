@@ -130,7 +130,7 @@ final class SoulKeysGuidePageExamples {
     }
 
     CharSequence guideShortcutKeycaps(String shortcut) {
-        ArrayList<String[]> steps = guideShortcutSteps(shortcut);
+        ArrayList<String[]> steps = host.guideShortcutSteps(shortcut);
         if (steps.isEmpty()) return "NO KEYS  ·  POSITION THE CURSOR";
         android.text.SpannableStringBuilder result =
                 new android.text.SpannableStringBuilder("TAP  ");
