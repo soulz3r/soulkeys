@@ -123,6 +123,7 @@ final class SoulKeysSettingsModeLinePages {
         case MODE: return "Mode glyph";
         case STATUS: return "Live state";
         case ENGINE: return "Editor engine";
+        case LAYOUT: return "Keyboard layout";
         case SELECTION: return "Selection / mark";
         case SEARCH: return "Search context";
         case PREFIX: return "Pending command";
