@@ -119,8 +119,12 @@ final class SoulKeysVimTextObjectTest {
 
         selection = SoulKeysVimTextObject.select(text, 7, "ib", 2);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
+                        .equals("a(b)c"),
+                "counted ib expands to the inner contents of the enclosing parenthesis block");
+        selection = SoulKeysVimTextObject.select(text, 7, "ab", 2);
+        check(selection.found && text.substring(selection.range.start, selection.range.end)
                         .equals("(a(b)c)"),
-                "counted ib expands to the requested enclosing parenthesis block");
+                "counted ab expands to the requested around parenthesis block");
 
         text = "f{a{b}c}";
         selection = SoulKeysVimTextObject.select(text, 4, "iB", 1);
