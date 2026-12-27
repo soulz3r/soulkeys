@@ -38,10 +38,10 @@
         if ("vim".equals(mSoulKeysEditorMode)) {
             if (terminalOwned) {
                 display = new SoulKeysModeLine.Display(
-                        "VIM", "HOST", "TERMINAL", "", "");
+                        "V", "HOST", "TERMINAL", "", "");
             } else if (restricted) {
                 display = new SoulKeysModeLine.Display(
-                        "VIM", "PRIVATE", "PROTECTED", "", "");
+                        "V", "PRIVATE", "PROTECTED", "", "");
             } else {
                 SoulKeysVimEngine.Mode vimMode = mSoulKeysVimCommandExecutor.engine().mode();
                 String modalState;

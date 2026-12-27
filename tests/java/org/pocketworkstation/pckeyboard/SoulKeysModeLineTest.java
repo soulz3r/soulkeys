@@ -38,7 +38,7 @@ final class SoulKeysModeLineTest {
                     "component priority must come from its stable identity");
         }
         check(">_".equals(display.componentText(SoulKeysModeLine.ComponentId.BRAND))
-                        && "READLINE".equals(display.componentText(SoulKeysModeLine.ComponentId.MODE))
+                        && "⌘".equals(display.componentText(SoulKeysModeLine.ComponentId.MODE))
                         && "READY".equals(display.componentText(SoulKeysModeLine.ComponentId.STATUS))
                         && "Ln 4 · Col 12".equals(
                                 display.componentText(SoulKeysModeLine.ComponentId.POSITION)),

@@ -180,33 +180,33 @@ public final class SoulKeysModeLine {
             return new Display(vim.label, vim.hint, vim.detail, position, "");
         }
         if ("readline".equals(engine)) {
-            if (restricted) return new Display("READLINE", "PRIVATE", "PROTECTED", "", "");
-            if (terminalOwned) return new Display("READLINE", "HOST", "TERMINAL", "", "");
-            if (searching) return new Display("READLINE",
+            if (restricted) return new Display("⌘", "PRIVATE", "PROTECTED", "", "");
+            if (terminalOwned) return new Display("⌘", "HOST", "TERMINAL", "", "");
+            if (searching) return new Display("⌘",
                     searchBackward ? "REVERSE" : "SEARCH", compact(searchQuery, 12),
                     position, "");
             if (pendingPrefix != null && !pendingPrefix.isEmpty())
-                return new Display("READLINE", pendingPrefix.toUpperCase(), "",
+                return new Display("⌘", pendingPrefix.toUpperCase(), "",
                         "", suggestions);
-            if (controlHeld) return new Display("READLINE", "CTRL", "HELD", position, "");
-            if (altHeld) return new Display("READLINE", "ALT", "HELD", position, "");
-            return new Display("READLINE", "READY", "", position, "");
+            if (controlHeld) return new Display("⌘", "CTRL", "HELD", position, "");
+            if (altHeld) return new Display("⌘", "ALT", "HELD", position, "");
+            return new Display("⌘", "READY", "", position, "");
         }
         if ("emacs".equals(engine)) {
-            if (restricted) return new Display("EMACS", "PRIVATE", "PROTECTED", "", "");
-            if (terminalOwned) return new Display("EMACS", "HOST", "TERMINAL", "", "");
-            if (searching) return new Display("EMACS",
+            if (restricted) return new Display("E", "PRIVATE", "PROTECTED", "", "");
+            if (terminalOwned) return new Display("E", "HOST", "TERMINAL", "", "");
+            if (searching) return new Display("E",
                     searchBackward ? "REVERSE" : "SEARCH", compact(searchQuery, 12),
                     position, "");
             if (pendingPrefix != null && !pendingPrefix.isEmpty())
-                return new Display("EMACS", pendingPrefix.toUpperCase(), "",
+                return new Display("E", pendingPrefix.toUpperCase(), "",
                         "", suggestions);
-            if (controlHeld) return new Display("EMACS", "CTRL", "HELD", position, "");
-            if (altHeld) return new Display("EMACS", "ALT", "HELD", position, "");
-            if (markSet) return new Display("EMACS", "MARK", "SET", position, "");
-            return new Display("EMACS", "READY", "", position, "");
+            if (controlHeld) return new Display("E", "CTRL", "HELD", position, "");
+            if (altHeld) return new Display("E", "ALT", "HELD", position, "");
+            if (markSet) return new Display("E", "MARK", "SET", position, "");
+            return new Display("E", "READY", "", position, "");
         }
-        return new Display("STANDARD", "HOST", "KEYS", "", "");
+        return new Display("S", "HOST", "KEYS", "", "");
     }
 
     /** Compact line/column position calculated only from a complete, permitted editor snapshot. */
@@ -270,10 +270,10 @@ public final class SoulKeysModeLine {
                 || "OPERATOR".equals(state) || "REPLACE".equals(state)
                 || "COMMAND".equals(state)) {
             if (pendingSequence != null && !pendingSequence.isEmpty())
-                return new Display("VIM", "NEXT", compact(pendingSequence, 6), "", "");
-            return new Display("VIM", state, "", "", "");
+                return new Display("V", "NEXT", compact(pendingSequence, 6), "", "");
+            return new Display("V", state, "", "", "");
         }
-        return new Display("VIM", "NOT READY", "", "", "");
+        return new Display("V", "NOT READY", "", "", "");
     }
 
     private static String safe(String value) {
