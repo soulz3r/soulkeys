@@ -332,8 +332,8 @@ final class SoulKeysSettingsModeLinePages {
 
         LinearLayout section = host.section(root, "LIVE MOTION",
                 "Effects animate continuously while the keyboard is visible. Choose Off to stop redraws.");
-        String[] ids = {"none", "soft", "pulse", "glow", "breathe", "scan"};
-        String[] labels = {"Off", "Soft", "Pulse", "Glow", "Breathe", "Scan"};
+        String[] ids = {"none", "soft", "pulse", "glow", "breathe", "scan", "orbit", "ripple"};
+        String[] labels = {"Off", "Soft", "Pulse", "Glow", "Breathe", "Scan", "Orbit", "Ripple"};
         String selected = host.prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
         for (int rowIndex = 0; rowIndex < ids.length; rowIndex += 3) {
             LinearLayout choices = new LinearLayout(host);
