@@ -139,7 +139,7 @@ final class SoulKeysEmacsTextOperations {
     }
 
     static int countFor(int argument) {
-        return Math.min(Math.abs(argument), MAX_REPETITIONS);
+        return Math.min(Math.abs(argument), SoulKeysEmacsCommandExecutor.MAX_REPETITIONS);
     }
 
     private SoulKeysEmacsTextOperations() {
