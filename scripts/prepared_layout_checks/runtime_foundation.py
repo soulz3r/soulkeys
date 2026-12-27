@@ -93,7 +93,7 @@ for marker in (
     "PAGE_APPEARANCE_HINTS",
     "installedVersion()",
     "isAppearancePage(page)",
-    "private void showCustomPaletteDialog(String returnPage)",
+    "void showCustomPaletteDialog(String returnPage)",
     "renderPage(currentPage)",
 ):
     if marker not in activity:
