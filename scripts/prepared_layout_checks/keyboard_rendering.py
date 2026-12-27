@@ -25,7 +25,7 @@ if '.remove("soulkeys_mode_line_layout")' not in keyboard_settings_source:
 for marker in (
     "drawSoulKeysModeLine",
     'modeLinePrefs.getInt("soulkeys_mode_line_width", 100)',
-    'modeLinePrefs.getInt("soulkeys_mode_line_height", 28)',
+    'modeLinePrefs.getInt("soulkeys_mode_line_height", 32)',
     'modeLineAnimation = modeLinePrefs.getString(',
     "postInvalidateOnAnimation()",
     "animationWave",
