@@ -508,6 +508,73 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "a", 10L);
         check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
                 "the search integration leaves Normal mode ready for editing");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("cat scatter cat", 0);
+        key(executor, editor, "g", 25L);
+        key(executor, editor, "*", 26L);
+        check(editor.cursor() == 5,
+                "g* searches for a partial word occurrence");
+        key(executor, editor, "n", 27L);
+        check(editor.cursor() == 12,
+                "n retains partial-match state after g*");
+        editor.setSelection(12, 12);
+        key(executor, editor, "g", 28L);
+        key(executor, editor, "#", 29L);
+        check(editor.cursor() == 5,
+                "g# searches backward for a partial word occurrence");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("one foo two foo three foo", 0);
+        key(executor, editor, "/", 30L);
+        key(executor, editor, "f", 31L);
+        key(executor, editor, "o", 32L);
+        key(executor, editor, "o", 33L);
+        key(executor, editor, "Enter", 34L);
+        check(editor.cursor() == 4, "search accepts the first foo match");
+        key(executor, editor, "g", 35L);
+        key(executor, editor, "n", 36L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
+                        && editor.snapshot().selectionLow() == 12
+                        && editor.snapshot().selectionHigh() == 15,
+                "gn starts Visual mode with the next complete match selected");
+        key(executor, editor, "g", 37L);
+        key(executor, editor, "n", 38L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
+                        && editor.snapshot().selectionLow() == 12
+                        && editor.snapshot().selectionHigh() == 25,
+                "gn in Visual mode extends through the end of the following match");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("one foo two foo three foo", 0);
+        key(executor, editor, "/", 40L);
+        key(executor, editor, "f", 41L);
+        key(executor, editor, "o", 42L);
+        key(executor, editor, "o", 43L);
+        key(executor, editor, "Enter", 44L);
+        editor.setSelection(22, 22);
+        key(executor, editor, "g", 45L);
+        key(executor, editor, "N", 46L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
+                        && editor.snapshot().selectionLow() == 12
+                        && editor.snapshot().selectionHigh() == 15,
+                "gN selects the previous match regardless of the original search direction");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("one foo two foo three foo", 0);
+        key(executor, editor, "/", 50L);
+        key(executor, editor, "f", 51L);
+        key(executor, editor, "o", 52L);
+        key(executor, editor, "o", 53L);
+        key(executor, editor, "Enter", 54L);
+        key(executor, editor, "d", 55L);
+        key(executor, editor, "g", 56L);
+        SoulKeysCommandResult deleteNextMatch = key(executor, editor, "n", 57L).result;
+        check(deleteNextMatch == SoulKeysCommandResult.EXECUTED
+                        && "one foo two  three foo".equals(editor.text())
+                        && "foo".equals(executor.registers().get(null).text),
+                "dgn deletes only the next complete search match");
+
     }
 
     private static void testFindRepeatAcrossModes() {
