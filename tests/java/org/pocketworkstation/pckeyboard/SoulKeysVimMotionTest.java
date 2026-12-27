@@ -147,7 +147,7 @@ final class SoulKeysVimMotionTest {
                 "emoji display width contributes two cells");
         SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(
                 "a\tb\n123456789", 2, "j", 1, -1, false);
-        check(move.goalColumn == 8 && move.target == 10,
+        check(move.goalColumn == 8 && move.target == 12,
                 "j preserves a display-cell column across lines");
     }
 
@@ -204,7 +204,7 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move(
                 "before\n.SH NAME\nbody\n{\ninside\n}\nend",
                 32, "[]", 1, -1, false);
-        check(move.found && move.target == 28,
+        check(move.found && move.target == 30,
                 "[] searches backward for a first-column closing brace");
         move = SoulKeysVimMotion.move(
                 "First sentence.) Next sentence!\n\nThird.", 0, ")", 1, -1, false);
@@ -212,10 +212,10 @@ final class SoulKeysVimMotionTest {
                 ") skips closing punctuation and whitespace to the next sentence");
         move = SoulKeysVimMotion.move(
                 "First sentence. Next sentence!", 20, "(", 1, -1, false);
-        check(move.target == 17,
+        check(move.target == 16,
                 "( returns to the start of the current sentence");
         move = SoulKeysVimMotion.move("abc \n   \nxyz", 0, "}", 1, -1, false);
-        check(move.target == 4,
+        check(move.target == 12,
                 "a whitespace-only line is not a Vim paragraph boundary");
         move = SoulKeysVimMotion.move("abc\n\nxyz", 0, "}", 1, -1, false);
         check(move.target == 5,
