@@ -1688,8 +1688,8 @@ public final class SoulKeysVimCommandExecutor {
                         before.text, before.point(), lastChange.textObject, repetitions);
                 range = selected.supported && selected.found ? selected.range : null;
             } else {
-                SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
-                        before.point(), lastChange.motion, repetitions, goalColumn, true);
+                SoulKeysVimMotion.Move move = resolveMotion(before.text,
+                        before.point(), lastChange.motion, repetitions, true, editor, before);
                 range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
             }
             if (range == null) return SoulKeysCommandResult.NO_OP;
@@ -1709,8 +1709,8 @@ public final class SoulKeysVimCommandExecutor {
             } else if ("line".equals(lastChange.motion)) {
                 range = lineRange(before.text, before.point(), repetitions);
             } else {
-                SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
-                        before.point(), lastChange.motion, repetitions, goalColumn, true);
+                SoulKeysVimMotion.Move move = resolveMotion(before.text,
+                        before.point(), lastChange.motion, repetitions, true, editor, before);
                 range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
             }
             if (range == null || range.isEmpty()) return SoulKeysCommandResult.NO_OP;

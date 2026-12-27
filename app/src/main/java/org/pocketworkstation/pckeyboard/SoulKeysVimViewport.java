@@ -125,8 +125,10 @@ public final class SoulKeysVimViewport {
         return row.startOffset;
     }
     private static CaretStop nearestStop(VisualRow row,float x){
+        // The final stop is an exclusive row end, not a Normal-mode character position.
+        int limit=row.stops.size()>1?row.stops.size()-1:1;
         CaretStop best=row.stops.get(0);float distance=Math.abs(best.x-x);
-        for(int i=1;i<row.stops.size();i++){
+        for(int i=1;i<limit;i++){
             CaretStop candidate=row.stops.get(i);float next=Math.abs(candidate.x-x);
             if(next<distance){best=candidate;distance=next;}
         }

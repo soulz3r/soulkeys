@@ -52,6 +52,16 @@ final class SoulKeysVimViewportTest {
         check(move.supported&&move.target==10&&move.linewise,"L selects bottom visible row linewise");
         check(!viewport.move(text,2,"gj",99,Float.NaN).supported,
                 "motions outside the bounded row map are not guessed");
+
+        SoulKeysVimEditor.Snapshot edgeSnapshot=new SoulKeysVimEditor.Snapshot(
+                "abc",1,1,true,1L,"edge");
+        SoulKeysVimViewport edge= new SoulKeysVimViewport(1,3,1,1,
+                SoulKeysVimViewport.fingerprint("abc"),0,60,0,20,0,0,0,
+                Arrays.asList(row(0,3,0,20,stops(0,0,1,10,2,20,3,30))));
+        move=edge.move("abc",1,"gm",1,Float.NaN);
+        check(move.supported&&move.target==2,
+                "gm never selects the exclusive row-end caret instead of a character");
+
     }
 
     private static void testValidationRejectsStaleOrMalformedMaps() {
