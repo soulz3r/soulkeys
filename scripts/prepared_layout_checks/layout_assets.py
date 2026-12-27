@@ -387,6 +387,12 @@ if default_visible.intersection({"brand", "mode", "status", "language"}):
     sys.exit("The default mode line must not show a brand/mode icon, READY state or language icon.")
 if "engine" not in default_visible:
     sys.exit("The default mode line must identify the active editor engine as text.")
+preset_default_match = re.search(
+    r'DEFAULT_VISIBLE\\s*=\\s*"([^"]+)"', mode_line_presets_source
+)
+if preset_default_match is None or set(preset_default_match.group(1).split(",")).intersection(
+        {"brand", "mode", "status", "language"}):
+    sys.exit("The default Phosphor preset must preserve the icon-free, status-free layout.")
 
 preset_count = sum(
     1 for line in mode_line_presets_source.splitlines()
@@ -409,6 +415,23 @@ if "postInvalidateOnAnimation()" not in mode_line_renderer_source:
     sys.exit("Mode-line animations must redraw continuously while enabled.")
 if "soulkeys_mode_line_text_scale" not in mode_line_renderer_source:
     sys.exit("Mode-line renderer is missing independent text scaling.")
+profile_store_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+)
+profile_store_source = profile_store_path.read_text(encoding="utf-8")
+backup_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+)
+backup_source = backup_path.read_text(encoding="utf-8")
+preferences_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
+)
+preferences_source = preferences_path.read_text(encoding="utf-8")
+if ("SoulKeysModeLinePresets.TEXT_SCALE_KEY" not in profile_store_source
+        or "SoulKeysModeLinePresets.TEXT_SCALE_KEY" not in backup_source):
+    sys.exit("Mode-line text scale must survive profile switching and settings backup.")
+if "migrateModeLineDefaults(preferences)" not in preferences_source:
+    sys.exit("Existing default mode-line settings must be migrated to the clean layout.")
 if 'key.startsWith("soulkeys_mode_line_")' not in keyboard_switcher_preparation_source:
     sys.exit("Mode-line preferences must invalidate the live keyboard renderer.")
 
