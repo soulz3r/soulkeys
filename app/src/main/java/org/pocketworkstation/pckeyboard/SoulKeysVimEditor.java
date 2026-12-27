@@ -69,6 +69,7 @@ public interface SoulKeysVimEditor {
     boolean replaceRanges(List<Edit> edits);
     boolean commitText(String text);
     boolean sendDelete(boolean backwards);
+    boolean sendKey(String normalizedKey);
     boolean beginBatchEdit();
     boolean endBatchEdit();
 
