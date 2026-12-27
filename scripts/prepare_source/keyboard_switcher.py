@@ -51,7 +51,11 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
             updateSettingsKeyState(sharedPreferences);
             recreateInputView();
         }"""
-    new_listener = """        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
+    new_listener = """        } else if (key != null && (key.startsWith("soulkeys_mode_line_")
+                || "soulkeys_reduce_motion".equals(key)
+                || "soulkeys_motion_speed".equals(key))) {
+            mInputMethodService.updateSoulKeysModeLine();
+        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
             mKeyboards.clear();
             setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
             mInputMethodService.updateSoulKeysModeLine();
