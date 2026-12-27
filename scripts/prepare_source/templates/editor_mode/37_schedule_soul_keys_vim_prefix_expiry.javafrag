@@ -16,3 +16,12 @@
             }
         }, SoulKeysVimKeymap.PREFIX_TIMEOUT_MS + 25L);
     }
+
+    private void finishSoulKeysVimSession() {
+        InputConnection connection = getCurrentInputConnection();
+        EditorInfo info = getCurrentInputEditorInfo();
+        SoulKeysEditorAdapter capabilities = new SoulKeysEditorAdapter(connection, info);
+        SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
+                connection, info, capabilities.isTerminalOwned());
+        mSoulKeysVimCommandExecutor.finishSession(editor);
+    }
