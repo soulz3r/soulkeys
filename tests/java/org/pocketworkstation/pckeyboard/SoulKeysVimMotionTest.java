@@ -340,14 +340,14 @@ final class SoulKeysVimMotionTest {
         check(move.target == 12,
                 "a whitespace-only line is not a Vim paragraph boundary");
         move = SoulKeysVimMotion.move("abc\n\nxyz", 0, "}", 1, -1, false);
-        check(move.target == 4,
-                "} moves to the beginning of the next blank-line paragraph boundary");
+        check(move.target == 5,
+                "} moves to the first character of the next paragraph after blank lines");
         move = SoulKeysVimMotion.move("one\n\ntwo", 7, "{", 1, -1, false);
-        check(move.target == 4,
-                "{ moves to the preceding blank-line paragraph boundary");
+        check(move.target == 0,
+                "{ moves to the first character of the preceding paragraph");
         move = SoulKeysVimMotion.move("one\n\ntwo\n\nthree", 0, "}", 2, -1, true);
-        check(move.target == 9,
-                "2} advances across two paragraph separator boundaries");
+        check(move.target == 10,
+                "2} advances to the first character of the second following paragraph");
         move = SoulKeysVimMotion.move("one\ntwo", 4, "$", 2, -1, true);
         check(!move.found && move.target == 4,
                 "a counted dollar from the last logical line is rejected without moving");
@@ -362,8 +362,8 @@ final class SoulKeysVimMotionTest {
         check(move.target == 10 && move.goalColumn == 2,
                 "vertical movement restores the preferred column on a longer line");
         move = SoulKeysVimMotion.move("one\n\ntwo\n\nthree", 0, "}", 1, -1, false);
-        check(move.target == 4,
-                "right brace moves to the next paragraph separator line");
+        check(move.target == 5,
+                "right brace moves to the first character of the next paragraph");
         move = SoulKeysVimMotion.move("one\n\ntwo", 7, "{", 1, -1, false);
         check(move.target == 4,
                 "left brace moves to the previous paragraph separator line");
