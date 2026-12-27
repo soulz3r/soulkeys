@@ -24,6 +24,10 @@ final class SoulKeysModeLinePreviewView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (preferences == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        float width = getWidth();
+        float height = getHeight();
+        String theme = preferences.getString("soulkeys_theme", "phosphor");
         String accentOverride = preferences.getString("soulkeys_mode_line_accent", "theme");
         int accentColor = SoulKeysTheme.accent(theme);
         if (!"theme".equals(accentOverride)) {
@@ -33,10 +37,6 @@ final class SoulKeysModeLinePreviewView extends View {
                 // Keep the theme accent if stored color data is invalid.
             }
         }
-        float density = getResources().getDisplayMetrics().density;
-        float width = getWidth();
-        float height = getHeight();
-        String theme = preferences.getString("soulkeys_theme", "phosphor");
         canvas.drawColor(SoulKeysTheme.keyboardBackground(theme));
 
         float widthRatio = clamp(preferences.getInt(
@@ -111,8 +111,8 @@ final class SoulKeysModeLinePreviewView extends View {
             ripple.setStrokeWidth(1.1f * density);
             ripple.setColor(accentColor);
             ripple.setAlpha(Math.round(175.0f * (1.0f - wave) * borderOpacity));
-            float radius = Math.min(panel.width(), panel.height()) * 0.43f * wave;
-            canvas.drawCircle(panel.centerX(), panel.centerY(), radius, ripple);
+            float rippleRadius = Math.min(panel.width(), panel.height()) * 0.43f * wave;
+            canvas.drawCircle(panel.centerX(), panel.centerY(), rippleRadius, ripple);
         }
 
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
