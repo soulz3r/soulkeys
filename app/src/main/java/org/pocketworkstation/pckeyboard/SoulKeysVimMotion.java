@@ -427,7 +427,16 @@ public final class SoulKeysVimMotion {
         if (backward) {
             if (pos == 0) return 0;
             pos = previousBoundary(text, pos);
+            if (toEnd && isWord(text, pos, big)) {
+                while (pos > 0) {
+                    int before = previousBoundary(text, pos);
+                    if (!isWord(text, before, big)) break;
+                    pos = before;
+                }
+                if (pos > 0) pos = previousBoundary(text, pos);
+            }
             while (pos > 0 && !isWord(text, pos, big)) pos = previousBoundary(text, pos);
+            if (!isWord(text, pos, big)) return 0;
             if (!toEnd) {
                 while (pos > 0) {
                     int before = previousBoundary(text, pos);
@@ -443,17 +452,27 @@ public final class SoulKeysVimMotion {
             return pos;
         }
         if (toEnd) {
-            if (pos < text.length() && !isWord(text, pos, big)) {
-                while (pos < text.length() && !isWord(text, pos, big)) pos = nextBoundary(text, pos);
-            }
-            if (pos < text.length()) {
-                while (nextBoundary(text, pos) < text.length()
-                        && isWord(text, nextBoundary(text, pos), big)) {
-                    pos = nextBoundary(text, pos);
+            if (pos < text.length() && isWord(text, pos, big)) {
+                int next = nextBoundary(text, pos);
+                if (next >= text.length() || !isWord(text, next, big)) {
+                    pos = next;
+                } else {
+                    while (next < text.length() && isWord(text, next, big)) {
+                        pos = next;
+                        next = nextBoundary(text, pos);
+                    }
+                    return pos;
                 }
-                return pos;
             }
-            return text.length();
+            while (pos < text.length() && !isWord(text, pos, big)) {
+                pos = nextBoundary(text, pos);
+            }
+            if (pos >= text.length()) return text.length();
+            while (nextBoundary(text, pos) < text.length()
+                    && isWord(text, nextBoundary(text, pos), big)) {
+                pos = nextBoundary(text, pos);
+            }
+            return pos;
         }
         if (pos < text.length() && isWord(text, pos, big)) {
             while (pos < text.length() && isWord(text, pos, big)) pos = nextBoundary(text, pos);
