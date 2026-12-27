@@ -241,7 +241,8 @@ final class SoulKeysModeLineTest {
                     "preset " + preset.id + " must use supported geometry values");
             check("none".equals(preset.animation) || "soft".equals(preset.animation)
                             || "pulse".equals(preset.animation) || "glow".equals(preset.animation)
-                            || "breathe".equals(preset.animation) || "scan".equals(preset.animation),
+                            || "breathe".equals(preset.animation) || "scan".equals(preset.animation)
+                            || "orbit".equals(preset.animation) || "ripple".equals(preset.animation),
                     "preset " + preset.id + " must use a supported animation");
         }
     }
