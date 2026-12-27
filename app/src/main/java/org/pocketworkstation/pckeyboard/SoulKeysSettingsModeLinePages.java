@@ -85,7 +85,7 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addPresets(LinearLayout root) {
         LinearLayout section = host.section(root, "LAYOUT PRESETS",
-                "24 distinct starting layouts. Apply one, then edit its components and geometry below.");
+                "27 distinct starting layouts. Apply one, then edit its components and geometry below.");
         SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
         String selected = host.prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor");
         for (int i = 0; i < presets.length; i += 2) {
