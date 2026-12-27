@@ -234,9 +234,30 @@ public final class SoulKeysVimCommandExecutor {
         int target = clampNormalPoint(snapshot.text, move.target);
         if (isVisual(command.sourceMode)) {
             int anchor = visualAnchor >= 0 ? visualAnchor : snapshot.anchor();
-            if (!editor.setSelection(anchor, target)) return SoulKeysCommandResult.FAILED;
             previousVisualAnchor = anchor;
             previousVisualActive = target;
+            if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_LINE) {
+                int firstLine = Math.min(SoulKeysVimMotion.lineNumber(snapshot.text, anchor),
+                        SoulKeysVimMotion.lineNumber(snapshot.text, target));
+                int lastLine = Math.max(SoulKeysVimMotion.lineNumber(snapshot.text, anchor),
+                        SoulKeysVimMotion.lineNumber(snapshot.text, target));
+                int start = SoulKeysVimMotion.lineStartByNumber(snapshot.text, firstLine);
+                int lastStart = SoulKeysVimMotion.lineStartByNumber(snapshot.text, lastLine);
+                int end = SoulKeysVimMotion.lineEnd(snapshot.text, lastStart);
+                int afterEnd = SoulKeysVimMotion.nextLineStart(snapshot.text, end);
+                if (afterEnd >= 0) end = afterEnd;
+                if (!editor.setSelection(start, end)) return SoulKeysCommandResult.FAILED;
+            } else {
+                int low = Math.min(anchor, target);
+                int high = Math.max(anchor, target);
+                int inclusiveEnd = high < snapshot.text.length()
+                        ? SoulKeysVimMotion.nextBoundary(snapshot.text, high) : high;
+                if (target < anchor) {
+                    if (!editor.setSelection(inclusiveEnd, low)) return SoulKeysCommandResult.FAILED;
+                } else if (!editor.setSelection(low, inclusiveEnd)) {
+                    return SoulKeysCommandResult.FAILED;
+                }
+            }
         } else if (!editor.setSelection(target, target)) {
             return SoulKeysCommandResult.FAILED;
         }
