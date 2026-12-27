@@ -112,6 +112,28 @@ system_pages = system_pages_path.read_text(encoding="utf-8")
 productivity_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsProductivityPages.java"
 productivity_pages = productivity_pages_path.read_text(encoding="utf-8")
 
+backup_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+).read_text(encoding="utf-8")
+integer_validator_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysBackupIntegerValidator.java"
+).read_text(encoding="utf-8")
+for marker in (
+    "SoulKeysBackupIntegerValidator.isValid((Number) value)",
+    'throw new JSONException("Invalid integer preference: " + key)',
+):
+    if marker not in backup_source:
+        sys.exit(f"Settings backup is missing strict integer validation: {marker}")
+for marker in (
+    "Double.isNaN(numeric)",
+    "Double.isInfinite(numeric)",
+    "Math.rint(numeric) == numeric",
+    "numeric >= Integer.MIN_VALUE",
+    "numeric <= Integer.MAX_VALUE",
+):
+    if marker not in integer_validator_source:
+        sys.exit(f"Backup integer validator is missing: {marker}")
+
 for marker in (
     "String installedVersion()",
     "host.getPackageManager().getPackageInfo(host.getPackageName(), 0)",
@@ -120,7 +142,7 @@ for marker in (
     if marker not in system_pages:
         sys.exit(f"Installed version lookup is not package-driven: {marker}")
 
-combined_settings = home_pages + "\\n" + system_pages + "\\n" + productivity_pages
+combined_settings = home_pages + "\n" + system_pages + "\n" + productivity_pages
 for marker in (
     "host.installedVersion()",
     'diagnostics.addView(host.text("Version  ·  " + installedVersion()',

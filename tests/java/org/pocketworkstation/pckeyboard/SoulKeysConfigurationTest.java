@@ -39,6 +39,31 @@ final class SoulKeysConfigurationTest {
                 "An explicit Emacs editing engine must remain an independent setting");
     }
 
+    private static void testBackupIntegerValidation() {
+        check(SoulKeysBackupIntegerValidator.isValid(Integer.valueOf(0)),
+                "JSON integer zero must be accepted");
+        check(SoulKeysBackupIntegerValidator.isValid(Long.valueOf(Integer.MAX_VALUE)),
+                "the largest signed 32-bit integer must be accepted");
+        check(SoulKeysBackupIntegerValidator.isValid(Long.valueOf(Integer.MIN_VALUE)),
+                "the smallest signed 32-bit integer must be accepted");
+        check(SoulKeysBackupIntegerValidator.isValid(Double.valueOf(42.0)),
+                "an exactly integral JSON number must be accepted");
+        check(!SoulKeysBackupIntegerValidator.isValid(Double.valueOf(42.5)),
+                "fractional JSON numbers must not be silently truncated");
+        check(!SoulKeysBackupIntegerValidator.isValid(Double.valueOf(Double.NaN)),
+                "NaN must not be accepted as an integer preference");
+        check(!SoulKeysBackupIntegerValidator.isValid(Double.valueOf(Double.POSITIVE_INFINITY)),
+                "positive infinity must not be accepted as an integer preference");
+        check(!SoulKeysBackupIntegerValidator.isValid(Double.valueOf(Double.NEGATIVE_INFINITY)),
+                "negative infinity must not be accepted as an integer preference");
+        check(!SoulKeysBackupIntegerValidator.isValid(Long.valueOf((long) Integer.MAX_VALUE + 1L)),
+                "values above signed 32-bit range must be rejected");
+        check(!SoulKeysBackupIntegerValidator.isValid(Long.valueOf((long) Integer.MIN_VALUE - 1L)),
+                "values below signed 32-bit range must be rejected");
+        check(!SoulKeysBackupIntegerValidator.isValid(null),
+                "missing JSON numeric values must not be accepted");
+    }
+
     private static void testCharacterPanelCatalog() {
         check(SoulKeysCharacterPanel.size() >= 32,
                 "the Standard character picker must contain a useful range of characters");
@@ -73,6 +98,7 @@ final class SoulKeysConfigurationTest {
     static void run() {
         testEditorModeDefaults();
         testKeyboardLayoutSeparation();
+        testBackupIntegerValidation();
         testCharacterPanelCatalog();
     }
 }

@@ -2,43 +2,26 @@
 
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
+### Reliability and integration
 
-- Correct the Readline prepared-source audit to inspect the editing helper that owns the bounded word-deletion implementation rather than matching the public facade first.
-- Extend the emulator Settings smoke test to verify that a live Search query survives opening a result and navigating back to the cached Search page.
+- Keep a bounded six-page Settings view cache so navigation preserves scroll, focus and in-progress practice state; invalidate stale cached pages after preference changes.
+- Move Settings page-cache ownership out of the Activity, stop rebuilding page trees on ordinary back/forward navigation, and narrow transitions to explicit page motion and container resizing.
+- Add an emulator smoke assertion that the Settings search query survives opening a result and returning to the cached Search page.
+- Replace APK-building push CI with source, pinned-upstream, prepared-source and host-JVM validation; APK builds remain a local acceptance step.
+- Correct prepared-source checks to inspect the current implementation owners and focused test suites after the source modules were split.
 
-- Cache a bounded set of recent Settings page view trees so returning to a page preserves scroll, focus and practice state when preferences are unchanged.
-- Invalidate cached Settings pages whenever persisted preferences change, preventing stale controls or previews after profile apply, reset or backup restore.
-- Replace destructive remove-all page swaps with animated outgoing/incoming transitions and targeted page-host resizing.
-- Limit automatic layout transitions to the page host and dynamic Settings search results instead of installing transitions on every nested column.
-- Keep reduced-motion changes synchronized with the persistent page-host transition.
-- Repair the prepared-source version assertion so it follows the version lookup into the dedicated Settings system-page owner instead of requiring obsolete Activity-local UI code.
-- Replace push-triggered APK packaging CI with source, prepared-source and host-JVM validation; APK creation remains a local acceptance action.
-- Validate imported integer preferences as finite, integral 32-bit values before restoring them; reject decimals and overflow rather than silently truncating or wrapping.
-- Warn users that exported JSON backups are unencrypted and can include saved snippets, macros, clipboard entries, key bindings and profiles.
-- Correct development-versus-published version wording and document the current Android target-SDK and ABI constraints.
+### Persistence and platform safety
 
-- Refactor source preparation into focused Python modules and ordered Java template fragments, with an architecture regression check in local verification.
+- Validate imported integer preferences as finite, integral signed 32-bit values; reject fractions, non-finite values and overflow instead of truncating or wrapping.
+- Warn before users export backups that the JSON is unencrypted and may contain snippets, macros, clipboard entries, custom bindings and profiles.
+- Document the current Android API 28 target, API 21 minimum and ARM64-only native package, with explicit migration acceptance requirements.
 
-- Split Readline navigation, editing and search; isolate Emacs incremental search, kill-ring and line-navigation state; and move guide scenario generation out of practice validation.
+### Editing tutorials
 
-- Extract reusable Settings input and visualization views from the Activity, and divide foundation tests into feature-focused suites with the original runner preserved.
+- Split Readline and Emacs guides into overview, chapter and individual lesson pages with dedicated practice, command-aware checks and cross-mode comparisons.
+- Preserve the exact command path in lesson practice and keep host-dependent or unobservable operations guided-only.
+- Persistent lesson completion and direct configuration deep links remain in progress.
 
-- Split guide page rendering, lesson routing, and command-reference/practice UI into dedicated modules; split prepared-layout verification into feature suites while preserving its original shared execution order.
-
-- Guard the lesson practice editor against selection callbacks during `EditText` superclass construction, before its command trace is initialized.
-
-- Render Standard QWERTY period keys with the normal printable-key surface in every input mode.
-
-- Add shared Readline/Emacs semantic comparison metadata, including explicit warnings that C-w and C-u have different meanings between the two profiles.
-- Split the Emacs and Readline guides into overview, chapter and individual lesson pages, with parent-aware back navigation and previous/next lesson controls.
-- Give every command lesson its own shortcut explanation, animated walkthrough, editable practice field, reset, self-check and cross-mode comparison.
-- Replace text-only practice checks with exact command-sequence signaling from the IME dispatcher, full-text checks, cursor/selection checks and touch-change rejection.
-- Verify multi-key prefixes as part of the expected command sequence, consolidate key aliases into one lesson per command, and use the matching M-4 example for four-step numeric arguments.
-- Turn mark/copy/yank rotation into complete multi-command drills; keep viewport and host-dependent lessons guided-only instead of awarding false passes.
-- Generate lesson lists from the active Emacs bindings and the built-in Readline map so the guide follows the effective shortcuts.
-- Add the shared learning-system specification for chapter structure, beginner lesson flow, real-IME practice, behavior-aware self-checks, configuration links and the future Vim guide.
-- Re-synchronize on-screen modifier indicators after keyboard dispatch so the visual state is refreshed from the controller after a key is used.
-- Persistent lesson progress and direct configuration deep links remain in progress.
 
 ## 0.0.8.3 — Complete Emacs editing profile (development)
 

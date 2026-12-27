@@ -103,13 +103,8 @@ public final class SoulKeysSettingsBackup {
         for (String key : INTEGER_KEYS) {
             if (!values.has(key) || values.isNull(key)) continue;
             Object value = values.opt(key);
-            if (!(value instanceof Number)) {
-                throw new JSONException("Invalid integer preference: " + key);
-            }
-            double numeric = ((Number) value).doubleValue();
-            if (Double.isNaN(numeric) || Double.isInfinite(numeric)
-                    || numeric < Integer.MIN_VALUE || numeric > Integer.MAX_VALUE
-                    || Math.rint(numeric) != numeric) {
+            if (!(value instanceof Number)
+                    || !SoulKeysBackupIntegerValidator.isValid((Number) value)) {
                 throw new JSONException("Invalid integer preference: " + key);
             }
         }
