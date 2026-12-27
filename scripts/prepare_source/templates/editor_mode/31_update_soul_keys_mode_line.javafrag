@@ -102,6 +102,7 @@
                     cursorPosition, availableBindings);
         }
         String engineName = mSoulKeysEditorMode == null
+                || "default".equalsIgnoreCase(mSoulKeysEditorMode)
                 ? "STANDARD" : mSoulKeysEditorMode.toUpperCase(java.util.Locale.ROOT);
         String modifierState = (mModCtrl ? "CTRL " : "")
                 + (mModAlt ? "ALT" : "");
