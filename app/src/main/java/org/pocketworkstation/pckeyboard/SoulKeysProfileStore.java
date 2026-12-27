@@ -245,6 +245,11 @@ public final class SoulKeysProfileStore {
         String animation = value == null ? "glow" : value.optString("animation", "glow");
         String customText = value == null ? ""
                 : value.optString("customText", "");
+        if ("phosphor".equals(preset)
+                && "brand,mode,status,detail,suggestions,position,language".equals(visible)) {
+            order = SoulKeysModeLineConfig.DEFAULT_ORDER;
+            visible = SoulKeysModeLineConfig.DEFAULT_VISIBLE;
+        }
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
                 order, visible, density, alignment);
         preferences.edit()
