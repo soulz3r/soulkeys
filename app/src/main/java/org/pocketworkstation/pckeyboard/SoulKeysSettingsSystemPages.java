@@ -241,24 +241,22 @@ final class SoulKeysSettingsSystemPages {
         resultsParams.topMargin = host.dp(12);
         root.addView(results, resultsParams);
         String[][] entries = {
-            {"K", "Keyboard", "Layout, editing engine, mode line, key bindings, input test and physical behaviour.",
-                SoulKeysSettingsActivity.PAGE_KEYBOARD, "layout qwerty terminal editor height repeat keybinding"},
+            {"K", "Keyboard", "Layout, editing behaviour, mode line, input test and physical behaviour.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD, "layout qwerty terminal editor height repeat"},
             {"K", "Keyboard layout", "Choose Terminal or Standard QWERTY.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT, "layout qwerty terminal standard keys"},
-            {"K", "Editing engine", "Choose Standard, Readline, Emacs or Vim.",
-                SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE, "editing engine readline emacs vim modal"},
+            {"K", "Editing behaviour", "Choose Standard or Readline.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE, "editing behaviour standard readline"},
             {"K", "Mode line", "Choose the seventh row or compact Spacebar layout.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE, "mode line seventh row spacebar compact"},
-            {"K", "Key bindings", "Review and customize Emacs shortcuts.",
-                SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS, "key bindings shortcuts emacs custom"},
             {"K", "Keyboard size", "Set portrait and landscape keyboard heights.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE, "height portrait landscape size"},
             {"K", "Key repeat", "Tune repeat delay and repeat interval.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT, "repeat delay interval hold"},
-            {"K", "Input test", "Try the active layout and editor profile.",
+            {"K", "Input test", "Try ordinary typing and supported editing controls.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST, "test input type editor"},
-            {"K", "Learning guides", "Read the Readline, Emacs and Vim guides.",
-                SoulKeysSettingsActivity.PAGE_KEYBOARD_GUIDES, "guide tutorial commands vim readline emacs"},
+            {"K", "Learning guides", "Read the Readline guide.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_GUIDES, "guide tutorial commands readline"},
             {"A", "Appearance", "Open the visual workspace for the keyboard.",
                 SoulKeysSettingsActivity.PAGE_APPEARANCE, "theme color keycap typography"},
             {"A", "Colors & palettes", "Open palette and preset controls.",
@@ -339,10 +337,7 @@ final class SoulKeysSettingsSystemPages {
                 SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_MOTION, "accessibility motion reduce animation"},
             {"R", "Readline guide", "Readline bindings, whitespace word deletion and line editing.",
                 SoulKeysSettingsActivity.PAGE_READLINE, "readline ctrl meta keybindings unix-word-rubout word deletion line editing"},
-            {"E", "Emacs guide", "Built-in Emacs binding reference, explanations and practice editor.",
-                SoulKeysSettingsActivity.PAGE_EMACS, "emacs ctrl meta keybindings commands regions kill ring search tutorial guide"},
-            {"V", "Vim guide", "Supported Vim modes, motions, operators and practice lessons.",
-                SoulKeysSettingsActivity.PAGE_VIM, "vim modal normal insert visual operator motion text objects tutorial guide"}
+            
         };
         query.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }

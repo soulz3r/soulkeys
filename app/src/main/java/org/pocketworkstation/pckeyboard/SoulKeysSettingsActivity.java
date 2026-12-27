@@ -383,11 +383,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     String currentEditorLabel() {
-        String mode = SoulKeysPreferences.getLegacyEditorMode(prefs);
-        if ("readline".equals(mode)) return "READLINE";
-        if ("emacs".equals(mode)) return "EMACS";
-        if ("vim".equals(mode)) return "VIM  /  NOT ACTIVE";
-        return "STANDARD";
+        return SoulKeysPreferences.getEditorEngine(prefs)
+                == SoulKeysModes.EditorEngine.READLINE ? "READLINE" : "STANDARD";
     }
 
     String motionSummary() {
@@ -715,12 +712,22 @@ public final class SoulKeysSettingsActivity extends Activity {
         renderPage(requestedPage, true);
     }
 
+    private String normalizeVisiblePage(String page) {
+        if (PAGE_EMACS.equals(page) || PAGE_VIM.equals(page)
+                || PAGE_KEYBOARD_BINDINGS.equals(page)
+                || guidePages.isEmacsChapterPage(page)
+                || guidePages.isEmacsLessonPage(page)) {
+            return PAGE_KEYBOARD_GUIDES;
+        }
+        return page;
+    }
+
     private void renderPage(String requestedPage, boolean recordHistory) {
+        requestedPage = normalizeVisiblePage(requestedPage);
         boolean knownPage = PAGE_HOME.equals(requestedPage) || PAGE_KEYBOARD.equals(requestedPage)
                 || PAGE_KEYBOARD_LAYOUT.equals(requestedPage)
                 || PAGE_KEYBOARD_ENGINE.equals(requestedPage)
                 || PAGE_KEYBOARD_MODE_LINE.equals(requestedPage)
-                || PAGE_KEYBOARD_BINDINGS.equals(requestedPage)
                 || PAGE_KEYBOARD_SIZE.equals(requestedPage)
                 || PAGE_KEYBOARD_REPEAT.equals(requestedPage)
                 || PAGE_KEYBOARD_TEST.equals(requestedPage)
@@ -762,8 +769,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_ACCESSIBILITY_LEGIBILITY.equals(requestedPage)
                 || PAGE_ACCESSIBILITY_MOTION.equals(requestedPage)
                 || PAGE_SEARCH.equals(requestedPage) || PAGE_READLINE.equals(requestedPage)
-                || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage)
-                || guidePages.isGuideSubPage(requestedPage);
+                || guidePages.isReadlineChapterPage(requestedPage)
+                || guidePages.isReadlineLessonPage(requestedPage);
         final String page = knownPage ? requestedPage : PAGE_HOME;
         final boolean samePage = page.equals(currentPage);
         final int currentScrollY = settingsScrollView != null
@@ -806,22 +813,14 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         if (PAGE_READLINE.equals(page)) {
             guidePages.buildReadlineGuide(root);
-        } else if (PAGE_EMACS.equals(page)) {
-            guidePages.buildEmacsGuide(root);
-        } else if (guidePages.isEmacsChapterPage(page)) {
-            guidePages.buildGuideChapter(root, true, page.substring(PAGE_EMACS_CHAPTER_PREFIX.length()));
         } else if (guidePages.isReadlineChapterPage(page)) {
             guidePages.buildGuideChapter(root, false, page.substring(PAGE_READLINE_CHAPTER_PREFIX.length()));
-        } else if (guidePages.isEmacsLessonPage(page)) {
-            guidePages.buildGuideLesson(root, true, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
         } else if (guidePages.isReadlineLessonPage(page)) {
             guidePages.buildGuideLesson(root, false, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
-        } else if (PAGE_VIM.equals(page)) {
-            guidePages.buildVimGuide(root);
         } else if (PAGE_KEYBOARD.equals(page)) {
             buildKeyboard(root);
         } else if (PAGE_KEYBOARD_LAYOUT.equals(page) || PAGE_KEYBOARD_ENGINE.equals(page)
-                || PAGE_KEYBOARD_MODE_LINE.equals(page) || PAGE_KEYBOARD_BINDINGS.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE.equals(page)
                 || PAGE_KEYBOARD_SIZE.equals(page) || PAGE_KEYBOARD_REPEAT.equals(page)
                 || PAGE_KEYBOARD_TEST.equals(page) || PAGE_KEYBOARD_GUIDES.equals(page)) {
             buildKeyboardDetail(root, page);
