@@ -163,7 +163,9 @@ public final class SoulKeysVimMotion {
                 else if ("T".equals(prefix)) target = nextBoundary(text, found);
                 else target = found;
             }
-            return supported(target, column(text, target), true, false);
+            String findPrefix = motion.substring(0, 1);
+            boolean inclusiveFind = "f".equals(findPrefix) || "t".equals(findPrefix);
+            return supported(target, column(text, target), inclusiveFind, false);
         }
 
         if ("{".equals(motion) || "}".equals(motion)) {
@@ -171,7 +173,7 @@ public final class SoulKeysVimMotion {
             for (int i = 0; i < repetitions; i++) {
                 target = paragraphTarget(text, target, "{".equals(motion));
             }
-            return supported(target, column(text, target), false, true);
+            return supported(target, column(text, target), false, false);
         }
 
         if ("(".equals(motion) || ")".equals(motion)) {
