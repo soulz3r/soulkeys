@@ -84,6 +84,8 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineConfig reordered = defaults
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1);
         check(reordered.order().get(0) == SoulKeysModeLine.ComponentId.POSITION
                         && reordered.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE,
