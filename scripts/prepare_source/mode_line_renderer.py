@@ -102,6 +102,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             int accentColor, int hintColor, float density, String theme) {
         SoulKeysModeLine.Display display = key.soulKeysModeLineDisplay;
         if (display == null) return;
+        android.content.SharedPreferences modeLinePrefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
         final float unit = Math.max(1.0f, density);
         final float densityScale = display.density == 0 ? 0.88f
                 : (display.density == 2 ? 1.14f : 1.0f);
@@ -112,8 +114,6 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
 
-        android.content.SharedPreferences modeLinePrefs =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
         float widthRatio = Math.max(0.60f, Math.min(1.0f,
                 modeLinePrefs.getInt("soulkeys_mode_line_width", 100) / 100.0f));
         float requestedHeight = Math.max(16.0f, Math.min(42.0f,
