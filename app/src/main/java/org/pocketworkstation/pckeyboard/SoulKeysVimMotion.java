@@ -399,7 +399,7 @@ public final class SoulKeysVimMotion {
 
     private static int graphemeCellWidth(String text, int start, int end, int column) {
         int first = text.codePointAt(start);
-        if (first == '\\t') {
+        if (first == '\t') {
             return DEFAULT_TABSTOP - (column % DEFAULT_TABSTOP);
         }
         boolean visible = false;
@@ -696,7 +696,7 @@ public final class SoulKeysVimMotion {
 
     private static boolean isSectionStart(String text, int start) {
         int end = lineEnd(text, start);
-        if (start < end && text.charAt(start) == '\\f') return true;
+        if (start < end && text.charAt(start) == '\f') return true;
         String line = text.substring(start, end);
         String[] macros = {".SH", ".NH", ".H", ".HU", ".nh", ".sh"};
         for (String macro : macros) {
@@ -725,7 +725,7 @@ public final class SoulKeysVimMotion {
 
     private static boolean isSentenceCloser(int codePoint) {
         return codePoint == ')' || codePoint == ']' || codePoint == '}'
-                || codePoint == '\\'' || codePoint == '"'
+                || codePoint == '\'' || codePoint == '"'
                 || codePoint == 0x2019 || codePoint == 0x201D
                 || codePoint == 0x00BB;
     }
@@ -789,7 +789,7 @@ public final class SoulKeysVimMotion {
                 boolean boundary = after >= text.length()
                         || isLineTerminatorAt(text, after)
                         || (after < text.length()
-                            && (text.charAt(after) == ' ' || text.charAt(after) == '\\t'));
+                            && (text.charAt(after) == ' ' || text.charAt(after) == '\t'));
                 if (boundary) {
                     int nextStart = skipSentenceWhitespace(text, after);
                     if (nextStart < text.length() && !starts.contains(nextStart)) {
