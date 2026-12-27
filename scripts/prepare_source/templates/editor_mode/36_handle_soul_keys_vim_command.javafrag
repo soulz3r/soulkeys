@@ -1,0 +1,101 @@
+    private boolean handleSoulKeysVimCommand(int primaryCode, String hardwareKeyName) {
+        final SoulKeysVimCommandExecutor executor = mSoulKeysVimCommandExecutor;
+        final SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
+                getCurrentInputConnection(), getCurrentInputEditorInfo(),
+                new SoulKeysEditorAdapter(getCurrentInputConnection(),
+                        getCurrentInputEditorInfo()).isTerminalOwned());
+        if (editor.isTerminalOwned()) return false;
+
+        // Restricted editors keep ordinary typing, but never enter the Vim text engine.
+        if (!editor.isSafeForTextCommands()) {
+            executor.reset();
+            return false;
+        }
+
+        String key = hardwareKeyName;
+        if (key == null) {
+            switch (primaryCode) {
+            case Keyboard.KEYCODE_DELETE:
+            case KeyEvent.KEYCODE_DEL:
+                key = "Backspace";
+                break;
+            case KeyEvent.KEYCODE_FORWARD_DEL:
+                key = "Delete";
+                break;
+            case 10:
+            case KeyEvent.KEYCODE_ENTER:
+                key = "Enter";
+                break;
+            case 9:
+            case KeyEvent.KEYCODE_TAB:
+                key = "Tab";
+                break;
+            case 27:
+            case KeyEvent.KEYCODE_ESCAPE:
+                key = "Esc";
+                break;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                key = "Left";
+                break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                key = "Right";
+                break;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                key = "Up";
+                break;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                key = "Down";
+                break;
+            case KeyEvent.KEYCODE_MOVE_HOME:
+                key = "Home";
+                break;
+            case KeyEvent.KEYCODE_MOVE_END:
+                key = "End";
+                break;
+            case KeyEvent.KEYCODE_PAGE_UP:
+                key = "PageUp";
+                break;
+            case KeyEvent.KEYCODE_PAGE_DOWN:
+                key = "PageDown";
+                break;
+            default:
+                if (primaryCode >= 0 && Character.isValidCodePoint(primaryCode)
+                        && !(primaryCode <= Character.MAX_VALUE
+                                && Character.isSurrogate((char) primaryCode))
+                        && !Character.isISOControl(primaryCode)) {
+                    key = new String(Character.toChars(primaryCode));
+                }
+                break;
+            }
+        }
+        if (key == null || key.isEmpty()) return false;
+
+        SoulKeysVimEngine.Mode mode = executor.engine().mode();
+        boolean control = mSoulKeysInputController.isControlActive();
+        boolean meta = mSoulKeysInputController.isMetaActive();
+        if (meta) return false;
+        if (control) {
+            if ("v".equalsIgnoreCase(key) && mode != SoulKeysVimEngine.Mode.INSERT
+                    && mode != SoulKeysVimEngine.Mode.REPLACE) {
+                key = "Ctrl-v";
+            } else if ("r".equalsIgnoreCase(key)
+                    && mode == SoulKeysVimEngine.Mode.NORMAL) {
+                key = "Ctrl-r";
+            } else if (!"Esc".equals(key)) {
+                return false;
+            }
+        }
+
+        long now = android.os.SystemClock.uptimeMillis();
+        SoulKeysVimCommandExecutor.Dispatch dispatch = executor.dispatch(key, now, editor);
+        if (dispatch.status == SoulKeysVimEngine.Status.PENDING
+                && dispatch.pendingSequence != null
+                && !dispatch.pendingSequence.isEmpty()
+                && !dispatch.pendingSequence.startsWith("/")
+                && !dispatch.pendingSequence.startsWith("?")) {
+            scheduleSoulKeysVimPrefixExpiry(dispatch.pendingSequence);
+        }
+        reportSoulKeysCommandResult(dispatch.result, "Vim " + key);
+        updateSoulKeysModeLine();
+        return dispatch.status != SoulKeysVimEngine.Status.NOT_HANDLED;
+    }
