@@ -157,10 +157,11 @@ public final class SoulKeysVimCommandExecutor {
                 visualAnchor = before.point();
                 previousVisualAnchor = visualAnchor;
                 previousVisualActive = visualAnchor;
-            } else if (beforeMode != parsed.mode) {
-                visualAnchor = before.selectionStart;
+            } else if (visualAnchor < 0) {
+                visualAnchor = before.anchor();
             }
-            boolean selected = editor.setSelection(visualAnchor, before.point());
+            boolean selected = setVisualSelection(editor, before.text,
+                    parsed.mode, visualAnchor, before.point());
             return new Dispatch(parsed, selected
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
         }
@@ -247,6 +248,8 @@ public final class SoulKeysVimCommandExecutor {
                 int afterEnd = SoulKeysVimMotion.nextLineStart(snapshot.text, end);
                 if (afterEnd >= 0) end = afterEnd;
                 if (!editor.setSelection(start, end)) return SoulKeysCommandResult.FAILED;
+            } else if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_BLOCK) {
+                if (!editor.setSelection(anchor, target)) return SoulKeysCommandResult.FAILED;
             } else {
                 int low = Math.min(anchor, target);
                 int high = Math.max(anchor, target);
@@ -988,6 +991,30 @@ public final class SoulKeysVimCommandExecutor {
 
     private static boolean containsLineBreak(String text) {
         return text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0;
+    }
+
+    private static boolean setVisualSelection(SoulKeysVimEditor editor, String text,
+            SoulKeysVimEngine.Mode mode, int anchor, int active) {
+        if (mode == SoulKeysVimEngine.Mode.VISUAL_LINE) {
+            int firstLine = Math.min(SoulKeysVimMotion.lineNumber(text, anchor),
+                    SoulKeysVimMotion.lineNumber(text, active));
+            int lastLine = Math.max(SoulKeysVimMotion.lineNumber(text, anchor),
+                    SoulKeysVimMotion.lineNumber(text, active));
+            int start = SoulKeysVimMotion.lineStartByNumber(text, firstLine);
+            int lastStart = SoulKeysVimMotion.lineStartByNumber(text, lastLine);
+            int end = SoulKeysVimMotion.lineEnd(text, lastStart);
+            int afterEnd = SoulKeysVimMotion.nextLineStart(text, end);
+            if (afterEnd >= 0) end = afterEnd;
+            return editor.setSelection(start, end);
+        }
+        if (mode == SoulKeysVimEngine.Mode.VISUAL_CHARACTER) {
+            int low = Math.min(anchor, active);
+            int high = Math.max(anchor, active);
+            int end = high < text.length() ? SoulKeysVimMotion.nextBoundary(text, high) : high;
+            return active < anchor ? editor.setSelection(end, low)
+                    : editor.setSelection(low, end);
+        }
+        return editor.setSelection(anchor, active);
     }
 
     private static boolean isInsertAction(String action) {
