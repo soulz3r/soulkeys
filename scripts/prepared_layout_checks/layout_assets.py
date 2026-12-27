@@ -378,7 +378,7 @@ keyboard_switcher_preparation_path = base / "scripts/prepare_source/keyboard_swi
 keyboard_switcher_preparation_source = keyboard_switcher_preparation_path.read_text(encoding="utf-8")
 
 default_visible_match = re.search(
-    r'DEFAULT_VISIBLE\\s*=\\s*"([^"]+)"', mode_line_config_source
+    r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_config_source
 )
 if default_visible_match is None:
     sys.exit("Mode-line component defaults are missing.")
@@ -388,7 +388,7 @@ if default_visible.intersection({"brand", "mode", "status", "language"}):
 if "engine" not in default_visible:
     sys.exit("The default mode line must identify the active editor engine as text.")
 
-if len(re.findall(r'^\\s*p\\("', mode_line_presets_source, re.MULTILINE)) < 27:
+if len(re.findall(r'^\s*p\\("', mode_line_presets_source, re.MULTILINE)) < 27:
     sys.exit("The mode-line preset catalogue must contain at least 27 complete presets.")
 for component in ("ENGINE", "SELECTION", "SEARCH", "PREFIX", "MODIFIERS"):
     if "ComponentId." + component not in mode_line_api_source:
