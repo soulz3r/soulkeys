@@ -163,28 +163,26 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 
 ### 0.0.8.7 — Configurable mode-line system (active)
 
-**Goal:** replace the old hard-coded status strip with a small, responsive component system on one dedicated seventh row. The spacebar is never a mode-line surface.
+**Goal:** deliver a genuinely configurable, animated component system on one dedicated seventh row. The spacebar remains a functional space key, never a mode-line surface.
 
-- [x] Define stable component identifiers, immutable display snapshots, values and layout priorities.
-- [x] Keep mode/editor state providers separate from the drawing code; pass one immutable snapshot into the renderer.
-- [x] Render a modern hierarchy: SoulKeys identity, editing mode, live status, contextual detail, command hints, cursor position and active language.
-- [x] Use a responsive layout with explicit space priorities, truncation and safe omission when the keyboard becomes narrow.
-- [ ] Keep the language/globe control fixed at the far right. Tap cycles enabled input languages or opens the language selector; hold opens Android's system keyboard picker.
-- [ ] Use the dedicated seventh-row resource for Terminal, Standard QWERTY and symbol layouts. Remove every Spacebar mode-line dispatch path.
-- [ ] Migrate the obsolete Spacebar preference out of keyboard settings, profiles and backup/restore.
-- [x] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
+- [x] Define stable component identities, immutable display snapshots, values, and priority-aware overflow.
+- [x] Keep editor state providers separate from drawing; render one immutable snapshot.
+- [x] Add Engine, Selection, Search, Pending Command, Held Modifiers, Context, Command Hints, Cursor Position, Custom Text, optional Mode Glyph, optional Brand Mark, and optional Language components.
+- [x] Make the default layout icon-free and omit the idle READY status; show the active engine as text.
+- [x] Make the language label and globe control removable rather than leaving a permanent icon.
+- [x] Use the dedicated seventh-row resource across Terminal, Standard QWERTY, and symbol layouts; remove Spacebar mode-line dispatch.
+- [x] Reserve row space for the 16–42 dp visible panel-height range; update the actual rendered surface and refresh it immediately after preference changes.
+- [x] Provide 27 complete starting presets, including Developer HUD, Command Flow, and Selection Focus.
+- [x] Add controls for component visibility/order/alignment, density, width, height, text scale, spacing, radius, opacity, border width, and Glass/Solid/Outline surface style.
+- [x] Add continuously animated Glow, Pulse, Soft, Breathe, and Scan effects with global speed and reduced-motion support.
+- [x] Keep the settings preview animated and synchronized with the selected surface style, geometry, component layout, and motion.
+- [x] Persist component configuration, geometry, style, animation and custom text per named profile and in JSON backup/restore.
+- [x] Migrate untouched legacy Phosphor defaults and saved Phosphor profiles without replacing customized layouts.
+- [x] Extend prepared-source regression checks for default visibility, component registration, preset count, animation wiring, row geometry, profile/backup persistence, and live preference refresh.
+- [ ] Complete exact-commit local source/JVM/prepared-source/Android build checks and inspect the generated APK.
+- [ ] Complete physical-device acceptance for height changes, every preset, live animations, optional language control, overflow, and profile/backup round-trips.
 
-- [ ] Let users independently show or hide built-in components, reorder the display components and align them left, center or right in Settings.
-- [ ] Provide compact, balanced and spacious density presets plus reset-to-defaults.
-- [ ] Keep the globe action pinned to the trailing edge even when the language text is hidden.
-- [ ] Persist configuration per named profile and include it in backup/restore.
-- [ ] Test malformed configuration migration, profile lifecycle and runtime integration.
-- [x] Add JVM tests for stable component identity/order, immutable snapshots, state mapping, priority and privacy.
-- [x] Add prepared-source checks for renderer wiring, dedicated row selection, globe hit testing and old-preference migration.
-- [ ] Complete local source/JVM/prepared-source/Android build checks, exact-commit CI and physical-device acceptance.
-
-**Non-goals:** no arbitrary user-defined code modules, no suggestion/completion system, no new editing mode, and no mode-line editor selector.
-
+**Non-goals:** no arbitrary user-defined code modules, no new editing mode, and no mode-line editor selector. User-created components remain a later extension, not executable code.
 
 ### 0.0.8.8 — Standard-mode suggestions and completion
 
