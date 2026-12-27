@@ -365,7 +365,7 @@ keymap_api_source = keymap_api_path.read_text(encoding="utf-8")
 
 for marker in (
     "display.components()",
-    "component.priority",
+    "components.get(i).priority",
     "display.density",
     "case BRAND",
     "case MODE",
