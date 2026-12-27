@@ -248,6 +248,17 @@ public final class SoulKeysVimMotion {
         return unsupported(cursor, goalColumn);
     }
 
+    /** Creates a motion result resolved by an editor-owned visual layout map. */
+    public static Move supportedMove(int target,int goalColumn,
+            boolean inclusive,boolean linewise) {
+        return supported(target,goalColumn,inclusive,linewise);
+    }
+
+    /** Explicit unsupported result for an optional editor capability. */
+    public static Move unsupportedMove(int target,int goalColumn) {
+        return unsupported(target,goalColumn);
+    }
+
     public static Range createRange(int start, int end, RangeKind kind) {
         int safeStart = Math.max(0, start);
         int safeEnd = Math.max(safeStart, end);

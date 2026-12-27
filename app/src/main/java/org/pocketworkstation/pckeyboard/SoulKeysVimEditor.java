@@ -73,6 +73,9 @@ public interface SoulKeysVimEditor {
     boolean beginBatchEdit();
     boolean endBatchEdit();
 
+    /** Optional exact visual-layout map. Null keeps viewport motions unsupported. */
+    default SoulKeysVimViewport viewport(Snapshot snapshot) { return null; }
+
     static boolean isValid(Snapshot snapshot) {
         return snapshot != null && snapshot.complete && snapshot.text != null
                 && snapshot.selectionStart >= 0

@@ -90,6 +90,15 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     }
 
     @Override
+    public SoulKeysVimViewport viewport(Snapshot snapshot) {
+        if (!isSafeForTextCommands() || terminalOwned
+                || !SoulKeysVimEditor.isValid(snapshot)
+                || editorInfo == null || editorInfo.extras == null) return null;
+        return SoulKeysVimViewportBridge.query(
+                editorInfo.extras.getBinder(SoulKeysVimViewportBridge.EXTRA_KEY), snapshot);
+    }
+
+    @Override
     public boolean isWritable() {
         return connection != null;
     }
