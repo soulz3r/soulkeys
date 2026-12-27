@@ -37,6 +37,14 @@ for path in python_sources:
 
 module_limits = {
     "entry point": (ENTRY_POINT, 130),
+    "keyboard_defaults.py": (PACKAGE / "keyboard_defaults.py", 100),
+    "keyboard_switcher.py": (PACKAGE / "keyboard_switcher.py", 300),
+    "ime_defaults.py": (PACKAGE / "ime_defaults.py", 300),
+    "keyboard_preferences.py": (PACKAGE / "keyboard_preferences.py", 300),
+    "compact_layout_defaults.py": (PACKAGE / "compact_layout_defaults.py", 300),
+    "fn_layout_defaults.py": (PACKAGE / "fn_layout_defaults.py", 300),
+    "keyboard_model_defaults.py": (PACKAGE / "keyboard_model_defaults.py", 300),
+    "input_method_defaults.py": (PACKAGE / "input_method_defaults.py", 300),
 }
 for path in sorted(PACKAGE.rglob("*.py")):
     module_limits[path.relative_to(ROOT).as_posix()] = (path, 600)
@@ -54,6 +62,13 @@ required_modules = {
     "appearance.py",
     "platform.py",
     "keyboard_defaults.py",
+    "keyboard_switcher.py",
+    "ime_defaults.py",
+    "keyboard_preferences.py",
+    "compact_layout_defaults.py",
+    "fn_layout_defaults.py",
+    "keyboard_model_defaults.py",
+    "input_method_defaults.py",
     "standard_layouts.py",
     "editor_activity.py",
     "editor_mode_pipeline.py",
