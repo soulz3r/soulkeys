@@ -122,7 +122,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 }));
 
         LinearLayout engine = host.section(root, "EDITING ENGINE",
-                "Readline is the default editing profile on fresh installs. Standard and Emacs remain selectable.");
+                "Choose how text commands behave. Vim has its own modal editing engine, separate from the keyboard layout.");
         String selected = SoulKeysPreferences.getLegacyEditorMode(host.prefs);
         engine.addView(modeChoice("Standard editing", "default".equals(selected), view -> {
             SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.STANDARD);
@@ -136,10 +136,10 @@ final class SoulKeysSettingsKeyboardProfilePages {
             SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.EMACS);
             host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
         }));
-        Button vim = modeChoice("Vim modal editing  ·  planned for a future milestone", false, null);
-        vim.setEnabled(false);
-        vim.setAlpha(0.52f);
-        engine.addView(vim);
+        engine.addView(modeChoice("Vim modal editing", "vim".equals(selected), view -> {
+            SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.VIM);
+            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
+        }));
 
         LinearLayout modeLine = host.section(root, "MODE LINE LAYOUT",
                 "The full seventh row is the default. Switch to the Spacebar layout for a more compact keyboard.");
