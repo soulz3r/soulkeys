@@ -228,7 +228,8 @@ final class SoulKeysVimTextObjectTest {
                 "missing quote pairs report a safe no-op");
 
         selection = SoulKeysVimTextObject.select("  ", 1, "iw", 1);
-        check(selection.supported && !selection.found,
-                "an inner-word object on whitespace has no fabricated word");
+        check(selection.supported && selection.found
+                        && selection.range.start == 0 && selection.range.end == 2,
+                "iw on whitespace selects the full whitespace run");
     }
 }
