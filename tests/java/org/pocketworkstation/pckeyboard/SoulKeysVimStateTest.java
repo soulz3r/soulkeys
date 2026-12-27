@@ -30,8 +30,8 @@ final class SoulKeysVimStateTest {
         registers.delete("small", SoulKeysVimRegisters.Kind.CHARACTERWISE, null);
         check("small".equals(registers.get("-").text)
                         && "small".equals(registers.get(null).text)
-                        && "first".equals(registers.get("0").text),
-                "small deletes update the small-delete and unnamed registers, not yank zero");
+                        && "-second".equals(registers.get("0").text),
+                "small deletes update the small-delete and unnamed registers, preserving the latest yank");
 
         registers.delete("line one\n", SoulKeysVimRegisters.Kind.LINEWISE, null);
         registers.delete("line two\n", SoulKeysVimRegisters.Kind.LINEWISE, null);
