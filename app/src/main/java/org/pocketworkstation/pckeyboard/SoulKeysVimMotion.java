@@ -595,6 +595,11 @@ public final class SoulKeysVimMotion {
         return false;
     }
 
+    private static boolean oneOf(int value, int... choices) {
+        for (int choice : choices) if (choice == value) return true;
+        return false;
+    }
+
     private static boolean isSmallWordCodePoint(int cp) {
         int type = Character.getType(cp);
         return Character.isLetterOrDigit(cp) || cp == '_'
