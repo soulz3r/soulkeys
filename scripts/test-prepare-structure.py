@@ -202,6 +202,11 @@ required_foundation_sources = {
     "SoulKeysModeAndReadlineTest.java",
     "SoulKeysKeymapTest.java",
     "SoulKeysProfileThemeSoundTest.java",
+    "SoulKeysEmacsCommandExecutorTestSupport.java",
+    "SoulKeysEmacsNavigationTest.java",
+    "SoulKeysEmacsRegionTest.java",
+    "SoulKeysEmacsEditingTest.java",
+    "SoulKeysEmacsSearchTest.java",
 }
 missing_test_sources = sorted(name for name in required_foundation_sources
                               if name not in foundation_source)

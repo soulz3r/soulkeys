@@ -50,6 +50,11 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeAndReadlineTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysProfileThemeSoundTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutorTestSupport.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsNavigationTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsRegionTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEditingTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsSearchTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutorTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
 
