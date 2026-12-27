@@ -811,7 +811,8 @@ public final class SoulKeysVimMotion {
                 : previousLineStart(text, currentLine);
         while (candidate >= 0) {
             int end = lineEnd(text, candidate);
-            if (isSectionStart(text, candidate)
+            boolean sectionMotion = "[[".equals(motion) || "]]".equals(motion);
+            if ((sectionMotion && isSectionStart(text, candidate))
                     || (candidate < end && text.charAt(candidate) == brace)) {
                 return candidate;
             }
