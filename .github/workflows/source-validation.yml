@@ -1,0 +1,64 @@
+name: Source and JVM validation
+
+on:
+  push:
+    branches: ['0.0.8.4']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soulkeys-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Source preparation and host-JVM tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Validate branch and version
+        shell: bash
+        run: |
+          VERSION_NAME="$(scripts/version.sh --name)"
+          BUILD_REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-}}"
+          bash scripts/check-build-ref.sh "$VERSION_NAME" "$BUILD_REF"
+          test "$VERSION_NAME" = "$(cat VERSION)"
+          test "$(scripts/version.sh --code)" = "8004"
+          test "$(scripts/version.sh --apk)" = "soulkeys-0.0.8.4.apk"
+          test "$(scripts/version.sh --tag)" = "v0.0.8.4"
+          bash scripts/test-version.sh
+
+      - name: Validate shell and Python sources
+        run: |
+          bash -n setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/check-build-ref.sh scripts/test-version.sh scripts/test-foundation.sh scripts/test-local.sh
+          python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py scripts/test-prepare-structure.py
+          python3 -m compileall -q scripts/prepare_source scripts/prepared_layout_checks
+          python3 scripts/test-prepare-structure.py
+
+      - name: Run host-JVM regression suite
+        run: bash scripts/test-foundation.sh
+
+      - name: Fetch pinned upstream source
+        run: ./setup.sh
+
+      - name: Prepare disposable application sources
+        run: |
+          rm -rf build/work
+          mkdir -p build/work
+          python3 scripts/prepare-source.py third_party/hackerskeyboard build/work com.soulz3r.soulkeys
+
+      - name: Verify prepared-source integration
+        run: python3 scripts/test-prepared-layout.py

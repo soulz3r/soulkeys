@@ -2,6 +2,12 @@
 
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
+- Repair the prepared-source version assertion so it follows the version lookup into the dedicated Settings system-page owner instead of requiring obsolete Activity-local UI code.
+- Replace push-triggered APK packaging CI with source, prepared-source and host-JVM validation; APK creation remains a local acceptance action.
+- Validate imported integer preferences as finite, integral 32-bit values before restoring them; reject decimals and overflow rather than silently truncating or wrapping.
+- Warn users that exported JSON backups are unencrypted and can include saved snippets, macros, clipboard entries, key bindings and profiles.
+- Correct development-versus-published version wording and document the current Android target-SDK and ABI constraints.
+
 - Refactor source preparation into focused Python modules and ordered Java template fragments, with an architecture regression check in local verification.
 
 - Split Readline navigation, editing and search; isolate Emacs incremental search, kill-ring and line-navigation state; and move guide scenario generation out of practice validation.

@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.4. SoulKeys 0.0.8.3 is published as a signed GitHub pre-release. The 0.0.8.3 Emacs command executor and behavioral tests are complete; 0.0.8.4 is rebuilding the learning experience into a beginner-friendly tutorial system with chapter pages, individual lesson pages, dedicated practice and cross-mode comparisons. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
+> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. SoulKeys 0.0.8.3 is published as a signed GitHub pre-release. The 0.0.8.3 Emacs command executor and behavioral tests are complete; 0.0.8.4 is rebuilding the learning experience into a beginner-friendly tutorial system with chapter pages, individual lesson pages, dedicated practice and cross-mode comparisons. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
 
 ## Current state
 
@@ -22,7 +22,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
 | Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.8.3 |
+| Complete Vim editing engine | Planned; not implemented in 0.0.8.4 |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Saved character favorites and custom character sets | Planned for 0.0.8.9 |
 
@@ -127,7 +127,7 @@ On-screen and physical keyboard events enter Android through different callbacks
 
 ## Build and test
 
-The build is a custom Android toolchain pipeline rather than a Gradle project. It fetches the pinned upstream source, creates a disposable prepared source tree, compiles Android resources and Java, builds the upstream dictionary JNI library, and packages a locally signed debug APK.
+The build is a custom Android toolchain pipeline rather than a Gradle project. It fetches the pinned upstream source, creates a disposable prepared source tree, compiles Android resources and Java, builds the upstream dictionary JNI library, and packages a locally signed debug APK. GitHub CI validates source preparation and host-JVM behavior but deliberately does not build or publish APKs; the APK build remains a local acceptance step.
 
 Requirements include:
 

@@ -105,14 +105,30 @@ for marker in (
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
 
+home_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsHomePages.java"
+home_pages = home_pages_path.read_text(encoding="utf-8")
+system_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsSystemPages.java"
+system_pages = system_pages_path.read_text(encoding="utf-8")
+productivity_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsProductivityPages.java"
+productivity_pages = productivity_pages_path.read_text(encoding="utf-8")
+
 for marker in (
-    'TextView version = text(installedVersion(), 10, mutedColor());',
-    'diagnostics.addView(text("Version  ·  " + installedVersion()',
-    'about.addView(text("Version  ·  " + installedVersion()',
-    'String report = "SoulKeys " + installedVersion()',
-    'intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-" + installedVersion() + ".json");',
+    "String installedVersion()",
+    "host.getPackageManager().getPackageInfo(host.getPackageName(), 0)",
+    "info.versionName",
 ):
-    if marker not in activity:
+    if marker not in system_pages:
+        sys.exit(f"Installed version lookup is not package-driven: {marker}")
+
+combined_settings = home_pages + "\\n" + system_pages + "\\n" + productivity_pages
+for marker in (
+    "host.installedVersion()",
+    'diagnostics.addView(host.text("Version  ·  " + installedVersion()',
+    'about.addView(host.text("Version  ·  " + installedVersion()',
+    'String report = "SoulKeys " + installedVersion()',
+    'intent.putExtra(Intent.EXTRA_TITLE, "soulkeys-settings-" + host.installedVersion() + ".json");',
+):
+    if marker not in combined_settings:
         sys.exit(f"Settings version display is not package-driven: {marker}")
 for stale_version in ('text("0.0.7", 10, mutedColor())',
                       'Version  ·  0.0.6', 'SoulKeys 0.0.6'):

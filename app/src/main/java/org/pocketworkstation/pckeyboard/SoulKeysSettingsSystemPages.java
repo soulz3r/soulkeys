@@ -92,6 +92,9 @@ final class SoulKeysSettingsSystemPages {
                 "Backup, restore, inspect and reset SoulKeys configuration.");
         LinearLayout backup = host.section(root, "BACKUP & RESTORE",
                 "Export your SoulKeys preferences and saved local data to a JSON file.");
+        backup.addView(host.text(
+                "Privacy warning: backups are unencrypted JSON and may contain your saved text snippets, macros, clipboard entries, custom key bindings and profiles. Store the file securely and share it only when you intend to disclose that data.",
+                12, host.mutedColor()));
         backup.addView(host.action("Export settings backup", true,
                 view -> host.launchSettingsExport()),
                 new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
