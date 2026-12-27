@@ -14,7 +14,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         "                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser);\n"
         "                        key.realX = x;"
     )
-    mode_line_key_replacement = """                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser)
+    mode_line_key_replacement = """                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser);
                         if (key.codes != null && key.codes.length > 0
                                 && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
                             android.content.SharedPreferences modeLinePrefs =
