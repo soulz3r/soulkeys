@@ -87,7 +87,8 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
         check(defaults.order().size() == 8
                         && defaults.order().get(7) == SoulKeysModeLine.ComponentId.LANGUAGE
-                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.CUSTOM,
+                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.CUSTOM
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.CUSTOM),
                 "default component order keeps language at the trailing edge");
 
         SoulKeysModeLineConfig reordered = defaults

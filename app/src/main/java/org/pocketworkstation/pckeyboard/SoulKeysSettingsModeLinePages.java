@@ -289,6 +289,7 @@ final class SoulKeysSettingsModeLinePages {
         Button reset = host.action("Reset all mode-line settings", false, view -> {
             SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("phosphor");
             if (preset != null) applyPreset(preset);
+            host.prefs.edit().remove(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY).apply();
             String profileId = SoulKeysProfileStore.activeId(host.prefs);
             if (profileId != null && !profileId.isEmpty()) {
                 SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);

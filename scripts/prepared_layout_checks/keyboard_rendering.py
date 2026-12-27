@@ -126,6 +126,8 @@ for marker in (
     "public void updateSoulKeysModeLine()",
     "getSoulKeysModeLineSuggestionIndex",
     "executeSoulKeysModeLineSuggestion",
+    "modeLinePresetBindings",
+    "SoulKeysReadlineKeymap.defaultBindings()",
     "soulKeysModeLineSuggestions",
     "key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE",
     "key.soulKeysModeLineDisplay = display",
