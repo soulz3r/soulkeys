@@ -155,12 +155,12 @@ final class SoulKeysVimCommandExecutorTest {
     private static void testVisualBlockEditing() {
         SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
         SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor(
-                "abcdef\\nghijkl\\nmnopqr", 1);
+                "abcdef\nghijkl\nmnopqr", 1);
         key(executor, editor, "Ctrl-v", 1L);
         key(executor, editor, "j", 2L);
         key(executor, editor, "l", 3L);
         key(executor, editor, "d", 4L);
-        check("adef\\ngjkl\\nmnopqr".equals(editor.text())
+        check("adef\ngjkl\nmnopqr".equals(editor.text())
                         && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
                 "blockwise Visual delete removes the same grapheme columns from each selected row");
         check(executor.registers().get(null).kind == SoulKeysVimRegisters.Kind.BLOCKWISE
@@ -168,7 +168,7 @@ final class SoulKeysVimCommandExecutorTest {
                 "blockwise Visual delete stores a typed rectangular register");
 
         executor.reset();
-        editor = new SoulKeysVimFakeEditor("abcd\\nxy\\nabcdef", 1);
+        editor = new SoulKeysVimFakeEditor("abcd\nxy\nabcdef", 1);
         key(executor, editor, "Ctrl-v", 10L);
         key(executor, editor, "j", 11L);
         key(executor, editor, "I", 12L);
@@ -176,24 +176,24 @@ final class SoulKeysVimCommandExecutorTest {
                 "Visual-block I enters block insertion mode");
         key(executor, editor, "Z", 13L);
         key(executor, editor, "Esc", 14L);
-        check("aZbcd\\nxZy\\nabcdef".equals(editor.text())
+        check("aZbcd\nxZy\nabcdef".equals(editor.text())
                         && executor.undoDepth() == 1,
                 "block insertion applies to every selected row as one undo transaction");
         key(executor, editor, "u", 15L);
-        check("abcd\\nxy\\nabcdef".equals(editor.text()),
+        check("abcd\nxy\nabcdef".equals(editor.text()),
                 "one undo restores the entire multi-row block insertion");
 
         executor.reset();
-        editor = new SoulKeysVimFakeEditor("abcd\\nefgh", 1);
+        editor = new SoulKeysVimFakeEditor("abcd\nefgh", 1);
         key(executor, editor, "Ctrl-v", 20L);
         key(executor, editor, "j", 21L);
         key(executor, editor, "c", 22L);
         check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT
-                        && "acd\\negh".equals(editor.text()),
+                        && "acd\negh".equals(editor.text()),
                 "Visual-block c deletes all selected rows before entering Insert");
         key(executor, editor, "Q", 23L);
         key(executor, editor, "Esc", 24L);
-        check("aQcd\\neQgh".equals(editor.text()) && executor.undoDepth() == 1,
+        check("aQcd\neQgh".equals(editor.text()) && executor.undoDepth() == 1,
                 "block change inserts on every row and is one undo transaction");
     }
 
