@@ -102,6 +102,19 @@ final class SoulKeysVimStateTest {
         check(match.found && match.offset == 12,
                 "backward search wraps once at the beginning of the document");
 
+        match = search.accept("only", "only", false, 0, 1);
+        check(!match.found,
+                "forward search does not wrap back onto its starting match");
+        match = search.accept("only", "only", true, 0, 1);
+        check(!match.found,
+                "backward search does not wrap back onto its starting match");
+        match = search.accept("x only", "only", false, 2, 1);
+        check(!match.found,
+                "forward search at the only occurrence does not return that same occurrence");
+        match = search.accept("only x", "only", true, 1, 1);
+        check(!match.found,
+                "backward search at the only occurrence does not return that same occurrence");
+
         match = search.accept(text, "TWO", false, 0, 1);
         check(!match.found && "two".equals(search.lastQuery()),
                 "a failed search does not replace the last accepted search");
