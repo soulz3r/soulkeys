@@ -114,6 +114,10 @@ final class SoulKeysKeymapTest {
                         "every built-in Emacs binding must resolve to a registered command: "
                                 + binding.getKey());
             }
+            String readlineHints = SoulKeysKeymap.availableBindings(
+                    SoulKeysReadlineKeymap.defaultBindings(), null, "C-x");
+            check(readlineHints.contains("C-x C-x"),
+                    "mode-line completion hints can use the active Readline keymap");
             String nextBindings = SoulKeysKeymap.availableBindings(true, null, "C-x");
             check(nextBindings.contains("C-x C-x") && nextBindings.contains("C-x h")
                             && nextBindings.contains("C-x C-u"),

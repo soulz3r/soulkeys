@@ -297,6 +297,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
             long pressedAt = mSoulKeysModeLinePressTime;
             mSoulKeysModeLinePressTime = 0L;
+            int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
+            if (suggestionIndex >= 0) {
+                executeSoulKeysModeLineSuggestion(suggestionIndex);
+                updateSoulKeysModeLine();
+                return;
+            }
             if (isSoulKeysLanguageControlHit(x)) {
                 long pressDuration = pressedAt <= 0L ? 0L
                         : android.os.SystemClock.uptimeMillis() - pressedAt;

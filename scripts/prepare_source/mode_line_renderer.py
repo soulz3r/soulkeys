@@ -168,6 +168,14 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 ? languageRight - languageWidth - 6.0f * unit
                 : languageRight - 2.0f * unit;
         float contentLeft = panel.left + 9.0f * unit;
+        String suggestionValue = display.componentText(
+                SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        float suggestionRight = contentRight;
+        float suggestionLeft = contentLeft + Math.max(0.0f,
+                contentRight - contentLeft) * 0.54f;
+        if (suggestionValue != null && !suggestionValue.isEmpty()) {
+            contentRight = Math.min(contentRight, suggestionLeft - 3.0f * unit);
+        }
         float available = Math.max(0.0f, contentRight - contentLeft);
         float gap = Math.max(0.0f, Math.min(14.0f,
                 modeLinePrefs.getInt("soulkeys_mode_line_gap", 7))) * unit * scale;
@@ -176,6 +184,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 new java.util.ArrayList<SoulKeysModeLine.Component>();
         for (SoulKeysModeLine.Component component : display.components()) {
             if (component.id != SoulKeysModeLine.ComponentId.LANGUAGE
+                    && component.id != SoulKeysModeLine.ComponentId.SUGGESTIONS
                     && component.value != null && !component.value.isEmpty()) {
                 components.add(component);
             }
@@ -244,6 +253,39 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 canvas.drawText(fitted, cursorX, textBaseline, paint);
             }
             cursorX += width + gap;
+        }
+
+        if (suggestionValue != null && !suggestionValue.isEmpty()
+                && suggestionRight > suggestionLeft + 8.0f * unit) {
+            String[] suggestionItems = suggestionValue.split("\\s+·\\s+");
+            int suggestionCount = Math.min(4, suggestionItems.length);
+            float suggestionGap = 2.0f * unit;
+            float suggestionWidth = (suggestionRight - suggestionLeft
+                    - suggestionGap * (suggestionCount - 1)) / suggestionCount;
+            Paint suggestionTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            suggestionTextPaint.setColor(hintColor);
+            suggestionTextPaint.setTypeface(Typeface.create(
+                    "monospace", Typeface.BOLD));
+            suggestionTextPaint.setTextSize(6.5f * unit * scale);
+            suggestionTextPaint.setTextAlign(Paint.Align.CENTER);
+            float suggestionBaseline = centerY
+                    - (suggestionTextPaint.ascent() + suggestionTextPaint.descent()) * 0.5f;
+            for (int i = 0; i < suggestionCount; i++) {
+                float left = suggestionLeft + i * (suggestionWidth + suggestionGap);
+                RectF chip = new RectF(left, centerY - 8.0f * unit * scale,
+                        left + suggestionWidth, centerY + 8.0f * unit * scale);
+                Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                chipPaint.setColor(Color.argb(42, Color.red(accentColor),
+                        Color.green(accentColor), Color.blue(accentColor)));
+                canvas.drawRoundRect(chip, 4.0f * unit, 4.0f * unit, chipPaint);
+                String fitted = fitSoulKeysModeLineText(
+                        suggestionItems[i].trim(), suggestionTextPaint,
+                        Math.max(0.0f, suggestionWidth - 4.0f * unit));
+                if (!fitted.isEmpty()) {
+                    canvas.drawText(fitted, chip.centerX(), suggestionBaseline,
+                            suggestionTextPaint);
+                }
+            }
         }
 
         if (languageWidth > 0.0f) {
