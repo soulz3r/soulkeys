@@ -55,6 +55,25 @@ final class SoulKeysSettingsControls {
         this.host = host;
     }
 
+    private void updateSoundPackChoices(LinearLayout parent, String selectedValue) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (!(child instanceof LinearLayout)) continue;
+            LinearLayout row = (LinearLayout) child;
+            for (int j = 0; j < row.getChildCount(); j++) {
+                View candidate = row.getChildAt(j);
+                Object tag = candidate.getTag();
+                if (!(candidate instanceof Button) || !(tag instanceof String[])) continue;
+                String[] data = (String[]) tag;
+                boolean selected = selectedValue.equals(data[0]);
+                Button button = (Button) candidate;
+                button.setText(data[1] + (selected ? "  ✓" : ""));
+                button.setContentDescription(data[1] + (selected ? ", selected" : ""));
+                host.styleSettingsButton(button, selected, 12);
+            }
+        }
+    }
+
     void chooseSoundPack(LinearLayout parent, final String value, String label) {
         boolean selected = value.equals(host.prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         LinearLayout row = new LinearLayout(host);
@@ -62,14 +81,16 @@ final class SoulKeysSettingsControls {
         row.setGravity(Gravity.CENTER_VERTICAL);
 
         Button select = new Button(host);
+        select.setTag(new String[] {value, label});
         select.setAllCaps(false);
         select.setText(label + (selected ? "  ✓" : ""));
         select.setTextSize(13);
         host.styleSettingsButton(select, selected, 12);
+        select.setContentDescription(label + (selected ? ", selected" : ""));
         select.setOnClickListener(view -> {
             host.prefs.edit().putString("soulkeys_sound_pack", value).apply();
             if (host.previewSounds != null) host.previewSounds.configure(host.prefs);
-            host.renderPage(host.currentPage);
+            updateSoundPackChoices(parent, value);
         });
         row.addView(select, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
@@ -310,10 +331,16 @@ final class SoulKeysSettingsControls {
         if (host.isPinnablePage(host.currentPage)) {
             boolean pinned = host.isPinnedPage(host.currentPage);
             Button pin = host.action(pinned ? "★ Pinned" : "☆ Pin", pinned, view -> {
+                Button control = (Button) view;
                 String page = host.currentPage;
                 host.togglePinnedPage(page);
-                host.renderPage(page);
+                boolean selected = host.isPinnedPage(page);
+                control.setText(selected ? "★ Pinned" : "☆ Pin");
+                control.setContentDescription(selected
+                        ? "Unpin this settings page" : "Pin this settings page");
+                host.styleSettingsButton(control, selected, 13);
             });
+            pin.setContentDescription(pinned ? "Unpin this settings page" : "Pin this settings page");
             pin.setTextSize(11);
             pin.setPadding(host.dp(8), 0, host.dp(8), 0);
             headingRow.addView(pin, new LinearLayout.LayoutParams(
@@ -362,6 +389,7 @@ final class SoulKeysSettingsControls {
     void addOptionTiles(LinearLayout parent, String preference,
             String defaultValue, String[] values, String[] labels) {
         LinearLayout row = null;
+        final Button[] optionButtons = new Button[values.length];
         for (int i = 0; i < values.length; i++) {
             if (i % 2 == 0) {
                 row = new LinearLayout(host);
@@ -378,14 +406,26 @@ final class SoulKeysSettingsControls {
             tile.setAllCaps(false);
             tile.setTextSize(13);
             tile.setText(label + (selected ? "  ✓" : ""));
+            optionButtons[i] = tile;
             host.styleSettingsButton(tile, selected, 12);
             tile.setMinHeight(host.dp(52));
             tile.setMinimumHeight(host.dp(52));
             tile.setPadding(host.dp(8), host.dp(7), host.dp(8), host.dp(7));
             tile.setContentDescription(label + (selected ? ", selected" : ""));
+            tile.setSelected(selected);
+            final Button[] choices = optionButtons;
             tile.setOnClickListener(view -> {
                 host.prefs.edit().putString(preference, value).apply();
-                host.renderPage(host.currentPage);
+                for (int choiceIndex = 0; choiceIndex < choices.length; choiceIndex++) {
+                    Button choice = choices[choiceIndex];
+                    if (choice == null) continue;
+                    boolean active = values[choiceIndex].equals(
+                            host.prefs.getString(preference, defaultValue));
+                    choice.setText(labels[choiceIndex] + (active ? "  ✓" : ""));
+                    choice.setContentDescription(labels[choiceIndex] + (active ? ", selected" : ""));
+                    choice.setSelected(active);
+                    host.styleSettingsButton(choice, active, 12);
+                }
             });
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
                     0, host.dp(54), 1.0f);
