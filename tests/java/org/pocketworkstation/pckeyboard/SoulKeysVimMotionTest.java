@@ -89,7 +89,7 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abc", 2, "go", 1, -1, false);
         check(move.target == 0 && !move.linewise,
                 "go defaults to the first byte of the buffer");
-        move = SoulKeysVimMotion.move("abc\\nxyz", 0, "go", 5, -1, true);
+        move = SoulKeysVimMotion.move("abc\nxyz", 0, "go", 5, -1, true);
         check(move.target == 4,
                 "5go moves to the fifth UTF-8 byte");
         move = SoulKeysVimMotion.move("aé😀z", 0, "go", 3, -1, true);
