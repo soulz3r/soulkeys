@@ -363,7 +363,8 @@ public final class SoulKeysVimCommandExecutor {
             operatorMotion = "E";
         }
         boolean explicitSelection = isVisual(command.sourceMode)
-                || "line".equals(command.motion);
+                || "line".equals(command.motion)
+                || "gn".equals(operatorMotion) || "gN".equals(operatorMotion);
         if (command.textObject == null && !explicitSelection) {
             SoulKeysVimMotion.Move preflight = SoulKeysVimMotion.move(
                     before.text, operationPoint, operatorMotion, command.count,
@@ -749,6 +750,15 @@ public final class SoulKeysVimCommandExecutor {
             return SoulKeysVimMotion.createRange(low, inclusiveEnd,
                     SoulKeysVimMotion.RangeKind.CHARACTERWISE);
         }
+        if ("gn".equals(operatorMotion) || "gN".equals(operatorMotion)) {
+            SoulKeysVimSearch.Match match = search.repeatDirection(
+                    text, point, "gN".equals(operatorMotion), command.count);
+            if (!match.found || match.query == null) return null;
+            int end = Math.min(text.length(), match.offset + match.query.length());
+            if (!SoulKeysVimMotion.isGraphemeBoundary(text, end)) return null;
+            return SoulKeysVimMotion.createRange(
+                    match.offset, end, SoulKeysVimMotion.RangeKind.CHARACTERWISE);
+        }
         if ("line".equals(command.motion)) {
             int line = SoulKeysVimMotion.lineNumber(text, point);
             int lastLine = Math.min(SoulKeysVimMotion.lineCount(text) - 1,
@@ -912,6 +922,46 @@ public final class SoulKeysVimCommandExecutor {
                     before.text, before.point(), backwards, command.count, wholeWord);
             if (!match.found) return SoulKeysCommandResult.NO_OP;
             return editor.setSelection(match.offset, match.offset)
+                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+        }
+        if ("search-match-select-forward".equals(action)
+                || "search-match-select-backward".equals(action)
+                || "search-match-extend-forward".equals(action)
+                || "search-match-extend-backward".equals(action)) {
+            if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
+            boolean backwards = action.endsWith("backward");
+            SoulKeysVimSearch.Match match = search.repeatDirection(
+                    before.text, before.point(), backwards, command.count);
+            if (!match.found || match.query == null) return SoulKeysCommandResult.NO_OP;
+            int matchEnd = match.offset + match.query.length();
+            if (matchEnd > before.text.length()
+                    || !SoulKeysVimMotion.isGraphemeBoundary(before.text, match.offset)
+                    || !SoulKeysVimMotion.isGraphemeBoundary(before.text, matchEnd)) {
+                return SoulKeysCommandResult.FAILED;
+            }
+            int last = SoulKeysVimMotion.previousBoundary(before.text, matchEnd);
+            if ("search-match-select-forward".equals(action)
+                    || "search-match-select-backward".equals(action)) {
+                visualAnchor = match.offset;
+                visualActive = last;
+                previousVisualAnchor = visualAnchor;
+                previousVisualActive = visualActive;
+                if (!editor.setSelection(visualAnchor, matchEnd)) {
+                    clearVisualState();
+                    return SoulKeysCommandResult.FAILED;
+                }
+                engine.enterVisualCharacterMode();
+                return SoulKeysCommandResult.EXECUTED;
+            }
+            int anchor = visualAnchor >= 0 ? visualAnchor : before.anchor();
+            if (anchor < 0 || anchor > before.text.length()) return SoulKeysCommandResult.FAILED;
+            visualAnchor = anchor;
+            visualActive = backwards ? match.offset : last;
+            previousVisualAnchor = visualAnchor;
+            previousVisualActive = visualActive;
+            engine.enterVisualCharacterMode();
+            return setVisualSelection(editor, before.text,
+                    SoulKeysVimEngine.Mode.VISUAL_CHARACTER, visualAnchor, visualActive)
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
         if ("search-accept-forward".equals(action) || "search-accept-backward".equals(action)) {
