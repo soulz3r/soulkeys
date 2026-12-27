@@ -74,6 +74,7 @@ final class SoulKeysModeLinePreviewView extends View {
         if ("pulse".equals(animation) || "breathe".equals(animation)) {
             border.setStrokeWidth((0.6f + 1.2f * wave) * density);
         }
+        if (borderWidth == 0) border.setAlpha(0);
         canvas.drawRoundRect(panel, radius, radius, border);
         if ("scan".equals(animation)) {
             Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
