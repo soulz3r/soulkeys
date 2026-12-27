@@ -150,6 +150,17 @@ final class SoulKeysVimCommandExecutorTest {
                 "one undo restores the complete cw change transaction");
 
         executor.reset();
+        editor = new SoulKeysVimFakeEditor("one\ntwo", 0);
+        key(executor, editor, "d", 8L);
+        key(executor, editor, "g", 9L);
+        SoulKeysCommandResult unsupportedWrappedDelete =
+                key(executor, editor, "j", 10L).result;
+        check(unsupportedWrappedDelete == SoulKeysCommandResult.UNSUPPORTED
+                        && "one\ntwo".equals(editor.text())
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "dgj reports unsupported viewport movement without editing or sticking in Operator-pending");
+
+        executor.reset();
         editor = new SoulKeysVimFakeEditor("one\ntwo\nthree", 0);
         key(executor, editor, "2", 10L);
         key(executor, editor, "d", 11L);
