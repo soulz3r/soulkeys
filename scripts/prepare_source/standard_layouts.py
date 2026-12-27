@@ -297,8 +297,6 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     source = replace_once(
         source,
         """        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
-            mSymbolsId = makeSymbolsId(mHasVoice && !mVoiceOnPrimary);
-            mSymbolsShiftedId = makeSymbolsShiftedId(mHasVoice && !mVoiceOnPrimary);
             mKeyboards.clear();
             setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
             mInputMethodService.updateSoulKeysModeLine();""",
