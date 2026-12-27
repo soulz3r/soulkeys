@@ -13,6 +13,7 @@ final class SoulKeysVimCommandExecutorTest {
         testTextObjectsAndChangeTransactions();
         testVisualSelection();
         testPutAndReplaceMode();
+        testDotRepeat();
         testSearchAndMarks();
         testExternalEditInvalidatesUndo();
         testPrivacyAndReadOnlyBoundaries();
@@ -242,6 +243,46 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "u", 14L);
         check("cat".equals(editor.text()),
                 "one undo restores a multi-character Replace session");
+    }
+
+    private static void testDotRepeat() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("cat", 0);
+        key(executor, editor, "i", 1L);
+        key(executor, editor, "X", 2L);
+        key(executor, editor, "Y", 3L);
+        key(executor, editor, "Esc", 4L);
+        check("XYcat".equals(editor.text()),
+                "an Insert session records its inserted text as a relative change recipe");
+        editor.setSelection(2, 2);
+        SoulKeysCommandResult insertedRepeat = key(executor, editor, ".", 5L).result;
+        check(insertedRepeat == SoulKeysCommandResult.EXECUTED
+                        && "XYXYcat".equals(editor.text()),
+                "dot repeats an Insert session at the current Normal cursor");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("hello world", 2);
+        key(executor, editor, "c", 10L);
+        key(executor, editor, "i", 11L);
+        key(executor, editor, "w", 12L);
+        key(executor, editor, "h", 13L);
+        key(executor, editor, "i", 14L);
+        key(executor, editor, "Esc", 15L);
+        editor.setSelection(4, 4);
+        SoulKeysCommandResult changeRepeat = key(executor, editor, ".", 16L).result;
+        check(changeRepeat == SoulKeysCommandResult.EXECUTED
+                        && "hi hi".equals(editor.text()),
+                "dot repeats ciw with the full inserted text, not only its changed suffix");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("cat", 0);
+        key(executor, editor, "r", 20L);
+        key(executor, editor, "X", 21L);
+        editor.setSelection(1, 1);
+        SoulKeysCommandResult replaceRepeat = key(executor, editor, ".", 22L).result;
+        check(replaceRepeat == SoulKeysCommandResult.EXECUTED
+                        && "XXt".equals(editor.text()),
+                "dot repeats a grapheme replacement over the same relative range");
     }
 
     private static void testSearchAndMarks() {
