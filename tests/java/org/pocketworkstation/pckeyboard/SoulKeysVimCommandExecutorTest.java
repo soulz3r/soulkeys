@@ -598,7 +598,8 @@ final class SoulKeysVimCommandExecutorTest {
         SoulKeysCommandResult reverseDelete = key(executor, editor, ",", 13L).result;
         check(reverseDelete == SoulKeysCommandResult.EXECUTED
                         && "aXb".equals(editor.text()),
-                "d, reverses the previous find direction when used by an operator");
+                "d, reverses the previous find direction when used by an operator"
+                        + " (result=" + reverseDelete + ", text=" + editor.text() + ")");
 
         executor.reset();
         editor = new SoulKeysVimFakeEditor("aXbXc", 0);
