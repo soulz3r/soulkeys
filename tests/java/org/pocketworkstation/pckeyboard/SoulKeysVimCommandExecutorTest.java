@@ -150,6 +150,22 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "d", 12L);
         check("three".equals(editor.text()),
                 "linewise Visual deletion removes complete selected logical lines");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("AbCd", 0);
+        key(executor, editor, "v", 20L);
+        key(executor, editor, "l", 21L);
+        key(executor, editor, "u", 22L);
+        check("abCd".equals(editor.text()),
+                "Visual u lowercases the selected character range");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abCd", 0);
+        key(executor, editor, "v", 30L);
+        key(executor, editor, "l", 31L);
+        key(executor, editor, "U", 32L);
+        check("ABCd".equals(editor.text()),
+                "Visual U uppercases the selected character range");
     }
 
     private static void testVisualBlockEditing() {
