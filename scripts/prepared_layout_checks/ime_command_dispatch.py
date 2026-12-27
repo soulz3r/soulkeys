@@ -148,6 +148,10 @@ if "new SoulKeysVimAndroidEditor(" not in ime_source:
     sys.exit("Vim is not using its dedicated Android InputConnection adapter.")
 if "mSoulKeysVimCommandExecutor.reset()" not in ime_source:
     sys.exit("The Vim executor is not reset at editor-session boundaries.")
+if "finishSoulKeysVimSession();" not in ime_source:
+    sys.exit("The Vim editor session is reset without finalizing active Insert/Replace transactions.")
+if "private void finishSoulKeysVimSession()" not in ime_source:
+    sys.exit("The generated IME is missing its Vim input-session finalization helper.")
 if "SoulKeysModeLine.vim(modalState, vimPending)" not in ime_source:
     sys.exit("The keyboard mode line is not rendering Vim's modal state.")
 if 'boolean waiting = "vim".equals(mSoulKeysEditorMode)' not in ime_source:
