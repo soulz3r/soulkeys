@@ -10,6 +10,7 @@ base = Path(__file__).resolve().parents[1]
 namespace = dict(vars(common))
 namespace["__name__"] = "__main__"
 namespace["__package__"] = "prepared_layout_checks"
+namespace["prepare_source"] = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
 
 modules = (
     "layout_assets",
