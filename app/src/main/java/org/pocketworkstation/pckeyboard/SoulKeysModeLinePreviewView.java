@@ -88,9 +88,9 @@ final class SoulKeysModeLinePreviewView extends View {
         }
 
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
-                "⌘", "READY", "INSERT", "Ln 12 · Col 4",
+                "R", "", "TEXT", "Ln 12 · Col 4",
                 "C-x C-f  ·  C-x u")
-                .with(SoulKeysModeLine.ComponentId.ENGINE, "EMACS")
+                .with(SoulKeysModeLine.ComponentId.ENGINE, "READLINE")
                 .with(SoulKeysModeLine.ComponentId.SELECTION, "MARK")
                 .with(SoulKeysModeLine.ComponentId.SEARCH, "SEARCH")
                 .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
