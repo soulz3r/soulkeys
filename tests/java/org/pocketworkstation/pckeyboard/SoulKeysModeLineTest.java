@@ -217,11 +217,28 @@ final class SoulKeysModeLineTest {
                     .with(SoulKeysModeLine.ComponentId.CUSTOM, "DEV · main")
                     .withConfiguration(config);
             int renderable = 0;
+            int previousOrderIndex = -1;
             for (SoulKeysModeLine.Component component : display.components()) {
+                check(config.isVisible(component.id),
+                        "preset " + preset.id + " must not render hidden component " + component.id);
+                int orderIndex = config.order().indexOf(component.id);
+                check(orderIndex > previousOrderIndex,
+                        "preset " + preset.id + " must preserve its configured component order");
+                previousOrderIndex = orderIndex;
                 if (component.value != null && !component.value.isEmpty()) renderable++;
             }
             check(renderable > 0,
                     "preset " + preset.id + " must produce at least one visible component");
+            check(preset.width >= 60 && preset.width <= 100
+                            && preset.height >= 16 && preset.height <= 42
+                            && preset.gap >= 0 && preset.gap <= 14
+                            && preset.radius >= 0 && preset.radius <= 16
+                            && preset.opacity >= 20 && preset.opacity <= 100,
+                    "preset " + preset.id + " must use supported geometry values");
+            check("none".equals(preset.animation) || "soft".equals(preset.animation)
+                            || "pulse".equals(preset.animation) || "glow".equals(preset.animation)
+                            || "breathe".equals(preset.animation) || "scan".equals(preset.animation),
+                    "preset " + preset.id + " must use a supported animation");
         }
     }
 
