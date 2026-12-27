@@ -78,8 +78,7 @@ if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in setti
     sys.exit("Settings layout transitions must not be installed on the entire Activity root.")
 activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 activity_source = activity_path.read_text(encoding="utf-8")
-if "import android.animation.LayoutTransition;" in activity_source or (
-        "setLayoutTransition(" in activity_source):
+if "import android.animation.LayoutTransition;" in activity_source or "setLayoutTransition(" in activity_source:
     sys.exit("Settings page navigation must not use competing LayoutTransition animations.")
 if "settingsToolbar.animate()" in activity_source:
     sys.exit("Settings toolbar visibility must not animate independently of page navigation.")
