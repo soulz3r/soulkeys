@@ -100,7 +100,7 @@ for marker in (
     "installedVersion()",
     "isAppearancePage(page)",
     "void showCustomPaletteDialog(String returnPage)",
-    "renderPage(currentPage)",
+    "void renderPage(String requestedPage)",
 ):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned 0.0.6 control: {marker}")
