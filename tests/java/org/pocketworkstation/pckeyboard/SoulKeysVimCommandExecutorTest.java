@@ -597,9 +597,8 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "d", 12L);
         SoulKeysCommandResult reverseDelete = key(executor, editor, ",", 13L).result;
         check(reverseDelete == SoulKeysCommandResult.EXECUTED
-                        && "aXb".equals(editor.text()),
-                "d, reverses the previous find direction when used by an operator"
-                        + " (result=" + reverseDelete + ", text=" + editor.text() + ")");
+                        && "aXbc".equals(editor.text()),
+                "d, applies Vim's exclusive backward-F range without deleting the match");
 
         executor.reset();
         editor = new SoulKeysVimFakeEditor("aXbXc", 0);
