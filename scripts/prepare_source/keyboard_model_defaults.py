@@ -37,13 +37,23 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
     new_total_height = """        int actualHeight = y - mDefaultVerticalGap;
         if (mKeyboardHeight > 0 && mLayoutRows >= 5 && !mKeys.isEmpty()) {
             int lastRowY = -1;
+            boolean lastRowIsModeLine = false;
             for (Key candidate : mKeys) {
                 if (candidate.y > lastRowY) {
                     lastRowY = candidate.y;
+                    lastRowIsModeLine = candidate.codes != null
+                            && candidate.codes.length > 0
+                            && candidate.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE;
+                } else if (candidate.y == lastRowY
+                        && candidate.codes != null && candidate.codes.length > 0
+                        && candidate.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
+                    lastRowIsModeLine = true;
                 }
             }
+            // The dedicated mode-line row owns its configured height. The normal
+            // keyboard rows may fill the remaining viewport, but must never resize it.
             int targetLastRowHeight = mKeyboardHeight - lastRowY;
-            if (targetLastRowHeight > 0) {
+            if (!lastRowIsModeLine && targetLastRowHeight > 0) {
                 for (Key candidate : mKeys) {
                     if (candidate.y == lastRowY) {
                         candidate.height = targetLastRowHeight;
