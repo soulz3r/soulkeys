@@ -264,7 +264,7 @@ final class SoulKeysSettingsFeedbackPages {
                     try {
                         Color.parseColor(color);
                         if (!color.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) {
-                            throw new host.IllegalArgumentException("Expected hexadecimal RGB or ARGB.");
+                            throw new IllegalArgumentException("Expected hexadecimal RGB or ARGB.");
                         }
                         host.prefs.edit().putString("soulkeys_preview_custom_text_color",
                                 color.toUpperCase(java.util.Locale.ROOT))
