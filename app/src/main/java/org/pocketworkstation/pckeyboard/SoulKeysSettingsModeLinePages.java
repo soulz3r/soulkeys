@@ -16,6 +16,9 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     void build(LinearLayout root) {
+        addModeLineConfiguration(root);
+    }
+
     private SoulKeysModeLineConfig currentModeLineConfig() {
         return SoulKeysModeLineConfig.fromStorage(
                 host.prefs.getString(SoulKeysModeLineConfig.ORDER_KEY,
@@ -117,7 +120,5 @@ final class SoulKeysSettingsModeLinePages {
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
         resetParams.topMargin = host.dp(10);
         root.addView(reset, resetParams);
-    }
-
     }
 }
