@@ -245,19 +245,19 @@ final class SoulKeysVimMotionTest {
         check(move.supported && !move.found && move.target == 0,
                 "a missing find target is a safe no-op");
         move = SoulKeysVimMotion.move("abcxdef", 6, "Fx", 1, -1, false);
-        check(move.supported && move.found && move.target == 3 && move.inclusive,
-                "F is inclusive when moving backward");
+        check(move.supported && move.found && move.target == 3 && !move.inclusive,
+                "F remains exclusive when moving backward");
         move = SoulKeysVimMotion.move("abcxdef", 6, "Tx", 1, -1, false);
-        check(move.supported && move.found && move.target == 4 && move.inclusive,
-                "T is inclusive when landing after a backward find");
+        check(move.supported && move.found && move.target == 4 && !move.inclusive,
+                "T remains exclusive when landing after a backward find");
         SoulKeysVimMotion.Range range = SoulKeysVimMotion.operatorRange("abXcdXef", 7,
                 SoulKeysVimMotion.move("abXcdXef", 7, "FX", 1, -1, false));
-        check(range != null && range.start == 5 && range.end == 8,
-                "dF includes both the found grapheme and the cursor grapheme");
+        check(range != null && range.start == 5 && range.end == 7,
+                "dF includes the found grapheme but excludes the far cursor endpoint");
         range = SoulKeysVimMotion.operatorRange("abXcdXef", 7,
                 SoulKeysVimMotion.move("abXcdXef", 7, "TX", 1, -1, false));
-        check(range != null && range.start == 6 && range.end == 8,
-                "dT includes the landing grapheme through the cursor grapheme");
+        check(range != null && range.start == 6 && range.end == 7,
+                "dT excludes the far cursor endpoint");
         move = SoulKeysVimMotion.move("call(a[bc])", 4, "%", 1, -1, false);
         check(move.found && move.target == 10,
                 "percent finds the matching nested delimiter");

@@ -193,8 +193,10 @@ public final class SoulKeysVimMotion {
                 else target = found;
                 searchCursor = found;
             }
-            // All four find/till motions are inclusive, regardless of direction.
-            return supported(target, column(text, target), true, false);
+            // f/t include their destination; F/T exclude the far end of the motion.
+            String prefix = motion.substring(0, 1);
+            boolean inclusiveFind = "f".equals(prefix) || "t".equals(prefix);
+            return supported(target, column(text, target), inclusiveFind, false);
         }
 
         if ("[[".equals(motion) || "]]".equals(motion)

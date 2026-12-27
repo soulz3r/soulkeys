@@ -690,8 +690,8 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "d", 12L);
         SoulKeysCommandResult reverseDelete = key(executor, editor, ",", 13L).result;
         check(reverseDelete == SoulKeysCommandResult.EXECUTED
-                        && "aXb".equals(editor.text()),
-                "d, applies an inclusive backward-F range through the cursor");
+                        && "aXbc".equals(editor.text()),
+                "d, applies Vim's exclusive backward-F range");
 
         executor.reset();
         editor = new SoulKeysVimFakeEditor("aXbXc", 0);
@@ -715,8 +715,8 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "F", 2L);
         SoulKeysCommandResult backwardFind = key(executor, editor, "X", 3L).result;
         check(backwardFind == SoulKeysCommandResult.EXECUTED
-                        && "abXcd".equals(editor.text()),
-                "dFX deletes the found character through the original cursor");
+                        && "abXcdf".equals(editor.text()),
+                "dFX deletes through the found character but excludes the far cursor endpoint");
 
         executor.reset();
         editor = new SoulKeysVimFakeEditor("abXcdXef", 7);
@@ -724,8 +724,8 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "T", 11L);
         SoulKeysCommandResult backwardTill = key(executor, editor, "X", 12L).result;
         check(backwardTill == SoulKeysCommandResult.EXECUTED
-                        && "abXcdX".equals(editor.text()),
-                "dTX deletes from the backward till landing point through the cursor");
+                        && "abXcdXf".equals(editor.text()),
+                "dTX deletes the till landing character but excludes the far cursor endpoint");
     }
 
     private static void testZeroMotionOperator() {

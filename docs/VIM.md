@@ -105,8 +105,8 @@ Word classes:
 | ^ | Move to the first non-blank grapheme of the logical line. |
 | $ | Move to the final grapheme of the logical line. A count moves to the final grapheme of that many logical lines down. |
 | gg / G | Move to the first line / final line. A count selects that 1-based line. |
-| f{char} / F{char} | Find the next / previous matching grapheme on the current line and land on it. |
-| t{char} / T{char} | Find the next / previous matching grapheme on the current line and land immediately before / after it. |
+| f{char} / F{char} | Find the next / previous matching grapheme on the current line. f is inclusive; F is exclusive. |
+| t{char} / T{char} | Find the next / previous matching grapheme on the current line and land before / after it. t is inclusive; T is exclusive. |
 | ; / , | Repeat the last f, F, t or T in the same / opposite direction. |
 | % | Jump between matching (), [] or {} delimiters using nesting-aware matching in the complete document. |
 | { / } | Move to the previous / next paragraph boundary. Paragraphs are separated by one or more blank logical lines. |
