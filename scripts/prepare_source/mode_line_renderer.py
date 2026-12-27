@@ -126,6 +126,14 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         if (display == null) return;
         android.content.SharedPreferences modeLinePrefs =
                 android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
+        String accentOverride = modeLinePrefs.getString("soulkeys_mode_line_accent", "theme");
+        if (!"theme".equals(accentOverride)) {
+            try {
+                accentColor = Color.parseColor(accentOverride);
+            } catch (IllegalArgumentException ignored) {
+                // A malformed preference must fall back to the active keyboard theme.
+            }
+        }
         final float unit = Math.max(1.0f, density);
         final float densityScale = display.density == 0 ? 0.88f
                 : (display.density == 2 ? 1.14f : 1.0f);
