@@ -260,6 +260,8 @@ for filename, limit in JAVA_LIMITS.items():
 motion_base_source = (JAVA_SOURCE / "SoulKeysMotionDrawingBase.java").read_text(
     encoding="utf-8")
 for helper in (
+        "protected long pressDownDuration(String selectedStyle)",
+        "protected long pressUpDuration(String selectedStyle)",
         "protected long popupEntryDuration(String selectedStyle)",
         "protected long popupExitDuration(String selectedStyle)"):
     if helper not in motion_base_source:
