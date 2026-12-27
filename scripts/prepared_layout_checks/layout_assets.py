@@ -80,8 +80,8 @@ if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_key
     sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
 if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
     sys.exit("Seventh-row mode line must span the row and remain display-only.")
-if seventh_rows[0].get(ns + "keyHeight") != "30dp":
-    sys.exit("Seventh-row mode line height must be increased to 30dp.")
+if seventh_rows[0].get(ns + "keyHeight") != "44dp":
+    sys.exit("Seventh-row mode line height must be increased to 44dp.")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
@@ -234,7 +234,7 @@ standard_seventh_rows = [
 if standard_seventh.get(ns + "layoutRows") != "6" or len(standard_seventh_rows) != len(standard_rows) + 1:
     sys.exit("Standard QWERTY seventh-row variant must add one physical row.")
 standard_mode_keys = standard_seventh_rows[0].findall("Key")
-if (standard_seventh_rows[0].get(ns + "keyHeight") != "30dp"
+if (standard_seventh_rows[0].get(ns + "keyHeight") != "44dp"
         or len(standard_mode_keys) != 1
         or standard_mode_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"
         or standard_mode_keys[0].get(ns + "keyWidth") != "100%p"):
@@ -286,7 +286,7 @@ for name in (
     top_rows = symbol_root.findall("Row")
     if (symbol_root.get(ns + "layoutRows") != "5"
             or not top_rows
-            or top_rows[0].get(ns + "keyHeight") != "30dp"
+            or top_rows[0].get(ns + "keyHeight") != "44dp"
             or len(top_rows[0].findall("Key")) != 1
             or top_rows[0].find("Key").get(ns + "codes")
                 != "@integer/soulkeys_keycode_mode_line"):
