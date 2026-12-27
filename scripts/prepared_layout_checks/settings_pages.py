@@ -194,6 +194,30 @@ if "previewIntegerOverrides.put(key, selected)" not in settings_source:
     sys.exit("Preview sliders must use transient values while dragging.")
 if "settingsToolbar.setVisibility(PAGE_HOME.equals(page) ? View.GONE : View.VISIBLE)" not in settings_source:
     sys.exit("Settings toolbar visibility must be independent of the scrolling page content.")
+for marker in (
+    "paletteGrid.removeAllViews()",
+    "ArrayList<Button> paletteButtons",
+    "host.previewIntegerOverrides.put(key, selected)",
+    "host.previewIntegerOverrides.remove(key)",
+    "updateSoundPackChoices(parent, value)",
+    "final Button[] optionButtons",
+):
+    if marker not in settings_source:
+        sys.exit(f"Settings controls must update in place: {marker}")
+
+slider_start = settings_source.find("void addSlider(LinearLayout parent")
+slider_end = settings_source.find("void addToggle(LinearLayout parent", slider_start)
+if slider_start < 0 or slider_end < 0:
+    sys.exit("Could not inspect Settings slider lifecycle.")
+slider_source = settings_source[slider_start:slider_end]
+progress_start = slider_source.find("onProgressChanged(SeekBar bar")
+progress_end = slider_source.find("onStartTrackingTouch(SeekBar bar", progress_start)
+if progress_start < 0 or progress_end < 0:
+    sys.exit("Settings slider is missing its progress listener.")
+if "prefs.edit()" in slider_source[progress_start:progress_end]:
+    sys.exit("Settings sliders must not persist preferences on every drag frame.")
+if "prefs.edit().putInt(key, selected).apply()" not in slider_source:
+    sys.exit("Settings sliders must persist the final value after release.")
 
 if "Standard QWERTY layout" not in settings_source or "Terminal layout" not in settings_source:
     sys.exit("Settings must expose both selectable keyboard layouts.")
