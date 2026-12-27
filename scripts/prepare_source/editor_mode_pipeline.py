@@ -127,11 +127,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
     finish_input_anchor = """    public void onFinishInput() {
         super.onFinishInput();"""
     finish_input_new = """    public void onFinishInput() {
-        super.onFinishInput();
         finishSoulKeysVimSession();
+        super.onFinishInput();
         mSoulKeysEmacsCommandExecutor.reset();
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
+        mSoulKeysInputIdentity = "";
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
         fail("Could not reset the normalized input session when editor input finishes")
@@ -141,11 +142,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInputView(finishingInput);"""
     finish_view_new = """    public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
-        finishSoulKeysVimSession();
-        mSoulKeysEmacsCommandExecutor.reset();
-        mSoulKeysVimCommandExecutor.reset();
+        // The view can hide while the same editor session remains active.
+        // Clear transient modifiers, but preserve Vim mode, parser and undo state.
         mSoulKeysInputController.resetSession();
-        syncSoulKeysModifiers();"""
+        syncSoulKeysModifiers();
+        updateSoulKeysModeLine();"""
     if text.count(finish_view_anchor) != 1:
         fail("Could not reset the normalized input session when the keyboard view closes")
     text = text.replace(finish_view_anchor, finish_view_new)
