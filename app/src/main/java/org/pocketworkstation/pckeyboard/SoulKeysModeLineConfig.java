@@ -14,9 +14,9 @@ public final class SoulKeysModeLineConfig {
     public static final String ALIGNMENT_KEY = "soulkeys_mode_line_alignment";
     public static final String PROFILE_MAP_KEY = "soulkeys_mode_line_profile_map";
     public static final String DEFAULT_ORDER =
-            "brand,mode,status,detail,suggestions,position,custom,language";
+            "detail,suggestions,position,custom,brand,mode,status,language";
     public static final String DEFAULT_VISIBLE =
-            "brand,mode,status,detail,suggestions,position,language";
+            "detail,suggestions,position,language";
     public static final int DEFAULT_DENSITY = 1;
     public static final int DEFAULT_ALIGNMENT = 0;
 
