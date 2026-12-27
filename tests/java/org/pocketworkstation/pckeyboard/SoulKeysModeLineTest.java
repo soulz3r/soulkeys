@@ -13,6 +13,7 @@ final class SoulKeysModeLineTest {
         testContextAndPrivacy();
         testUserConfiguration();
         testPresetCatalog();
+        testEveryPresetProducesVisibleContent();
     }
 
     private static void testStableComponentContract() {
@@ -198,6 +199,30 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLinePresets.find("selection-focus") != null
                         && SoulKeysModeLinePresets.find("missing") == null,
                 "preset lookup includes the new context-rich layouts and rejects unknown IDs");
+    }
+
+    private static void testEveryPresetProducesVisibleContent() {
+        for (SoulKeysModeLinePresets.Preset preset : SoulKeysModeLinePresets.all()) {
+            SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
+                    preset.order, preset.visible, preset.density, preset.alignment);
+            SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
+                    "R", "SEARCH", "DETAIL", "Ln 12 · Col 4",
+                    "C-x C-f  ·  C-x u")
+                    .with(SoulKeysModeLine.ComponentId.ENGINE, "READLINE")
+                    .with(SoulKeysModeLine.ComponentId.SELECTION, "MARK")
+                    .with(SoulKeysModeLine.ComponentId.SEARCH, "SEARCH")
+                    .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
+                    .with(SoulKeysModeLine.ComponentId.MODIFIERS, "CTRL")
+                    .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
+                    .with(SoulKeysModeLine.ComponentId.CUSTOM, "DEV · main")
+                    .withConfiguration(config);
+            int renderable = 0;
+            for (SoulKeysModeLine.Component component : display.components()) {
+                if (component.value != null && !component.value.isEmpty()) renderable++;
+            }
+            check(renderable > 0,
+                    "preset " + preset.id + " must produce at least one visible component");
+        }
     }
 
     private static void testContextAndPrivacy() {
