@@ -31,9 +31,12 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "i", 1L);
         check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
                 "i enters the independent Vim Insert mode");
+        int snapshotsBeforeInsertText = editor.snapshotCalls;
         key(executor, editor, "X", 2L);
         key(executor, editor, "Y", 3L);
         key(executor, editor, "Z", 4L);
+        check(editor.snapshotCalls == snapshotsBeforeInsertText,
+                "ordinary Insert keystrokes do not fetch full-document snapshots");
         check("cXYZat".equals(editor.text()),
                 "Insert mode forwards printable input to the host editor");
         key(executor, editor, "Esc", 5L);
