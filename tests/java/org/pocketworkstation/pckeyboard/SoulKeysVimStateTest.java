@@ -133,10 +133,10 @@ final class SoulKeysVimStateTest {
                 "star/hash falls forward to the next keyword when over punctuation");
         check(",".equals(SoulKeysVimSearch.wordUnderCursor("one, !!!", 3)),
                 "star/hash falls back to the non-blank word under the cursor");
-        check("latin漢字".equals(SoulKeysVimSearch.wordUnderCursor("latin漢字, next", 5)),
-                "star/hash treats adjacent Latin and CJK letters as one keyword");
-        check("next".equals(SoulKeysVimSearch.wordUnderCursor("x😀, next", 1)),
-                "star/hash skips a non-keyword emoji for the next keyword on the line");
+        check("漢字".equals(SoulKeysVimSearch.wordUnderCursor("latin漢字, next", 5)),
+                "star/hash treats a CJK word class as a separate keyword");
+        check("😀".equals(SoulKeysVimSearch.wordUnderCursor("x😀, next", 1)),
+                "star/hash recognizes emoji's distinct Vim word class");
         SoulKeysVimSearch partial = new SoulKeysVimSearch();
         match = partial.searchWord("cat scatter cat", 0, false, 1, false);
         check(match.found && match.offset == 5,
