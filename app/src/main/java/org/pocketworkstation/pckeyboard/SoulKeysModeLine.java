@@ -41,16 +41,19 @@ public final class SoulKeysModeLine {
         public final String suggestions;
         private final List<Component> components;
         public final int density;
+        public final int alignment;
 
         public Display(String label, String hint, String detail,
                 String position, String suggestions) {
             this(label, hint, detail, position, suggestions,
                     defaultComponents(label, hint, detail, position, suggestions),
-                    SoulKeysModeLineConfig.DEFAULT_DENSITY);
+                    SoulKeysModeLineConfig.DEFAULT_DENSITY,
+                    SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
         }
 
         private Display(String label, String hint, String detail,
-                String position, String suggestions, List<Component> components, int density) {
+                String position, String suggestions, List<Component> components,
+                int density, int alignment) {
             this.label = safe(label);
             this.hint = safe(hint);
             this.detail = safe(detail);
@@ -59,6 +62,7 @@ public final class SoulKeysModeLine {
             this.components = Collections.unmodifiableList(
                     new ArrayList<Component>(components));
             this.density = Math.max(0, Math.min(2, density));
+            this.alignment = Math.max(0, Math.min(2, alignment));
         }
 
         private static List<Component> defaultComponents(
@@ -103,7 +107,7 @@ public final class SoulKeysModeLine {
                 if (current != null) configured.add(current);
             }
             return new Display(label, hint, detail, position, suggestions,
-                    configured, config.density());
+                    configured, config.density(), config.alignment());
         }
 
         /** Returns a new snapshot with one component value replaced. */
@@ -147,7 +151,7 @@ public final class SoulKeysModeLine {
                 break;
             }
             return new Display(nextLabel, nextHint, nextDetail,
-                    nextPosition, nextSuggestions, updated, density);
+                    nextPosition, nextSuggestions, updated, density, alignment);
         }
     }
     private SoulKeysModeLine() {

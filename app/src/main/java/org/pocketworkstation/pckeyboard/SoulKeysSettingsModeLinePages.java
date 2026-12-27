@@ -26,7 +26,9 @@ final class SoulKeysSettingsModeLinePages {
                 host.prefs.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
                         SoulKeysModeLineConfig.DEFAULT_VISIBLE),
                 host.prefs.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_DENSITY));
+                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                host.prefs.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
     }
 
     private void saveModeLineConfig(SoulKeysModeLineConfig config) {
@@ -34,6 +36,7 @@ final class SoulKeysSettingsModeLinePages {
                 .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
                 .apply();
         host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
     }
@@ -112,6 +115,24 @@ final class SoulKeysSettingsModeLinePages {
             choices.addView(choice, params);
         }
         density.addView(choices, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+
+        LinearLayout alignment = host.section(root, "ROW ALIGNMENT",
+                "Position the visible components within the available row space.");
+        LinearLayout alignmentChoices = new LinearLayout(host);
+        alignmentChoices.setOrientation(LinearLayout.HORIZONTAL);
+        String[] alignments = {"Left", "Center", "Right"};
+        for (int value = 0; value < alignments.length; value++) {
+            final int selectedAlignment = value;
+            Button choice = host.action(alignments[value], config.alignment() == value,
+                    view -> saveModeLineConfig(currentModeLineConfig()
+                            .withAlignment(selectedAlignment)));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, host.dp(42), 1.0f);
+            if (value > 0) params.leftMargin = host.dp(5);
+            alignmentChoices.addView(choice, params);
+        }
+        alignment.addView(alignmentChoices, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
 
         Button reset = host.action("Reset mode-line defaults", false,

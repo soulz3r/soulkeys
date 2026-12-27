@@ -94,7 +94,8 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineConfig customized = reordered
                 .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
-                .withDensity(2);
+                .withDensity(2)
+                .withAlignment(2);
         check(!customized.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && !customized.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
                         && customized.isVisible(SoulKeysModeLine.ComponentId.MODE)
@@ -108,6 +109,7 @@ final class SoulKeysModeLineTest {
         check(configured.density == 2
                         && configured.component(SoulKeysModeLine.ComponentId.BRAND) == null
                         && configured.component(SoulKeysModeLine.ComponentId.SUGGESTIONS) == null
+                        && configured.alignment == 2
                         && configured.components().get(0).id
                                 == SoulKeysModeLine.ComponentId.POSITION,
                 "display snapshot applies order, visibility and density");
@@ -121,6 +123,12 @@ final class SoulKeysModeLineTest {
                         && !restored.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && restored.density() == 2,
                 "stored config removes duplicates, ignores unknown IDs and clamps density");
+
+
+        SoulKeysModeLineConfig rightAligned = defaults.withAlignment(2);
+        check(rightAligned.alignment() == 2
+                        && defaults.alignment() == SoulKeysModeLineConfig.DEFAULT_ALIGNMENT,
+                "row alignment is independently configurable without mutating the default snapshot");
 
         SoulKeysModeLineConfig hidden = defaults
                 .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)

@@ -11,11 +11,13 @@ public final class SoulKeysModeLineConfig {
     public static final String ORDER_KEY = "soulkeys_mode_line_order";
     public static final String VISIBILITY_KEY = "soulkeys_mode_line_visible";
     public static final String DENSITY_KEY = "soulkeys_mode_line_density";
+    public static final String ALIGNMENT_KEY = "soulkeys_mode_line_alignment";
     public static final String PROFILE_MAP_KEY = "soulkeys_mode_line_profile_map";
     public static final String DEFAULT_ORDER =
             "brand,mode,status,detail,suggestions,position,language";
     public static final String DEFAULT_VISIBLE = DEFAULT_ORDER;
     public static final int DEFAULT_DENSITY = 1;
+    public static final int DEFAULT_ALIGNMENT = 0;
 
     private static final SoulKeysModeLine.ComponentId[] COMPONENTS = {
         SoulKeysModeLine.ComponentId.BRAND,
@@ -30,23 +32,30 @@ public final class SoulKeysModeLineConfig {
     private final List<SoulKeysModeLine.ComponentId> order;
     private final Set<SoulKeysModeLine.ComponentId> visible;
     private final int density;
+    private final int alignment;
 
     private SoulKeysModeLineConfig(
             List<SoulKeysModeLine.ComponentId> order,
-            Set<SoulKeysModeLine.ComponentId> visible, int density) {
+            Set<SoulKeysModeLine.ComponentId> visible, int density, int alignment) {
         this.order = Collections.unmodifiableList(
                 new ArrayList<SoulKeysModeLine.ComponentId>(order));
         this.visible = Collections.unmodifiableSet(
                 new HashSet<SoulKeysModeLine.ComponentId>(visible));
         this.density = clamp(density, 0, 2);
+        this.alignment = clamp(alignment, 0, 2);
     }
 
     public static SoulKeysModeLineConfig defaults() {
-        return fromStorage(DEFAULT_ORDER, DEFAULT_VISIBLE, DEFAULT_DENSITY);
+        return fromStorage(DEFAULT_ORDER, DEFAULT_VISIBLE, DEFAULT_DENSITY, DEFAULT_ALIGNMENT);
     }
 
     public static SoulKeysModeLineConfig fromStorage(
             String encodedOrder, String encodedVisibility, int density) {
+        return fromStorage(encodedOrder, encodedVisibility, density, DEFAULT_ALIGNMENT);
+    }
+
+    public static SoulKeysModeLineConfig fromStorage(
+            String encodedOrder, String encodedVisibility, int density, int alignment) {
         ArrayList<SoulKeysModeLine.ComponentId> order =
                 new ArrayList<SoulKeysModeLine.ComponentId>();
         if (encodedOrder != null) {
@@ -73,7 +82,7 @@ public final class SoulKeysModeLineConfig {
                 if (id != null) visible.add(id);
             }
         }
-        return new SoulKeysModeLineConfig(order, visible, density);
+        return new SoulKeysModeLineConfig(order, visible, density, alignment);
     }
 
     private static SoulKeysModeLine.ComponentId component(String value) {
@@ -101,6 +110,16 @@ public final class SoulKeysModeLineConfig {
         return density;
     }
 
+    public int alignment() {
+        return alignment;
+    }
+
+    public SoulKeysModeLineConfig withAlignment(int value) {
+        int next = clamp(value, 0, 2);
+        return alignment == next ? this
+                : new SoulKeysModeLineConfig(order, visible, density, next);
+    }
+
     public SoulKeysModeLineConfig withVisibility(
             SoulKeysModeLine.ComponentId id, boolean enabled) {
         if (id == null || visible.contains(id) == enabled) return this;
@@ -108,7 +127,7 @@ public final class SoulKeysModeLineConfig {
                 new HashSet<SoulKeysModeLine.ComponentId>(visible);
         if (enabled) updated.add(id);
         else updated.remove(id);
-        return new SoulKeysModeLineConfig(order, updated, density);
+        return new SoulKeysModeLineConfig(order, updated, density, alignment);
     }
 
     /** Move one display component while keeping the globe action pinned last. */
@@ -124,12 +143,12 @@ public final class SoulKeysModeLineConfig {
                 new ArrayList<SoulKeysModeLine.ComponentId>(order);
         updated.remove(from);
         updated.add(to, id);
-        return new SoulKeysModeLineConfig(updated, visible, density);
+        return new SoulKeysModeLineConfig(updated, visible, density, alignment);
     }
 
     public SoulKeysModeLineConfig withDensity(int value) {
         int next = clamp(value, 0, 2);
-        return density == next ? this : new SoulKeysModeLineConfig(order, visible, next);
+        return density == next ? this : new SoulKeysModeLineConfig(order, visible, next, alignment);
     }
 
     public String orderStorage() {
