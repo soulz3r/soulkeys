@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-- **State:** 0.1.0 product work window started; initial repository audit is next.
+- **State:** 0.1.0 work window started; initial feature matrix committed; deeper runtime audit in progress.
 - **Integration branch:** `0.1.0-development`
 - **Baseline branch:** `0.0.8.7`
 - **Public release target/ceiling:** `0.1.0`
@@ -11,41 +11,55 @@
 - **Target end:** 2026-12-28 12:25:44 +06:00
 - **APK size ceiling:** 50 MiB (52,428,800 bytes)
 - **Current task:** `0.1.0-01` — full product and architecture audit
-- **Next action:** inspect the repository structure, current implementation, docs, tests, and build pipeline; create a feature matrix and dependency-aware execution queue.
+- **Next action:** finish runtime audit for globe tap/hold, mode-line actions, keyboard layout entry points, clipboard integration, and settings-to-runtime wiring; then begin the first dependency-ready implementation task.
 
 ## User's 0.1.0 product direction
 
 The user wants a complete, polished, feature-rich Android keyboard by public version 0.1.0, with no public version beyond 0.1.0. The requested feature scope is recorded in `WORKPLAN.md`, including:
-- Deep mode-line customization, presets inspired by established editors, functional clickable controls, globe tap/long-press behavior, animations, and optional loadable pets.
-- Improved Standard QWERTY keyboard and extensive user customization.
-- Emoji/Unicode browser, pinning/favorites, and terminal-layout access.
-- Real copy/cut/paste and clipboard experience.
-- Offline dictionary and completion/autocomplete in Standard and Terminal layouts.
+- Deep mode-line customization, editor-inspired presets, functional clickable controls, globe tap/long-press behavior, animations, and optional loadable pets.
+- Improved Standard QWERTY and extensive user customization.
+- Emoji/Unicode browser, search, recents, pinning, custom collections, and Terminal-layout access.
+- Real copy/cut/paste and a keyboard-accessible clipboard experience.
+- Offline dictionary and word completion/autocomplete in Standard and Terminal layouts.
 - A polished, expanded, organized Settings app.
-- Release hardening, privacy, tests, docs, and an APK no larger than 50 MiB.
+- Release hardening, privacy, tests, documentation, and an APK no larger than 50 MiB.
 
 The user's 500,000-line request is treated as a desire for a substantial product, not a literal code-volume target. Do not create filler, duplicate code, or generated bulk.
 
-## Repository setup and branch history
+## Repository and branch state
 
 - Created `0.1.0-development` from `0.0.8.7`.
 - Updated `AGENTS.md` to allow scoped `0.1.0-*` feature branches, preserve `main`, and enforce the public version ceiling.
 - Replaced the starter work plan with the comprehensive 0.1.0 feature plan.
-- This log and machine-readable state are being updated on `0.1.0-development`.
-- `main` remains untouched. The public version has not been changed.
+- Added [`docs/0.1.0-FEATURE-MATRIX.md`](docs/0.1.0-FEATURE-MATRIX.md) with the initial source-tree audit.
+- The active public VERSION remains `0.0.8.7` until the final 0.1.0 release preparation; no version above 0.1.0 is permitted.
+- `main` remains untouched.
+
+## Initial source audit findings
+
+- Recursive tree snapshot at the initial integration checkpoint: 336 tracked paths.
+- Existing mode-line foundation is substantial: component model/configuration, visual presets (27 listed in the 0.0.8.7 changelog), component ordering/visibility, dimensions, accent/style, and seven animation effects plus Off.
+- Mode-line interaction is partial: language-area hit testing and pending key-chord suggestion chips exist. Generic utility/action buttons and pets are not established by the inspected code.
+- The existing mode-line suggestions are pending key-chord hints, not lexical word prediction.
+- `SoulKeysCharacterPanel` is a curated list of 41 Unicode symbols, not a full emoji/Unicode search and favorites system.
+- Settings already contains snippets, text macros, and a manual clipboard shelf. Clipboard shelf capture is explicitly user-triggered. This is not yet a complete keyboard-accessible clipboard manager.
+- Standard QWERTY and Terminal layouts exist; the mode-line renderer/prepared-source integration is shared.
+- Settings, named profiles, and versioned backup/restore are substantial existing foundations and should be extended rather than replaced.
+- The architecture documents privacy restrictions for password/no-personalized-learning fields and terminal-owned buffers. New learning, completion, and clipboard features must preserve them.
+- The actual 0.1.0 APK size has not been measured.
 
 ## Session entries
 
-### 2026-12-28 00:25:44 +06:00 — 0.1.0 task intake and planning
+### 2026-12-28 00:25:44 +06:00 — 0.1.0 task intake and initial source audit
 
-- **Task:** Translate the user's product brief into an actionable 0.1.0 roadmap.
-- **Changes:** Created `0.1.0-development`; updated `AGENTS.md` and `WORKPLAN.md`; set the requested 12-hour window and 50 MiB APK ceiling.
-- **Verification:** The new branch was created from `0.0.8.7`; repository files were fetched from the new branch before updating. Further verification is pending.
-- **CI:** Not run. Do not wait for CI before proceeding with independent work.
-- **Device:** No physical-device testing performed.
-- **Commit:** See branch history for the planning commits.
-- **Blockers:** A 12-hour uninterrupted ChatGPT Work run or automatic relaunch cannot be guaranteed by this environment. Repository checkpoints support manual continuation.
-- **Next:** Complete repository and architecture audit, then implement in dependency order.
+- **Task:** Translate the user's product brief into an actionable 0.1.0 roadmap and inspect the repository's feature foundations.
+- **Changes:** Created `0.1.0-development`; updated `AGENTS.md`, `WORKPLAN.md`, `.work/state.json`, and this log; added `docs/0.1.0-FEATURE-MATRIX.md`.
+- **Verification:** Confirmed the branch was created from `0.0.8.7`; fetched the new branch's work files; fetched the recursive Git tree (336 paths); inspected architecture/roadmap/release docs and core mode-line, character-panel, Settings, profile, backup, productivity, and prepared-source files.
+- **CI:** Not run. Continue independent work without waiting for in-progress CI.
+- **Device:** No physical-device testing performed in this run.
+- **Commit:** Planning and audit commits are on `0.1.0-development`; see branch history.
+- **Blockers:** This environment cannot guarantee a 12-hour uninterrupted ChatGPT Work session or automatically relaunch a new Work run. Repository checkpoints support continuation, not autonomous relaunch.
+- **Next:** Finish runtime route and settings wiring audit; then implement features in dependency order.
 
 ## Entry template
 
