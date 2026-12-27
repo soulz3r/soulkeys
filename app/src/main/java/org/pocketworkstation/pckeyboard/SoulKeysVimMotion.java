@@ -454,18 +454,23 @@ public final class SoulKeysVimMotion {
         if (toEnd) {
             if (pos < text.length() && isWord(text, pos, big)) {
                 int next = nextBoundary(text, pos);
-                if (next >= text.length() || !isWord(text, next, big)) {
-                    pos = next;
-                } else {
+                if (next < text.length() && isWord(text, next, big)) {
                     while (next < text.length() && isWord(text, next, big)) {
                         pos = next;
                         next = nextBoundary(text, pos);
                     }
                     return pos;
                 }
-            }
-            while (pos < text.length() && !isWord(text, pos, big)) {
-                pos = nextBoundary(text, pos);
+                int following = next;
+                while (following < text.length() && !isWord(text, following, big)) {
+                    following = nextBoundary(text, following);
+                }
+                if (following >= text.length()) return pos;
+                pos = following;
+            } else {
+                while (pos < text.length() && !isWord(text, pos, big)) {
+                    pos = nextBoundary(text, pos);
+                }
             }
             if (pos >= text.length()) return text.length();
             while (nextBoundary(text, pos) < text.length()
