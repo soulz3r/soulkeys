@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.8.5 — Independent Vim modal editing engine (development)
+
+- Start the dedicated Vim engine milestone on the published 0.0.8.4 baseline.
+- Specify the Normal, Insert, Replace, Visual and Operator-pending state model, composable counts, typed motions, operators, text objects, registers, marks, search, independent undo and dot-repeat in `docs/VIM.md`.
+- Require grapheme-safe cursor/edit boundaries, explicit Android editor capabilities, terminal ownership and strict password/no-personalized-learning protections.
+- Keep Vim resolution and execution independent from the Emacs dispatcher and require touch/hardware behavioral parity.
+
+
 ## 0.0.8.4 — Beginner-friendly editing tutorials and configuration (development)
 
 ### Reliability and integration
