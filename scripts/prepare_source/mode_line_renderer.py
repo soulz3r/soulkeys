@@ -59,6 +59,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             paint.setTextSize(7.7f * unit * scale);
             break;
         case ENGINE:
+        case LAYOUT:
             paint.setColor(accentColor);
             paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
             paint.setTextSize(8.0f * unit * scale);
@@ -108,6 +109,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             return Math.min(68.0f * unit * scale, width);
         }
         if (component.id == SoulKeysModeLine.ComponentId.ENGINE
+                || component.id == SoulKeysModeLine.ComponentId.LAYOUT
                 || component.id == SoulKeysModeLine.ComponentId.SELECTION
                 || component.id == SoulKeysModeLine.ComponentId.SEARCH
                 || component.id == SoulKeysModeLine.ComponentId.PREFIX
@@ -278,6 +280,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             boolean pill = component.id == SoulKeysModeLine.ComponentId.MODE
                     || component.id == SoulKeysModeLine.ComponentId.STATUS
                     || component.id == SoulKeysModeLine.ComponentId.ENGINE
+                    || component.id == SoulKeysModeLine.ComponentId.LAYOUT
                     || component.id == SoulKeysModeLine.ComponentId.SELECTION
                     || component.id == SoulKeysModeLine.ComponentId.SEARCH
                     || component.id == SoulKeysModeLine.ComponentId.PREFIX
