@@ -220,7 +220,18 @@ public final class SoulKeysModeLine {
             if (markSet) return new Display("E", "MARK", "SET", position, "");
             return new Display("E", "", "", position, "");
         }
-        return new Display("S", "HOST", "KEYS", "", "");
+        if (restricted) return new Display("S", "PRIVATE", "PROTECTED", "", "");
+        if (terminalOwned) return new Display("S", "HOST", "TERMINAL", "", "");
+        if (searching) return new Display("S",
+                searchBackward ? "REVERSE" : "SEARCH", compact(searchQuery, 12),
+                position, "");
+        if (pendingPrefix != null && !pendingPrefix.isEmpty()) {
+            return new Display("S", pendingPrefix.toUpperCase(), "", position, suggestions);
+        }
+        if (controlHeld) return new Display("S", "CTRL", "HELD", position, "");
+        if (altHeld) return new Display("S", "ALT", "HELD", position, "");
+        if (markSet) return new Display("S", "MARK", "SET", position, "");
+        return new Display("S", "", "", position, suggestions);
     }
 
     /** Compact line/column position calculated only from a complete, permitted editor snapshot. */
