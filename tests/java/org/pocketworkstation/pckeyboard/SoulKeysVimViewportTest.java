@@ -114,7 +114,7 @@ final class SoulKeysVimViewportTest {
                 row(11,14,60,80,stops(11,0,12,10,13,20,14,30)),
                 row(15,18,80,100,stops(15,0,16,10,17,20,18,30)));
         check(wrapped.isValidFor(wrappedSnapshot),"wrapped logical lines form a valid viewport");
-        move=wrapped.move(wrappedText,4,"H",1,Float.NaN);
+        SoulKeysVimMotion.Move move=wrapped.move(wrappedText,4,"H",1,Float.NaN);
         check(move.supported&&move.target==0&&move.linewise,
                 "H counts visible logical lines, not wrapped display rows");
         move=wrapped.move(wrappedText,4,"M",1,Float.NaN);

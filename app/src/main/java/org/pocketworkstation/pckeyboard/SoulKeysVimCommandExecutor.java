@@ -1692,6 +1692,8 @@ public final class SoulKeysVimCommandExecutor {
             } else {
                 SoulKeysVimMotion.Move move = resolveMotion(before.text,
                         before.point(), lastChange.motion, repetitions, true, editor, before);
+                if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
+                if (!move.found) return SoulKeysCommandResult.NO_OP;
                 range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
             }
             if (range == null) return SoulKeysCommandResult.NO_OP;
@@ -1713,6 +1715,8 @@ public final class SoulKeysVimCommandExecutor {
             } else {
                 SoulKeysVimMotion.Move move = resolveMotion(before.text,
                         before.point(), lastChange.motion, repetitions, true, editor, before);
+                if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
+                if (!move.found) return SoulKeysCommandResult.NO_OP;
                 range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
             }
             if (range == null || range.isEmpty()) return SoulKeysCommandResult.NO_OP;
