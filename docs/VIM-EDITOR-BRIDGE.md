@@ -23,6 +23,21 @@ The Binder call is synchronous. It must be a fast cache read: do not measure or 
 
 The request carries document length, selection offsets and a 64-bit FNV-1a fingerprint over UTF-16 code units. The fingerprint is a consistency token, not a cryptographic privacy or security boundary.
 
+## Wire protocol
+
+The interface descriptor is `org.soulz3r.soulkeys.IVimViewportBridge`; the query transaction is `IBinder.FIRST_CALL_TRANSACTION` (code 1). The caller sends a synchronous transaction (flags 0) with the interface token followed by: `int documentLength`, `int selectionStart`, `int selectionEnd`, `long documentFingerprint`.
+
+The reply begins with `writeNoException()`, then an `int` presence flag. Zero means no usable map. One is followed by this exact sequence:
+
+1. `long layoutRevision`
+2. `int documentLength`, `int selectionStart`, `int selectionEnd`, `long documentFingerprint`
+3. `float editorLeft`, `float editorRight`, `float editorTop`, `float editorBottom`
+4. `int cursorRow`, `int visibleFirstRow`, `int visibleLastRow`, `int rowCount`
+5. For each row: `int startOffset`, `int endOffset`, `float top`, `float bottom`, `float baseline`, `int stopCount`
+6. For each caret stop in that row: `int offset`, `float x`
+
+The built-in `SoulKeysVimViewportBridge` implements this wire protocol for hosts that can compile against the shared Java API. A separate editor app that cannot depend on that class can implement the descriptor and transaction directly using the field order above. Reject unknown interface tokens, malformed requests and stale cached maps; return a null presence flag rather than approximating the geometry.
+
 ## Layout model
 
 All offsets are UTF-16 indices into the exact complete snapshot, and every selectable offset must be an extended-grapheme boundary. Coordinates are editor-local pixels.
@@ -41,7 +56,7 @@ The viewport also contains a layout revision, editor bounds, the row containing 
 - `g$`: final grapheme on the current or counted visual row; inclusive.
 - `H` / `M` / `L`: first non-blank position on the count-selected top / middle / bottom visible row; linewise.
 
-A target outside the bounded row map is unsupported. The host should include enough adjacent rows to handle ordinary count values without exporting the entire document layout.
+A target outside the bounded row map is unsupported. The host should include enough adjacent rows to handle ordinary count values without exporting the entire document layout. Visual Block mode currently rejects viewport-dependent motions because the block editing engine still represents logical-line rectangles, not wrapped display-row rectangles.
 
 ## Layout sources and lifecycle
 
