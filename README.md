@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. SoulKeys 0.0.8.3 is published as a signed GitHub pre-release. The 0.0.8.3 Emacs command executor and behavioral tests are complete; 0.0.8.4 is rebuilding the learning experience into a beginner-friendly tutorial system with chapter pages, individual lesson pages, dedicated practice and cross-mode comparisons. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
+> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. The 0.0.8.3 Emacs command executor and behavioral tests are complete; 0.0.8.4 is rebuilding the learning experience into a beginner-friendly tutorial system with chapter pages, individual lesson pages, dedicated practice and cross-mode comparisons. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
 
 ## Current state
 
@@ -161,6 +161,14 @@ The local verification script combines shell/Python syntax checks, foundation te
 ~~~sh
 bash scripts/test-local.sh
 ~~~
+
+To run the Settings Activity smoke test on an attached Android emulator after the local build:
+
+~~~sh
+bash scripts/test-local.sh --emulator
+~~~
+
+The emulator smoke test uses a temporary Java-only APK copy with native libraries removed. It verifies Settings navigation and cached UI state; it does not verify the IME engine or native dictionary library.
 
 No automated build can replace checking the installed keyboard in real Android editors. Physical-device behavior, touch modifier handling, and host-specific <code>InputConnection</code> behavior still require hands-on verification.
 
