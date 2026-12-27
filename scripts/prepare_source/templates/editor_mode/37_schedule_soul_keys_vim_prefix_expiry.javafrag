@@ -1,0 +1,18 @@
+    private void scheduleSoulKeysVimPrefixExpiry(final String pendingSequence) {
+        final LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null || pendingSequence == null || pendingSequence.isEmpty()) return;
+        view.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!pendingSequence.equals(mSoulKeysVimCommandExecutor.engine().pendingSequence())) {
+                    return;
+                }
+                SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
+                        getCurrentInputConnection(), getCurrentInputEditorInfo(), false);
+                if (mSoulKeysVimCommandExecutor.expire(
+                        android.os.SystemClock.uptimeMillis(), editor)) {
+                    updateSoulKeysModeLine();
+                }
+            }
+        }, SoulKeysVimKeymap.PREFIX_TIMEOUT_MS + 25L);
+    }
