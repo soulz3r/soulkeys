@@ -36,8 +36,30 @@ public final class SoulKeysPreferences {
         return getEditorEngine(preferences).legacyPreferenceValue();
     }
 
+    private static void migrateModeLineDefaults(SharedPreferences preferences) {
+        String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
+        String order = readString(preferences, SoulKeysModeLineConfig.ORDER_KEY);
+        String visible = readString(preferences, SoulKeysModeLineConfig.VISIBILITY_KEY);
+        String previousOrder =
+                "brand,mode,status,detail,suggestions,position,custom,language";
+        String previousVisible =
+                "brand,mode,status,detail,suggestions,position,language";
+        boolean defaultPreset = preset == null || "phosphor".equals(preset);
+        boolean defaultOrder = order == null || previousOrder.equals(order);
+        boolean defaultVisibility = visible == null || previousVisible.equals(visible);
+        if (defaultPreset && defaultOrder && defaultVisibility) {
+            preferences.edit()
+                    .putString(SoulKeysModeLineConfig.ORDER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ORDER)
+                    .putString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_VISIBLE)
+                    .apply();
+        }
+    }
+
     public static void migrate(SharedPreferences preferences) {
         if (preferences == null) return;
+        migrateModeLineDefaults(preferences);
         SoulKeysKeyboardSettings.migrateDefaults(preferences);
         SoulKeysModes.KeyboardLayout layout = getKeyboardLayout(preferences);
         SoulKeysModes.EditorEngine engine = getEditorEngine(preferences);
