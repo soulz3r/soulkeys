@@ -294,7 +294,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     void addOptionTiles(LinearLayout parent, String preference,
             String defaultValue, String[] values, String[] labels) {
-        settingsControls.addOptionTiles(parent, preference, defaultValue, values, labels);
+        settingsUiComponents.addOptionTiles(parent, preference, defaultValue, values, labels);
     }
 
     String soundCategoryForPack(String pack) {
