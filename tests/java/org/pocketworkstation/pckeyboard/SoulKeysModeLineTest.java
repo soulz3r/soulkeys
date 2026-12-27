@@ -224,5 +224,20 @@ final class SoulKeysModeLineTest {
                         && terminal.componentText(SoulKeysModeLine.ComponentId.POSITION).isEmpty()
                         && terminal.componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS).isEmpty(),
                 "terminal-owned editor state does not leak into the mode line");
+
+        SoulKeysModeLine.Display standard = SoulKeysModeLine.describe(
+                "default", false, false, "", false, false, "",
+                false, false, false, "Ln 3 · Col 7", "");
+        check(standard.hint.isEmpty() && standard.detail.isEmpty()
+                        && "Ln 3 · Col 7".equals(standard.position),
+                "Standard mode has no idle READY/HOST status and retains permitted cursor position");
+        SoulKeysModeLine.Display standardPrivate = SoulKeysModeLine.describe(
+                "default", false, true, "", false, false, "",
+                false, false, false, "SECRET", "SECRET");
+        check("PRIVATE".equals(standardPrivate.hint)
+                        && "PROTECTED".equals(standardPrivate.detail)
+                        && standardPrivate.position.isEmpty()
+                        && standardPrivate.suggestions.isEmpty(),
+                "Standard mode also protects restricted fields");
     }
 }
