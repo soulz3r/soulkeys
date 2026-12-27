@@ -385,8 +385,9 @@ if default_visible_match is None:
 default_visible = set(default_visible_match.group(1).split(","))
 if default_visible.intersection({"brand", "mode", "status", "language"}):
     sys.exit("The default mode line must not show a brand/mode icon, READY state or language icon.")
-if "engine" not in default_visible:
-    sys.exit("The default mode line must identify the active editor engine as text.")
+if not {"engine", "detail", "selection", "search", "prefix",
+        "modifiers", "position", "suggestions"}.issubset(default_visible):
+    sys.exit("The default mode line must expose its live contextual components.")
 preset_default_match = re.search(
     r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_presets_source
 )
