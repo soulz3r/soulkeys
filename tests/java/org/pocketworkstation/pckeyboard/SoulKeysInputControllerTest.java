@@ -320,7 +320,7 @@ final class SoulKeysInputControllerTest {
     }
 
     static void run() {
-        testSoulKeysInputState;
-        testNormalizedInputController;
+        testSoulKeysInputState();
+        testNormalizedInputController();
     }
 }
