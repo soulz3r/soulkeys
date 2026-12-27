@@ -161,6 +161,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
             vibrate();
             playKeyClick(primaryCode);
         }
+        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+            mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();
+        }
         mSoulKeysSoftInputAdapter.onPress(primaryCode, Integer.toString(primaryCode),
                 android.os.SystemClock.uptimeMillis(),
                 android.view.ViewConfiguration.getDoubleTapTimeout());
