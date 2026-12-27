@@ -107,9 +107,9 @@
                 + (mModAlt ? "ALT" : "");
         display = display.with(SoulKeysModeLine.ComponentId.ENGINE, engineName);
         display = display.with(SoulKeysModeLine.ComponentId.SELECTION,
-                mSoulKeysMark >= 0 ? "MARK" : "");
+                !restricted && !terminalOwned && mSoulKeysMark >= 0 ? "MARK" : "");
         display = display.with(SoulKeysModeLine.ComponentId.SEARCH,
-                mSoulKeysSearchActive && !restricted
+                mSoulKeysSearchActive && !restricted && !terminalOwned
                         ? "SEARCH " + mSoulKeysSearchQuery : "");
         display = display.with(SoulKeysModeLine.ComponentId.PREFIX,
                 !restricted && !terminalOwned ? pendingPrefix : "");
