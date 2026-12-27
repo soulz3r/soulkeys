@@ -24,9 +24,14 @@ final class SoulKeysModeLineTest {
             SoulKeysModeLine.ComponentId.BRAND,
             SoulKeysModeLine.ComponentId.MODE,
             SoulKeysModeLine.ComponentId.STATUS,
+            SoulKeysModeLine.ComponentId.ENGINE,
             SoulKeysModeLine.ComponentId.DETAIL,
             SoulKeysModeLine.ComponentId.SUGGESTIONS,
             SoulKeysModeLine.ComponentId.POSITION,
+            SoulKeysModeLine.ComponentId.SELECTION,
+            SoulKeysModeLine.ComponentId.SEARCH,
+            SoulKeysModeLine.ComponentId.PREFIX,
+            SoulKeysModeLine.ComponentId.MODIFIERS,
             SoulKeysModeLine.ComponentId.CUSTOM,
             SoulKeysModeLine.ComponentId.LANGUAGE
         };
@@ -40,7 +45,7 @@ final class SoulKeysModeLineTest {
         }
         check(">_".equals(display.componentText(SoulKeysModeLine.ComponentId.BRAND))
                         && "⌘".equals(display.componentText(SoulKeysModeLine.ComponentId.MODE))
-                        && "READY".equals(display.componentText(SoulKeysModeLine.ComponentId.STATUS))
+                        && display.componentText(SoulKeysModeLine.ComponentId.STATUS).isEmpty()
                         && "Ln 4 · Col 12".equals(
                                 display.componentText(SoulKeysModeLine.ComponentId.POSITION)),
                 "renderer-facing component values reflect the active editor snapshot");
@@ -85,20 +90,30 @@ final class SoulKeysModeLineTest {
 
     private static void testUserConfiguration() {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
-        check(defaults.order().size() == 8
-                        && defaults.order().get(7) == SoulKeysModeLine.ComponentId.LANGUAGE
-                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.CUSTOM
+        check(defaults.order().size() == 13
+                        && defaults.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE
+                        && defaults.order().get(8) == SoulKeysModeLine.ComponentId.CUSTOM
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SEARCH)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.MODIFIERS)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.BRAND)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.MODE)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.STATUS)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.CUSTOM),
-                "default component order keeps language at the trailing edge");
+                "default layout exposes live context without icons, READY state or language control");
 
         SoulKeysModeLineConfig reordered = defaults
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1);
         check(reordered.order().get(0) == SoulKeysModeLine.ComponentId.POSITION
-                        && reordered.order().get(7) == SoulKeysModeLine.ComponentId.LANGUAGE,
+                        && reordered.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE,
                 "component ordering is configurable while globe remains pinned");
 
         SoulKeysModeLineConfig customized = reordered
@@ -128,7 +143,7 @@ final class SoulKeysModeLineTest {
                 "status,mode,status,invalid", "mode,language", 99);
         check(restored.order().get(0) == SoulKeysModeLine.ComponentId.STATUS
                         && restored.order().get(1) == SoulKeysModeLine.ComponentId.MODE
-                        && restored.order().get(7) == SoulKeysModeLine.ComponentId.LANGUAGE
+                        && restored.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE
                         && restored.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && !restored.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && restored.density() == 2,
@@ -144,9 +159,15 @@ final class SoulKeysModeLineTest {
                 .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.MODE, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.STATUS, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.ENGINE, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.DETAIL, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.POSITION, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.SELECTION, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.SEARCH, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.PREFIX, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.MODIFIERS, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.CUSTOM, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.LANGUAGE, false);
         check(hidden.visibilityStorage().isEmpty(),
                 "users can hide every component label while globe hit target remains independent");
