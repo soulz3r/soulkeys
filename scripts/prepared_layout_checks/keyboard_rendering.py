@@ -43,7 +43,6 @@ for marker in (
     "ComponentId.SUGGESTIONS",
     "ComponentId.POSITION",
     "ComponentId.LANGUAGE",
-    "ComponentId.CUSTOM",
     "components.get(i).priority",
     "display.density",
     "display.alignment",
