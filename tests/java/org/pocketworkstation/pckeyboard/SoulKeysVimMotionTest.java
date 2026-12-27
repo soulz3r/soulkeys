@@ -250,7 +250,7 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abcxdef", 6, "Tx", 1, -1, false);
         check(move.supported && move.found && move.target == 4 && move.inclusive,
                 "T is inclusive when landing after a backward find");
-        range = SoulKeysVimMotion.operatorRange("abXcdXef", 7,
+        SoulKeysVimMotion.Range range = SoulKeysVimMotion.operatorRange("abXcdXef", 7,
                 SoulKeysVimMotion.move("abXcdXef", 7, "FX", 1, -1, false));
         check(range != null && range.start == 5 && range.end == 8,
                 "dF includes both the found grapheme and the cursor grapheme");
