@@ -243,14 +243,14 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("prefix (inner)", 0, "%", 1, -1, false);
         check(move.found && move.target == 13,
                 "percent searches forward when the cursor is not on a delimiter");
-        move = SoulKeysVimMotion.move("first line\\n(second)", 0, "%", 1, -1, false);
+        move = SoulKeysVimMotion.move("first line\n(second)", 0, "%", 1, -1, false);
         check(!move.found && move.target == 0,
                 "percent never searches for its starting delimiter on a later line");
-        String multiline = "(outer\\n(inner)\\nend)";
+        String multiline = "(outer\n(inner)\nend)";
         move = SoulKeysVimMotion.move(multiline, 0, "%", 1, -1, false);
         check(move.found && move.target == multiline.length() - 1,
                 "percent follows a delimiter pair across logical lines");
-        String quoted = "\\\"(ignored)\\\" (real)";
+        String quoted = "\"(ignored)\" (real)";
         move = SoulKeysVimMotion.move(quoted, 0, "%", 1, -1, false);
         check(move.found && move.target == quoted.lastIndexOf(')'),
                 "percent skips matching brackets inside quoted strings");
