@@ -436,6 +436,15 @@ for shared_input in (
         'renderer_source = view_source',
         'manifest_source = read_prepared_source(',
         'application = manifest.find("application")'):
+for implementation_owner in (
+        "editing_source = editing_path.read_text(encoding=\"utf-8\")",
+        "method = editing_source.find(method_marker)",
+):
+    if implementation_owner not in (CHECK_PACKAGE / "readline_editor.py").read_text(
+            encoding="utf-8"):
+        fail("Readline word-edit checks must inspect the implementation owner: "
+             + implementation_owner)
+
     if shared_input not in check_common_source:
         fail("prepared-layout common context is missing explicit input: " + shared_input)
 
@@ -510,5 +519,8 @@ if 'APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"' not in smoke_sou
     fail("emulator smoke test must use the APK name derived from VERSION")
 if "soulkeys-0.0.5.apk" in smoke_source:
     fail("emulator smoke test still points at an obsolete APK")
+if "assert_edit_text_value()" not in smoke_source or (
+        'assert_edit_text_value "keyboard"' not in smoke_source):
+    fail("emulator smoke test must verify Settings search state survives cached navigation")
 
 print("[OK] Modular source-preparation structure is consistent.")

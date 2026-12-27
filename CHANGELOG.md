@@ -3,6 +3,9 @@
 ## 0.0.8.4 — Emacs learning and configuration (development)
 
 
+- Correct the Readline prepared-source audit to inspect the editing helper that owns the bounded word-deletion implementation rather than matching the public facade first.
+- Extend the emulator Settings smoke test to verify that a live Search query survives opening a result and navigating back to the cached Search page.
+
 - Cache a bounded set of recent Settings page view trees so returning to a page preserves scroll, focus and practice state when preferences are unchanged.
 - Invalidate cached Settings pages whenever persisted preferences change, preventing stale controls or previews after profile apply, reset or backup restore.
 - Replace destructive remove-all page swaps with animated outgoing/incoming transitions and targeted page-host resizing.

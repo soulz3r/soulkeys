@@ -110,6 +110,28 @@ input_text() {
     sleep 1
 }
 
+assert_edit_text_value() {
+    local expected="$1"
+    adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
+    local actual
+    actual="$(adb shell cat /sdcard/soulkeys-window.xml | tr -d '\\r' | python3 -c '
+import sys
+import xml.etree.ElementTree as ET
+root = ET.fromstring(sys.stdin.read())
+matches = [node for node in root.iter("node")
+           if "EditText" in node.get("class", "")
+           and node.get("enabled", "true") == "true"]
+if len(matches) != 1:
+    raise SystemExit("Expected exactly one enabled EditText, found " + str(len(matches)))
+print(matches[0].get("text", ""))
+')"
+    if [[ "$actual" != "$expected" ]]; then
+        echo "[ERROR] Expected cached EditText value '$expected', got '$actual'." >&2
+        adb shell cat /sdcard/soulkeys-window.xml >&2 || true
+        exit 1
+    fi
+}
+
 settings_back_top() {
     adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
     adb shell cat /sdcard/soulkeys-window.xml | tr -d '\r' | python3 -c '
@@ -180,9 +202,15 @@ assert_active "$SETTINGS"
 tap_text "Navigate back"
 assert_active "$SETTINGS"
 
-# Search must render results and route into the requested settings section.
+# Search page view state must survive navigation into a result and back.
 tap_text "⌕   Search settings"
 assert_active "$SETTINGS"
+input_text "Search keyboard, motion, theme, sound…" "keyboard"
+tap_text "Keyboard"
+assert_active "$SETTINGS"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+assert_edit_text_value "keyboard"
 
 for page in "Keyboard" "Appearance" "Motion lab" "Sound library" "Touch response" "Profiles" "Productivity" "System" "Accessibility"; do
     tap_text "$page"

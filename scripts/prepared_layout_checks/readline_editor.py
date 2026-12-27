@@ -58,6 +58,8 @@ for marker in (
     if marker not in readline_source:
         sys.exit(f"Numeric Emacs kill-line boundary support is missing: {marker}")
 
+editing_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineEditing.java"
+editing_source = editing_path.read_text(encoding="utf-8")
 word_edit_guards = (
     ("static Edit deleteWhitespaceWordsBefore(", "hasCompleteWhitespaceWordBefore(remaining, remainingWindow)"),
     ("static Edit deleteWhitespaceWordsAfter(", "hasCompleteWhitespaceWordAfter(remaining, remainingWindow)"),
@@ -65,9 +67,9 @@ word_edit_guards = (
     ("static Edit deleteWordsAfter(", "hasCompleteWordAfter(remaining, remainingWindow)"),
 )
 for method_marker, guard_marker in word_edit_guards:
-    method = readline_source.find(method_marker)
-    if method < 0 or guard_marker not in readline_source[method:method + 1800]:
-        sys.exit(f"Shared word edit is missing its complete-window guard: {method_marker}")
+    method = editing_source.find(method_marker)
+    if method < 0 or guard_marker not in editing_source[method:method + 2400]:
+        sys.exit(f"Shared word edit implementation is missing its complete-window guard: {method_marker}")
 if "SoulKeysReadline.killLineAfter(after, argument, 2048)" not in ime_source:
     sys.exit("Positive numeric C-k does not use the shared bounded line edit plan.")
 if "SoulKeysReadline.killLineBefore(before, argument, 2048)" not in ime_source:
