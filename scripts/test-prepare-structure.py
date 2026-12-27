@@ -448,6 +448,11 @@ for module_name in (
     if "from .common import *" not in module_source:
         fail("prepared-layout suite must import its explicit common context: " + module_name)
 
+dispatch_check_source = (CHECK_PACKAGE / "ime_command_dispatch.py").read_text(
+    encoding="utf-8")
+if r"mKeyboardSwitcher.onKey(primaryCode);\\n" in dispatch_check_source:
+    fail("touch modifier regression check must match a real newline, not a literal backslash-n")
+
 smoke_source = (ROOT / "scripts/smoke-settings-emulator.sh").read_text(encoding="utf-8")
 if 'APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"' not in smoke_source:
     fail("emulator smoke test must use the APK name derived from VERSION")
