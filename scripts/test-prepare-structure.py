@@ -486,6 +486,9 @@ for page_module in (
              + page_module)
 if 'activity += "\\n" + page_path.read_text(encoding="utf-8")' not in runtime_check_source:
     fail("Settings customization source aggregation must preserve real line boundaries")
+if "void renderPage(String requestedPage)" not in runtime_check_source or (
+        "renderPage(currentPage)" in runtime_check_source):
+    fail("Settings navigation checks must match the current renderPage API")
 
 sound_settings_source = (JAVA_SOURCE / "SoulKeysSettingsMotionSoundPages.java").read_text(
     encoding="utf-8")
