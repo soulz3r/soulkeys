@@ -479,10 +479,17 @@ if "if marker not in prepare_source:" in settings_check_source:
 
 practice_check_source = (CHECK_PACKAGE / "practice_input.py").read_text(
     encoding="utf-8")
-if 'ime_source.count(\'getString("soulkeys_mode_line_layout", "seventh")\')' not in practice_check_source:
-    fail("seventh-row occurrence checks must inspect the generated IME source")
-if "prepare_source.count(" in practice_check_source:
-    fail("generated IME defaults must not be counted in the preparation orchestrator")
+if '"soulkeys_mode_line_layout" not in ime_source' not in practice_check_source:
+    fail("prepared IME checks must verify use of the canonical mode-line preference")
+for marker in (
+        'keyboard_settings_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"',
+        'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
+        'editor.putString("soulkeys_mode_line_layout", "seventh");'):
+    if marker not in practice_check_source:
+        fail("seventh-row defaults and migration must be checked in their canonical owner: "
+             + marker)
+if "ime_source.count(" in practice_check_source:
+    fail("prepared IME behavior must not be defined by literal occurrence counts")
 
 runtime_check_source = (CHECK_PACKAGE / "runtime_foundation.py").read_text(
     encoding="utf-8")
