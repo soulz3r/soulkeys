@@ -776,15 +776,19 @@ public final class SoulKeysVimCommandExecutor {
             marks.set(command.target.charAt(0), before.point());
             return SoulKeysCommandResult.EXECUTED;
         }
-        if ("jump-mark-line".equals(action) || "jump-mark-exact".equals(action)) {
-            if (before == null || command.target == null || command.target.length() != 1) {
-                return SoulKeysCommandResult.UNSUPPORTED;
-            }
-            Integer position = marks.jump(command.target.charAt(0));
+        if ("jump-mark-line".equals(action) || "jump-mark-exact".equals(action)
+                || "jump-previous-context-line".equals(action)
+                || "jump-previous-context-exact".equals(action)) {
+            if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
+            boolean previousContext = action.startsWith("jump-previous-context-");
+            Integer position = previousContext ? marks.previousContext()
+                    : command.target == null || command.target.length() != 1
+                            ? null : marks.jump(command.target.charAt(0));
             if (position == null || position < 0 || position > before.text.length()) {
                 return SoulKeysCommandResult.NO_OP;
             }
-            int target = "jump-mark-line".equals(action)
+            boolean linewise = action.endsWith("-line");
+            int target = linewise
                     ? firstNonBlank(before.text, SoulKeysVimMotion.lineStart(before.text, position),
                             SoulKeysVimMotion.lineEnd(before.text, position))
                     : position;
