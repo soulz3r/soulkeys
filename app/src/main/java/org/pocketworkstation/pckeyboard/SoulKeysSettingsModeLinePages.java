@@ -38,6 +38,10 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
                 .apply();
+        String profileId = SoulKeysProfileStore.activeId(host.prefs);
+        if (profileId != null) {
+            SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
+        }
         host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
     }
 

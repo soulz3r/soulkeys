@@ -428,7 +428,7 @@ if '"Akko Lavenders is selected when no sound pack has been saved.' not in motio
 
 for marker in (
     'host.section(root, "DEDICATED SEVENTH ROW"',
-    '"Space always inserts a normal space."',
+    'Space always inserts a normal space.',
     'host.section(root, "GLOBE CONTROL"',
 ):
     if marker not in keyboard_pages_source:
