@@ -162,6 +162,11 @@ public final class SoulKeysVimMotion {
                     0, false, true);
         }
 
+        if ("go".equals(motion)) {
+            int target = utf8ByteOffset(text, repetitions);
+            return supported(target, column(text, target), false, false);
+        }
+
         if (isWordMotion(motion)) {
             int target = cursor;
             for (int i = 0; i < repetitions; i++) {
@@ -303,6 +308,25 @@ public final class SoulKeysVimMotion {
     public static boolean isNonBlankAt(String text, int offset) {
         return text != null && offset >= 0 && offset < text.length()
                 && !isVimWhitespace(text.codePointAt(offset));
+    }
+
+    /** Converts Vim's one-based UTF-8 byte position into a safe UTF-16 cursor. */
+    public static int utf8ByteOffset(String text, int oneBasedByte) {
+        if (text == null || text.isEmpty()) return 0;
+        int wanted = Math.max(1, oneBasedByte) - 1;
+        int byteOffset = 0;
+        for (int offset = 0; offset < text.length();) {
+            if (byteOffset >= wanted) return snapToBoundary(text, offset);
+            int codePoint = text.codePointAt(offset);
+            int charCount = Character.charCount(codePoint);
+            int byteCount = codePoint <= 0x7F ? 1
+                    : codePoint <= 0x7FF ? 2
+                    : codePoint <= 0xFFFF ? 3 : 4;
+            if (wanted < byteOffset + byteCount) return snapToBoundary(text, offset);
+            byteOffset += byteCount;
+            offset += charCount;
+        }
+        return text.length();
     }
 
     public static int graphemeCount(String text) {
