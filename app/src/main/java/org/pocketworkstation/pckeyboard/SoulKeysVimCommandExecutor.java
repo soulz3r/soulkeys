@@ -901,10 +901,15 @@ public final class SoulKeysVimCommandExecutor {
             return editor.setSelection(match.offset, match.offset)
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
-        if ("search-word-forward".equals(action) || "search-word-backward".equals(action)) {
+        if ("search-word-forward".equals(action) || "search-word-backward".equals(action)
+                || "search-word-forward-partial".equals(action)
+                || "search-word-backward-partial".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
-            SoulKeysVimSearch.Match match = search.searchWord(before.text, before.point(),
-                    "search-word-backward".equals(action), command.count);
+            boolean backwards = "search-word-backward".equals(action)
+                    || "search-word-backward-partial".equals(action);
+            boolean wholeWord = !action.endsWith("-partial");
+            SoulKeysVimSearch.Match match = search.searchWord(
+                    before.text, before.point(), backwards, command.count, wholeWord);
             if (!match.found) return SoulKeysCommandResult.NO_OP;
             return editor.setSelection(match.offset, match.offset)
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
