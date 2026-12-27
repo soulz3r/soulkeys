@@ -24,6 +24,9 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimEngine.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimMotion.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimTextObject.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimRegisters.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimMarks.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimSearch.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeySequence.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEngine.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysInputState.java" \
@@ -62,6 +65,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimEngineTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimMotionTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimTextObjectTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimStateTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsCommandExecutorTestSupport.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsNavigationTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsRegionTest.java" \
