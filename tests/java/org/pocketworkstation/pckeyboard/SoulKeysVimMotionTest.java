@@ -96,7 +96,7 @@ final class SoulKeysVimMotionTest {
         check(move.target == 1,
                 "go never lands inside a UTF-8 multibyte character");
         move = SoulKeysVimMotion.move("aé😀z", 0, "go", 5, -1, true);
-        check(move.target == 3,
+        check(move.target == 2,
                 "go resolves a byte inside an emoji to the emoji grapheme boundary");
         move = SoulKeysVimMotion.move("aé😀z", 0, "go", 99, -1, true);
         check(move.target == 5,
