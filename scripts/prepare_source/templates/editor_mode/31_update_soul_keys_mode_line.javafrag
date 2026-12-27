@@ -107,6 +107,9 @@
         String modifierState = (mModCtrl ? "CTRL " : "")
                 + (mModAlt ? "ALT" : "");
         display = display.with(SoulKeysModeLine.ComponentId.ENGINE, engineName);
+        String layoutName = SoulKeysPreferences.getKeyboardLayout(modeLinePreferences)
+                == SoulKeysModes.KeyboardLayout.STANDARD ? "STANDARD" : "TERMINAL";
+        display = display.with(SoulKeysModeLine.ComponentId.LAYOUT, layoutName);
         display = display.with(SoulKeysModeLine.ComponentId.SELECTION,
                 !restricted && !terminalOwned && mSoulKeysMark >= 0 ? "MARK" : "");
         display = display.with(SoulKeysModeLine.ComponentId.SEARCH,
