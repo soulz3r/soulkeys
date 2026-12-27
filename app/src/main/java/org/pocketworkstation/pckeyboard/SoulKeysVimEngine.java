@@ -273,15 +273,17 @@ public final class SoulKeysVimEngine {
         if (oneOf(key, "u", "U", "~")) {
             if (visual(mode)) {
                 int n = effectiveCount();
+                boolean explicit = hasCount;
                 Mode source = mode;
                 String register = selectedRegister;
                 selectedRegister = null;
                 clearCount();
                 return result(Status.COMMAND, Command.operator(
-                        "g" + key, n, "visual-selection", null, register, source, hasCount));
+                        "g" + key, n, "visual-selection", null, register, source, explicit));
             }
             pendingOperator = "g" + key;
             operatorCount = effectiveCount();
+            operatorHasCount = hasCount;
             clearCount();
             mode = Mode.OPERATOR_PENDING;
             return result(Status.MODE_CHANGED, null);
