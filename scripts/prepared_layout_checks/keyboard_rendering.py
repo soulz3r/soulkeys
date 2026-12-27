@@ -24,6 +24,9 @@ if '.remove("soulkeys_mode_line_layout")' not in keyboard_settings_source:
 
 for marker in (
     "drawSoulKeysModeLine",
+    'modeLinePrefs.getInt("soulkeys_mode_line_width", 100)',
+    'modeLinePrefs.getInt("soulkeys_mode_line_height", 28)',
+    'modeLineAnimation = modeLinePrefs.getString(',
     "fitSoulKeysModeLineText",
     "SoulKeysTheme.functionBackground(theme)",
     "SoulKeysTheme.pressedBackground(theme)",
@@ -90,7 +93,11 @@ keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/K
 if not keyboard_model_path.is_file():
     sys.exit("Missing the prepared Keyboard.Key mode-line model.")
 keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
-for marker in ("SoulKeysModeLine.Display soulKeysModeLineDisplay",):
+for marker in (
+    "SoulKeysModeLine.Display soulKeysModeLineDisplay",
+    "currentRow.defaultHeight = modeLineHeightPx",
+    "key.height = Math.max(1, Math.round(",
+):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
 

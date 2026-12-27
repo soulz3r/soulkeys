@@ -180,7 +180,7 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addGeometry(LinearLayout root) {
         LinearLayout section = host.section(root, "SURFACE GEOMETRY",
-                "Width and height resize the visible mode-line surface inside its keyboard row.");
+                "Width resizes the surface. Height changes the actual keyboard row geometry.");
         addStepper(section, "Width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
         addStepper(section, "Height", SoulKeysModeLinePresets.HEIGHT_KEY, 16, 42, 1, 28, " dp");
         addStepper(section, "Component gap", SoulKeysModeLinePresets.GAP_KEY, 0, 14, 1, 7, " dp");
@@ -219,7 +219,7 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void addMotion(LinearLayout root) {
-        LinearLayout section = host.section(root, "MOTION", "Choose a subtle surface response when the mode line is pressed.");
+        LinearLayout section = host.section(root, "MOTION", "Choose the visual response shown while the mode line is pressed.");
         LinearLayout choices = new LinearLayout(host);
         choices.setOrientation(LinearLayout.HORIZONTAL);
         String[] ids = {"none", "soft", "pulse", "glow"};

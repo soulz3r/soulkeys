@@ -12,7 +12,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
     model_text = keyboard_model.read_text(encoding="utf-8")
     mode_line_key_anchor = (
         "                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser)\n"
-        "                        key.realX = x"
+        "                        key.realX = x;"
     )
     mode_line_key_replacement = """                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser)
                         if (key.codes != null && key.codes.length > 0
@@ -27,7 +27,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                             key.height = Math.max(1, Math.round(
                                     modeLineHeightPx - mVerticalPad));
                         }
-                        key.realX = x"""
+                        key.realX = x;"""
     if model_text.count(mode_line_key_anchor) != 1:
         fail("Could not locate mode-line key creation for configurable row height")
     model_text = model_text.replace(mode_line_key_anchor, mode_line_key_replacement)

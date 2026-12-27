@@ -124,6 +124,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 modeLinePrefs.getInt("soulkeys_mode_line_radius", 8))) * unit;
         int panelOpacity = Math.max(20, Math.min(100,
                 modeLinePrefs.getInt("soulkeys_mode_line_opacity", 92)));
+        String modeLineAnimation = modeLinePrefs.getString(
+                "soulkeys_mode_line_animation", "glow");
         RectF panel = new RectF(panelLeft, panelTop,
                 panelLeft + panelWidth, panelTop + panelHeight);
         Paint panelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -138,7 +140,15 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
         edgePaint.setColor(Color.argb(panelOpacity, Color.red(accentColor),
                 Color.green(accentColor), Color.blue(accentColor)));
+        if (key.pressed && "glow".equals(modeLineAnimation)) {
+            edgePaint.setShadowLayer(3.0f * unit, 0.0f, 0.0f, accentColor);
+        } else if (key.pressed && "pulse".equals(modeLineAnimation)) {
+            edgePaint.setStrokeWidth(1.6f * unit);
+        } else if (key.pressed && "soft".equals(modeLineAnimation)) {
+            edgePaint.setAlpha(panelOpacity / 2);
+        }
         canvas.drawRoundRect(panel, panelRadius, panelRadius, edgePaint);
+        edgePaint.clearShadowLayer();
         canvas.clipRect(panel);
 
         Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
