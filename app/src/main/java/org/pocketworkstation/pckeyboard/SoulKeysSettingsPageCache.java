@@ -41,6 +41,7 @@ final class SoulKeysSettingsPageCache {
 
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =
             (preferences, key) -> {
+                if (key != null && key.startsWith("soulkeys_guide_practice_v1_")) return;
                 settingsPreferenceRevision++;
                 if ("soulkeys_reduce_motion".equals(key)) {
                     host.updateSettingsPageTransition();

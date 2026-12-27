@@ -29,16 +29,16 @@ final class SoulKeysInputControllerTest {
         state.modifierReleased(SoulKeysInputState.CONTROL, 2100L, timeout);
         state.modifierPressed(SoulKeysInputState.CONTROL, 2200L);
         state.modifierReleased(SoulKeysInputState.CONTROL, 2600L, timeout);
-        check(state.isControlActive(),
-                "a quick second Ctrl key-down must lock Ctrl even if its release is later");
+        check(state.isControlActive() && state.isControlLocked(),
+                "a quick second Ctrl key-down must expose the persistent lock state");
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
         check(state.isControlActive(),
                 "locked Ctrl must survive ordinary key presses");
         state.modifierPressed(SoulKeysInputState.CONTROL, 2700L);
         state.modifierReleased(SoulKeysInputState.CONTROL, 2800L, timeout);
-        check(!state.isControlActive(),
-                "tapping locked Ctrl must release it");
+        check(!state.isControlActive() && !state.isControlLocked(),
+                "tapping locked Ctrl must clear its persistent lock state");
 
         state.modifierPressed(SoulKeysInputState.META, 3000L);
         state.modifierReleased(SoulKeysInputState.META, 3100L, timeout);
@@ -52,13 +52,15 @@ final class SoulKeysInputControllerTest {
         state.modifierReleased(SoulKeysInputState.META, 4100L, timeout);
         state.modifierPressed(SoulKeysInputState.META, 4200L);
         state.modifierReleased(SoulKeysInputState.META, 4300L, timeout);
-        check(state.isMetaActive(), "a quick second Alt tap must lock Alt");
+        check(state.isMetaActive() && state.isMetaLocked(),
+                "a quick second Alt tap must expose the persistent lock state");
         state.otherKeyPressed();
         state.consumeLatchedModifiers();
         check(state.isMetaActive(), "locked Alt must survive ordinary key presses");
         state.modifierPressed(SoulKeysInputState.META, 4600L);
         state.modifierReleased(SoulKeysInputState.META, 4700L, timeout);
-        check(!state.isMetaActive(), "tapping locked Alt must release it");
+        check(!state.isMetaActive() && !state.isMetaLocked(),
+                "tapping locked Alt must clear its persistent lock state");
 
         state.modifierPressed(SoulKeysInputState.CONTROL);
         state.otherKeyPressed();
@@ -264,11 +266,23 @@ final class SoulKeysInputControllerTest {
 
         soft.onPress(-1001, "Ctrl", 2000L, 350L);
         soft.onRelease(-1001, "Ctrl", 2010L, 350L);
+        check(lifecycle.isControlActive() && !lifecycle.isControlLocked(),
+                "one soft Ctrl tap must be latched but not shown as locked");
+        soft.onPress(-1001, "Ctrl", 2100L, 350L);
+        soft.onRelease(-1001, "Ctrl", 2200L, 350L);
+        check(lifecycle.isControlLocked(),
+                "a double-tapped soft Ctrl modifier must expose its lock state");
+        soft.onPress(-1001, "Ctrl", 2300L, 350L);
+        soft.onRelease(-1001, "Ctrl", 2400L, 350L);
+        check(!lifecycle.isControlLocked(),
+                "tapping the locked soft Ctrl key must clear its lock state");
+        soft.onPress(-1001, "Ctrl", 2500L, 350L);
+        soft.onRelease(-1001, "Ctrl", 2510L, 350L);
         check(lifecycle.isControlActive(),
                 "a soft Ctrl tap must latch inside the shared controller");
         lifecycle.accept(new SoulKeysInputController.KeyEvent(
                 SoulKeysInputController.Action.DOWN, SoulKeysInputController.Source.SOFT,
-                30, "B", 0, 0, 2020L));
+                30, "B", 0, 0, 2520L));
         lifecycle.consumeLatchedModifiers();
         check(!lifecycle.isControlActive(),
                 "the controller must consume a one-shot modifier after the next key");

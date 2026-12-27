@@ -155,7 +155,31 @@ final class SoulKeysGuidePracticeTest {
                 "commands without an observable distinct field result must not get a fake pass");
     }
 
+    private static void testTraceSnapshot() {
+        SoulKeysGuidePractice.Trace original = new SoulKeysGuidePractice.Trace();
+        original.recordCommand("prefix:C-x");
+        original.recordCommand("kill-region");
+        original.recordSelection();
+        original.recordTextMutation();
+        original.recordExternalSelectionChange();
+        String snapshot = original.snapshot();
+
+        SoulKeysGuidePractice.Trace restored = new SoulKeysGuidePractice.Trace();
+        restored.restore(snapshot);
+        check(restored.commands().equals(original.commands())
+                        && restored.hasSelectionAction()
+                        && restored.hasTextAction()
+                        && restored.hasExternalSelectionChange(),
+                "saved practice attempts must restore the exact command trace and operation state");
+
+        restored.restore("invalid|malformed");
+        check(restored.commands().isEmpty() && !restored.hasAnyAction()
+                        && !restored.hasExternalSelectionChange(),
+                "malformed saved practice traces must reset safely instead of granting a pass");
+    }
+
     static void run() {
         testGuidePracticeValidation();
+        testTraceSnapshot();
     }
 }

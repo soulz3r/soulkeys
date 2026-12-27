@@ -8,6 +8,7 @@ public final class SoulKeysFoundationTest {
         SoulKeysKeymapTest.run();
         SoulKeysProfileThemeSoundTest.run();
         SoulKeysGuidePracticeTest.run();
+        SoulKeysGuideProgressTest.run();
         SoulKeysConfigurationTest.run();
         SoulKeysEditorOperationsTest.run();
         SoulKeysEmacsEngineFoundationTest.run();

@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. The 0.0.8.3 Emacs command executor and behavioral tests are complete; 0.0.8.4 is rebuilding the learning experience into a beginner-friendly tutorial system with chapter pages, individual lesson pages, dedicated practice and cross-mode comparisons. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
+> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. The 0.0.8.3 Emacs command executor and behavioral tests are complete. The 0.0.8.4 learning system uses a shared curriculum for Readline and Emacs, with chapter and lesson pages, persistent completion and practice state, data-driven animated demos/self-checks, prerequisite guidance, two-way comparisons and Emacs keybinding configuration actions. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
 
 ## Current state
 
@@ -14,7 +14,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
 | Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; beginner tutorial system being rebuilt in 0.0.8.4 |
-| Emacs binding reference and practice screen | Chaptered guide with dedicated command lesson pages, live demos, command-aware practice checks for text/cursor/selection, and cross-mode comparisons; progress tracking and configuration links remain in progress |
+| Emacs binding reference and practice screen | Shared curriculum with chaptered lessons, live demos, command-aware practice, saved progress and practice state, prerequisite guidance, dynamic custom/disabled binding status, and direct configure/disable/restore actions |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |

@@ -87,6 +87,61 @@ public final class SoulKeysGuidePractice {
                     new java.util.ArrayList<String>(commands));
         }
 
+        /** Stable bounded snapshot so a lesson can survive Settings page eviction. */
+        public synchronized String snapshot() {
+            StringBuilder value = new StringBuilder();
+            value.append(selectionOperations).append(',')
+                    .append(textOperations).append(',')
+                    .append(keyEvents).append(',')
+                    .append(externalSelectionChanges).append('|');
+            int count = Math.min(commands.size(), 256);
+            for (int i = 0; i < count; i++) {
+                if (i > 0) value.append(';');
+                String command = commands.get(i);
+                if (command != null) value.append(command.replace(";", ""));
+            }
+            return value.toString();
+        }
+
+        /** Restore only validated counters and known-size command tokens. */
+        public synchronized void restore(String snapshot) {
+            reset();
+            if (snapshot == null || snapshot.length() > 16384) return;
+            int separator = snapshot.indexOf('|');
+            if (separator < 0) return;
+            String[] counters = snapshot.substring(0, separator).split(",", -1);
+            if (counters.length != 4) return;
+            try {
+                int selections = boundedCounter(counters[0]);
+                int text = boundedCounter(counters[1]);
+                int keys = boundedCounter(counters[2]);
+                int external = boundedCounter(counters[3]);
+                selectionOperations = selections;
+                textOperations = text;
+                keyEvents = keys;
+                externalSelectionChanges = external;
+                String encodedCommands = snapshot.substring(separator + 1);
+                if (!encodedCommands.isEmpty()) {
+                    String[] values = encodedCommands.split(";", -1);
+                    for (int i = 0; i < values.length && i < 256; i++) {
+                        String command = values[i];
+                        if (!command.isEmpty() && command.length() <= 128
+                                && command.matches("[A-Za-z0-9:_-]+")) {
+                            commands.add(command);
+                        }
+                    }
+                }
+            } catch (NumberFormatException ignored) {
+                reset();
+            }
+        }
+
+        private static int boundedCounter(String value) {
+            int parsed = Integer.parseInt(value);
+            if (parsed < 0 || parsed > 4096) throw new NumberFormatException("counter");
+            return parsed;
+        }
+
         public synchronized void recordSelection() {
             selectionOperations++;
         }

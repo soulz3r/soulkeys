@@ -125,6 +125,14 @@ public final class SoulKeysInputState {
         return metaDown || metaLatched || metaLocked;
     }
 
+    public boolean isControlLocked() {
+        return controlLocked;
+    }
+
+    public boolean isMetaLocked() {
+        return metaLocked;
+    }
+
     /** Consume one-shot modifiers after a key has entered the command pipeline. */
     public void consumeLatchedModifiers() {
         if (!controlDown) {

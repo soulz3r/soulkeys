@@ -95,6 +95,7 @@ public final class SoulKeysSettingsActivity extends Activity {
      final SoulKeysSettingsFeedbackPages settingsFeedback = new SoulKeysSettingsFeedbackPages(this);
      final SoulKeysSettingsHomePages settingsHome = new SoulKeysSettingsHomePages(this);
      final SoulKeysSettingsKeyboardProfilePages settingsKeyboardProfile = new SoulKeysSettingsKeyboardProfilePages(this);
+      final SoulKeysSettingsKeybindingActions settingsKeybindingActions = new SoulKeysSettingsKeybindingActions(this);
      final SoulKeysSettingsProductivityPages settingsProductivity = new SoulKeysSettingsProductivityPages(this);
      final SoulKeysSettingsSystemPages settingsSystem = new SoulKeysSettingsSystemPages(this);
      SoulKeysSoundManager previewSounds;

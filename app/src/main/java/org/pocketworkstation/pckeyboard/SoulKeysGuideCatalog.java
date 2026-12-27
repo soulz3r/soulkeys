@@ -145,42 +145,145 @@ final class SoulKeysGuideCatalog {
         return null;
     }
 
-    ArrayList<String[]> guideLessons(boolean emacs, String category) {
+    private ArrayList<String[]> buildGuideLessonRows(boolean emacs, String category) {
         java.util.LinkedHashMap<String, String[]> unique =
                 new java.util.LinkedHashMap<String, String[]>();
         if (emacs) {
-            java.util.Map<String, String> bindings =
+            java.util.Map<String, String> defaults = SoulKeysKeymap.defaultBindings();
+            java.util.Map<String, String> custom =
+                    SoulKeysKeymapStore.customBindings(host.settingsPreferences());
+            java.util.Map<String, String> effective =
                     SoulKeysKeymapStore.effectiveBindings(host.settingsPreferences(), true);
-            for (SoulKeysEmacsGuide.Command command : SoulKeysEmacsGuide.commands(bindings)) {
-                if (category != null && !category.equals(command.category)) continue;
-                String[] lesson = new String[] {
-                        command.shortcut, command.name, command.description, command.example
-                };
-                String[] existing = unique.get(command.name);
-                String preferred = preferredGuideShortcut(command.name, true);
-                if (existing == null || (preferred != null
-                        && preferred.equals(command.shortcut))) {
-                    unique.put(command.name, lesson);
+
+            for (SoulKeysEmacsGuide.Command documented :
+                    SoulKeysEmacsGuide.commands(defaults)) {
+                if (category != null && !category.equals(documented.category)) continue;
+                ArrayList<String> defaultShortcuts = new ArrayList<String>();
+                ArrayList<String> activeShortcuts = new ArrayList<String>();
+                for (java.util.Map.Entry<String, String> entry : defaults.entrySet()) {
+                    if (documented.name.equals(entry.getValue())) defaultShortcuts.add(entry.getKey());
                 }
+                for (java.util.Map.Entry<String, String> entry : effective.entrySet()) {
+                    if (documented.name.equals(SoulKeysKeymap.normalizeCommand(entry.getValue()))) {
+                        activeShortcuts.add(entry.getKey());
+                    }
+                }
+
+                boolean defaultOverridden = false;
+                boolean defaultDisabled = false;
+                for (String defaultShortcut : defaultShortcuts) {
+                    if (!custom.containsKey(defaultShortcut)) continue;
+                    defaultOverridden = true;
+                    if (SoulKeysKeymap.DISABLED.equals(custom.get(defaultShortcut))) {
+                        defaultDisabled = true;
+                    }
+                }
+                String status;
+                if (activeShortcuts.isEmpty()) {
+                    status = defaultDisabled ? "Disabled by a user override"
+                            : "Built-in shortcut reassigned by a user override";
+                } else if (defaultDisabled) {
+                    status = "One built-in shortcut disabled; another remains active";
+                } else {
+                    boolean customActive = false;
+                    for (String activeShortcut : activeShortcuts) {
+                        if (!defaultShortcuts.contains(activeShortcut)) {
+                            customActive = true;
+                            break;
+                        }
+                    }
+                    status = defaultOverridden || customActive
+                            ? "Custom shortcut / active binding" : "Built-in binding";
+                }
+                String preferred = preferredGuideShortcut(documented.name, true);
+                String primary = defaultShortcuts.isEmpty()
+                        ? documented.shortcut : defaultShortcuts.get(0);
+                if (preferred != null && activeShortcuts.contains(preferred)) primary = preferred;
+                else if (!activeShortcuts.isEmpty()) primary = activeShortcuts.get(0);
+
+                unique.put(documented.name, new String[] {
+                        primary, documented.name, documented.description, documented.example,
+                        status, joinShortcuts(activeShortcuts)
+                });
+            }
+
+            for (SoulKeysEmacsGuide.Command active : SoulKeysEmacsGuide.commands(effective)) {
+                if (category != null && !category.equals(active.category)) continue;
+                if (unique.containsKey(active.name) || "disabled".equals(active.name)) continue;
+                ArrayList<String> activeShortcuts = new ArrayList<String>();
+                for (java.util.Map.Entry<String, String> entry : effective.entrySet()) {
+                    if (active.name.equals(SoulKeysKeymap.normalizeCommand(entry.getValue()))) {
+                        activeShortcuts.add(entry.getKey());
+                    }
+                }
+                unique.put(active.name, new String[] {
+                        active.shortcut, active.name, active.description, active.example,
+                        "Custom command binding", joinShortcuts(activeShortcuts)
+                });
             }
         } else {
             for (SoulKeysReadlineGuide.Command command :
                     SoulKeysReadlineGuide.commands(SoulKeysReadlineKeymap.defaultBindings())) {
                 if (category != null && !category.equals(command.category)) continue;
-                String[] lesson = new String[] {
-                        command.shortcut, command.name, command.description, command.example
-                };
-                String[] existing = unique.get(command.name);
-                String preferred = preferredGuideShortcut(command.name, false);
-                if (existing == null || (preferred != null
-                        && preferred.equals(command.shortcut))) {
-                    unique.put(command.name, lesson);
-                }
+                unique.put(command.name, new String[] {
+                        command.shortcut, command.name, command.description, command.example,
+                        "Built-in Readline binding", command.shortcut
+                });
             }
         }
         return new ArrayList<String[]>(unique.values());
     }
 
+    private static String joinShortcuts(List<String> shortcuts) {
+        StringBuilder result = new StringBuilder();
+        for (String shortcut : shortcuts) {
+            if (result.length() > 0) result.append(" · ");
+            result.append(shortcut);
+        }
+        return result.toString();
+    }
+
+    SoulKeysGuideCurriculum.Guide curriculum(boolean emacs) {
+        ArrayList<SoulKeysGuideCurriculum.Lesson> lessons =
+                new ArrayList<SoulKeysGuideCurriculum.Lesson>();
+        ArrayList<String> categories = guideCategories(emacs);
+        String mode = emacs ? "emacs" : "readline";
+        for (String category : categories) {
+            for (String[] raw : buildGuideLessonRows(emacs, category)) {
+                ArrayList<String> active = new ArrayList<String>();
+                if (raw.length > 5 && raw[5] != null && !raw[5].isEmpty()) {
+                    for (String shortcut : raw[5].split(" · ")) active.add(shortcut);
+                }
+                lessons.add(SoulKeysGuideCurriculum.lesson(mode, category,
+                        raw[1], raw[0], raw[2], raw[3],
+                        raw.length > 4 ? raw[4] : "Binding status unavailable", active));
+            }
+        }
+        return SoulKeysGuideCurriculum.build(mode, lessons, categories);
+    }
+
+    ArrayList<String[]> guideLessons(boolean emacs, String category) {
+        SoulKeysGuideCurriculum.Chapter chapter = curriculum(emacs).chapter(category);
+        ArrayList<String[]> result = new ArrayList<String[]>();
+        if (chapter == null) return result;
+        for (SoulKeysGuideCurriculum.Lesson lesson : chapter.lessons) {
+            result.add(new String[] {
+                    lesson.shortcut, lesson.command, lesson.description, lesson.example,
+                    lesson.bindingStatus, lesson.activeShortcutSummary()
+            });
+        }
+        return result;
+    }
+
+    SoulKeysGuideCurriculum.Lesson lesson(boolean emacs, String category, String command) {
+        return curriculum(emacs).lesson(category, command);
+    }
+
+    SoulKeysGuideCurriculum.Guide futureVimCurriculum() {
+        return SoulKeysGuideCurriculum.build("vim",
+                new ArrayList<SoulKeysGuideCurriculum.Lesson>(),
+                new ArrayList<String>());
+    }
     ArrayList<String> guideCategories(boolean emacs) {
         return new ArrayList<String>(emacs
                 ? SoulKeysEmacsGuide.categories() : SoulKeysReadlineGuide.categories());

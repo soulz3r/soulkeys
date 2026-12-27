@@ -51,14 +51,18 @@ import android.widget.TextView;
 final class SoulKeysGuideCommandReference {
     private final SoulKeysSettingsActivity host;
     private final SoulKeysGuidePages pages;
+    private final SoulKeysGuidePracticePersistence practicePersistence;
 
     SoulKeysGuideCommandReference(SoulKeysSettingsActivity host, SoulKeysGuidePages pages) {
         this.host = host;
         this.pages = pages;
+        this.practicePersistence = new SoulKeysGuidePracticePersistence(host);
     }
 
+
     void add(LinearLayout parent, String shortcut,
-            String command, String description, String example, boolean emacs) {
+            String command, String description, String example, boolean emacs,
+            SoulKeysGuideCurriculum.Lesson lesson) {
         LinearLayout item = host.column();
         item.setPadding(host.dp(11), host.dp(10), host.dp(11), host.dp(10));
         item.setBackground(host.surface(host.pageBackground(), 12));
@@ -86,7 +90,10 @@ final class SoulKeysGuideCommandReference {
         sampleParams.topMargin = host.dp(5);
         item.addView(sample, sampleParams);
 
-        SoulKeysGuidePreview.Example preview = SoulKeysGuidePreview.forCommand(command);
+        SoulKeysGuideLessonUi.addMetadata(host, pages, item, lesson, emacs);
+
+        SoulKeysGuidePreview.Example preview =
+                lesson == null ? SoulKeysGuidePreview.forCommand(command) : lesson.demo;
         TextView gesture = host.text(pages.guideTouchInstruction(shortcut), 11, host.accentColor());
         gesture.setPadding(host.dp(8), host.dp(7), host.dp(8), host.dp(7));
         gesture.setBackground(host.surface(host.panelColor(), 9));
@@ -94,6 +101,10 @@ final class SoulKeysGuideCommandReference {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         gestureParams.topMargin = host.dp(8);
         item.addView(gesture, gestureParams);
+
+        SoulKeysGuideLessonUi.addConfigurationActions(
+                host, item, command, shortcut, emacs,
+                lesson == null ? "" : lesson.bindingStatus);
 
         TextView detail = host.text(preview.detail, 11, host.mutedColor());
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
@@ -151,9 +162,10 @@ final class SoulKeysGuideCommandReference {
                 + "not count as running the command.",
                 11, host.mutedColor()));
 
-        SoulKeysGuidePractice.Scenario scenario =
-                SoulKeysGuidePractice.forCommand(command, emacs, shortcut,
-                        preview.before, preview.after);
+        SoulKeysGuidePractice.Scenario scenario = lesson == null
+                ? SoulKeysGuidePractice.forCommand(
+                        command, emacs, shortcut, preview.before, preview.after)
+                : lesson.practice;
         SoulKeysGuidePractice.Trace practiceTrace = new SoulKeysGuidePractice.Trace();
         SoulKeysGuidePracticeEditText practiceInput = new SoulKeysGuidePracticeEditText(host, practiceTrace);
         practiceInput.setTextColor(host.textColor());
@@ -166,7 +178,7 @@ final class SoulKeysGuideCommandReference {
         practiceInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        practiceInput.resetPracticeState(scenario.before);
+        practicePersistence.restore(emacs, command, scenario, practiceInput, practiceTrace);
         practiceInput.setImeOptions(EditorInfo.IME_ACTION_NONE
                 | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         practiceInput.setPadding(host.dp(10), host.dp(9), host.dp(10), host.dp(9));
@@ -199,19 +211,23 @@ final class SoulKeysGuideCommandReference {
             practice.addView(expected, expectedParams);
         }
 
-        TextView relation = host.text(emacs
-                ? SoulKeysGuideCurriculum.readlineRelation(command)
-                : SoulKeysGuideCurriculum.emacsRelation(command),
+        TextView relation = host.text(lesson == null
+                ? (emacs ? SoulKeysGuideCurriculum.readlineRelation(command)
+                        : SoulKeysGuideCurriculum.emacsRelation(command))
+                : lesson.relatedMode,
                 11, host.accentColor());
         LinearLayout.LayoutParams relationParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         relationParams.topMargin = host.dp(6);
         practice.addView(relation, relationParams);
 
-        TextView result = host.text(scenario.isCheckable()
-                ? "Ready. Run the shortcut on this field, then check the exercise."
-                : "NOT AUTOMATICALLY GRADED · See the explanation above.",
-                11, host.mutedColor());
+        boolean alreadyCompleted = pages.isLessonCompleted(emacs, command);
+        TextView result = host.text(alreadyCompleted
+                ? "COMPLETED · Progress is saved on this device."
+                : (scenario.isCheckable()
+                        ? "Ready. Run the shortcut on this field, then check the exercise."
+                        : "NOT AUTOMATICALLY GRADED · Mark this lesson reviewed when finished."),
+                11, alreadyCompleted ? host.accentColor() : host.mutedColor());
         result.setLineSpacing(host.dp(2), 1.0f);
         LinearLayout.LayoutParams resultParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -219,6 +235,7 @@ final class SoulKeysGuideCommandReference {
         practice.addView(result, resultParams);
 
         practiceInput.setPracticeChangeListener(() -> {
+            practicePersistence.save(emacs, command, practiceInput, practiceTrace);
             result.setText("Practice state changed. Check the exercise when you finish.");
             result.setTextColor(host.mutedColor());
         });
@@ -238,20 +255,40 @@ final class SoulKeysGuideCommandReference {
                                 practiceInput.getSelectionEnd(),
                                 practiceTrace);
                 result.setText(checkResult.message);
+                if (checkResult.passed()) {
+                    pages.markLessonCompleted(emacs, command);
+                    result.setText(checkResult.message + "  ·  Progress saved.");
+                }
                 result.setTextColor(checkResult.passed() ? host.accentColor() : host.mutedColor());
             });
             practiceActions.addView(check, new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
         } else {
-            TextView guided = host.text("No automatic pass is shown for this exercise.",
-                    10, host.mutedColor());
-            guided.setGravity(Gravity.CENTER_VERTICAL);
-            practiceActions.addView(guided, new LinearLayout.LayoutParams(
+            Button reviewed = host.action(alreadyCompleted ? "Reviewed ✓" : "Mark as reviewed",
+                    true, view -> {
+                        pages.markLessonCompleted(emacs, command);
+                        result.setText("Marked as reviewed. Progress saved on this device.");
+                        result.setTextColor(host.accentColor());
+                    });
+            practiceActions.addView(reviewed, new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+        }
+
+        if (alreadyCompleted) {
+            Button clearCompletion = host.action("Clear completion", false, view -> {
+                pages.clearLessonCompletion(emacs, command);
+                result.setText("Completion cleared. Complete or review this lesson again when ready.");
+                result.setTextColor(host.mutedColor());
+            });
+            LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38));
+            clearParams.topMargin = host.dp(6);
+            practice.addView(clearCompletion, clearParams);
         }
 
         Button resetPractice = host.action("Reset exercise", false, view -> {
             practiceInput.resetPracticeState(scenario.before);
+            practicePersistence.clear(emacs, command);
             result.setText(scenario.isCheckable()
                     ? "Reset. Start from the marked cursor/selection and use " + shortcut + "."
                     : "Reset. " + scenario.manualReason);

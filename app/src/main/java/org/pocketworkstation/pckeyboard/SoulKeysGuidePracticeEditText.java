@@ -74,6 +74,22 @@ import android.widget.TextView;
             suppressSelectionTracking = false;
         }
 
+        void restorePracticeState(String text, int selectionStart, int selectionEnd,
+                String traceSnapshot) {
+            String value = text == null ? "" : text;
+            int start = Math.max(0, Math.min(value.length(), selectionStart));
+            int end = Math.max(0, Math.min(value.length(), selectionEnd));
+            initialSelectionStart = start;
+            initialSelectionEnd = end;
+            firstPracticeTouch = false;
+            firstFocusTouch = false;
+            suppressSelectionTracking = true;
+            setText(value);
+            setSelection(start, end);
+            trace.restore(traceSnapshot);
+            suppressSelectionTracking = false;
+        }
+
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             if (event != null && event.getAction() == MotionEvent.ACTION_DOWN
@@ -232,6 +248,7 @@ import android.widget.TextView;
                     if ("com.soulz3r.soulkeys.GUIDE_PRACTICE_COMMAND".equals(action)
                             && data != null) {
                         trace.recordCommand(data.getString("command"));
+                        notifyPracticeChanged();
                         return true;
                     }
                     return super.performPrivateCommand(action, data);

@@ -53,20 +53,40 @@ final class SoulKeysGuidePages {
     private final SoulKeysGuideCommandReference commandReference;
     private final SoulKeysGuideCatalog catalog;
     private final SoulKeysGuidePageExamples examples;
+    private final SoulKeysGuideProgressUi progressUi;
 
     SoulKeysGuidePages(SoulKeysSettingsActivity host) {
         this.host = host;
         this.commandReference = new SoulKeysGuideCommandReference(host, this);
         this.catalog = new SoulKeysGuideCatalog(host);
         this.examples = new SoulKeysGuidePageExamples(host, catalog);
+        this.progressUi = new SoulKeysGuideProgressUi(host);
     }
+
+    boolean isLessonCompleted(boolean emacs, String command) {
+        return progressUi.isLessonCompleted(emacs, command);
+    }
+
+    void markLessonCompleted(boolean emacs, String command) {
+        progressUi.markLessonCompleted(emacs, command);
+    }
+
+    void clearLessonCompletion(boolean emacs, String command) {
+        progressUi.clearLessonCompletion(emacs, command);
+    }
+
+
     private CharSequence guidePreviewContent(String source) { return examples.guidePreviewContent(source); }
     private String guideKeyLabel(String raw) { return examples.guideKeyLabel(raw); }
     private CharSequence guideShortcutKeycaps(String shortcut) { return examples.guideShortcutKeycaps(shortcut); }
     private String guideCategoryDescription(String category) { return examples.guideCategoryDescription(category); }
     private String preferredGuideShortcut(String command, boolean emacs) { return examples.preferredGuideShortcut(command, emacs); }
-    private ArrayList<String[]> guideLessons(boolean emacs, String category) { return examples.guideLessons(emacs, category); }
-    private ArrayList<String> guideCategories(boolean emacs) { return examples.guideCategories(emacs); }
+    private ArrayList<String[]> guideLessons(boolean emacs, String category) {
+        return catalog.guideLessons(emacs, category);
+    }
+    private ArrayList<String> guideCategories(boolean emacs) {
+        return catalog.guideCategories(emacs);
+    }
     private void addGuideQuickStart(LinearLayout root, boolean emacs) { examples.addGuideQuickStart(root, emacs); }
     private void addGuidePrefixCard(LinearLayout root, boolean emacs) { examples.addGuidePrefixCard(root, emacs); }
     private void addGuideModeActivation(LinearLayout root, boolean emacs) { examples.addGuideModeActivation(root, emacs); }
@@ -262,6 +282,9 @@ final class SoulKeysGuidePages {
 
         if (emacs) addGuidePrefixCard(root, true);
 
+        SoulKeysGuideCurriculum.Guide guide = catalog.curriculum(emacs);
+        progressUi.addGuideProgress(root, emacs, guide);
+
         LinearLayout chapters = host.section(root, "YOUR LEARNING PATH",
                 "Choose a chapter. Inside it, open one command at a time and move through the lessons.");
         ArrayList<String> categories = guideCategories(emacs);
@@ -270,11 +293,14 @@ final class SoulKeysGuidePages {
             ArrayList<String[]> lessons = guideLessons(emacs, category);
             if (lessons.isEmpty()) continue;
             chapterNumber++;
+            int chapterCompleted = 0;
+            for (String[] lesson : lessons) {
+                if (progressUi.isLessonCompleted(emacs, lesson[1])) chapterCompleted++;
+            }
             host.addPageCard(chapters, String.format(java.util.Locale.ROOT, "%02d", chapterNumber),
                     category, guideCategoryDescription(category),
                     guideChapterPage(emacs, category),
-                    lessons.size() + (lessons.size() == 1 ? " lesson" : " lessons")
-                            + "  ·  OPEN CHAPTER");
+                    chapterCompleted + "/" + lessons.size() + " completed  ·  OPEN CHAPTER");
         }
 
         LinearLayout notes = host.section(root, "HOW LESSONS WORK",
@@ -297,6 +323,13 @@ final class SoulKeysGuidePages {
         LinearLayout intro = host.section(root, "CHAPTER OVERVIEW",
                 "Work through the lessons in order. Each one has its own example, demo and practice editor.");
         intro.addView(host.text(guideCategoryDescription(category), 13, host.textColor()));
+        int completedInChapter = 0;
+        for (String[] lesson : lessons) {
+            if (progressUi.isLessonCompleted(emacs, lesson[1])) completedInChapter++;
+        }
+        intro.addView(host.text(completedInChapter + " of " + lessons.size()
+                + " lessons completed. Progress is saved between Settings sessions.",
+                12, host.mutedColor()));
 
         LinearLayout lessonList = host.section(root, "LESSONS",
                 "Open a lesson to see the shortcut, explanation and hands-on exercise.");
@@ -304,12 +337,15 @@ final class SoulKeysGuidePages {
         for (String[] lesson : lessons) {
             number++;
             String commandTitle = lesson[1].replace('-', ' ');
+            boolean completed = progressUi.isLessonCompleted(emacs, lesson[1]);
+            String binding = lesson[0];
+            if (lesson.length > 4 && lesson[4] != null) binding += "  ·  " + lesson[4];
             host.addPageCard(lessonList,
                     String.format(java.util.Locale.ROOT, "%02d", number),
-                    commandTitle,
+                    (completed ? "✓  " : "") + commandTitle,
                     lesson[2],
                     guideLessonPage(emacs, category, lesson[1]),
-                    lesson[0] + "  ·  OPEN LESSON");
+                    binding + "  ·  " + (completed ? "COMPLETED" : "OPEN LESSON"));
         }
 
         LinearLayout footer = host.section(root, "KEEP GOING",
@@ -401,8 +437,10 @@ final class SoulKeysGuidePages {
         LinearLayout tip = host.section(root, "REMEMBER",
                 guideLessonTip(emacs, commandName));
 
+        SoulKeysGuideCurriculum.Lesson lessonModel =
+                catalog.lesson(emacs, category, commandName);
         addGuideCommandReference(root, selected[0], selected[1],
-                selected[2], selected[3], emacs);
+                selected[2], selected[3], emacs, lessonModel);
         addGuideLessonNavigation(root, emacs, category, lessons, currentIndex);
     }
 
@@ -415,8 +453,10 @@ final class SoulKeysGuidePages {
     }
 
     void buildVimGuide(LinearLayout root) {
+        SoulKeysGuideCurriculum.Guide futureVimGuide = catalog.futureVimCurriculum();
         host.addPageHeader(root, "Vim mode",
-                "The dedicated Vim learning area is reserved for the Vim engine milestone.");
+                futureVimGuide.mode.toUpperCase(java.util.Locale.ROOT) + "  ·  "
+                        + SoulKeysGuideCurriculum.vimStatus());
         LinearLayout status = host.section(root, "NOT IMPLEMENTED YET",
                 "Vim's command model is planned, but the current keyboard does not yet execute "
                         + "Vim editing commands. This page intentionally does not advertise "

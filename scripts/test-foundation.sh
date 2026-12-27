@@ -29,6 +29,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePreview.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideCurriculum.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePractice.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideProgress.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideScenarioCatalog.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCommandResult.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsIncrementalSearch.java" \
@@ -46,6 +47,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysShiftState.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysTestSupport.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePracticeTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysGuideProgressTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysConfigurationTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEditorOperationsTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEngineFoundationTest.java" \

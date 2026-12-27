@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.8.4 — Emacs learning and configuration (development)
+## 0.0.8.4 — Beginner-friendly editing tutorials and configuration (development)
 
 ### Reliability and integration
 
@@ -20,7 +20,14 @@
 
 - Split Readline and Emacs guides into overview, chapter and individual lesson pages with dedicated practice, command-aware checks and cross-mode comparisons.
 - Preserve the exact command path in lesson practice and keep host-dependent or unobservable operations guided-only.
-- Persistent lesson completion and direct configuration deep links remain in progress.
+- Consolidate Readline and Emacs into a shared, view-independent curriculum model that owns chapters, lesson metadata, prerequisite links, key sequences, animated demo data, practice/self-check scenarios and cross-mode comparisons.
+- Generate Emacs lessons from the canonical command inventory and effective keymap, retaining disabled/reassigned commands and exposing built-in, custom and disabled shortcut status.
+- Add on-device lesson completion, mode-specific progress totals and reset; automatic exercises complete on verified pass, while host-dependent guided lessons can be marked reviewed.
+- Persist each lesson's practice text, selection/cursor and exact command trace across Settings navigation and bounded page-cache eviction without invalidating the cache on every keystroke.
+- Add lesson-level configure, disable and restore actions backed by the existing keybinding store and conflict validation.
+- Keep Vim explicitly non-executable while reserving the same curriculum contract for its later engine.
+- Render persistent Ctrl/Alt lock state from the normalized input controller and add regression checks for the visual lock lifecycle.
+- Add a version-specific 0.0.8.4 signed GitHub pre-release workflow and release acceptance checklist; publication remains gated on local candidate verification and explicit approval.
 
 
 ## 0.0.8.3 — Complete Emacs editing profile (development)

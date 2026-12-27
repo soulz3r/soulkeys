@@ -30,7 +30,14 @@ for widget_name in (
         "SoulKeysSettingsUiComponents.java",
         "SoulKeysSettingsControls.java",
         "SoulKeysSettingsNavigation.java",
-        "SoulKeysSettingsPageCache.java"):
+        "SoulKeysSettingsPageCache.java",
+        "SoulKeysGuideCurriculum.java",
+        "SoulKeysGuidePreview.java",
+        "SoulKeysGuideProgress.java",
+        "SoulKeysGuideProgressUi.java",
+        "SoulKeysGuideLessonUi.java",
+        "SoulKeysGuidePracticePersistence.java",
+        "SoulKeysSettingsKeybindingActions.java"):
     widget_path = base / "build/work/java/org/pocketworkstation/pckeyboard" / widget_name
     if not widget_path.is_file():
         sys.exit(f"Missing extracted Settings UI module: {widget_name}")
@@ -50,6 +57,8 @@ if "settingsPageContainer.removeAllViews()" in settings_source:
     sys.exit("Settings navigation must not destroy every page view on each render.")
 cache_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsPageCache.java"
 cache_source = cache_path.read_text(encoding="utf-8")
+if 'key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source:
+    sys.exit("Saving a practice field must not invalidate the Settings page cache on every keystroke.")
 for marker in (
     "MAX_CACHED_SETTINGS_PAGES",
     "settingsPreferenceRevision",
@@ -399,3 +408,83 @@ for marker in (
 ):
     if marker not in settings_source:
         sys.exit(f"Guide practice UI is missing: {marker}")
+
+curriculum_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideCurriculum.java"
+)
+curriculum_source = curriculum_path.read_text(encoding="utf-8")
+for marker in (
+    "public final List<String> keySequence;",
+    "public final SoulKeysGuidePreview.Example demo;",
+    "public final SoulKeysGuidePractice.Scenario practice;",
+    "SoulKeysGuidePreview.forCommand(command)",
+    "SoulKeysGuidePractice.forCommand(",
+    "prerequisitesFor(lesson.command)",
+):
+    if marker not in curriculum_source:
+        sys.exit(f"Shared curriculum does not own required lesson data: {marker}")
+
+preview_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePreview.java"
+)
+preview_source = preview_path.read_text(encoding="utf-8")
+for marker in (
+    "public static Example unavailable(String mode)",
+    "public static boolean isComplete()",
+):
+    if marker not in preview_source:
+        sys.exit(f"Guide demo registry is missing: {marker}")
+
+for marker in (
+    "catalog.curriculum(emacs)",
+    "progressUi.addGuideProgress(root, emacs, guide)",
+    "progressUi.isLessonCompleted(emacs, command)",
+    "catalog.lesson(emacs, category, commandName)",
+    "SoulKeysGuideLessonUi.addMetadata",
+    "SoulKeysGuideLessonUi.addConfigurationActions",
+    "promptForCommand(command, shortcut)",
+    "Mark as reviewed",
+    "lesson.whenToUse",
+    "lesson.commonMistake",
+    "lesson.hostLimitations",
+    "lesson.activeShortcutSummary()",
+    "SoulKeysGuideProgress.reset",
+    "removePrefix(PREFIX +",
+):
+    if marker not in settings_source:
+        sys.exit(f"Shared tutorial curriculum integration is missing: {marker}")
+
+practice_persistence_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/"
+    "SoulKeysGuidePracticePersistence.java"
+)
+practice_persistence_source = practice_persistence_path.read_text(encoding="utf-8")
+for marker in (
+    "soulkeys_guide_practice_v1_",
+    "input.restorePracticeState",
+    "trace.snapshot()",
+    "selection_start",
+    "selection_end",
+):
+    if marker not in practice_persistence_source:
+        sys.exit(f"Saved guide practice state is missing: {marker}")
+
+modifier_template = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "15_sync_soul_keys_modifiers.javafrag"
+).read_text(encoding="utf-8")
+for marker in (
+    "isControlLocked()",
+    "isMetaLocked()",
+    "key.on = activeIndicator",
+    "boolean activeIndicator = control || controlLocked",
+    "boolean activeIndicator = meta || metaLocked",
+    "view.invalidateKey(i)",
+):
+    if marker not in modifier_template:
+        sys.exit(f"Locked Ctrl/Alt visual state is not synchronized: {marker}")
+
+if "mSoulKeysInputController.isMetaLocked()" not in ime_source or (
+        "boolean activeIndicator = meta || metaLocked" not in ime_source
+        or "key.on = activeIndicator" not in ime_source):
+    sys.exit("Prepared LatinIME must render the persistent Alt lock indicator.")

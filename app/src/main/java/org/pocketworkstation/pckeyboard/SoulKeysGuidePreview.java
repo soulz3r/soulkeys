@@ -228,6 +228,15 @@ public final class SoulKeysGuidePreview {
         return Math.min(totalSteps, (int) (keyProgress * totalSteps) + 1);
     }
 
+    public static Example unavailable(String mode) {
+        String label = mode == null ? "This editing mode" : mode.trim();
+        if (label.isEmpty()) label = "This editing mode";
+        return new Example(label + " editing is not implemented in this milestone. "
+                + "This page is an explanatory placeholder, not an executable command demo.",
+                "MODE: " + label + " (not implemented)",
+                "RESULT: no editing command is executed");
+    }
+
     public static Example forCommand(String command) {
         String name = SoulKeysKeymap.normalizeCommand(command);
         Example example = EXAMPLES.get(name);

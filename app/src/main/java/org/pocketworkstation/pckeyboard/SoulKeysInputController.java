@@ -153,6 +153,14 @@ public final class SoulKeysInputController {
         return hardwareMeta || modifiers.isMetaActive();
     }
 
+    public synchronized boolean isControlLocked() {
+        return modifiers.isControlLocked();
+    }
+
+    public synchronized boolean isMetaLocked() {
+        return modifiers.isMetaLocked();
+    }
+
     public synchronized boolean isHeld(Source source, int keyCode, String keyName) {
         if (source == null) throw new IllegalArgumentException("source");
         String identity = source.name() + ":" + keyCode + ":" + (keyName == null ? "" : keyName);
