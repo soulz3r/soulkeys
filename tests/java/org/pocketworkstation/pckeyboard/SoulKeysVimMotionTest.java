@@ -370,8 +370,8 @@ final class SoulKeysVimMotionTest {
         check(move.target == 5,
                 "right brace moves to the first character of the next paragraph");
         move = SoulKeysVimMotion.move("one\n\ntwo", 7, "{", 1, -1, false);
-        check(move.target == 4,
-                "left brace moves to the previous paragraph separator line");
+        check(move.target == 0,
+                "left brace moves to the first character of the preceding paragraph");
         move = SoulKeysVimMotion.move("abc\ndef", 1, "gj", 1, -1, false);
         check(!move.supported,
                 "visual-row movement is unsupported until the Android host provides viewport geometry");
