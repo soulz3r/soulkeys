@@ -109,6 +109,8 @@ public final class SoulKeysSettingsActivity extends Activity {
      final android.graphics.Rect homeSignalVisibleRect = new android.graphics.Rect();
      final HashMap<String, Integer> pageScrollPositions =
             new HashMap<String, Integer>();
+     final HashMap<String, Integer> previewIntegerOverrides =
+            new HashMap<String, Integer>();
      String appearanceFilter = "All";
      String soundFilter = "Mechanical";
      String motionDemoKind = "soulkeys_press_animation";
@@ -117,6 +119,17 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     SharedPreferences settingsPreferences() {
         return prefs;
+    }
+
+    int previewIntegerSetting(String key, int fallback) {
+        Integer preview = previewIntegerOverrides.get(key);
+        return preview != null ? preview : prefs.getInt(key, fallback);
+    }
+
+    int previewTypedIntegerSetting(String key) {
+        Integer preview = previewIntegerOverrides.get(key);
+        return preview != null ? SoulKeysPreviewSettings.normalizeInt(key, preview)
+                : SoulKeysPreviewSettings.integer(prefs, key);
     }
 
     ArrayList<String[]> guideShortcutSteps(String shortcut) {
