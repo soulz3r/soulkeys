@@ -745,8 +745,15 @@ public final class SoulKeysVimCommandExecutor {
         else if ("gU".equals(command.operator)) converted = selected.toUpperCase(Locale.ROOT);
         else converted = toggleCase(selected);
         if (selected.equals(converted)) return SoulKeysCommandResult.NO_OP;
-        return replaceAndRecord(editor, before, range.start, range.end, converted,
-                range.start, range.start, false);
+        SoulKeysCommandResult result = replaceAndRecord(editor, before,
+                range.start, range.end, converted, range.start, range.start, false);
+        if (result == SoulKeysCommandResult.EXECUTED
+                && !"visual-selection".equals(command.motion)
+                && !isVisual(command.sourceMode)) {
+            lastChange = new ChangeRecipe(command.operator, command.motion,
+                    command.textObject, "case", command.count, null);
+        }
+        return result;
     }
 
     private static String toggleCase(String text) {
@@ -1440,6 +1447,34 @@ public final class SoulKeysVimCommandExecutor {
             int cursor = range.start + inserted.length();
             return replaceAndRecord(editor, before, range.start, range.end,
                     inserted, cursor, cursor, false);
+        }
+
+        if ("case".equals(lastChange.action)) {
+            SoulKeysVimMotion.Range range;
+            if (lastChange.textObject != null) {
+                SoulKeysVimTextObject.Selection selected = SoulKeysVimTextObject.select(
+                        before.text, before.point(), lastChange.textObject, repetitions);
+                range = selected.supported && selected.found ? selected.range : null;
+            } else if ("line".equals(lastChange.motion)) {
+                range = lineRange(before.text, before.point(), repetitions);
+            } else {
+                SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
+                        before.point(), lastChange.motion, repetitions, goalColumn, true);
+                range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
+            }
+            if (range == null || range.isEmpty()) return SoulKeysCommandResult.NO_OP;
+            String selectedText = before.text.substring(range.start, range.end);
+            String replacement;
+            if ("gu".equals(lastChange.operator)) {
+                replacement = selectedText.toLowerCase(Locale.ROOT);
+            } else if ("gU".equals(lastChange.operator)) {
+                replacement = selectedText.toUpperCase(Locale.ROOT);
+            } else {
+                replacement = toggleCase(selectedText);
+            }
+            if (replacement.equals(selectedText)) return SoulKeysCommandResult.NO_OP;
+            return replaceAndRecord(editor, before, range.start, range.end,
+                    replacement, range.start, range.start, false);
         }
 
         if ("d".equals(lastChange.operator)) {
