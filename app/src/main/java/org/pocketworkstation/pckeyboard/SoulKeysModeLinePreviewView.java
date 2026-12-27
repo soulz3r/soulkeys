@@ -171,7 +171,7 @@ final class SoulKeysModeLinePreviewView extends View {
                         cursor + textWidth + chipPadding,
                         centerY + 8.0f * unit * scale);
                 Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                chipPaint.setColor(SoulKeysTheme.accent(theme));
+                chipPaint.setColor(accentColor);
                 chipPaint.setAlpha(42);
                 canvas.drawRoundRect(chipBounds, 4.0f * unit, 4.0f * unit, chipPaint);
                 text.setTextAlign(Paint.Align.CENTER);
