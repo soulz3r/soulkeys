@@ -318,6 +318,33 @@ final class SoulKeysVimCommandExecutorTest {
                         && editor.cursor() == 2,
                 "toggling Visual mode off collapses the selection at the active endpoint");
 
+        key(executor, editor, "g", 43L);
+        SoulKeysCommandResult restored = key(executor, editor, "v", 44L).result;
+        check(restored == SoulKeysCommandResult.EXECUTED
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
+                        && editor.snapshot().selectionStart == 1
+                        && editor.snapshot().selectionEnd == 3,
+                "gv restores the previous Visual selection and re-enters Visual mode");
+        key(executor, editor, "l", 45L);
+        check(editor.snapshot().selectionStart == 1
+                        && editor.snapshot().selectionEnd == 4,
+                "motion after gv extends the restored Visual selection");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcdef", 1);
+        key(executor, editor, "v", 50L);
+        key(executor, editor, "l", 51L);
+        SoulKeysVimEditor.Snapshot beforeExpiry = editor.snapshot();
+        key(executor, editor, "g", 52L);
+        check(executor.expire(1600L, editor)
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
+                        && editor.snapshot().selectionStart == beforeExpiry.selectionStart
+                        && editor.snapshot().selectionEnd == beforeExpiry.selectionEnd,
+                "an expired g prefix preserves the active Visual selection");
+        key(executor, editor, "l", 1601L);
+        check(editor.snapshot().selectionEnd == 4,
+                "Visual motions continue correctly after a prefix timeout");
+
         executor.reset();
         editor = new SoulKeysVimFakeEditor("AbC\nNext\nTAIL", 1);
         key(executor, editor, "g", 50L);

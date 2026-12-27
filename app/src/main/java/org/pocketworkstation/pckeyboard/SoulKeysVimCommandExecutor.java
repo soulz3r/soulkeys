@@ -1006,9 +1006,12 @@ public final class SoulKeysVimCommandExecutor {
                 return SoulKeysCommandResult.NO_OP;
             }
             visualAnchor = previousVisualAnchor;
+            visualActive = previousVisualActive;
             if (!editor.setSelection(previousVisualAnchor, previousVisualActive)) {
+                clearVisualState();
                 return SoulKeysCommandResult.FAILED;
             }
+            engine.enterVisualCharacterMode();
             resetPreferredColumn();
             return SoulKeysCommandResult.EXECUTED;
         }
@@ -1963,7 +1966,9 @@ public final class SoulKeysVimCommandExecutor {
 
     public synchronized boolean expire(long now, SoulKeysVimEditor editor) {
         boolean expired = engine.expire(now, SoulKeysVimKeymap.PREFIX_TIMEOUT_MS);
-        if (expired && editor != null) collapseNormalCursor(editor);
+        if (expired && editor != null && !isVisual(engine.mode())) {
+            collapseNormalCursor(editor);
+        }
         return expired;
     }
 
