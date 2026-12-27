@@ -11,6 +11,7 @@ public final class SoulKeysModeLinePresets {
     public static final String TEXT_SCALE_KEY = "soulkeys_mode_line_text_scale";
     public static final String BORDER_KEY = "soulkeys_mode_line_border";
     public static final String STYLE_KEY = "soulkeys_mode_line_style";
+    public static final String ANIMATION_SPEED_KEY = "soulkeys_mode_line_animation_speed";
     public static final String ANIMATION_KEY = "soulkeys_mode_line_animation";
     public static final String CUSTOM_TEXT_KEY = "soulkeys_mode_line_custom_text";
 
