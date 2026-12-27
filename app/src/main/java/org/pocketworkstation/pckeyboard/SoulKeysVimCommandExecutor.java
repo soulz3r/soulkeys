@@ -1007,7 +1007,9 @@ public final class SoulKeysVimCommandExecutor {
             }
             visualAnchor = previousVisualAnchor;
             visualActive = previousVisualActive;
-            if (!editor.setSelection(previousVisualAnchor, previousVisualActive)) {
+            if (!setVisualSelection(editor, before.text,
+                    SoulKeysVimEngine.Mode.VISUAL_CHARACTER,
+                    visualAnchor, visualActive)) {
                 clearVisualState();
                 return SoulKeysCommandResult.FAILED;
             }
