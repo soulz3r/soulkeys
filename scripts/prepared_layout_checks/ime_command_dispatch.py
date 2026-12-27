@@ -33,6 +33,10 @@ language_hit_template = (
 if 'if (visible == null || !visible.contains("language")) return false;' not in language_hit_template:
     sys.exit("The language hit target must disappear when its component is hidden.")
 
+if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
+        or "(showLanguage ? 47.3f : 7.0f) * density" not in language_hit_template):
+    sys.exit("Mode-line suggestion hit targets must match the three rendered chips and optional language area.")
+
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)
 if selection_start < 0 or selection_end < 0 or "updateSoulKeysModeLine();" not in ime_source[selection_start:selection_end]:
