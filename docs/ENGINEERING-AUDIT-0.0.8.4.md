@@ -51,7 +51,7 @@ The next CI attempt passed the mode-line ownership checks and exposed another in
 
 Reviewing the remaining suites also found the same source-layer mistake in guide-practice and seventh-row checks. They searched the top-level preparation orchestrator for code now owned by the editor-mode Java fragments or the generated `LatinIME.java`. Those checks now inspect the specific practice templates and generated IME source, and the structural guard rejects the old lookup pattern.
 
-The Settings checks had the same stale assumption: customization labels were expected in the old monolithic Activity even though the UI had been split into page-owner classes. The checks now aggregate all extracted Settings page sources. This also corrected a stale visibility assertion: the Activity's palette-dialog delegate is package-private, not private, by design.
+The Settings checks had the same stale assumption: customization labels were expected in the old monolithic Activity even though the UI had been split into page-owner classes. The checks now aggregate all extracted Settings page sources. This also corrected stale assertions for the package-private palette-dialog delegate and the current `renderPage(String requestedPage)` API.
 
 That review exposed one genuine missing control rather than another test-only issue: the sound engine, profile schema, and backup schema supported `soulkeys_sound_function`, but the Sound library page had no Function keys toggle. The toggle has now been restored and guarded alongside the other per-key sound controls.
 
