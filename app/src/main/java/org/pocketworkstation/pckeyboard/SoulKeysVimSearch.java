@@ -18,6 +18,7 @@ public final class SoulKeysVimSearch {
 
     private String lastQuery;
     private boolean lastBackwards;
+    private boolean lastWholeWord;
 
     public synchronized Match accept(String text, String query, boolean backwards,
             int origin, int count) {
@@ -29,6 +30,7 @@ public final class SoulKeysVimSearch {
         if (match.found) {
             lastQuery = query;
             lastBackwards = backwards;
+            lastWholeWord = false;
         }
         return match;
     }
@@ -38,17 +40,18 @@ public final class SoulKeysVimSearch {
             return new Match(false, -1, null, opposite);
         }
         boolean backwards = opposite ? !lastBackwards : lastBackwards;
-        return find(text, lastQuery, origin, backwards, count);
+        return find(text, lastQuery, origin, backwards, count, lastWholeWord);
     }
 
     public synchronized Match searchWord(String text, int cursor,
             boolean backwards, int count) {
         String word = wordUnderCursor(text, cursor);
         if (word == null || word.isEmpty()) return new Match(false, -1, null, backwards);
-        Match match = find(text, word, cursor, backwards, count);
+        Match match = find(text, word, cursor, backwards, count, true);
         if (match.found) {
             lastQuery = word;
             lastBackwards = backwards;
+            lastWholeWord = true;
         }
         return match;
     }
@@ -64,6 +67,7 @@ public final class SoulKeysVimSearch {
     public synchronized void clear() {
         lastQuery = null;
         lastBackwards = false;
+        lastWholeWord = false;
     }
 
     public static String wordUnderCursor(String text, int cursor) {
@@ -71,53 +75,68 @@ public final class SoulKeysVimSearch {
         int[] boundaries = SoulKeysVimMotion.graphemeBoundaries(text);
         int index = boundaryIndex(boundaries, cursor);
         if (index >= boundaries.length - 1 && index > 0) index--;
-        if (index < 0 || index >= boundaries.length - 1
-                || !isWordCodePoint(text.codePointAt(boundaries[index]))) return null;
+        if (index < 0 || index >= boundaries.length - 1) return null;
+        int wordClass = SoulKeysVimMotion.wordClassAt(
+                text, boundaries[index], false);
+        if (wordClass == 0 || wordClass == 3) return null;
         int first = index;
         int last = index + 1;
-        while (first > 0 && isWordCodePoint(text.codePointAt(boundaries[first - 1]))) first--;
-        while (last < boundaries.length - 1
-                && isWordCodePoint(text.codePointAt(boundaries[last]))) last++;
+        while (first > 0 && SoulKeysVimMotion.wordClassAt(
+                text, boundaries[first - 1], false) == wordClass) first--;
+        while (last < boundaries.length - 1 && SoulKeysVimMotion.wordClassAt(
+                text, boundaries[last], false) == wordClass) last++;
         return text.substring(boundaries[first], boundaries[last]);
     }
 
     private static Match find(String text, String query, int origin,
             boolean backwards, int count) {
+        return find(text, query, origin, backwards, count, false);
+    }
+
+    private static Match find(String text, String query, int origin,
+            boolean backwards, int count, boolean wholeWord) {
+        if (text == null || query == null || query.isEmpty()) {
+            return new Match(false, -1, query, backwards);
+        }
         int start = SoulKeysVimMotion.snapToBoundary(text,
                 Math.max(0, Math.min(text.length(), origin)));
         int current = start;
         int target = -1;
         int repetitions = Math.max(1, Math.min(9999, count));
         for (int i = 0; i < repetitions; i++) {
-            target = backwards ? findBackward(text, query, current)
-                    : findForward(text, query, current);
+            target = backwards ? findBackward(text, query, current, wholeWord)
+                    : findForward(text, query, current, wholeWord);
             if (target < 0) return new Match(false, -1, query, backwards);
             current = target;
         }
         return new Match(true, target, query, backwards);
     }
 
-    private static int findForward(String text, String query, int origin) {
+    private static int findForward(String text, String query, int origin,
+            boolean wholeWord) {
         int after = SoulKeysVimMotion.nextBoundary(text, origin);
-        int found = scanForward(text, query, after, text.length());
+        int found = scanForward(text, query, after, text.length(), wholeWord);
         if (found >= 0) return found;
-        return scanForward(text, query, 0, after);
+        return scanForward(text, query, 0, after, wholeWord);
     }
 
-    private static int findBackward(String text, String query, int origin) {
+    private static int findBackward(String text, String query, int origin,
+            boolean wholeWord) {
         int before = SoulKeysVimMotion.previousBoundary(text, origin);
-        int found = scanBackward(text, query, before);
+        int found = scanBackward(text, query, before, wholeWord);
         if (found >= 0) return found;
-        return scanBackward(text, query, text.length());
+        return scanBackward(text, query, text.length(), wholeWord);
     }
 
-    private static int scanForward(String text, String query, int start, int end) {
+    private static int scanForward(String text, String query, int start, int end,
+            boolean wholeWord) {
         int position = Math.max(0, start);
         while (position < end) {
-            if (position + query.length() <= text.length()
-                    && text.startsWith(query, position)
+            int matchEnd = position + query.length();
+            if (matchEnd <= text.length() && text.startsWith(query, position)
                     && SoulKeysVimMotion.isGraphemeBoundary(text, position)
-                    && SoulKeysVimMotion.isGraphemeBoundary(text, position + query.length())) {
+                    && SoulKeysVimMotion.isGraphemeBoundary(text, matchEnd)
+                    && (!wholeWord || isWholeWordMatch(text, position, matchEnd, query))) {
                 return position;
             }
             int next = SoulKeysVimMotion.nextBoundary(text, position);
@@ -127,13 +146,15 @@ public final class SoulKeysVimSearch {
         return -1;
     }
 
-    private static int scanBackward(String text, String query, int start) {
+    private static int scanBackward(String text, String query, int start,
+            boolean wholeWord) {
         int position = Math.min(start, text.length());
         while (position >= 0) {
-            if (position + query.length() <= text.length()
-                    && text.startsWith(query, position)
+            int matchEnd = position + query.length();
+            if (matchEnd <= text.length() && text.startsWith(query, position)
                     && SoulKeysVimMotion.isGraphemeBoundary(text, position)
-                    && SoulKeysVimMotion.isGraphemeBoundary(text, position + query.length())) {
+                    && SoulKeysVimMotion.isGraphemeBoundary(text, matchEnd)
+                    && (!wholeWord || isWholeWordMatch(text, position, matchEnd, query))) {
                 return position;
             }
             if (position == 0) break;
@@ -142,6 +163,18 @@ public final class SoulKeysVimSearch {
             position = previous;
         }
         return -1;
+    }
+
+    private static boolean isWholeWordMatch(
+            String text, int start, int end, String query) {
+        int wordClass = SoulKeysVimMotion.wordClassAt(query, 0, false);
+        if (wordClass == 0 || wordClass == 3) return false;
+        if (start > 0) {
+            int before = SoulKeysVimMotion.previousBoundary(text, start);
+            if (SoulKeysVimMotion.wordClassAt(text, before, false) == wordClass) return false;
+        }
+        return end >= text.length()
+                || SoulKeysVimMotion.wordClassAt(text, end, false) != wordClass;
     }
 
     private static int boundaryIndex(int[] boundaries, int cursor) {
