@@ -25,6 +25,7 @@ for widget_name in (
         "SoulKeysSettingsFeedbackPages.java",
         "SoulKeysSettingsHomePages.java",
         "SoulKeysSettingsKeyboardProfilePages.java",
+        "SoulKeysSettingsModeLinePages.java",
         "SoulKeysSettingsProductivityPages.java",
         "SoulKeysSettingsSystemPages.java",
         "SoulKeysSettingsUiComponents.java",
@@ -60,9 +61,11 @@ if ("Readline shares several motions with Emacs" in guide_pages_source
     sys.exit("The active Readline guide must not display deferred Emacs comparisons.")
 keyboard_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
 keyboard_pages_source = keyboard_pages_path.read_text(encoding="utf-8")
+mode_line_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
+mode_line_pages_source = mode_line_pages_path.read_text(encoding="utf-8")
 for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
-              "Reset mode-line defaults", "currentModeLineConfig"):
-    if marker not in keyboard_pages_source:
+               "Reset mode-line defaults", "currentModeLineConfig"):
+    if marker not in mode_line_pages_source:
         sys.exit("Mode-line Settings page is missing customization support: " + marker)
 
 for hidden_label in ("Emacs editing", "Vim modal editing",
