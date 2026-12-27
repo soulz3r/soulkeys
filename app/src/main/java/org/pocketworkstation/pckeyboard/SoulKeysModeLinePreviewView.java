@@ -24,6 +24,15 @@ final class SoulKeysModeLinePreviewView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (preferences == null) return;
+        String accentOverride = preferences.getString("soulkeys_mode_line_accent", "theme");
+        int accentColor = SoulKeysTheme.accent(theme);
+        if (!"theme".equals(accentOverride)) {
+            try {
+                accentColor = Color.parseColor(accentOverride);
+            } catch (IllegalArgumentException ignored) {
+                // Keep the theme accent if stored color data is invalid.
+            }
+        }
         float density = getResources().getDisplayMetrics().density;
         float width = getWidth();
         float height = getHeight();
@@ -58,7 +67,7 @@ final class SoulKeysModeLinePreviewView extends View {
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(borderWidth * density);
         if (borderWidth == 0) border.setAlpha(0);
-        border.setColor(SoulKeysTheme.accent(theme));
+        border.setColor(accentColor);
         String animation = preferences.getBoolean("soulkeys_reduce_motion", false)
                 ? "none" : preferences.getString(
                         SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
@@ -79,7 +88,7 @@ final class SoulKeysModeLinePreviewView extends View {
         canvas.drawRoundRect(panel, radius, radius, border);
         if ("scan".equals(animation)) {
             Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
-            scan.setColor(SoulKeysTheme.accent(theme));
+            scan.setColor(accentColor);
             scan.setAlpha(Math.round(190.0f * borderOpacity));
             float x = panel.left + phase * panel.width();
             canvas.drawRoundRect(new RectF(x - density, panel.top,
@@ -150,7 +159,7 @@ final class SoulKeysModeLinePreviewView extends View {
             text.setTextSize((component.id == SoulKeysModeLine.ComponentId.MODE
                     ? 10.0f : (chip ? 7.2f : 8.0f)) * unit * scale);
             text.setColor(component.id == SoulKeysModeLine.ComponentId.MODE || chip
-                    ? SoulKeysTheme.accent(theme)
+                    ? accentColor
                     : SoulKeysTheme.hint(theme, Color.WHITE));
             float chipPadding = chip ? 8.0f * unit * scale : 0.0f;
             String value = fit(component.value, text,
@@ -187,7 +196,7 @@ final class SoulKeysModeLinePreviewView extends View {
                     - chipGap * (count - 1)) / count;
             if (chipWidth > 8.0f * unit) {
             Paint chip = new Paint(Paint.ANTI_ALIAS_FLAG);
-            chip.setColor(SoulKeysTheme.accent(theme));
+            chip.setColor(accentColor);
             chip.setAlpha(48);
             Paint chipText = new Paint(Paint.ANTI_ALIAS_FLAG);
             chipText.setTypeface(Typeface.create("monospace", Typeface.BOLD));
@@ -225,7 +234,7 @@ final class SoulKeysModeLinePreviewView extends View {
             Paint globe = new Paint(Paint.ANTI_ALIAS_FLAG);
             globe.setStyle(Paint.Style.STROKE);
             globe.setStrokeWidth(Math.max(1.0f, unit));
-            globe.setColor(SoulKeysTheme.accent(theme));
+            globe.setColor(accentColor);
             float globeX = panel.right - 11.0f * unit;
             canvas.drawCircle(globeX, centerY, 5.0f * unit, globe);
             canvas.drawOval(new RectF(globeX - 2.2f * unit, centerY - 5.0f * unit,
