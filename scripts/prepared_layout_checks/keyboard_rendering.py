@@ -101,7 +101,8 @@ keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
     "currentRow.defaultHeight = modeLineHeightPx",
-    "key.height = Math.max(1, Math.round(",
+    "key.height = Math.max(1, modeLineHeightPx);",
+    "modeLineHeightDp = Math.max(16, Math.min(42,",
 ):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
