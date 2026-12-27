@@ -1138,7 +1138,7 @@ public final class SoulKeysVimMotion {
                 boolean boundary = after >= text.length()
                         || isLineTerminatorAt(text, after)
                         || (after < text.length()
-                            && (text.charAt(after) == ' ' || text.charAt(after) == '\t'));
+                            && isVimWhitespace(text.codePointAt(after)));
                 if (boundary) {
                     int nextStart = skipSentenceWhitespace(text, after);
                     if (nextStart < text.length() && !starts.contains(nextStart)) {

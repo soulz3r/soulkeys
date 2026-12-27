@@ -329,6 +329,10 @@ final class SoulKeysVimMotionTest {
                 "First sentence.) Next sentence!\n\nThird.", 0, ")", 1, -1, false);
         check(move.target == 17 && !move.inclusive,
                 ") skips closing punctuation and whitespace to the next sentence");
+        String unicodeSentence = "First.\u00A0Next.";
+        move = SoulKeysVimMotion.move(unicodeSentence, 0, ")", 1, -1, false);
+        check(move.target == 7,
+                ") recognizes a Unicode space separator after sentence punctuation");
         move = SoulKeysVimMotion.move(
                 "First sentence. Next sentence!", 20, "(", 1, -1, false);
         check(move.target == 0,

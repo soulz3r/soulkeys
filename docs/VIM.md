@@ -113,7 +113,7 @@ Word classes:
 | ( / ) | Move to the previous / next sentence boundary. Sentence punctuation is ., ! or ?, followed by optional closing punctuation and whitespace. |
 | + / - | Move to the first non-blank grapheme of the next / previous logical line. |
 | _ | Move to the first non-blank grapheme of the current line plus the counted number of lines downward. |
-| \| | Move to the counted grapheme column, 1-based, on the current logical line. |
+| \| | Move to the counted display-cell column, 1-based, on the current logical line. |
 | H / M / L | Move to the top / middle / bottom visible editor row only when the host exposes viewport geometry; otherwise report unsupported. |
 
 Normal-mode horizontal motions do not cross line boundaries. The current Android InputConnection host has no reliable visual-row or viewport geometry, so gj/gk, g0/g^/g$, gm and H/M/L deliberately report unsupported instead of guessing from logical lines. gM is a separate logical-line motion and is supported. Linewise motions and operators use logical line terminators and preserve the document's newline convention where the host exposes it. The cursor is clamped safely on empty lines and at end of document.
