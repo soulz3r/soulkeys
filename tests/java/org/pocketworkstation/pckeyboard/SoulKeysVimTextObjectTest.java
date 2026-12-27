@@ -62,8 +62,8 @@ final class SoulKeysVimTextObjectTest {
         selection = SoulKeysVimTextObject.select("latin漢字😀,x", 5, "iw", 1);
         check(selection.found
                         && "latin漢字😀,x".substring(
-                                selection.range.start, selection.range.end).equals("latin漢字"),
-                "iw keeps Unicode letters from different scripts in the same word");
+                                selection.range.start, selection.range.end).equals("漢字"),
+                "iw selects the CJK word class independently from Latin letters");
     }
 
     private static void testQuotes() {
