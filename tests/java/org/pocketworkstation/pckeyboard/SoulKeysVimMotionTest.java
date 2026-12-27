@@ -303,7 +303,7 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abcdefghij", 0, "gM", 90, -1, true);
         check(move.supported && move.target == 9,
                 "90gM moves near the end of the logical line text");
-        move = SoulKeysVimMotion.move("a\\tb", 0, "gM", 50, -1, true);
+        move = SoulKeysVimMotion.move("a\tb", 0, "gM", 50, -1, true);
         check(move.target == 1,
                 "gM percentage uses display cells when a tab spans several columns");
         move = SoulKeysVimMotion.move("a界bc", 0, "gM", 40, -1, true);
