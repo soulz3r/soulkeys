@@ -1,0 +1,262 @@
+package org.pocketworkstation.pckeyboard;
+
+import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
+
+/** Behavioral tests for the independent Vim parser and modal state machine. */
+final class SoulKeysVimEngineTest {
+    private SoulKeysVimEngineTest() {
+    }
+
+    private static SoulKeysVimEngine.Result key(SoulKeysVimEngine engine, String key, long time) {
+        return engine.dispatch(key, time);
+    }
+
+    static void run() {
+        testModesAndInsertRouting();
+        testCountsAndOperators();
+        testTextObjectsAndRegisters();
+        testFindReplaceAndSearch();
+        testVisualAndCancellation();
+        testPrefixesAndTimeout();
+    }
+
+    private static void testModesAndInsertRouting() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        SoulKeysVimEngine.Result result = key(engine, "i", 1L);
+        check(result.status == SoulKeysVimEngine.Status.MODE_CHANGED
+                        && result.mode == SoulKeysVimEngine.Mode.INSERT
+                        && "insert-before".equals(result.command.name),
+                "i enters Insert mode before the cursor");
+        result = key(engine, "x", 2L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "insert-input".equals(result.command.name)
+                        && "x".equals(result.command.target),
+                "printable keys in Insert mode are text input, not Normal commands");
+        result = key(engine, "Esc", 3L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && result.mode == SoulKeysVimEngine.Mode.NORMAL,
+                "Escape closes an Insert transaction and returns to Normal");
+
+        result = key(engine, "R", 4L);
+        check(result.mode == SoulKeysVimEngine.Mode.REPLACE
+                        && "replace-mode".equals(result.command.name),
+                "R enters Replace mode");
+        result = key(engine, "a", 5L);
+        check("replace-input".equals(result.command.name),
+                "printable keys in Replace mode remain text input");
+        key(engine, "Esc", 6L);
+        check(engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "Escape leaves Replace mode");
+
+        result = key(engine, "A", 7L);
+        check(result.mode == SoulKeysVimEngine.Mode.INSERT
+                        && "insert-line-end".equals(result.command.name),
+                "capital A enters Insert at line end");
+    }
+
+    private static void testCountsAndOperators() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        key(engine, "2", 1L);
+        SoulKeysVimEngine.Result result = key(engine, "d", 2L);
+        check(result.mode == SoulKeysVimEngine.Mode.OPERATOR_PENDING,
+                "operator key enters Operator-pending mode");
+        key(engine, "3", 3L);
+        result = key(engine, "w", 4L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "operator".equals(result.command.name)
+                        && "d".equals(result.command.operator)
+                        && "w".equals(result.command.motion)
+                        && result.command.count == 6
+                        && result.mode == SoulKeysVimEngine.Mode.NORMAL,
+                "operator and motion counts multiply: 2d3w means six words");
+
+        engine.reset();
+        key(engine, "d", 10L);
+        result = key(engine, "d", 11L);
+        check(result.command.count == 1 && "line".equals(result.command.motion),
+                "dd is a linewise delete operator");
+
+        engine.reset();
+        key(engine, "4", 20L);
+        key(engine, "d", 21L);
+        result = key(engine, "d", 22L);
+        check(result.command.count == 4 && "line".equals(result.command.motion),
+                "4dd deletes four lines");
+
+        engine.reset();
+        result = key(engine, "0", 30L);
+        check("0".equals(result.command.motion) && result.command.count == 1,
+                "zero without a count is the start-of-line motion");
+
+        engine.reset();
+        key(engine, "9", 40L);
+        key(engine, "9", 41L);
+        key(engine, "9", 42L);
+        key(engine, "9", 43L);
+        key(engine, "9", 44L);
+        result = key(engine, "w", 45L);
+        check(result.command.count == SoulKeysVimKeymap.MAX_COUNT,
+                "motion counts saturate at the documented safe maximum");
+    }
+
+    private static void testTextObjectsAndRegisters() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        key(engine, "d", 1L);
+        key(engine, "i", 2L);
+        SoulKeysVimEngine.Result result = key(engine, "w", 3L);
+        check("operator".equals(result.command.name)
+                        && "d".equals(result.command.operator)
+                        && "iw".equals(result.command.textObject),
+                "diw resolves an inner-word text object under the delete operator");
+
+        engine.reset();
+        key(engine, "d", 10L);
+        key(engine, "a", 11L);
+        result = key(engine, "(", 12L);
+        check("a(".equals(result.command.textObject),
+                "da( resolves an around-parentheses text object");
+
+        engine.reset();
+        key(engine, String.valueOf((char) 34), 20L);
+        result = key(engine, "a", 21L);
+        check(result.status == SoulKeysVimEngine.Status.PENDING,
+                "register prefix waits for a register name");
+        key(engine, "y", 22L);
+        result = key(engine, "y", 23L);
+        check("operator".equals(result.command.name)
+                        && "y".equals(result.command.operator)
+                        && "line".equals(result.command.motion)
+                        && "a".equals(result.command.register),
+                "named register prefix applies to the following yank command");
+
+        engine.reset();
+        key(engine, "m", 30L);
+        result = key(engine, "z", 31L);
+        check("set-mark".equals(result.command.name) && "z".equals(result.command.target),
+                "mz sets named mark z");
+        key(engine, "'", 32L);
+        result = key(engine, "z", 33L);
+        check("jump-mark-line".equals(result.command.name),
+                "apostrophe mark motion jumps to the marked line");
+        key(engine, String.valueOf((char) 96), 34L);
+        result = key(engine, "z", 35L);
+        check("jump-mark-exact".equals(result.command.name),
+                "backtick mark motion jumps to the exact marked position");
+    }
+
+    private static void testFindReplaceAndSearch() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        key(engine, "f", 1L);
+        SoulKeysVimEngine.Result result = key(engine, "x", 2L);
+        check("find-character".equals(result.command.name)
+                        && "fx".equals(result.command.target),
+                "f waits for a target grapheme and emits a find command");
+
+        engine.reset();
+        key(engine, "2", 10L);
+        key(engine, "r", 11L);
+        result = key(engine, "x", 12L);
+        check("replace-character".equals(result.command.name)
+                        && "x".equals(result.command.target)
+                        && result.command.count == 2,
+                "2rx replaces two graphemes with the target");
+
+        engine.reset();
+        key(engine, "/", 20L);
+        key(engine, "h", 21L);
+        key(engine, "e", 22L);
+        key(engine, "y", 23L);
+        result = key(engine, "Enter", 24L);
+        check("search-accept-forward".equals(result.command.name)
+                        && "hey".equals(result.command.target),
+                "/hey Enter accepts a forward search for hey");
+
+        engine.reset();
+        key(engine, "?", 30L);
+        key(engine, "o", 31L);
+        key(engine, "k", 32L);
+        key(engine, "Enter", 33L);
+        result = engine.dispatch("Enter", 34L);
+        check(result.status == SoulKeysVimEngine.Status.NOT_HANDLED,
+                "search acceptance clears its prompt rather than leaving stale pending state");
+    }
+
+    private static void testVisualAndCancellation() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        SoulKeysVimEngine.Result result = key(engine, "v", 1L);
+        check(result.mode == SoulKeysVimEngine.Mode.VISUAL_CHARACTER,
+                "v enters characterwise Visual mode");
+        key(engine, "2", 2L);
+        result = key(engine, "d", 3L);
+        check("operator".equals(result.command.name)
+                        && "visual-selection".equals(result.command.motion)
+                        && result.command.count == 2
+                        && result.command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_CHARACTER,
+                "Visual operators receive the typed selection and active count");
+
+        engine.reset();
+        key(engine, "V", 10L);
+        check(engine.mode() == SoulKeysVimEngine.Mode.VISUAL_LINE,
+                "V enters linewise Visual mode");
+        result = key(engine, "Esc", 11L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "Escape exits Visual mode without issuing an edit");
+
+        engine.reset();
+        key(engine, "d", 20L);
+        result = key(engine, "Esc", 21L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && !engine.hasPending(),
+                "Escape cancels an incomplete operator without executing it");
+
+        engine.reset();
+        key(engine, "g", 30L);
+        result = key(engine, "z", 31L);
+        check(result.status == SoulKeysVimEngine.Status.INVALID
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "invalid multi-key commands clear pending parser state safely");
+    }
+
+    private static void testPrefixesAndTimeout() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        key(engine, "g", 1L);
+        SoulKeysVimEngine.Result result = key(engine, "g", 2L);
+        check("gg".equals(result.command.motion),
+                "gg is parsed as one complete document motion");
+
+        engine.reset();
+        key(engine, "d", 10L);
+        key(engine, "g", 11L);
+        key(engine, "u", 12L);
+        result = key(engine, "w", 13L);
+        check("gu".equals(result.command.operator)
+                        && "w".equals(result.command.motion),
+                "dguw parses gU/gu case operators through the independent operator grammar");
+
+        engine.reset();
+        key(engine, "d", 20L);
+        check(!engine.expire(100L, SoulKeysVimKeymap.PREFIX_TIMEOUT_MS),
+                "operator state does not expire before the configured timeout");
+        check(engine.expire(2000L, SoulKeysVimKeymap.PREFIX_TIMEOUT_MS)
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && !engine.hasPending(),
+                "an abandoned operator expires without applying a command");
+
+        engine.reset();
+        key(engine, "2", 30L);
+        key(engine, "g", 31L);
+        result = key(engine, "j", 32L);
+        check("gj".equals(result.command.motion) && result.command.count == 2,
+                "2gj preserves the count across a g-prefixed motion");
+
+        engine.reset();
+        key(engine, "d", 40L);
+        key(engine, "g", 41L);
+        key(engine, "U", 42L);
+        result = key(engine, "e", 43L);
+        check("gU".equals(result.command.operator) && "e".equals(result.command.motion),
+                "gU composes as an operator followed by its motion");
+    }
+}
