@@ -50,6 +50,17 @@ The user's 500,000-line request is treated as a desire for a substantial product
 
 ## Session entries
 
+### 2026-12-28 00:30 +06:00 — globe routing audit and first behavior correction
+
+- **Task:** Continue `0.1.0-01` runtime audit; correct a directly observed mismatch against the user's requested globe behavior.
+- **Finding:** `scripts/prepare_source/editor_mode_pipeline.py` routed a short globe tap to language cycling or the language-selection activity. Long-press already called Android's `showInputMethodPicker()`.
+- **Changes:** Short globe tap now opens `SoulKeysSettingsActivity` on `PAGE_KEYBOARD`; long-press remains the Android IME picker. Added a prepared-source regression assertion in `scripts/prepared_layout_checks/keyboard_rendering.py` and updated README/feature-matrix behavior descriptions.
+- **Verification:** Inspected the exact generated-source template and route block; confirmed the patch was applied to the source-preparation pipeline. No local prepared-source test or Android build was run in this connector-only pass. No physical-device test performed.
+- **CI:** Not awaited; no CI result claimed.
+- **Commit:** Latest source commits are on `0.1.0-development`; branch head was not yet re-fetched after this sequence.
+- **Blockers:** Need a working local checkout/toolchain to execute the prepared-source regression suite and Android build. Globe tap/hold still requires physical-device verification.
+- **Next:** Finish the IME lifecycle/touch timing audit, verify settings launch path and activity registration through the prepared source, then continue into the mode-line action model.
+
 ### 2026-12-28 00:25:44 +06:00 — 0.1.0 task intake and initial source audit
 
 - **Task:** Translate the user's product brief into an actionable 0.1.0 roadmap and inspect the repository's feature foundations.
