@@ -26,6 +26,13 @@ if ("compactLanguageModeLine" in ime_source
         or re.search(r"primaryCode\s*==\s*' '\s*&&\s*isSoulKeysLanguageControlHit", ime_source)):
     sys.exit("Spacebar must not dispatch any mode-line or language-control action.")
 
+language_hit_template = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "30_is_soul_keys_language_control_hit.javafrag"
+).read_text(encoding="utf-8")
+if 'if (visible == null || !visible.contains("language")) return false;' not in language_hit_template:
+    sys.exit("The language hit target must disappear when its component is hidden.")
+
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)
 if selection_start < 0 or selection_end < 0 or "updateSoulKeysModeLine();" not in ime_source[selection_start:selection_end]:
