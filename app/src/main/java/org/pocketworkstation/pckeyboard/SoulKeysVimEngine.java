@@ -412,6 +412,16 @@ public final class SoulKeysVimEngine {
     }
 
     private Result markInput(String target, String action) {
+        if ("jump-mark-line".equals(action) && "'".equals(target)) {
+            awaiting = Awaiting.NONE;
+            prefix = "";
+            return action("jump-previous-context-line", 1, null);
+        }
+        if ("jump-mark-exact".equals(action) && "`".equals(target)) {
+            awaiting = Awaiting.NONE;
+            prefix = "";
+            return action("jump-previous-context-exact", 1, null);
+        }
         if (target.length() != 1 || !asciiLetter(target.charAt(0))) return invalid();
         awaiting = Awaiting.NONE;
         prefix = "";
