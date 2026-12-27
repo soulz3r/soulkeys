@@ -393,4 +393,5 @@ final class SoulKeysGuidePageExamples {
         }
         return "Try the shortcut in the practice field below. The lesson uses the effective "
                 + "binding from your current Emacs keymap.";
-    }}
+    }
+}
