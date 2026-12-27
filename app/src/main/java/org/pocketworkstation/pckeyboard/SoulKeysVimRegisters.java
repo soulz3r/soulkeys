@@ -6,15 +6,21 @@ import java.util.Map;
 
 /** Session-scoped Vim registers with characterwise/linewise values. */
 public final class SoulKeysVimRegisters {
-    public enum Kind { CHARACTERWISE, LINEWISE }
+    public enum Kind { CHARACTERWISE, LINEWISE, BLOCKWISE }
 
     public static final class Value {
         public final String text;
         public final Kind kind;
+        public final int width;
 
         private Value(String text, Kind kind) {
+            this(text, kind, 0);
+        }
+
+        private Value(String text, Kind kind, int width) {
             this.text = text == null ? "" : text;
             this.kind = kind == null ? Kind.CHARACTERWISE : kind;
+            this.width = Math.max(0, width);
         }
     }
 
@@ -48,6 +54,21 @@ public final class SoulKeysVimRegisters {
         Value value = new Value(text, kind);
         if ("_".equals(selectedRegister)) return;
         yankZero = value;
+        writeSelected(selectedRegister, value);
+        unnamed = value;
+    }
+
+    public synchronized void yankBlock(String text, int width, String selectedRegister) {
+        Value value = new Value(text, Kind.BLOCKWISE, width);
+        if ("_".equals(selectedRegister)) return;
+        yankZero = value;
+        writeSelected(selectedRegister, value);
+        unnamed = value;
+    }
+
+    public synchronized void deleteBlock(String text, int width, String selectedRegister) {
+        Value value = new Value(text, Kind.BLOCKWISE, width);
+        if ("_".equals(selectedRegister)) return;
         writeSelected(selectedRegister, value);
         unnamed = value;
     }
