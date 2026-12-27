@@ -15,7 +15,8 @@ public final class SoulKeysSettingsBackup {
     private static final Set<String> STRING_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
             SoulKeysModeLineConfig.ORDER_KEY, SoulKeysModeLineConfig.VISIBILITY_KEY,
-            SoulKeysModeLineConfig.PROFILE_MAP_KEY,
+            SoulKeysModeLineConfig.PROFILE_MAP_KEY, SoulKeysModeLinePresets.PRESET_KEY,
+            SoulKeysModeLinePresets.ANIMATION_KEY,
             "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
@@ -49,6 +50,9 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
             SoulKeysModeLineConfig.DENSITY_KEY, SoulKeysModeLineConfig.ALIGNMENT_KEY,
+            SoulKeysModeLinePresets.WIDTH_KEY, SoulKeysModeLinePresets.HEIGHT_KEY,
+            SoulKeysModeLinePresets.GAP_KEY, SoulKeysModeLinePresets.RADIUS_KEY,
+            SoulKeysModeLinePresets.OPACITY_KEY,
             "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
             "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
             "soulkeys_hint_offset_x", "soulkeys_hint_offset_y",
@@ -152,6 +156,11 @@ public final class SoulKeysSettingsBackup {
                             || "soulkeys_press_intensity".equals(key)) number = clamp(number, 50, 150);
                     else if (SoulKeysModeLineConfig.DENSITY_KEY.equals(key)
                             || SoulKeysModeLineConfig.ALIGNMENT_KEY.equals(key)) number = clamp(number, 0, 2);
+                    else if (SoulKeysModeLinePresets.WIDTH_KEY.equals(key)) number = clamp(number, 60, 100);
+                    else if (SoulKeysModeLinePresets.HEIGHT_KEY.equals(key)) number = clamp(number, 16, 30);
+                    else if (SoulKeysModeLinePresets.GAP_KEY.equals(key)) number = clamp(number, 0, 14);
+                    else if (SoulKeysModeLinePresets.RADIUS_KEY.equals(key)) number = clamp(number, 0, 16);
+                    else if (SoulKeysModeLinePresets.OPACITY_KEY.equals(key)) number = clamp(number, 20, 100);
                     else if ("soulkeys_sound_volume".equals(key)) number = clamp(number, 0, 100);
                     else if ("soulkeys_haptic_strength".equals(key)) number = clamp(number, 10, 100);
                     else if ("soulkeys_haptic_duration".equals(key)) number = clamp(number, 8, 50);

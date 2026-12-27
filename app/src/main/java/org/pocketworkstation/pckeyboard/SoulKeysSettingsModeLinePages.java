@@ -7,7 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
-/** Settings controls for the configurable seventh-row mode line. */
+/** Settings editor for mode-line presets, components and geometry. */
 final class SoulKeysSettingsModeLinePages {
     private final SoulKeysSettingsActivity host;
 
@@ -16,7 +16,10 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     void build(LinearLayout root) {
+        addPresets(root);
         addModeLineConfiguration(root);
+        addGeometry(root);
+        addMotion(root);
     }
 
     private SoulKeysModeLineConfig currentModeLineConfig() {
@@ -32,28 +35,68 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void saveModeLineConfig(SoulKeysModeLineConfig config) {
-        host.prefs.edit()
+        configWrite(config).apply();
+        saveAndRender();
+    }
+
+    private android.content.SharedPreferences.Editor configWrite(
+            SoulKeysModeLineConfig config) {
+        return host.prefs.edit()
                 .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
-                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
-                .apply();
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment());
+    }
+
+    private void saveAndRender() {
+        SoulKeysModeLinePresets.markCustom(host.prefs);
         String profileId = SoulKeysProfileStore.activeId(host.prefs);
-        if (profileId != null) {
+        if (profileId != null && !profileId.isEmpty()) {
             SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
         }
         host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
     }
 
+    private void addPresets(LinearLayout root) {
+        LinearLayout section = host.section(root, "LAYOUT PRESETS",
+                "24 distinct starting layouts. Apply one, then edit its components and geometry below.");
+        SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
+        String selected = host.prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor");
+        for (int i = 0; i < presets.length; i += 2) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = i; j < Math.min(i + 2, presets.length); j++) {
+                final SoulKeysModeLinePresets.Preset preset = presets[j];
+                Button choice = host.action(preset.name,
+                        preset.id.equals(selected), view -> {
+                            preset.apply(host.prefs);
+                            String profileId = SoulKeysProfileStore.activeId(host.prefs);
+                            if (profileId != null && !profileId.isEmpty()) {
+                                SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
+                            }
+                            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+                        });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        0, host.dp(42), 1.0f);
+                if (j > i) params.leftMargin = host.dp(6);
+                row.addView(choice, params);
+            }
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));
+            rowParams.topMargin = host.dp(5);
+            section.addView(row, rowParams);
+        }
+    }
+
     private String modeLineComponentLabel(SoulKeysModeLine.ComponentId id) {
         switch (id) {
-        case BRAND: return "Terminal mark";
-        case MODE: return "Editing mode";
-        case STATUS: return "Live status";
+        case BRAND: return "Brand mark";
+        case MODE: return "Editor icon";
+        case STATUS: return "Live state";
         case DETAIL: return "Context detail";
-        case SUGGESTIONS: return "Command suggestions";
+        case SUGGESTIONS: return "Command hints";
         case POSITION: return "Cursor position";
-        case LANGUAGE: return "Language label";
+        case LANGUAGE: return "Language / globe";
         default: return id.key;
         }
     }
@@ -61,7 +104,7 @@ final class SoulKeysSettingsModeLinePages {
     private void addModeLineConfiguration(LinearLayout root) {
         SoulKeysModeLineConfig config = currentModeLineConfig();
         LinearLayout components = host.section(root, "COMPONENTS",
-                "Toggle each display component and move it to change the visual order. The globe action is always anchored at the right edge.");
+                "Show or hide each element and change its order. Every change is saved to the active profile.");
         int index = 0;
         for (SoulKeysModeLine.ComponentId id : config.order()) {
             final SoulKeysModeLine.ComponentId componentId = id;
@@ -77,13 +120,11 @@ final class SoulKeysSettingsModeLinePages {
             visible.setOnCheckedChangeListener((button, checked) ->
                     saveModeLineConfig(currentModeLineConfig()
                             .withVisibility(componentId, checked)));
-            row.addView(visible, new LinearLayout.LayoutParams(
-                    0, host.dp(48), 1.0f));
+            row.addView(visible, new LinearLayout.LayoutParams(0, host.dp(48), 1.0f));
             if (id == SoulKeysModeLine.ComponentId.LANGUAGE) {
-                TextView pinned = host.text("GLOBE PINNED", 9, host.mutedColor());
+                TextView pinned = host.text("GLOBE", 9, host.mutedColor());
                 pinned.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-                row.addView(pinned, new LinearLayout.LayoutParams(
-                        host.dp(84), host.dp(40)));
+                row.addView(pinned, new LinearLayout.LayoutParams(host.dp(54), host.dp(40)));
             } else {
                 Button up = host.action("↑", false, view ->
                         saveModeLineConfig(currentModeLineConfig().move(componentId, -1)));
@@ -103,8 +144,8 @@ final class SoulKeysSettingsModeLinePages {
             components.addView(row, rowParams);
         }
 
-        LinearLayout density = host.section(root, "ROW DENSITY",
-                "Compact makes room for more context. Spacious uses larger text and gaps.");
+        LinearLayout density = host.section(root, "CONTENT DENSITY",
+                "Controls text scale and spacing inside the mode line.");
         LinearLayout choices = new LinearLayout(host);
         choices.setOrientation(LinearLayout.HORIZONTAL);
         String[] labels = {"Compact", "Balanced", "Spacious"};
@@ -113,16 +154,14 @@ final class SoulKeysSettingsModeLinePages {
             Button choice = host.action(labels[value], config.density() == value,
                     view -> saveModeLineConfig(currentModeLineConfig()
                             .withDensity(selectedDensity)));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, host.dp(42), 1.0f);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
             if (value > 0) params.leftMargin = host.dp(5);
             choices.addView(choice, params);
         }
         density.addView(choices, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
 
-        LinearLayout alignment = host.section(root, "ROW ALIGNMENT",
-                "Position the visible components within the available row space.");
+        LinearLayout alignment = host.section(root, "ALIGNMENT", "Align the component group within its surface.");
         LinearLayout alignmentChoices = new LinearLayout(host);
         alignmentChoices.setOrientation(LinearLayout.HORIZONTAL);
         String[] alignments = {"Left", "Center", "Right"};
@@ -131,16 +170,83 @@ final class SoulKeysSettingsModeLinePages {
             Button choice = host.action(alignments[value], config.alignment() == value,
                     view -> saveModeLineConfig(currentModeLineConfig()
                             .withAlignment(selectedAlignment)));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    0, host.dp(42), 1.0f);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
             if (value > 0) params.leftMargin = host.dp(5);
             alignmentChoices.addView(choice, params);
         }
         alignment.addView(alignmentChoices, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+    }
 
-        Button reset = host.action("Reset mode-line defaults", false,
-                view -> saveModeLineConfig(SoulKeysModeLineConfig.defaults()));
+    private void addGeometry(LinearLayout root) {
+        LinearLayout section = host.section(root, "SURFACE GEOMETRY",
+                "Width and height resize the visible mode-line surface inside its keyboard row.");
+        addStepper(section, "Width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
+        addStepper(section, "Height", SoulKeysModeLinePresets.HEIGHT_KEY, 16, 30, 1, 28, " dp");
+        addStepper(section, "Component gap", SoulKeysModeLinePresets.GAP_KEY, 0, 14, 1, 7, " dp");
+        addStepper(section, "Corner radius", SoulKeysModeLinePresets.RADIUS_KEY, 0, 16, 1, 8, " dp");
+        addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
+    }
+
+    private void addStepper(LinearLayout root, String label, String key,
+            int min, int max, int step, int fallback, String suffix) {
+        LinearLayout row = new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = host.text(label, 13, host.textColor());
+        row.addView(title, new LinearLayout.LayoutParams(0, host.dp(42), 1.0f));
+        int value = Math.max(min, Math.min(max, host.prefs.getInt(key, fallback)));
+        TextView current = host.text(value + suffix, 12, host.mutedColor());
+        current.setGravity(Gravity.CENTER);
+        row.addView(current, new LinearLayout.LayoutParams(host.dp(66), host.dp(42)));
+        Button minus = host.action("−", false, view -> {
+            int next = Math.max(min, host.prefs.getInt(key, fallback) - step);
+            host.prefs.edit().putInt(key, next).apply();
+            saveAndRender();
+        });
+        Button plus = host.action("+", false, view -> {
+            int next = Math.min(max, host.prefs.getInt(key, fallback) + step);
+            host.prefs.edit().putInt(key, next).apply();
+            saveAndRender();
+        });
+        row.addView(minus, new LinearLayout.LayoutParams(host.dp(38), host.dp(38)));
+        LinearLayout.LayoutParams plusParams = new LinearLayout.LayoutParams(host.dp(38), host.dp(38));
+        plusParams.leftMargin = host.dp(4);
+        row.addView(plus, plusParams);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+        params.topMargin = host.dp(3);
+        root.addView(row, params);
+    }
+
+    private void addMotion(LinearLayout root) {
+        LinearLayout section = host.section(root, "MOTION", "Choose a subtle surface response when the mode line is pressed.");
+        LinearLayout choices = new LinearLayout(host);
+        choices.setOrientation(LinearLayout.HORIZONTAL);
+        String[] ids = {"none", "soft", "pulse", "glow"};
+        String[] labels = {"Off", "Soft", "Pulse", "Glow"};
+        String selected = host.prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
+        for (int i = 0; i < ids.length; i++) {
+            final String id = ids[i];
+            Button choice = host.action(labels[i], id.equals(selected), view -> {
+                host.prefs.edit().putString(SoulKeysModeLinePresets.ANIMATION_KEY, id).apply();
+                saveAndRender();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
+            if (i > 0) params.leftMargin = host.dp(4);
+            choices.addView(choice, params);
+        }
+        section.addView(choices, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+        Button reset = host.action("Reset all mode-line settings", false, view -> {
+            SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("phosphor");
+            if (preset != null) preset.apply(host.prefs);
+            configWrite(SoulKeysModeLineConfig.defaults()).apply();
+            String profileId = SoulKeysProfileStore.activeId(host.prefs);
+            if (profileId != null && !profileId.isEmpty()) {
+                SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
+            }
+            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+        });
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
         resetParams.topMargin = host.dp(10);

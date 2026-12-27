@@ -109,21 +109,36 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
 
-        RectF panel = new RectF(2.0f * unit, 1.5f * unit,
-                Math.max(2.0f * unit, key.width - 2.0f * unit),
-                Math.max(1.5f * unit, key.height - 1.5f * unit));
+        android.content.SharedPreferences modeLinePrefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
+        float widthRatio = Math.max(0.60f, Math.min(1.0f,
+                modeLinePrefs.getInt("soulkeys_mode_line_width", 100) / 100.0f));
+        float requestedHeight = Math.max(16.0f, Math.min(30.0f,
+                modeLinePrefs.getInt("soulkeys_mode_line_height", 28))) * unit;
+        float panelWidth = Math.max(0.0f, (key.width - 4.0f * unit) * widthRatio);
+        float panelHeight = Math.min(Math.max(0.0f, key.height - 2.0f * unit),
+                requestedHeight);
+        float panelLeft = (key.width - panelWidth) * 0.5f;
+        float panelTop = (key.height - panelHeight) * 0.5f;
+        float panelRadius = Math.max(0.0f, Math.min(16.0f,
+                modeLinePrefs.getInt("soulkeys_mode_line_radius", 8))) * unit;
+        int panelOpacity = Math.max(20, Math.min(100,
+                modeLinePrefs.getInt("soulkeys_mode_line_opacity", 92)));
+        RectF panel = new RectF(panelLeft, panelTop,
+                panelLeft + panelWidth, panelTop + panelHeight);
         Paint panelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         panelPaint.setColor(key.pressed
                 ? SoulKeysTheme.pressedBackground(theme)
                 : SoulKeysTheme.functionBackground(theme));
-        canvas.drawRoundRect(panel, 8.0f * unit, 8.0f * unit, panelPaint);
+        panelPaint.setAlpha(panelOpacity * 255 / 100);
+        canvas.drawRoundRect(panel, panelRadius, panelRadius, panelPaint);
 
         Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
-        edgePaint.setColor(Color.argb(100, Color.red(accentColor),
+        edgePaint.setColor(Color.argb(panelOpacity, Color.red(accentColor),
                 Color.green(accentColor), Color.blue(accentColor)));
-        canvas.drawRoundRect(panel, 8.0f * unit, 8.0f * unit, edgePaint);
+        canvas.drawRoundRect(panel, panelRadius, panelRadius, edgePaint);
         canvas.clipRect(panel);
 
         Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -144,7 +159,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 : languageRight - 2.0f * unit;
         float contentLeft = panel.left + 9.0f * unit;
         float available = Math.max(0.0f, contentRight - contentLeft);
-        float gap = 7.0f * unit * scale;
+        float gap = Math.max(0.0f, Math.min(14.0f,
+                modeLinePrefs.getInt("soulkeys_mode_line_gap", 7))) * unit * scale;
 
         java.util.ArrayList<SoulKeysModeLine.Component> components =
                 new java.util.ArrayList<SoulKeysModeLine.Component>();

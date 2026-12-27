@@ -172,6 +172,13 @@ public final class SoulKeysProfileStore {
         value.put("visible", config.visibilityStorage());
         value.put("density", config.density());
         value.put("alignment", config.alignment());
+        value.put("preset", preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor"));
+        value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100));
+        value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 28));
+        value.put("gap", preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 7));
+        value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
+        value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
+        value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
         return value;
     }
 
@@ -225,6 +232,13 @@ public final class SoulKeysProfileStore {
                 : value.optInt("density", SoulKeysModeLineConfig.DEFAULT_DENSITY);
         int alignment = value == null ? SoulKeysModeLineConfig.DEFAULT_ALIGNMENT
                 : value.optInt("alignment", SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
+        String preset = value == null ? "phosphor" : value.optString("preset", "phosphor");
+        int width = value == null ? 100 : value.optInt("width", 100);
+        int height = value == null ? 28 : value.optInt("height", 28);
+        int gap = value == null ? 7 : value.optInt("gap", 7);
+        int radius = value == null ? 8 : value.optInt("radius", 8);
+        int opacity = value == null ? 92 : value.optInt("opacity", 92);
+        String animation = value == null ? "glow" : value.optString("animation", "glow");
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
                 order, visible, density, alignment);
         preferences.edit()
@@ -232,6 +246,13 @@ public final class SoulKeysProfileStore {
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
+                .putString(SoulKeysModeLinePresets.PRESET_KEY, preset)
+                .putInt(SoulKeysModeLinePresets.WIDTH_KEY, Math.max(60, Math.min(100, width)))
+                .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, Math.max(16, Math.min(30, height)))
+                .putInt(SoulKeysModeLinePresets.GAP_KEY, Math.max(0, Math.min(14, gap)))
+                .putInt(SoulKeysModeLinePresets.RADIUS_KEY, Math.max(0, Math.min(16, radius)))
+                .putInt(SoulKeysModeLinePresets.OPACITY_KEY, Math.max(20, Math.min(100, opacity)))
+                .putString(SoulKeysModeLinePresets.ANIMATION_KEY, animation)
                 .apply();
     }
 

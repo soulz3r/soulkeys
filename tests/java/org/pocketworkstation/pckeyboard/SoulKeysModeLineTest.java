@@ -12,6 +12,7 @@ final class SoulKeysModeLineTest {
         testImmutableSnapshots();
         testContextAndPrivacy();
         testUserConfiguration();
+        testPresetCatalog();
     }
 
     private static void testStableComponentContract() {
@@ -140,6 +141,29 @@ final class SoulKeysModeLineTest {
                 .withVisibility(SoulKeysModeLine.ComponentId.LANGUAGE, false);
         check(hidden.visibilityStorage().isEmpty(),
                 "users can hide every component label while globe hit target remains independent");
+    }
+
+    private static void testPresetCatalog() {
+        SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
+        check(presets.length >= 20, "mode line has at least twenty built-in presets");
+        java.util.HashSet<String> ids = new java.util.HashSet<String>();
+        java.util.HashSet<String> layouts = new java.util.HashSet<String>();
+        for (SoulKeysModeLinePresets.Preset preset : presets) {
+            check(ids.add(preset.id), "preset IDs are unique");
+            check(preset.width >= 60 && preset.width <= 100
+                            && preset.height >= 16 && preset.height <= 30
+                            && preset.gap >= 0 && preset.gap <= 14
+                            && preset.radius >= 0 && preset.radius <= 16
+                            && preset.opacity >= 20 && preset.opacity <= 100,
+                    "preset geometry stays within supported bounds");
+            layouts.add(preset.order + "|" + preset.visible + "|" + preset.density
+                    + "|" + preset.alignment + "|" + preset.width + "|" + preset.height
+                    + "|" + preset.gap + "|" + preset.radius + "|" + preset.opacity);
+        }
+        check(layouts.size() >= 20, "presets contain distinct layouts and geometry");
+        check(SoulKeysModeLinePresets.find("phosphor") != null
+                        && SoulKeysModeLinePresets.find("missing") == null,
+                "preset lookup rejects unknown IDs");
     }
 
     private static void testContextAndPrivacy() {
