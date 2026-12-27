@@ -473,12 +473,25 @@ runtime_check_source = (CHECK_PACKAGE / "runtime_foundation.py").read_text(
 for page_module in (
         "SoulKeysSettingsAppearancePages.java",
         "SoulKeysSettingsMotionSoundPages.java",
-        "SoulKeysSettingsFeedbackPages.java"):
+        "SoulKeysSettingsFeedbackPages.java",
+        "SoulKeysSettingsKeyboardProfilePages.java"):
     if page_module not in runtime_check_source:
         fail("Settings customization checks must inspect the owning page module: "
              + page_module)
 if 'activity += "\\n" + page_path.read_text(encoding="utf-8")' not in runtime_check_source:
     fail("Settings customization source aggregation must preserve real line boundaries")
+
+sound_settings_source = (JAVA_SOURCE / "SoulKeysSettingsMotionSoundPages.java").read_text(
+    encoding="utf-8")
+for event_setting in (
+        "soulkeys_sound_characters",
+        "soulkeys_sound_space",
+        "soulkeys_sound_delete",
+        "soulkeys_sound_enter",
+        "soulkeys_sound_modifiers",
+        "soulkeys_sound_function"):
+    if event_setting not in sound_settings_source:
+        fail("Sound event preference is not exposed in Settings: " + event_setting)
 
 smoke_source = (ROOT / "scripts/smoke-settings-emulator.sh").read_text(encoding="utf-8")
 if 'APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"' not in smoke_source:
