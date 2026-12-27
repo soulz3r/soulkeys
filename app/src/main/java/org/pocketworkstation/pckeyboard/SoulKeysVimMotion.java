@@ -801,6 +801,84 @@ public final class SoulKeysVimMotion {
                 || isParagraphMacro(text, lineStart);
     }
 
+    public static boolean isParagraphBoundaryAt(
+            String text, int lineStart, boolean whitespaceOnlyIsBlank) {
+        if (text == null || lineStart < 0 || lineStart > text.length()
+                || SoulKeysVimMotion.lineStart(text, lineStart) != lineStart) return false;
+        int end = lineEnd(text, lineStart);
+        if (end == lineStart) return true;
+        if (whitespaceOnlyIsBlank) {
+            boolean whitespace = true;
+            for (int offset = lineStart; offset < end;) {
+                int codePoint = text.codePointAt(offset);
+                if (!isVimWhitespace(codePoint)) {
+                    whitespace = false;
+                    break;
+                }
+                offset += Character.charCount(codePoint);
+            }
+            if (whitespace) return true;
+        }
+        return isSectionStart(text, lineStart) || isParagraphMacro(text, lineStart);
+    }
+
+    public static boolean isSectionBoundaryAt(String text, int lineStart) {
+        return text != null && lineStart >= 0 && lineStart <= text.length()
+                && SoulKeysVimMotion.lineStart(text, lineStart) == lineStart
+                && isSectionStart(text, lineStart);
+    }
+
+    public static Range sentenceRange(
+            String text, int cursor, int count, boolean around) {
+        if (text == null || cursor < 0 || cursor > text.length()) return null;
+        ArrayList<Integer> starts = sentenceStarts(text);
+        if (starts.isEmpty()) return null;
+        int point = snapToBoundary(text, cursor);
+        int index = -1;
+        for (int i = 0; i < starts.size(); i++) {
+            if (starts.get(i) <= point) index = i;
+            else break;
+        }
+        if (index < 0) index = 0;
+        int last = Math.min(starts.size() - 1, index + Math.max(1, count) - 1);
+        int start = starts.get(index);
+        int nextStart = last + 1 < starts.size()
+                ? starts.get(last + 1) : text.length();
+        int end = trimSentenceEnd(text, nextStart, start);
+        if (around) {
+            if (nextStart > end) {
+                end = nextStart;
+            } else if (index > 0) {
+                int previousEnd = sentenceEndBefore(text, start);
+                if (previousEnd < start) start = previousEnd;
+            }
+            if (end == text.length() && start == end && !text.isEmpty()) {
+                start = previousBoundary(text, end);
+            }
+        }
+        return createRange(start, Math.max(start, end), RangeKind.CHARACTERWISE);
+    }
+
+    private static int trimSentenceEnd(String text, int end, int floor) {
+        int position = Math.min(text.length(), Math.max(floor, end));
+        while (position > floor) {
+            int previous = previousBoundary(text, position);
+            if (previous < floor || !isVimWhitespace(text.codePointAt(previous))) break;
+            position = previous;
+        }
+        return position;
+    }
+
+    private static int sentenceEndBefore(String text, int start) {
+        int position = start;
+        while (position > 0) {
+            int previous = previousBoundary(text, position);
+            if (!isVimWhitespace(text.codePointAt(previous))) return position;
+            position = previous;
+        }
+        return 0;
+    }
+
     private static boolean isSentenceCloser(int codePoint) {
         return codePoint == ')' || codePoint == ']'
                 || codePoint == '\'' || codePoint == '"';
@@ -840,12 +918,18 @@ public final class SoulKeysVimMotion {
         starts.add(firstNonBlank(text, 0, firstLineEnd));
         for (int position = 0; position < text.length();) {
             int line = lineStart(text, position);
-            if (position == line && isEmptyLogicalLineAt(text, line)) {
-                int nextLine = nextLineStart(text, line);
+            if (position == line && isParagraphBoundaryLine(text, line)) {
+                int nextLine = nextLineStart(text, lineEnd(text, line));
                 if (nextLine >= 0) {
-                    int paragraphStart = firstNonBlank(text, nextLine, lineEnd(text, nextLine));
-                    if (paragraphStart < text.length() && !starts.contains(paragraphStart)) {
-                        starts.add(paragraphStart);
+                    while (nextLine >= 0 && isParagraphBoundaryLine(text, nextLine)) {
+                        nextLine = nextLineStart(text, lineEnd(text, nextLine));
+                    }
+                    if (nextLine >= 0) {
+                        int paragraphStart = firstNonBlank(
+                                text, nextLine, lineEnd(text, nextLine));
+                        if (paragraphStart < text.length() && !starts.contains(paragraphStart)) {
+                            starts.add(paragraphStart);
+                        }
                     }
                 }
             }
