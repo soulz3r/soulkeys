@@ -287,6 +287,11 @@ public final class SoulKeysVimMotion {
         return unsupported(target,goalColumn);
     }
 
+    /** A supported motion whose search/provider found no destination. */
+    public static Move notFoundMove(int target,int goalColumn) {
+        return new Move(true,false,target,goalColumn,false,false);
+    }
+
     public static Range createRange(int start, int end, RangeKind kind) {
         int safeStart = Math.max(0, start);
         int safeEnd = Math.max(safeStart, end);

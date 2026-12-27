@@ -16,11 +16,11 @@ import java.util.Set;
  * motion in operator-pending grammar.
  */
 public final class SoulKeysVimMotionRegistry {
-    public enum Provider { DOCUMENT, VIEWPORT, SEARCH_SELECTION }
+    public enum Provider { DOCUMENT, VIEWPORT, SEARCH_SELECTION, EDITOR_SEMANTIC }
 
     public enum Group {
         HORIZONTAL, VERTICAL, WORD, LINE, PARAGRAPH, SENTENCE,
-        SECTION, DELIMITER, SEARCH
+        SECTION, DELIMITER, SEARCH, STRUCTURAL
     }
 
     public enum RangeSemantics {
@@ -91,6 +91,8 @@ public final class SoulKeysVimMotionRegistry {
                 Provider.DOCUMENT, true, "[[", "]]", "][", "[]");
         add(entries, Group.DELIMITER, RangeSemantics.CHARACTERWISE_EXCLUSIVE,
                 Provider.DOCUMENT, true, "[(", "[{", "])", "]}");
+        add(entries, Group.STRUCTURAL, RangeSemantics.CHARACTERWISE_EXCLUSIVE,
+                Provider.EDITOR_SEMANTIC, true, "[m", "[M", "]m", "]M");
         add(entries, Group.SEARCH, RangeSemantics.SEARCH_SELECTION,
                 Provider.SEARCH_SELECTION, true, "gn", "gN");
 
@@ -140,5 +142,10 @@ public final class SoulKeysVimMotionRegistry {
     public static boolean requiresSearchSelection(String sequence) {
         Spec spec = get(sequence);
         return spec != null && spec.provider == Provider.SEARCH_SELECTION;
+    }
+
+    public static boolean requiresSemanticProvider(String sequence) {
+        Spec spec = get(sequence);
+        return spec != null && spec.provider == Provider.EDITOR_SEMANTIC;
     }
 }

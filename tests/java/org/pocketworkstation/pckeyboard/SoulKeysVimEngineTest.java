@@ -384,7 +384,9 @@ final class SoulKeysVimEngineTest {
         check(result.status == SoulKeysVimEngine.Status.INVALID,
                 "an operator cannot be nested inside a second g-prefixed operator");
 
-        for (String sequence : new String[] {"[(", "[{", "])", "]}"}) {
+        for (String sequence : new String[] {
+                "[(", "[{", "])", "]}", "[m", "[M", "]m", "]M"
+        }) {
             engine.reset();
             key(engine, sequence.substring(0, 1), 48L);
             SoulKeysVimEngine.Result blockMotion =

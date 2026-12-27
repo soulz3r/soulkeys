@@ -336,7 +336,8 @@ final class SoulKeysVimMotionTest {
         check(SoulKeysVimMotionRegistry.requiresViewport("gj")
                         && SoulKeysVimMotionRegistry.requiresViewport("g0")
                         && !SoulKeysVimMotionRegistry.requiresViewport("w")
-                        && SoulKeysVimMotionRegistry.requiresSearchSelection("gn"),
+                        && SoulKeysVimMotionRegistry.requiresSearchSelection("gn")
+                        && SoulKeysVimMotionRegistry.requiresSemanticProvider("]m"),
                 "the registry identifies viewport and search-selection providers explicitly");
         check(!SoulKeysVimKeymap.isMotion("g*") && !SoulKeysVimKeymap.isMotion("g#"),
                 "partial-word search commands are not misclassified as operator motions");

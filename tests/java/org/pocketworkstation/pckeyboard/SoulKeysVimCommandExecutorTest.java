@@ -23,6 +23,7 @@ final class SoulKeysVimCommandExecutorTest {
         testFindRepeatAcrossModes();
         testBackwardFindOperators();
         testUnmatchedBlockMotionOperators();
+        testSemanticMotionProvider();
         testZeroMotionOperator();
         testViewportBackedMotions();
         testViewportDotRepeat();
@@ -749,6 +750,45 @@ final class SoulKeysVimCommandExecutorTest {
         SoulKeysCommandResult backward = key(executor, editor, "(", 6L).result;
         check(backward == SoulKeysCommandResult.EXECUTED && "foobar)baz".equals(editor.text()),
                 "d[( includes the unmatched opening parenthesis at the backward endpoint");
+    }
+
+    private static void testSemanticMotionProvider() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("first\nmethod();\nlast", 0);
+        key(executor, editor, "]", 1L);
+        SoulKeysCommandResult unavailable = key(executor, editor, "m", 2L).result;
+        check(unavailable == SoulKeysCommandResult.UNSUPPORTED
+                        && editor.cursor() == 0 && editor.text().startsWith("first"),
+                "]m remains safely unsupported when the editor has no structural provider");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("first\nmethod();\nlast", 0);
+        editor.setSemanticMotion("]m",
+                SoulKeysVimMotion.supportedMove(6, -1, false, false));
+        key(executor, editor, "]", 3L);
+        SoulKeysCommandResult resolved = key(executor, editor, "m", 4L).result;
+        check(resolved == SoulKeysCommandResult.EXECUTED && editor.cursor() == 6,
+                "]m accepts a validated method boundary supplied by the editor");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("first\nmethod();", 0);
+        editor.setSemanticMotion("]m",
+                SoulKeysVimMotion.supportedMove(6, -1, false, false));
+        key(executor, editor, "d", 5L);
+        key(executor, editor, "]", 6L);
+        SoulKeysCommandResult deleted = key(executor, editor, "m", 7L).result;
+        check(deleted == SoulKeysCommandResult.EXECUTED && "method();".equals(editor.text()),
+                "d]m uses the editor-provided target through the shared operator range resolver");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("first\nmethod();", 0);
+        editor.setSemanticMotion("]m",
+                SoulKeysVimMotion.supportedMove(editor.text().length() + 1, -1, false, false));
+        key(executor, editor, "]", 8L);
+        SoulKeysCommandResult malformed = key(executor, editor, "m", 9L).result;
+        check(malformed == SoulKeysCommandResult.UNSUPPORTED
+                        && "first\nmethod();".equals(editor.text()),
+                "the executor rejects semantic providers returning out-of-document offsets");
     }
 
     private static void testZeroMotionOperator() {

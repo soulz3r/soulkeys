@@ -71,3 +71,30 @@ A target outside the bounded row map is unsupported. The host should include eno
 Classic Android text editors can derive visual rows and caret X positions from their own `Layout`. Compose editors can use their current `TextLayoutResult`; custom code editors should use their authoritative layout engine. SoulKeys does not reconstruct host-specific wrapping, bidi, font metrics or inline-span behavior.
 
 SoulKeys requests a map only after its existing privacy checks accept a complete document snapshot. Password, terminal-owned and no-personalized-learning fields remain excluded. Return null after focus, text, selection or layout changes until the new cached map is consistent. Viewport state is not persisted across editor sessions.
+
+
+## Semantic motion bridge
+
+Editors that understand their own syntax tree can optionally provide method-boundary
+motions `[m`, `[M`, `]m` and `]M` through a second Binder attached to
+`EditorInfo.extras` under `org.soulz3r.soulkeys.VIM_SEMANTIC_BRIDGE`.
+
+The interface descriptor is
+`org.soulz3r.soulkeys.IVimSemanticMotionBridge`; its first transaction resolves a
+motion. The request parcel fields are, in order: document UTF-16 length, selection
+start, selection end, FNV-1a document fingerprint, count, and the motion token.
+The response fields are: supported, found, target UTF-16 offset, inclusive flag,
+and linewise flag. Boolean values are encoded as integer 0 or 1.
+
+No document text is sent over Binder. Results must be based on the exact document
+fingerprint and selection in the request. The keyboard validates that a found target
+is inside the document and on an extended-grapheme boundary before using it in
+Normal, Operator-pending or Visual mode. Unsupported, stale or malformed results
+leave the document unchanged.
+
+`SoulKeysVimSemanticBridge.Cached` provides an immutable cache publisher. Publish
+results after the editor's syntax parse settles, keyed by
+`SoulKeysVimSemanticBridge.cacheKey(motion, count)`. Clear the cache whenever text,
+selection, editor identity or syntax-tree state changes. A Binder request must only
+read the cached result; it must not parse source, mutate the editor, measure layout
+or wait for the UI thread. Without this bridge, method motions report unsupported.

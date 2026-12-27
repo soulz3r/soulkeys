@@ -99,6 +99,20 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     }
 
     @Override
+    public SoulKeysVimMotion.Move semanticMotion(
+            Snapshot snapshot, String motion, int count) {
+        if (!isSafeForTextCommands() || terminalOwned
+                || !SoulKeysVimEditor.isValid(snapshot)
+                || editorInfo == null || editorInfo.extras == null) {
+            return SoulKeysVimMotion.unsupportedMove(
+                    snapshot == null ? 0 : snapshot.point(), -1);
+        }
+        return SoulKeysVimSemanticBridge.query(
+                editorInfo.extras.getBinder(SoulKeysVimSemanticBridge.EXTRA_KEY),
+                snapshot, motion, count);
+    }
+
+    @Override
     public boolean isWritable() {
         return connection != null;
     }

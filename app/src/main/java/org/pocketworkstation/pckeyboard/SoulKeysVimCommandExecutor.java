@@ -320,6 +320,23 @@ public final class SoulKeysVimCommandExecutor {
     private SoulKeysVimMotion.Move resolveMotion(String text,int point,String motion,
             int count,boolean explicitCount,SoulKeysVimEditor editor,
             SoulKeysVimEditor.Snapshot snapshot) {
+        SoulKeysVimMotionRegistry.Spec spec = SoulKeysVimMotionRegistry.get(motion);
+        if (spec != null
+                && spec.provider == SoulKeysVimMotionRegistry.Provider.EDITOR_SEMANTIC) {
+            if (editor == null || snapshot == null || text == null) {
+                return SoulKeysVimMotion.unsupportedMove(point, -1);
+            }
+            SoulKeysVimMotion.Move provided = editor.semanticMotion(snapshot, motion, count);
+            if (provided == null || !provided.supported) {
+                return SoulKeysVimMotion.unsupportedMove(point, -1);
+            }
+            if (!provided.found) return SoulKeysVimMotion.notFoundMove(point, -1);
+            if (provided.target < 0 || provided.target > text.length()
+                    || !SoulKeysVimMotion.isGraphemeBoundary(text, provided.target)) {
+                return SoulKeysVimMotion.unsupportedMove(point, -1);
+            }
+            return provided;
+        }
         if (!isViewportMotion(motion)) {
             return SoulKeysVimMotion.move(text,point,motion,count,goalColumn,explicitCount);
         }

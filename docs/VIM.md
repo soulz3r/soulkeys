@@ -116,6 +116,7 @@ Word classes:
 | \| | Move to the counted display-cell column, 1-based, on the current logical line. |
 | H / M / L | Move to the first non-blank position of the count-selected top / middle / bottom visible logical line. These are linewise motions. |
 | [( / [{ / ]) / ]} | Move to the previous unmatched opening or next unmatched closing parenthesis / brace. Nested delimiters are balanced and the motion is characterwise exclusive. |
+| [m / [M / ]m / ]M | Move to previous / next method boundaries. These require a cooperating editor's structural-motion provider and never guess from braces alone. |
 
 Normal-mode horizontal motions do not cross logical line boundaries. Visual-row motions use the optional editor-owned bridge described in [VIM-EDITOR-BRIDGE.md](VIM-EDITOR-BRIDGE.md). Editors without the bridge, or with stale/incomplete layout data, report unsupported and leave the cursor unchanged. The map is checked against document length, selection and a document fingerprint; it contains offsets and caret geometry, never document text. gM remains a separate logical-line motion. Linewise motions and operators use logical line terminators and preserve the document's newline convention where the host exposes it. The cursor is clamped safely on empty lines and at end of document.
 
