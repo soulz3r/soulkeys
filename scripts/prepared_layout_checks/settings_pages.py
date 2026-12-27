@@ -78,13 +78,11 @@ if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in setti
     sys.exit("Settings layout transitions must not be installed on the entire Activity root.")
 activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 activity_source = activity_path.read_text(encoding="utf-8")
-for marker in (
-    "transition.setDuration(LayoutTransition.APPEARING, 0)",
-    "transition.setDuration(LayoutTransition.DISAPPEARING, 0)",
-    "transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing)",
-):
-    if marker not in activity_source:
-        sys.exit(f"Settings must have a single page-motion owner: {marker}")
+if "import android.animation.LayoutTransition;" in activity_source or (
+        "setLayoutTransition(" in activity_source):
+    sys.exit("Settings page navigation must not use competing LayoutTransition animations.")
+if "settingsToolbar.animate()" in activity_source:
+    sys.exit("Settings toolbar visibility must not animate independently of page navigation.")
 
 ui_components_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
 ui_components_source = ui_components_path.read_text(encoding="utf-8")
@@ -271,17 +269,20 @@ if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in setti
     sys.exit("Settings layout transitions must not run across the whole Activity root.")
 for marker in (
     "settingsPageContainer = new FrameLayout(this)",
-    "settingsPageTransition = createSettingsLayoutTransition()",
-    "settingsPageContainer.setLayoutTransition(settingsPageTransition)",
-    "transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing)",
-    "pageRoot.animate().alpha(1.0f).translationY(0.0f)",
-    "settingsToolbar.animate().alpha(1.0f).translationY(0.0f)",
-    "boolean settingsAnimationsEnabled()",
-    "if (!settingsAnimationsEnabled())",
-    "!host.isFinishing() && host.settingsAnimationsEnabled()",
+    "void setSettingsToolbarVisible(boolean visible)",
+    "settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE)",
+    "settingsToolbar.setAlpha(1.0f)",
+    "settingsToolbar.setTranslationY(0.0f)",
+    "cached.root.setVisibility(View.GONE)",
+    "pageRoot.setVisibility(View.VISIBLE)",
+    "host.settingsPageContainer.bringChildToFront(pageRoot)",
 ):
     if marker not in settings_source:
-        sys.exit(f"Settings UI is missing its targeted page transition: {marker}")
+        sys.exit(f"Stable Settings page navigation is missing: {marker}")
+if ".animate()" in cache_source or "settingsToolbar.animate()" in activity_source:
+    sys.exit("Settings page navigation must not run overlapping property animations.")
+if "settingsPageContainer.setLayoutTransition(" in activity_source:
+    sys.exit("Settings page container must not animate cached sibling layouts.")
 if "enableSmoothLayoutChanges(view)" in settings_source:
     sys.exit("Settings must not install a layout animator on every generic column.")
 for marker in (

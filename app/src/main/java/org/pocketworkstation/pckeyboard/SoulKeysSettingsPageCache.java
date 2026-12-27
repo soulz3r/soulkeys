@@ -3,7 +3,6 @@ package org.pocketworkstation.pckeyboard;
 import android.content.SharedPreferences;
 import android.view.View;
 import android.view.Gravity;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 
 import java.util.LinkedHashMap;
@@ -49,9 +48,6 @@ final class SoulKeysSettingsPageCache {
     private void onPreferenceChanged(String key) {
         if (key != null && key.startsWith("soulkeys_guide_practice_v1_")) return;
         settingsPreferenceRevision++;
-        if ("soulkeys_reduce_motion".equals(key)) {
-            host.updateSettingsPageTransition();
-        }
     }
 
     void register(SharedPreferences preferences) {
@@ -82,7 +78,6 @@ final class SoulKeysSettingsPageCache {
             return false;
         }
 
-        Entry previous = active;
         deactivate();
         host.currentPage = page;
         host.motionPreview = target.motionPreview;
@@ -91,19 +86,21 @@ final class SoulKeysSettingsPageCache {
         host.setSettingsToolbarVisible(!SoulKeysSettingsActivity.PAGE_HOME.equals(page));
         updateBackgrounds();
         active = target;
-        show(target, previous, restoreScrollY);
+        show(target, restoreScrollY);
         if (host.motionPreview != null) host.motionPreview.resume();
         trim(page);
         return true;
     }
 
     void install(String page, View root, int restoreScrollY) {
-        Entry previous = active;
         Entry entry = new Entry(page, root, settingsPreferenceRevision,
                 host.motionPreview, host.homeSignalView, host.themePreviewView);
-        pages.put(page, entry);
+        Entry replaced = pages.put(page, entry);
+        if (replaced != null && replaced.root != root) {
+            removeRoot(replaced.root);
+        }
         active = entry;
-        show(entry, previous, restoreScrollY);
+        show(entry, restoreScrollY);
         if (host.motionPreview != null) host.motionPreview.resume();
         trim(page);
     }
@@ -115,57 +112,25 @@ final class SoulKeysSettingsPageCache {
         host.settingsRoot.setBackgroundColor(host.pageBackground());
     }
 
-    private void show(Entry entry, Entry previous, int restoreScrollY) {
+    private void show(Entry entry, int restoreScrollY) {
+        for (Entry cached : pages.values()) {
+            if (cached != entry) {
+                cached.root.setAlpha(1.0f);
+                cached.root.setTranslationY(0.0f);
+                cached.root.setVisibility(View.GONE);
+            }
+        }
+
         View pageRoot = entry.root;
         if (pageRoot.getParent() == null) {
             host.settingsPageContainer.addView(pageRoot, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         }
-        pageRoot.animate().cancel();
+        pageRoot.setAlpha(1.0f);
+        pageRoot.setTranslationY(0.0f);
         pageRoot.setVisibility(View.VISIBLE);
         host.settingsPageContainer.bringChildToFront(pageRoot);
-
-        boolean animate = previous != null && previous != entry
-                && !host.isFinishing() && host.settingsAnimationsEnabled();
-        if (animate) {
-            pageRoot.setAlpha(0.0f);
-            pageRoot.setTranslationY(host.dp(8));
-            pageRoot.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(225L).setInterpolator(new DecelerateInterpolator())
-                    .start();
-
-            View previousRoot = previous.root;
-            if (previousRoot != pageRoot && previousRoot.getParent() == host.settingsPageContainer) {
-                previousRoot.animate().cancel();
-                previousRoot.animate().alpha(0.0f).translationY(-host.dp(5))
-                        .setDuration(145L).setInterpolator(new DecelerateInterpolator())
-                        .withEndAction(() -> {
-                            if (active != previous) {
-                                previousRoot.setVisibility(View.GONE);
-                                previousRoot.setAlpha(1.0f);
-                                previousRoot.setTranslationY(0.0f);
-                                if (!pages.containsValue(previous)
-                                        && previousRoot.getParent() == host.settingsPageContainer) {
-                                    host.settingsPageContainer.removeView(previousRoot);
-                                }
-                            }
-                        }).start();
-            }
-        } else {
-            pageRoot.setAlpha(1.0f);
-            pageRoot.setTranslationY(0.0f);
-            if (previous != null && previous != entry
-                    && previous.root.getParent() == host.settingsPageContainer) {
-                previous.root.animate().cancel();
-                previous.root.setVisibility(View.GONE);
-                previous.root.setAlpha(1.0f);
-                previous.root.setTranslationY(0.0f);
-                if (!pages.containsValue(previous)) {
-                    host.settingsPageContainer.removeView(previous.root);
-                }
-            }
-        }
 
         host.settingsScrollView.scrollTo(0, Math.max(0, restoreScrollY));
         host.settingsRoot.requestApplyInsets();
@@ -187,9 +152,15 @@ final class SoulKeysSettingsPageCache {
 
     private void removePage(String page) {
         Entry removed = pages.remove(page);
-        if (removed != null && removed.root.getParent() == host.settingsPageContainer) {
-            removed.root.animate().cancel();
-            host.settingsPageContainer.removeView(removed.root);
+        if (removed != null) {
+            removeRoot(removed.root);
+            if (active == removed) active = null;
+        }
+    }
+
+    private void removeRoot(View root) {
+        if (root.getParent() == host.settingsPageContainer) {
+            host.settingsPageContainer.removeView(root);
         }
     }
 
@@ -209,9 +180,6 @@ final class SoulKeysSettingsPageCache {
 
     void clear() {
         deactivate();
-        for (Entry entry : pages.values()) {
-            entry.root.animate().cancel();
-        }
         pages.clear();
         active = null;
     }

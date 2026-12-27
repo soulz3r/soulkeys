@@ -1,7 +1,6 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.animation.ValueAnimator;
-import android.animation.LayoutTransition;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -107,7 +106,6 @@ public final class SoulKeysSettingsActivity extends Activity {
      LinearLayout settingsRoot;
      LinearLayout settingsToolbar;
      FrameLayout settingsPageContainer;
-     LayoutTransition settingsPageTransition;
      final SoulKeysSettingsPageCache settingsPageCache =
             new SoulKeysSettingsPageCache(this);
      Button settingsBackButton;
@@ -612,8 +610,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsScrollView.setBackgroundColor(pageBackground());
         settingsPageContainer = new FrameLayout(this);
         settingsPageContainer.setBackgroundColor(pageBackground());
-        settingsPageTransition = createSettingsLayoutTransition();
-        settingsPageContainer.setLayoutTransition(settingsPageTransition);
         settingsScrollView.addView(settingsPageContainer, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
         settingsScrollView.setOnScrollChangeListener((View view, int scrollX, int scrollY,
@@ -634,66 +630,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         setContentView(settingsRoot);
     }
 
-    boolean settingsAnimationsEnabled() {
-        return prefs == null || !prefs.getBoolean("soulkeys_reduce_motion", false);
-    }
-
-    private LayoutTransition createSettingsLayoutTransition() {
-        LayoutTransition transition = new LayoutTransition();
-        configureSettingsLayoutTransition(transition);
-        return transition;
-    }
-
-    private void configureSettingsLayoutTransition(LayoutTransition transition) {
-        boolean enabled = settingsAnimationsEnabled();
-        int resizing = enabled ? 230 : 0;
-        transition.setDuration(LayoutTransition.APPEARING, 0);
-        transition.setDuration(LayoutTransition.DISAPPEARING, 0);
-        transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing);
-        transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, resizing);
-        transition.setDuration(LayoutTransition.CHANGING, resizing);
-        DecelerateInterpolator easing = new DecelerateInterpolator();
-        transition.setInterpolator(LayoutTransition.APPEARING, easing);
-        transition.setInterpolator(LayoutTransition.DISAPPEARING, easing);
-        transition.setInterpolator(LayoutTransition.CHANGE_APPEARING, easing);
-        transition.setInterpolator(LayoutTransition.CHANGE_DISAPPEARING, easing);
-        transition.setInterpolator(LayoutTransition.CHANGING, easing);
-    }
-
-    void updateSettingsPageTransition() {
-        if (settingsPageTransition != null) {
-            configureSettingsLayoutTransition(settingsPageTransition);
-        }
-    }
-
     void setSettingsToolbarVisible(boolean visible) {
-        settingsToolbar.animate().cancel();
-        if (!settingsAnimationsEnabled()) {
-            settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE);
-            settingsToolbar.setAlpha(1.0f);
-            settingsToolbar.setTranslationY(0.0f);
-            return;
-        }
-        if (visible) {
-            if (settingsToolbar.getVisibility() != View.VISIBLE) {
-                settingsToolbar.setVisibility(View.VISIBLE);
-                settingsToolbar.setAlpha(0.0f);
-                settingsToolbar.setTranslationY(-dp(7));
-            }
-            settingsToolbar.animate().alpha(1.0f).translationY(0.0f)
-                    .setDuration(210L).setInterpolator(new DecelerateInterpolator())
-                    .start();
-        } else if (settingsToolbar.getVisibility() == View.VISIBLE) {
-            settingsToolbar.animate().alpha(0.0f).translationY(-dp(7))
-                    .setDuration(160L).setInterpolator(new DecelerateInterpolator())
-                    .withEndAction(() -> {
-                        if (PAGE_HOME.equals(currentPage)) {
-                            settingsToolbar.setVisibility(View.GONE);
-                            settingsToolbar.setTranslationY(0.0f);
-                            settingsToolbar.setAlpha(1.0f);
-                        }
-                    }).start();
-        }
+        settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE);
+        settingsToolbar.setAlpha(1.0f);
+        settingsToolbar.setTranslationY(0.0f);
     }
 
     void updateHomeSignalAnimation() {
