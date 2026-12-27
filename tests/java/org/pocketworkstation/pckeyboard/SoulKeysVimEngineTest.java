@@ -87,6 +87,13 @@ final class SoulKeysVimEngineTest {
                 "4dd deletes four lines");
 
         engine.reset();
+        key(engine, "g", 29L);
+        result = key(engine, "o", 29L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "go".equals(result.command.motion),
+                "go is parsed as a complete g-prefixed byte-position motion");
+
+        engine.reset();
         result = key(engine, "0", 30L);
         check("0".equals(result.command.motion) && result.command.count == 1,
                 "zero without a count is the start-of-line motion");
