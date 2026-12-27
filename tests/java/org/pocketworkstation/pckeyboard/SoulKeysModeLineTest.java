@@ -139,10 +139,21 @@ final class SoulKeysModeLineTest {
         check(configured.density == 2
                         && configured.component(SoulKeysModeLine.ComponentId.BRAND) == null
                         && configured.component(SoulKeysModeLine.ComponentId.SUGGESTIONS) == null
+                        && configured.component(SoulKeysModeLine.ComponentId.LANGUAGE) != null
+                        && configured.component(SoulKeysModeLine.ComponentId.LANGUAGE).value.isEmpty()
                         && configured.alignment == 2
                         && configured.components().get(0).id
                                 == SoulKeysModeLine.ComponentId.POSITION,
-                "display snapshot applies order, visibility and density");
+                "display snapshot applies order and visibility while retaining the fixed globe");
+        SoulKeysModeLine.Display languageVisible = SoulKeysModeLine.describe(
+                "readline", false, false, "", false, false, "",
+                false, false, false, "", "")
+                .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
+                .withConfiguration(defaults.withVisibility(
+                        SoulKeysModeLine.ComponentId.LANGUAGE, true));
+        check("EN".equals(languageVisible.componentText(
+                        SoulKeysModeLine.ComponentId.LANGUAGE)),
+                "enabling the language component reveals its label without controlling globe availability");
 
         SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromStorage(
                 "status,mode,status,invalid", "mode,language", 99);
