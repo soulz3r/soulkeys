@@ -599,20 +599,34 @@ public final class SoulKeysVimMotion {
     private static int smallWordClass(int codePoint) {
         int type = Character.getType(codePoint);
         if (codePoint <= 0xFF) {
-            return Character.isLetterOrDigit(codePoint) || codePoint == '_'
-                    || type == Character.NON_SPACING_MARK
-                    || type == Character.COMBINING_SPACING_MARK
-                    || type == Character.ENCLOSING_MARK ? 1 : 2;
+            return Character.isLetterOrDigit(codePoint) || codePoint == '_' ? 1 : 2;
         }
-        if (type == Character.NON_SPACING_MARK
+        if (Character.isLetter(codePoint) || Character.isDigit(codePoint)
+                || codePoint == '_'
+                || type == Character.NON_SPACING_MARK
                 || type == Character.COMBINING_SPACING_MARK
                 || type == Character.ENCLOSING_MARK) {
-            return 0x10000 + Character.UnicodeScript.of(codePoint).ordinal();
+            return 1;
         }
-        int script = Character.UnicodeScript.of(codePoint).ordinal();
-        if (Character.isLetter(codePoint)) return 0x20000 + script;
-        if (Character.isDigit(codePoint)) return 0x30000 + script;
-        return 0x40000 + type * 256 + script;
+        if (type == Character.LETTER_NUMBER || type == Character.OTHER_NUMBER) {
+            return 0x30000 + type;
+        }
+        if (isExtendedPictographic(codePoint)) return 0x40000;
+        if (type >= Character.CONNECTOR_PUNCTUATION
+                && type <= Character.OTHER_PUNCTUATION) return 0x50000;
+        if (type >= Character.MATH_SYMBOL && type <= Character.OTHER_SYMBOL) {
+            return 0x60000 + type;
+        }
+        return 0x70000 + type;
+    }
+
+    private static boolean isExtendedPictographic(int codePoint) {
+        return (codePoint >= 0x1F000 && codePoint <= 0x1FAFF)
+                || (codePoint >= 0x2300 && codePoint <= 0x23FF)
+                || (codePoint >= 0x2600 && codePoint <= 0x27BF)
+                || codePoint == 0x00A9 || codePoint == 0x00AE
+                || codePoint == 0x203C || codePoint == 0x2049
+                || codePoint == 0x2122 || codePoint == 0x2139;
     }
 
     private static int wordRunStart(String text, int point, boolean bigWord) {
