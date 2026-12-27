@@ -127,8 +127,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 modeLinePrefs.getInt("soulkeys_mode_line_radius", 8))) * unit;
         int panelOpacity = Math.max(20, Math.min(100,
                 modeLinePrefs.getInt("soulkeys_mode_line_opacity", 92)));
-        String modeLineAnimation = modeLinePrefs.getString(
-                "soulkeys_mode_line_animation", "glow");
+        String modeLineAnimation = modeLinePrefs.getBoolean("soulkeys_reduce_motion", false)
+                ? "none" : modeLinePrefs.getString("soulkeys_mode_line_animation", "glow");
         RectF panel = new RectF(panelLeft, panelTop,
                 panelLeft + panelWidth, panelTop + panelHeight);
         Paint panelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -143,7 +143,12 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
         edgePaint.setColor(Color.argb(panelOpacity, Color.red(accentColor),
                 Color.green(accentColor), Color.blue(accentColor)));
-        float animationPhase = (android.os.SystemClock.uptimeMillis() % 720L) / 720.0f;
+        int motionSpeed = Math.max(50, Math.min(150,
+                modeLinePrefs.getInt("soulkeys_motion_speed", 100)));
+        long animationDuration = Math.max(320L, Math.min(1440L,
+                72000L / motionSpeed));
+        float animationPhase = (android.os.SystemClock.uptimeMillis() % animationDuration)
+                / (float) animationDuration;
         float animationWave = 0.5f + 0.5f
                 * (float) Math.sin(animationPhase * Math.PI * 2.0);
         if (!"none".equals(modeLineAnimation)) {
@@ -190,7 +195,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         float languageRight = globeCenterX - globeRadius - 6.0f * unit;
         float contentRight = languageWidth > 0.0f
                 ? languageRight - languageWidth - 6.0f * unit
-                : languageRight - 2.0f * unit;
+                : panel.right - 7.0f * unit;
         float contentLeft = panel.left + 9.0f * unit;
         String suggestionValue = display.componentText(
                 SoulKeysModeLine.ComponentId.SUGGESTIONS);
