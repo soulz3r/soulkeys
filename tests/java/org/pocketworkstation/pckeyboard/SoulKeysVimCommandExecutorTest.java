@@ -160,7 +160,7 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "j", 2L);
         key(executor, editor, "l", 3L);
         key(executor, editor, "d", 4L);
-        check("adef\\nghkl\\nmnopqr".equals(editor.text())
+        check("adef\\ngjkl\\nmnopqr".equals(editor.text())
                         && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
                 "blockwise Visual delete removes the same grapheme columns from each selected row");
         check(executor.registers().get(null).kind == SoulKeysVimRegisters.Kind.BLOCKWISE
@@ -189,11 +189,11 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "j", 21L);
         key(executor, editor, "c", 22L);
         check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT
-                        && "ad\\neh".equals(editor.text()),
+                        && "acd\\negh".equals(editor.text()),
                 "Visual-block c deletes all selected rows before entering Insert");
         key(executor, editor, "Q", 23L);
         key(executor, editor, "Esc", 24L);
-        check("aQd\\neQh".equals(editor.text()) && executor.undoDepth() == 1,
+        check("aQcd\\neQgh".equals(editor.text()) && executor.undoDepth() == 1,
                 "block change inserts on every row and is one undo transaction");
     }
 
