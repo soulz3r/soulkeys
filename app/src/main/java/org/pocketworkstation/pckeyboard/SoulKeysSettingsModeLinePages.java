@@ -268,24 +268,30 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void addMotion(LinearLayout root) {
-        LinearLayout section = host.section(root, "MOTION", "Choose the visual response shown while the mode line is pressed.");
-        LinearLayout choices = new LinearLayout(host);
-        choices.setOrientation(LinearLayout.HORIZONTAL);
-        String[] ids = {"none", "soft", "pulse", "glow"};
-        String[] labels = {"Off", "Soft", "Pulse", "Glow"};
+        LinearLayout section = host.section(root, "LIVE MOTION",
+                "Effects animate continuously while the keyboard is visible. Choose Off to stop redraws.");
+        String[] ids = {"none", "soft", "pulse", "glow", "breathe", "scan"};
+        String[] labels = {"Off", "Soft", "Pulse", "Glow", "Breathe", "Scan"};
         String selected = host.prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
-        for (int i = 0; i < ids.length; i++) {
-            final String id = ids[i];
-            Button choice = host.action(labels[i], id.equals(selected), view -> {
-                host.prefs.edit().putString(SoulKeysModeLinePresets.ANIMATION_KEY, id).apply();
-                saveAndRender();
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
-            if (i > 0) params.leftMargin = host.dp(4);
-            choices.addView(choice, params);
+        for (int rowIndex = 0; rowIndex < ids.length; rowIndex += 3) {
+            LinearLayout choices = new LinearLayout(host);
+            choices.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = rowIndex; i < Math.min(rowIndex + 3, ids.length); i++) {
+                final String id = ids[i];
+                Button choice = host.action(labels[i], id.equals(selected), view -> {
+                    host.prefs.edit().putString(SoulKeysModeLinePresets.ANIMATION_KEY, id).apply();
+                    saveAndRender();
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        0, host.dp(42), 1.0f);
+                if (i > rowIndex) params.leftMargin = host.dp(5);
+                choices.addView(choice, params);
+            }
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));
+            if (rowIndex > 0) rowParams.topMargin = host.dp(5);
+            section.addView(choices, rowParams);
         }
-        section.addView(choices, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
         Button reset = host.action("Reset all mode-line settings", false, view -> {
             SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("phosphor");
             if (preset != null) applyPreset(preset);
@@ -301,4 +307,5 @@ final class SoulKeysSettingsModeLinePages {
         resetParams.topMargin = host.dp(10);
         root.addView(reset, resetParams);
     }
+
 }
