@@ -3,13 +3,13 @@
 **Current development milestone and public app version:** 0.0.8.5  
 **First complete product release target:** 0.1.0
 
-SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
+SoulKeys is an Android keyboard whose active editing modes are Standard and Readline. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel. The Emacs and Vim implementations are preserved as deferred source and are unavailable in the current app.
 
 A milestone is complete only when its behavior is implemented, tested, documented, and verified on representative Android devices and editors. A successful APK build alone does not complete a feature.
 
 ## Product rules
 
-1. Standard, Readline, Emacs, and Vim are selectable editing profiles, not separate applications or unrelated keyboard forks.
+1. Standard and Readline are the only selectable editing modes in the current app. Deferred engine source must not be exposed through Settings, profiles, mode-line controls or runtime preference restoration.
 2. Touch and physical key events must converge on one normalized input and command-resolution architecture.
 3. Each editing mode owns its command grammar, key bindings, internal state, learning reference, and tests.
 4. Android text operations stay behind a well-defined editor adapter. Do not make the command engine depend directly on Activity or View classes.
@@ -77,9 +77,11 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Route soft down/repeat/up/cancel and hardware down/repeat/up callbacks through normalized controller events; assert prepared IME wiring and session cleanup.
 - [x] Re-run touch and hardware parity, modifier lifecycle, repeat, focus changes, and keyboard dismissal on a physical device after this migration (confirmed by the user for 0.0.8.2).
 
-### 0.0.8.3 — Complete Emacs editing profile
+### 0.0.8.3 — Emacs editing engine (deferred)
 
-**Goal:** make every advertised Emacs command a specified, executable, capability-aware operation with observable results and deterministic behavioral tests.
+**Status:** The implementation and tests are preserved, but Emacs is disabled and hidden from the current application. Legacy saved preferences and imported profiles fall back to Readline. Revisit this milestone only when explicitly resuming Emacs work.
+
+**Original goal:** make every Emacs command a specified, executable, capability-aware operation with observable results and deterministic behavioral tests.
 
 - [x] Define the exact built-in command and shortcut inventory, including prefix sequences, custom-only commands, and commands not bound in the default Emacs map.
 - [x] Specify movement semantics, Unicode/code-point behavior, word boundaries, logical line boundaries, vertical goal-column behavior, sentence rules, paragraph boundaries, and buffer-navigation requirements.
@@ -99,11 +101,9 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Add the version-specific release acceptance checklist and persistent-key GitHub pre-release workflow.
 - [ ] Verify the completed Emacs workflow on representative Android editors and record capabilities that remain host-dependent.
 
-### 0.0.8.4 — Beginner-friendly editing tutorials and configuration
+### 0.0.8.4 — Readline learning guide
 
-**Goal:** turn the command reference into a guided learning product that teaches someone how to use an editing mode from zero, while keeping lessons synchronized with the runtime keymaps.
-
-**Implementation note:** The shared curriculum drives Readline and Emacs chapters, lesson metadata, exact key sequences, animated demos, real-IME practice/self-check scenarios, prerequisites and bidirectional comparisons. Completion and practice text/cursor/command traces persist on-device. Emacs lessons expose live built-in/custom/disabled binding state with direct configure, disable and restore actions. Vim is represented only by a non-executable future-mode entry. The 0.0.8.4 GitHub pre-release is published with its signed APK and SHA256SUMS; the user confirmed physical-device acceptance. See [the learning guide system](docs/LEARNING-GUIDE-SYSTEM.md).
+**Status:** The shared guide infrastructure remains active for Readline. Emacs/Vim guide content and configuration pages are hidden and their design notes are archived. The 0.0.8.4 GitHub pre-release was published with its signed APK and SHA256SUMS; the user confirmed physical-device acceptance.
 
 - [x] Build one reusable, data-driven tutorial framework for Readline, Emacs and the future Vim guide; the framework owns chapters, lessons, prerequisites, key sequences, explanations, demos, practice samples, self-checks and related-mode comparisons.
 - [x] Give each guide a landing page with a clear learning path, chapter pages, dedicated inner lesson pages, and previous/next lesson navigation.
@@ -122,9 +122,11 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Add regression coverage for guide registry completeness, cross-mode binding comparisons, lesson navigation metadata and modifier visual-state derivation.
 - [x] Add host-JVM coverage for practice command sequences, text/cursor/selection results, external touch changes, wrong commands and multiline examples.
 
-### 0.0.8.5 — Independent Vim modal editing engine
+### 0.0.8.5 — Vim modal editing engine (deferred)
 
-**Goal:** deliver a dependable, genuinely modal Vim-style editor profile for Android. Vim must own its grammar and state; it must never borrow the Emacs dispatcher or pretend a consumed key is a successful edit. The normative command list and exact behavior live in [the Vim command contract](docs/VIM.md).
+**Status:** The independent parser, executor, Android adapter, viewport bridge and tests remain in the repository, but Vim is disabled and hidden from the application. Legacy preferences and profiles fall back to Readline. Its command contract is preserved under [the deferred Vim contract](docs/deferred/VIM.md); this engine is not part of the active release scope.
+
+**Original goal:** deliver a dependable, genuinely modal Vim-style editor profile for Android.
 
 - [x] Implement an independent pure-Java Vim keymap, parser/state machine, command executor and dedicated Android editor adapter.
 - [x] Implement Normal, Insert, Replace, Visual character, Visual line, Visual block and Operator-pending states, including cancellation and input-session reset.
@@ -146,17 +148,14 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 
 The 0.0.8.5 profile is a documented SoulKeys Vim subset, not a claim of full desktop Vim, Ex, Vimscript, plugin or terminal compatibility. A command is not done until its behavior is tested and reachable from touch input.
 
-### 0.0.8.6 — Vim learning and configuration
+### 0.0.8.6 — Deferred
 
-- Add a dedicated Vim Settings panel.
-- Document every supported command and motion.
-- Include practical examples, a command reference, and an interactive practice editor.
-- Generate shortcut and command data from the Vim registry.
+Vim learning and configuration remain parked until the user explicitly resumes the Vim engine work.
 
 ### 0.0.8.7 — Seventh-row mode line
 
 - [x] Make the seventh row the default mode-line placement.
-- Add Standard, Emacs, and Vim logo controls that switch editing modes when tapped.
+- Keep the mode line as a display-only status surface for the active Standard or Readline mode.
 - Keep the globe control at the far right.
 - Globe tap opens SoulKeys Settings.
 - Globe hold opens Android's system keyboard picker.
@@ -181,7 +180,7 @@ The 0.0.8.5 profile is a documented SoulKeys Vim subset, not a claim of full des
 
 ## 0.0.9 — Integration and quality
 
-- Integrate Standard, Readline, Emacs, and Vim with the shared input controller.
+- Integrate Standard and Readline with the shared input controller.
 - Verify mode-line selectors, globe tap/hold, settings persistence, completion, and character panel.
 - Audit privacy and permissions.
 - Verify TalkBack behavior, touch targets, key sizing, and reduced-motion support.
@@ -196,16 +195,13 @@ Release only when all 0.1.0 requirements have acceptance tests and have passed u
 
 - Standard QWERTY keyboard.
 - Complete documented SoulKeys Readline editing profile.
-- Complete documented SoulKeys Emacs editing profile.
-- Complete documented SoulKeys Vim editing profile.
-- Dedicated Emacs and Vim learning/configuration panels with examples and practice editors.
 - Default seventh-row mode line with mode selectors and globe behavior.
 - User-configurable mode-line components.
 - Standard-mode completion menu.
 - Emoji/ASCII/Unicode character panel with pinned and recent characters.
 - Stable settings, privacy behavior, accessibility, and Android editor compatibility.
 
-“Complete Emacs” and “complete Vim” refer to the documented SoulKeys profiles, not all desktop GNU Emacs or Vim commands, plugins, scripting interfaces, or application features.
+Emacs and Vim implementations remain deferred source projects and are not part of the active 0.1.0 acceptance scope.
 
 ## After 0.1.0
 
