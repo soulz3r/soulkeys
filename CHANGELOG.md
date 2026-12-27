@@ -2,6 +2,8 @@
 
 ## 0.0.8.5 — Independent Vim modal editing engine (development)
 
+- Route the on-screen Escape key through Vim instead of forwarding it to the host editor.
+- Preserve one stable Android input-session identity across per-key adapter instances, including rapid Insert bursts.
 - Start the dedicated Vim engine milestone on the published 0.0.8.4 baseline.
 - Specify the Normal, Insert, Replace, Visual and Operator-pending state model, composable counts, typed motions, operators, text objects, registers, marks, search, independent undo and dot-repeat in `docs/VIM.md`.
 - Require grapheme-safe cursor/edit boundaries, explicit Android editor capabilities, terminal ownership and strict password/no-personalized-learning protections.
