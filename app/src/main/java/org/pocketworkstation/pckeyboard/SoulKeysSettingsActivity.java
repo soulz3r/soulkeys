@@ -631,13 +631,20 @@ public final class SoulKeysSettingsActivity extends Activity {
         setContentView(settingsRoot);
     }
 
+    boolean settingsAnimationsEnabled() {
+        return prefs == null || !prefs.getBoolean("soulkeys_reduce_motion", false);
+    }
+
     private LayoutTransition createSettingsLayoutTransition() {
         LayoutTransition transition = new LayoutTransition();
-        transition.setDuration(LayoutTransition.APPEARING, 190);
-        transition.setDuration(LayoutTransition.DISAPPEARING, 150);
-        transition.setDuration(LayoutTransition.CHANGE_APPEARING, 230);
-        transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, 230);
-        transition.setDuration(LayoutTransition.CHANGING, 230);
+        int appearing = settingsAnimationsEnabled() ? 190 : 0;
+        int disappearing = settingsAnimationsEnabled() ? 150 : 0;
+        int resizing = settingsAnimationsEnabled() ? 230 : 0;
+        transition.setDuration(LayoutTransition.APPEARING, appearing);
+        transition.setDuration(LayoutTransition.DISAPPEARING, disappearing);
+        transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing);
+        transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, resizing);
+        transition.setDuration(LayoutTransition.CHANGING, resizing);
         transition.setInterpolator(LayoutTransition.APPEARING, new DecelerateInterpolator());
         transition.setInterpolator(LayoutTransition.DISAPPEARING, new DecelerateInterpolator());
         transition.setInterpolator(LayoutTransition.CHANGE_APPEARING, new DecelerateInterpolator());
@@ -648,6 +655,12 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void setSettingsToolbarVisible(boolean visible) {
         settingsToolbar.animate().cancel();
+        if (!settingsAnimationsEnabled()) {
+            settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE);
+            settingsToolbar.setAlpha(1.0f);
+            settingsToolbar.setTranslationY(0.0f);
+            return;
+        }
         if (visible) {
             if (settingsToolbar.getVisibility() != View.VISIBLE) {
                 settingsToolbar.setVisibility(View.VISIBLE);
@@ -798,7 +811,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildHome(root);
         }
 
-        boolean animatePage = hasRenderedSettingsPage && !isFinishing();
+        boolean animatePage = hasRenderedSettingsPage && !isFinishing()
+                && settingsAnimationsEnabled();
         settingsPageContainer.removeAllViews();
         if (animatePage) {
             root.setAlpha(0.0f);
