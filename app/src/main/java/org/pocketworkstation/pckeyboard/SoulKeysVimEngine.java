@@ -1,7 +1,5 @@
 package org.pocketworkstation.pckeyboard;
 
-import java.util.Locale;
-
 /** Pure-Java parser and modal state machine for the SoulKeys Vim profile. */
 public final class SoulKeysVimEngine {
     public enum Mode { NORMAL, INSERT, VISUAL_CHARACTER, VISUAL_LINE, VISUAL_BLOCK, OPERATOR_PENDING, REPLACE }
@@ -162,17 +160,23 @@ public final class SoulKeysVimEngine {
                     || "open-line-below".equals(action) || "open-line-above".equals(action)) {
                 Mode source = mode;
                 mode = Mode.INSERT;
+                String register = selectedRegister;
+                selectedRegister = null;
                 clearCount();
-                return result(Status.MODE_CHANGED, Command.action(action, n, selectedRegister, null, source));
+                return result(Status.MODE_CHANGED, Command.action(action, n, register, null, source));
             }
             if ("replace-mode".equals(action)) {
                 Mode source = mode;
                 mode = Mode.REPLACE;
+                String register = selectedRegister;
+                selectedRegister = null;
                 clearCount();
-                return result(Status.MODE_CHANGED, Command.action(action, n, selectedRegister, null, source));
+                return result(Status.MODE_CHANGED, Command.action(action, n, register, null, source));
             }
+            String register = selectedRegister;
+            selectedRegister = null;
             clearCount();
-            return result(Status.COMMAND, Command.action(action, n, selectedRegister, null, mode));
+            return result(Status.COMMAND, Command.action(action, n, register, null, mode));
         }
 
         if ("v".equals(key)) return enterVisual(Mode.VISUAL_CHARACTER);
@@ -217,10 +221,12 @@ public final class SoulKeysVimEngine {
         if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
         if (SoulKeysVimKeymap.isOperator(key)) {
             Mode source = mode;
+            String register = selectedRegister;
+            selectedRegister = null;
             mode = Mode.NORMAL;
             clearCount();
             return result(Status.COMMAND, Command.operator(
-                    key, n, "visual-selection", null, selectedRegister, source));
+                    key, n, "visual-selection", null, register, source));
         }
         if (SoulKeysVimKeymap.isMotion(key)) return motion(key);
         return invalid();
@@ -244,6 +250,15 @@ public final class SoulKeysVimEngine {
         if (oneOf(key, "e", "E", "j", "k")) return motion("g" + key);
         if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
         if (oneOf(key, "u", "U", "~")) {
+            if (visual(mode)) {
+                int n = effectiveCount();
+                Mode source = mode;
+                String register = selectedRegister;
+                selectedRegister = null;
+                clearCount();
+                return result(Status.COMMAND, Command.operator(
+                        "g" + key, n, "visual-selection", null, register, source));
+            }
             pendingOperator = "g" + key;
             operatorCount = effectiveCount();
             clearCount();
@@ -328,11 +343,13 @@ public final class SoulKeysVimEngine {
         if ("Enter".equals(key)) {
             boolean backwards = awaiting == Awaiting.SEARCH_BACKWARD;
             String query = searchQuery == null ? "" : searchQuery.toString();
+            String register = selectedRegister;
+            selectedRegister = null;
             clearPending();
             clearCount();
             return result(Status.COMMAND, Command.action(
                     backwards ? "search-accept-backward" : "search-accept-forward",
-                    1, selectedRegister, query, mode));
+                    1, register, query, mode));
         }
         if ("Backspace".equals(key)) {
             if (searchQuery != null && searchQuery.length() > 0) {
@@ -414,6 +431,7 @@ public final class SoulKeysVimEngine {
     private Result escape() {
         boolean hadPending = hasPending() || mode != Mode.NORMAL;
         clearPending();
+        selectedRegister = null;
         clearCount();
         mode = Mode.NORMAL;
         return result(hadPending ? Status.CANCELLED : Status.NOT_HANDLED, null);
