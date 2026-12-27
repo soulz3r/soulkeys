@@ -105,22 +105,24 @@
             keyCode = 0;
         }
         if (keyCode == 0) return false;
-        long now = android.os.SystemClock.uptimeMillis();
-        long timeout = android.view.ViewConfiguration.getDoubleTapTimeout();
         if (control) {
             mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_CTRL_LEFT,
-                    "Ctrl", now, timeout);
+                    "Ctrl", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
         } else if (meta) {
             mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_ALT_LEFT,
-                    "Alt", now, timeout);
+                    "Alt", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
         }
         boolean handled = handleSoulKeysEditorCommand(keyCode, keyName);
         if (control) {
             mSoulKeysSoftInputAdapter.onRelease(LatinKeyboardView.KEYCODE_CTRL_LEFT,
-                    "Ctrl", android.os.SystemClock.uptimeMillis(), timeout);
+                    "Ctrl", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
         } else if (meta) {
             mSoulKeysSoftInputAdapter.onRelease(LatinKeyboardView.KEYCODE_ALT_LEFT,
-                    "Alt", android.os.SystemClock.uptimeMillis(), timeout);
+                    "Alt", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
         }
         mSoulKeysInputController.consumeLatchedModifiers();
         syncSoulKeysModifiers();
