@@ -332,6 +332,8 @@ public final class SoulKeysVimEngine {
         if (oneOf(key, "e", "E", "j", "k", "_", "0", "^", "m", "M", "$", "o")) {
             return motion("g" + key);
         }
+        if ("*".equals(key)) return action("search-word-forward-partial", effectiveCount(), null);
+        if ("#".equals(key)) return action("search-word-backward-partial", effectiveCount(), null);
         if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
         if (oneOf(key, "u", "U", "~")) {
             if (visual(mode)) {
