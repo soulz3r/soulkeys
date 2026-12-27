@@ -1,21 +1,18 @@
-## 0.0.8.7 — Configurable mode-line system (development)
+## 0.0.8.7 — Configurable mode-line system (development, not released)
 
-- Replace the old status-strip fields with immutable, stable-identity mode-line components and an explicit display snapshot.
-- Render a modern, responsive status surface on the dedicated seventh row across Terminal, Standard QWERTY and symbol layouts.
-- Keep SoulKeys identity, editing mode, live command state, context, cursor position and language as independent components.
-- Move the language/globe control to the far right; tap cycles enabled input languages or opens the language selector, while hold opens Android's system keyboard picker.
-- Remove the Spacebar mode-line layout and migrate its obsolete preference from profile storage and backup/restore.
-- Preserve privacy-aware status data: restricted fields and terminal-owned input never expose editor contents.
-- Add real Settings controls for component visibility, ordering, left/center/right alignment, row density and reset-to-defaults.
-- Render the configured component list with priority-aware overflow while keeping the globe action fixed at the trailing edge.
-- Persist mode-line settings per named profile and include them in JSON settings backup/restore.
-- Add regression coverage for config parsing, malformed values, privacy, profiles and prepared-source integration.
-
-- Add 24 distinct mode-line presets, each with its own component visibility/order, density, alignment and geometry, plus one editable custom-text component.
-- Make width, actual keyboard-row height, spacing, corner radius and surface opacity editable; persist all values in named profiles and JSON backup/restore.
-- Add press-response styles and remove the mandatory textual READLINE identity in favor of a compact editor glyph.
-- Render pending next-chord completions as touch-selectable chips and dispatch the selected chord through the active keymap and existing editor command executor.
-- Extend host-JVM and prepared-source regression checks for preset uniqueness, Readline completion data, row-height injection and touch dispatch.
+- Replace the fixed status strip with an independently configurable component renderer on the dedicated seventh row.
+- Add live Engine, Selection, Search, Pending Command, and Held Modifiers components alongside context, command hints, cursor position, custom text, optional mode glyph, optional brand mark, and optional language control.
+- Make the default layout icon-free and remove the idle READY status; identify the active editor with text.
+- Make the language label and globe control genuinely optional instead of leaving a permanent icon when the component is hidden.
+- Reserve sufficient row height for a 16–42 dp visible mode-line surface and redraw the keyboard immediately when geometry or component settings change.
+- Add 27 presets, including Developer HUD, Command Flow, and Selection Focus.
+- Add independent text scale, border width, Glass/Solid/Outline surface styles, width, height, spacing, radius, opacity, density, alignment, visibility, and ordering controls.
+- Add continuously animated Glow, Pulse, Soft, Breathe, and Scan effects; respect the global motion-speed and reduced-motion settings.
+- Animate the settings preview using the same selected effect and timing as the keyboard renderer.
+- Persist all mode-line geometry and surface styling in named profiles and JSON backup/restore.
+- Migrate untouched legacy Phosphor defaults and saved Phosphor profiles to the cleaner icon-free layout without overwriting customized layouts.
+- Extend prepared-source regression checks for default visibility, component registration, presets, animation wiring, row geometry, profile/backup persistence, and live preference refresh.
+- Exact-commit build validation and physical-device acceptance remain pending. No release or tag has been created.
 
 ## 0.0.8.6 — Input reliability and editor compatibility (published GitHub pre-release)
 
