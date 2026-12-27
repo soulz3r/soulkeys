@@ -91,7 +91,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" \
             | grep -F "package: name='com.soulz3r.soulkeys' versionCode='$(scripts/version.sh --code)' versionName='$(scripts/version.sh --name)'"
           python3 scripts/test-prepared-layout.py
-          (cd build && sha256sum "$(scripts/version.sh --apk)" > SHA256SUMS)
+          apk_name="$(scripts/version.sh --apk)"
+          (cd build && sha256sum "$apk_name" > SHA256SUMS)
           cat build/SHA256SUMS
 
       - name: Upload installable APK artifact
