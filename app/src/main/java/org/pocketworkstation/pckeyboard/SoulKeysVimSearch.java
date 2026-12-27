@@ -43,6 +43,15 @@ public final class SoulKeysVimSearch {
         return find(text, lastQuery, origin, backwards, count, lastWholeWord);
     }
 
+    /** Repeats the accepted pattern in an explicit direction, as gn/gN do. */
+    public synchronized Match repeatDirection(String text, int origin,
+            boolean backwards, int count) {
+        if (lastQuery == null || lastQuery.isEmpty()) {
+            return new Match(false, -1, null, backwards);
+        }
+        return find(text, lastQuery, origin, backwards, count, lastWholeWord);
+    }
+
     public synchronized Match searchWord(String text, int cursor,
             boolean backwards, int count) {
         return searchWord(text, cursor, backwards, count, true);
