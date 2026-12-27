@@ -257,6 +257,47 @@ for filename, limit in JAVA_LIMITS.items():
     if line_count(path) > limit:
         fail(f"{filename} is {line_count(path)} lines; the limit is {limit}")
 
+motion_base_source = (JAVA_SOURCE / "SoulKeysMotionDrawingBase.java").read_text(
+    encoding="utf-8")
+for helper in (
+        "protected long popupEntryDuration(String selectedStyle)",
+        "protected long popupExitDuration(String selectedStyle)"):
+    if helper not in motion_base_source:
+        fail("motion interaction renderer is missing shared helper: " + helper)
+
+settings_activity_source = (JAVA_SOURCE / "SoulKeysSettingsActivity.java").read_text(
+    encoding="utf-8")
+for call in (
+        "guidePages.buildGuideChapter(root, true,",
+        "guidePages.buildGuideChapter(root, false,",
+        "guidePages.buildGuideLesson(root, true,",
+        "guidePages.buildGuideLesson(root, false,"):
+    if call not in settings_activity_source:
+        fail("settings navigation must delegate guide pages: " + call)
+if "            buildGuideChapter(root," in settings_activity_source or (
+        "            buildGuideLesson(root," in settings_activity_source):
+    fail("settings activity calls guide page builders outside their owner")
+
+appearance_pages_source = (JAVA_SOURCE / "SoulKeysSettingsAppearancePages.java").read_text(
+    encoding="utf-8")
+feedback_pages_source = (JAVA_SOURCE / "SoulKeysSettingsFeedbackPages.java").read_text(
+    encoding="utf-8")
+if "host.IllegalArgumentException" in appearance_pages_source or (
+        "host.IllegalArgumentException" in feedback_pages_source):
+    fail("settings page exception types must not be qualified through host")
+
+productivity_pages_source = (JAVA_SOURCE / "SoulKeysSettingsProductivityPages.java").read_text(
+    encoding="utf-8")
+if "getSystemService(android.content.Context.CLIPBOARD_SERVICE)" not in productivity_pages_source or (
+        "getSystemService(CLIPBOARD_SERVICE)" in productivity_pages_source):
+    fail("productivity pages must qualify the Android clipboard service constant")
+
+guide_examples_source = (JAVA_SOURCE / "SoulKeysGuidePageExamples.java").read_text(
+    encoding="utf-8")
+if "host.guideShortcutSteps(shortcut)" not in guide_examples_source or (
+        "ArrayList<String[]> steps = guideShortcutSteps(shortcut);" in guide_examples_source):
+    fail("guide examples must resolve shortcut steps through the settings host")
+
 FOUNDATION_TEST = ROOT / "scripts/test-foundation.sh"
 foundation_source = FOUNDATION_TEST.read_text(encoding="utf-8")
 required_foundation_sources = {
