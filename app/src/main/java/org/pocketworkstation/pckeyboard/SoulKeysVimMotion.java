@@ -378,6 +378,11 @@ public final class SoulKeysVimMotion {
         return position;
     }
 
+    private static int lastGraphemeStart(String text, int lineStart, int lineEnd) {
+        if (lineEnd <= lineStart) return lineStart;
+        return previousBoundary(text, lineEnd);
+    }
+
     private static Move supported(int target, int goal, boolean inclusive, boolean linewise) {
         return new Move(true, true, target, goal, inclusive, linewise);
     }
