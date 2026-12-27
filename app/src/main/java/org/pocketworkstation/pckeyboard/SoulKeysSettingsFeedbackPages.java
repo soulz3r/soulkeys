@@ -77,104 +77,133 @@ final class SoulKeysSettingsFeedbackPages {
 
     void buildFeedback(LinearLayout root) {
         host.addPageHeader(root, "Touch response",
-                "Tune the physical feedback that accompanies a key press.");
+                "Tune vibration and the enlarged character preview in separate panels.");
+        host.addPageCard(root, "≋", "Haptics",
+                "Vibration enablement, strength, duration and a test button.",
+                SoulKeysSettingsActivity.PAGE_FEEDBACK_HAPTICS,
+                host.prefs.getBoolean("vibrate_on", false) ? "ENABLED" : "OFF");
+        host.addPageCard(root, "Aa", "Preview",
+                "Enable the enlarged key character and set its size and visibility.",
+                SoulKeysSettingsActivity.PAGE_FEEDBACK_PREVIEW,
+                host.prefs.getBoolean("soulkeys_preview_enabled", true) ? "VISIBLE" : "HIDDEN");
+        host.addPageCard(root, "◧", "Preview appearance",
+                "Typography, colors, background, shape, opacity and shadow.",
+                SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE, "STYLE");
+        host.addPageCard(root, "↕", "Position & size",
+                "Popup position, dimensions and offsets.",
+                SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION, "LAYOUT");
+        host.addPageCard(root, "◷", "Preview behaviour",
+                "Special-key previews, hold behaviour and hide timing.",
+                SoulKeysSettingsActivity.PAGE_FEEDBACK_BEHAVIOR, "TIMING");
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_FEEDBACK);
+    }
 
-        LinearLayout haptics = host.section(root, "HAPTIC FEEDBACK",
-                "Vibration is independent from sound and visual animation.");
-        host.addToggle(haptics, "Haptic feedback", "Vibrate on the initial key press.",
-                "vibrate_on", false);
-
-        LinearLayout preview = host.section(root, "CHARACTER PREVIEW",
-                "The enlarged glyph appears above printable keys only.");
-        host.addToggle(preview, "Show character preview",
-                "Display the enlarged character while a key is pressed.",
-                "soulkeys_preview_enabled", true);
-        host.addSlider(preview, "Character size", "soulkeys_preview_size",
-                20, 34, 26, " sp");
-        host.addSlider(preview, "Minimum visibility", "soulkeys_preview_duration",
-                120, 360, 180, " ms");
-
-        LinearLayout hapticTune = host.section(root, "HAPTIC TUNING",
-                "Adjust the duration and amplitude of each initial keypress vibration.");
-        host.addSlider(hapticTune, "Haptic strength", "soulkeys_haptic_strength",
-                10, 100, 65, "%");
-        host.addSlider(hapticTune, "Haptic duration", "soulkeys_haptic_duration",
-                8, 50, 18, " ms");
-        Button testHaptic = host.action("Test haptic feedback", false,
-                view -> testHapticFeedback());
-        LinearLayout.LayoutParams testHapticParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
-        testHapticParams.topMargin = host.dp(10);
-        hapticTune.addView(testHaptic, testHapticParams);
-
-        LinearLayout previewAppearance = host.section(root, "PREVIEW APPEARANCE",
-                "Customize the popup independently from key labels and keycap appearance.");
-        TextView previewDemo = host.text("a", 28, host.accentColor());
-        previewDemo.setTag("soulkeys-preview-demo");
-        previewDemo.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams demoParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(72));
-        demoParams.topMargin = host.dp(10);
-        previewAppearance.addView(previewDemo, demoParams);
-        stylePreviewDemo(previewDemo);
-
-        host.addOptionTiles(previewAppearance, "soulkeys_preview_font", "system",
-                new String[] {"system", "sans", "serif", "monospace"},
-                new String[] {"System", "Sans", "Serif", "Monospace"});
-        host.addOptionTiles(previewAppearance, "soulkeys_preview_weight", "medium",
-                new String[] {"regular", "medium", "bold"},
-                new String[] {"Regular", "Medium", "Bold"});
-        host.addOptionTiles(previewAppearance, "soulkeys_preview_text_color", "accent",
-                new String[] {"accent", "key", "custom"},
-                new String[] {"Theme accent", "Key text", "Custom"});
-        Button customColor = host.action("Set custom text color", false,
-                view -> promptPreviewTextColor());
-        LinearLayout.LayoutParams customColorParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
-        customColorParams.topMargin = host.dp(8);
-        previewAppearance.addView(customColor, customColorParams);
-        host.addOptionTiles(previewAppearance, "soulkeys_preview_background", "none",
-                new String[] {"none", "solid", "translucent"},
-                new String[] {"None", "Solid", "Translucent"});
-        host.addOptionTiles(previewAppearance, "soulkeys_preview_background_color", "surface",
-                new String[] {"surface", "key", "accent"},
-                new String[] {"Surface", "Key", "Accent"});
-        host.addOptionTiles(previewAppearance, "soulkeys_preview_shape", "rounded",
-                new String[] {"rounded", "pill", "square", "keycap"},
-                new String[] {"Rounded", "Pill", "Square", "Keycap"});
-        host.addSlider(previewAppearance, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
-        host.addSlider(previewAppearance, "Inner padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
-        host.addSlider(previewAppearance, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
-        host.addSlider(previewAppearance, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
-        host.addSlider(previewAppearance, "Shadow depth", "soulkeys_preview_shadow",
-                0, 12, 0, " dp");
-
-        LinearLayout previewPosition = host.section(root, "PREVIEW POSITION & SIZE",
-                "Positioning only moves the popup surface. It never changes key hitboxes.");
-        host.addOptionTiles(previewPosition, "soulkeys_preview_position", "above_key",
-                new String[] {"above_key", "centered"},
-                new String[] {"Above pressed key", "Centered above keyboard"});
-        host.addSlider(previewPosition, "Minimum width (0 = automatic)", "soulkeys_preview_width",
-                0, 96, 0, " dp");
-        host.addSlider(previewPosition, "Popup height", "soulkeys_preview_height", 32, 72, 44, " dp");
-        host.addSlider(previewPosition, "Horizontal offset", "soulkeys_preview_offset_x",
-                -48, 48, 0, " dp");
-        host.addSlider(previewPosition, "Vertical offset", "soulkeys_preview_offset_y",
-                -48, 48, 0, " dp");
-
-        LinearLayout previewBehavior = host.section(root, "PREVIEW BEHAVIOUR",
-                "Control special-key previews and how long the popup stays visible.");
-        host.addToggle(previewBehavior, "Preview special keys",
-                "Allow short text labels such as Tab and Esc. Modifier-only keys stay excluded.",
-                "soulkeys_preview_special_keys", false);
-        host.addToggle(previewBehavior, "Keep preview visible while holding",
-                "Keep the preview open during a long press; maximum visibility starts after release.",
-                "soulkeys_preview_hold_visible", true);
-        host.addSlider(previewBehavior, "Maximum visibility", "soulkeys_preview_max_duration",
-                200, 2000, 900, " ms");
-        host.addSlider(previewBehavior, "Hide delay", "soulkeys_preview_hide_delay",
-                0, 300, 0, " ms");
-
+    void buildFeedbackDetail(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.PAGE_FEEDBACK_HAPTICS.equals(page)) {
+            host.addPageHeader(root, "Haptic feedback",
+                    "Vibration is independent from sound and visual animation.");
+            LinearLayout haptics = host.section(root, "HAPTIC FEEDBACK",
+                    "Vibrate on the initial key press.");
+            host.addToggle(haptics, "Haptic feedback", "Vibrate on the initial key press.",
+                    "vibrate_on", false);
+            LinearLayout tuning = host.section(root, "HAPTIC TUNING",
+                    "Adjust the duration and amplitude of each initial keypress vibration.");
+            host.addSlider(tuning, "Haptic strength", "soulkeys_haptic_strength",
+                    10, 100, 65, "%");
+            host.addSlider(tuning, "Haptic duration", "soulkeys_haptic_duration",
+                    8, 50, 18, " ms");
+            Button testHaptic = host.action("Test haptic feedback", false,
+                    view -> testHapticFeedback());
+            LinearLayout.LayoutParams testParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+            testParams.topMargin = host.dp(10);
+            tuning.addView(testHaptic, testParams);
+        } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_PREVIEW.equals(page)) {
+            host.addPageHeader(root, "Character preview",
+                    "The enlarged glyph appears above printable keys. Special keys can be enabled separately.");
+            LinearLayout preview = host.section(root, "PREVIEW VISIBILITY",
+                    "Control the visibility and baseline size of the enlarged glyph.");
+            host.addToggle(preview, "Show character preview",
+                    "Display the enlarged character while a key is pressed.",
+                    "soulkeys_preview_enabled", true);
+            host.addSlider(preview, "Character size", "soulkeys_preview_size",
+                    20, 34, 26, " sp");
+            host.addSlider(preview, "Minimum visibility", "soulkeys_preview_duration",
+                    120, 360, 180, " ms");
+        } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE.equals(page)) {
+            host.addPageHeader(root, "Preview appearance",
+                    "Customize the popup independently from key labels and keycap appearance.");
+            LinearLayout previewAppearance = host.section(root, "LIVE PREVIEW",
+                    "The sample updates to reflect the current preview style.");
+            TextView previewDemo = host.text("a", 28, host.accentColor());
+            previewDemo.setTag("soulkeys-preview-demo");
+            previewDemo.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams demoParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(72));
+            demoParams.topMargin = host.dp(10);
+            previewAppearance.addView(previewDemo, demoParams);
+            stylePreviewDemo(previewDemo);
+            host.addOptionTiles(previewAppearance, "soulkeys_preview_font", "system",
+                    new String[] {"system", "sans", "serif", "monospace"},
+                    new String[] {"System", "Sans", "Serif", "Monospace"});
+            host.addOptionTiles(previewAppearance, "soulkeys_preview_weight", "medium",
+                    new String[] {"regular", "medium", "bold"},
+                    new String[] {"Regular", "Medium", "Bold"});
+            host.addOptionTiles(previewAppearance, "soulkeys_preview_text_color", "accent",
+                    new String[] {"accent", "key", "custom"},
+                    new String[] {"Theme accent", "Key text", "Custom"});
+            Button customColor = host.action("Set custom text color", false,
+                    view -> promptPreviewTextColor());
+            LinearLayout.LayoutParams customColorParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+            customColorParams.topMargin = host.dp(8);
+            previewAppearance.addView(customColor, customColorParams);
+            host.addOptionTiles(previewAppearance, "soulkeys_preview_background", "none",
+                    new String[] {"none", "solid", "translucent"},
+                    new String[] {"None", "Solid", "Translucent"});
+            host.addOptionTiles(previewAppearance, "soulkeys_preview_background_color", "surface",
+                    new String[] {"surface", "key", "accent"},
+                    new String[] {"Surface", "Key", "Accent"});
+            host.addOptionTiles(previewAppearance, "soulkeys_preview_shape", "rounded",
+                    new String[] {"rounded", "pill", "square", "keycap"},
+                    new String[] {"Rounded", "Pill", "Square", "Keycap"});
+            host.addSlider(previewAppearance, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
+            host.addSlider(previewAppearance, "Inner padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
+            host.addSlider(previewAppearance, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
+            host.addSlider(previewAppearance, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
+            host.addSlider(previewAppearance, "Shadow depth", "soulkeys_preview_shadow",
+                    0, 12, 0, " dp");
+        } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(page)) {
+            host.addPageHeader(root, "Preview position & size",
+                    "Move and resize the popup without changing keyboard key hitboxes.");
+            LinearLayout position = host.section(root, "POSITION & SIZE",
+                    "Positioning only moves the popup surface. It never changes key hitboxes.");
+            host.addOptionTiles(position, "soulkeys_preview_position", "above_key",
+                    new String[] {"above_key", "centered"},
+                    new String[] {"Above pressed key", "Centered above keyboard"});
+            host.addSlider(position, "Minimum width (0 = automatic)", "soulkeys_preview_width",
+                    0, 96, 0, " dp");
+            host.addSlider(position, "Popup height", "soulkeys_preview_height", 32, 72, 44, " dp");
+            host.addSlider(position, "Horizontal offset", "soulkeys_preview_offset_x",
+                    -48, 48, 0, " dp");
+            host.addSlider(position, "Vertical offset", "soulkeys_preview_offset_y",
+                    -48, 48, 0, " dp");
+        } else {
+            host.addPageHeader(root, "Preview behaviour",
+                    "Choose special-key labels and exactly when the enlarged preview disappears.");
+            LinearLayout behavior = host.section(root, "PREVIEW BEHAVIOUR",
+                    "Control special-key previews and how long the popup stays visible.");
+            host.addToggle(behavior, "Preview special keys",
+                    "Allow short text labels such as Tab and Esc. Modifier-only keys stay excluded.",
+                    "soulkeys_preview_special_keys", false);
+            host.addToggle(behavior, "Keep preview visible while holding",
+                    "Keep the preview open during a long press; maximum visibility starts after release.",
+                    "soulkeys_preview_hold_visible", true);
+            host.addSlider(behavior, "Maximum visibility", "soulkeys_preview_max_duration",
+                    200, 2000, 900, " ms");
+            host.addSlider(behavior, "Hide delay", "soulkeys_preview_hide_delay",
+                    0, 300, 0, " ms");
+        }
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_FEEDBACK);
     }
 

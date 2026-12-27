@@ -87,6 +87,14 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_MOTION = "motion";
      static final String PAGE_SOUND = "sound";
      static final String PAGE_FEEDBACK = "feedback";
+     static final String PAGE_SOUND_OUTPUT = "sound_output";
+     static final String PAGE_SOUND_EVENTS = "sound_events";
+     static final String PAGE_SOUND_PACKS = "sound_packs";
+     static final String PAGE_FEEDBACK_HAPTICS = "feedback_haptics";
+     static final String PAGE_FEEDBACK_PREVIEW = "feedback_preview";
+     static final String PAGE_FEEDBACK_APPEARANCE = "feedback_appearance";
+     static final String PAGE_FEEDBACK_POSITION = "feedback_position";
+     static final String PAGE_FEEDBACK_BEHAVIOR = "feedback_behavior";
      static final String PAGE_MOTION_SHIFT = "motion_shift";
      static final String PAGE_MOTION_FN = "motion_fn";
      static final String PAGE_MOTION_PRESS = "motion_press";
@@ -417,6 +425,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsMotionSound.buildSound(root);
     }
 
+    void buildSoundDetail(LinearLayout root, String page) {
+        settingsMotionSound.buildSoundDetail(root, page);
+    }
+
 
     void testHapticFeedback() {
         settingsFeedback.testHapticFeedback();
@@ -424,6 +436,10 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     void buildFeedback(LinearLayout root) {
         settingsFeedback.buildFeedback(root);
+    }
+
+    void buildFeedbackDetail(LinearLayout root, String page) {
+        settingsFeedback.buildFeedbackDetail(root, page);
     }
 
     void stylePreviewDemo(TextView demo) {
@@ -693,7 +709,16 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_MOTION.equals(requestedPage)
                 || PAGE_MOTION_SHIFT.equals(requestedPage) || PAGE_MOTION_FN.equals(requestedPage)
                 || PAGE_MOTION_PRESS.equals(requestedPage) || PAGE_MOTION_POPUP.equals(requestedPage)
-                || PAGE_SOUND.equals(requestedPage) || PAGE_FEEDBACK.equals(requestedPage)
+                || PAGE_SOUND.equals(requestedPage)
+                || PAGE_SOUND_OUTPUT.equals(requestedPage)
+                || PAGE_SOUND_EVENTS.equals(requestedPage)
+                || PAGE_SOUND_PACKS.equals(requestedPage)
+                || PAGE_FEEDBACK.equals(requestedPage)
+                || PAGE_FEEDBACK_HAPTICS.equals(requestedPage)
+                || PAGE_FEEDBACK_PREVIEW.equals(requestedPage)
+                || PAGE_FEEDBACK_APPEARANCE.equals(requestedPage)
+                || PAGE_FEEDBACK_POSITION.equals(requestedPage)
+                || PAGE_FEEDBACK_BEHAVIOR.equals(requestedPage)
                 || PAGE_PROFILES.equals(requestedPage) || PAGE_PRODUCTIVITY.equals(requestedPage)
                 || PAGE_PRODUCTIVITY_SNIPPETS.equals(requestedPage)
                 || PAGE_PRODUCTIVITY_MACROS.equals(requestedPage)
@@ -715,12 +740,16 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
         final int restoreScrollY = samePage ? currentScrollY
                 : (pageScrollPositions.containsKey(page) ? pageScrollPositions.get(page) : 0);
-        boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
+        boolean soundPage = PAGE_SOUND.equals(page) || PAGE_SOUND_OUTPUT.equals(page)
+                || PAGE_SOUND_EVENTS.equals(page) || PAGE_SOUND_PACKS.equals(page);
+        boolean enteringSound = soundPage && !(PAGE_SOUND.equals(currentPage)
+                || PAGE_SOUND_OUTPUT.equals(currentPage) || PAGE_SOUND_EVENTS.equals(currentPage)
+                || PAGE_SOUND_PACKS.equals(currentPage));
         if (enteringSound) {
             soundFilter = soundCategoryForPack(
                     prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         }
-        if (PAGE_SOUND.equals(page) && previewSounds == null) {
+        if (soundPage && previewSounds == null) {
             previewSounds = new SoulKeysSoundManager(this);
             previewSounds.configure(prefs);
         }
@@ -773,8 +802,17 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildMotionDetail(root, page);
         } else if (PAGE_SOUND.equals(page)) {
             buildSound(root);
+        } else if (PAGE_SOUND_OUTPUT.equals(page) || PAGE_SOUND_EVENTS.equals(page)
+                || PAGE_SOUND_PACKS.equals(page)) {
+            buildSoundDetail(root, page);
         } else if (PAGE_FEEDBACK.equals(page)) {
             buildFeedback(root);
+        } else if (PAGE_FEEDBACK_HAPTICS.equals(page)
+                || PAGE_FEEDBACK_PREVIEW.equals(page)
+                || PAGE_FEEDBACK_APPEARANCE.equals(page)
+                || PAGE_FEEDBACK_POSITION.equals(page)
+                || PAGE_FEEDBACK_BEHAVIOR.equals(page)) {
+            buildFeedbackDetail(root, page);
         } else if (PAGE_PROFILES.equals(page)) {
             buildProfiles(root);
         } else if (PAGE_PRODUCTIVITY.equals(page)) {

@@ -219,73 +219,96 @@ final class SoulKeysSettingsMotionSoundPages {
 
     void buildSound(LinearLayout root) {
         host.addPageHeader(root, "Sound library",
-                "Find a sound that feels right, then tune its output.");
-
-        LinearLayout output = host.section(root, "Sound output",
-                "Sound is independent from haptic feedback.");
-        host.addToggle(output, "Enable key sounds",
-                "Play a sample on the initial key press, not on every repeat.",
-                "sound_on", false);
-        host.addSlider(output, "Output level", "soulkeys_sound_volume",
-                0, 100, 65, "%");
-        LinearLayout events = host.section(root, "PER-KEY SOUND EVENTS",
-                "Choose which classes of key presses make a sound. The master switch above still overrides all events.");
-        host.addToggle(events, "Printable characters", "Letters, numbers and punctuation.",
-                "soulkeys_sound_characters", true);
-        host.addToggle(events, "Space", "Play a sound when Space is pressed.",
-                "soulkeys_sound_space", true);
-        host.addToggle(events, "Delete", "Play a sound on Backspace or Delete.",
-                "soulkeys_sound_delete", true);
-        host.addToggle(events, "Enter", "Play a sound when Enter is pressed.",
-                "soulkeys_sound_enter", true);
-        host.addToggle(events, "Modifiers", "Shift, Ctrl, Alt and Meta keys.",
-                "soulkeys_sound_modifiers", true);
-        host.addToggle(events, "Function keys",
-                "Navigation, editor commands and other non-character keys.",
-                "soulkeys_sound_function", true);
-
-        LinearLayout packs = host.section(root, "Sound packs",
-                "Akko Lavenders is selected when no sound pack has been saved. Preview a pack before selecting it.");
-        host.addFilterChips(packs,
-                new String[] {"System", "Classic", "Mechanical", "Synthesized"},
-                host.soundFilter, value -> {
-                    host.soundFilter = value;
-                    host.renderPage(SoulKeysSettingsActivity.PAGE_SOUND);
-                });
-
-        if ("System".equals(host.soundFilter)) {
-            host.chooseSoundPack(packs, "gboard", "Gboard system click");
-        } else if ("Classic".equals(host.soundFilter)) {
-            host.chooseSoundPack(packs, "click", "Click");
-            host.chooseSoundPack(packs, "beep", "Beep");
-            host.chooseSoundPack(packs, "pop", "Pop");
-            host.chooseSoundPack(packs, "nk-creams", "NK Creams");
-            host.chooseSoundPack(packs, "typewriter", "Typewriter");
-            host.chooseSoundPack(packs, "osu", "osu!");
-            host.chooseSoundPack(packs, "hitmarker", "Hitmarker");
-            host.chooseSoundPack(packs, "fist-fight", "Fist Fight");
-            host.chooseSoundPack(packs, "rubber-keys", "Rubber Keys");
-            host.chooseSoundPack(packs, "fart", "Fart");
-        } else if ("Mechanical".equals(host.soundFilter)) {
-            host.chooseSoundPack(packs, "akko-lavenders", "Akko Lavenders");
-            host.chooseSoundPack(packs, "cherrymx-black-abs", "Cherry MX Black ABS");
-            host.chooseSoundPack(packs, "cherrymx-black-pbt", "Cherry MX Black PBT");
-            host.chooseSoundPack(packs, "cherrymx-blue-abs", "Cherry MX Blue ABS");
-            host.chooseSoundPack(packs, "cherrymx-blue-pbt", "Cherry MX Blue PBT");
-            host.chooseSoundPack(packs, "cherrymx-brown-pbt", "Cherry MX Brown PBT");
-            host.chooseSoundPack(packs, "kailh-box-white", "Kailh Box White");
-            host.chooseSoundPack(packs, "razer-green", "Razer Green");
-            host.chooseSoundPack(packs, "tealios-v2", "Tealios V2");
-            host.chooseSoundPack(packs, "trust-gxt-865", "Trust GXT 865");
-        } else {
-            host.chooseSoundPack(packs, "sine", "Sine");
-            host.chooseSoundPack(packs, "sawtooth", "Sawtooth");
-            host.chooseSoundPack(packs, "square", "Square");
-            host.chooseSoundPack(packs, "triangle", "Triangle");
-            host.chooseSoundPack(packs, "pentatonic", "Pentatonic");
-            host.chooseSoundPack(packs, "wholetone", "Wholetone");
-        }
-
+                "Configure sound output, choose which keys make sounds and browse sound packs.");
+        host.addPageCard(root, "◖", "Output",
+                "Master sound switch and output volume.",
+                SoulKeysSettingsActivity.PAGE_SOUND_OUTPUT,
+                host.prefs.getBoolean("sound_on", false) ? "ENABLED" : "MUTED");
+        host.addPageCard(root, "⌨", "Key events",
+                "Choose which classes of key presses trigger a sound.",
+                SoulKeysSettingsActivity.PAGE_SOUND_EVENTS, "6 EVENT TYPES");
+        host.addPageCard(root, "♫", "Sound packs",
+                "Preview and select a sound pack from the local library.",
+                SoulKeysSettingsActivity.PAGE_SOUND_PACKS,
+                host.prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_SOUND);
     }
+
+    void buildSoundDetail(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.PAGE_SOUND_OUTPUT.equals(page)) {
+            host.addPageHeader(root, "Sound output",
+                    "The master switch and output level apply to every sound event.");
+            LinearLayout output = host.section(root, "MASTER OUTPUT",
+                    "Sound is independent from haptic feedback.");
+            host.addToggle(output, "Enable key sounds",
+                    "Play a sample on the initial key press, not on every repeat.",
+                    "sound_on", false);
+            host.addSlider(output, "Output level", "soulkeys_sound_volume",
+                    0, 100, 65, "%");
+        } else if (SoulKeysSettingsActivity.PAGE_SOUND_EVENTS.equals(page)) {
+            host.addPageHeader(root, "Key sound events",
+                    "Choose which kinds of key presses make a sound. The master switch can mute all events.");
+            LinearLayout events = host.section(root, "PER-KEY SOUND EVENTS",
+                    "Disable individual event types without changing the selected sound pack.");
+            host.addToggle(events, "Printable characters", "Letters, numbers and punctuation.",
+                    "soulkeys_sound_characters", true);
+            host.addToggle(events, "Space", "Play a sound when Space is pressed.",
+                    "soulkeys_sound_space", true);
+            host.addToggle(events, "Delete", "Play a sound on Backspace or Delete.",
+                    "soulkeys_sound_delete", true);
+            host.addToggle(events, "Enter", "Play a sound when Enter is pressed.",
+                    "soulkeys_sound_enter", true);
+            host.addToggle(events, "Modifiers", "Shift, Ctrl, Alt and Meta keys.",
+                    "soulkeys_sound_modifiers", true);
+            host.addToggle(events, "Function keys",
+                    "Navigation, editor commands and other non-character keys.",
+                    "soulkeys_sound_function", true);
+        } else {
+            host.addPageHeader(root, "Sound packs",
+                    "Preview a pack before selecting it. Your selection is stored locally.");
+            LinearLayout packs = host.section(root, "SOUND LIBRARY",
+                    "Akko Lavenders is selected when no sound pack has been saved.");
+            host.addFilterChips(packs,
+                    new String[] {"System", "Classic", "Mechanical", "Synthesized"},
+                    host.soundFilter, value -> {
+                        host.soundFilter = value;
+                        host.renderPage(SoulKeysSettingsActivity.PAGE_SOUND_PACKS);
+                    });
+            if ("System".equals(host.soundFilter)) {
+                host.chooseSoundPack(packs, "gboard", "Gboard system click");
+            } else if ("Classic".equals(host.soundFilter)) {
+                host.chooseSoundPack(packs, "click", "Click");
+                host.chooseSoundPack(packs, "beep", "Beep");
+                host.chooseSoundPack(packs, "pop", "Pop");
+                host.chooseSoundPack(packs, "nk-creams", "NK Creams");
+                host.chooseSoundPack(packs, "typewriter", "Typewriter");
+                host.chooseSoundPack(packs, "osu", "osu!");
+                host.chooseSoundPack(packs, "hitmarker", "Hitmarker");
+                host.chooseSoundPack(packs, "fist-fight", "Fist Fight");
+                host.chooseSoundPack(packs, "rubber-keys", "Rubber Keys");
+                host.chooseSoundPack(packs, "fart", "Fart");
+            } else if ("Mechanical".equals(host.soundFilter)) {
+                host.chooseSoundPack(packs, "akko-lavenders", "Akko Lavenders");
+                host.chooseSoundPack(packs, "cherrymx-black-abs", "Cherry MX Black ABS");
+                host.chooseSoundPack(packs, "cherrymx-black-pbt", "Cherry MX Black PBT");
+                host.chooseSoundPack(packs, "cherrymx-blue-abs", "Cherry MX Blue ABS");
+                host.chooseSoundPack(packs, "cherrymx-blue-pbt", "Cherry MX Blue PBT");
+                host.chooseSoundPack(packs, "cherrymx-brown-pbt", "Cherry MX Brown PBT");
+                host.chooseSoundPack(packs, "kailh-box-white", "Kailh Box White");
+                host.chooseSoundPack(packs, "razer-green", "Razer Green");
+                host.chooseSoundPack(packs, "tealios-v2", "Tealios V2");
+                host.chooseSoundPack(packs, "trust-gxt-865", "Trust GXT 865");
+            } else {
+                host.chooseSoundPack(packs, "sine", "Sine");
+                host.chooseSoundPack(packs, "sawtooth", "Sawtooth");
+                host.chooseSoundPack(packs, "square", "Square");
+                host.chooseSoundPack(packs, "triangle", "Triangle");
+                host.chooseSoundPack(packs, "pentatonic", "Pentatonic");
+                host.chooseSoundPack(packs, "wholetone", "Wholetone");
+            }
+        }
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_SOUND);
+    }
+
+}
 }
