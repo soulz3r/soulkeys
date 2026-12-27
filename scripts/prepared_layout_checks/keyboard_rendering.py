@@ -154,6 +154,15 @@ if "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();" not in 
     sys.exit("Mode-line press time must be captured on key-down so long-press can be distinguished.")
 if "mSoulKeysModeLinePressTime = 0L;" not in ime_source:
     sys.exit("Mode-line press time must be cleared after dispatch and on cancellation.")
+language_hit_start = ime_source.find("private boolean isSoulKeysLanguageControlHit(int x)")
+language_hit_end = ime_source.find("private String[] soulKeysModeLineSuggestions()", language_hit_start)
+language_hit_source = ime_source[language_hit_start:language_hit_end]
+if language_hit_start < 0 or language_hit_end < 0 or "VISIBILITY_KEY" in language_hit_source:
+    sys.exit("The fixed globe hit target must remain active when its optional language label is hidden.")
+if "panelLeft + panelWidth - 47.3f * density" not in ime_source:
+    sys.exit("Mode-line suggestion hit regions must reserve the fixed globe touch target.")
+if "panel.right - 47.3f * unit" not in renderer_source:
+    sys.exit("Mode-line content must reserve space for the fixed globe when the language label is hidden.")
 
 
 for marker in (
