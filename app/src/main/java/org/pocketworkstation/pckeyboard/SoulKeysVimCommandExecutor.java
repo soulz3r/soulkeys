@@ -294,6 +294,10 @@ public final class SoulKeysVimCommandExecutor {
                             ? SoulKeysVimRegisters.Kind.LINEWISE
                             : SoulKeysVimRegisters.Kind.CHARACTERWISE,
                     command.register);
+            if (isVisual(command.sourceMode)) {
+                visualAnchor = -1;
+                visualActive = -1;
+            }
             return SoulKeysCommandResult.EXECUTED;
         }
         if ("d".equals(command.operator) || "c".equals(command.operator)) {
@@ -308,11 +312,15 @@ public final class SoulKeysVimCommandExecutor {
             if (!editor.setSelection(start, start)) return SoulKeysCommandResult.FAILED;
             if ("c".equals(command.operator)) {
                 visualAnchor = -1;
+                visualActive = -1;
                 beginInsertTransaction(before);
                 return SoulKeysCommandResult.EXECUTED;
             }
             completeMutation(before, editor);
-            if (isVisual(command.sourceMode)) visualAnchor = -1;
+            if (isVisual(command.sourceMode)) {
+                visualAnchor = -1;
+                visualActive = -1;
+            }
             lastChange = new ChangeRecipe("d", command.motion, command.textObject,
                     null, command.count, null);
             return SoulKeysCommandResult.EXECUTED;
@@ -1019,16 +1027,10 @@ public final class SoulKeysVimCommandExecutor {
         return text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0;
     }
 
-    private static int pointForCommand(SoulKeysVimEngine.Command command,
+    private int pointForCommand(SoulKeysVimEngine.Command command,
             SoulKeysVimEditor.Snapshot snapshot) {
-        return isVisual(command.sourceMode) && visualPointAvailable(command.sourceMode)
-                ? snapshot.point() : snapshot.point();
-    }
-
-    private static boolean visualPointAvailable(SoulKeysVimEngine.Mode mode) {
-        return mode == SoulKeysVimEngine.Mode.VISUAL_CHARACTER
-                || mode == SoulKeysVimEngine.Mode.VISUAL_LINE
-                || mode == SoulKeysVimEngine.Mode.VISUAL_BLOCK;
+        return isVisual(command.sourceMode) && visualActive >= 0
+                ? visualActive : snapshot.point();
     }
 
     private static boolean setVisualSelection(SoulKeysVimEditor editor, String text,
