@@ -86,6 +86,11 @@ public final class SoulKeysVimMotion {
             int target = firstNonBlank(text, lineStart(text, cursor), lineEnd(text, cursor));
             return supported(target, column(text, target), false, false);
         }
+        if ("g_".equals(motion)) {
+            int start = lineStart(text, cursor);
+            int target = lastNonBlank(text, start, lineEnd(text, cursor));
+            return supported(target, column(text, target), true, false);
+        }
         if ("$".equals(motion)) {
             int target = cursor;
             for (int i = 0; i < repetitions; i++) {
@@ -166,6 +171,14 @@ public final class SoulKeysVimMotion {
             String findPrefix = motion.substring(0, 1);
             boolean inclusiveFind = "f".equals(findPrefix) || "t".equals(findPrefix);
             return supported(target, column(text, target), inclusiveFind, false);
+        }
+
+        if ("[[".equals(motion) || "]]".equals(motion)
+                || "][".equals(motion) || "[]".equals(motion)) {
+            int target = sectionTarget(text, cursor, motion);
+            return target < 0
+                    ? new Move(true, false, cursor, column(text, cursor), false, false)
+                    : supported(target, column(text, target), false, false);
         }
 
         if ("{".equals(motion) || "}".equals(motion)) {
