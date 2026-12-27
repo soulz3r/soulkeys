@@ -39,7 +39,8 @@ public abstract class SoulKeysVimViewportBridge extends Binder {
         if(length>=0&&length<=1024*1024&&start>=0&&start<=length&&end>=0&&end<=length){
             viewport=getViewport(new Request(length,start,end,fingerprint));
             if(viewport!=null&&(viewport.documentLength!=length||viewport.selectionStart!=start
-                    ||viewport.selectionEnd!=end||viewport.documentFingerprint!=fingerprint))viewport=null;
+                    ||viewport.selectionEnd!=end||viewport.documentFingerprint!=fingerprint
+                    ||!isWireBounded(viewport)))viewport=null;
         }
         reply.writeNoException();if(viewport==null)reply.writeInt(0);
         else{reply.writeInt(1);writeViewport(reply,viewport);}
@@ -60,6 +61,17 @@ public abstract class SoulKeysVimViewportBridge extends Binder {
         catch(RemoteException error){return null;}
         finally{request.recycle();response.recycle();}
     }
+    private static boolean isWireBounded(SoulKeysVimViewport viewport){
+        if(viewport.rows.size()>SoulKeysVimViewport.MAX_ROWS)return false;
+        int total=0;
+        for(SoulKeysVimViewport.VisualRow row:viewport.rows){
+            if(row==null||row.stops.size()>SoulKeysVimViewport.MAX_STOPS_PER_ROW)return false;
+            total+=row.stops.size();
+            if(total>SoulKeysVimViewport.MAX_TOTAL_STOPS)return false;
+        }
+        return true;
+    }
+
     private static void writeViewport(Parcel p,SoulKeysVimViewport v){
         p.writeLong(v.layoutRevision);p.writeInt(v.documentLength);p.writeInt(v.selectionStart);
         p.writeInt(v.selectionEnd);p.writeLong(v.documentFingerprint);
