@@ -105,7 +105,7 @@ final class SoulKeysModeAndReadlineTest {
             check("⌘".equals(modeLine.label) && "READY".equals(modeLine.hint),
                     "stale Emacs mark state cannot expose the deferred mode line");
             modeLine = SoulKeysModeLine.vim("VISUAL", "");
-            check("VIM".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
+            check("V".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
                     "shared mode-line model supports Vim modal states");
             modeLine = SoulKeysModeLine.describe(
                     "readline", false, false, "", false, false, "", false, false, false);

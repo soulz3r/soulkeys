@@ -59,3 +59,47 @@ jobs:
 
       - name: Verify prepared-source integration
         run: python3 scripts/test-prepared-layout.py
+
+      - name: Install Android build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - name: Install pinned Android SDK components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Build debug-signed APK
+        run: ./build.sh --no-serve
+
+      - name: Verify APK and create checksum
+        run: |
+          set -euo pipefail
+          apk="build/$(scripts/version.sh --apk)"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" \
+            | grep -F "package: name='com.soulz3r.soulkeys' versionCode='$(scripts/version.sh --code)' versionName='$(scripts/version.sh --name)'"
+          python3 scripts/test-prepared-layout.py
+          (cd build && sha256sum "$(scripts/version.sh --apk)" > SHA256SUMS)
+          cat build/SHA256SUMS
+
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulkeys-${{ github.ref_name }}-${{ github.sha }}
+          path: |
+            build/soulkeys-0.0.8.7.apk
+            build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
