@@ -355,33 +355,79 @@ public final class SoulKeysVimMotion {
         return offset;
     }
 
+    private static final int DEFAULT_TABSTOP = 8;
+
+    /** Returns the Vim display-cell column, not a UTF-16 or grapheme count. */
     public static int column(String text, int offset) {
         int start = lineStart(text, offset);
         int cursor = snapToBoundary(text, Math.max(start, offset));
-        int count = 0;
+        int column = 0;
         int position = start;
         while (position < cursor) {
             int next = nextBoundary(text, position);
-            if (next <= position) break;
-            if (isLineTerminatorAt(text, position)) break;
-            count++;
+            if (next <= position || next > cursor || isLineTerminatorAt(text, position)) break;
+            column += graphemeCellWidth(text, position, next, column);
             position = next;
         }
-        return count;
+        return column;
     }
 
+    /**
+     * Resolves a zero-based display-cell column to a grapheme boundary.
+     * A target inside a tab or wide grapheme resolves to that grapheme's start.
+     */
     public static int offsetAtColumn(String text, int line, int zeroBasedColumn) {
         int start = lineStartByNumber(text, line);
         int end = lineEnd(text, start);
         int wanted = Math.max(0, zeroBasedColumn);
         int position = start;
-        for (int i = 0; i < wanted && position < end; i++) {
+        int column = 0;
+        while (position < end) {
+            if (column >= wanted) return position;
             int next = nextBoundary(text, position);
             if (next <= position || next > end) break;
+            int width = graphemeCellWidth(text, position, next, column);
+            if (wanted < column + width) return position;
+            column += width;
             position = next;
         }
         if (position >= end && end > start) return previousBoundary(text, end);
-        return position;
+        return start == end ? start : previousBoundary(text, end);
+    }
+
+    private static int graphemeCellWidth(String text, int start, int end, int column) {
+        int first = text.codePointAt(start);
+        if (first == '\\t') {
+            return DEFAULT_TABSTOP - (column % DEFAULT_TABSTOP);
+        }
+        boolean visible = false;
+        boolean wide = false;
+        for (int offset = start; offset < end;) {
+            int cp = text.codePointAt(offset);
+            if (isWideDisplayCodePoint(cp)) wide = true;
+            int type = Character.getType(cp);
+            if (cp != 0x200D && !isExtend(cp) && !isSpacingMark(cp)
+                    && type != Character.FORMAT && type != Character.CONTROL) {
+                visible = true;
+            }
+            offset += Character.charCount(cp);
+        }
+        if (wide) return 2;
+        return visible ? 1 : 0;
+    }
+
+    private static boolean isWideDisplayCodePoint(int cp) {
+        return (cp >= 0x1100 && cp <= 0x115F)
+                || cp == 0x2329 || cp == 0x232A
+                || (cp >= 0x2E80 && cp <= 0xA4CF)
+                || (cp >= 0xAC00 && cp <= 0xD7A3)
+                || (cp >= 0xF900 && cp <= 0xFAFF)
+                || (cp >= 0xFE10 && cp <= 0xFE19)
+                || (cp >= 0xFE30 && cp <= 0xFE6F)
+                || (cp >= 0xFF00 && cp <= 0xFF60)
+                || (cp >= 0xFFE0 && cp <= 0xFFE6)
+                || (cp >= 0x1F000 && cp <= 0x1FAFF)
+                || (cp >= 0x20000 && cp <= 0x3FFFD);
     }
 
     private static int firstNonBlank(String text, int start, int end) {
@@ -410,80 +456,154 @@ public final class SoulKeysVimMotion {
         return new Move(false, false, target, goal, false, false);
     }
 
-    private static boolean isWord(String text, int offset, boolean bigWord) {
-        if (offset < 0 || offset >= text.length()) return false;
-        int cp = text.codePointAt(offset);
-        return bigWord ? !Character.isWhitespace(cp) : isSmallWordCodePoint(cp);
+    private static boolean isVimWhitespace(int codePoint) {
+        return Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint);
+    }
+
+    private static boolean isEmptyLogicalLineAt(String text, int offset) {
+        return offset >= 0 && offset <= text.length()
+                && lineStart(text, offset) == offset
+                && lineEnd(text, offset) == offset;
+    }
+
+    /**
+     * Small words distinguish keyword runs from punctuation runs. WORDs use
+     * one class for every non-whitespace grapheme. Empty logical lines are
+     * represented as zero-width word positions, matching Vim's word rules.
+     */
+    private static int wordClassAt(String text, int offset, boolean bigWord) {
+        if (offset < 0 || offset > text.length()) return 0;
+        if (isEmptyLogicalLineAt(text, offset)) return 3;
+        if (offset == text.length()) return 0;
+        int codePoint = text.codePointAt(offset);
+        if (isVimWhitespace(codePoint)) return 0;
+        if (bigWord) return 1;
+        return isSmallWordCodePoint(codePoint) ? 1 : 2;
+    }
+
+    private static int wordRunStart(String text, int point, boolean bigWord) {
+        int wordClass = wordClassAt(text, point, bigWord);
+        if (wordClass == 0 || wordClass == 3) return point;
+        int position = point;
+        while (position > 0) {
+            int previous = previousBoundary(text, position);
+            if (wordClassAt(text, previous, bigWord) != wordClass) break;
+            position = previous;
+        }
+        return position;
+    }
+
+    private static int wordRunEnd(String text, int point, boolean bigWord) {
+        int wordClass = wordClassAt(text, point, bigWord);
+        if (wordClass == 0 || wordClass == 3) return point;
+        int position = point;
+        while (true) {
+            int next = nextBoundary(text, position);
+            if (next <= position || wordClassAt(text, next, bigWord) != wordClass) break;
+            position = next;
+        }
+        return position;
+    }
+
+    private static int wordRunEndBoundary(String text, int point, boolean bigWord) {
+        int wordClass = wordClassAt(text, point, bigWord);
+        if (wordClass == 3) {
+            int next = nextLineStart(text, lineEnd(text, point));
+            return next < 0 ? text.length() : next;
+        }
+        int end = wordRunEnd(text, point, bigWord);
+        int next = nextBoundary(text, end);
+        return next < 0 ? text.length() : next;
+    }
+
+    private static int nextWordStart(String text, int point, boolean bigWord) {
+        int position = point;
+        int currentClass = wordClassAt(text, position, bigWord);
+        if (currentClass == 3) {
+            int nextLine = nextLineStart(text, lineEnd(text, position));
+            position = nextLine < 0 ? text.length() : nextLine;
+        } else if (currentClass != 0) {
+            position = wordRunEndBoundary(text, position, bigWord);
+        }
+        while (position <= text.length()) {
+            int wordClass = wordClassAt(text, position, bigWord);
+            if (wordClass != 0) return position;
+            if (position >= text.length()) return text.length();
+            int next = nextBoundary(text, position);
+            if (next <= position) break;
+            position = next;
+        }
+        return text.length();
+    }
+
+    private static int previousWordStart(String text, int point, boolean bigWord) {
+        int position = point;
+        int currentClass = wordClassAt(text, position, bigWord);
+        if (currentClass == 3) {
+            if (position == 0) return 0;
+            position = previousBoundary(text, position);
+        } else if (currentClass != 0) {
+            int start = wordRunStart(text, position, bigWord);
+            if (start < position) return start;
+            if (start == 0) return 0;
+            position = previousBoundary(text, start);
+        } else {
+            if (position == 0) return 0;
+            position = previousBoundary(text, position);
+        }
+        while (position >= 0) {
+            int wordClass = wordClassAt(text, position, bigWord);
+            if (wordClass == 3) return position;
+            if (wordClass != 0) return wordRunStart(text, position, bigWord);
+            if (position == 0) return 0;
+            position = previousBoundary(text, position);
+        }
+        return 0;
+    }
+
+    private static int previousWordEnd(String text, int point, boolean bigWord) {
+        int position = point;
+        int currentClass = wordClassAt(text, position, bigWord);
+        if (currentClass != 0) {
+            if (currentClass == 3) {
+                if (position == 0) return 0;
+                position = previousBoundary(text, position);
+            } else {
+                position = wordRunStart(text, position, bigWord);
+                if (position == 0) return 0;
+                position = previousBoundary(text, position);
+            }
+        } else if (position > 0) {
+            position = previousBoundary(text, position);
+        }
+        while (position >= 0) {
+            int wordClass = wordClassAt(text, position, bigWord);
+            if (wordClass == 3) return position;
+            if (wordClass != 0) return wordRunEnd(text, position, bigWord);
+            if (position == 0) return 0;
+            position = previousBoundary(text, position);
+        }
+        return 0;
     }
 
     private static int wordStep(String text, int point, String motion) {
-        boolean big = motion.endsWith("W") || motion.equals("W")
-                || motion.equals("E") || motion.equals("B") || motion.equals("gE");
-        boolean backward = motion.equals("b") || motion.equals("B")
-                || motion.equals("ge") || motion.equals("gE");
-        boolean toEnd = motion.equals("e") || motion.equals("E")
-                || motion.equals("ge") || motion.equals("gE");
-        int pos = point;
+        boolean bigWord = motion.endsWith("W") || "W".equals(motion)
+                || "E".equals(motion) || "B".equals(motion) || "gE".equals(motion);
+        boolean backward = "b".equals(motion) || "B".equals(motion)
+                || "ge".equals(motion) || "gE".equals(motion);
+        boolean toEnd = "e".equals(motion) || "E".equals(motion)
+                || "ge".equals(motion) || "gE".equals(motion);
         if (backward) {
-            if (pos == 0) return 0;
-            pos = previousBoundary(text, pos);
-            if (toEnd && isWord(text, pos, big)) {
-                while (pos > 0) {
-                    int before = previousBoundary(text, pos);
-                    if (!isWord(text, before, big)) break;
-                    pos = before;
-                }
-                if (pos > 0) pos = previousBoundary(text, pos);
-            }
-            while (pos > 0 && !isWord(text, pos, big)) pos = previousBoundary(text, pos);
-            if (!isWord(text, pos, big)) return 0;
-            if (!toEnd) {
-                while (pos > 0) {
-                    int before = previousBoundary(text, pos);
-                    if (!isWord(text, before, big)) break;
-                    pos = before;
-                }
-                return pos;
-            }
-            while (nextBoundary(text, pos) < text.length()
-                    && isWord(text, nextBoundary(text, pos), big)) {
-                pos = nextBoundary(text, pos);
-            }
-            return pos;
+            return toEnd ? previousWordEnd(text, point, bigWord)
+                    : previousWordStart(text, point, bigWord);
         }
-        if (toEnd) {
-            if (pos < text.length() && isWord(text, pos, big)) {
-                int next = nextBoundary(text, pos);
-                if (next < text.length() && isWord(text, next, big)) {
-                    while (next < text.length() && isWord(text, next, big)) {
-                        pos = next;
-                        next = nextBoundary(text, pos);
-                    }
-                    return pos;
-                }
-                int following = next;
-                while (following < text.length() && !isWord(text, following, big)) {
-                    following = nextBoundary(text, following);
-                }
-                if (following >= text.length()) return pos;
-                pos = following;
-            } else {
-                while (pos < text.length() && !isWord(text, pos, big)) {
-                    pos = nextBoundary(text, pos);
-                }
-            }
-            if (pos >= text.length()) return text.length();
-            while (nextBoundary(text, pos) < text.length()
-                    && isWord(text, nextBoundary(text, pos), big)) {
-                pos = nextBoundary(text, pos);
-            }
-            return pos;
-        }
-        if (pos < text.length() && isWord(text, pos, big)) {
-            while (pos < text.length() && isWord(text, pos, big)) pos = nextBoundary(text, pos);
-        }
-        while (pos < text.length() && !isWord(text, pos, big)) pos = nextBoundary(text, pos);
-        return pos;
+        if (!toEnd) return nextWordStart(text, point, bigWord);
+        int wordClass = wordClassAt(text, point, bigWord);
+        if (wordClass == 3) return point;
+        if (wordClass != 0) return wordRunEnd(text, point, bigWord);
+        int next = nextWordStart(text, point, bigWord);
+        return wordClassAt(text, next, bigWord) == 3
+                ? next : wordRunEnd(text, next, bigWord);
     }
 
     private static int findOnLine(String text, int point, String target, boolean backwards) {
