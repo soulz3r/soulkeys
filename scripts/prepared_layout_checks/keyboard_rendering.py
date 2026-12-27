@@ -105,6 +105,8 @@ for marker in (
     "currentRow.defaultHeight = modeLineHeightPx",
     "key.height = Math.max(1, modeLineHeightPx);",
     "modeLineHeightDp = Math.max(16, Math.min(42,",
+    "lastRowIsModeLine",
+    "mTotalHeight = actualHeight;",
 ):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
