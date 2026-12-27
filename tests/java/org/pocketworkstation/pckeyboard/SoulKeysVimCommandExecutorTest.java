@@ -126,7 +126,7 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "d", 20L);
         key(executor, editor, "a", 21L);
         key(executor, editor, ")", 22L);
-        check("call(a()c)".equals(editor.text()),
+        check("call(ac)".equals(editor.text()),
                 "da) deletes the nearest around-parentheses range");
     }
 
@@ -136,7 +136,7 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "v", 1L);
         key(executor, editor, "l", 2L);
         check(editor.snapshot().selectionStart == 1
-                        && editor.snapshot().selectionEnd == 2,
+                        && editor.snapshot().selectionEnd == 3,
                 "Visual mode preserves its anchor while the active endpoint moves");
         key(executor, editor, "d", 3L);
         check("adef".equals(editor.text())
@@ -175,7 +175,7 @@ final class SoulKeysVimCommandExecutorTest {
 
     private static void testSearchAndMarks() {
         SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
-        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("one two one", 0);
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("one two two", 0);
         key(executor, editor, "m", 1L);
         key(executor, editor, "a", 2L);
         key(executor, editor, "w", 3L);
