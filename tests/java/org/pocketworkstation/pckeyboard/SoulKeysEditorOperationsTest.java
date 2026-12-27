@@ -126,6 +126,6 @@ final class SoulKeysEditorOperationsTest {
     }
 
     static void run() {
-        testEditorOperations;
+        testEditorOperations();
     }
 }
