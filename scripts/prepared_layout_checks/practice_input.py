@@ -16,12 +16,19 @@ for marker in (
 ):
     if marker not in practice_source:
         sys.exit(f"Guide practice validation is missing: {marker}")
-if ime_source.count('getString("soulkeys_mode_line_layout", "seventh")') != 7:
-    sys.exit("Prepared IME layout and mode-line selection must contain all seven seventh-row defaults.")
 if 'print("[INFO] Default mode line: dedicated seventh row")' not in prepare_source:
     sys.exit("Prepared build setup does not report the dedicated seventh-row default.")
 if "soulkeys_mode_line_layout" not in ime_source:
     sys.exit("Prepared IME is missing the dedicated seventh-row layout preference.")
+keyboard_settings_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+keyboard_settings_source = keyboard_settings_path.read_text(encoding="utf-8")
+for marker in (
+    'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
+    'return oneOf(value, "seventh", "seventh", "space");',
+    'editor.putString("soulkeys_mode_line_layout", "seventh");',
+):
+    if marker not in keyboard_settings_source:
+        sys.exit(f"Canonical seventh-row default/migration is missing: {marker}")
 
 sound_profile_test = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysProfileThemeSoundTest.java"
