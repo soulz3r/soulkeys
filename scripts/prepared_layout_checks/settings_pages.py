@@ -69,7 +69,9 @@ for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
                "addPresets", "addGeometry", "applyPreset",
                "SoulKeysModeLinePresets.all()",
                "SoulKeysModeLinePresets.HEIGHT_KEY",
-               "SoulKeysModeLinePreviewView"):
+               "SoulKeysModeLinePreviewView",
+               "CUSTOM_TEXT_KEY",
+               "Custom text"):
 
     if marker not in mode_line_pages_source:
         sys.exit("Mode-line Settings page is missing customization support: " + marker)
@@ -84,7 +86,8 @@ for marker in (
         "SoulKeysModeLinePresets.WIDTH_KEY",
         "SoulKeysModeLinePresets.HEIGHT_KEY",
         "SoulKeysModeLinePresets.GAP_KEY",
-        "SoulKeysModeLinePresets.OPACITY_KEY"):
+        "SoulKeysModeLinePresets.OPACITY_KEY",
+        "SoulKeysModeLinePresets.CUSTOM_TEXT_KEY"):
     if marker not in mode_line_profile_source or marker not in mode_line_backup_source:
         sys.exit("Mode-line geometry is missing profile or backup persistence: " + marker)
 

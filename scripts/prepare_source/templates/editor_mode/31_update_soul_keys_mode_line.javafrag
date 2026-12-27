@@ -98,6 +98,8 @@
         String languageCode = activeLanguage == null ? "??"
                 : activeLanguage.getLanguage().toUpperCase(java.util.Locale.ROOT);
         display = display.with(SoulKeysModeLine.ComponentId.LANGUAGE, languageCode);
+        display = display.with(SoulKeysModeLine.ComponentId.CUSTOM,
+                modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         display = display.withConfiguration(SoulKeysModeLineConfig.fromStorage(
                 modeLinePreferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ORDER),

@@ -16,7 +16,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
             SoulKeysModeLineConfig.ORDER_KEY, SoulKeysModeLineConfig.VISIBILITY_KEY,
             SoulKeysModeLineConfig.PROFILE_MAP_KEY, SoulKeysModeLinePresets.PRESET_KEY,
-            SoulKeysModeLinePresets.ANIMATION_KEY,
+            SoulKeysModeLinePresets.ANIMATION_KEY, SoulKeysModeLinePresets.CUSTOM_TEXT_KEY,
             "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",

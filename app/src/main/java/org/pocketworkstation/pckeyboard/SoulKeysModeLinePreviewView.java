@@ -59,7 +59,9 @@ final class SoulKeysModeLinePreviewView extends View {
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
                 "⌘", "READY", "INSERT", "Ln 12 · Col 4",
                 "C-x C-f  ·  C-x u")
-                .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN");
+                .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
+                .with(SoulKeysModeLine.ComponentId.CUSTOM,
+                        preferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
                 preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ORDER),

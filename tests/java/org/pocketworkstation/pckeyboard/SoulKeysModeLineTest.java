@@ -27,6 +27,7 @@ final class SoulKeysModeLineTest {
             SoulKeysModeLine.ComponentId.DETAIL,
             SoulKeysModeLine.ComponentId.SUGGESTIONS,
             SoulKeysModeLine.ComponentId.POSITION,
+            SoulKeysModeLine.ComponentId.CUSTOM,
             SoulKeysModeLine.ComponentId.LANGUAGE
         };
         check(components.size() == expected.length,
@@ -68,6 +69,12 @@ final class SoulKeysModeLineTest {
                         && "READY".equals(original.hint),
                 "copy-on-write component updates keep the compatibility alias synchronized");
 
+        SoulKeysModeLine.Display customUpdated = original.with(
+                SoulKeysModeLine.ComponentId.CUSTOM, "DEV · main");
+        check("DEV · main".equals(customUpdated.componentText(
+                        SoulKeysModeLine.ComponentId.CUSTOM)),
+                "custom text is an independent configurable mode-line component");
+
         SoulKeysModeLine.Display updated = original.with(
                 SoulKeysModeLine.ComponentId.LANGUAGE, "EN");
         check("EN".equals(updated.componentText(SoulKeysModeLine.ComponentId.LANGUAGE))
@@ -78,8 +85,9 @@ final class SoulKeysModeLineTest {
 
     private static void testUserConfiguration() {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
-        check(defaults.order().size() == 7
-                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE,
+        check(defaults.order().size() == 8
+                        && defaults.order().get(7) == SoulKeysModeLine.ComponentId.LANGUAGE
+                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.CUSTOM,
                 "default component order keeps language at the trailing edge");
 
         SoulKeysModeLineConfig reordered = defaults
@@ -89,7 +97,7 @@ final class SoulKeysModeLineTest {
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1);
         check(reordered.order().get(0) == SoulKeysModeLine.ComponentId.POSITION
-                        && reordered.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE,
+                        && reordered.order().get(7) == SoulKeysModeLine.ComponentId.LANGUAGE,
                 "component ordering is configurable while globe remains pinned");
 
         SoulKeysModeLineConfig customized = reordered
@@ -119,7 +127,7 @@ final class SoulKeysModeLineTest {
                 "status,mode,status,invalid", "mode,language", 99);
         check(restored.order().get(0) == SoulKeysModeLine.ComponentId.STATUS
                         && restored.order().get(1) == SoulKeysModeLine.ComponentId.MODE
-                        && restored.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE
+                        && restored.order().get(7) == SoulKeysModeLine.ComponentId.LANGUAGE
                         && restored.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && !restored.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && restored.density() == 2,

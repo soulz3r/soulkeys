@@ -1,8 +1,10 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.graphics.Typeface;
+import android.text.InputFilter;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -119,6 +121,7 @@ final class SoulKeysSettingsModeLinePages {
         case DETAIL: return "Context detail";
         case SUGGESTIONS: return "Command hints";
         case POSITION: return "Cursor position";
+        case CUSTOM: return "Custom text";
         case LANGUAGE: return "Language / globe";
         default: return id.key;
         }
@@ -166,6 +169,29 @@ final class SoulKeysSettingsModeLinePages {
             rowParams.topMargin = host.dp(4);
             components.addView(row, rowParams);
         }
+
+        LinearLayout custom = host.section(root, "CUSTOM ELEMENT",
+                "Add one short label to the mode line. Toggle Custom text above to show or hide it.");
+        EditText customText = new EditText(host);
+        customText.setSingleLine(true);
+        customText.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
+        customText.setTextSize(14);
+        customText.setTextColor(host.textColor());
+        customText.setHint("e.g. DEV · main");
+        customText.setText(host.prefs.getString(
+                SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
+        customText.setSelection(customText.length());
+        custom.addView(customText, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        Button saveCustom = host.action("Save custom text", false, view -> {
+            host.prefs.edit().putString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY,
+                    customText.getText().toString().trim()).apply();
+            saveAndRender();
+        });
+        LinearLayout.LayoutParams saveCustomParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));
+        saveCustomParams.topMargin = host.dp(4);
+        custom.addView(saveCustom, saveCustomParams);
 
         LinearLayout density = host.section(root, "CONTENT DENSITY",
                 "Controls text scale and spacing inside the mode line.");

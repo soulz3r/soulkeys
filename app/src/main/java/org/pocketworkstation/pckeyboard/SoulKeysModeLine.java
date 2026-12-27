@@ -10,7 +10,7 @@ public final class SoulKeysModeLine {
     public enum ComponentId {
         BRAND("brand", 100), MODE("mode", 95), STATUS("status", 100),
         DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
-        POSITION("position", 30), LANGUAGE("language", 110);
+        POSITION("position", 30), CUSTOM("custom", 20), LANGUAGE("language", 110);
 
         public final String key;
         public final int priority;
@@ -75,6 +75,7 @@ public final class SoulKeysModeLine {
             result.add(new Component(ComponentId.DETAIL, detail));
             result.add(new Component(ComponentId.SUGGESTIONS, suggestions));
             result.add(new Component(ComponentId.POSITION, position));
+            result.add(new Component(ComponentId.CUSTOM, ""));
             result.add(new Component(ComponentId.LANGUAGE, ""));
             return result;
         }
@@ -146,6 +147,7 @@ public final class SoulKeysModeLine {
                 nextSuggestions = safe(value);
                 break;
             case BRAND:
+            case CUSTOM:
             case LANGUAGE:
             default:
                 break;

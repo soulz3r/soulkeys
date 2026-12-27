@@ -179,6 +179,8 @@ public final class SoulKeysProfileStore {
         value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
         value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
         value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
+        value.put("customText", preferences.getString(
+                SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         return value;
     }
 
@@ -239,6 +241,8 @@ public final class SoulKeysProfileStore {
         int radius = value == null ? 8 : value.optInt("radius", 8);
         int opacity = value == null ? 92 : value.optInt("opacity", 92);
         String animation = value == null ? "glow" : value.optString("animation", "glow");
+        String customText = value == null ? ""
+                : value.optString("customText", "");
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
                 order, visible, density, alignment);
         preferences.edit()
@@ -253,6 +257,7 @@ public final class SoulKeysProfileStore {
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, Math.max(0, Math.min(16, radius)))
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, Math.max(20, Math.min(100, opacity)))
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, animation)
+                .putString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, customText)
                 .apply();
     }
 

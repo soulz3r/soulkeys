@@ -64,12 +64,12 @@ final class SoulKeysModeAndReadlineTest {
     
             SoulKeysModeLine.Display modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "", false, false, "", false, false, false);
-            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint)
+            check("⌘".equals(modeLine.label) && "READY".equals(modeLine.hint)
                             && modeLine.detail.isEmpty(),
                     "Emacs mode line starts in a clear ready state");
             modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "C-x", false, false, "", false, false, false);
-            check("READLINE".equals(modeLine.label) && "C-X".equals(modeLine.hint)
+            check("⌘".equals(modeLine.label) && "C-X".equals(modeLine.hint)
                             && modeLine.detail.isEmpty(),
                     "mode line promotes a pending Emacs prefix to the primary state chip");
             modeLine = SoulKeysModeLine.describe(
@@ -102,18 +102,18 @@ final class SoulKeysModeAndReadlineTest {
                     "mode line makes terminal-owned editing visible without claiming its state");
             modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "", false, false, "", true, false, false);
-            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint),
+            check("⌘".equals(modeLine.label) && "READY".equals(modeLine.hint),
                     "stale Emacs mark state cannot expose the deferred mode line");
             modeLine = SoulKeysModeLine.vim("VISUAL", "");
             check("VIM".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
                     "shared mode-line model supports Vim modal states");
             modeLine = SoulKeysModeLine.describe(
                     "readline", false, false, "", false, false, "", false, false, false);
-            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint),
+            check("⌘".equals(modeLine.label) && "READY".equals(modeLine.hint),
                     "Readline must have a distinct mode-line identity");
             modeLine = SoulKeysModeLine.describe(
                     "vim", false, false, "", false, false, "", false, false, false);
-            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint),
+            check("⌘".equals(modeLine.label) && "READY".equals(modeLine.hint),
                     "mode line never exposes a deferred engine selected by stale state");
             check(SoulKeysModes.KEYCODE_MODE_LINE == -29001,
                     "mode-line display key uses its reserved non-text keycode");
