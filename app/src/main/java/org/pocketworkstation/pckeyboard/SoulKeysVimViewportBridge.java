@@ -65,9 +65,11 @@ public abstract class SoulKeysVimViewportBridge extends Binder {
         if(viewport.rows.size()>SoulKeysVimViewport.MAX_ROWS)return false;
         int total=0;
         for(SoulKeysVimViewport.VisualRow row:viewport.rows){
-            if(row==null||row.stops.size()>SoulKeysVimViewport.MAX_STOPS_PER_ROW)return false;
+            if(row==null||row.stops==null
+                    ||row.stops.size()>SoulKeysVimViewport.MAX_STOPS_PER_ROW)return false;
             total+=row.stops.size();
             if(total>SoulKeysVimViewport.MAX_TOTAL_STOPS)return false;
+            for(SoulKeysVimViewport.CaretStop stop:row.stops)if(stop==null)return false;
         }
         return true;
     }

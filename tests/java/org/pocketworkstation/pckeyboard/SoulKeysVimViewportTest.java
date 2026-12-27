@@ -62,6 +62,13 @@ final class SoulKeysVimViewportTest {
         check(move.supported&&move.target==2,
                 "gm never selects the exclusive row-end caret instead of a character");
 
+        SoulKeysVimViewport shifted=new SoulKeysVimViewport(1,3,1,1,
+                SoulKeysVimViewport.fingerprint("abc"),10,70,0,20,0,0,0,
+                Arrays.asList(row(0,3,0,20,stops(0,20,1,30,2,40,3,50))));
+        move=shifted.move("abc",1,"gm",1,Float.NaN);
+        check(move.supported&&move.target==2,
+                "gm targets the editor's actual horizontal center when the content is shifted");
+
     }
 
     private static void testValidationRejectsStaleOrMalformedMaps() {

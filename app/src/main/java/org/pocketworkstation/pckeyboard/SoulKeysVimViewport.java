@@ -90,7 +90,7 @@ public final class SoulKeysVimViewport {
         if("g0".equals(motion))return resolved(current.startOffset,-1,false,false);
         if("g^".equals(motion))return resolved(firstNonBlank(text,current),-1,false,false);
         if("gm".equals(motion)){
-            float x=current.stops.get(0).x+(editorRight-editorLeft)/2.0f;
+            float x=editorLeft+(editorRight-editorLeft)/2.0f;
             return resolved(nearestStop(current,x).offset,-1,false,false);
         }
         if("g$".equals(motion)){
