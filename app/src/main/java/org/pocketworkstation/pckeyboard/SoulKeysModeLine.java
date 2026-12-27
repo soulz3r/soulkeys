@@ -9,8 +9,10 @@ public final class SoulKeysModeLine {
     /** Stable identities and overflow priorities for the seventh-row components. */
     public enum ComponentId {
         BRAND("brand", 100), MODE("mode", 95), STATUS("status", 100),
-        DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
-        POSITION("position", 30), CUSTOM("custom", 20), LANGUAGE("language", 110);
+        ENGINE("engine", 90), DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
+        POSITION("position", 30), SELECTION("selection", 75), SEARCH("search", 80),
+        PREFIX("prefix", 85), MODIFIERS("modifiers", 60),
+        CUSTOM("custom", 20), LANGUAGE("language", 110);
 
         public final String key;
         public final int priority;
@@ -72,9 +74,14 @@ public final class SoulKeysModeLine {
             result.add(new Component(ComponentId.BRAND, ">_"));
             result.add(new Component(ComponentId.MODE, label));
             result.add(new Component(ComponentId.STATUS, hint));
+            result.add(new Component(ComponentId.ENGINE, ""));
             result.add(new Component(ComponentId.DETAIL, detail));
             result.add(new Component(ComponentId.SUGGESTIONS, suggestions));
             result.add(new Component(ComponentId.POSITION, position));
+            result.add(new Component(ComponentId.SELECTION, ""));
+            result.add(new Component(ComponentId.SEARCH, ""));
+            result.add(new Component(ComponentId.PREFIX, ""));
+            result.add(new Component(ComponentId.MODIFIERS, ""));
             result.add(new Component(ComponentId.CUSTOM, ""));
             result.add(new Component(ComponentId.LANGUAGE, ""));
             return result;
@@ -147,6 +154,11 @@ public final class SoulKeysModeLine {
                 nextSuggestions = safe(value);
                 break;
             case BRAND:
+            case ENGINE:
+            case SELECTION:
+            case SEARCH:
+            case PREFIX:
+            case MODIFIERS:
             case CUSTOM:
             case LANGUAGE:
             default:
