@@ -1,9 +1,12 @@
     private boolean handleSoulKeysVimCommand(int primaryCode, String hardwareKeyName) {
         final SoulKeysVimCommandExecutor executor = mSoulKeysVimCommandExecutor;
+        final InputConnection connection = getCurrentInputConnection();
+        final EditorInfo info = getCurrentInputEditorInfo();
+        if (connection == null || info == null) return false;
+        final SoulKeysEditorAdapter capabilities =
+                new SoulKeysEditorAdapter(connection, info);
         final SoulKeysVimAndroidEditor editor = new SoulKeysVimAndroidEditor(
-                getCurrentInputConnection(), getCurrentInputEditorInfo(),
-                new SoulKeysEditorAdapter(getCurrentInputConnection(),
-                        getCurrentInputEditorInfo()).isTerminalOwned());
+                connection, info, capabilities.isTerminalOwned());
         if (editor.isTerminalOwned()) return false;
 
         // Restricted editors keep ordinary typing, but never enter the Vim text engine.
@@ -30,6 +33,7 @@
             case KeyEvent.KEYCODE_TAB:
                 key = "Tab";
                 break;
+            case LatinKeyboardView.KEYCODE_ESCAPE:
             case 27:
             case KeyEvent.KEYCODE_ESCAPE:
                 key = "Esc";
