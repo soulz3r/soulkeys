@@ -165,8 +165,8 @@ kill_word_branch = ime_source.find('if ("kill-word".equals(command))')
 if kill_word_branch < 0 or "SoulKeysReadline.deleteWordsAfter(after, argument, 2048)" not in ime_source[
         kill_word_branch:kill_word_branch + 700]:
     sys.exit("Kill-word must use the shared, bounded editor-operation helper.")
-kill_word_operation = readline_source.find("static Edit deleteWordsAfter(")
-if kill_word_operation < 0 or "nextWordEnd(remaining)" not in readline_source[
+kill_word_operation = editing_source.find("static Edit deleteWordsAfter(")
+if kill_word_operation < 0 or "nextWordEnd(remaining)" not in editing_source[
         kill_word_operation:kill_word_operation + 1800]:
     sys.exit("Kill-word must stop at the end of the next word without consuming trailing whitespace.")
 
