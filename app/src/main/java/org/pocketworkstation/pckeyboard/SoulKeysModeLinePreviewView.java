@@ -57,7 +57,7 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? "none" : preferences.getString(
                         SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
         int motionSpeed = clamp(preferences.getInt("soulkeys_motion_speed", 100), 50, 150);
-        long animationDuration = Math.max(600L, Math.min(2700L, 180000L / motionSpeed));
+        long animationDuration = Math.max(320L, Math.min(1440L, 72000L / motionSpeed));
         float phase = (android.os.SystemClock.uptimeMillis() % animationDuration)
                 / (float) animationDuration;
         float wave = 0.5f + 0.5f
