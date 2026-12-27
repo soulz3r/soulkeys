@@ -40,6 +40,8 @@ for marker in (
     "ComponentId.LANGUAGE",
     "components.get(i).priority",
     "display.density",
+    "display.alignment",
+    "contentLeft + alignmentOffset",
     "globeCenterX",
     "canvas.drawCircle(globeCenterX",
     "canvas.drawOval",

@@ -184,7 +184,10 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             if (components.size() > 1) required += gap * (components.size() - 1);
         }
 
-        float cursorX = contentLeft;
+        float freeSpace = Math.max(0.0f, available - required);
+        float alignmentOffset = display.alignment == 1 ? freeSpace * 0.5f
+                : (display.alignment == 2 ? freeSpace : 0.0f);
+        float cursorX = contentLeft + alignmentOffset;
         for (SoulKeysModeLine.Component component : components) {
             Paint paint = soulKeysModeLinePaint(
                     component, unit, scale, accentColor, hintColor, theme);

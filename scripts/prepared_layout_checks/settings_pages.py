@@ -418,7 +418,7 @@ if 'preferences.getString("soulkeys_sound_pack", "akko-lavenders")' not in profi
 settings_defaults = (
     'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
     'host.section(root, "DEDICATED SEVENTH ROW"',
-    '"Space remains an ordinary typing key."',
+    '"Space always inserts a normal space."',
     'host.section(root, "GLOBE CONTROL"',
     'host.section(root, "CONFIGURATION"',
     'String soundFilter = "Mechanical";',
@@ -432,7 +432,7 @@ for marker in settings_defaults:
 mode_line_config_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
 mode_line_config_source = mode_line_config_path.read_text(encoding="utf-8")
 for marker in ("ORDER_KEY", "VISIBILITY_KEY", "DENSITY_KEY", "withVisibility", "move(",
-               "withDensity", "orderStorage", "visibilityStorage"):
+               "withDensity", "withAlignment", "orderStorage", "visibilityStorage"):
     if marker not in mode_line_config_source:
         sys.exit("Mode-line configuration model is missing: " + marker)
 

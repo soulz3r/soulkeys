@@ -164,11 +164,14 @@ public final class SoulKeysProfileStore {
                 preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
                         SoulKeysModeLineConfig.DEFAULT_VISIBLE),
                 preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_DENSITY));
+                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
         JSONObject value = new JSONObject();
         value.put("order", config.orderStorage());
         value.put("visible", config.visibilityStorage());
         value.put("density", config.density());
+        value.put("alignment", config.alignment());
         return value;
     }
 
@@ -220,12 +223,15 @@ public final class SoulKeysProfileStore {
                 : value.optString("visible", SoulKeysModeLineConfig.DEFAULT_VISIBLE);
         int density = value == null ? SoulKeysModeLineConfig.DEFAULT_DENSITY
                 : value.optInt("density", SoulKeysModeLineConfig.DEFAULT_DENSITY);
+        int alignment = value == null ? SoulKeysModeLineConfig.DEFAULT_ALIGNMENT
+                : value.optInt("alignment", SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
-                order, visible, density);
+                order, visible, density, alignment);
         preferences.edit()
                 .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
                 .apply();
     }
 

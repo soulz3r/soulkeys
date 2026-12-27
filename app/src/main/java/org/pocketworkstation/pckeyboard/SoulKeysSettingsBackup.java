@@ -48,7 +48,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_offset_x", "soulkeys_preview_offset_y",
             "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
-            SoulKeysModeLineConfig.DENSITY_KEY,
+            SoulKeysModeLineConfig.DENSITY_KEY, SoulKeysModeLineConfig.ALIGNMENT_KEY,
             "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
             "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
             "soulkeys_hint_offset_x", "soulkeys_hint_offset_y",
@@ -150,7 +150,8 @@ public final class SoulKeysSettingsBackup {
                             || "soulkeys_press_speed".equals(key)
                             || "soulkeys_popup_speed".equals(key)
                             || "soulkeys_press_intensity".equals(key)) number = clamp(number, 50, 150);
-                    else if (SoulKeysModeLineConfig.DENSITY_KEY.equals(key)) number = clamp(number, 0, 2);
+                    else if (SoulKeysModeLineConfig.DENSITY_KEY.equals(key)
+                            || SoulKeysModeLineConfig.ALIGNMENT_KEY.equals(key)) number = clamp(number, 0, 2);
                     else if ("soulkeys_sound_volume".equals(key)) number = clamp(number, 0, 100);
                     else if ("soulkeys_haptic_strength".equals(key)) number = clamp(number, 10, 100);
                     else if ("soulkeys_haptic_duration".equals(key)) number = clamp(number, 8, 50);
