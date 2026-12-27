@@ -118,6 +118,7 @@ final class SoulKeysModeLineTest {
 
         SoulKeysModeLineConfig customized = reordered
                 .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.MODE, true)
                 .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
                 .withDensity(2)
                 .withAlignment(2);
