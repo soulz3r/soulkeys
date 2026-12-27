@@ -81,6 +81,8 @@
             } else if ("r".equalsIgnoreCase(key)
                     && mode == SoulKeysVimEngine.Mode.NORMAL) {
                 key = "Ctrl-r";
+            } else if ("[".equals(key)) {
+                key = "Ctrl-[";
             } else if (!"Esc".equals(key)) {
                 return false;
             }
