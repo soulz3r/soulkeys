@@ -192,7 +192,7 @@ public final class SoulKeysModeLine {
                         "", suggestions);
             if (controlHeld) return new Display("⌘", "CTRL", "HELD", position, "");
             if (altHeld) return new Display("⌘", "ALT", "HELD", position, "");
-            return new Display("⌘", "READY", "", position, "");
+            return new Display("⌘", "", "", position, "");
         }
         if ("emacs".equals(engine)) {
             if (restricted) return new Display("E", "PRIVATE", "PROTECTED", "", "");
@@ -206,7 +206,7 @@ public final class SoulKeysModeLine {
             if (controlHeld) return new Display("E", "CTRL", "HELD", position, "");
             if (altHeld) return new Display("E", "ALT", "HELD", position, "");
             if (markSet) return new Display("E", "MARK", "SET", position, "");
-            return new Display("E", "READY", "", position, "");
+            return new Display("E", "", "", position, "");
         }
         return new Display("S", "HOST", "KEYS", "", "");
     }
