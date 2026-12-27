@@ -205,6 +205,16 @@ final class SoulKeysVimMotionTest {
         range = SoulKeysVimMotion.operatorRange("a\uD83D\uDE00b", 0, move);
         check(range != null && range.start == 0 && range.end == 1,
                 "characterwise ranges never split supplementary graphemes");
+        move = SoulKeysVimMotion.move("one\n\ntwo", 0, "}", 1, -1, false);
+        range = SoulKeysVimMotion.operatorRange("one\n\ntwo", 0, move);
+        check(range != null && range.kind == SoulKeysVimMotion.RangeKind.LINEWISE
+                        && range.start == 0 && range.end == 4,
+                "exclusive } from the first non-blank character applies the linewise exception");
+        move = SoulKeysVimMotion.move("one\n\ntwo", 1, "}", 1, -1, false);
+        range = SoulKeysVimMotion.operatorRange("one\n\ntwo", 1, move);
+        check(range != null && range.kind == SoulKeysVimMotion.RangeKind.CHARACTERWISE
+                        && range.start == 1 && range.end == 3,
+                "exclusive } from inside a line ends at the previous line content boundary");
     }
 
     private static void testFindAndDelimiterMotions() {
@@ -296,8 +306,14 @@ final class SoulKeysVimMotionTest {
         check(move.target == 12,
                 "a whitespace-only line is not a Vim paragraph boundary");
         move = SoulKeysVimMotion.move("abc\n\nxyz", 0, "}", 1, -1, false);
-        check(move.target == 5,
-                "} moves to the first non-blank character after an empty paragraph line");
+        check(move.target == 4,
+                "} moves to the beginning of the next blank-line paragraph boundary");
+        move = SoulKeysVimMotion.move("one\n\ntwo", 7, "{", 1, -1, false);
+        check(move.target == 4,
+                "{ moves to the preceding blank-line paragraph boundary");
+        move = SoulKeysVimMotion.move("one\n\ntwo\n\nthree", 0, "}", 2, -1, true);
+        check(move.target == 9,
+                "2} advances across two paragraph separator boundaries");
         move = SoulKeysVimMotion.move("one\ntwo", 4, "$", 2, -1, true);
         check(!move.found && move.target == 4,
                 "a counted dollar from the last logical line is rejected without moving");
