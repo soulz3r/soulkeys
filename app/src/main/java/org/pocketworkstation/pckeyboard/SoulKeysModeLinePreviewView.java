@@ -96,6 +96,25 @@ final class SoulKeysModeLinePreviewView extends View {
                     density, density, scan);
         }
 
+        if ("orbit".equals(animation)) {
+            Paint orbit = new Paint(Paint.ANTI_ALIAS_FLAG);
+            orbit.setColor(accentColor);
+            orbit.setAlpha(Math.round(210.0f * borderOpacity));
+            float x = panel.left + 4.0f * density
+                    + phase * Math.max(0.0f, panel.width() - 8.0f * density);
+            float y = panel.centerY()
+                    + (float) Math.sin(phase * Math.PI * 2.0) * panel.height() * 0.18f;
+            canvas.drawCircle(x, y, 2.0f * density, orbit);
+        } else if ("ripple".equals(animation)) {
+            Paint ripple = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ripple.setStyle(Paint.Style.STROKE);
+            ripple.setStrokeWidth(1.1f * density);
+            ripple.setColor(accentColor);
+            ripple.setAlpha(Math.round(175.0f * (1.0f - wave) * borderOpacity));
+            float radius = Math.min(panel.width(), panel.height()) * 0.43f * wave;
+            canvas.drawCircle(panel.centerX(), panel.centerY(), radius, ripple);
+        }
+
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
                 "R", "", "TEXT", "Ln 12 · Col 4",
                 "C-x C-f  ·  C-x u")
