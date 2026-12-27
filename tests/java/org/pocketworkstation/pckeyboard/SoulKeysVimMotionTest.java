@@ -37,6 +37,12 @@ final class SoulKeysVimMotionTest {
                 "a ZWJ family emoji remains one grapheme");
         check(SoulKeysVimMotion.graphemeCount("\u1100\u1161\u11A8") == 1,
                 "Hangul LVT sequences form one grapheme");
+        check(SoulKeysVimMotion.graphemeCount("\u0995\u09CD\u09B7") == 1,
+                "Bengali consonant-virama-consonant sequences form one grapheme");
+        check(SoulKeysVimMotion.graphemeCount("\u0915\u094D\u200D\u0937") == 1,
+                "Indic virama-ZWJ conjuncts remain one grapheme");
+        check(SoulKeysVimMotion.graphemeCount("#\uFE0F\u20E3") == 1,
+                "emoji keycap sequences remain one grapheme");
 
         String accented = "e\u0301x";
         check(SoulKeysVimMotion.nextBoundary(accented, 0) == 2
@@ -132,6 +138,12 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("one\n\ntwo", 0, "e", 2, -1, true);
         check(move.target == 7,
                 "2e skips empty lines consistently with repeated e commands");
+        move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 0, "w", 1, -1, false);
+        check(move.target == 5,
+                "Unicode small words split when the Unicode character class changes");
+        move = SoulKeysVimMotion.move("latin\u6F22\u5B57\uD83D\uDE00,x", 5, "w", 1, -1, false);
+        check(move.target == 7,
+                "an emoji symbol forms a distinct small word from following punctuation");
     }
 
     private static void testDisplayCellColumns() {
@@ -148,6 +160,10 @@ final class SoulKeysVimMotionTest {
                 "wide grapheme columns resolve without splitting the character");
         check(SoulKeysVimMotion.column("a😀b", 3) == 3,
                 "emoji display width contributes two cells");
+        check(SoulKeysVimMotion.column("a\u2708\uFE0Fb", 3) == 3,
+                "emoji presentation selectors change an ambiguous symbol to two cells");
+        check(SoulKeysVimMotion.column("a#\uFE0F\u20E3b", 4) == 3,
+                "keycap emoji occupy two display cells");
         SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(
                 "a\tb\n123456789", 2, "j", 1, -1, false);
         check(move.goalColumn == 8 && move.target == 12,
@@ -225,7 +241,7 @@ final class SoulKeysVimMotionTest {
                 "2]] counts section and first-column brace boundaries");
         move = SoulKeysVimMotion.move(sectionText, sectionText.length() - 1,
                 "[[", 2, -1, true);
-        check(move.found && move.target == sectionText.indexOf(".SH second"),
+        check(move.found && move.target == sectionText.indexOf("{two"),
                 "2[[ counts backward across section and brace boundaries");
         move = SoulKeysVimMotion.move(sectionText, 0, "][", 1, -1, false);
         check(move.found && move.target == sectionText.indexOf('}'),
@@ -240,8 +256,17 @@ final class SoulKeysVimMotionTest {
                 ") skips closing punctuation and whitespace to the next sentence");
         move = SoulKeysVimMotion.move(
                 "First sentence. Next sentence!", 20, "(", 1, -1, false);
-        check(move.target == 16,
-                "( returns to the start of the current sentence");
+        check(move.target == 0,
+                "( moves to the start of the previous sentence from inside a sentence");
+        move = SoulKeysVimMotion.move("abcdefghij", 0, "gM", 1, -1, false);
+        check(move.supported && move.target == 5,
+                "gM without a count moves to the midpoint of the logical line text");
+        move = SoulKeysVimMotion.move("abcdefghij", 0, "gM", 10, -1, true);
+        check(move.supported && move.target == 1,
+                "10gM moves to ten percent of the logical line text");
+        move = SoulKeysVimMotion.move("abcdefghij", 0, "gM", 90, -1, true);
+        check(move.supported && move.target == 9,
+                "90gM moves near the end of the logical line text");
         move = SoulKeysVimMotion.move("a\nb\nc\nd", 0, "%", 50, -1, true);
         check(move.linewise && move.target == 2,
                 "50% moves to the first non-blank character on the midpoint line");
@@ -258,6 +283,9 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abc\n\nxyz", 0, "}", 1, -1, false);
         check(move.target == 5,
                 "} moves to the first non-blank character after an empty paragraph line");
+        move = SoulKeysVimMotion.move("one\ntwo", 4, "$", 2, -1, true);
+        check(!move.found && move.target == 4,
+                "a counted dollar from the last logical line is rejected without moving");
     }
 
     private static void testParagraphAndVerticalMotions() {
