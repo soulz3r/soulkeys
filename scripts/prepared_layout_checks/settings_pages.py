@@ -415,18 +415,22 @@ profile_store_source = profile_store_path.read_text(encoding="utf-8")
 if 'preferences.getString("soulkeys_sound_pack", "akko-lavenders")' not in profile_store_source:
     sys.exit("New profile captures do not use Akko Lavenders when no pack is saved.")
 
-settings_defaults = (
-    'prefs.getString("soulkeys_sound_pack", "akko-lavenders")',
+motion_sound_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsMotionSoundPages.java"
+motion_sound_source = motion_sound_path.read_text(encoding="utf-8")
+for marker in (
+    'String soundFilter = "Mechanical";',
+    '"Akko Lavenders is selected when no sound pack has been saved.',
+):
+    if marker not in motion_sound_source:
+        sys.exit("Settings UI is missing the sound-pack default: " + marker)
+
+for marker in (
     'host.section(root, "DEDICATED SEVENTH ROW"',
     '"Space always inserts a normal space."',
     'host.section(root, "GLOBE CONTROL"',
-    'host.section(root, "CONFIGURATION"',
-    'String soundFilter = "Mechanical";',
-    '"Akko Lavenders is selected when no sound pack has been saved.',
-)
-for marker in settings_defaults:
-    if marker not in settings_source:
-        sys.exit(f"Settings UI is missing the new default selection: {marker}")
+):
+    if marker not in keyboard_pages_source:
+        sys.exit("Keyboard Settings is missing the seventh-row behavior: " + marker)
 
 
 mode_line_config_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
