@@ -16,6 +16,7 @@ public final class SoulKeysFoundationTest {
         SoulKeysVimEngineTest.run();
         SoulKeysVimMotionTest.run();
         SoulKeysVimTextObjectTest.run();
+        SoulKeysVimStateTest.run();
         System.out.println("SoulKeys foundation tests passed.");
     }
 }
