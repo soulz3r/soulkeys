@@ -135,6 +135,26 @@ if resource_source.count("Path(__file__).resolve().parents[2]") != 5:
 if "Path(__file__).resolve().parents[1] / \"app/src/main/res\"" in resource_source:
     fail("resource preparation resolves project-owned Android resources under scripts/")
 
+# Text transformation helpers must operate only on the source passed by their coordinator.
+base_setup_source = (PACKAGE / "keyboard_base_setup.py").read_text(encoding="utf-8")
+try:
+    base_setup_tree = ast.parse(base_setup_source)
+except SyntaxError as error:
+    fail(f"keyboard base setup has invalid syntax: {error}")
+base_setup_function = next(
+    (node for node in base_setup_tree.body
+     if isinstance(node, ast.FunctionDef) and node.name == "prepare_base_view_setup"),
+    None,
+)
+if base_setup_function is None or [arg.arg for arg in base_setup_function.args.args] != ["base_text"]:
+    fail("keyboard base setup must accept the source text from its coordinator")
+base_setup_names = {
+    node.id for node in ast.walk(base_setup_function)
+    if isinstance(node, ast.Name)
+}
+if "base_view" in base_setup_names:
+    fail("keyboard base setup references an out-of-scope base_view path")
+
 common_source = (PACKAGE / "common.py").read_text(encoding="utf-8")
 pipeline_source = (PACKAGE / "editor_mode_pipeline.py").read_text(encoding="utf-8")
 if "sorted(directory.glob(\"*.javafrag\"))" not in common_source:
