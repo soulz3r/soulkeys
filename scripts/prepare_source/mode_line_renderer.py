@@ -139,8 +139,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         float requestedHeight = Math.max(16.0f, Math.min(42.0f,
                 modeLinePrefs.getInt("soulkeys_mode_line_height", 32))) * unit;
         float panelWidth = Math.max(0.0f, (key.width - 4.0f * unit) * widthRatio);
-        float panelHeight = Math.min(Math.max(0.0f, key.height - 2.0f * unit),
-                requestedHeight);
+        float panelHeight = Math.min(Math.max(0.0f, key.height), requestedHeight);
         float panelLeft = (key.width - panelWidth) * 0.5f;
         float panelTop = (key.height - panelHeight) * 0.5f;
         float panelRadius = Math.max(0.0f, Math.min(16.0f,
