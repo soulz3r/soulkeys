@@ -134,16 +134,10 @@ public final class SoulKeysVimSearch {
     }
 
     private static boolean isKeywordClass(String text, int offset, int wordClass) {
-        return wordClass == 1;
-    }
-
-    private static boolean isExtendedPictographic(int codePoint) {
-        return (codePoint >= 0x1F000 && codePoint <= 0x1FAFF)
-                || (codePoint >= 0x2300 && codePoint <= 0x23FF)
-                || (codePoint >= 0x2600 && codePoint <= 0x27BF)
-                || codePoint == 0x00A9 || codePoint == 0x00AE
-                || codePoint == 0x203C || codePoint == 0x2049
-                || codePoint == 0x2122 || codePoint == 0x2139;
+        // Vim's utf_class() treats every class >= 2 as a word class.
+        // The IME maps whitespace to 0, punctuation to 2, ASCII keyword
+        // characters to 1, and non-ASCII script/emoji classes above 0x10000.
+        return wordClass == 1 || wordClass >= 0x10000;
     }
 
     private static Match find(String text, String query, int origin,
