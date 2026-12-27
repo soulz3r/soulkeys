@@ -122,6 +122,19 @@ if input_language_activity is None or input_language_activity.get(
         "{http://schemas.android.com/apk/res/android}exported") != "false":
     sys.exit("The built-in language-selection activity must be available internally.")
 
+settings_activity = next(
+    (item for item in application.findall("activity")
+     if item.get("{http://schemas.android.com/apk/res/android}name")
+     == "org.pocketworkstation.pckeyboard.SoulKeysSettingsActivity"),
+    None)
+if settings_activity is None or settings_activity.get(
+        "{http://schemas.android.com/apk/res/android}exported") != "false":
+    sys.exit("The internal SoulKeys settings activity must be registered for the mode-line globe action.")
+settings_activity_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java").read_text(encoding="utf-8")
+for marker in ("PAGE_EXTRA = \"soulkeys.settings.page\"", "PAGE_KEYBOARD = \"keyboard\""):
+    if marker not in settings_activity_source:
+        sys.exit(f"SoulKeys keyboard settings is missing the globe destination: {marker}")
+
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
     sys.exit("Missing prepared input-method command adapter.")
