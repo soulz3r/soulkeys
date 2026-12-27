@@ -9,6 +9,7 @@ final class SoulKeysVimCommandExecutorTest {
 
     static void run() {
         testInsertAndUndoGrouping();
+        testRapidInsertBurst();
         testFinishSession();
         testOperatorsAndRegisters();
         testDotRepeatLinewiseDelete();
@@ -61,6 +62,28 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "Esc", 12L);
         check("ca!t".equals(editor.text()),
                 "a enters Insert after the cursor grapheme");
+    }
+
+    private static void testRapidInsertBurst() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("start", 0);
+        key(executor, editor, "i", 100L);
+        String payload = "rapid typing 123";
+        long time = 101L;
+        for (int i = 0; i < payload.length(); i++) {
+            key(executor, editor, String.valueOf(payload.charAt(i)), time++);
+            check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
+                    "a rapid Insert burst must remain in Insert mode");
+        }
+        check((payload + "start").equals(editor.text()),
+                "a rapid Insert burst preserves every committed character");
+        key(executor, editor, "Esc", time);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && executor.undoDepth() == 1,
+                "Escape finalizes a rapid Insert burst as one undo transaction");
+        key(executor, editor, "u", time + 1L);
+        check("start".equals(editor.text()),
+                "one undo restores the document after a rapid Insert burst");
     }
 
     private static void testFinishSession() {
