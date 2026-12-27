@@ -169,8 +169,11 @@ renderer_source = renderer_path.read_text(encoding="utf-8")
 for logo in ("soulkeys_editor_emacs.xml", "soulkeys_editor_vim.xml"):
     source_logo = base / "app/src/main/res/drawable" / logo
     generated_logo = base / "build/work/res/drawable" / logo
-    if not source_logo.is_file() or not generated_logo.is_file():
-        sys.exit(f"Missing bundled editor logo drawable: {logo}")
+    if source_logo.exists() or generated_logo.exists():
+        sys.exit(f"Deferred editor logo must not be bundled in the active app: {logo}")
+if ("R.drawable.soulkeys_editor_emacs" in renderer_source
+        or "R.drawable.soulkeys_editor_vim" in renderer_source):
+    sys.exit("The active mode-line renderer must not reference deferred editor logos.")
 
 third_party_assets = base / "app/src/main/assets/third-party"
 for license_file in ("EDITOR-LOGOS-NOTICE.txt", "MONKEYTYPE-GPL-3.0.txt", "VIM-LICENSE.txt"):

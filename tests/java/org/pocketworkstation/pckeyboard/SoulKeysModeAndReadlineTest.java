@@ -53,23 +53,23 @@ final class SoulKeysModeAndReadlineTest {
                             true, true) == SoulKeysShiftState.SHIFT_CAPS,
                     "Android cursor capitalization must remain temporary, not locked");
     
-            check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.EMACS,
-                    "legacy Emacs setting must remain Emacs");
+            check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.READLINE,
+                    "legacy Emacs settings must migrate to Readline");
             check(SoulKeysModes.EditorEngine.fromStorage("readline") == SoulKeysModes.EditorEngine.READLINE,
                     "Readline setting must round-trip");
-            check(SoulKeysModes.EditorEngine.fromStorage("vim") == SoulKeysModes.EditorEngine.VIM,
-                    "Vim setting must be recognized");
+            check(SoulKeysModes.EditorEngine.fromStorage("vim") == SoulKeysModes.EditorEngine.READLINE,
+                    "legacy Vim settings must migrate to Readline");
             check(SoulKeysModes.EditorEngine.fromStorage("unknown") == SoulKeysModes.EditorEngine.STANDARD,
                     "unknown editor engine must fall back safely");
     
             SoulKeysModeLine.Display modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "", false, false, "", false, false, false);
-            check("EMACS".equals(modeLine.label) && "READY".equals(modeLine.hint)
+            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint)
                             && modeLine.detail.isEmpty(),
                     "Emacs mode line starts in a clear ready state");
             modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "C-x", false, false, "", false, false, false);
-            check("EMACS".equals(modeLine.label) && "C-X".equals(modeLine.hint)
+            check("READLINE".equals(modeLine.label) && "C-X".equals(modeLine.hint)
                             && modeLine.detail.isEmpty(),
                     "mode line promotes a pending Emacs prefix to the primary state chip");
             modeLine = SoulKeysModeLine.describe(
@@ -113,8 +113,8 @@ final class SoulKeysModeAndReadlineTest {
                     "Readline must have a distinct mode-line identity");
             modeLine = SoulKeysModeLine.describe(
                     "vim", false, false, "", false, false, "", false, false, false);
-            check("VIM".equals(modeLine.label) && "NORMAL".equals(modeLine.hint),
-                    "mode line exposes the active Vim engine's Normal state");
+            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint),
+                    "mode line never exposes a deferred engine selected by stale state");
             check(SoulKeysModes.KEYCODE_MODE_LINE == -29001,
                     "mode-line display key uses its reserved non-text keycode");
             check(SoulKeysModes.KeyboardLayout.fromStorage("standard") == SoulKeysModes.KeyboardLayout.STANDARD,

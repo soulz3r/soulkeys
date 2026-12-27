@@ -116,20 +116,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
 
         String engine = key.soulKeysModeLineEngine == null
                 ? "STANDARD" : key.soulKeysModeLineEngine.trim();
-        boolean emacsIdentity = "EMACS".equals(engine);
         boolean readlineIdentity = "READLINE".equals(engine);
-        if (emacsIdentity) {
-            android.graphics.drawable.Drawable emacsLogo =
-                    getContext().getDrawable(R.drawable.soulkeys_editor_emacs);
-            if (emacsLogo != null) {
-                int logoSize = Math.max(1, Math.round(blockSize));
-                int logoLeft = Math.round(identity.centerX() - logoSize * 0.5f);
-                int logoTop = Math.round(centerY - logoSize * 0.5f);
-                emacsLogo.setBounds(logoLeft, logoTop,
-                        logoLeft + logoSize, logoTop + logoSize);
-                emacsLogo.draw(canvas);
-            }
-        } else if (readlineIdentity) {
+        if (readlineIdentity) {
             Paint terminalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             terminalPaint.setColor(accentColor);
             terminalPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
@@ -142,7 +130,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             Paint identityPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             identityPaint.setColor(accentColor);
             canvas.drawRoundRect(identity, 4.0f * unit, 4.0f * unit, identityPaint);
-            String identityText = "VIM".equals(engine) ? "V" : ">_";
+            String identityText = ">_";
             Paint brandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             brandPaint.setColor(SoulKeysTheme.text(theme, Color.WHITE));
             brandPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
