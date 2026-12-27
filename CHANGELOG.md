@@ -11,6 +11,12 @@
 - Persist mode-line settings per named profile and include them in JSON settings backup/restore.
 - Add regression coverage for config parsing, malformed values, privacy, profiles and prepared-source integration.
 
+- Add 24 distinct mode-line presets, each with its own component visibility/order, density, alignment and geometry.
+- Make width, actual keyboard-row height, spacing, corner radius and surface opacity editable; persist all values in named profiles and JSON backup/restore.
+- Add press-response styles and remove the mandatory textual READLINE identity in favor of a compact editor glyph.
+- Render pending next-chord completions as touch-selectable chips and dispatch the selected chord through the active keymap and existing editor command executor.
+- Extend host-JVM and prepared-source regression checks for preset uniqueness, Readline completion data, row-height injection and touch dispatch.
+
 ## 0.0.8.6 — Input reliability and editor compatibility (published GitHub pre-release)
 
 - Harden the existing Standard and Readline experience across touch and hardware input, layouts, Android editor compatibility, privacy and lifecycle behavior.

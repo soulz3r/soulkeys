@@ -1,7 +1,5 @@
 package org.pocketworkstation.pckeyboard;
 
-import android.content.SharedPreferences;
-
 /** Built-in mode-line layouts. Each preset is a complete, editable starting point. */
 public final class SoulKeysModeLinePresets {
     public static final String PRESET_KEY = "soulkeys_mode_line_preset";
@@ -43,22 +41,6 @@ public final class SoulKeysModeLinePresets {
             this.animation = animation;
         }
 
-        public void apply(SharedPreferences preferences) {
-            if (preferences == null) return;
-            preferences.edit()
-                    .putString(PRESET_KEY, id)
-                    .putString(SoulKeysModeLineConfig.ORDER_KEY, order)
-                    .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, visible)
-                    .putInt(SoulKeysModeLineConfig.DENSITY_KEY, density)
-                    .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, alignment)
-                    .putInt(WIDTH_KEY, width)
-                    .putInt(HEIGHT_KEY, height)
-                    .putInt(GAP_KEY, gap)
-                    .putInt(RADIUS_KEY, radius)
-                    .putInt(OPACITY_KEY, opacity)
-                    .putString(ANIMATION_KEY, animation)
-                    .apply();
-        }
     }
 
     private static final String ALL =
@@ -71,7 +53,7 @@ public final class SoulKeysModeLinePresets {
             "mode,detail,suggestions,position,language";
 
     private static final Preset[] PRESETS = {
-        p("phosphor", "Phosphor", ALL, EDITOR, 1, 0, 100, 28, 7, 8, 92, "glow"),
+        p("phosphor", "Phosphor", ALL, ALL, 1, 0, 100, 28, 7, 8, 92, "glow"),
         p("minimal", "Minimal", EDITOR, "mode,status,position", 0, 0, 88, 22, 4, 3, 72, "none"),
         p("vimline", "Vimline", ALL, "mode,status,detail,position,language", 1, 0, 96, 28, 5, 5, 100, "pulse"),
         p("emacs", "Emacs", ALL, "mode,status,suggestions,position", 1, 0, 100, 30, 7, 7, 96, "glow"),
@@ -126,9 +108,4 @@ public final class SoulKeysModeLinePresets {
         return preset == null ? "Custom" : preset.name;
     }
 
-    public static void markCustom(SharedPreferences preferences) {
-        if (preferences != null) {
-            preferences.edit().putString(PRESET_KEY, "custom").apply();
-        }
-    }
 }

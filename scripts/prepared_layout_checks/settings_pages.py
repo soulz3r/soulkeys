@@ -11,6 +11,7 @@ for widget_name in (
         "SoulKeysGuidePracticeEditText.java",
         "SoulKeysControlDeckView.java",
         "SoulKeysThemePreviewView.java",
+        "SoulKeysModeLinePreviewView.java",
         "SoulKeysGuideMotionDemoView.java",
         "SoulKeysMotionDemoView.java",
         "SoulKeysGuidePages.java",
@@ -64,9 +65,28 @@ keyboard_pages_source = keyboard_pages_path.read_text(encoding="utf-8")
 mode_line_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
 mode_line_pages_source = mode_line_pages_path.read_text(encoding="utf-8")
 for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
-               "Reset mode-line defaults", "currentModeLineConfig"):
+               "Reset all mode-line settings", "currentModeLineConfig",
+               "addPresets", "addGeometry", "applyPreset",
+               "SoulKeysModeLinePresets.all()",
+               "SoulKeysModeLinePresets.HEIGHT_KEY",
+               "SoulKeysModeLinePreviewView"):
+
     if marker not in mode_line_pages_source:
         sys.exit("Mode-line Settings page is missing customization support: " + marker)
+
+mode_line_profile_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+).read_text(encoding="utf-8")
+mode_line_backup_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "SoulKeysModeLinePresets.WIDTH_KEY",
+        "SoulKeysModeLinePresets.HEIGHT_KEY",
+        "SoulKeysModeLinePresets.GAP_KEY",
+        "SoulKeysModeLinePresets.OPACITY_KEY"):
+    if marker not in mode_line_profile_source or marker not in mode_line_backup_source:
+        sys.exit("Mode-line geometry is missing profile or backup persistence: " + marker)
 
 for hidden_label in ("Emacs editing", "Vim modal editing",
                      "Open Emacs guide", "Open Vim guide"):

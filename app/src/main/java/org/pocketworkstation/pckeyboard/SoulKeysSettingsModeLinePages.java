@@ -16,6 +16,12 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     void build(LinearLayout root) {
+        LinearLayout previewSection = host.section(root, "LIVE PREVIEW",
+                "Preview the current component order, completion chips and surface geometry.");
+        SoulKeysModeLinePreviewView preview =
+                new SoulKeysModeLinePreviewView(host, host.prefs);
+        previewSection.addView(preview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(64)));
         addPresets(root);
         addModeLineConfiguration(root);
         addGeometry(root);
@@ -48,8 +54,25 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment());
     }
 
+    private void applyPreset(SoulKeysModeLinePresets.Preset preset) {
+        if (preset == null) return;
+        host.prefs.edit()
+                .putString(SoulKeysModeLinePresets.PRESET_KEY, preset.id)
+                .putString(SoulKeysModeLineConfig.ORDER_KEY, preset.order)
+                .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, preset.visible)
+                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, preset.density)
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, preset.alignment)
+                .putInt(SoulKeysModeLinePresets.WIDTH_KEY, preset.width)
+                .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, preset.height)
+                .putInt(SoulKeysModeLinePresets.GAP_KEY, preset.gap)
+                .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
+                .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
+                .putString(SoulKeysModeLinePresets.ANIMATION_KEY, preset.animation)
+                .apply();
+    }
+
     private void saveAndRender() {
-        SoulKeysModeLinePresets.markCustom(host.prefs);
+        host.prefs.edit().putString(SoulKeysModeLinePresets.PRESET_KEY, "custom").apply();
         String profileId = SoulKeysProfileStore.activeId(host.prefs);
         if (profileId != null && !profileId.isEmpty()) {
             SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
@@ -69,7 +92,7 @@ final class SoulKeysSettingsModeLinePages {
                 final SoulKeysModeLinePresets.Preset preset = presets[j];
                 Button choice = host.action(preset.name,
                         preset.id.equals(selected), view -> {
-                            preset.apply(host.prefs);
+                            applyPreset(preset);
                             String profileId = SoulKeysProfileStore.activeId(host.prefs);
                             if (profileId != null && !profileId.isEmpty()) {
                                 SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
@@ -239,8 +262,7 @@ final class SoulKeysSettingsModeLinePages {
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
         Button reset = host.action("Reset all mode-line settings", false, view -> {
             SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("phosphor");
-            if (preset != null) preset.apply(host.prefs);
-            configWrite(SoulKeysModeLineConfig.defaults()).apply();
+            if (preset != null) applyPreset(preset);
             String profileId = SoulKeysProfileStore.activeId(host.prefs);
             if (profileId != null && !profileId.isEmpty()) {
                 SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
