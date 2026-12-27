@@ -86,6 +86,10 @@ if "import android.animation.LayoutTransition;" in activity_source or "setLayout
     sys.exit("Settings page navigation must not use competing LayoutTransition animations.")
 if "settingsToolbar.animate()" in activity_source:
     sys.exit("Settings toolbar visibility must not animate independently of page navigation.")
+if ("normalizeVisiblePage(String page)" not in activity_source
+        or "guidePages.isEmacsChapterPage(page)" not in activity_source
+        or "guidePages.isEmacsLessonPage(page)" not in activity_source):
+    sys.exit("Legacy deferred-engine deep links must be redirected to the supported guide page.")
 
 ui_components_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
 ui_components_source = ui_components_path.read_text(encoding="utf-8")
@@ -97,6 +101,12 @@ if "enableSmoothLayoutChanges(results);" in system_pages_source:
     sys.exit("Search results must not animate every item on each keystroke.")
 if "PAGE_EMACS" in system_pages_source or "PAGE_VIM" in system_pages_source:
     sys.exit("Settings search must not expose deferred editor guides.")
+keyboard_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
+keyboard_pages_source = keyboard_pages_path.read_text(encoding="utf-8")
+for hidden_label in ("Emacs editing", "Vim modal editing",
+                     "Open Emacs guide", "Open Vim guide"):
+    if hidden_label in keyboard_pages_source:
+        sys.exit("Deferred editor mode is still exposed in Keyboard settings: " + hidden_label)
 
 home_start = settings_source.rfind("void buildHome(LinearLayout root)")
 home_end = settings_source.find("\n    }", home_start + 1)

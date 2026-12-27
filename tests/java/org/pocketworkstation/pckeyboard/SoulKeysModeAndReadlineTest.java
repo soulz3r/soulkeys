@@ -102,8 +102,8 @@ final class SoulKeysModeAndReadlineTest {
                     "mode line makes terminal-owned editing visible without claiming its state");
             modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "", false, false, "", true, false, false);
-            check("MARK".equals(modeLine.hint) && "SET".equals(modeLine.detail),
-                    "mode line shows when a mark is active");
+            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint),
+                    "stale Emacs mark state cannot expose the deferred mode line");
             modeLine = SoulKeysModeLine.vim("VISUAL", "");
             check("VIM".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
                     "shared mode-line model supports Vim modal states");
