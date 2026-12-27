@@ -179,10 +179,17 @@ public final class SoulKeysVimMotion {
 
         if ("[[".equals(motion) || "]]".equals(motion)
                 || "][".equals(motion) || "[]".equals(motion)) {
-            int target = sectionTarget(text, cursor, motion);
-            return target < 0
-                    ? new Move(true, false, cursor, column(text, cursor), false, false)
-                    : supported(target, column(text, target), false, false);
+            int target = cursor;
+            for (int i = 0; i < repetitions; i++) {
+                int next = sectionTarget(text, target, motion);
+                if (next < 0) {
+                    if (i == 0) return new Move(true, false, cursor,
+                            column(text, cursor), false, false);
+                    break;
+                }
+                target = next;
+            }
+            return supported(target, column(text, target), false, false);
         }
 
         if ("{".equals(motion) || "}".equals(motion)) {
@@ -795,10 +802,8 @@ public final class SoulKeysVimMotion {
     }
 
     private static boolean isSentenceCloser(int codePoint) {
-        return codePoint == ')' || codePoint == ']' || codePoint == '}'
-                || codePoint == '\'' || codePoint == '"'
-                || codePoint == 0x2019 || codePoint == 0x201D
-                || codePoint == 0x00BB;
+        return codePoint == ')' || codePoint == ']'
+                || codePoint == '\'' || codePoint == '"';
     }
 
     private static int skipSentenceWhitespace(String text, int offset) {
@@ -844,9 +849,12 @@ public final class SoulKeysVimMotion {
                     }
                 }
             }
-            if (position == line && line > 0 && isSectionStart(text, line)) {
-                int sectionStart = firstNonBlank(text, line, lineEnd(text, line));
-                if (!starts.contains(sectionStart)) starts.add(sectionStart);
+            if (position == line && line > 0
+                    && (isSectionStart(text, line) || isParagraphMacro(text, line))) {
+                int boundaryStart = firstNonBlank(text, line, lineEnd(text, line));
+                if (boundaryStart < text.length() && !starts.contains(boundaryStart)) {
+                    starts.add(boundaryStart);
+                }
             }
             int codePoint = text.codePointAt(position);
             if (codePoint == '.' || codePoint == '!' || codePoint == '?') {
@@ -895,38 +903,47 @@ public final class SoulKeysVimMotion {
 
     private static int matchingDelimiter(String text, int point) {
         if (text.isEmpty()) return -1;
-        int offset = snapToBoundary(text, point);
-        if (offset >= text.length()) offset = previousBoundary(text, offset);
-        int cp = text.codePointAt(offset);
-        if (!isOpen(cp) && !isClose(cp)) {
+        int offset = snapToBoundary(text, Math.max(0, point));
+        if (offset >= text.length()) return -1;
+        while (offset < text.length()
+                && !isOpen(text.codePointAt(offset))
+                && !isClose(text.codePointAt(offset))) {
             int next = nextBoundary(text, offset);
-            if (next < text.length() && (isOpen(text.codePointAt(next)) || isClose(text.codePointAt(next)))) {
-                offset = next;
-                cp = text.codePointAt(offset);
-            } else return -1;
+            if (next <= offset) return -1;
+            offset = next;
         }
+        if (offset >= text.length() || isEscapedDelimiter(text, offset)) return -1;
+        int cp = text.codePointAt(offset);
         int direction = isOpen(cp) ? 1 : -1;
         int depth = 0;
         int cursor = offset;
         while (cursor >= 0 && cursor < text.length()) {
             int current = text.codePointAt(cursor);
-            if (direction > 0) {
-                if (current == cp) depth++;
-                else if (current == matchingClose(cp)) {
-                    depth--;
-                    if (depth == 0) return cursor;
+            if (!isEscapedDelimiter(text, cursor)) {
+                if (direction > 0) {
+                    if (current == cp) depth++;
+                    else if (current == matchingClose(cp)) {
+                        depth--;
+                        if (depth == 0) return cursor;
+                    }
+                } else {
+                    if (current == cp) depth++;
+                    else if (current == matchingOpen(cp)) {
+                        depth--;
+                        if (depth == 0) return cursor;
+                    }
                 }
-                cursor = nextBoundary(text, cursor);
-            } else {
-                if (current == cp) depth++;
-                else if (current == matchingOpen(cp)) {
-                    depth--;
-                    if (depth == 0) return cursor;
-                }
-                cursor = previousBoundary(text, cursor);
             }
+            cursor = direction > 0
+                    ? nextBoundary(text, cursor) : previousBoundary(text, cursor);
         }
         return -1;
+    }
+
+    private static boolean isEscapedDelimiter(String text, int offset) {
+        int slashes = 0;
+        for (int i = offset - 1; i >= 0 && text.charAt(i) == '\\'; i--) slashes++;
+        return (slashes & 1) != 0;
     }
 
     private static int matchingClose(int cp) {
