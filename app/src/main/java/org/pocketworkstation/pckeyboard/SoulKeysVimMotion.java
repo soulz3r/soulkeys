@@ -849,21 +849,49 @@ public final class SoulKeysVimMotion {
     }
 
     private static int paragraphTarget(String text, int point, boolean backwards) {
-        int line = lineStart(text, point);
-        int candidate = backwards
-                ? previousLineStart(text, line)
-                : nextLineStart(text, lineEnd(text, line));
-        while (candidate >= 0) {
-            if (isBlankLine(text, candidate)
-                    || isSectionStart(text, candidate)
-                    || isParagraphMacro(text, candidate)) {
-                return candidate;
+        int currentLine = lineStart(text, point);
+        if (backwards) {
+            int candidate = previousLineStart(text, currentLine);
+            while (candidate >= 0) {
+                if (isSectionStart(text, candidate) || isParagraphMacro(text, candidate)) {
+                    return firstNonBlank(text, candidate, lineEnd(text, candidate));
+                }
+                if (isBlankLine(text, candidate)) {
+                    do {
+                        candidate = previousLineStart(text, candidate);
+                    } while (candidate >= 0 && isBlankLine(text, candidate));
+                    if (candidate < 0) {
+                        int firstLine = lineStartByNumber(text, 0);
+                        return firstNonBlank(text, firstLine, lineEnd(text, firstLine));
+                    }
+                    while (true) {
+                        int previous = previousLineStart(text, candidate);
+                        if (previous < 0 || isParagraphBoundaryLine(text, previous)) break;
+                        candidate = previous;
+                    }
+                    return firstNonBlank(text, candidate, lineEnd(text, candidate));
+                }
+                candidate = previousLineStart(text, candidate);
             }
-            candidate = backwards
-                    ? previousLineStart(text, candidate)
-                    : nextLineStart(text, lineEnd(text, candidate));
+            int firstLine = lineStartByNumber(text, 0);
+            return firstNonBlank(text, firstLine, lineEnd(text, firstLine));
         }
-        return backwards ? 0 : text.length();
+
+        int candidate = nextLineStart(text, lineEnd(text, currentLine));
+        while (candidate >= 0) {
+            if (isSectionStart(text, candidate) || isParagraphMacro(text, candidate)) {
+                return firstNonBlank(text, candidate, lineEnd(text, candidate));
+            }
+            if (isBlankLine(text, candidate)) {
+                do {
+                    candidate = nextLineStart(text, lineEnd(text, candidate));
+                } while (candidate >= 0 && isBlankLine(text, candidate));
+                if (candidate < 0) return text.length();
+                return firstNonBlank(text, candidate, lineEnd(text, candidate));
+            }
+            candidate = nextLineStart(text, lineEnd(text, candidate));
+        }
+        return text.length();
     }
 
     private static int lastNonBlank(String text, int start, int end) {
