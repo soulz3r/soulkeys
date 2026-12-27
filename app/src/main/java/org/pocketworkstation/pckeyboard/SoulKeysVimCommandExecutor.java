@@ -188,7 +188,6 @@ public final class SoulKeysVimCommandExecutor {
             return insertInput(command, editor, command.sourceMode);
         }
         if (isInsertAction(command.name)) {
-            if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             return enterInsert(command, editor, before);
         }
         if ("replace-mode".equals(command.name)) {
@@ -524,13 +523,21 @@ public final class SoulKeysVimCommandExecutor {
         if ("delete-to-line-end".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             int end = SoulKeysVimMotion.lineEnd(before.text, before.point());
-            return replaceAndRecord(editor, before, before.point(), end, "",
-                    before.point(), before.point(), true);
+            String removed = before.text.substring(before.point(), end);
+            if (removed.isEmpty()) return SoulKeysCommandResult.NO_OP;
+            if (!editor.replace(before.point(), end, "")) return SoulKeysCommandResult.FAILED;
+            registers.delete(removed, SoulKeysVimRegisters.Kind.CHARACTERWISE, command.register);
+            marks.adjustEdit(before.point(), end, 0);
+            if (!editor.setSelection(before.point(), before.point())) return SoulKeysCommandResult.FAILED;
+            completeMutation(before, editor);
+            lastChange = new ChangeRecipe("d", "$", null, null, command.count, null);
+            return SoulKeysCommandResult.EXECUTED;
         }
         if ("change-to-line-end".equals(action)) {
             return changeRangeToInsert(before, editor,
                     before == null ? -1 : before.point(),
-                    before == null ? -1 : SoulKeysVimMotion.lineEnd(before.text, before.point()));
+                    before == null ? -1 : SoulKeysVimMotion.lineEnd(before.text, before.point()),
+                    command.register);
         }
         if ("yank-line".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
@@ -542,12 +549,12 @@ public final class SoulKeysVimCommandExecutor {
         if ("substitute-character".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             int end = advanceGraphemes(before.text, before.point(), command.count);
-            return changeRangeToInsert(before, editor, before.point(), end);
+            return changeRangeToInsert(before, editor, before.point(), end, command.register);
         }
         if ("substitute-line".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             SoulKeysVimMotion.Range range = lineRange(before.text, before.point(), command.count);
-            return changeRangeToInsert(before, editor, range.start, range.end);
+            return changeRangeToInsert(before, editor, range.start, range.end, command.register);
         }
         if ("join-lines".equals(action)) return joinLines(command, editor, before);
         if ("toggle-case-character".equals(action)) return toggleCharacter(command, editor, before);
@@ -674,7 +681,7 @@ public final class SoulKeysVimCommandExecutor {
     }
 
     private SoulKeysCommandResult changeRangeToInsert(SoulKeysVimEditor.Snapshot before,
-            SoulKeysVimEditor editor, int start, int end) {
+            SoulKeysVimEditor editor, int start, int end, String selectedRegister) {
         if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
         if (start < 0 || end < start || end > before.text.length()) {
             return SoulKeysCommandResult.FAILED;
@@ -683,7 +690,7 @@ public final class SoulKeysVimCommandExecutor {
         if (!editor.replace(start, end, "")) return SoulKeysCommandResult.FAILED;
         registers.delete(removed, end > start && containsLineBreak(removed)
                 ? SoulKeysVimRegisters.Kind.LINEWISE
-                : SoulKeysVimRegisters.Kind.CHARACTERWISE, null);
+                : SoulKeysVimRegisters.Kind.CHARACTERWISE, selectedRegister);
         marks.adjustEdit(start, end, 0);
         if (!editor.setSelection(start, start)) return SoulKeysCommandResult.FAILED;
         beginInsertTransaction(before);
@@ -718,7 +725,9 @@ public final class SoulKeysVimCommandExecutor {
         int start = before.point();
         int end = advanceGraphemes(before.text, start, command.count);
         if (start == end) return SoulKeysCommandResult.NO_OP;
-        String replacement = repeat(command.target, command.count);
+        int actualCount = SoulKeysVimMotion.graphemeCount(
+                before.text.substring(start, end));
+        String replacement = repeat(command.target, actualCount);
         return replaceAndRecord(editor, before, start, end, replacement,
                 start, start + replacement.length(), true);
     }
