@@ -214,7 +214,7 @@ for marker in (
     "canvas.drawText(step, (left + right) * 0.5f",
     "SoulKeysGuidePreview.activeStepNumber(totalTokens, progress)",
 
-    "float right = getWidth() - host.dp(14)",
+    "float right = width - host.dp(14)",
     "float x = right - contentWidth * scale",
     "drawGuideKeySequence(canvas, host.dp(67), host.dp(58), host.dp(76)",
     "drawEditorState(canvas, example.before, host.dp(88)",
