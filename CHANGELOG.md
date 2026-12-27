@@ -1,4 +1,4 @@
-## 0.0.8.7 — Mode-line component foundation (development)
+## 0.0.8.7 — Configurable mode-line system (development)
 
 - Replace the old status-strip fields with immutable, stable-identity mode-line components and an explicit display snapshot.
 - Render a modern, responsive status surface on the dedicated seventh row across Terminal, Standard QWERTY and symbol layouts.
@@ -6,7 +6,10 @@
 - Move the language/globe control to the far right; tap cycles enabled input languages or opens the language selector, while hold opens Android's system keyboard picker.
 - Remove the Spacebar mode-line layout and migrate its obsolete preference from profile storage and backup/restore.
 - Preserve privacy-aware status data: restricted fields and terminal-owned input never expose editor contents.
-- Add component-model and prepared-source regression checks for order, immutability, layout selection and control dispatch.
+- Add real Settings controls for component visibility, component ordering, row density and reset-to-defaults.
+- Render the configured component list with priority-aware overflow while keeping the globe action fixed at the trailing edge.
+- Persist mode-line settings per named profile and include them in JSON settings backup/restore.
+- Add regression coverage for config parsing, malformed values, privacy, profiles and prepared-source integration.
 
 ## 0.0.8.6 — Input reliability and editor compatibility (published GitHub pre-release)
 

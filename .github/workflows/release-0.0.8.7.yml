@@ -130,18 +130,19 @@ jobs:
           body: |
             ## SoulKeys 0.0.8.7
 
-            A focused redesign of the existing mode line. The status surface now uses a stable component model and always lives on its own seventh row. Spacebar remains a normal typing key.
+            A configurable seventh-row mode-line system with independently toggleable components, user-defined display ordering, density presets and per-profile persistence. Spacebar remains a normal typing key.
 
             ### Mode-line components and rendering
             - Give the brand, editor mode, live status, detail, command hints, cursor position and language stable component identities.
-            - Render one immutable display snapshot with responsive truncation and a modern compact visual hierarchy.
+            - Render the configured immutable component list with priority-aware overflow and compact, balanced or spacious density.
+            - Let users toggle display components and reorder their visual order while keeping the globe action pinned at the trailing edge.
             - Keep the globe control at the far right: tap cycles enabled input languages or opens the language selector; hold opens Android's system keyboard picker.
             - Use the dedicated seventh row on Terminal, Standard QWERTY and symbol layouts.
 
             ### Migration and privacy
             - Remove the obsolete Spacebar mode-line preference from settings, profiles and backups.
             - Preserve protected-field privacy and terminal ownership.
-            - Add component-model and prepared-source regression coverage.
+            - Persist customization in named profiles and JSON settings backups; cover config parsing, malformed values, visibility, reordering, overflow and runtime integration with regression checks.
 
             ### Distribution
             - GitHub pre-release for direct APK sideloading, not a Google Play release.

@@ -60,6 +60,11 @@ if ("Readline shares several motions with Emacs" in guide_pages_source
     sys.exit("The active Readline guide must not display deferred Emacs comparisons.")
 keyboard_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
 keyboard_pages_source = keyboard_pages_path.read_text(encoding="utf-8")
+for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
+              "Reset mode-line defaults", "currentModeLineConfig"):
+    if marker not in keyboard_pages_source:
+        sys.exit("Mode-line Settings page is missing customization support: " + marker)
+
 for hidden_label in ("Emacs editing", "Vim modal editing",
                      "Open Emacs guide", "Open Vim guide"):
     if hidden_label in keyboard_pages_source:
@@ -419,3 +424,27 @@ settings_defaults = (
 for marker in settings_defaults:
     if marker not in settings_source:
         sys.exit(f"Settings UI is missing the new default selection: {marker}")
+
+
+mode_line_config_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
+mode_line_config_source = mode_line_config_path.read_text(encoding="utf-8")
+for marker in ("ORDER_KEY", "VISIBILITY_KEY", "DENSITY_KEY", "withVisibility", "move(",
+               "withDensity", "orderStorage", "visibilityStorage"):
+    if marker not in mode_line_config_source:
+        sys.exit("Mode-line configuration model is missing: " + marker)
+
+profile_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+profile_store_source = profile_store_path.read_text(encoding="utf-8")
+for marker in ("captureModeLineProfile", "copyModeLineProfile",
+               "applyModeLineProfile", "deleteModeLineProfile"):
+    if marker not in profile_store_source:
+        sys.exit("Mode-line profile persistence is missing: " + marker)
+
+backup_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+backup_source = backup_path.read_text(encoding="utf-8")
+for marker in ("SoulKeysModeLineConfig.ORDER_KEY",
+               "SoulKeysModeLineConfig.VISIBILITY_KEY",
+               "SoulKeysModeLineConfig.PROFILE_MAP_KEY",
+               "SoulKeysModeLineConfig.DENSITY_KEY"):
+    if marker not in backup_source:
+        sys.exit("Mode-line backup/restore is missing: " + marker)

@@ -161,35 +161,32 @@ The archived prototype is a documented SoulKeys Vim subset, not a claim of full 
 
 The work sequence is deliberately strict: baseline and reproduce; write the behavior contract; add a failing regression test; fix the narrowest responsible layer; run host and prepared-source tests; then verify the exact APK on the phone. A failure that depends on an Android editor is recorded as a host capability or compatibility issue, not hidden behind a successful unit test.
 
-### 0.0.8.7 — Mode-line component foundation (active)
+### 0.0.8.7 — Configurable mode-line system (active)
 
 **Goal:** replace the old hard-coded status strip with a small, responsive component system on one dedicated seventh row. The spacebar is never a mode-line surface.
 
-- [ ] Define stable component identifiers, immutable display snapshots, values and layout priorities.
-- [ ] Keep mode/editor state providers separate from the drawing code; pass one immutable snapshot into the renderer.
-- [ ] Render a modern hierarchy: SoulKeys identity, editing mode, live status, contextual detail, command hints, cursor position and active language.
-- [ ] Use a responsive layout with explicit space priorities, truncation and safe omission when the keyboard becomes narrow.
+- [x] Define stable component identifiers, immutable display snapshots, values and layout priorities.
+- [x] Keep mode/editor state providers separate from the drawing code; pass one immutable snapshot into the renderer.
+- [x] Render a modern hierarchy: SoulKeys identity, editing mode, live status, contextual detail, command hints, cursor position and active language.
+- [x] Use a responsive layout with explicit space priorities, truncation and safe omission when the keyboard becomes narrow.
 - [ ] Keep the language/globe control fixed at the far right. Tap cycles enabled input languages or opens the language selector; hold opens Android's system keyboard picker.
 - [ ] Use the dedicated seventh-row resource for Terminal, Standard QWERTY and symbol layouts. Remove every Spacebar mode-line dispatch path.
 - [ ] Migrate the obsolete Spacebar preference out of keyboard settings, profiles and backup/restore.
-- [ ] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
-- [ ] Add JVM tests for stable component identity/order, immutable snapshots, state mapping, priority and privacy.
-- [ ] Add prepared-source checks for renderer wiring, dedicated row selection, globe hit testing and old-preference migration.
+- [x] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
+
+- [ ] Let users independently show or hide built-in components and reorder the display components in Settings.
+- [ ] Provide compact, balanced and spacious density presets plus reset-to-defaults.
+- [ ] Keep the globe action pinned to the trailing edge even when the language text is hidden.
+- [ ] Persist configuration per named profile and include it in backup/restore.
+- [ ] Test malformed configuration migration, profile lifecycle and runtime integration.
+- [x] Add JVM tests for stable component identity/order, immutable snapshots, state mapping, priority and privacy.
+- [x] Add prepared-source checks for renderer wiring, dedicated row selection, globe hit testing and old-preference migration.
 - [ ] Complete local source/JVM/prepared-source/Android build checks, exact-commit CI and physical-device acceptance.
 
-**Non-goals:** no per-component user configuration, no suggestion/completion system, no new editing mode, and no mode-line editor selector. Those belong to later milestones.
+**Non-goals:** no arbitrary user-defined code modules, no suggestion/completion system, no new editing mode, and no mode-line editor selector.
 
 
-### 0.0.8.8 — Configurable mode-line components
-
-- Let users show or hide supported components and reorder them.
-- Keep defaults identical to the existing mode line.
-- Persist configuration independently of Settings screen state and keyboard layouts.
-- Migrate missing, malformed and legacy values safely to defaults.
-- Define behavior when a selected component cannot be shown because of space, privacy restrictions or unavailable host data.
-- Add Settings preview, persistence, migration, layout and prepared-renderer tests.
-
-### 0.0.8.9 — Standard-mode suggestions and completion
+### 0.0.8.8 — Standard-mode suggestions and completion
 
 - Specify the candidate source before implementation: Android editor completions, the local dictionary, or a deliberately bounded combination.
 - Never read restricted text or inspect terminal-owned input to generate suggestions.
