@@ -277,7 +277,7 @@ public final class SoulKeysGuidePractice {
                 + value.substring(end, start) + "]" + value.substring(start);
     }
 
-    private static EditorState parse(String marked) {
+    static EditorState parse(String marked) {
         String source = marked == null ? "" : marked;
         StringBuilder document = new StringBuilder();
         int regionStart = -1;

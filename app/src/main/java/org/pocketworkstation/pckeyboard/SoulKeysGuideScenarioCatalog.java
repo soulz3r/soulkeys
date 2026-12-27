@@ -140,8 +140,8 @@ final class SoulKeysGuideScenarioCatalog {
 
         String manualReason = manualReason(name);
         if (manualReason != null) {
-            EditorState initial = parse(before);
-            EditorState expected = parse(after);
+            EditorState initial = SoulKeysGuidePractice.parse(before);
+            EditorState expected = SoulKeysGuidePractice.parse(after);
             String instructions = "Follow the walkthrough and try the shortcut in an editor where "
                     + "this behavior is observable. This practice field will not award an automatic pass.";
 
@@ -189,8 +189,8 @@ final class SoulKeysGuideScenarioCatalog {
                     CheckType.MANUAL, initial, expected, new String[0]);
         }
 
-        EditorState initial = parse(before);
-        EditorState expected = parse(after);
+        EditorState initial = SoulKeysGuidePractice.parse(before);
+        EditorState expected = SoulKeysGuidePractice.parse(after);
         String instruction = "Start from the cursor or selection shown in the field, then use "
                 + "the SoulKeys shortcut. The check verifies the exact text and final cursor or "
                 + "selection. Tapping or dragging the cursor does not count as running the command.";

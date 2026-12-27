@@ -263,6 +263,22 @@ if missing_test_sources:
     fail("foundation compiler is missing extracted sources: "
          + ", ".join(missing_test_sources))
 
+readline_source = (JAVA_SOURCE / "SoulKeysReadline.java").read_text(encoding="utf-8")
+if "Edit(int deleteBefore, int deleteAfter, String replacement, String deletedText)" not in readline_source:
+    fail("Readline edit constructor must be package-visible to editing helpers")
+
+guide_practice_source = (JAVA_SOURCE / "SoulKeysGuidePractice.java").read_text(
+    encoding="utf-8")
+if "static EditorState parse(String marked)" not in guide_practice_source:
+    fail("guide scenario parser must be shared with the scenario catalog")
+scenario_catalog_source = (JAVA_SOURCE / "SoulKeysGuideScenarioCatalog.java").read_text(
+    encoding="utf-8")
+if "SoulKeysGuidePractice.parse(before)" not in scenario_catalog_source or (
+        "SoulKeysGuidePractice.parse(after)" not in scenario_catalog_source):
+    fail("guide scenario catalog must call the shared EditorState parser")
+if "parse(before)" in scenario_catalog_source or "parse(after)" in scenario_catalog_source:
+    fail("guide scenario catalog contains an unresolved local parser call")
+
 search_source = (JAVA_SOURCE / "SoulKeysEmacsIncrementalSearch.java").read_text(encoding="utf-8")
 for state_field in (
         "private boolean searchActive;",

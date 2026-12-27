@@ -13,7 +13,7 @@ public final class SoulKeysReadline {
             this(deleteBefore, deleteAfter, replacement, "");
         }
 
-        private Edit(int deleteBefore, int deleteAfter, String replacement, String deletedText) {
+        Edit(int deleteBefore, int deleteAfter, String replacement, String deletedText) {
             this.deleteBefore = deleteBefore;
             this.deleteAfter = deleteAfter;
             this.replacement = replacement;
