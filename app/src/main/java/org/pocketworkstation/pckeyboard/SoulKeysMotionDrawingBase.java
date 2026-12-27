@@ -27,26 +27,27 @@ abstract class SoulKeysMotionDrawingBase {
 
     protected float ease(float value) {
         float p = clamp(value);
-        return p * p * (3.0f - 2.0f * p);
+        return 1.0f - (1.0f - p) * (1.0f - p) * (1.0f - p);
     }
 
     protected float decelerate(float value, float factor) {
-        return (float) (1.0 - Math.pow(1.0 - clamp(value), 2.0 * factor));
+        float p = clamp(value);
+        return 1.0f - (float) Math.pow(1.0f - p, 2.0f * factor);
     }
 
     protected float bounceOut(float value) {
-        float p = clamp(value);
-        if (p < 0.3535f) return 7.5625f * p * p;
-        if (p < 0.7408f) {
+        float p = clamp(value) * 1.1226f;
+        if (p < 0.3535f) {
+            return 8.0f * p * p;
+        } else if (p < 0.7408f) {
             p -= 0.54719f;
-            return 7.5625f * p * p + 0.75f;
-        }
-        if (p < 0.9644f) {
+            return 8.0f * p * p + 0.7f;
+        } else if (p < 0.9644f) {
             p -= 0.8526f;
-            return 7.5625f * p * p + 0.9375f;
+            return 8.0f * p * p + 0.9f;
         }
-        p -= 0.984375f;
-        return 7.5625f * p * p + 0.984375f;
+        p -= 1.0435f;
+        return 8.0f * p * p + 0.95f;
     }
 
     protected float overshootOut(float value, float tension) {
@@ -61,61 +62,79 @@ abstract class SoulKeysMotionDrawingBase {
 
     protected int blend(int from, int to, float amount) {
         float p = clamp(amount);
-        return Color.argb(
-                Math.round(Color.alpha(from) + (Color.alpha(to) - Color.alpha(from)) * p),
-                Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p),
-                Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p),
-                Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p));
+        int red = Math.round(Color.red(from)
+                + (Color.red(to) - Color.red(from)) * p);
+        int green = Math.round(Color.green(from)
+                + (Color.green(to) - Color.green(from)) * p);
+        int blue = Math.round(Color.blue(from)
+                + (Color.blue(to) - Color.blue(from)) * p);
+        return Color.rgb(red, green, blue);
     }
 
     protected void rounded(Canvas canvas, float left, float top, float right,
-            float bottom, float radius, int color) {
+            float bottom, int color, float radius) {
+        paint.setStyle(Paint.Style.FILL);
         paint.setColor(color);
+        paint.setAlpha(255);
         canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
     }
 
     protected void label(Canvas canvas, String value, float x, float baseline,
             float size, int color, float alpha, float scaleX, float scaleY) {
         if (value == null) return;
-        paint.setColor(color);
-        paint.setAlpha(Math.round(255.0f * clamp(alpha)));
-        paint.setTextSize(size);
+        paint.setStyle(Paint.Style.FILL);
         paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         paint.setTextAlign(Paint.Align.CENTER);
-        paint.setTextScaleX(scaleX);
+        paint.setTextSize(size);
+        paint.setColor(color);
+        paint.setAlpha(Math.max(0, Math.min(255, Math.round(alpha * 255.0f))));
         canvas.save();
-        canvas.scale(1.0f, scaleY, x, baseline);
-        canvas.drawText(value, x, baseline, paint);
+        canvas.translate(x, baseline);
+        canvas.scale(Math.max(0.04f, scaleX), Math.max(0.04f, scaleY));
+        canvas.drawText(value, 0.0f, 0.0f, paint);
         canvas.restore();
         paint.setAlpha(255);
-        paint.setTextScaleX(1.0f);
     }
 
     protected void keycap(Canvas canvas, float centerX, float centerY,
-            float width, float height, int color, float radius, float scaleX,
-            float scaleY, float rotation) {
+            float width, float height, int color, float radius,
+            float scaleX, float scaleY, float rotation) {
         canvas.save();
-        canvas.rotate(rotation, centerX, centerY);
-        canvas.scale(scaleX, scaleY, centerX, centerY);
-        rounded(canvas, centerX - width * 0.5f, centerY - height * 0.5f,
-                centerX + width * 0.5f, centerY + height * 0.5f, radius, color);
+        canvas.translate(centerX, centerY);
+        canvas.rotate(rotation);
+        canvas.scale(scaleX, scaleY);
+        rounded(canvas, -width * 0.5f, -height * 0.5f,
+                width * 0.5f, height * 0.5f, color, radius);
         canvas.restore();
     }
 
     protected void caption(Canvas canvas, String value, float x, float y, int color) {
-        paint.setColor(color);
-        paint.setAlpha(160);
-        paint.setTextSize(host.dp(8));
-        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         paint.setTextAlign(Paint.Align.LEFT);
+        paint.setTextSize(host.dp(9));
+        paint.setColor(color);
+        paint.setAlpha(220);
         canvas.drawText(value, x, y, paint);
         paint.setAlpha(255);
     }
 
     protected float localProgress(float centerX, float centerY, float width,
-            float height, boolean cascade) {
-        float center = (centerX / width + centerY / height) * 0.5f;
-        float delay = cascade ? center * 0.42f : 0.0f;
-        return clamp((progress - delay) / (1.0f - delay));
+            float height, float center, boolean fn, boolean cascade,
+            boolean ripple, boolean fnMorph) {
+        float x = centerX / Math.max(1.0f, width);
+        float y = centerY / Math.max(1.0f, height);
+        float delay = 0.0f;
+        if (cascade) {
+            delay = (fn ? 0.28f : 0.24f) * (0.7f * x + 0.3f * y);
+        } else if (ripple) {
+            float dx = x - 0.5f;
+            float dy = y - 0.5f;
+            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+            delay = (fn ? 0.30f : 0.25f)
+                    * Math.min(1.0f, distance / 0.7072f);
+        } else if (fnMorph) {
+            delay = 0.08f * x;
+        }
+        return clamp((center - delay) / (1.0f - delay));
     }
 }
