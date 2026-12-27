@@ -178,6 +178,7 @@ public final class SoulKeysProfileStore {
         value.put("gap", preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 7));
         value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
         value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
+        value.put("textScale", preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100));
         value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
         value.put("customText", preferences.getString(
                 SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
@@ -240,6 +241,7 @@ public final class SoulKeysProfileStore {
         int gap = value == null ? 7 : value.optInt("gap", 7);
         int radius = value == null ? 8 : value.optInt("radius", 8);
         int opacity = value == null ? 92 : value.optInt("opacity", 92);
+        int textScale = value == null ? 100 : value.optInt("textScale", 100);
         String animation = value == null ? "glow" : value.optString("animation", "glow");
         String customText = value == null ? ""
                 : value.optString("customText", "");
@@ -256,6 +258,7 @@ public final class SoulKeysProfileStore {
                 .putInt(SoulKeysModeLinePresets.GAP_KEY, Math.max(0, Math.min(14, gap)))
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, Math.max(0, Math.min(16, radius)))
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, Math.max(20, Math.min(100, opacity)))
+                .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, Math.max(75, Math.min(140, textScale)))
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, animation)
                 .putString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, customText)
                 .apply();
