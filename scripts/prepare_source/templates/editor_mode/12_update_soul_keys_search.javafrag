@@ -1,0 +1,35 @@
+    private boolean updateSoulKeysSearch(InputConnection ic, boolean advance) {
+        android.view.inputmethod.ExtractedText extracted =
+                getSoulKeysCompleteExtractedText(ic);
+        if (extracted == null) {
+            clearSoulKeysSearch(ic, true);
+            return false;
+        }
+        if (mSoulKeysSearchQuery.isEmpty()) {
+            ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
+            mSoulKeysSearchMatchStart = -1;
+            mSoulKeysSearchNoMatchShown = false;
+            return true;
+        }
+        int from;
+        if (advance && mSoulKeysSearchMatchStart >= 0) {
+            from = mSoulKeysSearchBackward
+                    ? mSoulKeysSearchMatchStart
+                    : mSoulKeysSearchMatchStart + mSoulKeysSearchQuery.length();
+        } else {
+            from = mSoulKeysSearchBackward
+                    ? mSoulKeysSearchOriginStart : mSoulKeysSearchOriginEnd;
+        }
+        int match = SoulKeysReadline.findMatch(
+                extracted.text.toString(), mSoulKeysSearchQuery, from,
+                mSoulKeysSearchBackward);
+        if (match >= 0) {
+            mSoulKeysSearchMatchStart = match;
+            mSoulKeysSearchNoMatchShown = false;
+            ic.setSelection(match, match + mSoulKeysSearchQuery.length());
+        } else if (!mSoulKeysSearchNoMatchShown) {
+            android.widget.Toast.makeText(this, "No match", android.widget.Toast.LENGTH_SHORT).show();
+            mSoulKeysSearchNoMatchShown = true;
+        }
+        return true;
+    }

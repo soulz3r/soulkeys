@@ -1,0 +1,6 @@
+"""Editor source preparation facade."""
+
+from .editor_activity import prepare_main_activity
+from .editor_mode_pipeline import prepare_editor_modes
+from .repeatable_keys import prepare_repeatable_character_keys
+from .shift_behavior import prepare_shift_behavior

@@ -1,0 +1,309 @@
+package org.pocketworkstation.pckeyboard;
+
+import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
+
+/** End-to-end Vim command tests against a deterministic in-memory editor. */
+final class SoulKeysVimCommandExecutorTest {
+    private SoulKeysVimCommandExecutorTest() {
+    }
+
+    static void run() {
+        testInsertAndUndoGrouping();
+        testOperatorsAndRegisters();
+        testTextObjectsAndChangeTransactions();
+        testVisualSelection();
+        testPutAndReplaceMode();
+        testSearchAndMarks();
+        testExternalEditInvalidatesUndo();
+        testPrivacyAndReadOnlyBoundaries();
+    }
+
+    private static SoulKeysVimCommandExecutor.Dispatch key(
+            SoulKeysVimCommandExecutor executor, SoulKeysVimFakeEditor editor,
+            String key, long time) {
+        return executor.dispatch(key, time, editor);
+    }
+
+    private static void testInsertAndUndoGrouping() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("cat", 1);
+
+        key(executor, editor, "i", 1L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
+                "i enters the independent Vim Insert mode");
+        key(executor, editor, "X", 2L);
+        key(executor, editor, "Y", 3L);
+        key(executor, editor, "Z", 4L);
+        check("cXYZat".equals(editor.text()),
+                "Insert mode forwards printable input to the host editor");
+        key(executor, editor, "Esc", 5L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && executor.undoDepth() == 1,
+                "an Insert session closes as one Vim undo transaction");
+
+        key(executor, editor, "u", 6L);
+        check("cat".equals(editor.text()) && executor.redoDepth() == 1,
+                "u restores the complete document before the Insert session");
+        key(executor, editor, "Ctrl-r", 7L);
+        check("cXYZat".equals(editor.text()) && executor.undoDepth() == 1,
+                "Ctrl-r redoes the complete Insert session");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("cat", 1);
+        key(executor, editor, "a", 10L);
+        key(executor, editor, "!", 11L);
+        key(executor, editor, "Esc", 12L);
+        check("ca!t".equals(editor.text()),
+                "a enters Insert after the cursor grapheme");
+    }
+
+    private static void testOperatorsAndRegisters() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("one two three", 0);
+        key(executor, editor, "d", 1L);
+        key(executor, editor, "w", 2L);
+        check("two three".equals(editor.text()),
+                "dw deletes the word and separator selected by its exclusive motion");
+        check("one ".equals(executor.registers().get(null).text),
+                "dw writes the exact deleted text to the unnamed register");
+
+        key(executor, editor, "u", 3L);
+        check("one two three".equals(editor.text()),
+                "Vim undo restores an operator deletion");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("one\ntwo\nthree", 0);
+        key(executor, editor, "2", 10L);
+        key(executor, editor, "d", 11L);
+        key(executor, editor, "d", 12L);
+        check("three".equals(editor.text()),
+                "2dd deletes exactly two logical lines");
+        check("one\ntwo\n".equals(executor.registers().get("1").text),
+                "linewise deletion retains its newline and register type");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abc", 1);
+        key(executor, editor, "x", 20L);
+        check("ac".equals(editor.text())
+                        && "b".equals(executor.registers().get("-").text),
+                "x deletes one grapheme and records a small delete");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("a\uD83D\uDE00b", 1);
+        key(executor, editor, "x", 30L);
+        check("ab".equals(editor.text()),
+                "x deletes a full supplementary grapheme without splitting its surrogate pair");
+    }
+
+    private static void testTextObjectsAndChangeTransactions() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("hello world", 2);
+        key(executor, editor, "d", 1L);
+        key(executor, editor, "i", 2L);
+        key(executor, editor, "w", 3L);
+        check(" world".equals(editor.text()),
+                "diw deletes the inner word selected by the text-object resolver");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("hello world", 2);
+        key(executor, editor, "c", 10L);
+        key(executor, editor, "i", 11L);
+        key(executor, editor, "w", 12L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT
+                        && " world".equals(editor.text()),
+                "ciw deletes the inner word and enters Insert mode");
+        key(executor, editor, "h", 13L);
+        key(executor, editor, "i", 14L);
+        key(executor, editor, "Esc", 15L);
+        check("hi world".equals(editor.text()) && executor.undoDepth() == 1,
+                "the ciw delete and its following Insert text are one undo transaction");
+        key(executor, editor, "u", 16L);
+        check("hello world".equals(editor.text()),
+                "one undo reverses both the change operator and inserted text");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("call(a(b)c)", 7);
+        key(executor, editor, "d", 20L);
+        key(executor, editor, "a", 21L);
+        key(executor, editor, ")", 22L);
+        check("call(ac)".equals(editor.text()),
+                "da) deletes the nearest around-parentheses range");
+    }
+
+    private static void testVisualSelection() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("abcdef", 1);
+        key(executor, editor, "v", 1L);
+        key(executor, editor, "l", 2L);
+        check(editor.snapshot().selectionStart == 1
+                        && editor.snapshot().selectionEnd == 3,
+                "Visual mode preserves its anchor while the active endpoint moves");
+        key(executor, editor, "d", 3L);
+        check("adef".equals(editor.text())
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "Visual delete edits the selected range and exits Visual mode");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("one\ntwo\nthree", 1);
+        key(executor, editor, "V", 10L);
+        key(executor, editor, "j", 11L);
+        key(executor, editor, "d", 12L);
+        check("three".equals(editor.text()),
+                "linewise Visual deletion removes complete selected logical lines");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("AbCd", 0);
+        key(executor, editor, "v", 20L);
+        key(executor, editor, "l", 21L);
+        key(executor, editor, "u", 22L);
+        check("abCd".equals(editor.text()),
+                "Visual u lowercases the selected character range");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abCd", 0);
+        key(executor, editor, "v", 30L);
+        key(executor, editor, "l", 31L);
+        key(executor, editor, "U", 32L);
+        check("ABCd".equals(editor.text()),
+                "Visual U uppercases the selected character range");
+    }
+
+    private static void testVisualBlockEditing() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor(
+                "abcdef\nghijkl\nmnopqr", 1);
+        key(executor, editor, "Ctrl-v", 1L);
+        key(executor, editor, "j", 2L);
+        key(executor, editor, "l", 3L);
+        key(executor, editor, "d", 4L);
+        check("adef\ngjkl\nmnopqr".equals(editor.text())
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "blockwise Visual delete removes the same grapheme columns from each selected row");
+        check(executor.registers().get(null).kind == SoulKeysVimRegisters.Kind.BLOCKWISE
+                        && executor.registers().get(null).width == 2,
+                "blockwise Visual delete stores a typed rectangular register");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcd\nxy\nabcdef", 1);
+        key(executor, editor, "Ctrl-v", 10L);
+        key(executor, editor, "j", 11L);
+        key(executor, editor, "I", 12L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
+                "Visual-block I enters block insertion mode");
+        key(executor, editor, "Z", 13L);
+        key(executor, editor, "Esc", 14L);
+        check("aZbcd\nxZy\nabcdef".equals(editor.text())
+                        && executor.undoDepth() == 1,
+                "block insertion applies to every selected row as one undo transaction");
+        key(executor, editor, "u", 15L);
+        check("abcd\nxy\nabcdef".equals(editor.text()),
+                "one undo restores the entire multi-row block insertion");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcd\nefgh", 1);
+        key(executor, editor, "Ctrl-v", 20L);
+        key(executor, editor, "j", 21L);
+        key(executor, editor, "c", 22L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT
+                        && "acd\negh".equals(editor.text()),
+                "Visual-block c deletes all selected rows before entering Insert");
+        key(executor, editor, "Q", 23L);
+        key(executor, editor, "Esc", 24L);
+        check("aQcd\neQgh".equals(editor.text()) && executor.undoDepth() == 1,
+                "block change inserts on every row and is one undo transaction");
+    }
+
+    private static void testPutAndReplaceMode() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("!", 0);
+        executor.registers().yank("abc", SoulKeysVimRegisters.Kind.CHARACTERWISE, null);
+        key(executor, editor, "p", 1L);
+        check("!abc".equals(editor.text()),
+                "p puts the unnamed characterwise register after the cursor");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcdef\nuvwxyz", 1);
+        executor.registers().yankBlock("XY\n12", 2, null);
+        key(executor, editor, "p", 2L);
+        check("abXYcdef\nuv12wxyz".equals(editor.text()),
+                "block register put inserts each row at the cursor's grapheme column");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("cat", 0);
+        key(executor, editor, "R", 10L);
+        key(executor, editor, "X", 11L);
+        key(executor, editor, "Y", 12L);
+        key(executor, editor, "Esc", 13L);
+        check("XYt".equals(editor.text()) && executor.undoDepth() == 1,
+                "Replace mode overwrites graphemes until Escape and groups the change");
+        key(executor, editor, "u", 14L);
+        check("cat".equals(editor.text()),
+                "one undo restores a multi-character Replace session");
+    }
+
+    private static void testSearchAndMarks() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("one two two", 0);
+        key(executor, editor, "m", 1L);
+        key(executor, editor, "a", 2L);
+        key(executor, editor, "w", 3L);
+        check(executor.marks().get('a') == 0,
+                "ma stores a session mark at the current text offset");
+
+        key(executor, editor, "/", 4L);
+        key(executor, editor, "t", 5L);
+        key(executor, editor, "w", 6L);
+        key(executor, editor, "o", 7L);
+        key(executor, editor, "Enter", 8L);
+        check(editor.cursor() == 8,
+                "forward search starts after the cursor and finds the next occurrence");
+        key(executor, editor, "n", 9L);
+        check(editor.cursor() == 4,
+                "n wraps to the next occurrence after reaching the document end");
+
+        key(executor, editor, "a", 10L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
+                "the search integration leaves Normal mode ready for editing");
+    }
+
+    private static void testExternalEditInvalidatesUndo() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("abc", 0);
+        key(executor, editor, "x", 1L);
+        check("bc".equals(editor.text()) && executor.undoDepth() == 1,
+                "a successful deletion is journaled");
+        editor.replace(0, 0, "external ");
+        SoulKeysVimCommandExecutor.Dispatch result = key(executor, editor, "u", 2L);
+        check(result.result == SoulKeysCommandResult.UNSUPPORTED
+                        && "external bc".equals(editor.text())
+                        && executor.undoDepth() == 0,
+                "undo refuses to overwrite text changed externally after the Vim transaction");
+    }
+
+    private static void testPrivacyAndReadOnlyBoundaries() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("secret", 0);
+        editor.setSafe(false);
+        int snapshots = editor.snapshotCalls;
+        SoulKeysVimCommandExecutor.Dispatch result = key(executor, editor, "w", 1L);
+        check(result.result == SoulKeysCommandResult.UNSUPPORTED
+                        && editor.snapshotCalls == snapshots,
+                "Normal commands fail closed without reading an unsafe editor snapshot");
+
+        result = key(executor, editor, "i", 2L);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.INSERT,
+                "Insert mode can be entered without reading sensitive text");
+        result = key(executor, editor, "X", 3L);
+        check("Xsecret".equals(editor.text()),
+                "sensitive-field Insert input is forwarded without reading document contents");
+        key(executor, editor, "Esc", 4L);
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("locked", 0);
+        editor.setWritable(false);
+        result = key(executor, editor, "x", 10L);
+        check(result.result == SoulKeysCommandResult.FAILED
+                        && "locked".equals(editor.text()),
+                "a host edit rejection is never reported as a successful Vim delete");
+    }
+}

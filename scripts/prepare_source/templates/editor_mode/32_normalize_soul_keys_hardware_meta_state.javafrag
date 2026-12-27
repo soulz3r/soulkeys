@@ -1,0 +1,40 @@
+    private int normalizeSoulKeysHardwareMetaState(
+            int metaState, int keyCode, boolean keyDown) {
+        int normalized = 0;
+        if ((metaState & (KeyEvent.META_CTRL_ON
+                | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON)) != 0) {
+            normalized |= SoulKeysInputController.META_CONTROL;
+        }
+        if ((metaState & (KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON
+                | KeyEvent.META_ALT_RIGHT_ON | KeyEvent.META_META_ON
+                | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON)) != 0) {
+            normalized |= SoulKeysInputController.META_ALT;
+        }
+        if (keyCode == KeyEvent.KEYCODE_CTRL_LEFT || keyCode == KeyEvent.KEYCODE_CTRL_RIGHT) {
+            boolean otherControlHeld = keyCode == KeyEvent.KEYCODE_CTRL_LEFT
+                    ? (metaState & KeyEvent.META_CTRL_RIGHT_ON) != 0
+                    : (metaState & KeyEvent.META_CTRL_LEFT_ON) != 0;
+            if (keyDown || otherControlHeld) normalized |= SoulKeysInputController.META_CONTROL;
+            else normalized &= ~SoulKeysInputController.META_CONTROL;
+        }
+        if (keyCode == KeyEvent.KEYCODE_ALT_LEFT || keyCode == KeyEvent.KEYCODE_ALT_RIGHT
+                || keyCode == KeyEvent.KEYCODE_META_LEFT || keyCode == KeyEvent.KEYCODE_META_RIGHT) {
+            boolean otherAltHeld = (keyCode != KeyEvent.KEYCODE_ALT_LEFT
+                    && (metaState & KeyEvent.META_ALT_LEFT_ON) != 0)
+                    || (keyCode != KeyEvent.KEYCODE_ALT_RIGHT
+                    && (metaState & KeyEvent.META_ALT_RIGHT_ON) != 0)
+                    || (keyCode != KeyEvent.KEYCODE_META_LEFT
+                    && (metaState & KeyEvent.META_META_LEFT_ON) != 0)
+                    || (keyCode != KeyEvent.KEYCODE_META_RIGHT
+                    && (metaState & KeyEvent.META_META_RIGHT_ON) != 0);
+            if (keyDown || otherAltHeld) normalized |= SoulKeysInputController.META_ALT;
+            else normalized &= ~SoulKeysInputController.META_ALT;
+        }
+        return normalized;
+    }
+
+    /**
+     * Normalize Android hardware-key events through the same command resolver
+     * used by the touch keyboard. Some Android builds deliver physical Ctrl/
+     * Alt chords to InputMethodService instead of the soft-key listener.
+     */

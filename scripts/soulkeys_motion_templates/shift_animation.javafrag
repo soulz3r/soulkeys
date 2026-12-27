@@ -1,0 +1,256 @@
+    public boolean setShiftState(int shiftState) {
+        if (mKeyboard != null) {
+            int previousShiftState = mKeyboard.getShiftState();
+            if (mKeyboard.setShiftState(shiftState)) {
+                SharedPreferences prefs =
+                        PreferenceManager.getDefaultSharedPreferences(getContext());
+                boolean fnTransitionOwnsLabels =
+                        (mSoulLayerPending && !"off".equals(
+                                prefs.getString("soulkeys_fn_animation", "morph")))
+                        || mSoulLayerAnimator != null;
+                if (fnTransitionOwnsLabels) {
+                    // The Fn handoff already animates the displayed labels. Do
+                    // not run a second Shift transition over the same glyphs.
+                    cancelSoulShiftAnimation();
+                } else {
+                    startSoulShiftAnimation(previousShiftState, shiftState);
+                }
+                invalidateAllKeys();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void startSoulShiftAnimation(int fromState, int toState) {
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        String style = prefs.getString("soulkeys_shift_animation", "morph");
+        if (!"morph".equals(style) && !"flip".equals(style)
+                && !"cascade".equals(style) && !"slide".equals(style)
+                && !"ripple".equals(style) && !"zoom".equals(style)) {
+            style = "morph";
+        }
+
+        if (mSoulShiftAnimator != null) {
+            ValueAnimator previous = mSoulShiftAnimator;
+            mSoulShiftAnimator = null;
+            previous.cancel();
+        }
+        mSoulShiftFromState = fromState;
+        mSoulShiftToState = toState;
+        mSoulShiftStyle = style;
+        mSoulShiftProgress = 1.0f;
+
+        if ("off".equals(prefs.getString("soulkeys_shift_animation", "morph"))
+                || fromState == toState) {
+            invalidateAllKeys();
+            return;
+        }
+
+        mSoulShiftProgress = 0.0f;
+        final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+        animator.setDuration(soulMotionDuration("soulkeys_shift_speed", "cascade".equals(style) ? 410L
+                : ("flip".equals(style) ? 270L : 330L)));
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
+        animator.addUpdateListener(value -> {
+            mSoulShiftProgress = (Float) value.getAnimatedValue();
+            invalidateAllKeys();
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                if (mSoulShiftAnimator == animator) {
+                    mSoulShiftProgress = 1.0f;
+                    mSoulShiftAnimator = null;
+                    invalidateAllKeys();
+                }
+            }
+        });
+        mSoulShiftAnimator = animator;
+        animator.start();
+    }
+
+    private float getSoulShiftFrameProgress(Key key) {
+        if (mSoulShiftAnimator == null || mSoulShiftProgress >= 1.0f) {
+            return 1.0f;
+        }
+        float progress = mSoulShiftProgress;
+        if (("cascade".equals(mSoulShiftStyle) || "ripple".equals(mSoulShiftStyle))
+                && mKeyboard != null) {
+            float width = Math.max(1.0f, mKeyboard.getMinWidth());
+            float height = Math.max(1.0f, mKeyboard.getHeight());
+            float x = (key.x + key.width * 0.5f) / width;
+            float y = (key.y + key.height * 0.5f) / height;
+            float delay;
+            if ("ripple".equals(mSoulShiftStyle)) {
+                float dx = x - 0.5f;
+                float dy = y - 0.5f;
+                delay = 0.25f * Math.min(1.0f,
+                        (float) Math.sqrt(dx * dx + dy * dy) / 0.7072f);
+            } else {
+                delay = 0.24f * (0.7f * x + 0.3f * y);
+            }
+            progress = Math.max(0.0f, Math.min(1.0f,
+                    (progress - delay) / (1.0f - delay)));
+        }
+        return progress;
+    }
+
+    private long soulMotionDuration(String speedPreference, long duration) {
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        if (prefs.getBoolean("soulkeys_reduce_motion", false)) return 1L;
+        int globalSpeed = Math.max(50, Math.min(150,
+                prefs.getInt("soulkeys_motion_speed", 100)));
+        int localSpeed = Math.max(50, Math.min(150,
+                prefs.getInt(speedPreference, 100)));
+        int speed = Math.max(25, Math.min(225, globalSpeed * localSpeed / 100));
+        return Math.max(1L, duration * 100L / speed);
+    }
+
+    private static int blendSoulMotionColor(int from, int to, float amount) {
+        float p = Math.max(0.0f, Math.min(1.0f, amount));
+        int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
+        int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
+        int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
+        return Color.rgb(red, green, blue);
+    }
+
+    private void drawSoulMotionText(Canvas canvas, String value, Paint paint,
+            float centerX, float baseline, float textSize, float alpha,
+            int color, float scaleY) {
+        if (value == null || value.length() == 0) return;
+        int oldColor = paint.getColor();
+        int oldAlpha = paint.getAlpha();
+        float oldSize = paint.getTextSize();
+        Paint.Align oldAlign = paint.getTextAlign();
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setColor(color);
+        paint.setAlpha(Math.max(0, Math.min(255, Math.round(255.0f * alpha))));
+        paint.setTextSize(Math.max(1.0f, textSize));
+        canvas.save();
+        canvas.translate(centerX, baseline);
+        canvas.scale(1.0f, Math.max(0.06f, scaleY));
+        canvas.drawText(value, 0.0f, 0.0f, paint);
+        canvas.restore();
+        paint.setColor(oldColor);
+        paint.setAlpha(oldAlpha);
+        paint.setTextSize(oldSize);
+        paint.setTextAlign(oldAlign);
+    }
+
+    private boolean drawSoulShiftLabel(Canvas canvas, Key key, String newLabel,
+            int centerX, float baseline, int labelSize, Paint paint,
+            Paint paintHint, Rect padding) {
+        if (mSoulShiftAnimator == null || key.isDeadKey() || key.isCursor) {
+            return false;
+        }
+        float progress = getSoulShiftFrameProgress(key);
+        if (progress >= 1.0f) return false;
+
+        String oldLabel = key.getCaseLabelForShiftState(mSoulShiftFromState);
+        if (oldLabel == null || newLabel == null || oldLabel.equals(newLabel)) {
+            return false;
+        }
+
+        if ("slide".equals(mSoulShiftStyle)) {
+            float distance = 12.0f * getResources().getDisplayMetrics().density;
+            drawSoulMotionText(canvas, oldLabel, paint,
+                    centerX - distance * progress, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(), 1.0f);
+            drawSoulMotionText(canvas, newLabel, paint,
+                    centerX + distance * (1.0f - progress), baseline,
+                    labelSize, progress, paint.getColor(), 1.0f);
+            return true;
+        }
+        if ("ripple".equals(mSoulShiftStyle)) {
+            drawSoulMotionText(canvas, oldLabel, paint, centerX, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(),
+                    1.0f - 0.18f * progress);
+            drawSoulMotionText(canvas, newLabel, paint, centerX, baseline,
+                    labelSize, progress, paint.getColor(),
+                    0.82f + 0.18f * progress);
+            return true;
+        }
+        if ("zoom".equals(mSoulShiftStyle)) {
+            float phase = progress < 0.5f ? progress * 2.0f : (progress - 0.5f) * 2.0f;
+            String value = progress < 0.5f ? oldLabel : newLabel;
+            float alpha = progress < 0.5f ? 1.0f - phase : phase;
+            float scale = progress < 0.5f ? 1.0f - phase * 0.85f : 0.15f + phase * 0.85f;
+            drawSoulMotionText(canvas, value, paint, centerX, baseline,
+                    labelSize, alpha, paint.getColor(), scale);
+            return true;
+        }
+        if ("flip".equals(mSoulShiftStyle)) {
+            if (progress < 0.5f) {
+                float phase = progress * 2.0f;
+                drawSoulMotionText(canvas, oldLabel, paint, centerX,
+                        baseline, labelSize, 1.0f - phase,
+                        paint.getColor(), 1.0f - phase);
+            } else {
+                float phase = (progress - 0.5f) * 2.0f;
+                drawSoulMotionText(canvas, newLabel, paint, centerX,
+                        baseline, labelSize, phase, paint.getColor(), phase);
+            }
+            return true;
+        }
+
+        String shiftHint = key.getShiftHintLabel();
+        boolean targetShifted = key.isShiftedForState(mSoulShiftToState);
+        boolean hintMovesToCenter = targetShifted
+                && shiftHint != null && shiftHint.equals(newLabel);
+        boolean hintMovesToCorner = !targetShifted
+                && shiftHint != null && shiftHint.equals(oldLabel);
+
+        if (hintMovesToCenter || hintMovesToCorner) {
+            int hintSize = Math.max(1, (int) (mKeyTextSize * 0.6f * mLabelScale));
+            paintHint.setTextSize(hintSize);
+            int hintHeight = getLabelHeight(paintHint, hintSize);
+            float hintRight = key.width - padding.right
+                    - Math.round(10.0f * getResources().getDisplayMetrics().density);
+            float hintCenter = hintRight - paintHint.measureText(shiftHint) * 0.5f;
+            float hintBaseline = padding.top + hintHeight * 1.2f;
+
+            if (hintMovesToCenter) {
+                drawSoulMotionText(canvas, oldLabel, paint, centerX,
+                        baseline + progress * 2.0f, labelSize,
+                        1.0f - progress, paint.getColor(),
+                        1.0f - progress * 0.12f);
+                float x = hintCenter + (centerX - hintCenter) * progress;
+                float y = hintBaseline + (baseline - hintBaseline) * progress;
+                float size = hintSize + (labelSize - hintSize) * progress;
+                int color = blendSoulMotionColor(paintHint.getColor(),
+                        paint.getColor(), progress);
+                drawSoulMotionText(canvas, shiftHint, paintHint, x, y,
+                        size, 1.0f, color, 0.82f + progress * 0.18f);
+            } else {
+                drawSoulMotionText(canvas, newLabel, paint, centerX,
+                        baseline + (1.0f - progress) * 2.0f, labelSize,
+                        progress, paint.getColor(), 0.84f + progress * 0.16f);
+                float x = centerX + (hintCenter - centerX) * progress;
+                float y = baseline + (hintBaseline - baseline) * progress;
+                float size = labelSize + (hintSize - labelSize) * progress;
+                int color = blendSoulMotionColor(paint.getColor(),
+                        paintHint.getColor(), progress);
+                drawSoulMotionText(canvas, shiftHint, paintHint, x, y,
+                        size, 1.0f, color, 1.0f - progress * 0.12f);
+            }
+            return true;
+        }
+
+        drawSoulMotionText(canvas, oldLabel, paint, centerX,
+                baseline + progress * 2.0f, labelSize,
+                1.0f - progress, paint.getColor(), 1.0f - progress * 0.12f);
+        drawSoulMotionText(canvas, newLabel, paint, centerX,
+                baseline + (1.0f - progress) * 2.0f, labelSize,
+                progress, paint.getColor(), 0.84f + progress * 0.16f);
+        return true;
+    }
+
+    private void cancelSoulShiftAnimation() {
+        ValueAnimator active = mSoulShiftAnimator;
+        mSoulShiftAnimator = null;
+        if (active != null) active.cancel();
+        mSoulShiftProgress = 1.0f;
+    }
+

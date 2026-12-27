@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.0.8.5 — Independent Vim modal editing engine (development)
+
+- Start the dedicated Vim engine milestone on the published 0.0.8.4 baseline.
+- Specify the Normal, Insert, Replace, Visual and Operator-pending state model, composable counts, typed motions, operators, text objects, registers, marks, search, independent undo and dot-repeat in `docs/VIM.md`.
+- Require grapheme-safe cursor/edit boundaries, explicit Android editor capabilities, terminal ownership and strict password/no-personalized-learning protections.
+- Keep Vim resolution and execution independent from the Emacs dispatcher and require touch/hardware behavioral parity.
+
+
+## 0.0.8.4 — Beginner-friendly editing tutorials and configuration (development)
+
+### Reliability and integration
+
+- Keep a bounded six-page Settings view cache so navigation preserves scroll, focus and in-progress practice state; invalidate stale cached pages after preference changes.
+- Move Settings page-cache ownership out of the Activity, stop rebuilding page trees on ordinary back/forward navigation, and narrow transitions to explicit page motion and container resizing.
+- Add an emulator smoke assertion that the Settings search query survives opening a result and returning to the cached Search page.
+- Replace APK-building push CI with source, pinned-upstream, prepared-source and host-JVM validation; APK builds remain a local acceptance step.
+- Correct prepared-source checks to inspect the current implementation owners and focused test suites after the source modules were split.
+
+### Persistence and platform safety
+
+- Validate imported integer preferences as finite, integral signed 32-bit values; reject fractions, non-finite values and overflow instead of truncating or wrapping.
+- Warn before users export backups that the JSON is unencrypted and may contain snippets, macros, clipboard entries, custom bindings and profiles.
+- Document the current Android API 28 target, API 21 minimum and ARM64-only native package, with explicit migration acceptance requirements.
+
+### Editing tutorials
+
+- Split Readline and Emacs guides into overview, chapter and individual lesson pages with dedicated practice, command-aware checks and cross-mode comparisons.
+- Preserve the exact command path in lesson practice and keep host-dependent or unobservable operations guided-only.
+- Consolidate Readline and Emacs into a shared, view-independent curriculum model that owns chapters, lesson metadata, prerequisite links, key sequences, animated demo data, practice/self-check scenarios and cross-mode comparisons.
+- Generate Emacs lessons from the canonical command inventory and effective keymap, retaining disabled/reassigned commands and exposing built-in, custom and disabled shortcut status.
+- Add on-device lesson completion, mode-specific progress totals and reset; automatic exercises complete on verified pass, while host-dependent guided lessons can be marked reviewed.
+- Persist each lesson's practice text, selection/cursor and exact command trace across Settings navigation and bounded page-cache eviction without invalidating the cache on every keystroke.
+- Add lesson-level configure, disable and restore actions backed by the existing keybinding store and conflict validation.
+- Keep Vim explicitly non-executable while reserving the same curriculum contract for its later engine.
+- Render persistent Ctrl/Alt lock state from the normalized input controller and add regression checks for the visual lock lifecycle.
+- Add a version-specific 0.0.8.4 signed GitHub pre-release workflow and release acceptance checklist; publication remains gated on local candidate verification and explicit approval.
+
+
 ## 0.0.8.3 — Complete Emacs editing profile (development)
 
 - Align the public app version, Android versionCode 8003, APK filename and development branch.

@@ -1,99 +1,99 @@
-# Releasing SoulKeys 0.0.8.3
+# Releasing SoulKeys 0.0.8.4
 
-SoulKeys 0.0.8.3 is a GitHub pre-release for direct APK sideloading. It is not a Google Play release.
+SoulKeys 0.0.8.4 is a GitHub pre-release for direct APK sideloading, not a Google Play release. Pushing the annotated `v0.0.8.4` tag triggers `.github/workflows/release-0.0.8.4.yml`. It builds the tagged source with the existing persistent release keystore, verifies package identity/signature/alignment, creates `SHA256SUMS`, and publishes the APK plus checksum.
 
-Pushing the annotated `v0.0.8.3` tag will trigger `.github/workflows/release-0.0.8.3.yml`. That workflow rebuilds the tagged source with the existing persistent release keystore, verifies package identity, APK signature and alignment, creates `SHA256SUMS`, and publishes the APK plus checksum.
+**Do not create or push the tag until the exact candidate passes local and device acceptance in [docs/RELEASE-0.0.8.4.md](docs/RELEASE-0.0.8.4.md) and the release is explicitly approved.** The user builds and tests the candidate APK locally.
 
-**Do not create or push the tag yet.** The release is ready to tag only after local acceptance, push CI for the exact candidate commit, signing-secret checks and the physical-device/editor checklist in [docs/RELEASE-0.0.8.3.md](docs/RELEASE-0.0.8.3.md) are complete and the release is explicitly approved.
-
-## 1. Sync and identify the exact candidate
-
-Run from the project checkout:
+## 1. Sync and identify the candidate
 
 ```zsh
 cd ~/Projects/soulkeys
 git fetch --prune origin
-git switch 0.0.8.3
-git pull --ff-only origin 0.0.8.3
-test "$(git branch --show-current)" = "0.0.8.3"
-test "$(scripts/version.sh --name)" = "0.0.8.3"
-test "$(scripts/version.sh --code)" = "8003"
-test "$(scripts/version.sh --apk)" = "soulkeys-0.0.8.3.apk"
-test "$(scripts/version.sh --tag)" = "v0.0.8.3"
+git switch 0.0.8.4
+git pull --ff-only origin 0.0.8.4
+test "$(git branch --show-current)" = "0.0.8.4"
+test "$(scripts/version.sh --name)" = "0.0.8.4"
+test "$(scripts/version.sh --code)" = "8004"
+test "$(scripts/version.sh --apk)" = "soulkeys-0.0.8.4.apk"
+test "$(scripts/version.sh --tag)" = "v0.0.8.4"
 test -z "$(git status --porcelain)"
-test -z "$(git ls-remote origin refs/tags/v0.0.8.3)"
+test -z "$(git ls-remote origin refs/tags/v0.0.8.4)"
 ```
 
-The `0.0.8.3` branch is the active release candidate and the app version is also `0.0.8.3`. Keep the branch, VERSION file, Android metadata and APK name aligned.
+Keep branch, `VERSION`, Android metadata, APK filename, changelog and tag aligned. Do not merge this branch into `main` as part of the release.
 
 ## 2. Run local acceptance
 
 ```zsh
 ./setup.sh
 bash scripts/test-version.sh
+bash scripts/test-foundation.sh
+python3 scripts/test-prepare-structure.py
 ./scripts/test-local.sh
 ```
 
-The local gate checks shell and Python syntax, host-JVM editing tests, prepared-source integration, an Android build, package/version metadata, APK signature and 16 KB alignment.
+The local gate includes source/structure validation, host-JVM regressions, prepared-source integration, Android compilation, package metadata, APK signature and 16 KB alignment. Complete the tutorial, progress, practice-persistence, keybinding and Ctrl/Alt visual-lock checks in the 0.0.8.4 checklist on the exact APK.
 
-Install the resulting APK only when its signing certificate matches the app already installed on the phone. The default local build uses the PC's local debug keystore; the public release uses the persistent release keystore from GitHub Secrets. Do not uninstall the existing app as a shortcut around a signature mismatch. For an in-place release-upgrade test, use the exact persistent release keystore described in the release guide.
-
-## 3. Verify push CI for the exact commit
-
-The `android-apk.yml` and `source-bootstrap.yml` workflows both run on pushes to `0.0.8.3`. Confirm the latest candidate SHA has successful runs:
+For an optional emulator Settings smoke test after the local build:
 
 ```zsh
-gh run list --repo soulz3r/soulkeys --branch 0.0.8.3 --limit 10
+./scripts/test-local.sh --emulator
 ```
 
-Open each run for the candidate SHA and confirm it completed successfully. The Android workflow builds the APK, runs the prepared-source audit, and verifies the artifact's package metadata, signature and alignment. The bootstrap workflow verifies the pinned upstream checkout and required source files.
+That smoke test covers the Java-only Settings surface. It does not replace physical IME, native-library or editor acceptance.
 
-A green CI result does not prove that Android touch behavior or every host editor works. Complete the physical-device/editor checklist in [docs/RELEASE-0.0.8.3.md](docs/RELEASE-0.0.8.3.md), and record only the device, Android version, input source and editors actually tested.
+## 3. Verify CI for the exact commit
+
+The `Source and JVM validation` workflow must be successful on the candidate SHA:
+
+```zsh
+gh run list --repo soulz3r/soulkeys --branch 0.0.8.4 --limit 10
+```
+
+Confirm the latest push run is green for the exact commit built and tested locally. This workflow validates source preparation, host-JVM behavior and prepared-source integration; it intentionally does not assemble an APK.
 
 ## 4. Verify persistent signing secrets
 
-The release workflow requires these existing repository secrets:
+The release workflow requires these repository secrets:
 
 - `SOULKEYS_RELEASE_KEYSTORE_BASE64`
 - `SOULKEYS_KEYSTORE_PASSWORD`
 - `SOULKEYS_KEY_PASSWORD`
-
-Check that the names exist:
 
 ```zsh
 gh auth status
 gh secret list --repo soulz3r/soulkeys
 ```
 
-The values are intentionally not readable through GitHub CLI. Keep using the existing release keystore. Never generate a replacement or commit the keystore. Android requires the same signing certificate to update an installed release in place.
+The values are intentionally not readable through GitHub CLI. Use the existing persistent release keystore. Never generate a replacement or commit the keystore. Android requires the same signing certificate to update an installed release in place.
 
-## 5. Publish only after approval
+## 5. Publish only after explicit approval
 
-Before tagging, verify that the exact candidate commit is clean, local acceptance passes, push CI is green, the device checklist is complete, and all three signing secrets are present.
+Before tagging, confirm the candidate branch is clean, the local Android acceptance passes, the exact commit has green CI, the device/editor checklist is complete and all three signing secrets exist.
 
-Only after explicit approval:
+Only after explicit release approval:
 
 ```zsh
-test "$(git branch --show-current)" = "0.0.8.3"
-test "$(scripts/version.sh --tag)" = "v0.0.8.3"
+test "$(git branch --show-current)" = "0.0.8.4"
+test "$(scripts/version.sh --tag)" = "v0.0.8.4"
 test -z "$(git status --porcelain)"
-test -z "$(git ls-remote origin refs/tags/v0.0.8.3)"
-git tag -a v0.0.8.3 -m "SoulKeys 0.0.8.3"
-git push origin v0.0.8.3
+test -z "$(git ls-remote origin refs/tags/v0.0.8.4)"
+git tag -a v0.0.8.4 -m "SoulKeys 0.0.8.4"
+git push origin v0.0.8.4
 ```
 
 The tag push starts the signed release workflow. Monitor it:
 
 ```zsh
-gh run list --repo soulz3r/soulkeys --workflow release-0.0.8.3.yml --limit 5
-RUN_ID="$(gh run list --repo soulz3r/soulkeys --workflow release-0.0.8.3.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh run list --repo soulz3r/soulkeys --workflow release-0.0.8.4.yml --limit 5
+RUN_ID="$(gh run list --repo soulz3r/soulkeys --workflow release-0.0.8.4.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 test -n "$RUN_ID"
 gh run watch "$RUN_ID" --repo soulz3r/soulkeys --exit-status
-gh release view v0.0.8.3 --repo soulz3r/soulkeys
+gh release view v0.0.8.4 --repo soulz3r/soulkeys
 ```
 
-Confirm the GitHub pre-release contains `soulkeys-0.0.8.3.apk` and `SHA256SUMS`. If the workflow fails, inspect and fix the cause; do not force-move or recreate the tag.
+Confirm the pre-release contains `soulkeys-0.0.8.4.apk` and `SHA256SUMS`. If the workflow fails, fix the cause; do not force-move or recreate the tag.
 
 ## Distribution scope
 
-This is a GitHub pre-release for direct sideloading. Google Play publication, store listing preparation and store-policy checks are separate work. Do not merge `0.0.8.3` into `main`, move the branch, create a release tag, or publish without explicit approval.
+This is a GitHub pre-release for direct sideloading. Google Play publication, store listing preparation and store-policy checks are separate work. Do not merge to `main`, create the release tag or publish without explicit approval.

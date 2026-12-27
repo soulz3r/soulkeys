@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current public app version and development branch are 0.0.8.3. SoulKeys 0.0.8.2 is published as a GitHub pre-release, and its shared input-controller migration has been verified on a physical Android device. The 0.0.8.3 Emacs executor contract and fake-editor behavioral tests are implemented; full local and physical-device acceptance remain pending. This is not the 0.1.0 feature-complete release. Some settings and reference screens still describe planned modes and are labelled accordingly.
+> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. The 0.0.8.3 Emacs command executor and behavioral tests are complete. The 0.0.8.4 learning system uses a shared curriculum for Readline and Emacs, with chapter and lesson pages, persistent completion and practice state, data-driven animated demos/self-checks, prerequisite guidance, two-way comparisons and Emacs keybinding configuration actions. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
 
 ## Current state
 
@@ -13,8 +13,8 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Terminal-oriented keyboard layout | Available |
 | Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
 | Standard editing profile | Available as an optional editor path |
-| Emacs editing profile and guide | Specified executor and fake-editor behavior tests implemented in 0.0.8.3; device/editor acceptance pending |
-| Emacs binding reference and practice screen | Available |
+| Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; shared beginner tutorial system implemented in 0.0.8.4 |
+| Emacs binding reference and practice screen | Shared curriculum with chaptered lessons, live demos, command-aware practice, saved progress and practice state, prerequisite guidance, dynamic custom/disabled binding status, and direct configure/disable/restore actions |
 | Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
 | Compact mode-line layout | Available as an optional alternative |
@@ -22,7 +22,7 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
 | Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.8.3 |
+| Complete Vim editing engine | Planned; not implemented in 0.0.8.4 |
 | Configurable mode-line components | Planned for 0.1.0 |
 | Saved character favorites and custom character sets | Planned for 0.0.8.9 |
 
@@ -51,7 +51,7 @@ A few important examples:
 
 **Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
 
-The Readline and Emacs Settings guides are generated from the maps used by the dispatcher. Every built-in binding has an explanation and an animated editor preview. Visible previews autoplay once, return to their initial state when finished, and can be restarted with Play demo. They show the actual keycaps being tapped, modifier activation and locking, multi-key sequence order, and the resulting text change; both guides explain prefixes such as C-x. Emacs also provides a practice text field, and its custom bindings and disabled overrides are reflected in the live reference.
+The 0.0.8.4 learning system is being built around shared, data-driven lessons for Readline, Emacs and the future Vim guide. The guide now follows an overview → chapter → individual lesson flow for both Readline and Emacs. Each lesson has its own active shortcut, explanation, animated demo, editable practice field and cross-mode comparison. Practice checks require the exact SoulKeys command sequence and expected text/cursor/selection; manual cursor repositioning, typing or pasting cannot produce a pass. Unobservable host-dependent operations are guided-only. Persistent learning progress and direct configuration links remain in progress. See docs/LEARNING-GUIDE-SYSTEM.md.
 
 ### Vim mode
 
@@ -127,7 +127,7 @@ On-screen and physical keyboard events enter Android through different callbacks
 
 ## Build and test
 
-The build is a custom Android toolchain pipeline rather than a Gradle project. It fetches the pinned upstream source, creates a disposable prepared source tree, compiles Android resources and Java, builds the upstream dictionary JNI library, and packages a locally signed debug APK.
+The build is a custom Android toolchain pipeline rather than a Gradle project. It fetches the pinned upstream source, creates a disposable prepared source tree, compiles Android resources and Java, builds the upstream dictionary JNI library, and packages a locally signed debug APK. GitHub CI validates source preparation and host-JVM behavior but deliberately does not build or publish APKs; the APK build remains a local acceptance step.
 
 Requirements include:
 
@@ -161,6 +161,14 @@ The local verification script combines shell/Python syntax checks, foundation te
 ~~~sh
 bash scripts/test-local.sh
 ~~~
+
+To run the Settings Activity smoke test on an attached Android emulator after the local build:
+
+~~~sh
+bash scripts/test-local.sh --emulator
+~~~
+
+The emulator smoke test uses a temporary Java-only APK copy with native libraries removed. It verifies Settings navigation and cached UI state; it does not verify the IME engine or native dictionary library.
 
 No automated build can replace checking the installed keyboard in real Android editors. Physical-device behavior, touch modifier handling, and host-specific <code>InputConnection</code> behavior still require hands-on verification.
 

@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-APK="$ROOT/build/soulkeys-0.0.5.apk"
+APK="$ROOT/build/$(bash "$ROOT/scripts/version.sh" --apk)"
 PACKAGE="com.soulz3r.soulkeys"
 MAIN="org.pocketworkstation.pckeyboard.Main"
 SETTINGS="org.pocketworkstation.pckeyboard.SoulKeysSettingsActivity"
@@ -110,6 +110,66 @@ input_text() {
     sleep 1
 }
 
+assert_edit_text_value() {
+    local expected="$1"
+    adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
+    local actual
+    actual="$(adb shell cat /sdcard/soulkeys-window.xml | tr -d '\\r' | python3 -c '
+import sys
+import xml.etree.ElementTree as ET
+root = ET.fromstring(sys.stdin.read())
+matches = [node for node in root.iter("node")
+           if "EditText" in node.get("class", "")
+           and node.get("enabled", "true") == "true"]
+if len(matches) != 1:
+    raise SystemExit("Expected exactly one enabled EditText, found " + str(len(matches)))
+print(matches[0].get("text", ""))
+')"
+    if [[ "$actual" != "$expected" ]]; then
+        echo "[ERROR] Expected cached EditText value '$expected', got '$actual'." >&2
+        adb shell cat /sdcard/soulkeys-window.xml >&2 || true
+        exit 1
+    fi
+}
+
+settings_back_top() {
+    adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
+    adb shell cat /sdcard/soulkeys-window.xml | tr -d '\r' | python3 -c '
+import re
+import sys
+import xml.etree.ElementTree as ET
+root = ET.fromstring(sys.stdin.read())
+for node in root.iter("node"):
+    if node.get("content-desc") == "Navigate back":
+        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+        if bounds:
+            print(bounds.group(2))
+            raise SystemExit(0)
+raise SystemExit("Settings back toolbar is not visible")
+'
+}
+
+assert_back_toolbar_fixed() {
+    local before after
+    before="$(settings_back_top)"
+    read -r swipe_x swipe_start swipe_end < <(adb shell wm size | python3 -c '
+import re
+import sys
+sizes = re.findall(r"(\d+)x(\d+)", sys.stdin.read())
+if not sizes:
+    raise SystemExit("Could not determine emulator display size")
+width, height = map(int, sizes[-1])
+print(width // 2, int(height * 0.76), int(height * 0.28))
+')
+    adb shell input swipe "$swipe_x" "$swipe_start" "$swipe_x" "$swipe_end" 400
+    sleep 1
+    after="$(settings_back_top)"
+    if [[ "$before" != "$after" ]]; then
+        echo "[ERROR] Settings back toolbar moved while page content scrolled ($before -> $after)." >&2
+        exit 1
+    fi
+}
+
 adb logcat -c
 adb shell am force-stop "$PACKAGE"
 adb shell monkey -p "$PACKAGE" 1 >/dev/null
@@ -119,7 +179,7 @@ assert_active "$MAIN"
 # The launcher mirrors the Field Console and its module cards deep-link correctly.
 tap_text "Appearance"
 assert_active "$SETTINGS"
-tap_text "‹"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 adb shell input keyevent 4
 sleep 1
@@ -131,16 +191,26 @@ assert_active "$SETTINGS"
 
 # Pin a screen from its header, confirm the pinned state, then unpin it.
 tap_text "Keyboard"
+assert_back_toolbar_fixed
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+tap_text "Keyboard"
 tap_text "☆ Pin"
 assert_active "$SETTINGS"
 tap_text "★ Pinned"
 assert_active "$SETTINGS"
-tap_text "‹"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 
-# Search must render results and route into the requested settings section.
+# Search page view state must survive navigation into a result and back.
 tap_text "⌕   Search settings"
 assert_active "$SETTINGS"
+input_text "Search keyboard, motion, theme, sound…" "keyboard"
+tap_text "Keyboard"
+assert_active "$SETTINGS"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+assert_edit_text_value "keyboard"
 
 for page in "Keyboard" "Appearance" "Motion lab" "Sound library" "Touch response" "Profiles" "Productivity" "System" "Accessibility"; do
     tap_text "$page"
@@ -150,13 +220,13 @@ for page in "Keyboard" "Appearance" "Motion lab" "Sound library" "Touch response
         assert_active "$SETTINGS"
         tap_text "Open accessibility settings"
         assert_active "$SETTINGS"
-        tap_text "‹"
+        tap_text "Navigate back"
         assert_active "$SETTINGS"
     elif [[ "$page" == "Touch response" ]]; then
         tap_text "Test haptic feedback"
         assert_active "$SETTINGS"
     fi
-    tap_text "‹"
+    tap_text "Navigate back"
     assert_active "$SETTINGS"
 done
 
@@ -165,10 +235,10 @@ tap_text "Motion lab"
 for page in "Shift transition" "Fn layer transition" "Keypress response" "Character popup"; do
     tap_text "$page"
     assert_active "$SETTINGS"
-    tap_text "‹"
+    tap_text "Navigate back"
     assert_active "$SETTINGS"
 done
-tap_text "‹"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 
 # Exercise real profile save, apply, overwrite, rename and duplicate actions.
@@ -187,7 +257,7 @@ tap_text "Duplicate"
 input_text "@edit:0" "Smoke_Copy"
 tap_text "Duplicate"
 assert_active "$SETTINGS"
-tap_text "‹"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 
 # Exercise custom palette parsing and the local snippet/clipboard shelf.
@@ -195,7 +265,7 @@ tap_text "Appearance"
 tap_text "Edit custom palette"
 tap_text "Apply palette"
 tap_text "Return to Phosphor"
-tap_text "‹"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 
 tap_text "Productivity"
@@ -219,7 +289,7 @@ tap_text "Save"
 tap_text "Copy"
 tap_text "＋  Save current clipboard text"
 assert_active "$SETTINGS"
-tap_text "‹"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 
 # Sound previews must be safe to trigger while the settings activity is active.

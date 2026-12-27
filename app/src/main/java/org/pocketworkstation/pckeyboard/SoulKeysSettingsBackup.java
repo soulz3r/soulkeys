@@ -101,9 +101,11 @@ public final class SoulKeysSettingsBackup {
             }
         }
         for (String key : INTEGER_KEYS) {
-            if (values.has(key) && !values.isNull(key)
-                    && !(values.opt(key) instanceof Number)) {
-                throw new JSONException("Invalid numeric preference: " + key);
+            if (!values.has(key) || values.isNull(key)) continue;
+            Object value = values.opt(key);
+            if (!(value instanceof Number)
+                    || !SoulKeysBackupIntegerValidator.isValid((Number) value)) {
+                throw new JSONException("Invalid integer preference: " + key);
             }
         }
         for (String key : BOOLEAN_KEYS) {

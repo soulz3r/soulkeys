@@ -153,6 +153,19 @@ Mode state and user preferences have different lifetimes:
 - Temporary modifiers, prefix sequences, mark/point, search, and numeric arguments are cleared at the appropriate input-session or mode boundary.
 - Profile changes must not leak transient state from one editor into another.
 
+## Source and UI module boundaries
+
+The Settings Activity is the navigation and lifecycle host, not the owner of reusable drawing and input widgets. Custom practice input, the control-deck visualization, theme preview, guided lesson animation, and motion preview live in package-level view classes. Those views receive the Activity host explicitly for the small set of theme, dimension, preference, and lesson-shortcut services they need.
+
+The editing engines keep stable public facades while implementation is grouped by responsibility:
+- Readline exposes the established static API while navigation, editing plans, and search are implemented in separate package classes.
+- Emacs keeps command dispatch and its editor contract in the executor while incremental-search state, kill-ring state, and line-boundary calculations are isolated collaborators.
+- Guide practice keeps trace validation and editor state separate from the catalog that builds deterministic scenarios.
+
+The source-preparation command is a small orchestration entry point over the `scripts/prepare_source` package. Resource overlays, layout normalization, editor integration, pointer tracking, keyboard rendering, appearance, haptics, notification integration, and Java validation have separate modules. Generated LatinIME additions are kept as ordered `.javafrag` templates; the editor-command handler delegates navigation, text editing, word operations, buffer operations, and region operations to focused helper methods. Template order is lexical and deterministic.
+
+Host-JVM foundation tests are divided into suites by feature area and run through the existing `SoulKeysFoundationTest` entry point. The preparation package has its own structural regression check, and prepared-source checks inspect both facade and extracted implementation files. A module move is incomplete until the source compiler list and every structural test that inspects that code have been updated.
+
 ## Build model
 
 The build is a custom pipeline, not Gradle:

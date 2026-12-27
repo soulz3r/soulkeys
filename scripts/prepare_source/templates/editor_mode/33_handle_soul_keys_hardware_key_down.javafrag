@@ -1,0 +1,100 @@
+    private boolean handleSoulKeysHardwareKeyDown(int keyCode, KeyEvent event) {
+        if (event == null || event.getAction() != KeyEvent.ACTION_DOWN) return false;
+        boolean alreadyConsumed = mSoulKeysConsumedHardwareKeys.contains(keyCode);
+        if (alreadyConsumed && event.getRepeatCount() == 0) return true;
+
+        int metaState = event.getMetaState();
+        boolean control = mSoulKeysInputController.isControlActive();
+        boolean alt = mSoulKeysInputController.isMetaActive();
+        boolean waiting = mSoulKeysEmacsEngine.hasPending()
+                || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
+                || mSoulKeysGotoLinePromptActive;
+        if (!control && !alt && !waiting) {
+            return alreadyConsumed;
+        }
+
+        String hardwareKeyName = null;
+        int primaryCode = 0;
+        switch (keyCode) {
+        case KeyEvent.KEYCODE_DEL:
+            hardwareKeyName = "Backspace";
+            primaryCode = Keyboard.KEYCODE_DELETE;
+            break;
+        case KeyEvent.KEYCODE_FORWARD_DEL:
+            hardwareKeyName = "Delete";
+            break;
+        case KeyEvent.KEYCODE_ENTER:
+            hardwareKeyName = "Enter";
+            primaryCode = 10;
+            break;
+        case KeyEvent.KEYCODE_TAB:
+            hardwareKeyName = "Tab";
+            primaryCode = 9;
+            break;
+        case KeyEvent.KEYCODE_ESCAPE:
+            hardwareKeyName = "Esc";
+            primaryCode = 27;
+            break;
+        case KeyEvent.KEYCODE_SPACE:
+            hardwareKeyName = "Space";
+            primaryCode = ' ';
+            break;
+        case KeyEvent.KEYCODE_DPAD_LEFT:
+            hardwareKeyName = "Left";
+            break;
+        case KeyEvent.KEYCODE_DPAD_RIGHT:
+            hardwareKeyName = "Right";
+            break;
+        case KeyEvent.KEYCODE_DPAD_UP:
+            hardwareKeyName = "Up";
+            break;
+        case KeyEvent.KEYCODE_DPAD_DOWN:
+            hardwareKeyName = "Down";
+            break;
+        case KeyEvent.KEYCODE_MOVE_HOME:
+            hardwareKeyName = "Home";
+            break;
+        case KeyEvent.KEYCODE_MOVE_END:
+            hardwareKeyName = "End";
+            break;
+        case KeyEvent.KEYCODE_PAGE_UP:
+            hardwareKeyName = "PageUp";
+            break;
+        case KeyEvent.KEYCODE_PAGE_DOWN:
+            hardwareKeyName = "PageDown";
+            break;
+        case KeyEvent.KEYCODE_INSERT:
+            hardwareKeyName = "Insert";
+            break;
+        default:
+            int characterMeta = metaState & ~(KeyEvent.META_CTRL_ON
+                    | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON
+                    | KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON
+                    | KeyEvent.META_ALT_RIGHT_ON | KeyEvent.META_META_ON
+                    | KeyEvent.META_META_LEFT_ON | KeyEvent.META_META_RIGHT_ON);
+            primaryCode = event.getUnicodeChar(characterMeta);
+            if (primaryCode == 0) primaryCode = event.getDisplayLabel();
+            break;
+        }
+
+        if (hardwareKeyName == null && (primaryCode <= 0
+                || !Character.isValidCodePoint(primaryCode)
+                || (primaryCode <= Character.MAX_VALUE
+                        && Character.isSurrogate((char) primaryCode)))) {
+            return alreadyConsumed;
+        }
+
+        mSoulKeysInputController.noteOtherKeyPressed();
+        syncSoulKeysModifiers();
+        boolean handled;
+        try {
+            handled = handleSoulKeysEditorCommand(primaryCode, hardwareKeyName);
+            mSoulKeysInputController.consumeLatchedModifiers();
+        } finally {
+            syncSoulKeysModifiers();
+        }
+        if (!handled) return alreadyConsumed;
+        mSoulKeysConsumedHardwareKeys.add(keyCode);
+        if (mKeyboardSwitcher != null) updateSoulKeysModeLine();
+        return true;
+    }
