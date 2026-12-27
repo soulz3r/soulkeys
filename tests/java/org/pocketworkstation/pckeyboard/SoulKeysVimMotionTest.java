@@ -127,8 +127,11 @@ final class SoulKeysVimMotionTest {
         check(move.target == 5,
                 "w advances from an empty-line word to the following line");
         move = SoulKeysVimMotion.move("one\n\ntwo", 4, "e", 1, -1, false);
-        check(move.target == 4,
-                "e on an empty-line word remains on that line");
+        check(move.target == 7,
+                "e skips an empty-line word and lands at the next non-empty word end");
+        move = SoulKeysVimMotion.move("one\n\ntwo", 0, "e", 2, -1, true);
+        check(move.target == 7,
+                "2e skips empty lines consistently with repeated e commands");
     }
 
     private static void testDisplayCellColumns() {
@@ -196,6 +199,9 @@ final class SoulKeysVimMotionTest {
                 "abc  \ndef", 0, "g_", 1, -1, false);
         check(move.supported && move.target == 2 && move.inclusive,
                 "g_ moves to the final non-blank grapheme on the line");
+        move = SoulKeysVimMotion.move("abc  \nxyz  \nq", 0, "g_", 2, -1, true);
+        check(move.target == 8 && move.inclusive,
+                "2g_ moves to the final non-blank grapheme two lines down");
         move = SoulKeysVimMotion.move(
                 "before\n.SH NAME\nbody\n{\ninside\n}\nend",
                 0, "]]", 1, -1, false);
@@ -214,6 +220,12 @@ final class SoulKeysVimMotionTest {
                 "First sentence. Next sentence!", 20, "(", 1, -1, false);
         check(move.target == 16,
                 "( returns to the start of the current sentence");
+        move = SoulKeysVimMotion.move("a\nb\nc\nd", 0, "%", 50, -1, true);
+        check(move.linewise && move.target == 2,
+                "50% moves to the first non-blank character on the midpoint line");
+        move = SoulKeysVimMotion.move("one\n.IP item\nbody\nnext", 0, "}", 1, -1, false);
+        check(move.target == 4,
+                "} recognizes a default nroff paragraph macro at column zero");
         move = SoulKeysVimMotion.move("abc \n   \nxyz", 0, "}", 1, -1, false);
         check(move.target == 12,
                 "a whitespace-only line is not a Vim paragraph boundary");
