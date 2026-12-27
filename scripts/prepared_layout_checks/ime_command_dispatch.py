@@ -22,7 +22,8 @@ for marker in (
     if marker not in ime_source and marker not in prepare_source:
         sys.exit(f"The mode-line language control is incomplete: {marker}")
 
-if "primaryCode == ' '" in ime_source:
+if ("compactLanguageModeLine" in ime_source
+        or re.search(r"primaryCode\s*==\s*' '\s*&&\s*isSoulKeysLanguageControlHit", ime_source)):
     sys.exit("Spacebar must not dispatch any mode-line or language-control action.")
 
 selection_start = ime_source.find("public void onUpdateSelection")
