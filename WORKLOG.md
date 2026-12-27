@@ -50,6 +50,14 @@ The user's 500,000-line request is treated as a desire for a substantial product
 
 ## Session entries
 
+### 2026-12-28 00:38 +06:00 — fixed globe visibility and touch target
+
+- **Task:** Continue the mode-line runtime audit after tracing the default preset configuration.
+- **Finding:** The default visibility list excludes the optional `language` label. `Display.withConfiguration` therefore removed the language component entirely, while the renderer only drew the globe when that component existed. The hit-test helper also returned false unless the label was enabled. The globe was consequently not a reliable fixed control in the default configuration.
+- **Changes:** The display snapshot now always retains the language component as a globe anchor, blanking only its optional label when hidden. Globe hit testing no longer depends on language-label visibility. Suggestion hit geometry and renderer content width now reserve the fixed globe touch area. Added host-JVM coverage for hidden-label globe retention and prepared-source assertions for hit/render geometry.
+- **Verification:** Traced `SoulKeysModeLineConfig.DEFAULT_VISIBLE`, `Display.withConfiguration`, `mode_line_renderer.py`, and the language hit-test template. The source/test changes are committed. Tests have not been executed locally.
+- **Next:** Re-audit the mode-line renderer and action routing for any remaining dead/overlapping touch regions, then move to the wider product audit.
+
 ### 2026-12-28 00:34 +06:00 — long-press timing defect corrected
 
 - **Task:** Continue `0.1.0-01` audit of the mode-line touch lifecycle.
