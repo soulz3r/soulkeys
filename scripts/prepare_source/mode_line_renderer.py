@@ -156,21 +156,22 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 / (float) animationDuration;
         float animationWave = 0.5f + 0.5f
                 * (float) Math.sin(animationPhase * Math.PI * 2.0);
+        float borderOpacity = panelOpacity / 100.0f;
         if (!"none".equals(modeLineAnimation)) {
             postInvalidateOnAnimation();
         }
         if ("glow".equals(modeLineAnimation)) {
             edgePaint.setShadowLayer((1.5f + 4.5f * animationWave) * unit,
                     0.0f, 0.0f, accentColor);
-            edgePaint.setAlpha(Math.round(70.0f + 185.0f * animationWave));
+            edgePaint.setAlpha(Math.round((70.0f + 185.0f * animationWave) * borderOpacity));
         } else if ("pulse".equals(modeLineAnimation)) {
             edgePaint.setStrokeWidth((0.7f + 1.6f * animationWave) * unit);
-            edgePaint.setAlpha(Math.round(55.0f + 190.0f * animationWave));
+            edgePaint.setAlpha(Math.round((55.0f + 190.0f * animationWave) * borderOpacity));
         } else if ("soft".equals(modeLineAnimation)) {
-            edgePaint.setAlpha(Math.round(35.0f + 105.0f * animationWave));
+            edgePaint.setAlpha(Math.round((35.0f + 105.0f * animationWave) * borderOpacity));
         } else if ("breathe".equals(modeLineAnimation)) {
             edgePaint.setStrokeWidth((0.5f + 1.0f * animationWave) * unit);
-            edgePaint.setAlpha(Math.round(35.0f + 115.0f * animationWave));
+            edgePaint.setAlpha(Math.round((35.0f + 115.0f * animationWave) * borderOpacity));
         }
         if (borderWidth == 0) edgePaint.setAlpha(0);
         canvas.drawRoundRect(panel, panelRadius, panelRadius, edgePaint);
@@ -178,7 +179,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         if ("scan".equals(modeLineAnimation)) {
             Paint scanPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             scanPaint.setColor(accentColor);
-            scanPaint.setAlpha(165);
+            scanPaint.setAlpha(Math.round(165.0f * borderOpacity));
             float scanX = panel.left + animationPhase * panel.width();
             canvas.drawRoundRect(new RectF(scanX - 1.2f * unit, panel.top,
                     scanX + 1.2f * unit, panel.top + 2.0f * unit),
