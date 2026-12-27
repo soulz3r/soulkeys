@@ -11,8 +11,10 @@ final class SoulKeysVimMotionTest {
         testGraphemeBoundaries();
         testHorizontalAndLineMotions();
         testWordMotions();
+        testDisplayCellColumns();
         testOperatorRanges();
         testFindAndDelimiterMotions();
+        testSectionSentenceAndLineTailMotions();
         testParagraphAndVerticalMotions();
     }
 
@@ -104,14 +106,49 @@ final class SoulKeysVimMotionTest {
         check(move.target == 2 && move.inclusive,
                 "ge moves to the previous small-word end inclusively");
         move = SoulKeysVimMotion.move("one,two three", 0, "w", 1, -1, false);
+        check(move.target == 3,
+                "small-word movement treats a punctuation run as its own word");
+        move = SoulKeysVimMotion.move("one,two three", 3, "w", 1, -1, false);
         check(move.target == 4,
-                "small-word movement treats punctuation as a separator");
+                "w advances from a punctuation word to the following keyword word");
         move = SoulKeysVimMotion.move("one,two three", 0, "W", 1, -1, false);
         check(move.target == 8,
                 "WORD movement treats punctuation as part of a non-whitespace run");
-        move = SoulKeysVimMotion.move("a \uD83D\uDE00 b", 0, "w", 2, -1, false);
+        move = SoulKeysVimMotion.move("one two three", 0, "e", 2, -1, true);
         check(move.target == 6,
+                "2e advances from the first word end to the second word end");
+        move = SoulKeysVimMotion.move("a \uD83D\uDE00 b", 0, "w", 2, -1, false);
+        check(move.target == 5,
                 "word motion traverses supplementary punctuation without splitting it");
+        move = SoulKeysVimMotion.move("one\n\ntwo", 0, "w", 1, -1, false);
+        check(move.target == 4,
+                "an empty logical line is a word position for w");
+        move = SoulKeysVimMotion.move("one\n\ntwo", 4, "w", 1, -1, false);
+        check(move.target == 5,
+                "w advances from an empty-line word to the following line");
+        move = SoulKeysVimMotion.move("one\n\ntwo", 4, "e", 1, -1, false);
+        check(move.target == 4,
+                "e on an empty-line word remains on that line");
+    }
+
+    private static void testDisplayCellColumns() {
+        check(SoulKeysVimMotion.column("a\tb", 2) == 8,
+                "a tab advances to the next eight-cell display stop");
+        check(SoulKeysVimMotion.offsetAtColumn("a\tb", 0, 7) == 1,
+                "a display column inside a tab resolves to the tab start");
+        check(SoulKeysVimMotion.offsetAtColumn("a\tb", 0, 8) == 2,
+                "the display column after a tab resolves to the next grapheme");
+        check(SoulKeysVimMotion.column("a界b", 2) == 3,
+                "wide CJK graphemes occupy two display cells");
+        check(SoulKeysVimMotion.offsetAtColumn("a界b", 0, 2) == 1
+                        && SoulKeysVimMotion.offsetAtColumn("a界b", 0, 3) == 2,
+                "wide grapheme columns resolve without splitting the character");
+        check(SoulKeysVimMotion.column("a😀b", 3) == 3,
+                "emoji display width contributes two cells");
+        SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(
+                "a\tb\n123456789", 2, "j", 1, -1, false);
+        check(move.goalColumn == 8 && move.target == 10,
+                "j preserves a display-cell column across lines");
     }
 
     private static void testOperatorRanges() {
@@ -152,6 +189,37 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("no brackets", 0, "%", 1, -1, false);
         check(!move.found,
                 "percent with no nearby delimiter is a no-op");
+    }
+
+    private static void testSectionSentenceAndLineTailMotions() {
+        SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(
+                "abc  \ndef", 0, "g_", 1, -1, false);
+        check(move.supported && move.target == 2 && move.inclusive,
+                "g_ moves to the final non-blank grapheme on the line");
+        move = SoulKeysVimMotion.move(
+                "before\n.SH NAME\nbody\n{\ninside\n}\nend",
+                0, "]]", 1, -1, false);
+        check(move.found && move.target == 7,
+                "]] finds the next section heading at column zero");
+        move = SoulKeysVimMotion.move(
+                "before\n.SH NAME\nbody\n{\ninside\n}\nend",
+                32, "[]", 1, -1, false);
+        check(move.found && move.target == 28,
+                "[] searches backward for a first-column closing brace");
+        move = SoulKeysVimMotion.move(
+                "First sentence.) Next sentence!\n\nThird.", 0, ")", 1, -1, false);
+        check(move.target == 17 && !move.inclusive,
+                ") skips closing punctuation and whitespace to the next sentence");
+        move = SoulKeysVimMotion.move(
+                "First sentence. Next sentence!", 20, "(", 1, -1, false);
+        check(move.target == 17,
+                "( returns to the start of the current sentence");
+        move = SoulKeysVimMotion.move("abc \n   \nxyz", 0, "}", 1, -1, false);
+        check(move.target == 4,
+                "a whitespace-only line is not a Vim paragraph boundary");
+        move = SoulKeysVimMotion.move("abc\n\nxyz", 0, "}", 1, -1, false);
+        check(move.target == 5,
+                "} moves to the first non-blank character after an empty paragraph line");
     }
 
     private static void testParagraphAndVerticalMotions() {
