@@ -49,6 +49,8 @@ The runner also previously executed all suites in one mutable `exec()` namespace
 
 The next CI attempt passed the mode-line ownership checks and exposed another independent test defect: the touch modifier assertion searched for the two literal characters `\\n` instead of an actual newline between statements. The assertion now uses a real newline, and the structural test prevents the double-escaped form from returning.
 
+Reviewing the remaining suites also found the same source-layer mistake in guide-practice and seventh-row checks. They searched the top-level preparation orchestrator for code now owned by the editor-mode Java fragments or the generated `LatinIME.java`. Those checks now inspect the specific practice templates and generated IME source, and the structural guard rejects the old lookup pattern.
+
 **Gate:** prepared-layout tests must pass on the same exact commit as APK verification before this branch is considered green.
 
 ## P1: editor-engine behavior and architecture
