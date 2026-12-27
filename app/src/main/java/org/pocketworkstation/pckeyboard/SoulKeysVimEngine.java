@@ -5,7 +5,7 @@ public final class SoulKeysVimEngine {
     public enum Mode { NORMAL, INSERT, VISUAL_CHARACTER, VISUAL_LINE, VISUAL_BLOCK, OPERATOR_PENDING, REPLACE }
     public enum Status { NOT_HANDLED, MODE_CHANGED, PENDING, COMMAND, CANCELLED, INVALID }
 
-    private enum Awaiting { NONE, G_PREFIX, FIND_TARGET, REPLACE_TARGET, REGISTER, MARK_SET, MARK_LINE, MARK_EXACT, TEXT_OBJECT, SEARCH_FORWARD, SEARCH_BACKWARD }
+    private enum Awaiting { NONE, G_PREFIX, SECTION_PREFIX, FIND_TARGET, REPLACE_TARGET, REGISTER, MARK_SET, MARK_LINE, MARK_EXACT, TEXT_OBJECT, SEARCH_FORWARD, SEARCH_BACKWARD }
 
     public static final class Command {
         public final String name;
@@ -142,6 +142,7 @@ public final class SoulKeysVimEngine {
         if (awaiting == Awaiting.FIND_TARGET) return findInput(token);
         if (awaiting == Awaiting.REPLACE_TARGET) return replaceInput(token);
         if (awaiting == Awaiting.G_PREFIX) return gInput(token, now);
+        if (awaiting == Awaiting.SECTION_PREFIX) return sectionInput(token);
         if (awaiting == Awaiting.TEXT_OBJECT) return textObjectInput(token);
 
         if (token.length() == 1 && token.charAt(0) >= '0' && token.charAt(0) <= '9') {
@@ -162,6 +163,7 @@ public final class SoulKeysVimEngine {
     private Result normalInput(String key, long now) {
         int n = effectiveCount();
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if ("[".equals(key) || "]".equals(key)) return begin(Awaiting.SECTION_PREFIX, key, now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if ("r".equals(key)) return begin(Awaiting.REPLACE_TARGET, "r", now);
         if ("m".equals(key)) return begin(Awaiting.MARK_SET, "m", now);
@@ -229,6 +231,7 @@ public final class SoulKeysVimEngine {
         }
         if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if ("[".equals(key) || "]".equals(key)) return begin(Awaiting.SECTION_PREFIX, key, now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if (SoulKeysVimKeymap.isMotion(key)) return completeOperator(key, null);
         return invalid();
@@ -253,6 +256,7 @@ public final class SoulKeysVimEngine {
         }
         if ("o".equals(key)) return action("visual-swap", n, null);
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if ("[".equals(key) || "]".equals(key)) return begin(Awaiting.SECTION_PREFIX, key, now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
         if ("p".equals(key) || "P".equals(key)) {
@@ -319,13 +323,15 @@ public final class SoulKeysVimEngine {
         awaiting = Awaiting.NONE;
         prefix = "";
         if (pendingOperator != null) {
-            if ("g".equals(key) || "e".equals(key) || "E".equals(key)) {
+            if (oneOf(key, "g", "e", "E", "_", "0", "^", "m", "M", "$", "j", "k")) {
                 return completeOperator("g" + key, null);
             }
             return invalid();
         }
         if ("g".equals(key)) return motion("gg");
-        if (oneOf(key, "e", "E", "j", "k")) return motion("g" + key);
+        if (oneOf(key, "e", "E", "j", "k", "_", "0", "^", "m", "M", "$")) {
+            return motion("g" + key);
+        }
         if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
         if (oneOf(key, "u", "U", "~")) {
             if (visual(mode)) {
@@ -348,6 +354,15 @@ public final class SoulKeysVimEngine {
             return result(Status.MODE_CHANGED, null);
         }
         return invalid();
+    }
+
+    private Result sectionInput(String key) {
+        String sequence = prefix + key;
+        if (!oneOf(sequence, "[[", "]]", "][", "[]")) return invalid();
+        if (pendingOperator != null) return completeOperator(sequence, null);
+        awaiting = Awaiting.NONE;
+        prefix = "";
+        return motion(sequence);
     }
 
     private Result textObjectInput(String key) {
