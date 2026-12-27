@@ -81,6 +81,9 @@ public final class SoulKeysVimEngine {
             return (awaiting == Awaiting.SEARCH_FORWARD ? "/" : "?")
                     + (searchQuery == null ? "" : searchQuery.toString());
         }
+        if (selectedRegister != null && awaiting == Awaiting.NONE && pendingOperator == null) {
+            return String.valueOf((char) 34) + selectedRegister;
+        }
         return pendingOperator == null ? prefix : pendingOperator + prefix;
     }
 
@@ -90,7 +93,7 @@ public final class SoulKeysVimEngine {
     }
 
     public synchronized boolean hasPending() {
-        return awaiting != Awaiting.NONE || pendingOperator != null || hasCount;
+        return awaiting != Awaiting.NONE || pendingOperator != null || selectedRegister != null || hasCount;
     }
 
     public synchronized Result dispatch(String key, long now) {
@@ -107,7 +110,7 @@ public final class SoulKeysVimEngine {
         if (awaiting == Awaiting.SEARCH_FORWARD || awaiting == Awaiting.SEARCH_BACKWARD) {
             return searchInput(token);
         }
-        if (awaiting == Awaiting.REGISTER) return registerInput(token);
+        if (awaiting == Awaiting.REGISTER) return registerInput(token, now);
         if (awaiting == Awaiting.MARK_SET) return markInput(token, "set-mark");
         if (awaiting == Awaiting.MARK_LINE) return markInput(token, "jump-mark-line");
         if (awaiting == Awaiting.MARK_EXACT) return markInput(token, "jump-mark-exact");
@@ -240,6 +243,13 @@ public final class SoulKeysVimEngine {
         if ("g".equals(key)) return motion("gg");
         if (oneOf(key, "e", "E", "j", "k")) return motion("g" + key);
         if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
+        if (oneOf(key, "u", "U", "~")) {
+            pendingOperator = "g" + key;
+            operatorCount = effectiveCount();
+            clearCount();
+            mode = Mode.OPERATOR_PENDING;
+            return result(Status.MODE_CHANGED, null);
+        }
         return invalid();
     }
 
@@ -253,6 +263,7 @@ public final class SoulKeysVimEngine {
             Mode source = mode;
             String register = selectedRegister;
             String operation = pendingOperator;
+            selectedRegister = null;
             clearPending();
             clearCount();
             if (operation == null) {
@@ -274,6 +285,7 @@ public final class SoulKeysVimEngine {
         Mode source = mode;
         String register = selectedRegister;
         String operation = pendingOperator;
+        selectedRegister = null;
         clearPending();
         clearCount();
         if (operation != null) {
@@ -288,17 +300,20 @@ public final class SoulKeysVimEngine {
     private Result replaceInput(String target) {
         if (isNamedControl(target) || target.length() == 0) return invalid();
         int n = effectiveCount();
+        String register = selectedRegister;
+        selectedRegister = null;
         clearPending();
         clearCount();
         return result(Status.COMMAND,
-                Command.action("replace-character", n, selectedRegister, target, mode));
+                Command.action("replace-character", n, register, target, mode));
     }
 
-    private Result registerInput(String register) {
+    private Result registerInput(String register, long now) {
         if (!SoulKeysVimKeymap.isRegister(register)) return invalid();
         selectedRegister = register;
         awaiting = Awaiting.NONE;
         prefix = "";
+        pendingSince = now;
         return result(Status.PENDING, null);
     }
 
@@ -326,7 +341,10 @@ public final class SoulKeysVimEngine {
             }
             return result(Status.PENDING, null);
         }
-        if (isNamedControl(key)) return result(Status.PENDING, null);
+        if ("Space".equals(key)) key = " ";
+        if (oneOf(key, "Enter", "Tab", "Delete", "Esc", "Ctrl-v")) {
+            return result(Status.PENDING, null);
+        }
         if (searchQuery != null && searchQuery.codePointCount(0, searchQuery.length()) < 256) {
             searchQuery.append(key);
         }
@@ -348,6 +366,7 @@ public final class SoulKeysVimEngine {
         String operation = pendingOperator;
         String register = selectedRegister;
         clearPending();
+        selectedRegister = null;
         clearCount();
         mode = Mode.NORMAL;
         return result(Status.COMMAND,
@@ -358,14 +377,17 @@ public final class SoulKeysVimEngine {
         int n = effectiveCount();
         Mode source = mode;
         String register = selectedRegister;
+        selectedRegister = null;
         clearCount();
         return result(Status.COMMAND, Command.motion(value, n, register, source));
     }
 
     private Result action(String name, int n, String target) {
         Mode source = mode;
+        String register = selectedRegister;
+        selectedRegister = null;
         clearCount();
-        return result(Status.COMMAND, Command.action(name, n, selectedRegister, target, source));
+        return result(Status.COMMAND, Command.action(name, n, register, target, source));
     }
 
     private Result enterVisual(Mode visualMode) {
@@ -383,6 +405,7 @@ public final class SoulKeysVimEngine {
 
     private Result invalid() {
         clearPending();
+        selectedRegister = null;
         clearCount();
         if (mode == Mode.OPERATOR_PENDING) mode = Mode.NORMAL;
         return result(Status.INVALID, null);
@@ -397,7 +420,7 @@ public final class SoulKeysVimEngine {
     }
 
     public synchronized boolean expire(long now, long timeoutMillis) {
-        if (awaiting == Awaiting.NONE && pendingOperator == null) return false;
+        if (awaiting == Awaiting.NONE && pendingOperator == null && selectedRegister == null) return false;
         long timeout = Math.max(0L, timeoutMillis);
         if (now < pendingSince || now - pendingSince < timeout) return false;
         clearPending();
@@ -478,6 +501,7 @@ public final class SoulKeysVimEngine {
         if ("Ctrl-v".equalsIgnoreCase(value) || "C-v".equalsIgnoreCase(value)) return "Ctrl-v";
         if ("Ctrl-r".equalsIgnoreCase(value) || "C-r".equalsIgnoreCase(value)) return "Ctrl-r";
         if ("Ctrl-[".equalsIgnoreCase(value) || "C-[".equalsIgnoreCase(value)) return "Ctrl-[";
+        if ("Space".equalsIgnoreCase(value) || " ".equals(key)) return " ";
         return value;
     }
 
