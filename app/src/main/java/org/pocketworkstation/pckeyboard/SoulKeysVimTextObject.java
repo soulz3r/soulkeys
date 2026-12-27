@@ -356,7 +356,7 @@ public final class SoulKeysVimTextObject {
             char ch = text.charAt(position++);
             if (quote != 0) {
                 if (ch == quote && !isEscaped(text, position - 1)) quote = 0;
-            } else if (ch == '"' || ch == ''') {
+            } else if (ch == '"' || ch == '\'') {
                 quote = ch;
             } else if (ch == '>') {
                 int end = position;
