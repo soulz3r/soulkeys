@@ -323,13 +323,13 @@ public final class SoulKeysVimEngine {
         awaiting = Awaiting.NONE;
         prefix = "";
         if (pendingOperator != null) {
-            if (oneOf(key, "g", "e", "E", "_", "0", "^", "m", "M", "$", "j", "k")) {
+            if (oneOf(key, "g", "e", "E", "_", "0", "^", "m", "M", "$", "j", "k", "o")) {
                 return completeOperator("g" + key, null);
             }
             return invalid();
         }
         if ("g".equals(key)) return motion("gg");
-        if (oneOf(key, "e", "E", "j", "k", "_", "0", "^", "m", "M", "$")) {
+        if (oneOf(key, "e", "E", "j", "k", "_", "0", "^", "m", "M", "$", "o")) {
             return motion("g" + key);
         }
         if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
