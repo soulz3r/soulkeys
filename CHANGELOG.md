@@ -1,19 +1,17 @@
 # Changelog
 
-## 0.0.8.5 — Independent Vim modal editing engine (development)
+## 0.0.8.5 — Readline-focused application and deferred editor modes
 
-- Route the on-screen Escape key through Vim instead of forwarding it to the host editor.
-- Preserve one stable Android input-session identity across per-key adapter instances, including rapid Insert bursts.
-- Start the dedicated Vim engine milestone on the published 0.0.8.4 baseline.
-- Specify the Normal, Insert, Replace, Visual and Operator-pending state model, composable counts, typed motions, operators, text objects, registers, marks, search, independent undo and dot-repeat in `docs/VIM.md`.
-- Require grapheme-safe cursor/edit boundaries, explicit Android editor capabilities, terminal ownership and strict password/no-personalized-learning protections.
-- Add the dedicated Vim Android editor adapter and route generated IME text, touch keys and hardware keys through the independent Vim executor.
-- Enable Vim in the Settings profile selector and expose Normal, Insert, Replace, Visual and Operator-pending status in the mode line.
-- Finalize Insert/Replace undo transactions and collapse Visual selections when the Android input session ends.
-- Extend host-JVM coverage for dot-repeat of Insert, change, replacement, linewise delete and case-operator changes; test previous-context marks and grapheme-aware search editing.
-- Add prepared-source assertions for independent Vim routing, privacy-safe editor access, Settings selection, mode-line reporting and lifecycle cleanup.
-- Source/JVM and prepared-source CI pass. Android compilation and physical-device acceptance remain required before this milestone can be called complete.
-
+- Keep Standard and Readline as the only editing modes exposed by the active application.
+- Keep Readline as the default mode and preserve the separation between keyboard layout and editing behaviour.
+- Preserve the Emacs and Vim implementations, their tests and their design contracts in source for future work, while disabling their application entry points.
+- Normalize legacy Emacs/Vim preferences and imported profiles to Readline.
+- Remove deferred editor selectors, guide entry points, home shortcuts, search results, deep-link destinations and mode-line branding from the active application.
+- Keep the active Readline guide free of deferred-engine comparison copy.
+- Archive deferred Emacs/Vim design documents under `docs/deferred/`.
+- Align prepared-source checks with the current Readline mode-line identity and absent deferred logo assets.
+- Split prepared-layout guide assertions into a focused module so the source-structure checks remain within their size limits.
+- Add a version-specific signed GitHub pre-release workflow and acceptance checklist for direct APK sideloading.
 
 ## 0.0.8.4 — Beginner-friendly editing tutorials and configuration (development)
 
