@@ -443,6 +443,8 @@ for marker in (
     "SoulKeysGuideLessonUi.addMetadata",
     "SoulKeysGuideLessonUi.addConfigurationActions",
     "promptForCommand(command, shortcut)",
+    "restoreCommand(command)",
+    "Remove all custom shortcuts",
     "Mark as reviewed",
     "lesson.whenToUse",
     "lesson.commonMistake",

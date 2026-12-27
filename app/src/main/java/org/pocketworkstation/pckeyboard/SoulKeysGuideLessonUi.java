@@ -60,14 +60,19 @@ final class SoulKeysGuideLessonUi {
         disableParams.topMargin = host.dp(5);
         parent.addView(disable, disableParams);
 
-        boolean customOnly = bindingStatus != null && bindingStatus.startsWith("Custom");
-        Button restore = host.action(customOnly
-                        ? "Remove custom shortcut " + shortcut
-                        : "Restore default for " + shortcut, false,
-                view -> host.settingsKeybindingActions.restore(shortcut));
-        LinearLayout.LayoutParams restoreParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(40));
-        restoreParams.topMargin = host.dp(5);
-        parent.addView(restore, restoreParams);
+        boolean hasOverrides = bindingStatus != null
+                && !"Built-in binding".equals(bindingStatus)
+                && !"Built-in Readline binding".equals(bindingStatus);
+        if (hasOverrides) {
+            boolean hasBuiltInCommand = SoulKeysKeymap.defaultBindings().containsValue(command);
+            Button restore = host.action(hasBuiltInCommand
+                            ? "Restore all built-in shortcuts"
+                            : "Remove all custom shortcuts", false,
+                    view -> host.settingsKeybindingActions.restoreCommand(command));
+            LinearLayout.LayoutParams restoreParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(40));
+            restoreParams.topMargin = host.dp(5);
+            parent.addView(restore, restoreParams);
+        }
     }
 }

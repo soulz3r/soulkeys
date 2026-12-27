@@ -71,4 +71,32 @@ final class SoulKeysSettingsKeybindingActions {
         SoulKeysKeymapStore.removeBinding(host.prefs, shortcut);
         host.renderPage(host.currentPage);
     }
+
+    void restoreCommand(String command) {
+        String normalizedCommand = SoulKeysKeymap.normalizeCommand(command);
+        if (normalizedCommand == null) return;
+
+        java.util.Map<String, String> defaults = SoulKeysKeymap.defaultBindings();
+        java.util.Map<String, String> custom =
+                SoulKeysKeymapStore.customBindings(host.prefs);
+        java.util.LinkedHashSet<String> shortcuts = new java.util.LinkedHashSet<String>();
+
+        for (java.util.Map.Entry<String, String> entry : defaults.entrySet()) {
+            if (normalizedCommand.equals(
+                    SoulKeysKeymap.normalizeCommand(entry.getValue()))
+                    && custom.containsKey(entry.getKey())) {
+                shortcuts.add(entry.getKey());
+            }
+        }
+        for (java.util.Map.Entry<String, String> entry : custom.entrySet()) {
+            if (normalizedCommand.equals(
+                    SoulKeysKeymap.normalizeCommand(entry.getValue()))) {
+                shortcuts.add(entry.getKey());
+            }
+        }
+        for (String shortcut : shortcuts) {
+            SoulKeysKeymapStore.removeBinding(host.prefs, shortcut);
+        }
+        host.renderPage(host.currentPage);
+    }
 }
