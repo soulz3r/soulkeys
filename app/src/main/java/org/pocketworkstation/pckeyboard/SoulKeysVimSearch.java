@@ -76,9 +76,40 @@ public final class SoulKeysVimSearch {
         int index = boundaryIndex(boundaries, cursor);
         if (index >= boundaries.length - 1 && index > 0) index--;
         if (index < 0 || index >= boundaries.length - 1) return null;
-        int wordClass = SoulKeysVimMotion.wordClassAt(
-                text, boundaries[index], false);
-        if (wordClass == 0 || wordClass == 3) return null;
+        int lineStart = SoulKeysVimMotion.lineStart(text, boundaries[index]);
+        int lineEnd = SoulKeysVimMotion.lineEnd(text, boundaries[index]);
+
+        int wordClass = SoulKeysVimMotion.wordClassAt(text, boundaries[index], false);
+        if (isKeywordClass(text, boundaries[index], wordClass)) {
+            return collectWord(text, boundaries, index, wordClass);
+        }
+
+        for (int scan = index + 1; scan < boundaries.length - 1
+                && boundaries[scan] < lineEnd; scan++) {
+            int candidateClass = SoulKeysVimMotion.wordClassAt(
+                    text, boundaries[scan], false);
+            if (isKeywordClass(text, boundaries[scan], candidateClass)) {
+                return collectWord(text, boundaries, scan, candidateClass);
+            }
+        }
+
+        if (wordClass != 0 && wordClass != 3) {
+            return collectWord(text, boundaries, index, wordClass);
+        }
+
+        for (int scan = index + 1; scan < boundaries.length - 1
+                && boundaries[scan] < lineEnd; scan++) {
+            int candidateClass = SoulKeysVimMotion.wordClassAt(
+                    text, boundaries[scan], false);
+            if (candidateClass != 0 && candidateClass != 3) {
+                return collectWord(text, boundaries, scan, candidateClass);
+            }
+        }
+        return null;
+    }
+
+    private static String collectWord(
+            String text, int[] boundaries, int index, int wordClass) {
         int first = index;
         int last = index + 1;
         while (first > 0 && SoulKeysVimMotion.wordClassAt(
@@ -86,6 +117,21 @@ public final class SoulKeysVimSearch {
         while (last < boundaries.length - 1 && SoulKeysVimMotion.wordClassAt(
                 text, boundaries[last], false) == wordClass) last++;
         return text.substring(boundaries[first], boundaries[last]);
+    }
+
+    private static boolean isKeywordClass(String text, int offset, int wordClass) {
+        if (wordClass == 1 || (wordClass >= 0x10000 && wordClass < 0x40000)) return true;
+        return offset >= 0 && offset < text.length()
+                && isExtendedPictographic(text.codePointAt(offset));
+    }
+
+    private static boolean isExtendedPictographic(int codePoint) {
+        return (codePoint >= 0x1F000 && codePoint <= 0x1FAFF)
+                || (codePoint >= 0x2300 && codePoint <= 0x23FF)
+                || (codePoint >= 0x2600 && codePoint <= 0x27BF)
+                || codePoint == 0x00A9 || codePoint == 0x00AE
+                || codePoint == 0x203C || codePoint == 0x2049
+                || codePoint == 0x2122 || codePoint == 0x2139;
     }
 
     private static Match find(String text, String query, int origin,
