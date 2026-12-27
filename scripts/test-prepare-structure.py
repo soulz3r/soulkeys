@@ -266,6 +266,17 @@ for filename, limit in JAVA_LIMITS.items():
     if line_count(path) > limit:
         fail(f"{filename} is {line_count(path)} lines; the limit is {limit}")
 
+vim_android_adapter_source = (
+    JAVA_SOURCE / "SoulKeysVimAndroidEditor.java").read_text(encoding="utf-8")
+for adapter_contract in (
+        "public boolean isTerminalOwned()",
+        "return terminalOwned;",
+        "SoulKeysVimEditor.isValid(current)"):
+    if adapter_contract not in vim_android_adapter_source:
+        fail("Vim Android editor adapter is missing contract: " + adapter_contract)
+if "if (!isValid(current)" in vim_android_adapter_source:
+    fail("Vim Android editor must qualify snapshot validation through its interface")
+
 motion_base_source = (JAVA_SOURCE / "SoulKeysMotionDrawingBase.java").read_text(
     encoding="utf-8")
 for helper in (
