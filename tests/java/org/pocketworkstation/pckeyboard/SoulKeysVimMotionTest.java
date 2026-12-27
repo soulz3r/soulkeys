@@ -273,8 +273,16 @@ final class SoulKeysVimMotionTest {
                 "][ targets the next first-column closing brace");
         move = SoulKeysVimMotion.move(sectionText, sectionText.length() - 1,
                 "[]", 1, -1, false);
-        check(move.found && move.target == sectionText.indexOf(".SH third"),
-                "[] targets the nearest previous section or closing brace");
+        check(move.found && move.target == sectionText.lastIndexOf('}'),
+                "[] targets the previous first-column closing brace");
+        String braceOnly = "start\n.SH section\nbody\n}\nend";
+        move = SoulKeysVimMotion.move(braceOnly, 0, "][", 1, -1, false);
+        check(move.found && move.target == braceOnly.indexOf('}'),
+                "][ skips section headings and finds only a closing brace");
+        move = SoulKeysVimMotion.move(braceOnly, braceOnly.length() - 1,
+                "[]", 1, -1, false);
+        check(move.found && move.target == braceOnly.indexOf('}'),
+                "[] skips section headings when searching backward");
         move = SoulKeysVimMotion.move(
                 "First sentence.) Next sentence!\n\nThird.", 0, ")", 1, -1, false);
         check(move.target == 17 && !move.inclusive,
