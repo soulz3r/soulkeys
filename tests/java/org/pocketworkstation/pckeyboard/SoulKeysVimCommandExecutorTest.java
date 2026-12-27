@@ -340,10 +340,10 @@ final class SoulKeysVimCommandExecutorTest {
 
     private static void testSearchAndMarks() {
         SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
-        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("one two two", 0);
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("one\ntwo\ntwo", 0);
         key(executor, editor, "m", 1L);
         key(executor, editor, "a", 2L);
-        key(executor, editor, "w", 3L);
+        key(executor, editor, "j", 3L);
         check(executor.marks().get('a') == 0,
                 "ma stores a session mark at the current text offset");
         SoulKeysVimCommandExecutor.Dispatch markJump = key(executor, editor, "'", 5L);
