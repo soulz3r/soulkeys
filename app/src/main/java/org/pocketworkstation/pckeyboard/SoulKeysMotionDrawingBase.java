@@ -118,6 +118,26 @@ abstract class SoulKeysMotionDrawingBase {
         paint.setAlpha(255);
     }
 
+    protected long pressDownDuration(String selectedStyle) {
+        if ("off".equals(selectedStyle)) return 0L;
+        if ("spring".equals(selectedStyle)) return 245L;
+        if ("impact".equals(selectedStyle)) return 68L;
+        if ("soft".equals(selectedStyle)) return 112L;
+        if ("bounce".equals(selectedStyle)) return 96L;
+        if ("pulse".equals(selectedStyle)) return 235L;
+        return 96L;
+    }
+
+    protected long pressUpDuration(String selectedStyle) {
+        if ("off".equals(selectedStyle)) return 0L;
+        if ("spring".equals(selectedStyle)) return 215L;
+        if ("impact".equals(selectedStyle)) return 150L;
+        if ("soft".equals(selectedStyle)) return 150L;
+        if ("bounce".equals(selectedStyle)) return 205L;
+        if ("pulse".equals(selectedStyle)) return 185L;
+        return 185L;
+    }
+
     protected long popupEntryDuration(String selectedStyle) {
         if ("bounce".equals(selectedStyle)) return 330L;
         if ("elastic".equals(selectedStyle)) return 300L;
