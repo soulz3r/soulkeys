@@ -191,6 +191,12 @@ public final class SoulKeysVimMotion {
         return unsupported(cursor, goalColumn);
     }
 
+    public static Range createRange(int start, int end, RangeKind kind) {
+        int safeStart = Math.max(0, start);
+        int safeEnd = Math.max(safeStart, end);
+        return new Range(safeStart, safeEnd, kind == null ? RangeKind.CHARACTERWISE : kind);
+    }
+
     public static Range operatorRange(String text, int point, Move move) {
         if (text == null || move == null || !move.supported || !move.found
                 || point < 0 || point > text.length()) return null;
