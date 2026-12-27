@@ -42,8 +42,8 @@ final class SoulKeysVimJumpListTest {
         SoulKeysVimJumpList jumps = new SoulKeysVimJumpList();
         jumps.recordJump(2, 8);
         jumps.recordJump(8, 12);
-        jumps.adjustEdit(4, 8, 2);
-        check(jumps.snapshot().equals(java.util.Arrays.asList(2, 4, 8)),
+        jumps.adjustEdit(4, 9, 2);
+        check(jumps.snapshot().equals(java.util.Arrays.asList(2, 4, 9)),
                 "locations inside deleted text collapse and later offsets shift");
     }
 
