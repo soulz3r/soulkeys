@@ -10,6 +10,7 @@ final class SoulKeysVimCommandExecutorTest {
     static void run() {
         testInsertAndUndoGrouping();
         testOperatorsAndRegisters();
+        testDotRepeatLinewiseDelete();
         testTextObjectsAndChangeTransactions();
         testVisualSelection();
         testPutAndReplaceMode();
@@ -293,7 +294,6 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "w", 3L);
         check(executor.marks().get('a') == 0,
                 "ma stores a session mark at the current text offset");
-        key(executor, editor, "w", 4L);
         key(executor, editor, "'", 5L);
         key(executor, editor, "a", 6L);
         check(editor.cursor() == 0, "apostrophe jumps to the mark's logical line");
