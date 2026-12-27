@@ -39,6 +39,31 @@ final class SoulKeysVimTextObjectTest {
         selection = SoulKeysVimTextObject.select("one two three", 1, "iw", 2);
         check(selection.found && selection.range.start == 0 && selection.range.end == 7,
                 "a counted inner-word object spans the requested number of words");
+        selection = SoulKeysVimTextObject.select("hello, world", 5, "iw", 1);
+        check(selection.found
+                        && "hello, world".substring(
+                                selection.range.start, selection.range.end).equals(","),
+                "iw treats punctuation runs as small words");
+        selection = SoulKeysVimTextObject.select("hello, world", 5, "aw", 1);
+        check(selection.found
+                        && "hello, world".substring(
+                                selection.range.start, selection.range.end).equals(", "),
+                "aw includes the separator following a punctuation word");
+        selection = SoulKeysVimTextObject.select("hello   world", 6, "iw", 1);
+        check(selection.found
+                        && "hello   world".substring(
+                                selection.range.start, selection.range.end).equals("   "),
+                "iw on whitespace selects the contiguous whitespace run");
+        selection = SoulKeysVimTextObject.select("hello   world", 6, "aw", 1);
+        check(selection.found
+                        && "hello   world".substring(
+                                selection.range.start, selection.range.end).equals("   world"),
+                "aw on whitespace includes the following word");
+        selection = SoulKeysVimTextObject.select("latin漢字😀,x", 5, "iw", 1);
+        check(selection.found
+                        && "latin漢字😀,x".substring(
+                                selection.range.start, selection.range.end).equals("漢字"),
+                "iw uses Unicode word classes instead of merging unlike scripts");
     }
 
     private static void testQuotes() {
