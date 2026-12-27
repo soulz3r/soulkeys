@@ -233,7 +233,7 @@ final class SoulKeysSettingsUiComponents {
         parent.addView(card, params);
     }
 
-    private void updateSoundPackChoices(LinearLayout parent, String selectedValue) {
+    void updateSoundPackChoices(LinearLayout parent, String selectedValue) {
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
             if (!(child instanceof LinearLayout)) continue;
