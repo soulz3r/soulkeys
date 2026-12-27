@@ -126,6 +126,20 @@ ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.jav
 if not ime_path.is_file():
     sys.exit("Missing prepared input-method command adapter.")
 ime_source = ime_path.read_text(encoding="utf-8")
+globe_route = `if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
+                    showInputMethodPicker();
+                } else {
+                    Intent settings = new Intent(this, SoulKeysSettingsActivity.class);
+                    settings.putExtra(SoulKeysSettingsActivity.PAGE_EXTRA,
+                            SoulKeysSettingsActivity.PAGE_KEYBOARD);
+                    settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(settings);
+                }`;
+if globe_route not in ime_source:
+    sys.exit("Mode-line globe must open SoulKeys keyboard settings on tap and Android's IME picker on long-press.")
+if "toggleLanguage(false, true);" in ime_source[ime_source.find("if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE)"):]:
+    sys.exit("Mode-line globe tap must not silently cycle input languages.")
+
 for marker in (
     "private void reportSoulKeysGuidePracticeCommand(",
     'reportSoulKeysGuidePracticeCommand(ic, command);',
