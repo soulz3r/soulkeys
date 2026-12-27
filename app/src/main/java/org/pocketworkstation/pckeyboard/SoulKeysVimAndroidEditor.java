@@ -138,7 +138,8 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
             if (!connection.setSelection(0, current.text.length())) return false;
             if (!connection.commitText(replacement, 1)) return false;
             revision++;
-            return connection.setSelection(selectionStart, selectionEnd);
+            connection.setSelection(selectionStart, selectionEnd);
+            return true;
         } catch (RuntimeException error) {
             return false;
         } finally {
@@ -170,7 +171,8 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
             previousStart = edit.start;
         }
         return replaceDocument(current.text, updated.toString(),
-                current.selectionStart, current.selectionEnd);
+                Math.min(current.selectionStart, updated.length()),
+                Math.min(current.selectionEnd, updated.length()));
     }
 
     @Override
