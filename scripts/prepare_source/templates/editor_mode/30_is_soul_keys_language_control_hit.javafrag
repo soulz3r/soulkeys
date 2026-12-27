@@ -47,7 +47,7 @@
 
     private int getSoulKeysModeLineSuggestionIndex(int x) {
         String[] suggestions = soulKeysModeLineSuggestions();
-        int shown = Math.min(4, suggestions.length);
+        int shown = Math.min(3, suggestions.length);
         if (shown == 0) return -1;
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return -1;
@@ -67,7 +67,7 @@
             boolean showLanguage = visible != null && visible.contains("language");
             float contentLeft = panelLeft + 9.0f * density;
             float right = panelLeft + panelWidth
-                    - (showLanguage ? 47.3f : 25.3f) * density;
+                    - (showLanguage ? 47.3f : 7.0f) * density;
             float left = contentLeft + Math.max(0.0f, right - contentLeft) * 0.54f;
             if (right <= left || x < left || x >= right) return -1;
             float chipGap = 2.0f * density;
@@ -89,7 +89,7 @@
 
     private boolean executeSoulKeysModeLineSuggestion(int index) {
         String[] suggestions = soulKeysModeLineSuggestions();
-        if (index < 0 || index >= Math.min(4, suggestions.length)) return false;
+        if (index < 0 || index >= Math.min(3, suggestions.length)) return false;
         String[] chords = suggestions[index].trim().split("\\s+");
         if (chords.length == 0) return false;
         String chord = chords[chords.length - 1];
