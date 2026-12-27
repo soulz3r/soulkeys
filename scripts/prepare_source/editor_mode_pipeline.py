@@ -31,6 +31,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     field_add = field_anchor + '''
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
+    private String mSoulKeysInputIdentity = "";
     private String mSoulKeysKillBuffer = "";
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
     private final SoulKeysEmacsCommandExecutor mSoulKeysEmacsCommandExecutor =
