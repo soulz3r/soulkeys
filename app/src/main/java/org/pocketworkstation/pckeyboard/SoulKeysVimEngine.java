@@ -235,6 +235,11 @@ public final class SoulKeysVimEngine {
     }
 
     private Result operatorInput(String key, long now) {
+        if (("gu".equals(pendingOperator) && "u".equals(key))
+                || ("gU".equals(pendingOperator) && "U".equals(key))
+                || ("g~".equals(pendingOperator) && "~".equals(key))) {
+            return completeOperator("line", null);
+        }
         if (SoulKeysVimKeymap.isOperator(key)) {
             if (!pendingOperator.equals(key)) return invalid();
             return completeOperator("line", null);

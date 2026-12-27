@@ -135,6 +135,34 @@ final class SoulKeysVimEngineTest {
         result = key(engine, "w", 45L);
         check(result.command.count == SoulKeysVimKeymap.MAX_COUNT,
                 "motion counts saturate at the documented safe maximum");
+
+        engine.reset();
+        key(engine, "g", 50L);
+        key(engine, "u", 51L);
+        result = key(engine, "u", 52L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "gu".equals(result.command.operator)
+                        && "line".equals(result.command.motion)
+                        && result.mode == SoulKeysVimEngine.Mode.NORMAL,
+                "guu parses as a linewise lowercase operator");
+
+        engine.reset();
+        key(engine, "g", 60L);
+        key(engine, "U", 61L);
+        result = key(engine, "U", 62L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "gU".equals(result.command.operator)
+                        && "line".equals(result.command.motion),
+                "gUU parses as a linewise uppercase operator");
+
+        engine.reset();
+        key(engine, "g", 70L);
+        key(engine, "~", 71L);
+        result = key(engine, "~", 72L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "g~".equals(result.command.operator)
+                        && "line".equals(result.command.motion),
+                "g~~ parses as a linewise case-toggle operator");
     }
 
     private static void testTextObjectsAndRegisters() {

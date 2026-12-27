@@ -205,6 +205,17 @@ public final class SoulKeysVimCommandExecutor {
         }
 
         if (parsed.status == SoulKeysVimEngine.Status.MODE_CHANGED
+                && isVisual(beforeMode) && !isVisual(parsed.mode)) {
+            int cursor = visualActive >= 0 ? visualActive
+                    : before == null ? -1 : before.point();
+            clearVisualState();
+            resetPreferredColumn();
+            if (before == null) return new Dispatch(parsed, SoulKeysCommandResult.UNSUPPORTED);
+            return new Dispatch(parsed, editor.setSelection(cursor, cursor)
+                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
+        }
+
+        if (parsed.status == SoulKeysVimEngine.Status.MODE_CHANGED
                 && isVisual(parsed.mode)) {
             if (before == null) return new Dispatch(parsed, SoulKeysCommandResult.UNSUPPORTED);
             if (!isVisual(beforeMode)) {

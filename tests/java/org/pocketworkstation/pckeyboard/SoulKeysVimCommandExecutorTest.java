@@ -306,6 +306,42 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "U", 32L);
         check("ABCd".equals(editor.text()),
                 "Visual U uppercases the selected character range");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcdef", 1);
+        key(executor, editor, "v", 40L);
+        key(executor, editor, "l", 41L);
+        SoulKeysCommandResult exitVisual = key(executor, editor, "v", 42L).result;
+        check(exitVisual == SoulKeysCommandResult.EXECUTED
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && !editor.snapshot().hasSelection()
+                        && editor.cursor() == 2,
+                "toggling Visual mode off collapses the selection at the active endpoint");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("AbC\nNext\nTAIL", 1);
+        key(executor, editor, "g", 50L);
+        key(executor, editor, "u", 51L);
+        key(executor, editor, "u", 52L);
+        check("abc\nNext\nTAIL".equals(editor.text())
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "guu lowercases the current logical line");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("AbC\nNext\nTAIL", 1);
+        key(executor, editor, "g", 60L);
+        key(executor, editor, "U", 61L);
+        key(executor, editor, "U", 62L);
+        check("ABC\nNext\nTAIL".equals(editor.text()),
+                "gUU uppercases the current logical line");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("AbC\nNext\nTAIL", 1);
+        key(executor, editor, "g", 70L);
+        key(executor, editor, "~", 71L);
+        key(executor, editor, "~", 72L);
+        check("aBc\nNext\nTAIL".equals(editor.text()),
+                "g~~ toggles the case of the current logical line");
     }
 
     private static void testVisualBlockEditing() {
