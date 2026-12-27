@@ -195,8 +195,11 @@ final class SoulKeysVimEngineTest {
         key(engine, "k", 32L);
         key(engine, "Enter", 33L);
         result = engine.dispatch("Enter", 34L);
-        check(result.status == SoulKeysVimEngine.Status.NOT_HANDLED,
-                "search acceptance clears its prompt rather than leaving stale pending state");
+        check(result.status == SoulKeysVimEngine.Status.INVALID
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && !engine.hasPending()
+                        && engine.pendingSequence().isEmpty(),
+                "search acceptance clears its prompt and returns to a clean Normal state");
     }
 
     private static void testVisualAndCancellation() {
