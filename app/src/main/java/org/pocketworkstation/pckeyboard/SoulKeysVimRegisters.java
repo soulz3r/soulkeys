@@ -111,7 +111,8 @@ public final class SoulKeysVimRegisters {
                         ? Kind.BLOCKWISE
                         : (previous.kind == Kind.LINEWISE || value.kind == Kind.LINEWISE
                             ? Kind.LINEWISE : Kind.CHARACTERWISE));
-            named.put(name, new Value(text, kind));
+            named.put(name, new Value(text, kind,
+                    Math.max(previous == null ? 0 : previous.width, value.width)));
             return;
         }
         if (key >= 'a' && key <= 'z') {
