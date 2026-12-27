@@ -76,6 +76,7 @@ public final class SoulKeysVimCommandExecutor {
     private SoulKeysVimEditor.Snapshot insertBefore;
     private boolean insertTransaction;
     private String insertIdentity = "";
+    private ArrayList<Integer> blockInsertPositions;
     private ChangeRecipe lastChange;
 
     private static final class ChangeRecipe {
@@ -190,6 +191,11 @@ public final class SoulKeysVimCommandExecutor {
         if (isInsertAction(command.name)) {
             return enterInsert(command, editor, before);
         }
+        if ("block-insert-start".equals(command.name)
+                || "block-insert-end".equals(command.name)) {
+            return startBlockInsert(editor, before,
+                    "block-insert-end".equals(command.name));
+        }
         if ("replace-mode".equals(command.name)) {
             if (before != null) beginInsertTransaction(before);
             return SoulKeysCommandResult.EXECUTED;
@@ -273,6 +279,9 @@ public final class SoulKeysVimCommandExecutor {
             SoulKeysVimEditor editor, SoulKeysVimEditor.Snapshot before) {
         if (before == null || !editor.isWritable()) return before == null
                 ? SoulKeysCommandResult.UNSUPPORTED : SoulKeysCommandResult.FAILED;
+        if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_BLOCK) {
+            return executeVisualBlockOperator(command, editor, before);
+        }
         SoulKeysVimMotion.Range range = resolveOperatorRange(command, before);
         if (range == null) return SoulKeysCommandResult.NO_OP;
         int start = range.start;
@@ -582,6 +591,9 @@ public final class SoulKeysVimCommandExecutor {
     private SoulKeysCommandResult insertInput(SoulKeysVimEngine.Command command,
             SoulKeysVimEditor editor, SoulKeysVimEngine.Mode inputMode) {
         String value = command.target == null ? "" : command.target;
+        if (blockInsertPositions != null) {
+            return applyBlockInsertInput(value, editor);
+        }
         if ("Enter".equals(value)) value = "\n";
         else if ("Tab".equals(value)) value = "\t";
         else if ("Space".equals(value)) value = " ";
@@ -678,6 +690,7 @@ public final class SoulKeysVimCommandExecutor {
         insertBefore = null;
         insertTransaction = false;
         insertIdentity = "";
+        blockInsertPositions = null;
     }
 
     private SoulKeysCommandResult changeRangeToInsert(SoulKeysVimEditor.Snapshot before,
@@ -1129,6 +1142,7 @@ public final class SoulKeysVimCommandExecutor {
         insertBefore = null;
         insertTransaction = false;
         insertIdentity = "";
+        blockInsertPositions = null;
         lastChange = null;
     }
 
