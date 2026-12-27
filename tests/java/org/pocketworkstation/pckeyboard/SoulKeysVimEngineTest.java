@@ -18,6 +18,8 @@ final class SoulKeysVimEngineTest {
         testFindReplaceAndSearch();
         testGraphemeAwareSearchEditing();
         testVisualAndCancellation();
+        testEscapeIsAlwaysConsumed();
+        testStalePrefixGeneration();
         testPrefixesAndTimeout();
     }
 
@@ -256,6 +258,40 @@ final class SoulKeysVimEngineTest {
         check(result.status == SoulKeysVimEngine.Status.INVALID
                         && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
                 "invalid multi-key commands clear pending parser state safely");
+    }
+
+    private static void testEscapeIsAlwaysConsumed() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        SoulKeysVimEngine.Result result = key(engine, "Esc", 1L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && result.consumed()
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "Escape is consumed in idle Normal mode and cannot fall through to LatinIME");
+
+        key(engine, "g", 2L);
+        result = key(engine, "Esc", 3L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && !engine.hasPending(),
+                "Escape cancels an incomplete prefix and remains owned by Vim");
+
+        key(engine, "i", 4L);
+        result = key(engine, "Esc", 5L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "Escape exits Insert mode through the same consumed path");
+    }
+
+    private static void testStalePrefixGeneration() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        SoulKeysVimEngine.Result first = key(engine, "g", 10L);
+        long oldGeneration = first.pendingGeneration;
+        key(engine, "z", 11L);
+        SoulKeysVimEngine.Result replacement = key(engine, "g", 12L);
+        check("g".equals(replacement.pendingSequence)
+                        && replacement.pendingGeneration != oldGeneration
+                        && replacement.pendingGeneration == engine.pendingGeneration(),
+                "a replacement pending prefix receives a distinct timeout generation");
     }
 
     private static void testPrefixesAndTimeout() {
