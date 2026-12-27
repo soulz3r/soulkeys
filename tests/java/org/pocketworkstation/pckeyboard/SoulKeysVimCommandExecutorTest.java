@@ -9,6 +9,7 @@ final class SoulKeysVimCommandExecutorTest {
 
     static void run() {
         testInsertAndUndoGrouping();
+        testFinishSession();
         testOperatorsAndRegisters();
         testDotRepeatLinewiseDelete();
         testTextObjectsAndChangeTransactions();
@@ -60,6 +61,31 @@ final class SoulKeysVimCommandExecutorTest {
         key(executor, editor, "Esc", 12L);
         check("ca!t".equals(editor.text()),
                 "a enters Insert after the cursor grapheme");
+    }
+
+    private static void testFinishSession() {
+        SoulKeysVimCommandExecutor executor = new SoulKeysVimCommandExecutor();
+        SoulKeysVimFakeEditor editor = new SoulKeysVimFakeEditor("cat", 1);
+        key(executor, editor, "i", 1L);
+        key(executor, editor, "X", 2L);
+        executor.finishSession(editor);
+        check(executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && executor.undoDepth() == 1
+                        && "cXat".equals(editor.text()),
+                "ending an Insert session finalizes one undo transaction and returns to Normal");
+        key(executor, editor, "u", 3L);
+        check("cat".equals(editor.text()),
+                "the finalized input-session transaction remains undoable");
+
+        executor.reset();
+        editor = new SoulKeysVimFakeEditor("abcdef", 1);
+        key(executor, editor, "v", 10L);
+        key(executor, editor, "l", 11L);
+        check(editor.snapshot().hasSelection(), "Visual test has an active selection");
+        executor.finishSession(editor);
+        check(!editor.snapshot().hasSelection()
+                        && executor.engine().mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "ending a Visual session collapses its host selection safely");
     }
 
     private static void testOperatorsAndRegisters() {
