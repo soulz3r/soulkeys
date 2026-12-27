@@ -137,11 +137,11 @@ final class SoulKeysVimTextObjectTest {
                 "aB includes the braces around a block");
 
         text = "wrap <node>value</node> tail";
-        selection = SoulKeysVimTextObject.select(text, 13, "i<", 1);
+        selection = SoulKeysVimTextObject.select(text, 7, "i<", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
                         .equals("node"),
                 "i< selects the contents of the nearest angle block");
-        selection = SoulKeysVimTextObject.select(text, 13, "a>", 1);
+        selection = SoulKeysVimTextObject.select(text, 7, "a>", 1);
         check(selection.found && text.substring(selection.range.start, selection.range.end)
                         .equals("<node>"),
                 "a> is an alias for the around angle block");
