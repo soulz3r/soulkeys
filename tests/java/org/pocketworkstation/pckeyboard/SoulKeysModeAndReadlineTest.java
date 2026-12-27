@@ -381,6 +381,6 @@ final class SoulKeysModeAndReadlineTest {
     }
 
     static void run() {
-        runBody;
+        runBody();
     }
 }
