@@ -50,6 +50,14 @@ The user's 500,000-line request is treated as a desire for a substantial product
 
 ## Session entries
 
+### 2026-12-28 00:46 +06:00 — timestamp field declaration completed
+
+- **Task:** Finish the mode-line long-press state lifecycle audit.
+- **Finding:** The timestamp was referenced by the generated `LatinIME` methods but was not declared in the class fields injected by `editor_mode_pipeline.py`. The prior route therefore had a second source-level defect beyond missing key-down capture.
+- **Changes:** Added `private long mSoulKeysModeLinePressTime;` to the generated IME field block and reset it when a new editor session starts, when input finishes, and on cancellation. Added a prepared-source assertion for the field declaration.
+- **Verification:** Inspected the exact field injection anchor, input-session reset block, finish-input block, press callback and release handler. Source now contains the declaration, assignment and resets. No local compile/test or device test has been run.
+- **Next:** Continue the renderer/hit-region audit, then run the focused JVM and prepared-source suites as soon as a local checkout is available.
+
 ### 2026-12-28 00:42 +06:00 — globe remains fixed when label is hidden
 
 - **Task:** Complete the default-preset globe visibility audit.
