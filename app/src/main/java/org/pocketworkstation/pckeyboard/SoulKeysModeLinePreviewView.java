@@ -104,10 +104,9 @@ final class SoulKeysModeLinePreviewView extends View {
         float unit = Math.max(1.0f, density);
         float centerY = panel.centerY();
         float contentLeft = panel.left + 9.0f * unit;
-        float contentRight = panel.right - (language == null ? 7.0f : 27.0f) * unit;
         SoulKeysModeLine.Component language =
                 display.component(SoulKeysModeLine.ComponentId.LANGUAGE);
-        if (language != null) contentRight -= 18.0f * unit;
+        float contentRight = panel.right - (language == null ? 7.0f : 45.0f) * unit;
         SoulKeysModeLine.Component suggestions =
                 display.component(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         float suggestionLeft = contentLeft
