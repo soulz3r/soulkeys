@@ -267,6 +267,12 @@ readline_source = (JAVA_SOURCE / "SoulKeysReadline.java").read_text(encoding="ut
 if "Edit(int deleteBefore, int deleteAfter, String replacement, String deletedText)" not in readline_source:
     fail("Readline edit constructor must be package-visible to editing helpers")
 
+readline_search_source = (JAVA_SOURCE / "SoulKeysReadlineSearch.java").read_text(
+    encoding="utf-8")
+if "static int matchEndIgnoreCase(String text, int start, String query)" not in (
+        readline_search_source):
+    fail("Readline search match helper must be package-visible to the facade")
+
 guide_practice_source = (JAVA_SOURCE / "SoulKeysGuidePractice.java").read_text(
     encoding="utf-8")
 if "static EditorState parse(String marked)" not in guide_practice_source:

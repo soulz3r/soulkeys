@@ -45,7 +45,7 @@ final class SoulKeysReadlineSearch {
             return -1;
         }
 
-        private static int matchEndIgnoreCase(String text, int start, String query) {
+        static int matchEndIgnoreCase(String text, int start, String query) {
             if (start < 0 || start > text.length()
                     || (start > 0 && start < text.length()
                     && Character.isLowSurrogate(text.charAt(start)))) return -1;
