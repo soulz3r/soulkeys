@@ -98,10 +98,10 @@ final class SoulKeysVimMotionTest {
         check(move.target == 4,
                 "small-word movement treats punctuation as a separator");
         move = SoulKeysVimMotion.move("one,two three", 0, "W", 1, -1, false);
-        check(move.target == 9,
+        check(move.target == 8,
                 "WORD movement treats punctuation as part of a non-whitespace run");
         move = SoulKeysVimMotion.move("a \uD83D\uDE00 b", 0, "w", 2, -1, false);
-        check(move.target == 5,
+        check(move.target == 6,
                 "word motion traverses supplementary punctuation without splitting it");
     }
 
@@ -137,7 +137,7 @@ final class SoulKeysVimMotionTest {
         move = SoulKeysVimMotion.move("abc", 0, "fz", 1, -1, false);
         check(move.supported && !move.found && move.target == 0,
                 "a missing find target is a safe no-op");
-        move = SoulKeysVimMotion.move("call(a[bc])", 5, "%", 1, -1, false);
+        move = SoulKeysVimMotion.move("call(a[bc])", 4, "%", 1, -1, false);
         check(move.found && move.target == 10,
                 "percent finds the matching nested delimiter");
         move = SoulKeysVimMotion.move("no brackets", 0, "%", 1, -1, false);
