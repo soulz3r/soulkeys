@@ -767,6 +767,15 @@ final class SoulKeysVimCommandExecutorTest {
         check(key(executor,editor,"j",7L).result==SoulKeysCommandResult.UNSUPPORTED
                         &&editor.cursor()==1,
                 "visual-row motions remain unsupported without an opted-in editor bridge");
+
+        executor.reset();
+        editor=new SoulKeysVimFakeEditor("abcdef",1);
+        editor.setViewport(viewportFor(editor.snapshot()));
+        key(executor,editor,"Ctrl-v",8L);
+        key(executor,editor,"g",9L);
+        check(key(executor,editor,"j",10L).result==SoulKeysCommandResult.UNSUPPORTED
+                        &&executor.engine().mode()==SoulKeysVimEngine.Mode.VISUAL_BLOCK,
+                "visual-row motions do not corrupt logical-line block selection state");
     }
 
     private static SoulKeysVimViewport viewportFor(SoulKeysVimEditor.Snapshot s) {

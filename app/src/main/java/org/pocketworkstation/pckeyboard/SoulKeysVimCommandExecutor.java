@@ -293,6 +293,8 @@ public final class SoulKeysVimCommandExecutor {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             String motion = resolveFindRepeatMotion(command.motion);
             if (motion == null) return SoulKeysCommandResult.NO_OP;
+            if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_BLOCK
+                    && isViewportMotion(motion)) return SoulKeysCommandResult.UNSUPPORTED;
             if ("j".equals(motion) || "k".equals(motion)) {
                 int origin = pointForCommand(command, before);
                 if (verticalMotionCursor != origin || verticalMotionText == null
