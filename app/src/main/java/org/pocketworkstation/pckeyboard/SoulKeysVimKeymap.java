@@ -27,7 +27,7 @@ public final class SoulKeysVimKeymap {
             "delete-to-line-end", "change-to-line-end", "yank-line",
             "substitute-character", "substitute-line", "replace-character",
             "join-lines", "toggle-case-character", "put-after", "put-before",
-            "undo", "redo", "repeat-change",
+            "undo", "redo", "repeat-change", "jump-older", "jump-newer",
             "search-next", "search-previous", "search-word-forward",
             "search-word-backward", "set-mark", "jump-mark-line",
             "jump-mark-exact", "search-begin-forward", "search-begin-backward",
