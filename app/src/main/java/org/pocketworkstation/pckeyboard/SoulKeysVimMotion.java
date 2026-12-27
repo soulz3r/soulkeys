@@ -299,6 +299,10 @@ public final class SoulKeysVimMotion {
     }
 
     public static Range operatorRange(String text, int point, Move move) {
+        return operatorRange(text, point, move, null);
+    }
+
+    public static Range operatorRange(String text, int point, Move move, String motion) {
         if (text == null || move == null || !move.supported || !move.found
                 || point < 0 || point > text.length()) return null;
         int cursor = snapToBoundary(text, point);
@@ -312,7 +316,8 @@ public final class SoulKeysVimMotion {
             if (afterEnd >= 0) end = afterEnd;
             return new Range(start, end, RangeKind.LINEWISE);
         }
-        if (!move.inclusive && target > cursor
+        if (!SoulKeysVimMotionRegistry.requiresSemanticProvider(motion)
+                && !move.inclusive && target > cursor
                 && target == lineStart(text, target)
                 && lineNumber(text, target) > lineNumber(text, cursor)) {
             int firstLine = lineNumber(text, cursor);
