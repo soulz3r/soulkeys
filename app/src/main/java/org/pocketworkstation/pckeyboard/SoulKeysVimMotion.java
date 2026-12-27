@@ -918,10 +918,10 @@ public final class SoulKeysVimMotion {
         starts.add(firstNonBlank(text, 0, firstLineEnd));
         for (int position = 0; position < text.length();) {
             int line = lineStart(text, position);
-            if (position == line && isParagraphBoundaryLine(text, line)) {
+            if (position == line && isEmptyLogicalLineAt(text, line)) {
                 int nextLine = nextLineStart(text, lineEnd(text, line));
                 if (nextLine >= 0) {
-                    while (nextLine >= 0 && isParagraphBoundaryLine(text, nextLine)) {
+                    while (nextLine >= 0 && isEmptyLogicalLineAt(text, nextLine)) {
                         nextLine = nextLineStart(text, lineEnd(text, nextLine));
                     }
                     if (nextLine >= 0) {
@@ -990,13 +990,14 @@ public final class SoulKeysVimMotion {
         int offset = snapToBoundary(text, Math.max(0, point));
         if (offset >= text.length()) return -1;
         while (offset < text.length()
-                && !isOpen(text.codePointAt(offset))
-                && !isClose(text.codePointAt(offset))) {
+                && (!isOpen(text.codePointAt(offset))
+                    && !isClose(text.codePointAt(offset))
+                    || isEscapedDelimiter(text, offset))) {
             int next = nextBoundary(text, offset);
             if (next <= offset) return -1;
             offset = next;
         }
-        if (offset >= text.length() || isEscapedDelimiter(text, offset)) return -1;
+        if (offset >= text.length()) return -1;
         int cp = text.codePointAt(offset);
         int direction = isOpen(cp) ? 1 : -1;
         int depth = 0;
