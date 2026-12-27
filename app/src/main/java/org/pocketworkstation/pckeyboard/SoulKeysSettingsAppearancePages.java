@@ -109,6 +109,9 @@ final class SoulKeysSettingsAppearancePages {
 
         LinearLayout row = null;
         int column = 0;
+        ArrayList<Button> paletteButtons = new ArrayList<Button>();
+        ArrayList<String> paletteIds = new ArrayList<String>();
+        ArrayList<String> paletteLabels = new ArrayList<String>();
         for (String[] palette : palettes) {
             String id = palette[0];
             if (!"All".equals(host.appearanceFilter)
@@ -138,9 +141,29 @@ final class SoulKeysSettingsAppearancePages {
                     selected ? SoulKeysTheme.accent(id) : SoulKeysTheme.functionBackground(id),
                     13);
             tile.setContentDescription(palette[1] + (selected ? ", selected" : ""));
+            tile.setSelected(selected);
+            paletteButtons.add(tile);
+            paletteIds.add(id);
+            paletteLabels.add(palette[1]);
             tile.setOnClickListener(view -> {
                 host.prefs.edit().putString("soulkeys_theme", id).apply();
-                host.renderPage(host.currentPage);
+                for (int index = 0; index < paletteButtons.size(); index++) {
+                    boolean active = id.equals(paletteIds.get(index));
+                    Button choice = paletteButtons.get(index);
+                    String choiceLabel = paletteLabels.get(index);
+                    choice.setText(choiceLabel + (active ? "\n✓ Selected" : ""));
+                    choice.setContentDescription(choiceLabel + (active ? ", selected" : ""));
+                    choice.setSelected(active);
+                    host.styleSettingsButton(choice,
+                            SoulKeysTheme.background(paletteIds.get(index)),
+                            SoulKeysTheme.pressedBackground(paletteIds.get(index)),
+                            SoulKeysTheme.text(paletteIds.get(index),
+                                    SoulKeysSettingsActivity.FALLBACK_TEXT),
+                            active ? SoulKeysTheme.accent(paletteIds.get(index))
+                                    : SoulKeysTheme.functionBackground(paletteIds.get(index)),
+                            13);
+                }
+                if (host.themePreviewView != null) host.themePreviewView.invalidate();
             });
 
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
@@ -275,13 +298,17 @@ final class SoulKeysSettingsAppearancePages {
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)) {
             LinearLayout themes = host.section(root, "COLOR PALETTES",
                     "Browse all 44 built-in palettes. Selection is applied immediately.");
+            LinearLayout paletteGrid = host.column();
             host.addFilterChips(themes,
                     new String[] {"All", "Phosphor", "Catppuccin", "Dracula", "Tokyo Night", "More"},
                     host.appearanceFilter, value -> {
                         host.appearanceFilter = value;
-                        host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS);
+                        paletteGrid.removeAllViews();
+                        addPaletteGrid(paletteGrid);
                     });
-            addPaletteGrid(themes);
+            themes.addView(paletteGrid, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            addPaletteGrid(paletteGrid);
 
             LinearLayout presets = host.section(root, "QUICK APPEARANCE PRESETS",
                     "Apply a complete visual starting point, then fine-tune individual settings.");
