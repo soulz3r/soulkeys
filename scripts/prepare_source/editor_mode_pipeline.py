@@ -308,13 +308,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
                         : android.os.SystemClock.uptimeMillis() - pressedAt;
                 if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
                     showInputMethodPicker();
-                } else if (mLanguageSwitcher != null
-                        && mLanguageSwitcher.getLocaleCount() > 1) {
-                    toggleLanguage(false, true);
                 } else {
-                    Intent languages = new Intent(this, InputLanguageSelection.class);
-                    languages.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(languages);
+                    Intent settings = new Intent(this, SoulKeysSettingsActivity.class);
+                    settings.putExtra(SoulKeysSettingsActivity.PAGE_EXTRA,
+                            SoulKeysSettingsActivity.PAGE_KEYBOARD);
+                    settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(settings);
                 }
             }
             updateSoulKeysModeLine();
