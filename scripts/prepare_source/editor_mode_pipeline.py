@@ -47,6 +47,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private final String[] mSoulKeysKillRing = new String[16];
     private int mSoulKeysKillRingIndex = -1;
     private int mSoulKeysLastYankLength;
+    private long mSoulKeysModeLinePressTime;
     private boolean mSoulKeysCanRotateYank;
     private boolean mSoulKeysSearchActive;
     private boolean mSoulKeysSearchBackward;
@@ -114,6 +115,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysArgumentValue = 1;
             mSoulKeysQuotedInsertActive = false;
             mSoulKeysGotoLinePromptActive = false;
+            mSoulKeysModeLinePressTime = 0L;
             mSoulKeysConsumedHardwareKeys.clear();
         }
     }
@@ -132,6 +134,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysInputIdentity = "";
+        mSoulKeysModeLinePressTime = 0L;
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
         fail("Could not reset the normalized input session when editor input finishes")
