@@ -4,7 +4,7 @@ from .common import *
 
 
 def prepare_mode_line_renderer(java_dir: Path) -> None:
-    """Draw immutable, responsive components in the dedicated seventh-row mode line."""
+    """Render configured components with priority-aware overflow on the seventh row."""
     keyboard_path = java_dir / "org/pocketworkstation/pckeyboard/Keyboard.java"
     keyboard_source = keyboard_path.read_text(encoding="utf-8")
     key_class_anchor = "    public static class Key {"
@@ -19,7 +19,6 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
 
     path = java_dir / "org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
     source = path.read_text(encoding="utf-8")
-
     draw_anchor = "    private void onBufferDraw(Canvas canvas) {"
     if source.count(draw_anchor) != 1:
         fail("Could not locate the keyboard renderer for the mode-line surface")
@@ -39,24 +38,86 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         return "";
     }
 
+    private Paint soulKeysModeLinePaint(
+            SoulKeysModeLine.Component component, float unit, float scale,
+            int accentColor, int hintColor, String theme) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        switch (component.id) {
+        case BRAND:
+            paint.setColor(accentColor);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(11.5f * unit * scale);
+            break;
+        case MODE:
+            paint.setColor(hintColor);
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            paint.setTextSize(7.7f * unit * scale);
+            break;
+        case STATUS:
+            paint.setColor(SoulKeysTheme.text(theme, Color.WHITE));
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            paint.setTextSize(7.7f * unit * scale);
+            break;
+        case POSITION:
+            paint.setColor(hintColor);
+            paint.setAlpha(190);
+            paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
+            paint.setTextSize(7.2f * unit * scale);
+            break;
+        case DETAIL:
+        case SUGGESTIONS:
+        default:
+            paint.setColor(hintColor);
+            paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            paint.setTextSize(8.0f * unit * scale);
+            break;
+        }
+        return paint;
+    }
+
+    private float soulKeysModeLineNaturalWidth(
+            SoulKeysModeLine.Component component, Paint paint, float unit, float scale) {
+        float width = paint.measureText(component.value);
+        if (component.id == SoulKeysModeLine.ComponentId.MODE) {
+            return Math.min(54.0f * unit * scale, width + 12.0f * unit * scale);
+        }
+        if (component.id == SoulKeysModeLine.ComponentId.STATUS) {
+            return Math.min(68.0f * unit * scale, width + 13.0f * unit * scale);
+        }
+        if (component.id == SoulKeysModeLine.ComponentId.BRAND) {
+            return Math.min(30.0f * unit * scale, width);
+        }
+        if (component.id == SoulKeysModeLine.ComponentId.DETAIL
+                || component.id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            return Math.min(88.0f * unit * scale, width);
+        }
+        if (component.id == SoulKeysModeLine.ComponentId.POSITION) {
+            return Math.min(68.0f * unit * scale, width);
+        }
+        return Math.max(0.0f, width);
+    }
+
     private void drawSoulKeysModeLine(
             Canvas canvas, Key key, int paddingLeft, int paddingTop,
             int accentColor, int hintColor, float density, String theme) {
         SoulKeysModeLine.Display display = key.soulKeysModeLineDisplay;
         if (display == null) return;
         final float unit = Math.max(1.0f, density);
+        final float scale = display.density == 0 ? 0.88f
+                : (display.density == 2 ? 1.14f : 1.0f);
         final float centerY = key.height * 0.5f;
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
+
         RectF panel = new RectF(2.0f * unit, 1.5f * unit,
                 Math.max(2.0f * unit, key.width - 2.0f * unit),
                 Math.max(1.5f * unit, key.height - 1.5f * unit));
-
         Paint panelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         panelPaint.setColor(key.pressed
                 ? SoulKeysTheme.pressedBackground(theme)
                 : SoulKeysTheme.functionBackground(theme));
         canvas.drawRoundRect(panel, 8.0f * unit, 8.0f * unit, panelPaint);
+
         Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
@@ -71,127 +132,107 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 panel.left + 2.0f * unit, panel.bottom - 5.0f * unit),
                 1.0f * unit, 1.0f * unit, accentPaint);
 
-        String brand = display.componentText(SoulKeysModeLine.ComponentId.BRAND);
-        Paint brandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        brandPaint.setColor(accentColor);
-        brandPaint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        brandPaint.setTextAlign(Paint.Align.LEFT);
-        brandPaint.setTextSize(12.0f * unit);
-        float brandBaseline = centerY
-                - (brandPaint.ascent() + brandPaint.descent()) * 0.5f;
-        float left = panel.left + 9.0f * unit;
-        canvas.drawText(brand, left, brandBaseline, brandPaint);
+        final float globeCenterX = panel.right - 12.0f * unit;
+        final float globeRadius = 5.3f * unit;
+        SoulKeysModeLine.Component language =
+                display.component(SoulKeysModeLine.ComponentId.LANGUAGE);
+        float languageWidth = language == null || language.value.isEmpty()
+                ? 0.0f : 18.0f * unit * scale;
+        float languageRight = globeCenterX - globeRadius - 6.0f * unit;
+        float contentRight = languageWidth > 0.0f
+                ? languageRight - languageWidth - 6.0f * unit
+                : languageRight - 2.0f * unit;
+        float contentLeft = panel.left + 9.0f * unit;
+        float available = Math.max(0.0f, contentRight - contentLeft);
+        float gap = 7.0f * unit * scale;
 
-        Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        dividerPaint.setColor(Color.argb(88, Color.red(hintColor),
-                Color.green(hintColor), Color.blue(hintColor)));
-        dividerPaint.setStrokeWidth(Math.max(1.0f, 0.6f * unit));
-        float dividerX = left + Math.max(20.0f * unit,
-                brandPaint.measureText(brand) + 8.0f * unit);
-        canvas.drawLine(dividerX, panel.top + 5.0f * unit,
-                dividerX, panel.bottom - 5.0f * unit, dividerPaint);
-
-        String mode = display.componentText(SoulKeysModeLine.ComponentId.MODE);
-        Paint modePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        modePaint.setColor(hintColor);
-        modePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        modePaint.setTextAlign(Paint.Align.CENTER);
-        modePaint.setTextSize(7.6f * unit);
-        float modeLeft = dividerX + 7.0f * unit;
-        float leadingAvailable = Math.max(0.0f,
-                panel.right - 48.0f * unit - modeLeft - 8.0f * unit);
-        float modeWidth = Math.min(
-                Math.min(54.0f * unit, modePaint.measureText(mode) + 12.0f * unit),
-                leadingAvailable * 0.42f);
-        RectF modePill = new RectF(modeLeft, centerY - 8.0f * unit,
-                modeLeft + modeWidth, centerY + 8.0f * unit);
-        Paint modeBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
-        modeBackground.setColor(Color.argb(30, Color.red(accentColor),
-                Color.green(accentColor), Color.blue(accentColor)));
-        canvas.drawRoundRect(modePill, 5.0f * unit, 5.0f * unit, modeBackground);
-        float modeBaseline = centerY - (modePaint.ascent() + modePaint.descent()) * 0.5f;
-        String fittedMode = fitSoulKeysModeLineText(mode, modePaint, modeWidth - 8.0f * unit);
-        if (!fittedMode.isEmpty()) {
-            canvas.drawText(fittedMode, modePill.centerX(), modeBaseline, modePaint);
-        }
-
-        String status = display.componentText(SoulKeysModeLine.ComponentId.STATUS);
-        Paint statusPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        statusPaint.setColor(SoulKeysTheme.text(theme, Color.WHITE));
-        statusPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        statusPaint.setTextAlign(Paint.Align.CENTER);
-        statusPaint.setTextSize(8.0f * unit);
-        float statusLeft = modePill.right + 7.0f * unit;
-        float statusAvailable = Math.max(0.0f,
-                panel.right - 52.0f * unit - statusLeft - 4.0f * unit);
-        float statusWidth = Math.min(
-                Math.min(68.0f * unit, statusPaint.measureText(status) + 13.0f * unit),
-                statusAvailable);
-        RectF statusPill = new RectF(statusLeft, centerY - 8.0f * unit,
-                statusLeft + statusWidth, centerY + 8.0f * unit);
-        Paint statusBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
-        statusBackground.setColor(Color.argb(55, Color.red(accentColor),
-                Color.green(accentColor), Color.blue(accentColor)));
-        canvas.drawRoundRect(statusPill, 5.0f * unit, 5.0f * unit, statusBackground);
-        float statusBaseline = centerY - (statusPaint.ascent() + statusPaint.descent()) * 0.5f;
-        String fittedStatus = fitSoulKeysModeLineText(
-                status, statusPaint, statusWidth - 8.0f * unit);
-        if (!fittedStatus.isEmpty()) {
-            canvas.drawText(fittedStatus, statusPill.centerX(), statusBaseline, statusPaint);
-        }
-
-        Paint contextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        contextPaint.setColor(hintColor);
-        contextPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        contextPaint.setTextAlign(Paint.Align.LEFT);
-        contextPaint.setTextSize(8.0f * unit);
-        Paint positionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        positionPaint.setColor(hintColor);
-        positionPaint.setAlpha(190);
-        positionPaint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
-        positionPaint.setTextAlign(Paint.Align.RIGHT);
-        positionPaint.setTextSize(7.2f * unit);
-
-        String suggestions = display.componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        String detail = display.componentText(SoulKeysModeLine.ComponentId.DETAIL);
-        String position = display.componentText(SoulKeysModeLine.ComponentId.POSITION);
-        String context = !detail.isEmpty() ? detail : suggestions;
-        float contextLeft = statusPill.right + 8.0f * unit;
-        float contentRight = panel.right - 52.0f * unit;
-        float availableContent = Math.max(0.0f, contentRight - contextLeft);
-        float positionWidth = 0.0f;
-        if (!position.isEmpty()
-                && (context.isEmpty() || availableContent >= 96.0f * unit)) {
-            float positionLimit = context.isEmpty()
-                    ? availableContent : availableContent * 0.36f;
-            positionWidth = Math.min(Math.min(65.0f * unit,
-                    positionPaint.measureText(position)), positionLimit);
-        }
-        float contextRight = contentRight - (positionWidth > 0.0f
-                ? positionWidth + 8.0f * unit : 0.0f);
-        float contextAvailable = Math.max(0.0f, contextRight - contextLeft);
-        float contextBaseline = centerY
-                - (contextPaint.ascent() + contextPaint.descent()) * 0.5f;
-        if (!context.isEmpty() && contextAvailable > 4.0f * unit) {
-            String fittedContext = fitSoulKeysModeLineText(
-                    context, contextPaint, contextAvailable);
-            if (!fittedContext.isEmpty()) {
-                canvas.drawText(fittedContext, contextLeft, contextBaseline, contextPaint);
-            }
-        }
-        if (!position.isEmpty() && contentRight - contextLeft > 25.0f * unit
-                && positionWidth > 0.0f) {
-            float positionBaseline = centerY
-                    - (positionPaint.ascent() + positionPaint.descent()) * 0.5f;
-            String fittedPosition = fitSoulKeysModeLineText(
-                    position, positionPaint, positionWidth);
-            if (!fittedPosition.isEmpty()) {
-                canvas.drawText(fittedPosition, contentRight, positionBaseline, positionPaint);
+        java.util.ArrayList<SoulKeysModeLine.Component> components =
+                new java.util.ArrayList<SoulKeysModeLine.Component>();
+        for (SoulKeysModeLine.Component component : display.components()) {
+            if (component.id != SoulKeysModeLine.ComponentId.LANGUAGE
+                    && component.value != null && !component.value.isEmpty()) {
+                components.add(component);
             }
         }
 
-        float globeCenterX = panel.right - 12.0f * unit;
-        float globeRadius = 5.3f * unit;
+        float required = 0.0f;
+        for (SoulKeysModeLine.Component component : components) {
+            Paint paint = soulKeysModeLinePaint(
+                    component, unit, scale, accentColor, hintColor, theme);
+            required += soulKeysModeLineNaturalWidth(component, paint, unit, scale);
+        }
+        if (components.size() > 1) required += gap * (components.size() - 1);
+
+        // Preserve user order; drop the lowest-priority visible item when space is short.
+        while (required > available && !components.isEmpty()) {
+            int removeIndex = 0;
+            int lowestPriority = components.get(0).priority;
+            for (int i = 1; i < components.size(); i++) {
+                int priority = components.get(i).priority;
+                if (priority < lowestPriority) {
+                    lowestPriority = priority;
+                    removeIndex = i;
+                }
+            }
+            components.remove(removeIndex);
+            required = 0.0f;
+            for (SoulKeysModeLine.Component component : components) {
+                Paint paint = soulKeysModeLinePaint(
+                        component, unit, scale, accentColor, hintColor, theme);
+                required += soulKeysModeLineNaturalWidth(component, paint, unit, scale);
+            }
+            if (components.size() > 1) required += gap * (components.size() - 1);
+        }
+
+        float cursorX = contentLeft;
+        for (SoulKeysModeLine.Component component : components) {
+            Paint paint = soulKeysModeLinePaint(
+                    component, unit, scale, accentColor, hintColor, theme);
+            boolean pill = component.id == SoulKeysModeLine.ComponentId.MODE
+                    || component.id == SoulKeysModeLine.ComponentId.STATUS;
+            float naturalWidth = soulKeysModeLineNaturalWidth(
+                    component, paint, unit, scale);
+            float remaining = Math.max(0.0f, contentRight - cursorX);
+            if (remaining < 8.0f * unit) break;
+            float width = Math.min(naturalWidth, remaining);
+            float textPadding = pill ? 9.0f * unit * scale : 0.0f;
+            String fitted = fitSoulKeysModeLineText(
+                    component.value, paint, Math.max(0.0f, width - textPadding));
+            if (fitted.isEmpty()) continue;
+            float textBaseline = centerY - (paint.ascent() + paint.descent()) * 0.5f;
+            if (pill) {
+                RectF pillBounds = new RectF(cursorX, centerY - 8.0f * unit * scale,
+                        cursorX + width, centerY + 8.0f * unit * scale);
+                Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                int alpha = component.id == SoulKeysModeLine.ComponentId.MODE ? 30 : 55;
+                pillPaint.setColor(Color.argb(alpha, Color.red(accentColor),
+                        Color.green(accentColor), Color.blue(accentColor)));
+                canvas.drawRoundRect(pillBounds, 5.0f * unit, 5.0f * unit, pillPaint);
+                paint.setTextAlign(Paint.Align.CENTER);
+                canvas.drawText(fitted, pillBounds.centerX(), textBaseline, paint);
+            } else {
+                paint.setTextAlign(Paint.Align.LEFT);
+                canvas.drawText(fitted, cursorX, textBaseline, paint);
+            }
+            cursorX += width + gap;
+        }
+
+        if (languageWidth > 0.0f) {
+            Paint languagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            languagePaint.setColor(hintColor);
+            languagePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            languagePaint.setTextAlign(Paint.Align.RIGHT);
+            languagePaint.setTextSize(6.8f * unit * scale);
+            float languageBaseline = centerY
+                    - (languagePaint.ascent() + languagePaint.descent()) * 0.5f;
+            String fittedLanguage = fitSoulKeysModeLineText(
+                    language.value, languagePaint, languageWidth);
+            if (!fittedLanguage.isEmpty()) {
+                canvas.drawText(fittedLanguage, languageRight, languageBaseline, languagePaint);
+            }
+        }
+
+        // The globe hit target is always present; only its adjacent language label is optional.
         Paint globePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         globePaint.setStyle(Paint.Style.STROKE);
         globePaint.setStrokeWidth(Math.max(1.0f, 1.0f * unit));
@@ -202,36 +243,20 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 centerY + globeRadius), globePaint);
         canvas.drawLine(globeCenterX - globeRadius * 0.9f, centerY,
                 globeCenterX + globeRadius * 0.9f, centerY, globePaint);
-
-        String language = display.componentText(SoulKeysModeLine.ComponentId.LANGUAGE);
-        Paint languagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        languagePaint.setColor(hintColor);
-        languagePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        languagePaint.setTextAlign(Paint.Align.RIGHT);
-        languagePaint.setTextSize(6.8f * unit);
-        float languageBaseline = centerY
-                - (languagePaint.ascent() + languagePaint.descent()) * 0.5f;
-        String fittedLanguage = fitSoulKeysModeLineText(
-                language, languagePaint, 18.0f * unit);
-        if (!fittedLanguage.isEmpty()) {
-            canvas.drawText(fittedLanguage, globeCenterX - globeRadius - 6.0f * unit,
-                    languageBaseline, languagePaint);
-        }
         canvas.restore();
     }
 
 '''
     source = source.replace(draw_anchor, helper + draw_anchor)
-
     color_anchor = "            paint.setAlpha(soulKeyLabelOpacity * 255 / 100);"
     if source.count(color_anchor) != 1:
         fail("Could not locate the renderer key-label setup for the mode-line branch")
-    mode_line_branch = r'''
+    branch = r'''
             if (key.codes != null && key.codes.length > 0
                     && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
                 drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
                         soulAccentColor, soulHintColor, soulDensity, soulTheme);
                 continue;
             }'''
-    source = source.replace(color_anchor, color_anchor + "\n" + mode_line_branch)
+    source = source.replace(color_anchor, color_anchor + "\n" + branch)
     path.write_text(source, encoding="utf-8")

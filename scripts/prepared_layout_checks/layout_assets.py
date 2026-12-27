@@ -341,23 +341,12 @@ view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboa
 if not view_path.is_file():
     sys.exit("Missing prepared keyboard renderer.")
 view_source = view_path.read_text(encoding="utf-8")
-if ("R.drawable.soulkeys_editor_emacs" in view_source
-        or "R.drawable.soulkeys_editor_vim" in view_source
-        or "boolean emacsIdentity" in view_source
-        or "emacsLogo.draw(canvas)" in view_source):
-    sys.exit("The active mode-line renderer must not reference deferred editor logos.")
-if 'boolean readlineIdentity = "READLINE".equals(engine);' not in view_source:
-    sys.exit("The Readline mode line must have its own terminal identity.")
-readline_identity_start = view_source.find("if (readlineIdentity) {")
-readline_identity_end = view_source.find("} else {", readline_identity_start + 1)
-if (readline_identity_start < 0 or readline_identity_end < readline_identity_start
-        or 'canvas.drawText(">_", identity.centerX()' not in view_source[
-            readline_identity_start:readline_identity_end]
-        or "canvas.drawRoundRect(identity" in view_source[
-            readline_identity_start:readline_identity_end]):
-    sys.exit("Readline must show a plain terminal prompt mark without a logo badge.")
-if 'identityText = "EMACS".equals(engine)' in view_source:
-    sys.exit("The Emacs mode line must not replace its logo with a Unicode lambda.")
+if any(marker in view_source for marker in (
+        "R.drawable.soulkeys_editor_emacs",
+        "R.drawable.soulkeys_editor_vim",
+        "emacsLogo.draw(canvas)",
+)):
+    sys.exit("The generated mode-line renderer must not reference deferred editor logos.")
 mode_line_renderer_path = base / "scripts/prepare_source/mode_line_renderer.py"
 mode_line_renderer_source = mode_line_renderer_path.read_text(encoding="utf-8")
 mode_line_template_path = (
@@ -375,11 +364,12 @@ keymap_api_path = (
 keymap_api_source = keymap_api_path.read_text(encoding="utf-8")
 
 for marker in (
-    'boolean readlineIdentity = "READLINE".equals(engine);',
-    'canvas.drawText(">_", identity.centerX(), terminalBaseline, terminalPaint);',
-    "Paint.Align.RIGHT",
-    "soulKeysModeLinePosition",
-    "soulKeysModeLineSuggestions",
+    "display.components()",
+    "component.priority",
+    "display.density",
+    "case BRAND",
+    "case MODE",
+    "case STATUS",
 ):
     if marker not in mode_line_renderer_source:
         sys.exit(f"Mode-line renderer preparation is missing visual support: {marker}")
@@ -387,6 +377,8 @@ for marker in (
 for marker in (
     "SoulKeysModeLine.cursorPosition",
     "SoulKeysKeymap.availableBindings",
+    "SoulKeysModeLineConfig.fromStorage",
+    "display.withConfiguration",
 ):
     if marker not in mode_line_template_source:
         sys.exit(f"Prepared IME mode-line integration is missing: {marker}")
