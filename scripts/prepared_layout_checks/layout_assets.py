@@ -327,14 +327,42 @@ if (readline_identity_start < 0 or readline_identity_end < readline_identity_sta
     sys.exit("Readline must show a plain terminal prompt mark without a logo badge.")
 if 'identityText = "EMACS".equals(engine)' in view_source:
     sys.exit("The Emacs mode line must not replace its logo with a Unicode lambda.")
+mode_line_renderer_path = base / "scripts/prepare_source/mode_line_renderer.py"
+mode_line_renderer_source = mode_line_renderer_path.read_text(encoding="utf-8")
+mode_line_template_path = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "31_update_soul_keys_mode_line.javafrag"
+)
+mode_line_template_source = mode_line_template_path.read_text(encoding="utf-8")
+mode_line_api_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java"
+)
+mode_line_api_source = mode_line_api_path.read_text(encoding="utf-8")
+keymap_api_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+)
+keymap_api_source = keymap_api_path.read_text(encoding="utf-8")
+
 for marker in (
     "boolean emacsIdentity",
     "emacsLogo.draw(canvas)",
-    'Paint.Align.RIGHT',
-    'soulKeysModeLinePosition',
-    'soulKeysModeLineSuggestions',
-    'SoulKeysModeLine.cursorPosition',
-    'SoulKeysKeymap.availableBindings',
+    "Paint.Align.RIGHT",
+    "soulKeysModeLinePosition",
+    "soulKeysModeLineSuggestions",
 ):
-    if marker not in view_source and marker not in prepare_source:
-        sys.exit(f"Prepared renderer is missing live mode-line support: {marker}")
+    if marker not in mode_line_renderer_source:
+        sys.exit(f"Mode-line renderer preparation is missing visual support: {marker}")
+
+for marker in (
+    "SoulKeysModeLine.cursorPosition",
+    "SoulKeysKeymap.availableBindings",
+):
+    if marker not in mode_line_template_source:
+        sys.exit(f"Prepared IME mode-line integration is missing: {marker}")
+
+if "static String cursorPosition(" not in mode_line_api_source:
+    sys.exit("SoulKeysModeLine does not own the cursor-position formatter.")
+if "static String availableBindings(" not in keymap_api_source:
+    sys.exit("SoulKeysKeymap does not own the prefix-binding formatter.")
+if "R.drawable.soulkeys_editor_emacs" not in view_source:
+    sys.exit("The generated keyboard renderer does not consume the Emacs identity drawable.")
