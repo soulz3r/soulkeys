@@ -190,6 +190,8 @@ for marker in (
 
 if "setContentView(settingsRoot)" not in settings_source:
     sys.exit("Settings must install its Activity root exactly once and reuse it.")
+if "previewIntegerOverrides.put(key, selected)" not in settings_source:
+    sys.exit("Preview sliders must use transient values while dragging.")
 if "settingsToolbar.setVisibility(PAGE_HOME.equals(page) ? View.GONE : View.VISIBLE)" not in settings_source:
     sys.exit("Settings toolbar visibility must be independent of the scrolling page content.")
 
