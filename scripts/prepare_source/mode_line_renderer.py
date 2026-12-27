@@ -247,7 +247,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         float languageRight = globeCenterX - globeRadius - 6.0f * unit;
         float contentRight = languageWidth > 0.0f
                 ? languageRight - languageWidth - 6.0f * unit
-                : panel.right - 7.0f * unit;
+                : panel.right - 47.3f * unit;
         float contentLeft = panel.left + 9.0f * unit;
         String suggestionValue = display.componentText(
                 SoulKeysModeLine.ComponentId.SUGGESTIONS);
