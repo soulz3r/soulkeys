@@ -170,7 +170,7 @@ The 0.0.8.7 milestone replaces the old hard-coded status strip with a small comp
 - Give each mode-line component a stable identifier, immutable value and layout priority.
 - Render one component snapshot through a dedicated seventh-row surface on Terminal, Standard QWERTY and symbol layouts.
 - Use a compact modern hierarchy: SoulKeys identity, editing mode, live state, contextual information, cursor position and language.
-- Keep the language/globe control fixed at the far right. Tap cycles enabled input languages or opens the language selector; hold opens Android's system keyboard picker.
+- Keep the language/globe control fixed at the far right. The 0.0.8.7 baseline cycled input languages on tap; the 0.1.0 target changes tap to open SoulKeys keyboard settings while hold continues to open Android's system keyboard picker.
 - Remove the old Spacebar mode-line path and migrate its saved preference out of profiles and settings.
 - Preserve restricted-field privacy and terminal-owned input. The component provider must not expose protected editor text.
 - Keep component visibility and ordering as a later configuration milestone.
