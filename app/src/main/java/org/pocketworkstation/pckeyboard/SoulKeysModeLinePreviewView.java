@@ -187,16 +187,18 @@ final class SoulKeysModeLinePreviewView extends View {
                     languagePaint);
         }
 
-        Paint globe = new Paint(Paint.ANTI_ALIAS_FLAG);
-        globe.setStyle(Paint.Style.STROKE);
-        globe.setStrokeWidth(Math.max(1.0f, unit));
-        globe.setColor(SoulKeysTheme.accent(theme));
-        float globeX = panel.right - 11.0f * unit;
-        canvas.drawCircle(globeX, centerY, 5.0f * unit, globe);
-        canvas.drawOval(new RectF(globeX - 2.2f * unit, centerY - 5.0f * unit,
-                globeX + 2.2f * unit, centerY + 5.0f * unit), globe);
-        canvas.drawLine(globeX - 4.2f * unit, centerY,
-                globeX + 4.2f * unit, centerY, globe);
+        if (language != null) {
+            Paint globe = new Paint(Paint.ANTI_ALIAS_FLAG);
+            globe.setStyle(Paint.Style.STROKE);
+            globe.setStrokeWidth(Math.max(1.0f, unit));
+            globe.setColor(SoulKeysTheme.accent(theme));
+            float globeX = panel.right - 11.0f * unit;
+            canvas.drawCircle(globeX, centerY, 5.0f * unit, globe);
+            canvas.drawOval(new RectF(globeX - 2.2f * unit, centerY - 5.0f * unit,
+                    globeX + 2.2f * unit, centerY + 5.0f * unit), globe);
+            canvas.drawLine(globeX - 4.2f * unit, centerY,
+                    globeX + 4.2f * unit, centerY, globe);
+        }
     }
 
     private static String fit(String value, Paint paint, float width) {
