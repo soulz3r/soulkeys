@@ -211,6 +211,11 @@ final class SoulKeysVimMotionTest {
         range = SoulKeysVimMotion.operatorRange("a\uD83D\uDE00b", 0, move);
         check(range != null && range.start == 0 && range.end == 1,
                 "characterwise ranges never split supplementary graphemes");
+        move = SoulKeysVimMotion.move("one\ntwo", 0, "w", 1, -1, false);
+        range = SoulKeysVimMotion.operatorRange("one\ntwo", 0, move);
+        check(range != null && range.start == 0 && range.end == 3
+                        && range.kind == SoulKeysVimMotion.RangeKind.CHARACTERWISE,
+                "exclusive dw across a single line break preserves the line terminator");
         move = SoulKeysVimMotion.move("one\n\ntwo", 0, "}", 1, -1, false);
         range = SoulKeysVimMotion.operatorRange("one\n\ntwo", 0, move);
         check(range != null && range.kind == SoulKeysVimMotion.RangeKind.LINEWISE

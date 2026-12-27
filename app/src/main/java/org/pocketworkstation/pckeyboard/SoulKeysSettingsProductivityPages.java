@@ -171,27 +171,50 @@ final class SoulKeysSettingsProductivityPages {
 
     void buildProductivity(LinearLayout root) {
         host.addPageHeader(root, "Productivity",
-                "Small local tools for reusable text. Clipboard capture is manual and never runs in the background.");
-        LinearLayout snippets = host.section(root, "SNIPPETS",
-                "Keep reusable text and copy it into the current editor.");
-        snippets.addView(host.action("＋  New snippet", true, view ->
-                showTextEntryDialog(SoulKeysTextLibrary.SNIPPETS, "New snippet")),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
-        addTextLibraryEntries(snippets, SoulKeysTextLibrary.SNIPPETS, "No snippets saved yet.");
+                "Keep reusable text tools separate. Clipboard capture is manual and always under your control.");
+        host.addPageCard(root, "▤", "Snippets",
+                "Short pieces of reusable text that can be copied into an editor.",
+                SoulKeysSettingsActivity.PAGE_PRODUCTIVITY_SNIPPETS,
+                SoulKeysTextLibrary.list(host.prefs, SoulKeysTextLibrary.SNIPPETS).size() + " saved");
+        host.addPageCard(root, "⌘", "Text macros",
+                "Longer templates, command fragments and frequently reused text.",
+                SoulKeysSettingsActivity.PAGE_PRODUCTIVITY_MACROS,
+                SoulKeysTextLibrary.list(host.prefs, SoulKeysTextLibrary.MACROS).size() + " saved");
+        host.addPageCard(root, "▣", "Clipboard shelf",
+                "Save clipboard text explicitly. Nothing is captured in the background.",
+                SoulKeysSettingsActivity.PAGE_PRODUCTIVITY_CLIPBOARD,
+                SoulKeysTextLibrary.list(host.prefs, SoulKeysTextLibrary.CLIPS).size() + " saved");
+    }
 
-        LinearLayout macros = host.section(root, "TEXT MACROS",
-                "Store longer text templates or command fragments. Copy them when needed.");
-        macros.addView(host.action("＋  New text macro", true, view ->
-                showTextEntryDialog(SoulKeysTextLibrary.MACROS, "New text macro")),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
-        addTextLibraryEntries(macros, SoulKeysTextLibrary.MACROS, "No text macros saved yet.");
-
-        LinearLayout clips = host.section(root, "LOCAL CLIPBOARD SHELF",
-                "Nothing is collected automatically. Save an item explicitly from the current system clipboard.");
-        clips.addView(host.action("＋  Save current clipboard text", false,
-                view -> saveClipboardEntry()),
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
-        addTextLibraryEntries(clips, SoulKeysTextLibrary.CLIPS, "No clipboard entries saved.");
+    void buildProductivityDetail(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.PAGE_PRODUCTIVITY_SNIPPETS.equals(page)) {
+            host.addPageHeader(root, "Snippets",
+                    "Keep short reusable text and copy it into the current editor.");
+            LinearLayout snippets = host.section(root, "SAVED SNIPPETS",
+                    "Entries stay on this device until you remove them.");
+            snippets.addView(host.action("＋  New snippet", true, view ->
+                    showTextEntryDialog(SoulKeysTextLibrary.SNIPPETS, "New snippet")),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+            addTextLibraryEntries(snippets, SoulKeysTextLibrary.SNIPPETS, "No snippets saved yet.");
+        } else if (SoulKeysSettingsActivity.PAGE_PRODUCTIVITY_MACROS.equals(page)) {
+            host.addPageHeader(root, "Text macros",
+                    "Store longer text templates or command fragments and copy them when needed.");
+            LinearLayout macros = host.section(root, "SAVED TEXT MACROS",
+                    "Macros are local text entries. They do not execute commands.");
+            macros.addView(host.action("＋  New text macro", true, view ->
+                    showTextEntryDialog(SoulKeysTextLibrary.MACROS, "New text macro")),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+            addTextLibraryEntries(macros, SoulKeysTextLibrary.MACROS, "No text macros saved yet.");
+        } else {
+            host.addPageHeader(root, "Clipboard shelf",
+                    "Nothing is collected automatically. Save an item only when you explicitly request it.");
+            LinearLayout clips = host.section(root, "SAVED CLIPBOARD TEXT",
+                    "Entries remain local and can be removed individually.");
+            clips.addView(host.action("＋  Save current clipboard text", false,
+                    view -> saveClipboardEntry()),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+            addTextLibraryEntries(clips, SoulKeysTextLibrary.CLIPS, "No clipboard entries saved.");
+        }
     }
 
     void launchSettingsExport() {

@@ -275,12 +275,12 @@ public final class SoulKeysVimMotion {
             int firstLineStart = lineStartByNumber(text, firstLine);
             int firstLineEnd = lineEnd(text, firstLineStart);
             int firstNonBlank = firstNonBlankOffset(text, firstLineStart, firstLineEnd);
-            if (cursor <= firstNonBlank) {
-                return new Range(firstLineStart, target, RangeKind.LINEWISE);
+            int blankSeparator = firstBlankLineBetween(text, firstLine, targetLine);
+            if (blankSeparator >= 0 && cursor <= firstNonBlank) {
+                return new Range(firstLineStart, blankSeparator, RangeKind.LINEWISE);
             }
-            int previousLineStart = lineStartByNumber(text, targetLine - 1);
-            return new Range(cursor, lineEnd(text, previousLineStart),
-                    RangeKind.CHARACTERWISE);
+            int rangeStart = cursor <= firstNonBlank ? firstLineStart : cursor;
+            return new Range(rangeStart, firstLineEnd, RangeKind.CHARACTERWISE);
         }
         int start = Math.min(cursor, target);
         int end = Math.max(cursor, target);
@@ -525,6 +525,15 @@ public final class SoulKeysVimMotion {
                 || (cp >= 0xFFE0 && cp <= 0xFFE6)
                 || (cp >= 0x1F000 && cp <= 0x1FAFF)
                 || (cp >= 0x20000 && cp <= 0x3FFFD);
+    }
+
+    private static int firstBlankLineBetween(
+            String text, int firstLine, int targetLine) {
+        for (int line = firstLine + 1; line < targetLine; line++) {
+            int start = lineStartByNumber(text, line);
+            if (isBlankLine(text, start)) return start;
+        }
+        return -1;
     }
 
     private static int firstNonBlankOffset(String text, int start, int end) {

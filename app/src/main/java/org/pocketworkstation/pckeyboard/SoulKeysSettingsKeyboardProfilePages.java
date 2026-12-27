@@ -102,105 +102,154 @@ final class SoulKeysSettingsKeyboardProfilePages {
 
     void buildKeyboard(LinearLayout root) {
         host.addPageHeader(root, "Keyboard",
-                "Configure the active layout, editing engine and independent screen heights.");
+                "Separate the key layout, editing engine and physical behaviour into focused controls.");
+        host.addPageCard(root, "▦", "Layout",
+                "Terminal or Standard QWERTY key arrangement.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT,
+                SoulKeysPreferences.getKeyboardLayout(host.prefs).storageValue());
+        host.addPageCard(root, "⌘", "Editing engine",
+                "Choose Standard, Readline, Emacs or Vim editing behaviour.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE,
+                host.currentEditorLabel());
+        host.addPageCard(root, "▤", "Mode line",
+                "Choose the full seventh row or compact Spacebar arrangement.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE,
+                host.prefs.getString("soulkeys_mode_line_layout", "seventh"));
+        host.addPageCard(root, "⌨", "Key bindings",
+                "Inspect and customize the built-in Emacs shortcuts.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS, "EMACS");
+        host.addPageCard(root, "↕", "Keyboard size",
+                "Set independent portrait and landscape keyboard heights.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE, "PORTRAIT / LANDSCAPE");
+        host.addPageCard(root, "⟳", "Key repeat",
+                "Adjust the initial delay and repeat interval.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT,
+                host.prefs.getInt("soulkeys_repeat_start_delay", 400) + " ms");
+        host.addPageCard(root, "⌁", "Input test",
+                "Try the active layout and editing engine in a local field.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST, "LOCAL");
+        host.addPageCard(root, "▣", "Learning guides",
+                "Open the Readline, Emacs and Vim command guides.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_GUIDES, "3 GUIDES");
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD);
+    }
 
-        LinearLayout layout = host.section(root, "KEYBOARD LAYOUT",
-                "Choose the physical key arrangement independently from Readline, Emacs or Standard editing.");
-        SoulKeysModes.KeyboardLayout selectedLayout =
-                SoulKeysPreferences.getKeyboardLayout(host.prefs);
-        layout.addView(modeChoice("Terminal layout",
-                selectedLayout == SoulKeysModes.KeyboardLayout.TERMINAL, view -> {
-                    SoulKeysPreferences.setKeyboardLayout(
-                            host.prefs, SoulKeysModes.KeyboardLayout.TERMINAL);
-                    host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
-                }));
-        layout.addView(modeChoice("Standard QWERTY layout",
-                selectedLayout == SoulKeysModes.KeyboardLayout.STANDARD, view -> {
-                    SoulKeysPreferences.setKeyboardLayout(
-                            host.prefs, SoulKeysModes.KeyboardLayout.STANDARD);
-                    host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
-                }));
-
-        LinearLayout engine = host.section(root, "EDITING ENGINE",
-                "Choose how text commands behave. Vim has its own modal editing engine, separate from the keyboard layout.");
-        String selected = SoulKeysPreferences.getLegacyEditorMode(host.prefs);
-        engine.addView(modeChoice("Standard editing", "default".equals(selected), view -> {
-            SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.STANDARD);
-            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
-        }));
-        engine.addView(modeChoice("Readline editing  ·  default", "readline".equals(selected), view -> {
-            SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.READLINE);
-            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
-        }));
-        engine.addView(modeChoice("Emacs editing", "emacs".equals(selected), view -> {
-            SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.EMACS);
-            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
-        }));
-        engine.addView(modeChoice("Vim modal editing", "vim".equals(selected), view -> {
-            SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.VIM);
-            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
-        }));
-
-        LinearLayout modeLine = host.section(root, "MODE LINE LAYOUT",
-                "The full seventh row is the default. Switch to the Spacebar layout for a more compact keyboard.");
-        host.addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh",
-                new String[] {"seventh", "space"},
-                new String[] {"7th row · Full", "Spacebar · Compact"});
-
-        addKeybindingEditor(root);
-
-        LinearLayout learning = host.section(root, "LEARN THE EDITING MODES",
-                "The guides explain the supported commands and show practical workflows.");
-        learning.addView(host.action("Open Readline guide", true,
-                view -> host.renderPage(SoulKeysSettingsActivity.PAGE_READLINE)),
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
-        LinearLayout.LayoutParams emacsGuideParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
-        emacsGuideParams.topMargin = host.dp(7);
-        learning.addView(host.action("Open Emacs guide", false,
-                view -> host.renderPage(SoulKeysSettingsActivity.PAGE_EMACS)), emacsGuideParams);
-        LinearLayout.LayoutParams vimGuideParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
-        vimGuideParams.topMargin = host.dp(7);
-        learning.addView(host.action("Open Vim guide", false,
-                view -> host.renderPage(SoulKeysSettingsActivity.PAGE_VIM)), vimGuideParams);
-
-        LinearLayout size = host.section(root, "KEYBOARD HEIGHT",
-                "Portrait and landscape values are independent and saved separately.");
-        addTextHeightSlider(size, "Portrait height", "settings_height_portrait");
-        addTextHeightSlider(size, "Landscape height", "settings_height_landscape");
-
-        LinearLayout testCard = host.section(root, "INPUT TEST",
-                "Try the current layout and editing engine without leaving the settings console.");
-        EditText test = new EditText(host);
-        test.setText("Type here. Try Ctrl+A, Ctrl+E, Alt+B and Alt+F.");
-        test.setTextColor(host.textColor());
-        test.setHintTextColor(host.mutedColor());
-        test.setTextSize(15);
-        test.setMinLines(3);
-        test.setMaxLines(4);
-        test.setGravity(Gravity.TOP | Gravity.START);
-        test.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        test.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE
-                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        test.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));
-        test.setBackground(host.surface(SoulKeysTheme.functionBackground(host.currentTheme()), 14));
-        LinearLayout.LayoutParams testParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        testParams.topMargin = host.dp(10);
-        testCard.addView(test, testParams);
-
-        LinearLayout repeat = host.section(root, "KEY REPEAT",
-                "Printable keys repeat while held. Modifier keys do not repeat, and sounds play only on initial key-down.");
-        host.addSlider(repeat, "Initial repeat delay", "soulkeys_repeat_start_delay",
-                200, 800, 400, " ms");
-        host.addSlider(repeat, "Repeat interval", "soulkeys_repeat_interval",
-                25, 120, 50, " ms");
-        repeat.addView(host.text("Timing changes apply when the keyboard is reopened.",
-                12, host.mutedColor()));
+    void buildKeyboardDetail(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT.equals(page)) {
+            host.addPageHeader(root, "Keyboard layout",
+                    "Choose the physical key arrangement independently from the editing engine.");
+            LinearLayout layout = host.section(root, "KEYBOARD LAYOUT",
+                    "The selected layout controls the arrangement of the keys.");
+            SoulKeysModes.KeyboardLayout selectedLayout =
+                    SoulKeysPreferences.getKeyboardLayout(host.prefs);
+            layout.addView(modeChoice("Terminal layout",
+                    selectedLayout == SoulKeysModes.KeyboardLayout.TERMINAL, view -> {
+                        SoulKeysPreferences.setKeyboardLayout(
+                                host.prefs, SoulKeysModes.KeyboardLayout.TERMINAL);
+                        host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT);
+                    }));
+            layout.addView(modeChoice("Standard QWERTY layout",
+                    selectedLayout == SoulKeysModes.KeyboardLayout.STANDARD, view -> {
+                        SoulKeysPreferences.setKeyboardLayout(
+                                host.prefs, SoulKeysModes.KeyboardLayout.STANDARD);
+                        host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT);
+                    }));
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE.equals(page)) {
+            host.addPageHeader(root, "Editing engine",
+                    "The editor profile changes command behaviour, not the physical key layout.");
+            LinearLayout engine = host.section(root, "EDITING ENGINE",
+                    "Choose the text-editing behaviour used by SoulKeys.");
+            String selected = SoulKeysPreferences.getLegacyEditorMode(host.prefs);
+            engine.addView(modeChoice("Standard editing", "default".equals(selected), view -> {
+                SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.STANDARD);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
+            }));
+            engine.addView(modeChoice("Readline editing  ·  default", "readline".equals(selected), view -> {
+                SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.READLINE);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
+            }));
+            engine.addView(modeChoice("Emacs editing", "emacs".equals(selected), view -> {
+                SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.EMACS);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
+            }));
+            engine.addView(modeChoice("Vim modal editing", "vim".equals(selected), view -> {
+                SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.VIM);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
+            }));
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
+            host.addPageHeader(root, "Mode line",
+                    "Choose the full-height seventh row or the compact Spacebar layout.");
+            LinearLayout modeLine = host.section(root, "MODE LINE LAYOUT",
+                    "The seventh row is the default. The compact layout keeps the controls beside Space.");
+            host.addOptionTiles(modeLine, "soulkeys_mode_line_layout", "seventh",
+                    new String[] {"seventh", "space"},
+                    new String[] {"7th row · Full", "Spacebar · Compact"});
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS.equals(page)) {
+            host.addPageHeader(root, "Key bindings",
+                    "Inspect the active Emacs command map and configure custom shortcuts.");
+            addKeybindingEditor(root);
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE.equals(page)) {
+            host.addPageHeader(root, "Keyboard size",
+                    "Portrait and landscape values are independent and saved separately.");
+            LinearLayout size = host.section(root, "KEYBOARD HEIGHT",
+                    "Adjust height for each orientation without changing key geometry.");
+            addTextHeightSlider(size, "Portrait height", "settings_height_portrait");
+            addTextHeightSlider(size, "Landscape height", "settings_height_landscape");
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT.equals(page)) {
+            host.addPageHeader(root, "Key repeat",
+                    "Tune how long a key must be held before repeating and the cadence afterwards.");
+            LinearLayout repeat = host.section(root, "KEY REPEAT",
+                    "Printable keys repeat while held. Modifier keys do not repeat, and sounds play only on initial key-down.");
+            host.addSlider(repeat, "Initial repeat delay", "soulkeys_repeat_start_delay",
+                    200, 800, 400, " ms");
+            host.addSlider(repeat, "Repeat interval", "soulkeys_repeat_interval",
+                    25, 120, 50, " ms");
+            repeat.addView(host.text("Timing changes apply when the keyboard is reopened.",
+                    12, host.mutedColor()));
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST.equals(page)) {
+            host.addPageHeader(root, "Input test",
+                    "Try the current layout and editing engine without leaving Settings.");
+            LinearLayout testCard = host.section(root, "INPUT TEST",
+                    "Use this field to check ordinary typing and the currently selected command profile.");
+            EditText test = new EditText(host);
+            test.setText("Type here. Try Ctrl+A, Ctrl+E, Alt+B and Alt+F.");
+            test.setTextColor(host.textColor());
+            test.setHintTextColor(host.mutedColor());
+            test.setTextSize(15);
+            test.setMinLines(3);
+            test.setMaxLines(4);
+            test.setGravity(Gravity.TOP | Gravity.START);
+            test.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            test.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NONE
+                    | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            test.setPadding(host.dp(14), host.dp(12), host.dp(14), host.dp(12));
+            test.setBackground(host.surface(SoulKeysTheme.functionBackground(host.currentTheme()), 14));
+            LinearLayout.LayoutParams testParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            testParams.topMargin = host.dp(10);
+            testCard.addView(test, testParams);
+        } else {
+            host.addPageHeader(root, "Learning guides",
+                    "Each guide describes the commands supported by its editing profile.");
+            LinearLayout learning = host.section(root, "LEARN THE EDITING MODES",
+                    "Choose a guide to inspect its key sequences and practice its commands.");
+            learning.addView(host.action("Open Readline guide", true,
+                    view -> host.renderPage(SoulKeysSettingsActivity.PAGE_READLINE)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+            LinearLayout.LayoutParams emacsGuideParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+            emacsGuideParams.topMargin = host.dp(7);
+            learning.addView(host.action("Open Emacs guide", false,
+                    view -> host.renderPage(SoulKeysSettingsActivity.PAGE_EMACS)), emacsGuideParams);
+            LinearLayout.LayoutParams vimGuideParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+            vimGuideParams.topMargin = host.dp(7);
+            learning.addView(host.action("Open Vim guide", false,
+                    view -> host.renderPage(SoulKeysSettingsActivity.PAGE_VIM)), vimGuideParams);
+        }
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD);
     }
 
@@ -231,7 +280,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 row.addView(mapping, new LinearLayout.LayoutParams(0, host.dp(42), 1.0f));
                 Button remove = host.action("Remove", false, view -> {
                     SoulKeysKeymapStore.removeBinding(host.prefs, entry.getKey());
-                    host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
+                    host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS);
                 });
                 row.addView(remove, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT, host.dp(38)));
@@ -250,7 +299,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
         bindings.addView(add, addParams);
         Button reset = host.action("Reset to Emacs preset", false, view -> {
             SoulKeysKeymapStore.resetToPreset(host.prefs);
-            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
+            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS);
         });
         LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));

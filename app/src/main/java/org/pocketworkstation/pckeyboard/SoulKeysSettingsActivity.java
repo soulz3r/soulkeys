@@ -54,8 +54,19 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_EXTRA = "soulkeys.settings.page";
      static final String PAGE_HOME = "home";
      static final String PAGE_KEYBOARD = "keyboard";
+     static final String PAGE_KEYBOARD_LAYOUT = "keyboard_layout";
+     static final String PAGE_KEYBOARD_ENGINE = "keyboard_engine";
+     static final String PAGE_KEYBOARD_MODE_LINE = "keyboard_mode_line";
+     static final String PAGE_KEYBOARD_BINDINGS = "keyboard_bindings";
+     static final String PAGE_KEYBOARD_SIZE = "keyboard_size";
+     static final String PAGE_KEYBOARD_REPEAT = "keyboard_repeat";
+     static final String PAGE_KEYBOARD_TEST = "keyboard_test";
+     static final String PAGE_KEYBOARD_GUIDES = "keyboard_guides";
      static final String PAGE_PROFILES = "profiles";
      static final String PAGE_PRODUCTIVITY = "productivity";
+     static final String PAGE_PRODUCTIVITY_SNIPPETS = "productivity_snippets";
+     static final String PAGE_PRODUCTIVITY_MACROS = "productivity_macros";
+     static final String PAGE_PRODUCTIVITY_CLIPBOARD = "productivity_clipboard";
      static final String PAGE_SYSTEM = "system";
      static final String PAGE_ACCESSIBILITY = "accessibility";
      static final String PAGE_SEARCH = "search";
@@ -450,6 +461,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsKeyboardProfile.buildKeyboard(root);
     }
 
+    void buildKeyboardDetail(LinearLayout root, String page) {
+        settingsKeyboardProfile.buildKeyboardDetail(root, page);
+    }
+
     void addKeybindingEditor(LinearLayout root) {
         settingsKeyboardProfile.addKeybindingEditor(root);
     }
@@ -500,6 +515,10 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     void buildProductivity(LinearLayout root) {
         settingsProductivity.buildProductivity(root);
+    }
+
+    void buildProductivityDetail(LinearLayout root, String page) {
+        settingsProductivity.buildProductivityDetail(root, page);
     }
 
     void launchSettingsExport() {
@@ -658,6 +677,14 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void renderPage(String requestedPage, boolean recordHistory) {
         boolean knownPage = PAGE_HOME.equals(requestedPage) || PAGE_KEYBOARD.equals(requestedPage)
+                || PAGE_KEYBOARD_LAYOUT.equals(requestedPage)
+                || PAGE_KEYBOARD_ENGINE.equals(requestedPage)
+                || PAGE_KEYBOARD_MODE_LINE.equals(requestedPage)
+                || PAGE_KEYBOARD_BINDINGS.equals(requestedPage)
+                || PAGE_KEYBOARD_SIZE.equals(requestedPage)
+                || PAGE_KEYBOARD_REPEAT.equals(requestedPage)
+                || PAGE_KEYBOARD_TEST.equals(requestedPage)
+                || PAGE_KEYBOARD_GUIDES.equals(requestedPage)
                 || PAGE_APPEARANCE.equals(requestedPage)
                 || PAGE_APPEARANCE_COLORS.equals(requestedPage)
                 || PAGE_APPEARANCE_KEYS.equals(requestedPage)
@@ -668,6 +695,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_MOTION_PRESS.equals(requestedPage) || PAGE_MOTION_POPUP.equals(requestedPage)
                 || PAGE_SOUND.equals(requestedPage) || PAGE_FEEDBACK.equals(requestedPage)
                 || PAGE_PROFILES.equals(requestedPage) || PAGE_PRODUCTIVITY.equals(requestedPage)
+                || PAGE_PRODUCTIVITY_SNIPPETS.equals(requestedPage)
+                || PAGE_PRODUCTIVITY_MACROS.equals(requestedPage)
+                || PAGE_PRODUCTIVITY_CLIPBOARD.equals(requestedPage)
                 || PAGE_SYSTEM.equals(requestedPage) || PAGE_ACCESSIBILITY.equals(requestedPage)
                 || PAGE_SEARCH.equals(requestedPage) || PAGE_READLINE.equals(requestedPage)
                 || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage)
@@ -724,6 +754,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             guidePages.buildVimGuide(root);
         } else if (PAGE_KEYBOARD.equals(page)) {
             buildKeyboard(root);
+        } else if (PAGE_KEYBOARD_LAYOUT.equals(page) || PAGE_KEYBOARD_ENGINE.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE.equals(page) || PAGE_KEYBOARD_BINDINGS.equals(page)
+                || PAGE_KEYBOARD_SIZE.equals(page) || PAGE_KEYBOARD_REPEAT.equals(page)
+                || PAGE_KEYBOARD_TEST.equals(page) || PAGE_KEYBOARD_GUIDES.equals(page)) {
+            buildKeyboardDetail(root, page);
         } else if (PAGE_APPEARANCE.equals(page)) {
             buildAppearance(root);
         } else if (PAGE_APPEARANCE_COLORS.equals(page)
@@ -744,6 +779,10 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildProfiles(root);
         } else if (PAGE_PRODUCTIVITY.equals(page)) {
             buildProductivity(root);
+        } else if (PAGE_PRODUCTIVITY_SNIPPETS.equals(page)
+                || PAGE_PRODUCTIVITY_MACROS.equals(page)
+                || PAGE_PRODUCTIVITY_CLIPBOARD.equals(page)) {
+            buildProductivityDetail(root, page);
         } else if (PAGE_SYSTEM.equals(page)) {
             buildSystem(root);
         } else if (PAGE_ACCESSIBILITY.equals(page)) {
