@@ -519,11 +519,15 @@ public final class SoulKeysVimEngine {
         return true;
     }
 
-    public synchronized void reset() {
+    public synchronized void cancelToNormal() {
         mode = Mode.NORMAL;
         clearPending();
         clearCount();
         selectedRegister = null;
+    }
+
+    public synchronized void reset() {
+        cancelToNormal();
     }
 
     private void appendCount(int digit) {
