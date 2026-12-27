@@ -44,6 +44,19 @@ for widget_name in (
     settings_source += "\n" + widget_path.read_text(encoding="utf-8")
 if '"Readline editing  ·  default"' not in settings_source:
     sys.exit("Settings must identify Readline as the default editing profile.")
+guide_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePages.java"
+guide_pages_source = guide_pages_path.read_text(encoding="utf-8")
+guide_curriculum_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideCurriculum.java"
+guide_curriculum_source = guide_curriculum_path.read_text(encoding="utf-8")
+guide_examples_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePageExamples.java"
+guide_examples_source = guide_examples_path.read_text(encoding="utf-8")
+readline_tip_start = guide_examples_source.find("String guideLessonTip(boolean emacs, String command)")
+readline_tip_end = guide_examples_source.find("\n    }\n}", readline_tip_start)
+readline_tip = guide_examples_source[readline_tip_start:readline_tip_end]
+if ("Readline shares several motions with Emacs" in guide_pages_source
+        or "this.relatedMode = emacsRelation(command)" in guide_curriculum_source
+        or "Emacs" in readline_tip):
+    sys.exit("The active Readline guide must not display deferred Emacs comparisons.")
 keyboard_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
 keyboard_pages_source = keyboard_pages_path.read_text(encoding="utf-8")
 for hidden_label in ("Emacs editing", "Vim modal editing",
