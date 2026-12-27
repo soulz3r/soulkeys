@@ -70,6 +70,8 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
+                .putInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
+                .putString(SoulKeysModeLinePresets.STYLE_KEY, "glass")
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, preset.animation)
                 .apply();
     }
@@ -242,6 +244,7 @@ final class SoulKeysSettingsModeLinePages {
         addStepper(section, "Corner radius", SoulKeysModeLinePresets.RADIUS_KEY, 0, 16, 1, 8, " dp");
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
         addStepper(section, "Text scale", SoulKeysModeLinePresets.TEXT_SCALE_KEY, 75, 140, 5, 100, "%");
+        addStepper(section, "Border width", SoulKeysModeLinePresets.BORDER_KEY, 0, 3, 1, 1, " dp");
     }
 
     private void addStepper(LinearLayout root, String label, String key,
@@ -275,6 +278,26 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void addMotion(LinearLayout root) {
+        LinearLayout surface = host.section(root, "SURFACE STYLE",
+                "Choose how the mode-line panel separates from the keyboard.");
+        LinearLayout styles = new LinearLayout(host);
+        styles.setOrientation(LinearLayout.HORIZONTAL);
+        String[] styleIds = {"glass", "solid", "outline"};
+        String[] styleLabels = {"Glass", "Solid", "Outline"};
+        String selectedStyle = host.prefs.getString(SoulKeysModeLinePresets.STYLE_KEY, "glass");
+        for (int i = 0; i < styleIds.length; i++) {
+            final String style = styleIds[i];
+            Button choice = host.action(styleLabels[i], style.equals(selectedStyle), view -> {
+                host.prefs.edit().putString(SoulKeysModeLinePresets.STYLE_KEY, style).apply();
+                saveAndRender();
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
+            if (i > 0) params.leftMargin = host.dp(5);
+            styles.addView(choice, params);
+        }
+        surface.addView(styles, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+
         LinearLayout section = host.section(root, "LIVE MOTION",
                 "Effects animate continuously while the keyboard is visible. Choose Off to stop redraws.");
         String[] ids = {"none", "soft", "pulse", "glow", "breathe", "scan"};
