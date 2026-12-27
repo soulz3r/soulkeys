@@ -647,6 +647,8 @@ public final class SoulKeysVimEngine {
         if ("Delete".equalsIgnoreCase(value)) return "Delete";
         if ("Ctrl-v".equalsIgnoreCase(value) || "C-v".equalsIgnoreCase(value)) return "Ctrl-v";
         if ("Ctrl-r".equalsIgnoreCase(value) || "C-r".equalsIgnoreCase(value)) return "Ctrl-r";
+        if ("Ctrl-o".equalsIgnoreCase(value) || "C-o".equalsIgnoreCase(value)) return "Ctrl-o";
+        if ("Ctrl-i".equalsIgnoreCase(value) || "C-i".equalsIgnoreCase(value)) return "Ctrl-i";
         if ("Ctrl-[".equalsIgnoreCase(value) || "C-[".equalsIgnoreCase(value)) return "Ctrl-[";
         if ("Space".equalsIgnoreCase(value) || " ".equals(key)) return " ";
         return value;
@@ -673,6 +675,8 @@ public final class SoulKeysVimEngine {
         if ("P".equals(key)) return "put-before";
         if ("u".equals(key)) return "undo";
         if ("Ctrl-r".equals(key)) return "redo";
+        if ("Ctrl-o".equals(key)) return "jump-older";
+        if ("Ctrl-i".equals(key)) return "jump-newer";
         if (".".equals(key)) return "repeat-change";
         if ("n".equals(key)) return "search-next";
         if ("N".equals(key)) return "search-previous";
