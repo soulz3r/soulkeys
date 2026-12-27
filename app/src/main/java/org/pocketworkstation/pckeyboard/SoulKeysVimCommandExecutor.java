@@ -341,7 +341,9 @@ public final class SoulKeysVimCommandExecutor {
             return blockResult;
         }
         String operatorMotion = resolveFindRepeatMotion(command.motion);
-        if (operatorMotion == null) {
+        if (operatorMotion == null && command.textObject == null
+                && !"line".equals(command.motion)
+                && !"visual-selection".equals(command.motion)) {
             if ("c".equals(command.operator)) engine.cancelToNormal();
             return SoulKeysCommandResult.NO_OP;
         }
