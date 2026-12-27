@@ -78,8 +78,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     input_start_method = """    @Override
     public void onStartInput(EditorInfo attribute, boolean restarting) {
         super.onStartInput(attribute, restarting);
-        SharedPreferences soulKeysPreferences =
-                PreferenceManager.getDefaultSharedPreferences(this);
+        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         SoulKeysPreferences.migrate(soulKeysPreferences);
         String nextEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         String nextInputIdentity = attribute == null ? ""
