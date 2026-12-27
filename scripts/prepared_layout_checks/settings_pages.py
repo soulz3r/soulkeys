@@ -133,7 +133,8 @@ for marker in (
     "addGuideCommandReference",
     "SoulKeysGuidePreview.forCommand(command)",
     "addGuidePrefixCard(root, true)",
-    "addGuidePrefixCard(root, false)",
+    "C- means Ctrl. M- means Meta",
+    "Readline shares several motions with Emacs. Its deletion rules are different",
 ):
     if marker not in settings_source:
         sys.exit(f"Settings guide walkthrough support is missing: {marker}")
