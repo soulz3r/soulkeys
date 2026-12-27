@@ -275,6 +275,16 @@ public final class SoulKeysVimEngine {
             return result(Status.COMMAND, Command.operator(
                     "g~", n, "visual-selection", null, register, source, explicit));
         }
+        if ("u".equals(key) || "U".equals(key)) {
+            Mode source = mode;
+            String register = selectedRegister;
+            boolean explicit = hasCount;
+            selectedRegister = null;
+            mode = Mode.NORMAL;
+            clearCount();
+            return result(Status.COMMAND, Command.operator(
+                    "g" + key, n, "visual-selection", null, register, source, explicit));
+        }
         if ("I".equals(key) || "A".equals(key)) {
             if (mode != Mode.VISUAL_BLOCK) return invalid();
             Mode source = mode;
