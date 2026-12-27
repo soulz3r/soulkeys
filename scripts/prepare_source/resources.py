@@ -5,7 +5,7 @@ from .common import *
 
 def overlay_project_resources(res_dir: Path) -> None:
     """Overlay SoulKeys-owned Android resources after copying upstream resources."""
-    project_root = Path(__file__).resolve().parents[1]
+    project_root = Path(__file__).resolve().parents[2]
     source_res = project_root / "app/src/main/res"
     if not source_res.is_dir():
         fail(f"SoulKeys-owned Android resources are missing: {source_res}")
@@ -46,7 +46,7 @@ def overlay_project_resources(res_dir: Path) -> None:
 
 def overlay_project_assets(assets_dir: Path) -> None:
     """Copy SoulKeys-owned packaged assets into the disposable Android tree."""
-    project_root = Path(__file__).resolve().parents[1]
+    project_root = Path(__file__).resolve().parents[2]
     source_assets = project_root / "app/src/main/assets"
     if not source_assets.is_dir():
         return
@@ -59,7 +59,7 @@ def overlay_project_assets(assets_dir: Path) -> None:
 
 def prepare_launcher_icon(res_dir: Path) -> None:
     """Build legacy and adaptive launcher icons from the single repository icon asset."""
-    project_root = Path(__file__).resolve().parents[1]
+    project_root = Path(__file__).resolve().parents[2]
     source_icon = project_root / "assets/icons/app_icon.jpg"
     if not source_icon.is_file():
         fail(f"SoulKeys launcher icon source is missing: {source_icon}")
@@ -106,7 +106,7 @@ def prepare_launcher_icon(res_dir: Path) -> None:
 
 def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
     """Decode the original base64 WAV bundles into byte-identical APK assets."""
-    project_root = Path(__file__).resolve().parents[1]
+    project_root = Path(__file__).resolve().parents[2]
     bundle_root = project_root / "third_party/monkeytype-sounds/packs"
     pack_map = {
         "click": "click1",
@@ -174,7 +174,7 @@ def prepare_monkeytype_sound_assets(assets_dir: Path) -> None:
 
 def overlay_project_java(java_dir: Path) -> None:
     """Copy SoulKeys-owned Java sources into the disposable build tree."""
-    project_root = Path(__file__).resolve().parents[1]
+    project_root = Path(__file__).resolve().parents[2]
     source_java = project_root / "app/src/main/java"
     if not source_java.is_dir():
         fail(f"SoulKeys-owned Java sources are missing: {source_java}")
