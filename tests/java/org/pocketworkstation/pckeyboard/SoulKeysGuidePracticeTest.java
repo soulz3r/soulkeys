@@ -156,6 +156,6 @@ final class SoulKeysGuidePracticeTest {
     }
 
     static void run() {
-        testGuidePracticeValidation;
+        testGuidePracticeValidation();
     }
 }
