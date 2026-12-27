@@ -116,6 +116,10 @@ public final class SoulKeysVimCommandExecutor {
         return search;
     }
 
+    public synchronized boolean isBlockInsertActive() {
+        return blockInsertPositions != null && !blockInsertPositions.isEmpty();
+    }
+
     public synchronized Dispatch dispatch(String normalizedKey,
             long now, SoulKeysVimEditor editor) {
         if (editor == null) {
