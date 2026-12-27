@@ -620,15 +620,6 @@ public final class SoulKeysVimMotion {
         return 0x70000 + type;
     }
 
-    private static boolean isExtendedPictographic(int codePoint) {
-        return (codePoint >= 0x1F000 && codePoint <= 0x1FAFF)
-                || (codePoint >= 0x2300 && codePoint <= 0x23FF)
-                || (codePoint >= 0x2600 && codePoint <= 0x27BF)
-                || codePoint == 0x00A9 || codePoint == 0x00AE
-                || codePoint == 0x203C || codePoint == 0x2049
-                || codePoint == 0x2122 || codePoint == 0x2139;
-    }
-
     private static int wordRunStart(String text, int point, boolean bigWord) {
         int wordClass = wordClassAt(text, point, bigWord);
         if (wordClass == 0 || wordClass == 3) return point;
