@@ -345,12 +345,13 @@ for helper in (
 settings_activity_source = (JAVA_SOURCE / "SoulKeysSettingsActivity.java").read_text(
     encoding="utf-8")
 for call in (
-        "guidePages.buildGuideChapter(root, true,",
         "guidePages.buildGuideChapter(root, false,",
-        "guidePages.buildGuideLesson(root, true,",
         "guidePages.buildGuideLesson(root, false,"):
     if call not in settings_activity_source:
-        fail("settings navigation must delegate guide pages: " + call)
+        fail("settings navigation must delegate the active Readline guide: " + call)
+if ("guidePages.buildGuideChapter(root, true," in settings_activity_source
+        or "guidePages.buildGuideLesson(root, true," in settings_activity_source):
+    fail("Settings navigation must not expose deferred Emacs guide builders")
 if "            buildGuideChapter(root," in settings_activity_source or (
         "            buildGuideLesson(root," in settings_activity_source):
     fail("settings activity calls guide page builders outside their owner")
