@@ -68,9 +68,10 @@ final class SoulKeysModeLinePreviewView extends View {
                 / (float) animationDuration;
         float wave = 0.5f + 0.5f
                 * (float) Math.sin(phase * Math.PI * 2.0);
+        float borderOpacity = opacity / 100.0f;
         if (!"none".equals(animation)) postInvalidateOnAnimation();
         border.setAlpha("none".equals(animation) ? opacity
-                : Math.round(45.0f + 190.0f * wave));
+                : Math.round((45.0f + 190.0f * wave) * borderOpacity));
         if ("pulse".equals(animation) || "breathe".equals(animation)) {
             border.setStrokeWidth((0.6f + 1.2f * wave) * density);
         }
@@ -79,7 +80,7 @@ final class SoulKeysModeLinePreviewView extends View {
         if ("scan".equals(animation)) {
             Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
             scan.setColor(SoulKeysTheme.accent(theme));
-            scan.setAlpha(190);
+            scan.setAlpha(Math.round(190.0f * borderOpacity));
             float x = panel.left + phase * panel.width();
             canvas.drawRoundRect(new RectF(x - density, panel.top,
                     x + density, panel.top + 2.0f * density),
