@@ -1,6 +1,6 @@
 # SoulKeys roadmap
 
-**Current development milestone and public app version:** 0.0.8.4  
+**Current development milestone and public app version:** 0.0.8.5  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard with four planned editing profiles: Standard, Readline, Emacs, and Vim. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel.
@@ -50,7 +50,7 @@ The host audit confirms that every built-in binding has a runtime executor branc
 
 ## 0.0.8.x implementation milestones
 
-The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.4 development build uses versionName 0.0.8.4, versionCode 8004 and APK name soulkeys-0.0.8.4.apk.
+The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The current 0.0.8.5 development build uses versionName 0.0.8.5, versionCode 8005 and APK name soulkeys-0.0.8.5.apk.
 
 ### 0.0.8.1 — Standard QWERTY layout
 
@@ -103,7 +103,7 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 
 **Goal:** turn the command reference into a guided learning product that teaches someone how to use an editing mode from zero, while keeping lessons synchronized with the runtime keymaps.
 
-**Implementation note:** The shared curriculum drives Readline and Emacs chapters, lesson metadata, exact key sequences, animated demos, real-IME practice/self-check scenarios, prerequisites and bidirectional comparisons. Completion and practice text/cursor/command traces persist on-device. Emacs lessons expose live built-in/custom/disabled binding state with direct configure, disable and restore actions. Vim is represented only by a non-executable future-mode entry. The user has confirmed the existing 0.0.8.4 build runs on their physical phone; the updated candidate still requires the local build and final smoke checklist. See [the learning guide system](docs/LEARNING-GUIDE-SYSTEM.md).
+**Implementation note:** The shared curriculum drives Readline and Emacs chapters, lesson metadata, exact key sequences, animated demos, real-IME practice/self-check scenarios, prerequisites and bidirectional comparisons. Completion and practice text/cursor/command traces persist on-device. Emacs lessons expose live built-in/custom/disabled binding state with direct configure, disable and restore actions. Vim is represented only by a non-executable future-mode entry. The 0.0.8.4 GitHub pre-release is published with its signed APK and SHA256SUMS; the user confirmed physical-device acceptance. See [the learning guide system](docs/LEARNING-GUIDE-SYSTEM.md).
 
 - [x] Build one reusable, data-driven tutorial framework for Readline, Emacs and the future Vim guide; the framework owns chapters, lessons, prerequisites, key sequences, explanations, demos, practice samples, self-checks and related-mode comparisons.
 - [x] Give each guide a landing page with a clear learning path, chapter pages, dedicated inner lesson pages, and previous/next lesson navigation.
@@ -122,14 +122,27 @@ The active milestone number is also the app's public version. Keep VERSION, Andr
 - [x] Add regression coverage for guide registry completeness, cross-mode binding comparisons, lesson navigation metadata and modifier visual-state derivation.
 - [x] Add host-JVM coverage for practice command sequences, text/cursor/selection results, external touch changes, wrong commands and multiline examples.
 
-### 0.0.8.5 — Vim editing engine
+### 0.0.8.5 — Independent Vim modal editing engine
 
-- Implement a separate modal engine and command grammar.
-- Define Normal, Insert, Visual, and Operator-pending states.
-- Implement agreed motions, operators, text objects, registers, search, repeat, and undo behavior.
-- Keep mode switching separate from Vim's internal modal states.
-- Ensure commands work from the on-screen layout without requiring a physical keyboard.
-- Add state-machine, command, and fake-editor tests.
+**Goal:** deliver a dependable, genuinely modal Vim-style editor profile for Android. Vim must own its grammar and state; it must never borrow the Emacs dispatcher or pretend a consumed key is a successful edit. The normative command list and exact behavior live in [the Vim command contract](docs/VIM.md).
+
+- [ ] Implement an independent pure-Java Vim keymap, parser/state machine, command executor and Android editor adapter.
+- [ ] Implement Normal, Insert, Replace, Visual character, Visual line, Visual block and Operator-pending states, including cancellation and input-session reset.
+- [ ] Implement typed motions with explicit inclusive, exclusive and linewise ranges; support composable counts and count multiplication.
+- [ ] Implement word/WORD motions, line and paragraph navigation, character find/till/repeat, matching delimiters and sentence motions.
+- [ ] Implement d/c/y, indent/dedent/re-indent, case operators, doubled line operators, line-tail commands, paste, join, substitute and replace.
+- [ ] Implement inner/around text objects for words, WORDs, quotes, brackets, braces and paragraphs.
+- [ ] Implement unnamed, named, append, yank, numbered-delete, small-delete and black-hole registers with characterwise/linewise types.
+- [ ] Implement session marks, forward/reverse search, repeat-search, word-under-cursor search and safe wrap behavior.
+- [ ] Implement independent bounded undo/redo transactions and dot-repeat recipes, with external-edit detection.
+- [ ] Make motion and edit boundaries grapheme-safe for Unicode text, including combining sequences and joined emoji.
+- [ ] Route touch and hardware input through one normalized key grammar; make every required command reachable on the on-screen keyboard.
+- [ ] Expose accurate Vim mode and pending-command state in the mode line; reset state on profile/editor/session changes.
+- [ ] Add behavioral fake-editor tests for final text, cursor, selection, mode, pending parser state, registers, marks, search, undo and repeat.
+- [ ] Add prepared-source checks proving Vim routes to its own engine/adapter and cannot fall through to Emacs execution.
+- [ ] Verify the exact build on a physical phone in at least two Android editor apps and record unsupported host capabilities honestly.
+
+The 0.0.8.5 profile is a documented SoulKeys Vim subset, not a claim of full desktop Vim, Ex, Vimscript, plugin or terminal compatibility. A command is not done until its behavior is tested and reachable from touch input.
 
 ### 0.0.8.6 — Vim learning and configuration
 
