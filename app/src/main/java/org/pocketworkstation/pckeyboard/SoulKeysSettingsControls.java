@@ -143,19 +143,28 @@ final class SoulKeysSettingsControls {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 int selected = progress + min;
                 value.setText(selected + suffix);
-                if (fromUser && host.isAppearancePage(host.currentPage)
+                if (!fromUser) return;
+                if (host.isAppearancePage(host.currentPage)
                         && host.themePreviewView != null) {
-                    host.prefs.edit().putInt(key, selected).apply();
+                    host.previewIntegerOverrides.put(key, selected);
                     host.themePreviewView.invalidate();
-                } else if (fromUser && SoulKeysSettingsActivity.PAGE_FEEDBACK.equals(host.currentPage)) {
-                    host.prefs.edit().putInt(key, selected).apply();
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK.equals(host.currentPage)) {
+                    host.previewIntegerOverrides.put(key, selected);
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) {
-                host.prefs.edit().putInt(key, bar.getProgress() + min).apply();
+                int selected = bar.getProgress() + min;
+                host.prefs.edit().putInt(key, selected).apply();
+                host.previewIntegerOverrides.remove(key);
+                if (host.isAppearancePage(host.currentPage) && host.themePreviewView != null) {
+                    host.themePreviewView.invalidate();
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK.equals(host.currentPage)) {
+                    View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
+                    if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
+                }
             }
         });
         parent.addView(slider);
