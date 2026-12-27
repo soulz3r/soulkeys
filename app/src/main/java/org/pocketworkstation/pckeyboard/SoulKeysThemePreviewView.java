@@ -100,15 +100,15 @@ import android.widget.TextView;
             int labelColor = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
             int accent = SoulKeysTheme.accent(theme);
             int outlineWidth = Math.max(0, Math.min(3,
-                    host.settingsPreferences().getInt("soulkeys_key_border_width", 0)));
+                    host.previewIntegerSetting("soulkeys_key_border_width", 0)));
             int radius = Math.max(4, Math.min(16,
-                    host.settingsPreferences().getInt("soulkeys_key_radius", 10)));
+                    host.previewIntegerSetting("soulkeys_key_radius", 10)));
             int separation = Math.max(0, Math.min(6,
-                    host.settingsPreferences().getInt("soulkeys_key_gap", 2)));
+                    host.previewIntegerSetting("soulkeys_key_gap", 2)));
             int labelScale = Math.max(80, Math.min(120,
-                    host.settingsPreferences().getInt("soulkeys_key_label_scale", 100)));
+                    host.previewIntegerSetting("soulkeys_key_label_scale", 100)));
             int functionTint = Math.max(0, Math.min(100,
-                    host.settingsPreferences().getInt("soulkeys_function_key_tint", 100)));
+                    host.previewIntegerSetting("soulkeys_function_key_tint", 100)));
             float gap = host.dp(2.0f + separation * 0.55f);
             float rowGap = host.dp(3);
             float horizontalInset = host.dp(5);
