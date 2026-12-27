@@ -209,6 +209,7 @@ required_check_modules = {
     "keyboard_rendering.py",
     "readline_editor.py",
     "settings_pages.py",
+    "settings_guides.py",
     "practice_input.py",
 }
 available_check_modules = {path.name for path in CHECK_PACKAGE.glob("*.py")}
@@ -533,6 +534,7 @@ for module_name in (
         "keyboard_rendering.py",
         "readline_editor.py",
         "settings_pages.py",
+        "settings_guides.py",
         "practice_input.py"):
     module_source = (CHECK_PACKAGE / module_name).read_text(encoding="utf-8")
     if "from .common import *" not in module_source:
@@ -543,7 +545,7 @@ dispatch_check_source = (CHECK_PACKAGE / "ime_command_dispatch.py").read_text(
 if r"mKeyboardSwitcher.onKey(primaryCode);\\n" in dispatch_check_source:
     fail("touch modifier regression check must match a real newline, not a literal backslash-n")
 
-settings_check_source = (CHECK_PACKAGE / "settings_pages.py").read_text(
+settings_check_source = (CHECK_PACKAGE / "settings_guides.py").read_text(
     encoding="utf-8")
 if "practice_report_template =" not in settings_check_source or (
         "practice_dispatch_template =" not in settings_check_source):
