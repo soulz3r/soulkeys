@@ -27,6 +27,8 @@ for marker in (
     'modeLinePrefs.getInt("soulkeys_mode_line_width", 100)',
     'modeLinePrefs.getInt("soulkeys_mode_line_height", 28)',
     'modeLineAnimation = modeLinePrefs.getString(',
+    "postInvalidateOnAnimation()",
+    "animationWave",
     "fitSoulKeysModeLineText",
     "SoulKeysTheme.functionBackground(theme)",
     "SoulKeysTheme.pressedBackground(theme)",

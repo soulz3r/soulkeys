@@ -140,10 +140,20 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         edgePaint.setStrokeWidth(Math.max(1.0f, 0.55f * unit));
         edgePaint.setColor(Color.argb(panelOpacity, Color.red(accentColor),
                 Color.green(accentColor), Color.blue(accentColor)));
+        float animationPhase = (android.os.SystemClock.uptimeMillis() % 720L) / 720.0f;
+        float animationWave = 0.5f + 0.5f
+                * (float) Math.sin(animationPhase * Math.PI * 2.0);
+        if (key.pressed && ("glow".equals(modeLineAnimation)
+                || "pulse".equals(modeLineAnimation))) {
+            postInvalidateOnAnimation();
+        }
         if (key.pressed && "glow".equals(modeLineAnimation)) {
-            edgePaint.setShadowLayer(3.0f * unit, 0.0f, 0.0f, accentColor);
+            edgePaint.setShadowLayer((2.0f + 4.0f * animationWave) * unit,
+                    0.0f, 0.0f, accentColor);
+            edgePaint.setAlpha(Math.round(90.0f + 165.0f * animationWave));
         } else if (key.pressed && "pulse".equals(modeLineAnimation)) {
-            edgePaint.setStrokeWidth(1.6f * unit);
+            edgePaint.setStrokeWidth((0.8f + 1.4f * animationWave) * unit);
+            edgePaint.setAlpha(Math.round(80.0f + 150.0f * animationWave));
         } else if (key.pressed && "soft".equals(modeLineAnimation)) {
             edgePaint.setAlpha(panelOpacity / 2);
         }
@@ -256,10 +266,16 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         }
 
         if (suggestionValue != null && !suggestionValue.isEmpty()
-                && suggestionRight > suggestionLeft + 8.0f * unit) {
+                && suggestionRight > suggestionLeft + 18.0f * unit) {
             String[] suggestionItems = suggestionValue.split("\\s+·\\s+");
             int suggestionCount = Math.min(4, suggestionItems.length);
             float suggestionGap = 2.0f * unit;
+            while (suggestionCount > 1
+                    && (suggestionRight - suggestionLeft
+                    - suggestionGap * (suggestionCount - 1)) / suggestionCount
+                    < 18.0f * unit) {
+                suggestionCount--;
+            }
             float suggestionWidth = (suggestionRight - suggestionLeft
                     - suggestionGap * (suggestionCount - 1)) / suggestionCount;
             Paint suggestionTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

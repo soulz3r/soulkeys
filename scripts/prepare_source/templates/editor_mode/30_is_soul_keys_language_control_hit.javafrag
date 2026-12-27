@@ -68,8 +68,13 @@
             float left = contentLeft + Math.max(0.0f, right - contentLeft) * 0.54f;
             if (right <= left || x < left || x >= right) return -1;
             float chipGap = 2.0f * density;
+            while (shown > 1
+                    && (right - left - chipGap * (shown - 1)) / shown
+                    < 18.0f * density) {
+                shown--;
+            }
             float chipWidth = (right - left - chipGap * (shown - 1)) / shown;
-            if (chipWidth <= 0.0f) return -1;
+            if (chipWidth < 18.0f * density) return -1;
             float offset = x - left;
             int index = (int) (offset / (chipWidth + chipGap));
             if (index < 0 || index >= shown) return -1;
