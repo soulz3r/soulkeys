@@ -639,13 +639,13 @@ public final class SoulKeysSettingsActivity extends Activity {
         } else if (PAGE_EMACS.equals(page)) {
             guidePages.buildEmacsGuide(root);
         } else if (guidePages.isEmacsChapterPage(page)) {
-            buildGuideChapter(root, true, page.substring(PAGE_EMACS_CHAPTER_PREFIX.length()));
+            guidePages.buildGuideChapter(root, true, page.substring(PAGE_EMACS_CHAPTER_PREFIX.length()));
         } else if (guidePages.isReadlineChapterPage(page)) {
-            buildGuideChapter(root, false, page.substring(PAGE_READLINE_CHAPTER_PREFIX.length()));
+            guidePages.buildGuideChapter(root, false, page.substring(PAGE_READLINE_CHAPTER_PREFIX.length()));
         } else if (guidePages.isEmacsLessonPage(page)) {
-            buildGuideLesson(root, true, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
+            guidePages.buildGuideLesson(root, true, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
         } else if (guidePages.isReadlineLessonPage(page)) {
-            buildGuideLesson(root, false, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
+            guidePages.buildGuideLesson(root, false, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
         } else if (PAGE_VIM.equals(page)) {
             guidePages.buildVimGuide(root);
         } else if (PAGE_KEYBOARD.equals(page)) {
