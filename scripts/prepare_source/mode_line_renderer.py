@@ -58,6 +58,19 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             paint.setTextSize(7.7f * unit * scale);
             break;
+        case ENGINE:
+            paint.setColor(accentColor);
+            paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            paint.setTextSize(8.0f * unit * scale);
+            break;
+        case SELECTION:
+        case SEARCH:
+        case PREFIX:
+        case MODIFIERS:
+            paint.setColor(accentColor);
+            paint.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            paint.setTextSize(7.2f * unit * scale);
+            break;
         case POSITION:
             paint.setColor(hintColor);
             paint.setAlpha(190);
@@ -93,6 +106,13 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         }
         if (component.id == SoulKeysModeLine.ComponentId.POSITION) {
             return Math.min(68.0f * unit * scale, width);
+        }
+        if (component.id == SoulKeysModeLine.ComponentId.ENGINE
+                || component.id == SoulKeysModeLine.ComponentId.SELECTION
+                || component.id == SoulKeysModeLine.ComponentId.SEARCH
+                || component.id == SoulKeysModeLine.ComponentId.PREFIX
+                || component.id == SoulKeysModeLine.ComponentId.MODIFIERS) {
+            return Math.min(88.0f * unit * scale, width + 12.0f * unit * scale);
         }
         return Math.max(0.0f, width);
     }
@@ -263,7 +283,12 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             Paint paint = soulKeysModeLinePaint(
                     component, unit, scale, accentColor, hintColor, theme);
             boolean pill = component.id == SoulKeysModeLine.ComponentId.MODE
-                    || component.id == SoulKeysModeLine.ComponentId.STATUS;
+                    || component.id == SoulKeysModeLine.ComponentId.STATUS
+                    || component.id == SoulKeysModeLine.ComponentId.ENGINE
+                    || component.id == SoulKeysModeLine.ComponentId.SELECTION
+                    || component.id == SoulKeysModeLine.ComponentId.SEARCH
+                    || component.id == SoulKeysModeLine.ComponentId.PREFIX
+                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS;
             float naturalWidth = soulKeysModeLineNaturalWidth(
                     component, paint, unit, scale);
             float remaining = Math.max(0.0f, contentRight - cursorX);
@@ -294,7 +319,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         if (suggestionValue != null && !suggestionValue.isEmpty()
                 && suggestionRight > suggestionLeft + 18.0f * unit) {
             String[] suggestionItems = suggestionValue.split("\\s+·\\s+");
-            int suggestionCount = Math.min(4, suggestionItems.length);
+            int suggestionCount = Math.min(3, suggestionItems.length);
             float suggestionGap = 2.0f * unit;
             while (suggestionCount > 1
                     && (suggestionRight - suggestionLeft
