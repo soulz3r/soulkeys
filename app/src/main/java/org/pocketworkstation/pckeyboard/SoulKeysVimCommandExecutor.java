@@ -723,7 +723,9 @@ public final class SoulKeysVimCommandExecutor {
         SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(text, point,
                 operatorMotion, command.count, goalColumn, command.explicitCount);
         if (("w".equals(operatorMotion) || "W".equals(operatorMotion))
-                && move.found && SoulKeysVimMotion.lineNumber(text, move.target)
+                && move.found
+                && move.target == SoulKeysVimMotion.lineStart(text, move.target)
+                && SoulKeysVimMotion.lineNumber(text, move.target)
                         > SoulKeysVimMotion.lineNumber(text, point)) {
             SoulKeysVimMotion.Move wordEnd = SoulKeysVimMotion.move(text, move.target,
                     "w".equals(operatorMotion) ? "ge" : "gE", 1, -1, false);
