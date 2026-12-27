@@ -346,7 +346,10 @@ public final class SoulKeysVimCommandExecutor {
             return SoulKeysCommandResult.NO_OP;
         }
         if (operatorMotion.length() > 1
-                && oneOf(operatorMotion.substring(0, 1), "f", "F", "t", "T")) {
+                && ("f".equals(operatorMotion.substring(0, 1))
+                    || "F".equals(operatorMotion.substring(0, 1))
+                    || "t".equals(operatorMotion.substring(0, 1))
+                    || "T".equals(operatorMotion.substring(0, 1)))) {
             lastFind = operatorMotion;
         }
         int operationPoint = before.point();
