@@ -316,7 +316,7 @@ if ("R.drawable.soulkeys_editor_emacs" in view_source
     sys.exit("The active mode-line renderer must not reference deferred editor logos.")
 if 'boolean readlineIdentity = "READLINE".equals(engine);' not in view_source:
     sys.exit("The Readline mode line must have its own terminal identity.")
-readline_identity_start = view_source.find("} else if (readlineIdentity) {")
+readline_identity_start = view_source.find("if (readlineIdentity) {")
 readline_identity_end = view_source.find("} else {", readline_identity_start + 1)
 if (readline_identity_start < 0 or readline_identity_end < readline_identity_start
         or 'canvas.drawText(">_", identity.centerX()' not in view_source[
