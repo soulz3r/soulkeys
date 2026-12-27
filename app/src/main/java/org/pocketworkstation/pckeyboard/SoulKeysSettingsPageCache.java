@@ -164,6 +164,7 @@ final class SoulKeysSettingsPageCache {
             }
         }
 
+        host.settingsScrollView.scrollTo(0, Math.max(0, restoreScrollY));
         host.settingsRoot.requestApplyInsets();
         restoreScroll(entry, restoreScrollY);
     }

@@ -645,11 +645,9 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     private void configureSettingsLayoutTransition(LayoutTransition transition) {
         boolean enabled = settingsAnimationsEnabled();
-        int appearing = enabled ? 190 : 0;
-        int disappearing = enabled ? 150 : 0;
         int resizing = enabled ? 230 : 0;
-        transition.setDuration(LayoutTransition.APPEARING, appearing);
-        transition.setDuration(LayoutTransition.DISAPPEARING, disappearing);
+        transition.setDuration(LayoutTransition.APPEARING, 0);
+        transition.setDuration(LayoutTransition.DISAPPEARING, 0);
         transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing);
         transition.setDuration(LayoutTransition.CHANGE_DISAPPEARING, resizing);
         transition.setDuration(LayoutTransition.CHANGING, resizing);

@@ -49,16 +49,25 @@ cache_source = cache_path.read_text(encoding="utf-8")
 for marker in (
     "MAX_CACHED_SETTINGS_PAGES",
     "settingsPreferenceRevision",
-    "settingsPreferenceChangeListener",
+    "preferenceListener",
     "entry.preferenceRevision != settingsPreferenceRevision",
     "settingsPageContainer.bringChildToFront(pageRoot)",
-    "restoreSettingsScroll(entry, restoreScrollY)",
-    "trimSettingsPageCache(page)",
+    "restoreScroll(entry, restoreScrollY)",
+    "trim(keepPage)",
 ):
     if marker not in cache_source:
         sys.exit(f"Settings page cache is missing: {marker}")
 if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in settings_source:
     sys.exit("Settings layout transitions must not be installed on the entire Activity root.")
+activity_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+activity_source = activity_path.read_text(encoding="utf-8")
+for marker in (
+    "transition.setDuration(LayoutTransition.APPEARING, 0)",
+    "transition.setDuration(LayoutTransition.DISAPPEARING, 0)",
+    "transition.setDuration(LayoutTransition.CHANGE_APPEARING, resizing)",
+):
+    if marker not in activity_source:
+        sys.exit(f"Settings must have a single page-motion owner: {marker}")
 
 ui_components_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
 ui_components_source = ui_components_path.read_text(encoding="utf-8")
@@ -66,8 +75,8 @@ if "enableSmoothLayoutChanges(view);" in ui_components_source:
     sys.exit("LayoutTransition must not be attached to every Settings column.")
 system_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsSystemPages.java"
 system_pages_source = system_pages_path.read_text(encoding="utf-8")
-if "enableSmoothLayoutChanges(results);" not in system_pages_source:
-    sys.exit("Dynamic Settings search results must retain their targeted resize transition.")
+if "enableSmoothLayoutChanges(results);" in system_pages_source:
+    sys.exit("Search results must not animate every item on each keystroke.")
 
 home_start = settings_source.rfind("void buildHome(LinearLayout root)")
 home_end = settings_source.find("\n    }", home_start + 1)
