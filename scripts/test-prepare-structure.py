@@ -276,7 +276,8 @@ scenario_catalog_source = (JAVA_SOURCE / "SoulKeysGuideScenarioCatalog.java").re
 if "SoulKeysGuidePractice.parse(before)" not in scenario_catalog_source or (
         "SoulKeysGuidePractice.parse(after)" not in scenario_catalog_source):
     fail("guide scenario catalog must call the shared EditorState parser")
-if "parse(before)" in scenario_catalog_source or "parse(after)" in scenario_catalog_source:
+if "EditorState initial = parse(before)" in scenario_catalog_source or (
+        "EditorState expected = parse(after)" in scenario_catalog_source):
     fail("guide scenario catalog contains an unresolved local parser call")
 
 search_source = (JAVA_SOURCE / "SoulKeysEmacsIncrementalSearch.java").read_text(encoding="utf-8")
