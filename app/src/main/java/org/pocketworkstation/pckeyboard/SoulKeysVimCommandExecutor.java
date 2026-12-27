@@ -91,15 +91,25 @@ public final class SoulKeysVimCommandExecutor {
         final String insertedText;
         final String deletedText;
         final int startGraphemeDelta;
+        final int baseStart;
+        final int baseEnd;
 
         ChangeRecipe(String operator, String motion, String textObject,
                 String action, int count, String insertedText) {
-            this(operator, motion, textObject, action, count, insertedText, "", 0);
+            this(operator, motion, textObject, action, count, insertedText,
+                    "", 0, -1, -1);
         }
 
         ChangeRecipe(String operator, String motion, String textObject,
                 String action, int count, String insertedText,
                 String deletedText, int startGraphemeDelta) {
+            this(operator, motion, textObject, action, count, insertedText,
+                    deletedText, startGraphemeDelta, -1, -1);
+        }
+
+        ChangeRecipe(String operator, String motion, String textObject,
+                String action, int count, String insertedText,
+                String deletedText, int startGraphemeDelta, int baseStart, int baseEnd) {
             this.operator = operator;
             this.motion = motion;
             this.textObject = textObject;
@@ -108,6 +118,8 @@ public final class SoulKeysVimCommandExecutor {
             this.insertedText = insertedText == null ? "" : insertedText;
             this.deletedText = deletedText == null ? "" : deletedText;
             this.startGraphemeDelta = startGraphemeDelta;
+            this.baseStart = baseStart;
+            this.baseEnd = baseEnd;
         }
     }
 
@@ -365,7 +377,9 @@ public final class SoulKeysVimCommandExecutor {
                 visualAnchor = -1;
                 visualActive = -1;
                 insertRecipe = new ChangeRecipe("c", command.motion,
-                        command.textObject, "change", command.count, null);
+                        command.textObject, "change", command.count, null,
+                        before.text.substring(range.start, range.end), 0,
+                        range.start, range.end);
                 beginInsertTransaction(before);
                 return SoulKeysCommandResult.EXECUTED;
             }
@@ -844,12 +858,12 @@ public final class SoulKeysVimCommandExecutor {
             return SoulKeysCommandResult.EXECUTED;
         }
         if ("change-to-line-end".equals(action)) {
+            int start = before == null ? -1 : before.point();
+            int end = before == null ? -1 : SoulKeysVimMotion.lineEnd(before.text, before.point());
             insertRecipe = new ChangeRecipe("c", "$", null,
-                    "change", command.count, null);
-            return changeRangeToInsert(before, editor,
-                    before == null ? -1 : before.point(),
-                    before == null ? -1 : SoulKeysVimMotion.lineEnd(before.text, before.point()),
-                    command.register);
+                    "change", command.count, null,
+                    before == null ? "" : before.text.substring(start, end), 0, start, end);
+            return changeRangeToInsert(before, editor, start, end, command.register);
         }
         if ("yank-line".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
@@ -860,16 +874,18 @@ public final class SoulKeysVimCommandExecutor {
         }
         if ("substitute-character".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
-            insertRecipe = new ChangeRecipe("c", "substitute-character", null,
-                    "change", command.count, null);
             int end = advanceGraphemes(before.text, before.point(), command.count);
+            insertRecipe = new ChangeRecipe("c", "substitute-character", null,
+                    "change", command.count, null,
+                    before.text.substring(before.point(), end), 0, before.point(), end);
             return changeRangeToInsert(before, editor, before.point(), end, command.register);
         }
         if ("substitute-line".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
-            insertRecipe = new ChangeRecipe("c", "substitute-line", null,
-                    "change", command.count, null);
             SoulKeysVimMotion.Range range = lineRange(before.text, before.point(), command.count);
+            insertRecipe = new ChangeRecipe("c", "substitute-line", null,
+                    "change", command.count, null,
+                    before.text.substring(range.start, range.end), 0, range.start, range.end);
             return changeRangeToInsert(before, editor, range.start, range.end, command.register);
         }
         if ("join-lines".equals(action)) return joinLines(command, editor, before);
@@ -997,16 +1013,30 @@ public final class SoulKeysVimCommandExecutor {
         if (after != null && insertIdentity.equals(after.identity)
                 && !insertBefore.text.equals(after.text)) {
             pushUndo(insertBefore, after);
-            TextChange change = diff(insertBefore.text, after.text);
+            ChangeRecipe recipe = insertRecipe == null
+                    ? new ChangeRecipe(null, null, null, "replace", 1, null)
+                    : insertRecipe;
+            TextChange change;
+            if ("c".equals(recipe.operator) && recipe.baseStart >= 0
+                    && recipe.baseEnd >= recipe.baseStart) {
+                int suffixLength = insertBefore.text.length() - recipe.baseEnd;
+                int changedEnd = Math.max(recipe.baseStart,
+                        after.text.length() - suffixLength);
+                changedEnd = Math.min(after.text.length(), changedEnd);
+                int safeStart = Math.min(recipe.baseStart, after.text.length());
+                change = new TextChange(recipe.baseStart,
+                        insertBefore.text.substring(recipe.baseStart, recipe.baseEnd),
+                        after.text.substring(safeStart, changedEnd));
+            } else {
+                change = diff(insertBefore.text, after.text);
+            }
             if (change != null) {
-                ChangeRecipe recipe = insertRecipe == null
-                        ? new ChangeRecipe(null, null, null, "replace", 1, null)
-                        : insertRecipe;
                 int startDelta = graphemeDistance(
                         insertBefore.text, insertBefore.point(), change.start);
                 lastChange = new ChangeRecipe(recipe.operator, recipe.motion,
                         recipe.textObject, recipe.action, recipe.count,
-                        change.inserted, change.deleted, startDelta);
+                        change.inserted, change.deleted, startDelta,
+                        recipe.baseStart, recipe.baseEnd);
                 marks.adjustEdit(change.start,
                         change.start + change.deleted.length(), change.inserted.length());
             }
@@ -1372,6 +1402,9 @@ public final class SoulKeysVimCommandExecutor {
                 : Math.max(1, lastChange.count);
 
         if ("change".equals(lastChange.action) && "c".equals(lastChange.operator)) {
+            if (lastChange.baseStart < 0 || lastChange.baseEnd < lastChange.baseStart) {
+                return SoulKeysCommandResult.UNSUPPORTED;
+            }
             SoulKeysVimMotion.Range range;
             if ("substitute-character".equals(lastChange.motion)) {
                 range = SoulKeysVimMotion.createRange(before.point(),
@@ -1389,9 +1422,10 @@ public final class SoulKeysVimCommandExecutor {
                 range = SoulKeysVimMotion.operatorRange(before.text, before.point(), move);
             }
             if (range == null) return SoulKeysCommandResult.NO_OP;
-            int cursor = range.start + repeat(lastChange.insertedText, repetitions).length();
+            String inserted = repeat(lastChange.insertedText, repetitions);
+            int cursor = range.start + inserted.length();
             return replaceAndRecord(editor, before, range.start, range.end,
-                    repeat(lastChange.insertedText, repetitions), cursor, cursor, false);
+                    inserted, cursor, cursor, false);
         }
 
         if ("d".equals(lastChange.operator)) {
