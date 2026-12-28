@@ -110,7 +110,7 @@ final class SoulKeysSettingsKeyStylePages {
                 .show();
     }
 
-    private void buildKeyClassEditor(LinearLayout root) {
+    void buildKeyClassEditor(LinearLayout root) {
         host.addPageHeader(root, "Key classes & individual keys",
                 "Class styles are shared defaults. An individual key override takes priority over its class.");
         new SoulKeysSettingsAppearancePages(host).addAppearancePreview(root);
