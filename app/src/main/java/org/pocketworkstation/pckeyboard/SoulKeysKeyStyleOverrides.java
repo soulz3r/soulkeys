@@ -24,7 +24,7 @@ public final class SoulKeysKeyStyleOverrides {
         "labelColor", "labelCustomColor", "labelWeight", "alignment", "font"
     };
     private static final String[] INTEGER_FIELDS = {
-        "radius", "borderWidth", "shadow", "labelScale",
+        "radius", "borderWidth", "shadow", "labelScale", "fillOpacity",
         "labelOpacity", "paddingX", "paddingY"
     };
 
@@ -34,6 +34,7 @@ public final class SoulKeysKeyStyleOverrides {
         public String keyClass;
         public String fillMode;
         public int fillColor;
+        public int fillOpacity;
         public String shape;
         public int radius;
         public int borderWidth;
@@ -48,22 +49,23 @@ public final class SoulKeysKeyStyleOverrides {
         public int paddingX;
         public int paddingY;
 
-        private Style(String keyClass, String fillMode, int fillColor, String shape,
+        private Style(String keyClass, String fillMode, int fillColor, int fillOpacity, String shape,
                 int radius, int borderWidth, int borderColor, int shadow,
                 int labelScale, int labelColor, String labelWeight, String alignment,
                 String font, int labelOpacity, int paddingX, int paddingY) {
-            set(keyClass, fillMode, fillColor, shape, radius, borderWidth, borderColor,
+            set(keyClass, fillMode, fillColor, fillOpacity, shape, radius, borderWidth, borderColor,
                     shadow, labelScale, labelColor, labelWeight, alignment, font,
                     labelOpacity, paddingX, paddingY);
         }
 
-        private Style set(String keyClass, String fillMode, int fillColor, String shape,
+        private Style set(String keyClass, String fillMode, int fillColor, int fillOpacity, String shape,
                 int radius, int borderWidth, int borderColor, int shadow,
                 int labelScale, int labelColor, String labelWeight, String alignment,
                 String font, int labelOpacity, int paddingX, int paddingY) {
             this.keyClass = keyClass;
             this.fillMode = fillMode;
             this.fillColor = fillColor;
+            this.fillOpacity = fillOpacity;
             this.shape = shape;
             this.radius = radius;
             this.borderWidth = borderWidth;
@@ -101,6 +103,7 @@ public final class SoulKeysKeyStyleOverrides {
             String fillMode = preferencesString("soulkeys_key_fill", "theme");
             int fillColor = color(preferencesString("soulkeys_key_fill_custom_color",
                     "#202C24"), baseFill);
+            int fillOpacity = clamp(preferencesInt("soulkeys_key_fill_opacity", 100), 0, 100);
             String shape = preferencesString("soulkeys_key_shape", "rounded");
             int radius = clamp(preferencesInt("soulkeys_key_radius", 10), 0, 24);
             int borderWidth = clamp(preferencesInt("soulkeys_key_border_width", 0), 0, 4);
@@ -116,10 +119,10 @@ public final class SoulKeysKeyStyleOverrides {
             String alignment = preferencesString("soulkeys_key_label_alignment", "center");
             String font = preferencesString("soulkeys_key_font", "system");
             int labelOpacity = clamp(preferencesInt("soulkeys_key_label_opacity", 100), 0, 100);
-            defaults = new Style("", fillMode, fillColor, shape, radius, borderWidth,
+            defaults = new Style("", fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
                     alignment, font, labelOpacity, 0, 0);
-            resolvedStyle = new Style("", fillMode, fillColor, shape, radius, borderWidth,
+            resolvedStyle = new Style("", fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
                     alignment, font, labelOpacity, 0, 0);
         }
@@ -131,6 +134,7 @@ public final class SoulKeysKeyStyleOverrides {
             JSONObject keyValues = keyOverrides.optJSONObject(keyId(key));
             String fillMode = defaults.fillMode;
             int fillColor = defaults.fillColor;
+            int fillOpacity = defaults.fillOpacity;
             String shape = defaults.shape;
             int radius = defaults.radius;
             int borderWidth = defaults.borderWidth;
@@ -156,6 +160,7 @@ public final class SoulKeysKeyStyleOverrides {
                         "theme", "accent", "function", "custom");
                 fillColor = color(string(layer, "fillColor", String.format(Locale.ROOT,
                         "#%06X", fillColor & 0xffffff), null), fillColor);
+                fillOpacity = integer(layer, "fillOpacity", fillOpacity, 0, 100);
                 shape = string(layer, "shape", shape, "rounded", "square", "pill");
                 radius = integer(layer, "radius", radius, 0, 24);
                 borderWidth = integer(layer, "borderWidth", borderWidth, 0, 4);
@@ -178,7 +183,7 @@ public final class SoulKeysKeyStyleOverrides {
                 paddingX = integer(layer, "paddingX", paddingX, 0, 12);
                 paddingY = integer(layer, "paddingY", paddingY, 0, 12);
             }
-            return resolvedStyle.set(role, fillMode, fillColor, shape, radius, borderWidth,
+            return resolvedStyle.set(role, fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
                     alignment, font, labelOpacity, paddingX, paddingY);
         }
@@ -376,6 +381,7 @@ public final class SoulKeysKeyStyleOverrides {
         if ("borderWidth".equals(field)) return clamp(value, 0, 4);
         if ("shadow".equals(field)) return clamp(value, 0, 12);
         if ("labelScale".equals(field)) return clamp(value, 60, 150);
+        if ("fillOpacity".equals(field)) return clamp(value, 0, 100);
         if ("labelOpacity".equals(field)) return clamp(value, 0, 100);
         if ("paddingX".equals(field) || "paddingY".equals(field)) return clamp(value, 0, 12);
         return null;
