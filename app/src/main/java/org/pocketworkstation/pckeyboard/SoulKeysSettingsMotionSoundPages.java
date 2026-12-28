@@ -131,6 +131,87 @@ final class SoulKeysSettingsMotionSoundPages {
         }
     }
 
+    private void addPressMotionPresets(LinearLayout root) {
+        LinearLayout section = host.section(root, "INDEPENDENT KEYPRESS PRESETS",
+                "These presets affect only key-down and key-up motion.");
+        LinearLayout row = null;
+        int column = 0;
+        for (SoulKeysVisualPresets.PressMotion preset : SoulKeysVisualPresets.pressMotions()) {
+            if (column == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                section.addView(row, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            Button button = host.action(preset.label, false, view -> {
+                SoulKeysVisualPresetApplier.applyPressMotion(host.prefs, preset);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_MOTION_PRESS);
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(46), 1.0f);
+            params.leftMargin = host.dp(4);
+            params.rightMargin = host.dp(4);
+            params.topMargin = host.dp(6);
+            row.addView(button, params);
+            column = (column + 1) % 2;
+        }
+        if (column == 1 && row != null)
+            row.addView(new View(host), new LinearLayout.LayoutParams(0, host.dp(46), 1.0f));
+    }
+
+    private void addPopupAppearancePresets(LinearLayout root) {
+        LinearLayout section = host.section(root, "INDEPENDENT POPUP APPEARANCE PRESETS",
+                "These change the popup surface only, without changing entry or exit motion.");
+        LinearLayout row = null;
+        int column = 0;
+        for (SoulKeysVisualPresets.PopupAppearance preset : SoulKeysVisualPresets.popupAppearances()) {
+            if (column == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                section.addView(row, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            Button button = host.action(preset.label, false, view -> {
+                SoulKeysVisualPresetApplier.applyPopupAppearance(host.prefs, preset);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_MOTION_POPUP);
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(46), 1.0f);
+            params.leftMargin = host.dp(4);
+            params.rightMargin = host.dp(4);
+            params.topMargin = host.dp(6);
+            row.addView(button, params);
+            column = (column + 1) % 2;
+        }
+        if (column == 1 && row != null)
+            row.addView(new View(host), new LinearLayout.LayoutParams(0, host.dp(46), 1.0f));
+    }
+
+    private void addPopupMotionPresets(LinearLayout root) {
+        LinearLayout section = host.section(root, "INDEPENDENT POPUP MOTION PRESETS",
+                "These set the entry, exit and easing curves while leaving popup appearance unchanged.");
+        LinearLayout row = null;
+        int column = 0;
+        for (SoulKeysVisualPresets.PopupMotion preset : SoulKeysVisualPresets.popupMotions()) {
+            if (column == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                section.addView(row, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            Button button = host.action(preset.label, false, view -> {
+                SoulKeysVisualPresetApplier.applyPopupMotion(host.prefs, preset);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_MOTION_POPUP);
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(46), 1.0f);
+            params.leftMargin = host.dp(4);
+            params.rightMargin = host.dp(4);
+            params.topMargin = host.dp(6);
+            row.addView(button, params);
+            column = (column + 1) % 2;
+        }
+        if (column == 1 && row != null)
+            row.addView(new View(host), new LinearLayout.LayoutParams(0, host.dp(46), 1.0f));
+    }
+
     String selectedMotionStyle() {
         if ("soulkeys_shift_animation".equals(host.motionDemoKind)
                 || "soulkeys_fn_animation".equals(host.motionDemoKind)) {
@@ -298,6 +379,8 @@ final class SoulKeysSettingsMotionSoundPages {
             host.addSlider(appearance, "Popup width", "soulkeys_preview_width", 0, 96, 0, " dp");
             host.addSlider(appearance, "Popup height", "soulkeys_preview_height", 32, 72, 44, " dp");
             addInteractionPresets(root, true, demoPreference);
+            addPopupAppearancePresets(root);
+            addPopupMotionPresets(root);
             host.section(root, "INTERRUPTION BEHAVIOUR",
                     "A new key press continues from the preview current visual state instead of snapping back to its start.");
         }
@@ -305,6 +388,7 @@ final class SoulKeysSettingsMotionSoundPages {
             host.addSlider(timing, "Press intensity", "soulkeys_press_intensity",
                     50, 150, 100, "%");
             addInteractionPresets(root, false, demoPreference);
+            addPressMotionPresets(root);
         }
         LinearLayout previewCard = host.section(root, "LIVE PREVIEW",
                 "Tap replay to see the selected transition again.");
