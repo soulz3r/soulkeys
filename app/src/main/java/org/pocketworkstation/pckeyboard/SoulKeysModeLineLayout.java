@@ -4,16 +4,19 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Pure layout policy for independently-sized mode-line keys. */
+/** Pure Left / Center / Right layout policy for independently tappable keys. */
 public final class SoulKeysModeLineLayout {
     public static final class Entry {
         public final SoulKeysModeLine.ComponentId componentId;
+        public final SoulKeysModeLineSections.Region region;
         public final int x;
         public final int width;
         public final int gap;
 
-        private Entry(SoulKeysModeLine.ComponentId componentId, int x, int width, int gap) {
+        private Entry(SoulKeysModeLine.ComponentId componentId,
+                SoulKeysModeLineSections.Region region, int x, int width, int gap) {
             this.componentId = componentId;
+            this.region = region;
             this.x = x;
             this.width = width;
             this.gap = gap;
@@ -24,12 +27,19 @@ public final class SoulKeysModeLineLayout {
         public final int rowWidth;
         public final int startX;
         public final int gap;
+        public final int leftWidth;
+        public final int centerWidth;
+        public final int rightWidth;
         private final List<Entry> entries;
 
-        private Result(int rowWidth, int startX, int gap, List<Entry> entries) {
+        private Result(int rowWidth, int startX, int gap,
+                int leftWidth, int centerWidth, int rightWidth, List<Entry> entries) {
             this.rowWidth = rowWidth;
             this.startX = startX;
             this.gap = gap;
+            this.leftWidth = leftWidth;
+            this.centerWidth = centerWidth;
+            this.rightWidth = rightWidth;
             this.entries = Collections.unmodifiableList(new ArrayList<Entry>(entries));
         }
 
@@ -46,10 +56,26 @@ public final class SoulKeysModeLineLayout {
         }
     }
 
+    private static final class Section {
+        final SoulKeysModeLineSections.Region region;
+        final ArrayList<SoulKeysModeLine.ComponentId> ids =
+                new ArrayList<SoulKeysModeLine.ComponentId>();
+        int[] widths;
+        int width;
+
+        Section(SoulKeysModeLineSections.Region region) {
+            this.region = region;
+        }
+    }
+
     private SoulKeysModeLineLayout() {
     }
 
-    /** Builds non-overlapping, separately tappable key bounds in configured order. */
+    /**
+     * Anchors Left and Right to the row edges and Center to the row's true midpoint.
+     * Overflow is deterministic: trailing optional components are omitted within
+     * their own section; the right-side language key is never removed.
+     */
     public static Result arrange(
             SoulKeysModeLine.Display display,
             SoulKeysModeLineConfig config,
@@ -58,52 +84,71 @@ public final class SoulKeysModeLineLayout {
             int widthPercent,
             int gapDp) {
         if (display == null || config == null || viewportWidthPx <= 0 || density <= 0.0f) {
-            return new Result(0, 0, 0, Collections.<Entry>emptyList());
+            return empty();
         }
+
         int rowWidth = clamp(Math.round(viewportWidthPx
                 * clamp(widthPercent, 60, 100) / 100.0f), 1, viewportWidthPx);
         int gap = Math.max(0, Math.round(clamp(gapDp, 0, 14) * density));
-        ArrayList<SoulKeysModeLine.ComponentId> visible =
-                new ArrayList<SoulKeysModeLine.ComponentId>();
-        for (SoulKeysModeLine.ComponentId id : config.order()) {
+        Section left = collect(display, config, SoulKeysModeLineSections.Region.LEFT);
+        Section center = collect(display, config, SoulKeysModeLineSections.Region.CENTER);
+        Section right = collect(display, config, SoulKeysModeLineSections.Region.RIGHT);
+
+        if (center.ids.isEmpty()) {
+            fitPair(left, right, rowWidth, density, gap);
+        } else {
+            int centerMinimum = minimumWidth(center.ids, density, gap);
+            trimToBudget(left, Math.max(0, (rowWidth - centerMinimum) / 2),
+                    density, gap, false);
+            trimToBudget(right, Math.max(0, (rowWidth - centerMinimum) / 2),
+                    density, gap, true);
+            int sideMaximum = Math.max(preferredWidth(left.ids, density, gap),
+                    preferredWidth(right.ids, density, gap));
+            int centerBudget = Math.max(0, rowWidth - 2 * sideMaximum);
+            trimToBudget(center, centerBudget, density, gap, false);
+
+            int leftBudget = Math.min(preferredWidth(left.ids, density, gap),
+                    Math.max(0, (rowWidth - minimumWidth(center.ids, density, gap)) / 2));
+            int rightBudget = Math.min(preferredWidth(right.ids, density, gap),
+                    Math.max(0, (rowWidth - minimumWidth(center.ids, density, gap)) / 2));
+            allocate(left, leftBudget, density, gap);
+            allocate(right, rightBudget, density, gap);
+            int actualSideMaximum = Math.max(left.width, right.width);
+            int actualCenterBudget = Math.max(0, rowWidth - 2 * actualSideMaximum);
+            trimToBudget(center, actualCenterBudget, density, gap, false);
+            allocate(center, actualCenterBudget, density, gap);
+        }
+
+        if (center.ids.isEmpty()) {
+            int leftBudget = left.width;
+            int rightBudget = right.width;
+            allocate(left, leftBudget, density, gap);
+            allocate(right, rightBudget, density, gap);
+        }
+
+        ArrayList<Entry> entries = new ArrayList<Entry>();
+        append(entries, left, 0, gap);
+        int centerX = (rowWidth - center.width) / 2;
+        append(entries, center, centerX, gap);
+        append(entries, right, rowWidth - right.width, gap);
+
+        return new Result(rowWidth, 0, gap, left.width, center.width, right.width, entries);
+    }
+
+    private static Result empty() {
+        return new Result(0, 0, 0, 0, 0, 0, Collections.<Entry>emptyList());
+    }
+
+    private static Section collect(SoulKeysModeLine.Display display,
+            SoulKeysModeLineConfig config, SoulKeysModeLineSections.Region region) {
+        Section section = new Section(region);
+        for (SoulKeysModeLine.ComponentId id : config.sections().in(region)) {
             if (id == SoulKeysModeLine.ComponentId.LANGUAGE
                     || (config.isVisible(id) && hasValue(display, id))) {
-                visible.add(id);
+                section.ids.add(id);
             }
         }
-        if (!visible.contains(SoulKeysModeLine.ComponentId.LANGUAGE)) {
-            visible.add(SoulKeysModeLine.ComponentId.LANGUAGE);
-        }
-
-        while (visible.size() > 1 && minimumWidth(visible, density, gap) > rowWidth) {
-            int removeAt = -1;
-            int lowestPriority = Integer.MAX_VALUE;
-            for (int i = 0; i < visible.size(); i++) {
-                SoulKeysModeLine.ComponentId candidate = visible.get(i);
-                if (candidate == SoulKeysModeLine.ComponentId.LANGUAGE) continue;
-                if (candidate.priority < lowestPriority) {
-                    lowestPriority = candidate.priority;
-                    removeAt = i;
-                }
-            }
-            if (removeAt < 0) break;
-            visible.remove(removeAt);
-        }
-
-        int actualGap = visible.size() > 1 ? gap : 0;
-        int keyArea = Math.max(1, rowWidth - actualGap * Math.max(0, visible.size() - 1));
-        int[] widths = allocateWidths(visible, keyArea, density);
-        int freeSpace = Math.max(0, viewportWidthPx - rowWidth);
-        int start = config.alignment() == 1 ? freeSpace / 2
-                : (config.alignment() == 2 ? freeSpace : 0);
-        ArrayList<Entry> entries = new ArrayList<Entry>(visible.size());
-        int x = start;
-        for (int i = 0; i < visible.size(); i++) {
-            int width = Math.max(1, widths[i]);
-            entries.add(new Entry(visible.get(i), x, width, actualGap));
-            x += width + actualGap;
-        }
-        return new Result(rowWidth, start, actualGap, entries);
+        return section;
     }
 
     private static boolean hasValue(
@@ -113,104 +158,152 @@ public final class SoulKeysModeLineLayout {
                 && !component.value.trim().isEmpty();
     }
 
-    private static int minimumWidth(
-            List<SoulKeysModeLine.ComponentId> ids, float density, int gap) {
+    private static void fitPair(Section left, Section right,
+            int available, float density, int gap) {
+        while (minimumWidth(left.ids, density, gap)
+                + minimumWidth(right.ids, density, gap) > available) {
+            int leftMinimum = minimumWidth(left.ids, density, gap);
+            int rightMinimum = minimumWidth(right.ids, density, gap);
+            if (leftMinimum >= rightMinimum && !left.ids.isEmpty()) {
+                left.ids.remove(left.ids.size() - 1);
+            } else if (right.ids.size() > 1) {
+                int remove = right.ids.size() - 1;
+                if (right.ids.get(remove) == SoulKeysModeLine.ComponentId.LANGUAGE) remove--;
+                if (remove >= 0) right.ids.remove(remove);
+                else break;
+            } else if (!left.ids.isEmpty()) {
+                left.ids.remove(left.ids.size() - 1);
+            } else {
+                break;
+            }
+        }
+        int minLeft = minimumWidth(left.ids, density, gap);
+        int minRight = minimumWidth(right.ids, density, gap);
+        int extra = Math.max(0, available - minLeft - minRight);
+        int leftWeight = Math.max(0, preferredWidth(left.ids, density, gap) - minLeft);
+        int rightWeight = Math.max(0, preferredWidth(right.ids, density, gap) - minRight);
+        int weight = leftWeight + rightWeight;
+        int leftBudget = minLeft + (weight == 0 ? 0 : extra * leftWeight / weight);
+        int rightBudget = available - leftBudget;
+        allocate(left, leftBudget, density, gap);
+        allocate(right, rightBudget, density, gap);
+    }
+
+    private static void trimToBudget(Section section, int budget,
+            float density, int gap, boolean preserveLanguage) {
+        while (!section.ids.isEmpty()
+                && minimumWidth(section.ids, density, gap) > budget) {
+            int remove = section.ids.size() - 1;
+            if (preserveLanguage
+                    && section.ids.get(remove) == SoulKeysModeLine.ComponentId.LANGUAGE) {
+                remove--;
+            }
+            if (remove < 0) break;
+            section.ids.remove(remove);
+        }
+    }
+
+    private static int minimumWidth(List<SoulKeysModeLine.ComponentId> ids,
+            float density, int gap) {
+        if (ids.isEmpty()) return 0;
         int total = Math.max(0, ids.size() - 1) * gap;
         for (SoulKeysModeLine.ComponentId id : ids) {
-            total += Math.round(minimumWidthDp(id) * density);
+            total += Math.max(1, Math.round(minimumWidthDp(id) * density));
         }
         return total;
     }
 
-    private static int[] allocateWidths(
-            List<SoulKeysModeLine.ComponentId> ids, int available, float density) {
-        int count = ids.size();
-        int[] widths = new int[count];
-        if (count == 0) return widths;
-        int minimumTotal = 0;
+    private static int preferredWidth(List<SoulKeysModeLine.ComponentId> ids,
+            float density, int gap) {
+        if (ids.isEmpty()) return 0;
+        int total = Math.max(0, ids.size() - 1) * gap;
+        for (SoulKeysModeLine.ComponentId id : ids) {
+            total += Math.max(minimumWidthDp(id), preferredWidthDp(id)) * density;
+        }
+        return Math.round(total);
+    }
+
+    private static void allocate(Section section, int budget, float density, int gap) {
+        int count = section.ids.size();
+        section.widths = new int[count];
+        section.width = 0;
+        if (count == 0) return;
+        int minimumTotal = minimumWidth(section.ids, density, gap);
+        int available = Math.max(minimumTotal, budget);
+        int extra = Math.max(0, available - minimumTotal);
         int weightTotal = 0;
         int[] minimums = new int[count];
         int[] weights = new int[count];
         for (int i = 0; i < count; i++) {
-            SoulKeysModeLine.ComponentId id = ids.get(i);
+            SoulKeysModeLine.ComponentId id = section.ids.get(i);
             minimums[i] = Math.max(1, Math.round(minimumWidthDp(id) * density));
-            int preferred = Math.max(minimums[i],
-                    Math.round(preferredWidthDp(id) * density));
-            weights[i] = preferred - minimums[i];
-            minimumTotal += minimums[i];
+            weights[i] = Math.max(0, Math.round(
+                    (preferredWidthDp(id) - minimumWidthDp(id)) * density));
             weightTotal += weights[i];
         }
-        int extra = Math.max(0, available - minimumTotal);
-        int assignedExtra = 0;
+        int assigned = 0;
         for (int i = 0; i < count; i++) {
-            int share = weightTotal == 0 ? 0 : (int) ((long) extra * weights[i] / weightTotal);
-            widths[i] = minimums[i] + share;
-            assignedExtra += share;
+            int share = weightTotal == 0 ? 0
+                    : (int) ((long) extra * weights[i] / weightTotal);
+            section.widths[i] = minimums[i] + share;
+            assigned += share;
         }
-        int remainder = extra - assignedExtra;
-        for (int i = 0; i < count && remainder > 0; i++, remainder--) {
-            widths[i]++;
+        for (int i = 0; assigned < extra && i < count; i++, assigned++) {
+            section.widths[i]++;
         }
-        if (minimumTotal > available) {
-            int remaining = available;
-            for (int i = 0; i < count; i++) {
-                int slotsLeft = count - i;
-                widths[i] = Math.max(1, remaining / slotsLeft);
-                remaining -= widths[i];
-            }
+        for (int width : section.widths) section.width += width;
+        section.width += Math.max(0, count - 1) * gap;
+    }
+
+    private static void append(List<Entry> target, Section section, int start, int gap) {
+        int x = start;
+        for (int i = 0; i < section.ids.size(); i++) {
+            int width = section.widths == null ? 0 : section.widths[i];
+            target.add(new Entry(section.ids.get(i), section.region, x, width,
+                    i + 1 < section.ids.size() ? gap : 0));
+            x += width + (i + 1 < section.ids.size() ? gap : 0);
         }
-        return widths;
     }
 
     public static int minimumWidthDp(SoulKeysModeLine.ComponentId id) {
         if (id == null) return 36;
         switch (id) {
-        case BRAND:
-        case LANGUAGE:
-            return 36;
-        case MODE:
-        case SELECTION:
-        case SEARCH:
-        case PREFIX:
-            return 40;
-        case STATUS:
-        case LAYOUT:
-        case MODIFIERS:
-            return 44;
+        case BRAND: return 24;
+        case LANGUAGE: return 36;
+        case MODE: return 40;
+        case STATUS: return 40;
         case ENGINE:
         case DETAIL:
-        case CUSTOM:
-            return 48;
+        case CUSTOM: return 48;
+        case LAYOUT:
+        case MODIFIERS: return 44;
+        case SELECTION:
+        case SEARCH:
+        case PREFIX: return 40;
         case SUGGESTIONS:
-        case POSITION:
-        default:
-            return 52;
+        case POSITION: return 52;
+        default: return 40;
         }
     }
 
     public static int preferredWidthDp(SoulKeysModeLine.ComponentId id) {
         if (id == null) return 48;
         switch (id) {
-        case BRAND:
-        case LANGUAGE:
-            return 42;
-        case MODE:
-            return 54;
-        case STATUS:
+        case BRAND: return 30;
+        case LANGUAGE: return 42;
+        case MODE: return 54;
+        case STATUS: return 68;
         case ENGINE:
         case SUGGESTIONS:
-        case CUSTOM:
-            return 72;
+        case CUSTOM: return 72;
         case LAYOUT:
         case DETAIL:
-        case POSITION:
-            return 66;
+        case POSITION: return 66;
         case SELECTION:
         case SEARCH:
         case PREFIX:
-        case MODIFIERS:
-        default:
-            return 58;
+        case MODIFIERS: return 58;
+        default: return 48;
         }
     }
 
