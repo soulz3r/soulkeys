@@ -496,10 +496,20 @@ final class SoulKeysModeLineTest {
                                 == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
                         && SoulKeysModeLineActions.defaultFor(status)
                                 == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
+                        && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.MODE)
+                                == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                        && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.PREFIX)
+                                == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
+                        && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.SEARCH)
+                                == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
+                        && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.SELECTION)
+                                == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
+                        && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.POSITION)
+                                == SoulKeysModeLineActions.Action.OPEN_KEYBOARD_SETTINGS
                         && SoulKeysModeLineActions.defaultFor(
                                 SoulKeysModeLine.ComponentId.CUSTOM)
                                 == SoulKeysModeLineActions.Action.OPEN_MODE_LINE_SETTINGS,
-                "visible component keys have useful, real built-in actions");
+                "every visible default component has a useful built-in tap action");
         check(SoulKeysModeLineActions.actionFor("", engine)
                         == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
                         && SoulKeysModeLineActions.actionFor("", status)
