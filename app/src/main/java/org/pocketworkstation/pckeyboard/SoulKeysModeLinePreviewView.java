@@ -74,6 +74,9 @@ final class SoulKeysModeLinePreviewView extends View {
         int borderWidth = selected == null
                 ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
                 : 1;
+        if (selected == null
+                && !preferences.contains(SoulKeysModeLinePresets.BORDER_SCOPE_KEY)
+                && borderWidth == 0) borderWidth = 1;
         String borderScope = selected == null
                 ? preferences.getString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "row")
                 : "row";
@@ -160,7 +163,8 @@ final class SoulKeysModeLinePreviewView extends View {
 
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
                 display, config, Math.max(1, Math.round(deck.width() - 8.0f * unit)),
-                density, widthPercent, 0,
+                density, widthPercent,
+                preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0),
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0),
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         int rowBase = Math.max(20, Math.round(30.0f * unit));
@@ -372,7 +376,7 @@ final class SoulKeysModeLinePreviewView extends View {
         case LAYOUT: return "TERM";
         case DETAIL: return "TEXT";
         case SUGGESTIONS: return "C-x f";
-        case POSITION: return "Ln 12";
+        case POSITION: return "Ln 12 · Col 4";
         case SELECTION: return "MARK";
         case SEARCH: return "SEARCH";
         case PREFIX: return "C-x";
