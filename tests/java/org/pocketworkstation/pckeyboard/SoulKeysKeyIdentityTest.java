@@ -16,6 +16,12 @@ final class SoulKeysKeyIdentityTest {
                 "the named Space key must use the space identity");
         check("key:unknown".equals(SoulKeysKeyIdentity.fromLabel("")),
                 "empty labels must not become the Space key");
+        check("key:code--1".equals(SoulKeysKeyIdentity.fromLabel("code:-1")),
+                "icon-only key targets must accept an explicit primary key code");
+        check("key:unknown".equals(SoulKeysKeyIdentity.fromLabel("code:not-a-number")),
+                "invalid key-code targets must be rejected safely");
+        check(!SoulKeysKeyIdentity.fromCode(-1).equals(SoulKeysKeyIdentity.fromCode(-2)),
+                "different icon-only key codes must not collide");
 
         String[] symbols = {"@", "#", "$", "%", "^", "&", "*", ".", ",",
                 "/", "\\", "-", "_", "+", "=", "[", "]", ";", "'", "`"};
