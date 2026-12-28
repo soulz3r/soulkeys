@@ -7,53 +7,60 @@ keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/Soul
 readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 for marker in (
-    "isSoulKeysGlobeControlHit(x)",
     "private long mSoulKeysGlobePressStartedAtMs = 0L;",
     "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();",
     "long pressedAt = mSoulKeysGlobePressStartedAtMs;",
     "getLongPressTimeout()",
     "showInputMethodPicker();",
-    "new Intent(this, SoulKeysSettingsActivity.class)",
+    "SoulKeysModes.keyCodeForModeLineComponent(",
+    "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
+    "if (modeLineComponent != null)",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent)",
+    "getSoulKeysModeLineSuggestionIndex(x)",
+    "keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);",
+    "key.soulKeysModeLineComponentId = display",
     "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
-    "startActivity(settings);",
-    "dispatchSoulKeysModeLineComponentAction(x)",
-    "executeSoulKeysModeLineComponentAction",
-    "switchSoulKeysEditorEngine()",
     "openSoulKeysSettingsPage(",
-    "key.soulKeysModeLineDisplay = display",
-    "key.soulKeysModeLineHitTargets",
-    "SoulKeysModeLine.ComponentId.LANGUAGE",
-    "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE",
 ):
-
     if marker not in ime_source and marker not in prepare_source:
-        sys.exit(f"The mode-line language control is incomplete: {marker}")
+        sys.exit(f"The individual mode-line key path is incomplete: {marker}")
 
-if ("compactLanguageModeLine" in ime_source
-        or re.search(r"primaryCode\s*==\s*' '\s*&&\s*isSoulKeysGlobeControlHit", ime_source)):
-    sys.exit("Spacebar must not dispatch any mode-line or language-control action.")
+if "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" in ime_source:
+    sys.exit("Mode-line input must be dispatched by each component's own keycode.")
+if "dispatchSoulKeysModeLineComponentAction(x)" in ime_source:
+    sys.exit("Mode-line component taps must not depend on guessed x-coordinate overlay hit regions.")
+if "toggleLanguage(false, true)" in ime_source:
+    sys.exit("The globe tap must open SoulKeys settings instead of cycling input languages.")
 
 language_hit_template = (
     base / "scripts/prepare_source/templates/editor_mode/"
     "30_is_soul_keys_language_control_hit.javafrag"
 ).read_text(encoding="utf-8")
 if 'if (visible == null || !visible.contains("language")) return false;' in language_hit_template:
-    sys.exit("The fixed globe action must remain clickable when its language label is hidden.")
+    sys.exit("The fixed globe key must remain available when its language label is hidden.")
+for marker in (
+    "key.soulKeysModeLineComponentId",
+    "SoulKeysModeLine.ComponentId.SUGGESTIONS",
+    "float left = key.x + view.getPaddingLeft();",
+):
+    if marker not in language_hit_template:
+        sys.exit(f"Suggestion hit testing is not scoped to its own component key: {marker}")
 
-mode_line_start = ime_source.find("if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE)")
-mode_line_end = ime_source.find("if (isSoulKeysSoftModifier(primaryCode))", mode_line_start + 1)
+mode_line_start = ime_source.find(
+    "SoulKeysModeLine.ComponentId modeLineComponent =")
+mode_line_end = ime_source.find(
+    "if (isSoulKeysSoftModifier(primaryCode))", mode_line_start + 1)
 mode_line_dispatch = ime_source[mode_line_start:mode_line_end] if (
     mode_line_start >= 0 and mode_line_end > mode_line_start) else ""
 for marker in (
-    "openSoulKeysSettingsPage(",
+    "modeLineComponent == SoulKeysModeLine.ComponentId.LANGUAGE",
+    "modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS",
     "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
     "showInputMethodPicker();",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent);",
 ):
     if marker not in mode_line_dispatch:
-        sys.exit("The globe action must open SoulKeys settings on tap and the Android picker on hold.")
-if ("toggleLanguage(false, true)" in mode_line_dispatch
-        or "InputLanguageSelection.class" in mode_line_dispatch):
-    sys.exit("The globe tap must not cycle or open input-language selection.")
+        sys.exit("The individual key dispatcher is missing a dedicated component action: " + marker)
 
 action_registry_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineActions.java"
 action_registry_source = action_registry_path.read_text(encoding="utf-8")
@@ -67,6 +74,7 @@ supported_actions = (
     "SWITCH_EDITOR_ENGINE",
     "OPEN_KEYBOARD_SETTINGS",
     "OPEN_LAYOUT_SETTINGS",
+    "TOGGLE_LAYOUT",
     "OPEN_ENGINE_SETTINGS",
     "OPEN_MODE_LINE_SETTINGS",
     "OPEN_APPEARANCE_SETTINGS",
@@ -82,16 +90,10 @@ press_start = ime_source.find("public void onPress(int primaryCode)")
 press_end = ime_source.find("public void onRelease(int primaryCode)", press_start + 1)
 press_callback = ime_source[press_start:press_end] if (
     press_start >= 0 and press_end > press_start) else ""
-if ("primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" not in press_callback
+if ("SoulKeysModes.keyCodeForModeLineComponent(" not in press_callback
+        or "SoulKeysModeLine.ComponentId.LANGUAGE" not in press_callback
         or "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();" not in press_callback):
-    sys.exit("Long-press duration must be measured from the real keyboard onPress callback.")
-
-
-if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
-        or "float viewOffsetX = view.getPaddingLeft();" not in language_hit_template
-        or "key.x + viewOffsetX" not in language_hit_template
-        or "panelLeft + panelWidth - 47.3f * density" not in language_hit_template):
-    sys.exit("Mode-line suggestion hit targets must reserve the fixed globe action area.")
+    sys.exit("Long-press duration must be measured only from the real globe key's onPress callback.")
 
 cancel_start = ime_source.find("public void onCancel()")
 cancel_callback = ime_source[cancel_start:cancel_start + 1200] if cancel_start >= 0 else ""
