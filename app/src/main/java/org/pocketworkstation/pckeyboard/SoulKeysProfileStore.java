@@ -206,15 +206,23 @@ public final class SoulKeysProfileStore {
         value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
         value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
         value.put("textScale", preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100));
-        value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0));
+        value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH));
         value.put("borderScope", preferences.getString(
-                SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none"));
+                SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE));
         value.put("borderOpacity", preferences.getInt(
-                SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75));
+                SoulKeysModeLinePresets.BORDER_OPACITY_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY));
         value.put("borderInset", preferences.getInt(
-                SoulKeysModeLinePresets.BORDER_INSET_KEY, 0));
+                SoulKeysModeLinePresets.BORDER_INSET_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_INSET));
+        value.put("borderRadius", preferences.getInt(
+                SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS));
         value.put("borderColor", preferences.getString(
-                SoulKeysModeLinePresets.BORDER_COLOR_KEY, "accent"));
+                SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR));
         value.put("rightGap", preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0));
         value.put("rightInset", preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         value.put("rightPositionFormat", preferences.getString(
@@ -312,19 +320,35 @@ public final class SoulKeysProfileStore {
         int radius = value == null ? 0 : value.optInt("radius", 0);
         int opacity = value == null ? 100 : value.optInt("opacity", 100);
         int textScale = value == null ? 100 : value.optInt("textScale", 100);
-        int border = value == null ? 0 : value.optInt("border", 0);
-        String borderScope = value == null ? "none" : value.optString("borderScope", "none");
-        if (value != null && !value.has("borderScope")) {
-            border = 0;
-            borderScope = "none";
-        }
+        int border = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH
+                : value.optInt("border", SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH);
+        String borderScope = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE
+                : value.optString("borderScope", SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE);
         if (!"row".equals(borderScope) && !"components".equals(borderScope)
-                && !"none".equals(borderScope)) borderScope = "none";
-        int borderOpacity = value == null ? 75 : value.optInt("borderOpacity", 75);
-        int borderInset = value == null ? 0 : value.optInt("borderInset", 0);
-        String borderColor = value == null ? "accent" : value.optString("borderColor", "accent");
+                && !"none".equals(borderScope)) {
+            borderScope = SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE;
+        }
+        int borderOpacity = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY
+                : value.optInt("borderOpacity", SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY);
+        int borderInset = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_INSET
+                : value.optInt("borderInset", SoulKeysModeLinePresets.DEFAULT_BORDER_INSET);
+        int borderRadius = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS
+                : value.optInt("borderRadius", SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS);
+        String borderColor = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR
+                : value.optString("borderColor", SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR);
         if (!"accent".equals(borderColor) && !"muted".equals(borderColor)
-                && !"text".equals(borderColor)) borderColor = "accent";
+                && !"text".equals(borderColor)) {
+            borderColor = SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR;
+        }
+        if (value != null && !"custom".equals(preset)
+                && "none".equals(borderScope) && border == 0) {
+            border = SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH;
+            borderScope = SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE;
+            borderOpacity = SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY;
+            borderInset = SoulKeysModeLinePresets.DEFAULT_BORDER_INSET;
+            borderRadius = SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS;
+            borderColor = SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR;
+        }
         int rightGap = value == null ? 0 : value.optInt("rightGap", 0);
         int rightInset = value == null ? 0 : value.optInt("rightInset", 0);
         String rightPositionFormat = value == null ? "line-column"
@@ -425,6 +449,8 @@ public final class SoulKeysProfileStore {
                         Math.max(10, Math.min(100, borderOpacity)))
                 .putInt(SoulKeysModeLinePresets.BORDER_INSET_KEY,
                         Math.max(0, Math.min(8, borderInset)))
+                .putInt(SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                        Math.max(0, Math.min(16, borderRadius)))
                 .putString(SoulKeysModeLinePresets.BORDER_COLOR_KEY, borderColor)
                 .putInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY,
                         Math.max(0, Math.min(14, rightGap)))
