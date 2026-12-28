@@ -26,6 +26,7 @@ activity = activity_path.read_text(encoding="utf-8")
 for page_module in (
         "SoulKeysSettingsAppearancePages.java",
         "SoulKeysSettingsMotionSoundPages.java",
+        "SoulKeysSettingsKeyStylePages.java",
         "SoulKeysSettingsFeedbackPages.java",
         "SoulKeysSettingsHomePages.java",
         "SoulKeysSettingsKeyboardProfilePages.java",
@@ -43,7 +44,9 @@ for marker in ("PAGE_FEEDBACK_APPEARANCE", "Preview appearance",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
                "MOTION INTENSITY", "INTERRUPTION BEHAVIOUR",
                "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
-               "Shift & alternate hints"):
+               "Shift & alternate hints", "KEYPRESS BEHAVIOUR",
+               "LIVE KEYPRESS PREVIEW", "pressAnimation", "pressIntensity",
+               "pressSpeed", "pressColor"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned customization section: {marker}")
 
