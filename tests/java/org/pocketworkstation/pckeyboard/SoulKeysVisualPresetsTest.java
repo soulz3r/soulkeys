@@ -55,6 +55,8 @@ final class SoulKeysVisualPresetsTest {
             check(preset.entryDuration >= 60 && preset.entryDuration <= 400
                             && preset.exitDuration >= 60 && preset.exitDuration <= 400,
                     "popup transition durations must be bounded");
+            check(SoulKeysInteractionMotion.isEasingStyle(preset.easing),
+                    "popup preset must reference a supported easing curve: " + preset.id);
         }
         for (SoulKeysVisualPresets.Complete preset : SoulKeysVisualPresets.complete()) {
             check(SoulKeysVisualPresets.keyAppearance(preset.keyAppearance) != null,
