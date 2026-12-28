@@ -249,21 +249,9 @@ public final class SoulKeysModeLineConfig {
         return new SoulKeysModeLineConfig(order, updated, density, alignment, sections);
     }
 
-    /** Move one display component while keeping the globe action pinned last. */
+    /** Reorders a component only inside its current Left / Center / Right section. */
     public SoulKeysModeLineConfig move(SoulKeysModeLine.ComponentId id, int direction) {
-        if (id == null || id == SoulKeysModeLine.ComponentId.LANGUAGE || direction == 0) {
-            return this;
-        }
-        int from = order.indexOf(id);
-        if (from < 0) return this;
-        int to = clamp(from + (direction < 0 ? -1 : 1), 0, order.size() - 2);
-        if (from == to) return this;
-        ArrayList<SoulKeysModeLine.ComponentId> updated =
-                new ArrayList<SoulKeysModeLine.ComponentId>(order);
-        updated.remove(from);
-        updated.add(to, id);
-        return new SoulKeysModeLineConfig(updated, visible, density, alignment,
-                SoulKeysModeLineSections.migrateLegacyOrder(encode(updated)));
+        return withSections(sections.move(id, direction));
     }
 
     public SoulKeysModeLineConfig withDensity(int value) {
