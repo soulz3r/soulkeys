@@ -64,23 +64,23 @@ keyboard_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard
 keyboard_pages_source = keyboard_pages_path.read_text(encoding="utf-8")
 mode_line_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
 mode_line_pages_source = mode_line_pages_path.read_text(encoding="utf-8")
-for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
-               "Reset all mode-line settings", "currentModeLineConfig",
-               "addPresets", "addGeometry", "applyPreset",
-               "SoulKeysModeLinePresets.all()",
+for marker in ("addModeLineLayout", "addModeLineComponents", "withVisibility", "withDensity",
+               "currentModeLineConfig", "addPresets", "addGeometry", "addMotion",
+               "addSurfaceStyle", "applyPreset", "SoulKeysModeLinePresets.all()",
                "SoulKeysModeLinePresets.HEIGHT_KEY",
                "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY",
                "SoulKeysModeLinePresets.PALETTE_KEY",
                "SoulKeysModeLinePresets.SHAPE_KEY",
                "SoulKeysModeLinePresets.TYPEFACE_KEY",
                "SoulKeysModeLinePresets.SURFACE_KEY",
-               "SoulKeysModeLinePreviewView",
-               "MINIMAL STATUSLINES", "ADVANCED DESIGNS",
-               "preset.description",
-               "CUSTOM_TEXT_KEY",
-               "Custom text", "chooseTapAction",
-               "SoulKeysModeLineActions.actionFor",
-               "SoulKeysModeLineActions.withAction", "setSingleChoiceItems(labels"):
+               "SoulKeysModeLinePreviewView", "MINIMAL STATUSLINES",
+               "ADVANCED DESIGNS", "preset.description", "CUSTOM_TEXT_KEY",
+               "chooseTapAction", "SoulKeysModeLineActions.actionFor",
+               "SoulKeysModeLineActions.withAction", "setSingleChoiceItems(labels",
+               "PAGE_KEYBOARD_MODE_LINE_PRESETS", "PAGE_KEYBOARD_MODE_LINE_LAYOUT",
+               "PAGE_KEYBOARD_MODE_LINE_COMPONENTS", "PAGE_KEYBOARD_MODE_LINE_STYLE",
+               "PAGE_KEYBOARD_MODE_LINE_MOTION", "host.pinPagePreview(previewSection)",
+               "host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE)"):
 
     if marker not in mode_line_pages_source:
         sys.exit("Mode-line Settings page is missing customization support: " + marker)
@@ -122,6 +122,38 @@ if "settingsPageContainer.removeAllViews()" in settings_source:
     sys.exit("Settings navigation must not destroy every page view on each render.")
 cache_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsPageCache.java"
 cache_source = cache_path.read_text(encoding="utf-8")
+ui_components_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
+ui_components_source = ui_components_path.read_text(encoding="utf-8")
+for marker in (
+    "settingsPreviewContainer = new FrameLayout(this)",
+    "settingsRoot.addView(settingsPreviewContainer",
+    "settingsRoot.addView(settingsScrollView",
+    "void pinPagePreview(View preview)",
+    "void showPinnedPagePreview(View preview)",
+    "settingsPreviewContainer.setVisibility(View.VISIBLE)",
+    "Math.min(metrics.widthPixels, metrics.heightPixels)",
+    "return Math.max(0.80f, Math.min(1.12f, widthScale))",
+    "return value * responsiveScale()",
+    "Math.round(value * host.getResources().getDisplayMetrics().density)",
+):
+    if marker not in settings_source and marker not in ui_components_source:
+        sys.exit("Responsive pinned Settings preview is missing: " + marker)
+for marker in (
+    "host.takePendingPagePreview()",
+    "final View pinnedPreview",
+    "host.showPinnedPagePreview(entry.pinnedPreview)",
+):
+    if marker not in cache_source:
+        sys.exit("Settings page cache must preserve its pinned preview: " + marker)
+for marker in (
+    "view.setHorizontallyScrolling(false)",
+    "tile.setMaxLines(3)",
+    "LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f",
+    "view.setClipChildren(false)",
+    "card.setClipToPadding(false)",
+):
+    if marker not in ui_components_source:
+        sys.exit("Responsive Settings text/layout is missing: " + marker)
 if ('key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source
         or "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =" in cache_source):
     sys.exit("Settings cache listener must ignore practice writes and initialize after host assignment.")
@@ -464,12 +496,11 @@ if '"Akko Lavenders is selected when no sound pack has been saved.' not in motio
     sys.exit("Sound settings are missing the Akko Lavenders default description.")
 
 for marker in (
-    'host.section(root, "DEDICATED SEVENTH ROW"',
-    'Space always inserts a normal space.',
-    'host.section(root, "GLOBE CONTROL"',
+    "SoulKeysSettingsActivity.isModeLinePage(page)",
+    "new SoulKeysSettingsModeLinePages(host).build(root, page)",
 ):
     if marker not in keyboard_pages_source:
-        sys.exit("Keyboard Settings is missing the seventh-row behavior: " + marker)
+        sys.exit("Keyboard Settings is missing mode-line subpage routing: " + marker)
 
 
 mode_line_config_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
