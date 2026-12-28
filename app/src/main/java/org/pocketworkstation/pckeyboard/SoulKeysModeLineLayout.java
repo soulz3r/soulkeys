@@ -83,6 +83,20 @@ public final class SoulKeysModeLineLayout {
             float density,
             int widthPercent,
             int gapDp) {
+        return arrange(display, config, viewportWidthPx, density,
+                widthPercent, gapDp, gapDp, 0);
+    }
+
+    /** Adds independent spacing and edge inset controls for the right panel. */
+    public static Result arrange(
+            SoulKeysModeLine.Display display,
+            SoulKeysModeLineConfig config,
+            int viewportWidthPx,
+            float density,
+            int widthPercent,
+            int gapDp,
+            int rightGapDp,
+            int rightInsetDp) {
         if (display == null || config == null || viewportWidthPx <= 0 || density <= 0.0f) {
             return empty();
         }
@@ -90,32 +104,38 @@ public final class SoulKeysModeLineLayout {
         int rowWidth = clamp(Math.round(viewportWidthPx
                 * clamp(widthPercent, 60, 100) / 100.0f), 1, viewportWidthPx);
         int gap = Math.max(0, Math.round(clamp(gapDp, 0, 14) * density));
+        int rightGap = Math.max(0, Math.round(clamp(rightGapDp, 0, 14) * density));
+        int rightInset = Math.max(0, Math.round(clamp(rightInsetDp, 0, 24) * density));
+        rightInset = Math.min(rightInset, Math.max(0, rowWidth - 1));
         Section left = collect(display, config, SoulKeysModeLineSections.Region.LEFT);
         Section center = collect(display, config, SoulKeysModeLineSections.Region.CENTER);
         Section right = collect(display, config, SoulKeysModeLineSections.Region.RIGHT);
 
         int leftMinimum = minimumWidth(left.ids, density, gap);
-        int rightMinimum = minimumWidth(right.ids, density, gap);
+        int rightMinimum = minimumWidth(right.ids, density, rightGap);
         int centerBudgetForAnchors = Math.max(0,
-                rowWidth - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
+                rowWidth - rightInset
+                        - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
         trimToBudget(center, centerBudgetForAnchors, density, gap, false);
 
         if (center.ids.isEmpty()) {
-            fitPair(left, right, rowWidth, density, gap);
+            fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
         } else {
             int centerMinimum = minimumWidth(center.ids, density, gap);
-            int sideLimit = Math.max(0, (rowWidth - centerMinimum - 2 * gap) / 2);
+            int sideLimit = Math.max(0,
+                    (rowWidth - rightInset - centerMinimum - 2 * gap) / 2);
             int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
-            int rightBudget = Math.min(preferredWidth(right.ids, density, gap), sideLimit);
+            int rightBudget = Math.min(
+                    preferredWidth(right.ids, density, rightGap), sideLimit);
             allocate(left, leftBudget, density, gap);
-            allocate(right, rightBudget, density, gap);
+            allocate(right, rightBudget, density, rightGap);
             int actualSideMaximum = Math.max(left.width, right.width);
             int actualCenterBudget = Math.max(0,
-                    rowWidth - 2 * (actualSideMaximum + gap));
+                    rowWidth - rightInset - 2 * (actualSideMaximum + gap));
             trimToBudget(center, actualCenterBudget, density, gap, false);
             allocate(center, actualCenterBudget, density, gap);
             if (center.ids.isEmpty()) {
-                fitPair(left, right, rowWidth, density, gap);
+                fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
             }
         }
 
@@ -129,11 +149,12 @@ public final class SoulKeysModeLineLayout {
             if (config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT) {
                 centerX = startX + sideInset;
             } else if (config.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT) {
-                centerX = startX + rowWidth - sideInset - center.width;
+                centerX = startX + rowWidth - rightInset - sideInset - center.width;
             }
         }
         append(entries, center, centerX, gap);
-        append(entries, right, startX + rowWidth - right.width, gap);
+        append(entries, right,
+                startX + rowWidth - right.width - rightInset, rightGap);
 
         return new Result(rowWidth, startX, gap,
                 left.width, center.width, right.width, entries);
@@ -163,11 +184,11 @@ public final class SoulKeysModeLineLayout {
     }
 
     private static void fitPair(Section left, Section right,
-            int available, float density, int gap) {
-        while (minimumWidth(left.ids, density, gap)
-                + minimumWidth(right.ids, density, gap) > available) {
-            int leftMinimum = minimumWidth(left.ids, density, gap);
-            int rightMinimum = minimumWidth(right.ids, density, gap);
+            int available, float density, int leftGap, int rightGap) {
+        while (minimumWidth(left.ids, density, leftGap)
+                + minimumWidth(right.ids, density, rightGap) > available) {
+            int leftMinimum = minimumWidth(left.ids, density, leftGap);
+            int rightMinimum = minimumWidth(right.ids, density, rightGap);
             if (leftMinimum >= rightMinimum && !left.ids.isEmpty()) {
                 left.ids.remove(left.ids.size() - 1);
             } else if (right.ids.size() > 1) {
@@ -181,16 +202,18 @@ public final class SoulKeysModeLineLayout {
                 break;
             }
         }
-        int minLeft = minimumWidth(left.ids, density, gap);
-        int minRight = minimumWidth(right.ids, density, gap);
+        int minLeft = minimumWidth(left.ids, density, leftGap);
+        int minRight = minimumWidth(right.ids, density, rightGap);
         int extra = Math.max(0, available - minLeft - minRight);
-        int leftWeight = Math.max(0, preferredWidth(left.ids, density, gap) - minLeft);
-        int rightWeight = Math.max(0, preferredWidth(right.ids, density, gap) - minRight);
+        int leftWeight = Math.max(0,
+                preferredWidth(left.ids, density, leftGap) - minLeft);
+        int rightWeight = Math.max(0,
+                preferredWidth(right.ids, density, rightGap) - minRight);
         int weight = leftWeight + rightWeight;
         int leftBudget = minLeft + (weight == 0 ? 0 : extra * leftWeight / weight);
         int rightBudget = available - leftBudget;
-        allocate(left, leftBudget, density, gap);
-        allocate(right, rightBudget, density, gap);
+        allocate(left, leftBudget, density, leftGap);
+        allocate(right, rightBudget, density, rightGap);
     }
 
     private static void trimToBudget(Section section, int budget,
