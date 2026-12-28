@@ -118,6 +118,14 @@ if ("SharedPreferences" not in mode_line_preference_reader
         or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in mode_line_preference_reader):
     sys.exit("The platform adapter must load saved center alignment.")
 
+mode_line_host_test = source(
+    "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
+)
+if ("testRightPanelGeometry();" not in mode_line_host_test
+        or "position.gap == 8" not in mode_line_host_test
+        or "rightPanel" in mode_line_host_test):
+    sys.exit("Host tests must cover independent right-panel spacing and edge inset.")
+
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
 if ("SoulKeysModeLinePreferenceReader.fromPreferences(preferences)" not in keyboard_model
