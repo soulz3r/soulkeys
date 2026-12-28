@@ -169,8 +169,6 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
             }));
 
-        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
-            host.addPageHeader(root, "Mode line", "Configure the dedicated seventh row.");
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS.equals(page)) {
             host.addPageHeader(root, "Key bindings",
                     "Inspect the active Emacs command map and configure custom shortcuts.");
@@ -202,7 +200,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
             test.setText("Type here. Try Ctrl+A, Ctrl+E, Alt+B and Alt+F.");
             test.setTextColor(host.textColor());
             test.setHintTextColor(host.mutedColor());
-            test.setTextSize(15);
+            test.setTextSize(host.sp(15));
             test.setMinLines(3);
             test.setMaxLines(4);
             test.setGravity(Gravity.TOP | Gravity.START);
