@@ -22,6 +22,24 @@ public final class SoulKeysModeLine {
         }
     }
 
+    /** Hit region published by the renderer for a tappable component. */
+    public static final class HitTarget {
+        public final ComponentId componentId;
+        public final float left;
+        public final float right;
+
+        public HitTarget(ComponentId componentId, float left, float right) {
+            if (componentId == null) throw new IllegalArgumentException("componentId");
+            this.componentId = componentId;
+            this.left = Math.min(left, right);
+            this.right = Math.max(left, right);
+        }
+
+        public boolean containsX(float x) {
+            return x >= left && x <= right && right > left;
+        }
+    }
+
     /** Immutable renderer-ready value for one independent mode-line component. */
     public static final class Component {
         public final ComponentId id;
