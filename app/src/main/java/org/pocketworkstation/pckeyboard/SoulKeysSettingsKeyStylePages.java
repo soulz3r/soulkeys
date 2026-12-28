@@ -400,9 +400,22 @@ final class SoulKeysSettingsKeyStylePages {
                         String color = input.getText().toString().trim();
                         try {
                             Color.parseColor(color);
-                            if (keyClass != null) SoulKeysKeyStyleOverrides.setClassValue(
-                                    host.prefs, keyClass, field, color);
-                            else SoulKeysKeyStyleOverrides.setKeyValue(host.prefs, keyLabel, field, color);
+                            if (!color.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) {
+                                throw new IllegalArgumentException("Invalid hexadecimal color.");
+                            }
+                            String modeField = "fillColor".equals(field) ? "fill"
+                                    : ("borderCustomColor".equals(field) ? "borderColor"
+                                            : ("labelCustomColor".equals(field) ? "labelColor" : null));
+                            if (keyClass != null) {
+                                SoulKeysKeyStyleOverrides.setClassValue(
+                                        host.prefs, keyClass, field, color);
+                                if (modeField != null) SoulKeysKeyStyleOverrides.setClassValue(
+                                        host.prefs, keyClass, modeField, "custom");
+                            } else {
+                                SoulKeysKeyStyleOverrides.setKeyValue(host.prefs, keyLabel, field, color);
+                                if (modeField != null) SoulKeysKeyStyleOverrides.setKeyValue(
+                                        host.prefs, keyLabel, modeField, "custom");
+                            }
                             host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
                         } catch (IllegalArgumentException ignored) {
                             Toast.makeText(host, "Use a valid hex color such as #AABBCC.",
