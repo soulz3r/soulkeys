@@ -37,7 +37,8 @@
             float easedProgress = SoulKeysInteractionMotion.applyEasing(
                     prefs.getString("soulkeys_preview_easing", "system"), progress);
             SoulKeysInteractionMotion.Frame frame =
-                    SoulKeysInteractionMotion.evaluatePopupEntry(selectedStyle, easedProgress);
+                    SoulKeysInteractionMotion.evaluatePopupEntry(selectedStyle, easedProgress,
+                            SoulKeysInteractionMotion.reusableFrame());
             applySoulPreviewMotion(frame, prefs, selectedStyle, easedProgress, true);
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -83,7 +84,8 @@
             float easedProgress = SoulKeysInteractionMotion.applyEasing(
                     prefs.getString("soulkeys_preview_easing", "system"), progress);
             SoulKeysInteractionMotion.Frame frame =
-                    SoulKeysInteractionMotion.evaluatePopupExit(selectedStyle, easedProgress);
+                    SoulKeysInteractionMotion.evaluatePopupExit(selectedStyle, easedProgress,
+                            SoulKeysInteractionMotion.reusableFrame());
             applySoulPreviewMotion(frame, prefs, selectedStyle, easedProgress, false);
         });
         animator.addListener(new AnimatorListenerAdapter() {
