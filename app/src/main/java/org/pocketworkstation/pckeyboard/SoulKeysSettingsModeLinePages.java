@@ -1,5 +1,7 @@
 package org.pocketworkstation.pckeyboard;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.text.InputFilter;
 import android.view.Gravity;
@@ -138,10 +140,41 @@ final class SoulKeysSettingsModeLinePages {
         }
     }
 
+    private void chooseTapAction(final SoulKeysModeLine.ComponentId component) {
+        if (!SoulKeysModeLineActions.supportsTapAction(component)) return;
+        final SoulKeysModeLineActions.Action[] actions =
+                SoulKeysModeLineActions.Action.values();
+        String stored = host.prefs.getString(SoulKeysModeLineActions.STORAGE_KEY, "");
+        SoulKeysModeLineActions.Action current =
+                SoulKeysModeLineActions.actionFor(stored, component);
+        String[] labels = new String[actions.length + 1];
+        labels[0] = "Use default · "
+                + SoulKeysModeLineActions.defaultFor(component).label;
+        for (int i = 0; i < actions.length; i++) {
+            labels[i + 1] = actions[i].label;
+        }
+        new AlertDialog.Builder(host)
+                .setTitle("Tap action · " + modeLineComponentLabel(component))
+                .setItems(labels, (dialog, which) -> {
+                    SoulKeysModeLineActions.Action selected = which == 0
+                            ? SoulKeysModeLineActions.defaultFor(component)
+                            : actions[which - 1];
+                    String updated = SoulKeysModeLineActions.withAction(
+                            host.prefs.getString(SoulKeysModeLineActions.STORAGE_KEY, ""),
+                            component, selected);
+                    host.prefs.edit()
+                            .putString(SoulKeysModeLineActions.STORAGE_KEY, updated)
+                            .apply();
+                    saveAndRender();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void addModeLineConfiguration(LinearLayout root) {
         SoulKeysModeLineConfig config = currentModeLineConfig();
         LinearLayout components = host.section(root, "COMPONENTS",
-                "Show or hide each element and change its order. Every change is saved to the active profile.");
+                "Show or hide elements, reorder them and assign a tap action. Globe and command hints keep their dedicated gestures.");
         int index = 0;
         for (SoulKeysModeLine.ComponentId id : config.order()) {
             final SoulKeysModeLine.ComponentId componentId = id;
@@ -179,6 +212,28 @@ final class SoulKeysSettingsModeLinePages {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             rowParams.topMargin = host.dp(4);
             components.addView(row, rowParams);
+            if (SoulKeysModeLineActions.supportsTapAction(componentId)) {
+                LinearLayout actionRow = new LinearLayout(host);
+                actionRow.setGravity(Gravity.CENTER_VERTICAL);
+                TextView actionTitle = host.text("TAP", 9, host.mutedColor());
+                actionTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                actionRow.addView(actionTitle, new LinearLayout.LayoutParams(
+                        host.dp(48), host.dp(34)));
+                SoulKeysModeLineActions.Action currentAction =
+                        SoulKeysModeLineActions.actionFor(
+                                host.prefs.getString(SoulKeysModeLineActions.STORAGE_KEY, ""),
+                                componentId);
+                Button actionChoice = host.action(currentAction.label, false,
+                        view -> chooseTapAction(componentId));
+                actionRow.addView(actionChoice, new LinearLayout.LayoutParams(
+                        0, host.dp(36), 1.0f));
+                LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38));
+                actionParams.leftMargin = host.dp(8);
+                actionParams.topMargin = host.dp(1);
+                actionParams.bottomMargin = host.dp(4);
+                components.addView(actionRow, actionParams);
+            }
         }
 
         LinearLayout custom = host.section(root, "CUSTOM ELEMENT",
