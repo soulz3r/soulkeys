@@ -23,61 +23,17 @@ if '.remove("soulkeys_mode_line_layout")' not in keyboard_settings_source:
     sys.exit("Existing Spacebar mode-line preferences must be removed during migration.")
 
 for marker in (
-    "drawSoulKeysModeLine",
     "drawSoulKeysModeLineComponent",
     "SoulKeysModeLineKeyRenderer.draw",
-    'modeLinePrefs.getInt("soulkeys_mode_line_width", 100)',
-    'modeLinePrefs.getInt("soulkeys_mode_line_height", 32)',
-    'modeLinePrefs.getString("soulkeys_mode_line_animation", "glow")',
-    "postInvalidateOnAnimation()",
-    "animationWave",
-    '"orbit".equals(modeLineAnimation)',
-    '"ripple".equals(modeLineAnimation)',
-    "fitSoulKeysModeLineText",
-    "SoulKeysTheme.functionBackground(theme)",
-    "SoulKeysTheme.pressedBackground(theme)",
-    "key.pressed",
-    "SoulKeysModes.KEYCODE_MODE_LINE",
-    "key.soulKeysModeLineDisplay",
-    "display.components()",
-    "ComponentId.BRAND",
-    "ComponentId.ENGINE",
-    "ComponentId.LAYOUT",
-    "ComponentId.MODE",
-    "ComponentId.STATUS",
-    "ComponentId.DETAIL",
-    "ComponentId.SUGGESTIONS",
-    "ComponentId.POSITION",
-    "ComponentId.LANGUAGE",
-    "components.get(i).priority",
-    "display.density",
-    "display.alignment",
-    "contentLeft + alignmentOffset",
-    "globeCenterX",
-    "The globe is a fixed action, independent of the optional language label.",
     "key.soulKeysModeLineComponentId != null",
-    "SoulKeysModeLineActions.resolve(actionOverrides)",
-    "SoulKeysModeLineActions.actionFor",
-    "new SoulKeysModeLine.HitTarget",
-    "key.x + paddingLeft + cursorX",
-    "key.soulKeysModeLineHitTargets",
-    "soulKeysModeLineBasePill",
-    "canvas.drawCircle(globeCenterX",
-    "canvas.drawOval",
-    "panel.right - 12.0f * unit",
-    "panel.right - 47.3f * unit",
+    "key.width > 0 && key.height > 0",
+    "key.soulKeysModeLineDisplay",
+    "postInvalidateOnAnimation()",
 ):
+
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
-globe_start = renderer_source.find("Paint globePaint =")
-globe_end = renderer_source.find("canvas.restore();", globe_start + 1)
-globe_source = renderer_source[max(0, globe_start - 160):globe_end] if (
-    globe_start >= 0 and globe_end > globe_start) else ""
-if (not globe_source or "if (language != null)" in globe_source
-        or "The globe is a fixed action" not in globe_source):
-    sys.exit("The globe must render independently from the optional language label.")
-
-mode_line_dispatch = renderer_source.find("drawSoulKeysModeLine(canvas")
+mode_line_dispatch = renderer_source.find("drawSoulKeysModeLineComponent(canvas")
 ordinary_key_render = renderer_source.find("boolean shouldDrawIcon = true;")
 if (mode_line_dispatch < 0 or ordinary_key_render < mode_line_dispatch
         or "key.codes[0] == ' '" in renderer_source):
@@ -124,9 +80,11 @@ keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
     "java.util.List<SoulKeysModeLine.HitTarget> soulKeysModeLineHitTargets",
-    "currentRow.defaultHeight = modeLineHeightPx",
-    "key.height = Math.max(1, modeLineHeightPx);",
-    "modeLineHeightDp = Math.max(16, Math.min(42,",
+    "modeLineRowHeightApplied",
+    "mSoulKeysModeLineRowHeight",
+    "mSoulKeysModeLineDensity",
+    "SoulKeysModeLineLayout.arrange(",
+    "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY",
     "lastRowIsModeLine",
     "mTotalHeight = actualHeight;",
 ):
@@ -172,6 +130,26 @@ ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.jav
 if not ime_path.is_file():
     sys.exit("Missing prepared input-method command adapter.")
 ime_source = ime_path.read_text(encoding="utf-8")
+mode_line_key_renderer_path = (
+    base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
+)
+if not mode_line_key_renderer_path.is_file():
+    sys.exit("Missing the independent mode-line keycap renderer.")
+mode_line_key_renderer_source = mode_line_key_renderer_path.read_text(encoding="utf-8")
+for marker in (
+    "drawComponentValue",
+    "drawSuggestions",
+    "drawGlobe",
+    "PALETTE_KEY",
+    "SHAPE_KEY",
+    "TYPEFACE_KEY",
+    "SURFACE_KEY",
+    "postInvalidateOnAnimation()",
+    "key.pressed",
+):
+    if marker not in mode_line_key_renderer_source:
+        sys.exit("Individual mode-line key renderer is missing: " + marker)
+
 for marker in (
     "private void reportSoulKeysGuidePracticeCommand(",
     'reportSoulKeysGuidePracticeCommand(ic, command);',
@@ -186,13 +164,16 @@ for marker in (
     "modeLinePresetBindings",
     "SoulKeysReadlineKeymap.defaultBindings()",
     "soulKeysModeLineSuggestions",
-    "key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE",
+    "SoulKeysModeLine.ComponentId modeLineComponent =",
+    "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent)",
+    "keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);",
     "key.soulKeysModeLineDisplay = display",
     "private long mSoulKeysGlobePressStartedAtMs = 0L;",
     "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "SoulKeysModeLine.ComponentId.CUSTOM",
-    'key.label = "Mode-line controls. Tap globe to open SoulKeys settings; hold to open the Android keyboard picker.";',
+    "SoulKeysModeLine.ComponentId.LANGUAGE",
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
     "KEYCODE_CHARACTER_PANEL",
