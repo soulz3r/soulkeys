@@ -245,7 +245,7 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                     / Math.max(1.0f, previewTextWidth));
         }
         paint.setColor(textColor);
-        paint.setAlpha(Math.round(255.0f * frame.alpha));
+        paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
         Paint.FontMetrics metrics = paint.getFontMetrics();
         float baseline = -(metrics.ascent + metrics.descent) * 0.5f;
         canvas.drawText("A", 0.0f, baseline, paint);
