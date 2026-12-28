@@ -143,13 +143,16 @@ final class SoulKeysSettingsFeedbackPages {
             demoParams.topMargin = host.dp(10);
             previewAppearance.addView(previewDemo, demoParams);
             stylePreviewDemo(previewDemo);
-            host.addOptionTiles(previewAppearance, "soulkeys_preview_font", "system",
+            host.pinPagePreview(previewAppearance);
+            LinearLayout appearanceSettings = host.section(root, "PREVIEW STYLE",
+                    "Typography, color, surface and shape settings are grouped below the pinned sample.");
+            host.addOptionTiles(appearanceSettings, "soulkeys_preview_font", "system",
                     new String[] {"system", "sans", "serif", "monospace"},
                     new String[] {"System", "Sans", "Serif", "Monospace"});
-            host.addOptionTiles(previewAppearance, "soulkeys_preview_weight", "medium",
+            host.addOptionTiles(appearanceSettings, "soulkeys_preview_weight", "medium",
                     new String[] {"regular", "medium", "bold"},
                     new String[] {"Regular", "Medium", "Bold"});
-            host.addOptionTiles(previewAppearance, "soulkeys_preview_text_color", "accent",
+            host.addOptionTiles(appearanceSettings, "soulkeys_preview_text_color", "accent",
                     new String[] {"accent", "key", "custom"},
                     new String[] {"Theme accent", "Key text", "Custom"});
             Button customColor = host.action("Set custom text color", false,
@@ -157,21 +160,21 @@ final class SoulKeysSettingsFeedbackPages {
             LinearLayout.LayoutParams customColorParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
             customColorParams.topMargin = host.dp(8);
-            previewAppearance.addView(customColor, customColorParams);
-            host.addOptionTiles(previewAppearance, "soulkeys_preview_background", "none",
+            appearanceSettings.addView(customColor, customColorParams);
+            host.addOptionTiles(appearanceSettings, "soulkeys_preview_background", "none",
                     new String[] {"none", "solid", "translucent"},
                     new String[] {"None", "Solid", "Translucent"});
-            host.addOptionTiles(previewAppearance, "soulkeys_preview_background_color", "surface",
+            host.addOptionTiles(appearanceSettings, "soulkeys_preview_background_color", "surface",
                     new String[] {"surface", "key", "accent"},
                     new String[] {"Surface", "Key", "Accent"});
-            host.addOptionTiles(previewAppearance, "soulkeys_preview_shape", "rounded",
+            host.addOptionTiles(appearanceSettings, "soulkeys_preview_shape", "rounded",
                     new String[] {"rounded", "pill", "square", "keycap"},
                     new String[] {"Rounded", "Pill", "Square", "Keycap"});
-            host.addSlider(previewAppearance, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
-            host.addSlider(previewAppearance, "Inner padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
-            host.addSlider(previewAppearance, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
-            host.addSlider(previewAppearance, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
-            host.addSlider(previewAppearance, "Shadow depth", "soulkeys_preview_shadow",
+            host.addSlider(appearanceSettings, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
+            host.addSlider(appearanceSettings, "Inner padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
+            host.addSlider(appearanceSettings, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
+            host.addSlider(appearanceSettings, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
+            host.addSlider(appearanceSettings, "Shadow depth", "soulkeys_preview_shadow",
                     0, 12, 0, " dp");
         } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(page)) {
             host.addPageHeader(root, "Preview position & size",
