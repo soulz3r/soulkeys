@@ -309,10 +309,23 @@ final class SoulKeysModeLinePreviewView extends View {
                 componentBorder.setStyle(Paint.Style.STROKE);
                 componentBorder.setColor("muted".equals(borderColorMode)
                         ? colors[4] : ("text".equals(borderColorMode) ? colors[3] : colors[5]));
-                componentBorder.setStrokeWidth(Math.max(0.7f * unit, borderWidth * unit));
+                float borderStroke = Math.max(0.7f * unit, borderWidth * unit);
+                componentBorder.setStrokeWidth(borderStroke);
                 componentBorder.setAlpha(borderOpacity * 255 / 100);
-                canvas.drawRoundRect(key, radius(shape, key, radiusDp * unit),
-                        radius(shape, key, radiusDp * unit), componentBorder);
+                RectF componentBounds = new RectF(key);
+                componentBounds.inset(borderStroke * 0.5f + borderInset * unit,
+                        borderStroke * 0.5f + borderInset * unit);
+                if (componentBounds.width() > 0.0f && componentBounds.height() > 0.0f) {
+                    float componentRadius = Math.max(0.0f,
+                            radius(shape, componentBounds, radiusDp * unit)
+                                    - borderInset * unit);
+                    if ("cut".equals(shape)) {
+                        drawCut(canvas, componentBounds, componentBorder, componentRadius);
+                    } else {
+                        canvas.drawRoundRect(componentBounds, componentRadius,
+                                componentRadius, componentBorder);
+                    }
+                }
             }
             if ("scan".equals(animation) && index == 0) {
                 Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
