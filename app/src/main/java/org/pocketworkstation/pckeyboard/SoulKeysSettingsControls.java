@@ -73,8 +73,12 @@ final class SoulKeysSettingsControls {
             if (host.previewSounds != null) host.previewSounds.configure(host.prefs);
             host.settingsUiComponents.updateSoundPackChoices(parent, value);
         });
+        select.setMinWidth(0);
+        select.setMinimumWidth(0);
+        select.setMinHeight(host.dp(48));
+        select.setMinimumHeight(host.dp(48));
         row.addView(select, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+                0, host.dp(48), 1.0f));
 
         Button preview = new Button(host);
         preview.setAllCaps(false);
@@ -87,14 +91,18 @@ final class SoulKeysSettingsControls {
                 host.previewSounds.preview(value, 'a');
             }
         });
+        preview.setMinHeight(host.dp(48));
+        preview.setMinimumHeight(host.dp(48));
+        preview.setMinWidth(0);
+        preview.setMinimumWidth(0);
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                host.dp(88), LinearLayout.LayoutParams.WRAP_CONTENT);
+                host.dp(88), host.dp(48));
         previewParams.leftMargin = host.dp(8);
         row.addView(preview, previewParams);
 
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = host.dp(7);
+        rowParams.topMargin = host.dp(8);
         parent.addView(row, rowParams);
     }
 
@@ -110,11 +118,12 @@ final class SoulKeysSettingsControls {
 
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = host.dp(16);
+        rowParams.topMargin = host.dp(12);
         parent.addView(row, rowParams);
 
         SeekBar slider = new SeekBar(host);
         slider.setMax(max - min);
+        slider.setMinimumHeight(host.dp(44));
         int initial = Math.max(min, Math.min(max, host.prefs.getInt(key, fallback)));
         slider.setProgress(initial - min);
         slider.setProgressTintList(android.content.res.ColorStateList.valueOf(host.accentColor()));
@@ -148,7 +157,10 @@ final class SoulKeysSettingsControls {
                 }
             }
         });
-        parent.addView(slider);
+        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+        sliderParams.topMargin = host.dp(2);
+        parent.addView(slider, sliderParams);
     }
 
     void addToggle(LinearLayout parent, String title, String detail,
@@ -156,6 +168,7 @@ final class SoulKeysSettingsControls {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(host.dp(48));
 
         TextView label = host.text(title, 14, host.textColor());
         label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -179,12 +192,16 @@ final class SoulKeysSettingsControls {
             if (SoulKeysSettingsActivity.PAGE_HOME.equals(host.currentPage)) host.updateHomeSummaries();
         });
         row.addView(toggle);
-        parent.addView(row);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
+        rowParams.topMargin = host.dp(6);
+        parent.addView(row, rowParams);
 
         TextView help = host.text(detail, 12, host.mutedColor());
         LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        helpParams.topMargin = host.dp(3);
+        helpParams.topMargin = host.dp(2);
+        helpParams.bottomMargin = host.dp(4);
         parent.addView(help, helpParams);
     }
 
@@ -311,14 +328,14 @@ final class SoulKeysSettingsControls {
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
-        params.topMargin = host.dp(18);
+        params.topMargin = host.dp(16);
         root.addView(reset, params);
     }
 
     void addPageHeader(LinearLayout root, String title, String subtitle) {
         LinearLayout headingRow = new LinearLayout(host);
         headingRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView heading = host.text(title, 27, host.textColor());
+        TextView heading = host.text(title, 24, host.textColor());
         heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         headingRow.addView(heading, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
@@ -346,8 +363,8 @@ final class SoulKeysSettingsControls {
         details.setLineSpacing(host.dp(2), 1.0f);
         LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailsParams.topMargin = host.dp(5);
-        detailsParams.bottomMargin = host.dp(7);
+        detailsParams.topMargin = host.dp(4);
+        detailsParams.bottomMargin = host.dp(8);
         root.addView(details, detailsParams);
     }
 
@@ -372,13 +389,13 @@ final class SoulKeysSettingsControls {
             chip.setOnClickListener(view -> action.choose(value));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, host.dp(48));
-            params.rightMargin = host.dp(7);
+            params.rightMargin = host.dp(6);
             chips.addView(chip, params);
         }
         scroll.addView(chips);
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(52));
-        scrollParams.topMargin = host.dp(10);
+        scrollParams.topMargin = host.dp(8);
         parent.addView(scroll, scrollParams);
     }
 
