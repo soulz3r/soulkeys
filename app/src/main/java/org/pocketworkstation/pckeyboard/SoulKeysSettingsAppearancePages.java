@@ -323,14 +323,14 @@ final class SoulKeysSettingsAppearancePages {
             addAppearancePreview(root);
             LinearLayout presets = host.section(root, "QUICK APPEARANCE PRESETS",
                     "Presets update the palette and related keycap settings together.");
-            presets.addView(host.action("Minimal", false, view -> applyAppearancePreset("minimal")),
+            presets.addView(host.action("Minimal", false, view -> new SoulKeysSettingsKeyStylePages(host).applyAppearancePreset("minimal")),
                     new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
-            presets.addView(host.action("Soft", false, view -> applyAppearancePreset("soft")),
+            presets.addView(host.action("Soft", false, view -> new SoulKeysSettingsKeyStylePages(host).applyAppearancePreset("soft")),
                     new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
             presets.addView(host.action("Terminal contrast", false,
-                    view -> applyAppearancePreset("terminal")),
+                    view -> new SoulKeysSettingsKeyStylePages(host).applyAppearancePreset("terminal")),
                     new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
             addKeyAppearancePresetGrid(root);
