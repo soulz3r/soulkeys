@@ -169,8 +169,11 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
-                .putInt(SoulKeysModeLinePresets.BORDER_KEY,
-                        preset.minimal ? 0 : 1)
+                .putInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
+                .putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "row")
+                .putInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75)
+                .putInt(SoulKeysModeLinePresets.BORDER_INSET_KEY, 0)
+                .putString(SoulKeysModeLinePresets.BORDER_COLOR_KEY, "accent")
                 .putString(SoulKeysModeLinePresets.STYLE_KEY, preset.surface)
                 .putString("soulkeys_mode_line_accent", "theme")
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
@@ -326,6 +329,178 @@ final class SoulKeysSettingsModeLinePages {
                 .show();
     }
 
+    private void addRightPanelSettings(LinearLayout root) {
+        LinearLayout section = host.section(root, "RIGHT PANEL",
+                "The right region stays anchored to the far edge. Tune its own rhythm, inset, cursor readout and language control.");
+        addStepper(section, "Gap between right components",
+                SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0, 14, 1, 0, " dp");
+        addStepper(section, "Right edge inset",
+                SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0, 24, 1, 0, " dp");
+        addModeLineChoices(section, "Cursor position format",
+                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY,
+                new String[] {"line-column", "compact", "short", "line-only", "column-only"},
+                new String[] {"Ln · Col", "12:4", "L12:C4", "Line", "Column"},
+                "line-column");
+        addModeLineChoices(section, "Language control",
+                SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
+                new String[] {"globe-code", "globe", "code"},
+                new String[] {"Globe + code", "Globe only", "Code only"},
+                "globe-code");
+        addStepper(section, "Globe size",
+                SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 70, 140, 5, 100, "%");
+
+        Switch divider = new Switch(host);
+        divider.setText("Divider before right panel");
+        divider.setTextSize(host.sp(14));
+        divider.setTextColor(host.textColor());
+        divider.setChecked(host.prefs.getBoolean(
+                SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY, false));
+        divider.setOnCheckedChangeListener((button, checked) -> {
+            host.prefs.edit().putBoolean(
+                    SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY, checked).apply();
+            saveAndRender();
+        });
+        section.addView(divider, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+    }
+
+    private void addBorderSettings(LinearLayout root) {
+        LinearLayout section = host.section(root, "FULL MODE-LINE BORDER",
+                "Choose whether one outline wraps the complete left, center and right row, or each key gets its own outline. The row surface remains the keyboard background.");
+        addModeLineChoices(section, "Border scope",
+                SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                new String[] {"row", "components", "none"},
+                new String[] {"Whole row", "Each component", "Off"}, "row");
+        addStepper(section, "Border width",
+                SoulKeysModeLinePresets.BORDER_KEY, 0, 3, 1, 1, " dp");
+        addStepper(section, "Border opacity",
+                SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 10, 100, 5, 75, "%");
+        addStepper(section, "Border inset",
+                SoulKeysModeLinePresets.BORDER_INSET_KEY, 0, 8, 1, 0, " dp");
+        addModeLineChoices(section, "Border color",
+                SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+                new String[] {"accent", "muted", "text"},
+                new String[] {"Accent", "Muted", "Text"}, "accent");
+    }
+
+    private void addModeLineChoices(LinearLayout root, String title,
+            String key, String[] values, String[] labels, String fallback) {
+        LinearLayout group = new LinearLayout(host);
+        group.setOrientation(LinearLayout.VERTICAL);
+        TextView heading = host.text(title, 12, host.textColor());
+        heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        group.addView(heading, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(32)));
+        String selected = host.prefs.getString(key, fallback);
+        for (int rowIndex = 0; rowIndex < values.length; rowIndex += 3) {
+            LinearLayout row = new LinearLayout(host);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = rowIndex; i < Math.min(rowIndex + 3, values.length); i++) {
+                final String value = values[i];
+                Button choice = host.action(labels[i], value.equals(selected), view -> {
+                    host.prefs.edit().putString(key, value).apply();
+                    saveAndRender();
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        0, host.dp(40), 1.0f);
+                if (i > rowIndex) params.leftMargin = host.dp(4);
+                row.addView(choice, params);
+            }
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));
+            rowParams.topMargin = host.dp(3);
+            group.addView(row, rowParams);
+        }
+        LinearLayout.LayoutParams groupParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        groupParams.topMargin = host.dp(5);
+        root.addView(group, groupParams);
+    }
+
+    private void showComponentSettings(final SoulKeysModeLine.ComponentId component) {
+        final String labelKey = SoulKeysModeLinePresets.componentKey(component, "label");
+        final String scaleKey = SoulKeysModeLinePresets.componentKey(component, "scale");
+        final String colorKey = SoulKeysModeLinePresets.componentKey(component, "color");
+        final String weightKey = SoulKeysModeLinePresets.componentKey(component, "weight");
+        final String paddingKey = SoulKeysModeLinePresets.componentKey(component, "padding");
+        LinearLayout content = new LinearLayout(host);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(host.dp(12), host.dp(4), host.dp(12), host.dp(4));
+
+        TextView labelTitle = host.text("LABEL OVERRIDE", 10, host.mutedColor());
+        labelTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        content.addView(labelTitle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(28)));
+        EditText label = new EditText(host);
+        label.setSingleLine(true);
+        label.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
+        label.setTextSize(host.sp(14));
+        label.setTextColor(host.textColor());
+        label.setHint("Automatic live value");
+        label.setText(host.prefs.getString(labelKey, ""));
+        content.addView(label, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+
+        addComponentStepper(content, "Text size", scaleKey, 75, 140, 5, 100, "%");
+        addComponentStepper(content, "Horizontal inset", paddingKey, 0, 12, 1, 0, " dp");
+        addModeLineChoices(content, "Text color", colorKey,
+                new String[] {"auto", "accent", "text", "muted"},
+                new String[] {"Auto", "Accent", "Text", "Muted"}, "auto");
+        addModeLineChoices(content, "Font weight", weightKey,
+                new String[] {"bold", "medium"},
+                new String[] {"Bold", "Medium"}, "bold");
+
+        new AlertDialog.Builder(host)
+                .setTitle(modeLineComponentLabel(component))
+                .setView(content)
+                .setPositiveButton("Save label", (dialog, which) -> {
+                    host.prefs.edit().putString(labelKey,
+                            label.getText().toString().trim()).apply();
+                    saveAndRender();
+                })
+                .setNeutralButton("Reset component", (dialog, which) -> {
+                    host.prefs.edit().remove(labelKey).remove(scaleKey)
+                            .remove(colorKey).remove(weightKey).remove(paddingKey).apply();
+                    saveAndRender();
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void addComponentStepper(LinearLayout root, String label, String key,
+            int min, int max, int step, int fallback, String suffix) {
+        LinearLayout row = new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = host.text(label, 12, host.textColor());
+        row.addView(title, new LinearLayout.LayoutParams(0, host.dp(42), 1.0f));
+        TextView value = host.text(
+                Math.max(min, Math.min(max, host.prefs.getInt(key, fallback))) + suffix,
+                12, host.mutedColor());
+        value.setGravity(Gravity.CENTER);
+        row.addView(value, new LinearLayout.LayoutParams(host.dp(62), host.dp(42)));
+        Button minus = host.action("−", false, view -> {
+            int next = Math.max(min, host.prefs.getInt(key, fallback) - step);
+            host.prefs.edit().putInt(key, next).apply();
+            value.setText(next + suffix);
+            saveAndRender();
+        });
+        Button plus = host.action("+", false, view -> {
+            int next = Math.min(max, host.prefs.getInt(key, fallback) + step);
+            host.prefs.edit().putInt(key, next).apply();
+            value.setText(next + suffix);
+            saveAndRender();
+        });
+        row.addView(minus, new LinearLayout.LayoutParams(host.dp(36), host.dp(36)));
+        LinearLayout.LayoutParams plusParams = new LinearLayout.LayoutParams(
+                host.dp(36), host.dp(36));
+        plusParams.leftMargin = host.dp(4);
+        row.addView(plus, plusParams);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+        params.topMargin = host.dp(3);
+        root.addView(row, params);
+    }
+
     private void addModeLineLayout(LinearLayout root) {
         SoulKeysModeLineConfig config = currentModeLineConfig();
         LinearLayout sections = host.section(root, "LEFT / CENTER / RIGHT",
@@ -333,6 +508,7 @@ final class SoulKeysSettingsModeLinePages {
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.LEFT, true, false);
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.CENTER, true, false);
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.RIGHT, true, false);
+        addRightPanelSettings(root);
     }
 
     private void addModeLineComponents(LinearLayout root) {
@@ -431,6 +607,12 @@ final class SoulKeysSettingsModeLinePages {
                                 .withVisibility(component, checked)));
                 row.addView(visible, new LinearLayout.LayoutParams(
                         0, host.dp(48), 1.0f));
+                Button tune = host.action("Tune", false,
+                        view -> showComponentSettings(component));
+                LinearLayout.LayoutParams tuneParams = new LinearLayout.LayoutParams(
+                        host.dp(58), host.dp(38));
+                tuneParams.leftMargin = host.dp(4);
+                row.addView(tune, tuneParams);
             } else {
                 TextView name = host.text(modeLineComponentLabel(component), 14, host.textColor());
                 name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -574,7 +756,7 @@ final class SoulKeysSettingsModeLinePages {
         addStepper(section, "Corner radius", SoulKeysModeLinePresets.RADIUS_KEY, 0, 16, 1, 8, " dp");
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
         addStepper(section, "Text scale", SoulKeysModeLinePresets.TEXT_SCALE_KEY, 75, 140, 5, 100, "%");
-        addStepper(section, "Border width", SoulKeysModeLinePresets.BORDER_KEY, 0, 3, 1, 1, " dp");
+        addBorderSettings(root);
     }
 
     private void addStepper(LinearLayout root, String label, String key,
