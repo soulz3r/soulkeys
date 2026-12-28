@@ -27,7 +27,10 @@ public final class SoulKeysModeLineConfig {
     public static final String DEFAULT_CENTER = "prefix,search,selection,suggestions";
     public static final String DEFAULT_RIGHT = "position,language";
     public static final int DEFAULT_DENSITY = 0;
-    public static final int DEFAULT_ALIGNMENT = 0;
+    public static final int ALIGN_CENTER = 0;
+    public static final int ALIGN_LEFT = 1;
+    public static final int ALIGN_RIGHT = 2;
+    public static final int DEFAULT_ALIGNMENT = ALIGN_CENTER;
 
     private static final SoulKeysModeLine.ComponentId[] COMPONENTS = {
         SoulKeysModeLine.ComponentId.BRAND,
@@ -126,6 +129,13 @@ public final class SoulKeysModeLineConfig {
      */
     public static SoulKeysModeLineConfig fromSectionStorage(
             String left, String center, String right, String encodedVisibility, int density) {
+        return fromSectionStorage(left, center, right, encodedVisibility, density,
+                DEFAULT_ALIGNMENT);
+    }
+
+    public static SoulKeysModeLineConfig fromSectionStorage(
+            String left, String center, String right, String encodedVisibility,
+            int density, int alignment) {
         SoulKeysModeLineSections sections =
                 SoulKeysModeLineSections.fromStorage(left, center, right);
         HashSet<SoulKeysModeLine.ComponentId> visible =
@@ -140,7 +150,7 @@ public final class SoulKeysModeLineConfig {
         }
         visible.add(SoulKeysModeLine.ComponentId.LANGUAGE);
         return new SoulKeysModeLineConfig(flatten(sections), visible, density,
-                DEFAULT_ALIGNMENT, sections);
+                alignment, sections);
     }
 
     private static List<SoulKeysModeLine.ComponentId> flatten(
