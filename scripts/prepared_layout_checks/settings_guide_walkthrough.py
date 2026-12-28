@@ -38,7 +38,8 @@ for widget_name in (
         "SoulKeysGuideProgressUi.java",
         "SoulKeysGuideLessonUi.java",
         "SoulKeysGuidePracticePersistence.java",
-        "SoulKeysSettingsKeybindingActions.java"):
+        "SoulKeysSettingsKeybindingActions.java",
+        "SoulKeysSettingsLayout.java"):
     widget_path = base / "build/work/java/org/pocketworkstation/pckeyboard" / widget_name
     if not widget_path.is_file():
         sys.exit(f"Missing extracted Settings UI module: {widget_name}")
