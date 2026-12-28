@@ -69,7 +69,14 @@ for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
                "addPresets", "addGeometry", "applyPreset",
                "SoulKeysModeLinePresets.all()",
                "SoulKeysModeLinePresets.HEIGHT_KEY",
+               "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY",
+               "SoulKeysModeLinePresets.PALETTE_KEY",
+               "SoulKeysModeLinePresets.SHAPE_KEY",
+               "SoulKeysModeLinePresets.TYPEFACE_KEY",
+               "SoulKeysModeLinePresets.SURFACE_KEY",
                "SoulKeysModeLinePreviewView",
+               "DESIGN PRESETS",
+               "preset.description",
                "CUSTOM_TEXT_KEY",
                "Custom text", "chooseTapAction",
                "SoulKeysModeLineActions.actionFor",
@@ -89,7 +96,12 @@ for marker in (
         "SoulKeysModeLinePresets.HEIGHT_KEY",
         "SoulKeysModeLinePresets.GAP_KEY",
         "SoulKeysModeLinePresets.OPACITY_KEY",
-        "SoulKeysModeLinePresets.CUSTOM_TEXT_KEY"):
+        "SoulKeysModeLinePresets.CUSTOM_TEXT_KEY",
+        "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY",
+        "SoulKeysModeLinePresets.PALETTE_KEY",
+        "SoulKeysModeLinePresets.SHAPE_KEY",
+        "SoulKeysModeLinePresets.TYPEFACE_KEY",
+        "SoulKeysModeLinePresets.SURFACE_KEY"):
     if marker not in mode_line_profile_source or marker not in mode_line_backup_source:
         sys.exit("Mode-line geometry is missing profile or backup persistence: " + marker)
 
