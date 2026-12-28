@@ -23,8 +23,8 @@ public final class SoulKeysModeLineConfig {
     public static final String DEFAULT_VISIBLE =
             "mode,status,prefix,search,selection,suggestions,position,language";
     public static final String DEFAULT_LEFT =
-            "mode,status,engine,layout,detail,selection,modifiers,custom,brand";
-    public static final String DEFAULT_CENTER = "prefix,search,suggestions";
+            "mode,status,engine,layout,detail,modifiers,custom,brand";
+    public static final String DEFAULT_CENTER = "prefix,search,selection,suggestions";
     public static final String DEFAULT_RIGHT = "position,language";
     public static final int DEFAULT_DENSITY = 0;
     public static final int DEFAULT_ALIGNMENT = 0;
