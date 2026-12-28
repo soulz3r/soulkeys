@@ -399,8 +399,16 @@ final class SoulKeysSettingsKeyboardProfilePages {
                     values.put("id", id);
                     values.put("name", newName);
                     SoulKeysProfileStore.save(host.prefs, SoulKeysProfile.fromMap(values));
-                    if (duplicate) SoulKeysProfileStore.copyModeLineProfile(
-                            host.prefs, profile.getId(), id);
+                    if (duplicate) {
+                        SoulKeysProfileStore.copyModeLineProfile(
+                                host.prefs, profile.getId(), id);
+                        SoulKeysPreviewSettings.copyProfile(
+                                host.prefs, profile.getId(), id);
+                        SoulKeysKeyboardSettings.copyProfile(
+                                host.prefs, profile.getId(), id);
+                        SoulKeysKeymapStore.copyProfile(
+                                host.prefs, profile.getId(), id);
+                    }
                     host.renderPage(SoulKeysSettingsActivity.PAGE_PROFILES);
                 }).show();
     }
