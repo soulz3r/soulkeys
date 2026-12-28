@@ -29,14 +29,6 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      # The .8.8 branch uses an ephemeral build version; tracked VERSION remains .8.7 until release approval.
-      - name: Select internal development validation version
-        if: github.ref_name == '0.0.8.8' || github.head_ref == '0.0.8.8'
-        shell: bash
-        run: |
-          printf '0.0.8.8\n' > "$RUNNER_TEMP/soulkeys-ci-version"
-          printf 'SOULKEYS_VERSION_FILE=%s\n' "$RUNNER_TEMP/soulkeys-ci-version" >> "$GITHUB_ENV"
-
       - name: Validate branch and version
         id: validate
         # Expose the version-derived APK name so every branch uploads the correct build.
@@ -45,12 +37,7 @@ jobs:
           VERSION_NAME="$(scripts/version.sh --name)"
           BUILD_REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-}}"
           REPOSITORY_VERSION="$(cat VERSION)"
-          if [[ "$BUILD_REF" == "0.0.8.8" ]]; then
-            test "$REPOSITORY_VERSION" = "0.0.8.7"
-            test "$VERSION_NAME" = "0.0.8.8"
-          else
-            test "$VERSION_NAME" = "$REPOSITORY_VERSION"
-          fi
+          test "$VERSION_NAME" = "$REPOSITORY_VERSION"
           bash scripts/check-build-ref.sh "$VERSION_NAME" "$BUILD_REF"
           bash scripts/test-version.sh
           printf 'apk_name=%s\n' "$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
