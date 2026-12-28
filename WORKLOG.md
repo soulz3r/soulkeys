@@ -4,7 +4,8 @@
 
 - State: active roadmap, returned to the user's requested branch
 - Authorized branch: `0.0.8.8`
-- Public version: `0.0.8.7`
+- Latest published pre-release: `0.0.8.6`
+- Branch VERSION: `0.0.8.8` (development, not released)
 - Public version ceiling: `0.1.0`
 - Original requested work window: 2026-12-28 00:25:44 to 12:25:44 +06:00
 - Current task: `0.1.0-03` section-based mode-line builder, presets and profiles
@@ -78,5 +79,5 @@
 - **Preview:** Changed the live default preview to remain idle/minimal rather than showing fabricated search, selection and completion activity. Advanced preset cards may still use illustrative context.
 - **Regression coverage:** Updated tests for section ordering, true group centering, empty-center collapse, default visibility, pinned Language and visible component actions. Updated prepared-source guards for section rendering, component-key creation, actions, globe press/hold and profile/backup persistence.
 - **Documentation:** Updated `CHANGELOG.md`, `ROADMAP.md` and `WORKPLAN.md` to describe the section-based implementation and its acceptance requirements.
-- **Branch/version:** Changes are on `0.0.8.8`; public `VERSION` remains `0.0.8.7`. No tag, release, APK build or merge to `main` was performed.
+- **Branch/version:** Changes are on `0.0.8.8`; tracked `VERSION` is `0.0.8.8` for development. The latest published pre-release remains `v0.0.8.6`. No tag, release, APK build or merge to `main` was performed.
 - **Not verified:** No source/JVM test suite, prepared-source checks, FreeBSD build or physical-device acceptance was run for these changes. The source checks may still reveal corrections; the feature must not be marked complete until local verification and device testing pass.
