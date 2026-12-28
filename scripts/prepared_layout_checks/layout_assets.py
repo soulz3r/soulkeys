@@ -417,8 +417,10 @@ if "postInvalidateOnAnimation()" not in mode_line_renderer_source:
 if 'modeLinePrefs.getBoolean("soulkeys_reduce_motion", false)' not in mode_line_renderer_source:
     sys.exit("Mode-line motion must respect the global reduced-motion preference.")
 if ("int suggestionCount = Math.min(3, suggestionItems.length);" not in mode_line_renderer_source
-        or "ComponentId.MODIFIERS" not in mode_line_renderer_source
-        or "boolean pill = component.id == SoulKeysModeLine.ComponentId.MODE" not in mode_line_renderer_source):
+        or "soulKeysModeLineBasePill" not in mode_line_renderer_source
+        or "boolean pill = basePill || clickable" not in mode_line_renderer_source
+        or "new SoulKeysModeLine.HitTarget" not in mode_line_renderer_source
+        or "ComponentId.MODIFIERS" not in mode_line_renderer_source):
     sys.exit("Mode-line contextual chips and completion hit targets must use the same layout.")
 if "soulkeys_mode_line_text_scale" not in mode_line_renderer_source:
     sys.exit("Mode-line renderer is missing independent text scaling.")
