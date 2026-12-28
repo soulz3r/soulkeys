@@ -82,6 +82,7 @@ for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
     "java.util.List<SoulKeysModeLine.HitTarget> soulKeysModeLineHitTargets",
     "modeLineRowHeightApplied",
+    "mDefaultHeight * heightScale / 100.0f",
     "mSoulKeysModeLineRowHeight",
     "mSoulKeysModeLineDensity",
     "SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0])",
