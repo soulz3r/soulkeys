@@ -94,16 +94,17 @@ final class SoulKeysModeLinePreviewView extends View {
 
         int textScale = selected == null
                 ? preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100) : 100;
-        boolean neovimPreset = selected != null && "neovim".equals(selected.id);
+        boolean sampleContext = previewPreset != null && selected != null
+                && !"neovim".equals(selected.id);
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
-                "⌘", neovimPreset ? "" : "ACTIVE", "TEXT", "Ln 12 · Col 4",
-                neovimPreset ? "" : "C-x f  ·  C-x u")
-                .with(SoulKeysModeLine.ComponentId.ENGINE, "READLINE")
-                .with(SoulKeysModeLine.ComponentId.LAYOUT, "TERMINAL")
-                .with(SoulKeysModeLine.ComponentId.SELECTION, neovimPreset ? "" : "MARK")
-                .with(SoulKeysModeLine.ComponentId.SEARCH, neovimPreset ? "" : "SEARCH")
-                .with(SoulKeysModeLine.ComponentId.PREFIX, neovimPreset ? "" : "C-x")
-                .with(SoulKeysModeLine.ComponentId.MODIFIERS, neovimPreset ? "" : "CTRL")
+                "⌘", sampleContext ? "ACTIVE" : "", sampleContext ? "TEXT" : "",
+                "Ln 12 · Col 4", sampleContext ? "C-x f  ·  C-x u" : "")
+                .with(SoulKeysModeLine.ComponentId.ENGINE, sampleContext ? "READLINE" : "")
+                .with(SoulKeysModeLine.ComponentId.LAYOUT, sampleContext ? "TERMINAL" : "")
+                .with(SoulKeysModeLine.ComponentId.SELECTION, sampleContext ? "MARK" : "")
+                .with(SoulKeysModeLine.ComponentId.SEARCH, sampleContext ? "SEARCH" : "")
+                .with(SoulKeysModeLine.ComponentId.PREFIX, sampleContext ? "C-x" : "")
+                .with(SoulKeysModeLine.ComponentId.MODIFIERS, sampleContext ? "CTRL" : "")
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .with(SoulKeysModeLine.ComponentId.CUSTOM,
                         preferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
