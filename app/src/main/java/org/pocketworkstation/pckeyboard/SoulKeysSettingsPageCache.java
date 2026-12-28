@@ -18,17 +18,20 @@ final class SoulKeysSettingsPageCache {
         final SoulKeysMotionDemoView motionPreview;
         final SoulKeysControlDeckView homeSignalView;
         final SoulKeysThemePreviewView themePreviewView;
+        final View pinnedPreview;
 
         Entry(String page, View root, long preferenceRevision,
                 SoulKeysMotionDemoView motionPreview,
                 SoulKeysControlDeckView homeSignalView,
-                SoulKeysThemePreviewView themePreviewView) {
+                SoulKeysThemePreviewView themePreviewView,
+                View pinnedPreview) {
             this.page = page;
             this.root = root;
             this.preferenceRevision = preferenceRevision;
             this.motionPreview = motionPreview;
             this.homeSignalView = homeSignalView;
             this.themePreviewView = themePreviewView;
+            this.pinnedPreview = pinnedPreview;
         }
     }
 
@@ -68,6 +71,7 @@ final class SoulKeysSettingsPageCache {
             host.homeSignalView = null;
         }
         host.themePreviewView = null;
+        host.showPinnedPagePreview(null);
     }
 
     boolean activate(String page, int restoreScrollY) {
@@ -83,6 +87,7 @@ final class SoulKeysSettingsPageCache {
         host.motionPreview = target.motionPreview;
         host.homeSignalView = target.homeSignalView;
         host.themePreviewView = target.themePreviewView;
+        host.showPinnedPagePreview(target.pinnedPreview);
         host.setSettingsToolbarVisible(!SoulKeysSettingsActivity.PAGE_HOME.equals(page));
         updateBackgrounds();
         active = target;
@@ -94,7 +99,8 @@ final class SoulKeysSettingsPageCache {
 
     void install(String page, View root, int restoreScrollY) {
         Entry entry = new Entry(page, root, settingsPreferenceRevision,
-                host.motionPreview, host.homeSignalView, host.themePreviewView);
+                host.motionPreview, host.homeSignalView, host.themePreviewView,
+                host.takePendingPagePreview());
         Entry replaced = pages.put(page, entry);
         if (replaced != null && replaced.root != root) {
             removeRoot(replaced.root);
@@ -131,6 +137,7 @@ final class SoulKeysSettingsPageCache {
         pageRoot.setTranslationY(0.0f);
         pageRoot.setVisibility(View.VISIBLE);
         host.settingsPageContainer.bringChildToFront(pageRoot);
+        host.showPinnedPagePreview(entry.pinnedPreview);
 
         host.settingsScrollView.scrollTo(0, Math.max(0, restoreScrollY));
         host.settingsRoot.requestApplyInsets();
