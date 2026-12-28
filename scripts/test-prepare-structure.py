@@ -550,6 +550,7 @@ if "keyboard_profile_source = keyboard_profile_path.read_text(encoding=\"utf-8\"
 
 for module_name in (
         "layout_assets.py",
+        "mode_line_assets.py",
         "ime_command_dispatch.py",
         "runtime_foundation.py",
         "keyboard_rendering.py",
