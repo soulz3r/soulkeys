@@ -313,6 +313,10 @@ for marker in (
     "SoulKeysInteractionMotion.evaluatePopupExit(",
     "cancelSoulPreviewAnimator()",
     "mSoulPressAnimators",
+    "SoulKeysInteractionMotion.applyEasing(",
+    "setMinWidth(exactPreviewWidth)",
+    "setMaxWidth(exactPreviewWidth)",
+    "popupWidth = fixedPreviewWidth > 0",
 ):
     if marker not in view_source:
         sys.exit("Live keyboard customization/motion integration is missing: " + marker)
