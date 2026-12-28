@@ -29,6 +29,7 @@ Planned development scope:
 - Unify keycap backgrounds, fills, outlines, geometry, shadows and opacity with class-level styling and individual key overrides.
 - Customize primary and secondary key labels, including font family, weight, scale, color, alignment and padding.
 - Add at least 20 real key-press animation styles, all powered by shared definitions used by both the Settings preview and the live keyboard.
+- Add key-class and individual-key press overrides for animation style, speed, intensity and effect color; make the interactive Settings key preview resolve the same key appearance, animation and timing configuration as the live keyboard.
 - Add a discoverable key-preview popup editor for surfaces, colors, border, radius, shadow, padding, width and height.
 - Add at least 20 distinct popup-entry and 20 distinct popup-exit motions using the same runtime/preview engine.
 - Provide independent appearance and motion presets plus one coherent keyboard preset.
