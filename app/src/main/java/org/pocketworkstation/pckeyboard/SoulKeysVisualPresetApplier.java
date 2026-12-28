@@ -100,4 +100,3 @@ public final class SoulKeysVisualPresetApplier {
         editor.apply();
     }
 }
-}
