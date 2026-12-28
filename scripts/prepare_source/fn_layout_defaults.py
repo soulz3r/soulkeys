@@ -130,6 +130,26 @@ def prepare_fn_layout_defaults(res_dir: Path) -> None:
     
     fn_tree.write(fn_layout, encoding="utf-8", xml_declaration=True)
 
+    full_layout_path = res_dir / "xml/kbd_full.xml"
+    if not full_layout_path.is_file():
+        fail(f"Required full Terminal layout is missing: {full_layout_path}")
+    try:
+        full_root = ET.parse(full_layout_path).getroot()
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {full_layout_path}: {exc}")
+    full_rows = [node for node in full_root if node.tag == "Row"]
+    try:
+        full_layout_rows = int(full_root.get(
+            keyboard_attr("layoutRows"), str(len(full_rows))))
+    except ValueError:
+        fail("Invalid layoutRows value in kbd_full.xml")
+    from .mode_line_layout import create_mode_line_row
+    full_root.append(create_mode_line_row())
+    full_root.set(keyboard_attr("layoutRows"), str(full_layout_rows + 1))
+    full_seventh = res_dir / "xml/kbd_full_seventh.xml"
+    ET.ElementTree(full_root).write(
+        full_seventh, encoding="utf-8", xml_declaration=True)
+
     def write_mode_line_variant(source_root: ET.Element, source_name: str,
             output_name: str) -> None:
         root = ET.fromstring(ET.tostring(source_root, encoding="utf-8"))
