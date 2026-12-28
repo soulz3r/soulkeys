@@ -76,6 +76,39 @@ public final class SoulKeysInteractionMotion {
         return contains(POPUP_EXIT_STYLES, id);
     }
 
+    public static long pressDurationMillis(String style, boolean pressing) {
+        if ("impact".equals(style)) return pressing ? 58L : 132L;
+        if ("soft".equals(style)) return pressing ? 118L : 146L;
+        if ("spring".equals(style) || "elastic".equals(style)) return pressing ? 235L : 210L;
+        if ("bounce".equals(style) || "rubber".equals(style)) return pressing ? 105L : 190L;
+        if ("pulse".equals(style) || "ripple".equals(style)) return pressing ? 220L : 175L;
+        if ("glow".equals(style) || "flash".equals(style)) return pressing ? 92L : 128L;
+        if ("jelly".equals(style) || "wobble".equals(style)) return pressing ? 165L : 185L;
+        if ("magnetic".equals(style) || "float".equals(style)) return pressing ? 185L : 205L;
+        return pressing ? 110L : 155L;
+    }
+
+    public static long popupEntryDurationMillis(String style) {
+        if ("off".equals(style)) return 1L;
+        if ("bounce".equals(style) || "overshoot".equals(style)) return 330L;
+        if ("elastic".equals(style) || "spring".equals(style)) return 300L;
+        if ("flip".equals(style) || "spiral".equals(style) || "swing".equals(style)) return 260L;
+        if ("fade".equals(style) || "snap".equals(style)) return 150L;
+        if ("glide".equals(style) || "slide-left".equals(style)
+                || "slide-right".equals(style)) return 190L;
+        return 210L;
+    }
+
+    public static long popupExitDurationMillis(String style) {
+        if ("off".equals(style)) return 1L;
+        if ("spring".equals(style) || "elastic".equals(style)) return 240L;
+        if ("flip".equals(style) || "spiral".equals(style) || "swing".equals(style)) return 210L;
+        if ("fade".equals(style) || "snap".equals(style)) return 125L;
+        if ("glide".equals(style) || "slide-left".equals(style)
+                || "slide-right".equals(style)) return 165L;
+        return 145L;
+    }
+
     public static Frame evaluatePress(String style, float progress) {
         float p = clamp(progress);
         float eased = easeOut(p);
