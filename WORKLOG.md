@@ -2,44 +2,36 @@
 
 ## Current checkpoint
 
-- State: waiting for user task list
+- State: active roadmap, returned to the user's requested branch
 - Authorized branch: `0.0.8.7`
-- Requested duration: 12 hours from explicit task-list start
-- Started at: not started
-- Last updated: 2026-12-28
-- Current task: none
-- Next action: receive the user's task list, translate it into `WORKPLAN.md`, then begin the run
+- Public version: `0.0.8.7`
+- Public version ceiling: `0.1.0`
+- Original requested work window: 2026-12-28 00:25:44 to 12:25:44 +06:00
+- Current task: `0.1.0-01` baseline and architecture audit
+- Next action: continue auditing the baseline on `0.0.8.7`, then implement roadmap tasks in dependency order
+
+## 2026-12-28 12:14 +06:00 — returned to 0.0.8.7
+
+- **User direction:** Stop using the separate `0.1.0-development` branch and return to `0.0.8.7`, continuing the 0.1.0 product roadmap.
+- **Branch verification:** `0.0.8.7` exists at `669d14dbea1a50c47bb5e65d9ba286eba0638164`. `0.1.0-development` remains at `76afdee43e05779c9fa84a78505615e922267128`. `main` remains at `7641aefebc71881cd62c062c72cb4204a2c575f1`.
+- **Changes:** Replaced the placeholder `WORKPLAN.md` on `0.0.8.7` with the full 13-step 0.1.0 roadmap. Updated `.work/state.json` to authorize `0.0.8.7` and resume task `0.1.0-01`.
+- **Branch handling:** No merge, deletion, tag, release or change to `main`. The separate `0.1.0-development` branch is left untouched and is no longer the active work branch.
+- **Verification:** Read the current workplan, worklog, state, continuation guide, agent instructions and 0.0.8.7 milestone plan from the selected branch before updating. The 0.0.8.7 branch still has public version `0.0.8.7`.
+- **Tests/build/device:** No local test, build, APK generation or physical-device test was performed in this branch-switch checkpoint.
+- **12-hour target:** The original target end remains 12:25:44 +06:00. The current time is close to that deadline; this does not imply a continuous background process was running.
+- **Next:** Continue the baseline audit and roadmap implementation on `0.0.8.7`.
 
 ## Verified starting point
 
-- The active development target is branch `0.0.8.7`.
-- Public version in `VERSION`: `0.0.8.7`.
-- The 0.0.8.7 mode-line implementation and its latest reported CI build are documented in the conversation history; do not treat historical reports as proof that a new checkout or later changes have been tested.
-- Project build and test instructions are in `README.md` and milestone-specific documentation.
-- The project uses a custom Android build pipeline, not a Gradle project.
-- Do not modify the pinned fetched upstream checkout or generated build tree when the project's preparation workflow is the intended integration point.
-
-## Session history
-
-No autonomous task run has started. Append a dated entry after the user provides tasks and each meaningful work checkpoint.
-
-## Entry template
-
-### YYYY-MM-DD HH:MM TZ — checkpoint title
-
-- **Task:** What was being implemented or audited.
-- **Changes:** Exact files and behavior changed.
-- **Verification:** Exact commands run and their actual results.
-- **CI:** Workflow/run URL and status, if applicable.
-- **Device:** Actual physical-device checks performed, or explicitly pending.
-- **Commit:** Commit SHA and branch.
-- **Blockers:** Exact unresolved issue, or none.
-- **Next:** One concrete next action.
+- The 0.0.8.7 branch contains the mode-line implementation documented in `docs/0.0.8.7-PLAN.md`.
+- The project uses a custom Android source-preparation/build pipeline rather than a conventional Gradle project.
+- Do not edit disposable fetched upstream source or generated build output instead of the SoulKeys-owned preparation/overlay sources.
+- Keep local PC builds and real-phone testing as the acceptance loop.
 
 ## Rules
 
 - Never record an unrun test as passed.
 - Never infer physical-device acceptance from a successful build.
-- Record failed commands and meaningful warnings, not only successes.
-- Keep the latest checkpoint at the top of this file.
-- Before pausing or ending a run, update this file and `.work/state.json`.
+- Do not wait for GitHub Actions before continuing independent work.
+- Do not generate or provide APKs unless explicitly requested.
+- Keep `main` untouched unless the user explicitly authorizes a merge or release operation.
