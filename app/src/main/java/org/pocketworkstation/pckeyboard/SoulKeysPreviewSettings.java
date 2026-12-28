@@ -12,6 +12,7 @@ public final class SoulKeysPreviewSettings {
         "soulkeys_preview_font", "soulkeys_preview_weight", "soulkeys_preview_text_color",
         "soulkeys_preview_custom_text_color", "soulkeys_preview_background",
         "soulkeys_preview_background_color", "soulkeys_preview_background_custom_color",
+        "soulkeys_preview_border_color", "soulkeys_preview_border_custom_color",
         "soulkeys_preview_shape",
         "soulkeys_preview_position", "soulkeys_preview_entry_animation",
         "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
@@ -49,6 +50,8 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_background".equals(key)) return "none";
         if ("soulkeys_preview_background_color".equals(key)) return "surface";
         if ("soulkeys_preview_background_custom_color".equals(key)) return "#202C24";
+        if ("soulkeys_preview_border_color".equals(key)) return "accent";
+        if ("soulkeys_preview_border_custom_color".equals(key)) return "#B8E49B";
         if ("soulkeys_preview_shape".equals(key)) return "rounded";
         if ("soulkeys_preview_position".equals(key)) return "above_key";
         if ("soulkeys_preview_entry_animation".equals(key))
@@ -125,6 +128,11 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_background_custom_color".equals(key))
             return value != null && value.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")
                     ? value.toUpperCase(java.util.Locale.ROOT) : "#202C24";
+        if ("soulkeys_preview_border_color".equals(key))
+            return oneOf(value, "accent", "accent", "text", "muted", "custom");
+        if ("soulkeys_preview_border_custom_color".equals(key))
+            return value != null && value.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")
+                    ? value.toUpperCase(java.util.Locale.ROOT) : "#B8E49B";
         if ("soulkeys_preview_shape".equals(key))
             return oneOf(value, "rounded", "rounded", "pill", "square", "keycap");
         if ("soulkeys_preview_position".equals(key))
@@ -220,6 +228,23 @@ public final class SoulKeysPreviewSettings {
             editor.putBoolean(key, raw instanceof Boolean && (Boolean) raw);
         }
         editor.apply();
+    }
+
+    public static int borderColor(SharedPreferences preferences, String theme) {
+        String mode = string(preferences, "soulkeys_preview_border_color");
+        if ("text".equals(mode)) {
+            return SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
+        }
+        if ("muted".equals(mode)) {
+            return SoulKeysTheme.hint(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
+        }
+        if ("custom".equals(mode)) {
+            try {
+                return android.graphics.Color.parseColor(
+                        string(preferences, "soulkeys_preview_border_custom_color"));
+            } catch (IllegalArgumentException ignored) { }
+        }
+        return SoulKeysTheme.accent(theme);
     }
 
     public static void sanitizePreferences(SharedPreferences p) {
