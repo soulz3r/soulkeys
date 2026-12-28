@@ -114,8 +114,10 @@ public final class SoulKeysModeLineConfig {
             }
         }
         visible.add(SoulKeysModeLine.ComponentId.LANGUAGE);
-        return new SoulKeysModeLineConfig(order, visible, density, alignment,
-                SoulKeysModeLineSections.migrateLegacyOrder(encode(order)));
+        SoulKeysModeLineSections sections =
+                SoulKeysModeLineSections.migrateLegacyOrder(encode(order));
+        return new SoulKeysModeLineConfig(flatten(sections), visible, density, alignment,
+                sections);
     }
 
     /**
