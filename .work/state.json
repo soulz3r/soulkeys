@@ -12,16 +12,17 @@
   "current_task_id": "0.0.8.8-release-acceptance",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Pull 0.0.8.8 on the FreeBSD PC, run ./setup.sh and ./scripts/test-local.sh, then install build/soulkeys-0.0.8.8.apk on the Realme C71 and complete docs/RELEASE-0.0.8.8.md. Verify signing secrets with gh secret list. Only after local automated checks and physical-device acceptance pass, create and push annotated tag v0.0.8.8. After the prerelease is published, switch to 0.0.8.9 for the in-depth keyboard customization engine: key appearances, at least 20 actual key-press animation styles, 20 actual key-preview popup motion styles, popup background controls, shared runtime/preview engine, presets, profiles, backup/restore and physical-device checks.",
-  "last_checkpoint_at": "2026-12-28T19:45:00+06:00",
+  "next_action": "Merge the workflow-only PR that installs .github/workflows/release-0.0.8.8.yml on main. Pull the updated 0.0.8.8 branch on FreeBSD, run ./setup.sh and the local automated checks/build, test the resulting APK on the Realme C71, and confirm all three existing signing secrets. The already-pushed v0.0.8.8 tag points to the pre-border-update commit; because no GitHub Release exists, replace that tag only after every gate passes, then verify the signed prerelease. Begin actual keyboard customization on 0.0.8.9 after publication.",
+  "last_checkpoint_at": "2026-12-28T20:00:00+06:00",
   "session_continuation_required": false,
   "limitations": [
     "Repository files cannot keep a ChatGPT session alive or autonomously restart it.",
     "The 12-hour target is a work-window goal, not a guarantee of uninterrupted execution.",
     "Do not claim the target was met unless elapsed time is known.",
     "Physical-device testing must be performed on an actual device and reported separately.",
-    "The 0.0.8.8 source changes, release workflow, and release checklists are prepared, but local FreeBSD automated build and physical Android acceptance have not been performed in this session.",
-    "Do not push v0.0.8.8 until the candidate APK passes local automated checks and the physical-device checklist."
+    "No local FreeBSD build, host-JVM test suite or physical Android acceptance was performed in this session.",
+    "The v0.0.8.8 tag exists but points to source before the muted-border update. No GitHub Release exists; install the workflow on main and replace the tag only after local and device acceptance.",
+    "Do not generate or publish an APK from this session; the user builds and tests locally."
   ],
   "branch_version": "0.0.8.8",
   "release_status": "release_candidate_unverified"
