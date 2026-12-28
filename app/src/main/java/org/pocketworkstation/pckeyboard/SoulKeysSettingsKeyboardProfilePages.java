@@ -131,6 +131,10 @@ final class SoulKeysSettingsKeyboardProfilePages {
     }
 
     void buildKeyboardDetail(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.isModeLinePage(page)) {
+            new SoulKeysSettingsModeLinePages(host).build(root, page);
+            return;
+        }
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT.equals(page)) {
             host.addPageHeader(root, "Keyboard layout",
                     "Choose the physical key arrangement independently from the editing engine.");
@@ -166,13 +170,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
             }));
 
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
-            host.addPageHeader(root, "Mode line",
-                    "Choose which live editor details appear and how the status row is arranged.");
-            host.section(root, "DEDICATED SEVENTH ROW",
-                    "The mode line stays separate from typing keys on Terminal, Standard QWERTY and symbol layouts. Space always inserts a normal space.");
-            host.section(root, "GLOBE CONTROL",
-                    "The globe action remains pinned to the far right. Tap it to cycle enabled input languages, or open the language selector when only one is configured; hold it to open Android's keyboard picker. The language text can be hidden independently.");
-            new SoulKeysSettingsModeLinePages(host).build(root);
+            host.addPageHeader(root, "Mode line", "Configure the dedicated seventh row.");
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS.equals(page)) {
             host.addPageHeader(root, "Key bindings",
                     "Inspect the active Emacs command map and configure custom shortcuts.");
