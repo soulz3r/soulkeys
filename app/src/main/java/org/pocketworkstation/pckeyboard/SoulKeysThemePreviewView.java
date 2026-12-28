@@ -249,7 +249,7 @@ final class SoulKeysThemePreviewView extends View {
                 Paint.FontMetrics metrics = paint.getFontMetrics();
                 float baseline = key.y + key.height * 0.5f
                         - (metrics.ascent + metrics.descent) * 0.5f
-                        + host.dp(labelOffsetY) / Math.max(0.5f, scaleY);
+                        + host.dp(labelOffsetY) / Math.max(0.5f, scale);
                 float labelX = "left".equals(keyStyle.alignment)
                         ? left + host.dp(3 + keyStyle.paddingX) / Math.max(0.5f, scale)
                         : ("right".equals(keyStyle.alignment)
@@ -272,8 +272,8 @@ final class SoulKeysThemePreviewView extends View {
                 paint.setAlpha(Math.round(Math.max(10, Math.min(100,
                         previewInt("soulkeys_hint_opacity", 75))) * 2.55f));
                 canvas.drawText(hintValue.toString(),
-                        right - host.dp(2) / Math.max(0.5f, scaleX),
-                        top + host.dp(7) / Math.max(0.5f, scaleY), paint);
+                        right - host.dp(2) / Math.max(0.5f, scale),
+                        top + host.dp(7) / Math.max(0.5f, scale), paint);
                 paint.setAlpha(255);
             }
         }
