@@ -24,6 +24,8 @@ if '.remove("soulkeys_mode_line_layout")' not in keyboard_settings_source:
 
 for marker in (
     "drawSoulKeysModeLine",
+    "drawSoulKeysModeLineComponent",
+    "SoulKeysModeLineKeyRenderer.draw",
     'modeLinePrefs.getInt("soulkeys_mode_line_width", 100)',
     'modeLinePrefs.getInt("soulkeys_mode_line_height", 32)',
     'modeLinePrefs.getString("soulkeys_mode_line_animation", "glow")',
@@ -53,6 +55,7 @@ for marker in (
     "contentLeft + alignmentOffset",
     "globeCenterX",
     "The globe is a fixed action, independent of the optional language label.",
+    "key.soulKeysModeLineComponentId != null",
     "SoulKeysModeLineActions.resolve(actionOverrides)",
     "SoulKeysModeLineActions.actionFor",
     "new SoulKeysModeLine.HitTarget",
@@ -138,6 +141,32 @@ input_language_activity = next(
 if input_language_activity is None or input_language_activity.get(
         "{http://schemas.android.com/apk/res/android}exported") != "false":
     sys.exit("The built-in language-selection activity must be available internally.")
+
+mode_line_layout_path = base / "scripts/prepare_source/mode_line_layout.py"
+mode_line_layout_source = mode_line_layout_path.read_text(encoding="utf-8")
+for marker in (
+    "COMPONENTS = (",
+    "def create_mode_line_row()",
+    'keyboard_attr("codes"): f"@integer/soulkeys_keycode_mode_line_{component}"',
+    'keyboard_attr("keyWidth"): "1%p"',
+):
+    if marker not in mode_line_layout_source:
+        sys.exit("Mode-line XML factory is missing independent component keys: " + marker)
+if mode_line_layout_source.count('"brand"') != 1:
+    sys.exit("Mode-line component factory must define one stable component catalogue.")
+
+for marker in (
+    "key.soulKeysModeLineComponentId",
+    "SoulKeysModeLineLayout.arrange(",
+    "applySoulKeysModeLineLayout(",
+    "mSoulKeysModeLineRowHeight",
+    "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY",
+):
+    if marker not in keyboard_model_source:
+        sys.exit("Keyboard model is missing individual-key row layout support: " + marker)
+
+if "key.soulKeysModeLineComponentId" not in renderer_source:
+    sys.exit("The renderer must draw and identify independent component keys.")
 
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
