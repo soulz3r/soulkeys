@@ -23,11 +23,17 @@ public final class SoulKeysModeLineConfig {
     public static final String ACTIONS_KEY = "soulkeys_mode_line_actions";
     public static final String LAYOUT_VERSION_KEY = "soulkeys_mode_line_layout_version";
 
-    public static final String DEFAULT_LEFT =
+    public static final String DEFAULT_LEFT = "mode";
+    public static final String DEFAULT_CENTER = "prefix";
+    public static final String DEFAULT_RIGHT = "language";
+    public static final String DEFAULT_VISIBLE = "mode,prefix,language";
+
+    private static final String LEGACY_DEFAULT_LEFT =
             "mode,status,modifiers,search,selection,detail,brand,custom";
-    public static final String DEFAULT_CENTER = "prefix,suggestions";
-    public static final String DEFAULT_RIGHT = "position,language";
-    public static final String DEFAULT_VISIBLE = "mode,status,prefix,position,language";
+    private static final String LEGACY_DEFAULT_CENTER = "prefix,suggestions";
+    private static final String LEGACY_DEFAULT_RIGHT = "position,language";
+    private static final String LEGACY_DEFAULT_VISIBLE =
+            "mode,status,prefix,position,language";
     public static final String DEFAULT_ORDER =
             "mode,status,modifiers,search,selection,detail,brand,custom,prefix,suggestions,position,language";
     public static final String DEFAULT_ACTIONS =
@@ -38,7 +44,7 @@ public final class SoulKeysModeLineConfig {
     public static final int DEFAULT_DENSITY = 1;
     /** Kept for old backups and profiles. Sections replace the former global alignment. */
     public static final int DEFAULT_ALIGNMENT = 0;
-    public static final int CURRENT_LAYOUT_VERSION = 2;
+    public static final int CURRENT_LAYOUT_VERSION = 3;
 
     public enum Region {
         LEFT("Left"), CENTER("Center"), RIGHT("Right");
@@ -66,7 +72,6 @@ public final class SoulKeysModeLineConfig {
     };
 
     private static final String[] ACTIONS = {
-        "none",
         "open_settings",
         "open_mode_line_settings",
         "open_engine_settings",
@@ -142,6 +147,15 @@ public final class SoulKeysModeLineConfig {
         } else {
             visible.addAll(parseIdsSet(encodedVisibility));
         }
+
+        boolean legacyStockLayout = LEGACY_DEFAULT_LEFT.equals(encodedLeft)
+                && LEGACY_DEFAULT_CENTER.equals(encodedCenter)
+                && LEGACY_DEFAULT_RIGHT.equals(encodedRight)
+                && LEGACY_DEFAULT_VISIBLE.equals(encodedVisibility);
+        if (legacyStockLayout) {
+            visible.clear();
+            visible.addAll(parseIdsSet(DEFAULT_VISIBLE));
+        }
         return new SoulKeysModeLineConfig(left, center, right, visible,
                 parseActions(encodedActions), density, separators, customText);
     }
@@ -158,6 +172,7 @@ public final class SoulKeysModeLineConfig {
         if ((encodedOrder == null || previousDefault.equals(encodedOrder)
                     || DEFAULT_ORDER.equals(encodedOrder))
                 && (encodedVisibility == null || previousDefault.equals(encodedVisibility)
+                    || LEGACY_DEFAULT_VISIBLE.equals(encodedVisibility)
                     || DEFAULT_VISIBLE.equals(encodedVisibility))) {
             return new SoulKeysModeLineConfig(
                     parseIds(DEFAULT_LEFT), parseIds(DEFAULT_CENTER), parseIds(DEFAULT_RIGHT),
