@@ -34,9 +34,11 @@
         animator.setInterpolator(new android.view.animation.LinearInterpolator());
         animator.addUpdateListener(value -> {
             float progress = (Float) value.getAnimatedValue();
+            float easedProgress = SoulKeysInteractionMotion.applyEasing(
+                    prefs.getString("soulkeys_preview_easing", "system"), progress);
             SoulKeysInteractionMotion.Frame frame =
-                    SoulKeysInteractionMotion.evaluatePopupEntry(selectedStyle, progress);
-            applySoulPreviewMotion(frame, prefs, selectedStyle, progress, true);
+                    SoulKeysInteractionMotion.evaluatePopupEntry(selectedStyle, easedProgress);
+            applySoulPreviewMotion(frame, prefs, selectedStyle, easedProgress, true);
         });
         animator.addListener(new AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(Animator animation) {
@@ -78,9 +80,11 @@
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(value -> {
             float progress = (Float) value.getAnimatedValue();
+            float easedProgress = SoulKeysInteractionMotion.applyEasing(
+                    prefs.getString("soulkeys_preview_easing", "system"), progress);
             SoulKeysInteractionMotion.Frame frame =
-                    SoulKeysInteractionMotion.evaluatePopupExit(selectedStyle, progress);
-            applySoulPreviewMotion(frame, prefs, selectedStyle, progress, false);
+                    SoulKeysInteractionMotion.evaluatePopupExit(selectedStyle, easedProgress);
+            applySoulPreviewMotion(frame, prefs, selectedStyle, easedProgress, false);
         });
         animator.addListener(new AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(Animator animation) {
