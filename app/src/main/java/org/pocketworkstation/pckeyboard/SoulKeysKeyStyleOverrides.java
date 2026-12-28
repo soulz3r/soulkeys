@@ -101,8 +101,10 @@ public final class SoulKeysKeyStyleOverrides {
             int shadow = clamp(preferencesInt("soulkeys_key_shadow", 0), 0, 12);
             int labelScale = clamp(preferencesInt("soulkeys_key_label_scale", 100), 60, 150);
             String labelColorMode = preferencesString("soulkeys_key_label_color", "theme");
-            int labelColor = resolveLabelColor(labelColorMode,
-                    preferencesString("soulkeys_key_label_custom_color", "#C6CAD8"));
+            String customLabel = preferencesString("soulkeys_key_label_custom_color", "#C6CAD8");
+            int labelColor = resolveLabelColor(labelColorMode, customLabel);
+            String borderMode = "theme";
+            String customBorder = "#6B776E";
             String labelWeight = preferencesString("soulkeys_key_label_weight", "medium");
             String alignment = preferencesString("soulkeys_key_label_alignment", "center");
             String font = preferencesString("soulkeys_key_font", "system");
@@ -120,17 +122,17 @@ public final class SoulKeysKeyStyleOverrides {
                 shape = string(layer, "shape", shape, "rounded", "square", "pill");
                 radius = integer(layer, "radius", radius, 0, 24);
                 borderWidth = integer(layer, "borderWidth", borderWidth, 0, 4);
-                String borderMode = string(layer, "borderColor", "theme",
+                borderMode = string(layer, "borderColor", borderMode,
                         "theme", "accent", "muted", "custom");
-                String customBorder = string(layer, "borderCustomColor", "#6B776E", null);
+                customBorder = string(layer, "borderCustomColor", customBorder, null);
                 borderColor = resolveColor(borderMode, customBorder, theme,
                         SoulKeysTheme.functionBackground(theme));
                 shadow = integer(layer, "shadow", shadow, 0, 12);
                 labelScale = integer(layer, "labelScale", labelScale, 60, 150);
-                String colorMode = string(layer, "labelColor",
-                        "theme", "theme", "accent", "muted", "custom");
-                String customLabel = string(layer, "labelCustomColor", "#C6CAD8", null);
-                labelColor = resolveLabelColor(colorMode, customLabel);
+                labelColorMode = string(layer, "labelColor",
+                        labelColorMode, "theme", "accent", "muted", "custom");
+                customLabel = string(layer, "labelCustomColor", customLabel, null);
+                labelColor = resolveLabelColor(labelColorMode, customLabel);
                 labelWeight = string(layer, "labelWeight", labelWeight,
                         "regular", "medium", "bold");
                 alignment = string(layer, "alignment", alignment, "left", "center", "right");
@@ -185,15 +187,7 @@ public final class SoulKeysKeyStyleOverrides {
     }
 
     public static String keyId(String label) {
-        if (label == null) return "key:unknown";
-        String normalized = label.trim().toLowerCase(Locale.ROOT);
-        if (" ".equals(normalized) || "space".equals(normalized)) normalized = "space";
-        StringBuilder result = new StringBuilder("key:");
-        for (int i = 0; i < normalized.length() && result.length() < 32; i++) {
-            char c = normalized.charAt(i);
-            if (Character.isLetterOrDigit(c) || c == '-' || c == '_') result.append(c);
-        }
-        return result.length() == 4 ? "key:unknown" : result.toString();
+        return SoulKeysKeyIdentity.fromLabel(label);
     }
 
     public static void setClassValue(SharedPreferences preferences,
