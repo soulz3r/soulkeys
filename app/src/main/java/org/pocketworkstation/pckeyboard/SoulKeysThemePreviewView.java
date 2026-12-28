@@ -219,7 +219,9 @@ final class SoulKeysThemePreviewView extends View {
 
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(surface);
+            paint.setAlpha(Math.round(keyStyle.fillOpacity * 2.55f));
             canvas.drawRoundRect(bounds, keyRadius, keyRadius, paint);
+            paint.setAlpha(255);
             if (keyStyle.borderWidth > 0) {
                 RectF outline = new RectF(bounds);
                 float outlineWidth = host.dp(keyStyle.borderWidth);
