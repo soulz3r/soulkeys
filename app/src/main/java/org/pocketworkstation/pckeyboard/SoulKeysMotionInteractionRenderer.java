@@ -7,89 +7,22 @@ import android.graphics.RectF;
 
 /** Settings previews use the exact motion catalog evaluated by the live keyboard. */
 final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase {
+    private final SoulKeysKeyPressPreviewRenderer keyPressPreview;
+
     SoulKeysMotionInteractionRenderer(SoulKeysSettingsActivity host) {
         super(host);
+        this.keyPressPreview = new SoulKeysKeyPressPreviewRenderer(host);
     }
 
     void drawPress(Canvas canvas, String theme, float width, float height,
-            String style, float progress) {
-        setFrame(style, progress);
-        drawPressFrame(canvas, theme, width, height);
+            String style, float progress, String keyClass, String keyLabel) {
+        keyPressPreview.draw(canvas, theme, width, height, progress, keyClass, keyLabel);
     }
 
     void drawPopup(Canvas canvas, String theme, float width, float height,
             String style, float progress) {
         setFrame(style, progress);
         drawPopupFrame(canvas, theme, width, height);
-    }
-
-    void drawPressFrame(Canvas canvas, String theme, float width, float height) {
-        int deck = SoulKeysTheme.keyboardBackground(theme);
-        int key = SoulKeysTheme.background(theme);
-        int pressed = SoulKeysTheme.pressedBackground(theme);
-        int accent = SoulKeysTheme.accent(theme);
-        int foreground = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
-        long downDuration = SoulKeysInteractionMotion.pressDurationMillis(style, true);
-        long holdDuration = 170L;
-        long upDuration = SoulKeysInteractionMotion.pressDurationMillis(style, false);
-        long totalDuration = Math.max(1L, downDuration + holdDuration + upDuration);
-        long elapsed = Math.round(clamp(progress) * totalDuration);
-        float press;
-        if (elapsed < downDuration) {
-            press = downDuration == 0L ? 1.0f : elapsed / (float) downDuration;
-        } else if (elapsed < downDuration + holdDuration) {
-            press = 1.0f;
-        } else {
-            float release = upDuration == 0L ? 1.0f
-                    : (elapsed - downDuration - holdDuration) / (float) upDuration;
-            press = 1.0f - clamp(release);
-        }
-        SoulKeysInteractionMotion.Frame frame =
-                SoulKeysInteractionMotion.evaluatePress(style, press,
-                        SoulKeysInteractionMotion.reusableFrame());
-        float intensity = Math.max(50, Math.min(150,
-                host.settingsPreferences().getInt("soulkeys_press_intensity", 100))) / 100.0f;
-        float centerX = width * 0.5f;
-        float centerY = height * 0.62f;
-        float keyWidth = Math.min(host.dp(104), width * 0.30f);
-        float keyHeight = height * 0.37f;
-        int surface = blend(key, pressed, press);
-        if (frame.colorMix > 0.001f) {
-            surface = blend(surface, accent, frame.colorMix * intensity);
-        }
-        float scaleX = 1.0f + (frame.scaleX - 1.0f) * intensity;
-        float scaleY = 1.0f + (frame.scaleY - 1.0f) * intensity;
-        keycap(canvas, centerX + frame.translateX * host.dp(1) * intensity,
-                centerY + frame.translateY * host.dp(1) * intensity,
-                keyWidth, keyHeight, surface, host.dp(12),
-                Math.max(0.04f, scaleX), Math.max(0.04f, scaleY),
-                frame.rotation * intensity);
-
-        if (frame.glow > 0.001f || frame.ripple > 0.001f) {
-            int passes = frame.glow > 0.62f ? 3 : 1;
-            for (int i = 0; i < passes; i++) {
-                float spread = (frame.glow * 2.4f + frame.ripple * 3.2f
-                        + i * 1.25f) * intensity;
-                float outset = host.dp(1.0f + spread);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(host.dp(Math.max(0.5f, 1.5f - i * 0.28f)));
-                paint.setColor(accent);
-                paint.setAlpha(Math.max(0, Math.min(190, Math.round(150.0f
-                        * Math.max(frame.glow, frame.ripple * 0.65f)
-                        * intensity * (1.0f - i * 0.22f)))));
-                canvas.drawRoundRect(centerX - keyWidth * 0.5f - outset,
-                        centerY - keyHeight * 0.5f - outset,
-                        centerX + keyWidth * 0.5f + outset,
-                        centerY + keyHeight * 0.5f + outset,
-                        host.dp(14) + outset, host.dp(14) + outset, paint);
-                paint.setStyle(Paint.Style.FILL);
-            }
-        }
-        label(canvas, "S", centerX, centerY + host.dp(7), host.dp(27),
-                foreground, 1.0f, 1.0f, 1.0f);
-        caption(canvas, "KEY DOWN  /  KEY UP", host.dp(8), host.dp(14), accent);
-        caption(canvas, style.toUpperCase(java.util.Locale.ROOT),
-                host.dp(8), height - host.dp(7), deck);
     }
 
     void drawPopupFrame(Canvas canvas, String theme, float width, float height) {
