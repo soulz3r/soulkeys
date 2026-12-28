@@ -1,0 +1,99 @@
+    private void openSoulKeysSettingsPage(String page) {
+        Intent settings = new Intent(this, SoulKeysSettingsActivity.class);
+        settings.putExtra(SoulKeysSettingsActivity.PAGE_EXTRA, page);
+        settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(settings);
+    }
+
+    private void switchSoulKeysEditorEngine() {
+        android.content.SharedPreferences preferences =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysModes.EditorEngine current = SoulKeysPreferences.getEditorEngine(preferences);
+        SoulKeysModes.EditorEngine next = current == SoulKeysModes.EditorEngine.STANDARD
+                ? SoulKeysModes.EditorEngine.READLINE : SoulKeysModes.EditorEngine.STANDARD;
+        SoulKeysPreferences.setEditorEngine(preferences, next);
+        mSoulKeysEditorMode = next.legacyPreferenceValue();
+        mSoulKeysEmacsEngine.clear();
+        mSoulKeysEmacsCommandExecutor.reset();
+        mSoulKeysVimCommandExecutor.reset();
+        mSoulKeysInputController.resetSession();
+        mSoulKeysMark = -1;
+        java.util.Arrays.fill(mSoulKeysKillRing, null);
+        mSoulKeysKillRingIndex = -1;
+        mSoulKeysLastYankLength = 0;
+        mSoulKeysCanRotateYank = false;
+        mSoulKeysSearchActive = false;
+        mSoulKeysSearchBackward = false;
+        mSoulKeysSearchQuery = "";
+        mSoulKeysSearchOriginStart = -1;
+        mSoulKeysSearchOriginEnd = -1;
+        mSoulKeysSearchMatchStart = -1;
+        mSoulKeysSearchNoMatchShown = false;
+        mSoulKeysArgumentActive = false;
+        mSoulKeysArgumentHasDigits = false;
+        mSoulKeysArgumentNegative = false;
+        mSoulKeysArgumentValue = 1;
+        mSoulKeysQuotedInsertActive = false;
+        mSoulKeysGotoLinePromptActive = false;
+        mSoulKeysModeLinePressTime = 0L;
+        syncSoulKeysModifiers();
+    }
+
+    private boolean dispatchSoulKeysModeLineComponentAction(int x) {
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null) return false;
+        Keyboard keyboard = view.getKeyboard();
+        if (keyboard == null) return false;
+        for (Keyboard.Key key : keyboard.getKeys()) {
+            if (key.codes == null || key.codes.length == 0
+                    || key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE
+                    || key.soulKeysModeLineHitTargets == null) continue;
+            for (SoulKeysModeLine.HitTarget target : key.soulKeysModeLineHitTargets) {
+                if (target != null && target.containsX(x)) {
+                    executeSoulKeysModeLineComponentAction(target.componentId);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void executeSoulKeysModeLineComponentAction(
+            SoulKeysModeLine.ComponentId component) {
+        android.content.SharedPreferences preferences =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
+                preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
+        switch (action) {
+        case OPEN_HOME:
+            openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_HOME);
+            break;
+        case SWITCH_EDITOR_ENGINE:
+            switchSoulKeysEditorEngine();
+            break;
+        case OPEN_KEYBOARD_SETTINGS:
+            openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD);
+            break;
+        case OPEN_LAYOUT_SETTINGS:
+            openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT);
+            break;
+        case OPEN_ENGINE_SETTINGS:
+            openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
+            break;
+        case OPEN_MODE_LINE_SETTINGS:
+            openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+            break;
+        case OPEN_APPEARANCE_SETTINGS:
+            openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_APPEARANCE);
+            break;
+        case OPEN_CHARACTER_PANEL:
+            showSoulKeysCharacterPanel();
+            break;
+        case OPEN_KEYBOARD_PICKER:
+            showInputMethodPicker();
+            break;
+        case NONE:
+        default:
+            break;
+        }
+    }
