@@ -53,7 +53,7 @@ public final class SoulKeysModeLineSections {
         ArrayList<SoulKeysModeLine.ComponentId> normalizedRight =
                 new ArrayList<SoulKeysModeLine.ComponentId>();
 
-        appendUnique(normalizedLeft, left, null);
+        appendUnique(normalizedLeft, left);
         appendUnique(normalizedCenter, center, normalizedLeft);
         appendUnique(normalizedRight, right, normalizedLeft, normalizedCenter);
 
