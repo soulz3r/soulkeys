@@ -319,6 +319,17 @@ for marker in (
         sys.exit("Visual customization reset path is incomplete: " + marker)
 if "public static void resetPopupAppearance(SharedPreferences.Editor editor)" not in preview_profile_source:
     sys.exit("Popup appearance controls need an independent reset path.")
+theme_preview_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysThemePreviewView.java"
+).read_text(encoding="utf-8")
+for marker in (
+        'getBoolean("soulkeys_key_labels_visible", true)',
+        'getBoolean("soulkeys_hint_visible", true)',
+        "if (primaryLabelsVisible && labelValue != null",
+        "if (secondaryHintsVisible && hintValue != null",
+        "previewInt("soulkeys_hint_opacity", 75)"):
+    if marker not in theme_preview_source:
+        sys.exit("Keyboard layout preview is missing a visibility/opacity setting: " + marker)
 motion_interaction_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionInteractionRenderer.java"
 ).read_text(encoding="utf-8")
