@@ -140,6 +140,12 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         int surfaceColor = "accent".equals(backgroundColor) ? accent
                 : ("key".equals(backgroundColor)
                         ? SoulKeysTheme.pressedBackground(theme) : SoulKeysTheme.background(theme));
+        if ("custom".equals(backgroundColor)) {
+            try {
+                surfaceColor = Color.parseColor(prefs.getString(
+                        "soulkeys_preview_background_custom_color", "#202C24"));
+            } catch (IllegalArgumentException ignored) { }
+        }
         int opacity = Math.max(20, Math.min(100,
                 prefs.getInt("soulkeys_preview_opacity", 100)));
         if ("translucent".equals(backgroundMode)) opacity = Math.min(opacity, 65);
