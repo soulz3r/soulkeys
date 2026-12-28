@@ -9,10 +9,10 @@
   "started_at": "2026-12-28T00:25:44+06:00",
   "target_ends_at": "2026-12-28T12:25:44+06:00",
   "task_list_received": true,
-  "current_task_id": "0.1.0-02",
+  "current_task_id": "0.1.0-03",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Run local FreeBSD verification and physical-device acceptance for the individual-key seventh-row mode-line on 0.0.8.8. Test key-equivalent default height, 100–180% scaling, compact/full Terminal, Standard, symbols and Fn layouts, component actions, presets, profile/backup persistence and TalkBack. Do not mark the task complete before the real device checks.",
+  "next_action": "Pull branch 0.0.8.8 on the FreeBSD PC. Run ./scripts/test-local.sh and ./scripts/test-foundation.sh, then ./build.sh --no-serve. Fix every failure before physical-device acceptance of Left/Center/Right centering, empty-section collapse, narrow-width overflow, settings moves/reordering, component actions, globe tap/long-press, profile/backup migration, responsive preview and restricted-field privacy. Do not mark the milestone complete or create a release until those checks pass.",
   "last_checkpoint_at": "2026-12-28T14:07:00+06:00",
   "session_continuation_required": false,
   "limitations": [
