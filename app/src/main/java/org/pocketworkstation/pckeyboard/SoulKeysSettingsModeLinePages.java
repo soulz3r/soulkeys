@@ -67,12 +67,17 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, preset.alignment)
                 .putInt(SoulKeysModeLinePresets.WIDTH_KEY, preset.width)
                 .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, preset.height)
+                .putInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, preset.rowHeightScale)
+                .putString(SoulKeysModeLinePresets.PALETTE_KEY, preset.palette)
+                .putString(SoulKeysModeLinePresets.SHAPE_KEY, preset.shape)
+                .putString(SoulKeysModeLinePresets.TYPEFACE_KEY, preset.typeface)
+                .putString(SoulKeysModeLinePresets.SURFACE_KEY, preset.surface)
                 .putInt(SoulKeysModeLinePresets.GAP_KEY, preset.gap)
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
                 .putInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
-                .putString(SoulKeysModeLinePresets.STYLE_KEY, "glass")
+                .putString(SoulKeysModeLinePresets.STYLE_KEY, preset.surface)
                 .putString("soulkeys_mode_line_accent", "theme")
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, preset.animation)
@@ -297,10 +302,11 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void addGeometry(LinearLayout root) {
-        LinearLayout section = host.section(root, "SURFACE GEOMETRY",
-                "Width and height resize the visible surface inside its dedicated keyboard row.");
-        addStepper(section, "Width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
-        addStepper(section, "Height", SoulKeysModeLinePresets.HEIGHT_KEY, 16, 42, 1, 32, " dp");
+        LinearLayout section = host.section(root, "KEY ROW GEOMETRY",
+                "Every component is a real keyboard key. The row starts at normal typing-key height and can grow up to 180%.");
+        addStepper(section, "Row width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
+        addStepper(section, "Key height", SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
+                100, 180, 5, SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE, "% of typing key");
         addStepper(section, "Component gap", SoulKeysModeLinePresets.GAP_KEY, 0, 14, 1, 7, " dp");
         addStepper(section, "Corner radius", SoulKeysModeLinePresets.RADIUS_KEY, 0, 16, 1, 8, " dp");
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
