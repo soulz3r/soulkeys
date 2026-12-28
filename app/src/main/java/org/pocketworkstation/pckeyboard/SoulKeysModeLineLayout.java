@@ -93,7 +93,9 @@ public final class SoulKeysModeLineLayout {
         int actualGap = visible.size() > 1 ? gap : 0;
         int keyArea = Math.max(1, rowWidth - actualGap * Math.max(0, visible.size() - 1));
         int[] widths = allocateWidths(visible, keyArea, density);
-        int start = Math.max(0, (viewportWidthPx - rowWidth) / 2);
+        int freeSpace = Math.max(0, viewportWidthPx - rowWidth);
+        int start = config.alignment() == 1 ? freeSpace / 2
+                : (config.alignment() == 2 ? freeSpace : 0);
         ArrayList<Entry> entries = new ArrayList<Entry>(visible.size());
         int x = start;
         for (int i = 0; i < visible.size(); i++) {
