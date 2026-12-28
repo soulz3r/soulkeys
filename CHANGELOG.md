@@ -8,8 +8,6 @@
 - Make the Neovim preset a quiet square, flat, monospaced, no-animation statusline. Keep the larger preset gallery under Advanced designs.
 - Persist section membership and order in profiles and settings backup/restore; migrate legacy flat order without discarding custom layouts.
 - Update section layout, empty-center, edge anchoring, action and migration regression coverage.
-- Source validation, host tests, FreeBSD build and physical-device acceptance for this section redesign are still pending. No public version bump, tag or release.
-
 - Organize the mode-line editor into Presets, Section layout, Components, Appearance & geometry, and Motion & effects subpages; keep a live preview in a separate pinned panel above the scrolling controls.
 - Add the same pinned-preview host for appearance, motion and character-preview style pages. Page caching preserves each page's preview across navigation.
 - Scale settings typography against the current display's available dimensions while leaving Android dp touch-target dimensions intact. Let long option labels wrap and allow palette tiles to grow instead of clipping inside fixed-height parents.
@@ -19,6 +17,8 @@
 - Expand the Right panel with its own component gap and edge inset, cursor position formats, globe-only / code-only / combined language display, globe scale and optional section divider.
 - Apply right-panel geometry to the live keyboard layout and pinned preview; retain the keyboard background as the mode-line surface.
 - Preserve the new border, component and right-panel options in named mode-line profiles and Settings backup/restore.
+
+- Source validation, prepared-source checks, host tests, FreeBSD build and physical-device acceptance for the 0.0.8.8 mode-line work remain pending. No public version bump, tag or release.
 
 ## 0.0.8.7 — Configurable mode-line system (development, not released)
 
