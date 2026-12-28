@@ -27,8 +27,12 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                                         android.preference.PreferenceManager.getDefaultSharedPreferences(context);
                                 int heightScale = Math.max(100, Math.min(180,
                                         modeLinePrefs.getInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, 100)));
+                                // The first XML row is normally compressed by
+                                // topRowScale. A mode line is a real typing-key row:
+                                // 100% must equal the normal key height, not the
+                                // special first-row height.
                                 currentRow.defaultHeight = Math.max(1, Math.round(
-                                        currentRow.defaultHeight * heightScale / 100.0f));
+                                        mDefaultHeight * heightScale / 100.0f));
                                 mSoulKeysModeLineRowHeight = Math.max(1,
                                         Math.round(currentRow.defaultHeight - mVerticalPad));
                                 mSoulKeysModeLineDensity = res.getDisplayMetrics().density;
