@@ -135,7 +135,7 @@ final class SoulKeysModeLinePreviewView extends View {
         for (SoulKeysModeLineLayout.Entry entry : layout.entries()) {
             SoulKeysModeLine.Component component = display.component(entry.componentId);
             if (component == null) continue;
-            float keyLeft = leftOffset + entry.x - layout.startX;
+            float keyLeft = leftOffset + entry.x;
             float keyWidth = entry.width;
             float keyGap = entry.gap;
             float top = rowTop;
