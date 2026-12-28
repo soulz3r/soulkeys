@@ -148,9 +148,12 @@ for marker in (
 for marker in (
     "view.setHorizontallyScrolling(false)",
     "tile.setMaxLines(3)",
+    "tile.setTextSize(host.sp(12))",
     "LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f",
     "view.setClipChildren(false)",
     "card.setClipToPadding(false)",
+    "demo.setTextSize(host.sp(",
+    "host.pinPagePreview(previewAppearance)",
 ):
     if marker not in ui_components_source:
         sys.exit("Responsive Settings text/layout is missing: " + marker)
