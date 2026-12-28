@@ -21,6 +21,20 @@
 
 - Source validation, prepared-source checks, host tests, FreeBSD build and physical-device acceptance for the 0.0.8.8 mode-line work remain pending. No public version bump, tag or release.
 
+## 0.0.8.9 — Unified keyboard customization (development, not released)
+
+Planned development scope:
+
+- Unify keycap backgrounds, fills, outlines, geometry, shadows and opacity with class-level styling and individual key overrides.
+- Customize primary and secondary key labels, including font family, weight, scale, color, alignment and padding.
+- Add at least 20 real key-press animation styles, all powered by shared definitions used by both the Settings preview and the live keyboard.
+- Add a discoverable key-preview popup editor for surfaces, colors, border, radius, shadow, padding, width and height.
+- Add at least 20 distinct popup-entry and 20 distinct popup-exit motions using the same runtime/preview engine.
+- Provide independent appearance and motion presets plus one coherent keyboard preset.
+- Preserve settings through profiles and backup/restore, respect reduced-motion settings and test runtime performance.
+- Do not expose placeholder settings: every advertised control must change real runtime behavior and have regression coverage.
+
+
 ## 0.0.8.7 — Configurable mode-line system (development, not released)
 
 - Replace the fixed status strip with an independently configurable component renderer on the dedicated seventh row.
