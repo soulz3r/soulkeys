@@ -63,7 +63,7 @@ final class SoulKeysSettingsNavigation {
         return SoulKeysSettingsActivity.PAGE_KEYBOARD.equals(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT.equals(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE.equals(page)
-                || SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)
+                || SoulKeysSettingsActivity.isModeLinePage(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE.equals(page)
                 || SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT.equals(page)
                 || host.isAppearancePage(page)
@@ -118,6 +118,11 @@ final class SoulKeysSettingsNavigation {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT.equals(page)) return "Keyboard layout";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE.equals(page)) return "Editing behaviour";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) return "Mode line";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_PRESETS.equals(page)) return "Mode-line presets";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)) return "Section layout";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)) return "Mode-line components";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) return "Mode-line appearance";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page)) return "Mode-line motion";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_SIZE.equals(page)) return "Keyboard size";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_REPEAT.equals(page)) return "Key repeat";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST.equals(page)) return "Input test";
@@ -174,6 +179,14 @@ final class SoulKeysSettingsNavigation {
         }
         String guideParent = host.guidePages.guideParentPage(page);
         if (guideParent != null) return guideParent;
+        if (isOneOf(page,
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_PRESETS,
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT,
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS,
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE,
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION)) {
+            return SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE;
+        }
         if (isOneOf(page,
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT,
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE,
