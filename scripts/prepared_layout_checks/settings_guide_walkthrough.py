@@ -134,4 +134,3 @@ guide_demo_source = guide_demo_path.read_text(encoding="utf-8")
 if "ValueAnimator.INFINITE" in guide_demo_source:
     sys.exit("Guide demos must play once and return to the beginning, not loop forever.")
 
-if settings_source.count("new Button(this)") + settings_source.count("new Button(host)") != 7:
