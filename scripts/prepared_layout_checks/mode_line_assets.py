@@ -1,188 +1,169 @@
-"""Mode-line renderer, preset and persistence prepared-source checks."""
+"""Mode-line section layout, interaction and persistence checks."""
 
 from .common import *
 
 
-view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-if not view_path.is_file():
-    sys.exit("Missing prepared keyboard renderer.")
-view_source = view_path.read_text(encoding="utf-8")
+def source(relative: str) -> str:
+    path = base / relative
+    if not path.is_file():
+        sys.exit(f"Missing mode-line source: {relative}")
+    return path.read_text(encoding="utf-8")
+
+
+view_source = source(
+    "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
+)
 if any(marker in view_source for marker in (
         "R.drawable.soulkeys_editor_emacs",
         "R.drawable.soulkeys_editor_vim",
         "emacsLogo.draw(canvas)",
 )):
     sys.exit("The generated mode-line renderer must not reference deferred editor logos.")
-mode_line_renderer_path = base / "scripts/prepare_source/mode_line_renderer.py"
-mode_line_renderer_source = mode_line_renderer_path.read_text(encoding="utf-8")
-mode_line_template_path = (
-    base / "scripts/prepare_source/templates/editor_mode/"
-    "31_update_soul_keys_mode_line.javafrag"
+
+mode_line_renderer = source("scripts/prepare_source/mode_line_renderer.py")
+mode_line_template = source(
+    "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
 )
-mode_line_template_source = mode_line_template_path.read_text(encoding="utf-8")
-mode_line_api_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java"
+mode_line_api = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java"
 )
-mode_line_api_source = mode_line_api_path.read_text(encoding="utf-8")
-keymap_api_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+mode_line_config = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
 )
-keymap_api_source = keymap_api_path.read_text(encoding="utf-8")
-mode_line_config_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
+mode_line_sections = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSections.java"
 )
-mode_line_config_source = mode_line_config_path.read_text(encoding="utf-8")
-mode_line_presets_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePresets.java"
+mode_line_layout = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineLayout.java"
 )
-mode_line_presets_source = mode_line_presets_path.read_text(encoding="utf-8")
-mode_line_settings_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
+mode_line_presets = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePresets.java"
 )
-mode_line_settings_source = mode_line_settings_path.read_text(encoding="utf-8")
-keyboard_switcher_preparation_path = base / "scripts/prepare_source/keyboard_switcher.py"
-keyboard_switcher_preparation_source = keyboard_switcher_preparation_path.read_text(encoding="utf-8")
+mode_line_settings = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
+)
+renderer_java = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
+)
+keymap_api = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
+)
+keyboard_model = source("scripts/prepare_source/keyboard_model_defaults.py")
+preferences = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
+)
+keyboard_switcher = source("scripts/prepare_source/keyboard_switcher.py")
 
 default_visible_match = re.search(
-    r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_config_source
+    r'DEFAULT_VISIBLE\\s*=\\s*"([^"]+)"', mode_line_config
 )
 if default_visible_match is None:
     sys.exit("Mode-line component defaults are missing.")
 default_visible = set(default_visible_match.group(1).split(","))
-if default_visible.intersection({"brand", "engine", "layout", "detail", "suggestions",
-        "selection", "search", "prefix", "modifiers", "custom", "language"}):
-    sys.exit("The default Neovim statusline must stay minimal and omit advanced context.")
-if not {"mode", "status", "position"}.issubset(default_visible):
-    sys.exit("The default mode line must expose its mode, live state and cursor position.")
-preset_default_match = re.search(
-    r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_presets_source
-)
-if preset_default_match is None or not {"mode", "status", "position"}.issubset(
-        set(preset_default_match.group(1).split(","))):
-    sys.exit("The default Neovim preset must expose mode, live state and cursor position.")
-if ('p("neovim", "Neovim"' not in mode_line_presets_source
-        or 'p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets_source):
-    sys.exit("The Neovim preset must be the canonical simple default.")
-
+if default_visible.intersection({"brand", "engine", "layout", "detail", "modifiers", "custom"}):
+    sys.exit("The default statusline must not expose optional developer metadata.")
+if not {"mode", "status", "prefix", "search", "selection", "suggestions",
+        "position", "language"}.issubset(default_visible):
+    sys.exit("The default must show Mode and contextual components only when they have values.")
+if 'p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets:
+    sys.exit("Neovim must remain the canonical default preset.")
+if 'p("lualine", "Lualine"' not in mode_line_presets:
+    sys.exit("The minimal preset gallery must include Lualine.")
 preset_count = sum(
-    1 for line in mode_line_presets_source.splitlines()
+    1 for line in mode_line_presets.splitlines()
     if line.lstrip().startswith('p("')
 )
 if preset_count < 30:
-    sys.exit("The mode-line preset catalogue must preserve advanced presets and add minimal variants.")
-if ('p("lualine", "Lualine"' not in mode_line_presets_source
-        or 'p("cursorline", "Cursorline"' not in mode_line_presets_source
-        or "preset.minimal" not in mode_line_settings_source
-        or "MINIMAL STATUSLINES" not in mode_line_settings_source
-        or "ADVANCED DESIGNS" not in mode_line_settings_source):
-    sys.exit("The preset gallery must separate its minimal and advanced statusline designs.")
-for component in ("ENGINE", "SELECTION", "SEARCH", "PREFIX", "MODIFIERS"):
-    if "ComponentId." + component not in mode_line_api_source:
-        sys.exit(f"Mode-line component model is missing {component}.")
-    if component.lower() not in mode_line_config_source:
-        sys.exit(f"Mode-line component configuration is missing {component.lower()}.")
+    sys.exit("Advanced presets must remain available alongside minimal presets.")
+if ("MINIMAL STATUSLINES" not in mode_line_settings
+        or "ADVANCED DESIGNS" not in mode_line_settings):
+    sys.exit("The preset gallery must separate minimal and advanced designs.")
 
-for animation in ("breathe", "scan"):
-    if '"' + animation + '"' not in mode_line_renderer_source:
-        sys.exit(f"Mode-line renderer is missing the {animation} animation.")
-    if '"' + animation + '"' not in mode_line_settings_source:
-        sys.exit(f"Mode-line settings are missing the {animation} animation option.")
-if "postInvalidateOnAnimation()" not in mode_line_renderer_source:
-    sys.exit("Mode-line animations must redraw continuously while enabled.")
-if 'modeLinePrefs.getBoolean("soulkeys_reduce_motion", false)' not in mode_line_renderer_source:
-    sys.exit("Mode-line motion must respect the global reduced-motion preference.")
-if ("int suggestionCount = Math.min(3, suggestionItems.length);" not in mode_line_renderer_source
-        or "soulKeysModeLineBasePill" not in mode_line_renderer_source
-        or "boolean pill = basePill || clickable" not in mode_line_renderer_source
-        or "new SoulKeysModeLine.HitTarget" not in mode_line_renderer_source
-        or "ComponentId.MODIFIERS" not in mode_line_renderer_source):
-    sys.exit("Mode-line contextual chips and completion hit targets must use the same layout.")
-if "soulkeys_mode_line_text_scale" not in mode_line_renderer_source:
-    sys.exit("Mode-line renderer is missing independent text scaling.")
+for marker in ("LEFT_DEFAULTS", "CENTER_DEFAULTS", "RIGHT_DEFAULTS",
+               "case SELECTION:", "case PREFIX:", "case LANGUAGE:"):
+    if marker not in mode_line_sections:
+        sys.exit(f"Semantic section model is missing {marker}.")
+if "SoulKeysModeLineSections.Region.CENTER" not in mode_line_layout:
+    sys.exit("The layout engine must assign components to semantic regions.")
+for marker in (
+    "config.sections().in(region)",
+    "centerX = startX + (rowWidth - center.width) / 2",
+    "append(entries, left, startX, gap)",
+    "append(entries, right, startX + rowWidth - right.width, gap)",
+    "trimToBudget",
+):
+    if marker not in mode_line_layout:
+        sys.exit(f"Section layout is missing its required behavior: {marker}")
+if "priority" in mode_line_layout or "priority" in mode_line_renderer:
+    sys.exit("Mode-line placement must not use priority eviction or a flat global order.")
+if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
+    sys.exit("Keyboard geometry is not using the three-section layout engine.")
+if "SoulKeysModeLineConfig.fromPreferences(preferences)" not in keyboard_model:
+    sys.exit("Keyboard geometry is not reading the canonical section configuration.")
+if "SoulKeysModeLineConfig.fromPreferences(modeLinePreferences)" not in mode_line_template:
+    sys.exit("The live IME display is not reading the canonical section configuration.")
+if "display = display.withConfiguration(" not in mode_line_template:
+    sys.exit("The IME must apply the immutable configured display snapshot.")
+if "mSoulKeysSearchBackward ? \"?\" : \"/\"" not in mode_line_template:
+    sys.exit("Search context must render its query in the Center section.")
+if "display = display.with(SoulKeysModeLine.ComponentId.STATUS, \"\")" not in mode_line_template:
+    sys.exit("Temporary context must not be duplicated in both Status and Center.")
 
-if ("boolean first = true;" not in mode_line_renderer_source
-        or "boolean last = true;" not in mode_line_renderer_source
-        or "theme, first, last" not in mode_line_renderer_source):
-    sys.exit("Mode-line keyboard segments must share one panel surface and preserve individual target edges.")
-renderer_java_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/"
-    "SoulKeysModeLineKeyRenderer.java"
-)
-renderer_java_source = renderer_java_path.read_text(encoding="utf-8")
-if ("segmentPath(segment, corner, isFirst, isLast, shape)" not in renderer_java_source
-        or "first ? r : 0.0f" not in renderer_java_source
-        or "if (key.pressed && !plainStatusline)" not in renderer_java_source
-        or "minimumSize = Math.max(5.0f, originalSize * 0.68f)" not in renderer_java_source
-        or "minimumSize = Math.max(5.0f, originalSize * 0.68f)" not in mode_line_renderer_source
-        or 'if (encoded == null || encoded.trim().isEmpty()) return;' not in renderer_java_source):
-    sys.exit("Mode-line renderer must fit labels without losing short values or inventing placeholders.")
-
-profile_store_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
-)
-profile_store_source = profile_store_path.read_text(encoding="utf-8")
-backup_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
-)
-backup_source = backup_path.read_text(encoding="utf-8")
-preferences_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
-)
-preferences_source = preferences_path.read_text(encoding="utf-8")
-if ("SoulKeysModeLinePresets.TEXT_SCALE_KEY" not in profile_store_source
-        or "SoulKeysModeLinePresets.TEXT_SCALE_KEY" not in backup_source
-        or "SoulKeysModeLinePresets.BORDER_KEY" not in profile_store_source
-        or "SoulKeysModeLinePresets.BORDER_KEY" not in backup_source
-        or "SoulKeysModeLinePresets.STYLE_KEY" not in profile_store_source
-        or "SoulKeysModeLinePresets.STYLE_KEY" not in backup_source
-        or "SoulKeysModeLinePresets.ANIMATION_SPEED_KEY" not in profile_store_source
-        or "SoulKeysModeLinePresets.ANIMATION_SPEED_KEY" not in backup_source):
-    sys.exit("Mode-line text and surface styling must survive profiles and settings backup.")
-if ("soulkeys_mode_line_style" not in mode_line_renderer_source
-        or "soulkeys_mode_line_animation_speed" not in mode_line_renderer_source
-        or "SoulKeysModeLinePresets.STYLE_KEY" not in mode_line_settings_source
-        or "SoulKeysModeLinePresets.ANIMATION_SPEED_KEY" not in mode_line_settings_source):
-    sys.exit("Mode-line surface styles must be wired from settings through the renderer.")
-settings_ui_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
-)
-settings_ui_source = settings_ui_path.read_text(encoding="utf-8")
-if ("responsiveScale()" not in settings_ui_source
-        or "float sp(float value)" not in settings_ui_source
-        or "host.sp(14)" not in mode_line_settings_source):
-    sys.exit("Settings dimensions and typography must scale with screen size.")
-if ("migrateModeLineDefaults(preferences)" not in preferences_source
-        or "soulkeys_mode_line_statusline_default_migrated" not in preferences_source):
-    sys.exit("Existing default mode-line settings must be migrated once to the clean layout.")
-if 'key.startsWith("soulkeys_mode_line_")' not in keyboard_switcher_preparation_source:
-    sys.exit("Mode-line preferences must invalidate the live keyboard renderer.")
+if ("drawSoulKeysModeLineComponent" not in mode_line_renderer
+        or "SoulKeysModeLineKeyRenderer.draw" not in mode_line_renderer
+        or "lowestPriority" in mode_line_renderer
+        or "soulKeysModeLineHitTargets" in mode_line_renderer):
+    sys.exit("Prepared renderer must use the component-key renderer, not the removed flat renderer.")
 
 for marker in (
-    "display.components()",
-    "components.get(i).priority",
-    "display.density",
-    "case BRAND",
-    "case MODE",
-    "case STATUS",
+    'prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")',
+    'prefs.getBoolean("soulkeys_reduce_motion", false)',
+    "postInvalidateOnAnimation()",
+    "soulkeys_mode_line_text_scale",
+    "drawSuggestions(",
+    "drawGlobe(",
+    "segmentPath(segment, corner, isFirst, isLast, shape)",
 ):
-    if marker not in mode_line_renderer_source:
-        sys.exit(f"Mode-line renderer preparation is missing visual support: {marker}")
+    if marker not in renderer_java:
+        sys.exit(f"Component renderer is missing optional visual behavior: {marker}")
+if 'animation = prefs.getBoolean("soulkeys_reduce_motion", false)' not in renderer_java:
+    sys.exit("Mode-line animation must respect global reduced motion.")
+if "HitTarget" in mode_line_api or "priority" in mode_line_api:
+    sys.exit("The component model must not retain obsolete hit-target or priority metadata.")
 
-for marker in (
-    "SoulKeysModeLine.cursorPosition",
-    "SoulKeysKeymap.availableBindings",
-    "SoulKeysModeLineConfig.fromStorage",
-    "display.withConfiguration",
-):
-    if marker not in mode_line_template_source:
-        sys.exit(f"Prepared IME mode-line integration is missing: {marker}")
+if ("LEFT / CENTER / RIGHT" not in mode_line_settings
+        or "addModeLineSection" not in mode_line_settings
+        or "chooseSection" not in mode_line_settings
+        or "moveTo(component, regions[which])" not in mode_line_settings
+        or "current.sections().move(component" not in mode_line_settings
+        or "ALIGNMENT" in mode_line_settings):
+    sys.exit("Settings must edit three sections directly and must not expose global alignment.")
+if ("host.sp(14)" not in mode_line_settings
+        or "responsiveScale()" not in source(
+            "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
+        )):
+    sys.exit("Mode-line settings typography must use responsive scaling.")
 
-if "static String cursorPosition(" not in mode_line_api_source:
-    sys.exit("SoulKeysModeLine does not own the cursor-position formatter.")
-if "static String availableBindings(" not in keymap_api_source:
-    sys.exit("SoulKeysKeymap does not own the prefix-binding formatter.")
-if any(
-    marker in view_source
-    for marker in ("R.drawable.soulkeys_editor_emacs", "R.drawable.soulkeys_editor_vim")
-):
-    sys.exit("The generated keyboard renderer must not consume deferred editor logo assets.")
+for key in ("LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "CONFIG_VERSION_KEY"):
+    if key not in mode_line_config or key not in preferences:
+        sys.exit(f"Section persistence or migration is missing {key}.")
+if ("migrateModeLineSections(preferences)" not in preferences
+        or "migrateModeLineDefaults(preferences)" not in preferences):
+    sys.exit("Legacy flat configuration must be migrated once into persisted sections.")
+if 'key.startsWith("soulkeys_mode_line_")' not in keyboard_switcher:
+    sys.exit("Mode-line preference changes must invalidate the live keyboard renderer.")
+
+profile_store = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+)
+backup = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+)
+for key in ("LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "CONFIG_VERSION_KEY"):
+    if key not in profile_store or key not in backup:
+        sys.exit(f"Profiles and backup/restore must preserve {key}.")
+
+if "static String cursorPosition(" not in mode_line_api:
+    sys.exit("SoulKeysModeLine must own the cursor-position formatter.")
+if "static String availableBindings(" not in keymap_api:
+    sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
