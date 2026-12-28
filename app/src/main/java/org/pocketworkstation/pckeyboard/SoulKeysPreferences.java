@@ -77,9 +77,34 @@ public final class SoulKeysPreferences {
                 .apply();
     }
 
+    private static void migrateModeLineSections(SharedPreferences preferences) {
+        boolean current = preferences.getInt(
+                SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0)
+                >= SoulKeysModeLineConfig.CONFIG_VERSION
+                && preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                && preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                && preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
+        if (current) return;
+
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromPreferences(preferences);
+        preferences.edit()
+                .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
+                .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
+                .putString(SoulKeysModeLineConfig.RIGHT_KEY, config.rightStorage())
+                .putInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
+                        SoulKeysModeLineConfig.CONFIG_VERSION)
+                .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
+                .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
+                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)
+                .apply();
+    }
+
     public static void migrate(SharedPreferences preferences) {
         if (preferences == null) return;
         migrateModeLineDefaults(preferences);
+        migrateModeLineSections(preferences);
         SoulKeysKeyboardSettings.migrateDefaults(preferences);
         SoulKeysModes.KeyboardLayout layout = getKeyboardLayout(preferences);
         SoulKeysModes.EditorEngine engine = getEditorEngine(preferences);
