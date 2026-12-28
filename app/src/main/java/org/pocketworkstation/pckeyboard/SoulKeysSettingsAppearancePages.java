@@ -134,8 +134,11 @@ final class SoulKeysSettingsAppearancePages {
             boolean selected = id.equals(host.currentTheme());
             Button tile = new Button(host);
             tile.setAllCaps(false);
-            tile.setTextSize(12);
+            tile.setTextSize(host.sp(12));
             tile.setGravity(Gravity.CENTER);
+            tile.setMaxLines(3);
+            tile.setHorizontallyScrolling(false);
+            tile.setIncludeFontPadding(true);
             tile.setMinHeight(host.dp(58));
             tile.setMinimumHeight(host.dp(58));
             tile.setPadding(host.dp(5), host.dp(6), host.dp(5), host.dp(6));
@@ -172,7 +175,7 @@ final class SoulKeysSettingsAppearancePages {
             });
 
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
-                    0, host.dp(64), 1.0f);
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
             tileParams.leftMargin = host.dp(3);
             tileParams.rightMargin = host.dp(3);
             row.addView(tile, tileParams);
@@ -180,7 +183,8 @@ final class SoulKeysSettingsAppearancePages {
         }
         if (row != null && column == 1) {
             View spacer = new View(host);
-            row.addView(spacer, new LinearLayout.LayoutParams(0, host.dp(64), 1.0f));
+            row.addView(spacer, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
         }
     }
 
