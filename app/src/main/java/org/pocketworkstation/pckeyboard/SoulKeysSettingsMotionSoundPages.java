@@ -283,6 +283,16 @@ final class SoulKeysSettingsMotionSoundPages {
             host.addSlider(appearance, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
             host.addSlider(appearance, "Padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
             host.addSlider(appearance, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
+            host.addOptionTiles(appearance, "soulkeys_preview_border_color", "accent",
+                    new String[] {"accent", "text", "muted", "custom"},
+                    new String[] {"Accent", "Text", "Muted", "Custom"});
+            appearance.addView(host.action("Set custom popup border color", false,
+                    view -> host.promptCustomColor("Custom popup border",
+                            "soulkeys_preview_border_custom_color",
+                            "soulkeys_preview_border_color", "#B8E49B",
+                            SoulKeysSettingsActivity.PAGE_MOTION_POPUP)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
             host.addSlider(appearance, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
             host.addSlider(appearance, "Shadow depth", "soulkeys_preview_shadow", 0, 12, 0, " dp");
             host.addSlider(appearance, "Popup width", "soulkeys_preview_width", 0, 96, 0, " dp");
