@@ -62,6 +62,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        final int soulHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);\n"
         + "        final int soulAccentColor = SoulKeysTheme.accent(soulTheme);\n"
         + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
+        + "        final SoulKeysKeyStyleOverrides.Snapshot soulKeyStyleSnapshot = SoulKeysKeyStyleOverrides.snapshot(soulPrefs);\n"
         + "        paintHint.setColor(soulHintColor);\n"
         + "        paintHint.setAlpha(Math.round(soulHintOpacity * 2.55f));\n"
         + "        String soulHintFont = soulHintPrefs.getString(\"soulkeys_hint_font\", \"system\");\n"
@@ -116,6 +117,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 else if (state == android.R.attr.state_checked) soulKeyChecked = true;
                 else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
+            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =
+                    soulKeyStyleSnapshot.resolve(key);
             float soulPressRaw = getSoulPressProgress(key);
             float soulPressVisual = "off".equals(soulPressAnimation)
                     ? (soulKeyPressed ? 1.0f : 0.0f)
@@ -169,14 +172,14 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 soulKeyRestColor = SoulKeysTheme.pressedBackground(soulTheme);
             } else {
                 int soulKeyBaseFillColor = SoulKeysTheme.background(soulTheme);
-                if ("accent".equals(soulKeyFillMode)) {
+                if ("accent".equals(soulKeyStyle.fillMode)) {
                     soulKeyBaseFillColor = soulAccentColor;
-                } else if ("function".equals(soulKeyFillMode)) {
+                } else if ("function".equals(soulKeyStyle.fillMode)) {
                     soulKeyBaseFillColor = SoulKeysTheme.functionBackground(soulTheme);
-                } else if ("custom".equals(soulKeyFillMode)) {
-                    soulKeyBaseFillColor = soulConfiguredKeyFillColor;
+                } else if ("custom".equals(soulKeyStyle.fillMode)) {
+                    soulKeyBaseFillColor = soulKeyStyle.fillColor;
                 }
-                if (soulKeyFunction && !"function".equals(soulKeyFillMode)) {
+                if (soulKeyFunction && !"function".equals(soulKeyStyle.fillMode)) {
                     soulKeyBaseFillColor = blendSoulMotionColor(
                             soulKeyBaseFillColor,
                             SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint);
@@ -230,11 +233,11 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
             canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
                     soulKeyBackgroundPaint);
-            if (soulKeyBorderWidth > 0) {
-                soulKeyBorderPaint.setColor(SoulKeysTheme.functionBackground(soulTheme));
+            if (soulKeyStyle.borderWidth > 0) {
+                soulKeyBorderPaint.setColor(soulKeyStyle.borderColor);
                 soulKeyBorderPaint.setAlpha(Math.max(0, Math.min(255, mBackgroundAlpha)));
-                soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyBorderWidth);
-                float borderInset = soulDensity * soulKeyBorderWidth * 0.5f;
+                soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyStyle.borderWidth);
+                float borderInset = soulDensity * soulKeyStyle.borderWidth * 0.5f;
                 RectF borderBounds = new RectF(keyContentBounds);
                 borderBounds.inset(borderInset, borderInset);
                 canvas.drawRoundRect(borderBounds, Math.max(0.0f, keyCapRadius - borderInset),
