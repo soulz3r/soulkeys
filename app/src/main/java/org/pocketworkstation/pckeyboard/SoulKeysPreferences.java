@@ -221,8 +221,7 @@ public final class SoulKeysPreferences {
                 .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
-                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
                 .apply();
     }
 
