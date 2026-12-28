@@ -159,6 +159,12 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                     : ("key".equals(soulPreviewBackgroundColor)
                         ? SoulKeysTheme.pressedBackground(soulPreviewTheme)
                         : SoulKeysTheme.background(soulPreviewTheme));
+            if ("custom".equals(soulPreviewBackgroundColor)) {
+                try {
+                    soulPreviewFill = Color.parseColor(soulPreviewPrefs.getString(
+                            "soulkeys_preview_background_custom_color", "#202C24"));
+                } catch (IllegalArgumentException ignored) { }
+            }
             int soulPreviewBackgroundOpacity = Math.max(20, Math.min(100,
                     soulPreviewPrefs.getInt("soulkeys_preview_opacity", 100)));
             if ("translucent".equals(soulPreviewBackground)) {
