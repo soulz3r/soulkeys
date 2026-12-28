@@ -72,14 +72,11 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100)
                 : selected.opacity;
         int borderWidth = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
-                : 1;
-        if (selected == null
-                && !preferences.contains(SoulKeysModeLinePresets.BORDER_SCOPE_KEY)
-                && borderWidth == 0) borderWidth = 1;
+                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
+                : 0;
         String borderScope = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "row")
-                : "row";
+                ? preferences.getString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")
+                : "none";
         int borderOpacity = selected == null
                 ? preferences.getInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75) : 75;
         int borderInset = selected == null
