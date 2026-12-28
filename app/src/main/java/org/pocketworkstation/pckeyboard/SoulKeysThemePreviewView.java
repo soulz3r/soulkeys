@@ -175,10 +175,8 @@ final class SoulKeysThemePreviewView extends View {
         float configuredRadius = host.dp(radius);
         float keyInset = host.dp(gap * 0.5f);
         float border = host.dp(borderWidth);
-        float fontScale = labelScale / 100.0f;
-        Typeface typeface = keyTypeface(font, weight);
         float modelDensity = getResources().getDisplayMetrics().density;
-        float textSize = Math.max(host.dp(5.5f), host.dp(18.0f) * fontScale * Math.min(scaleX, scaleY)
+        float textSize = Math.max(host.dp(5.5f), host.dp(18.0f) * Math.min(scale, 1.0f)
                 / Math.max(0.5f, modelDensity));
         RectF bounds = new RectF();
 
