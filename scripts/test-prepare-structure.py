@@ -175,7 +175,6 @@ required_command_helpers = {
 }
 template_source = "\n".join(path.read_text(encoding="utf-8") for path in fragments)
 required_mode_line_actions = {
-    "dispatchSoulKeysModeLineComponentAction",
     "executeSoulKeysModeLineComponentAction",
     "switchSoulKeysEditorEngine",
     "openSoulKeysSettingsPage",
@@ -183,6 +182,17 @@ required_mode_line_actions = {
 missing_actions = sorted(name for name in required_mode_line_actions if name not in template_source)
 if missing_actions:
     fail("missing mode-line action helpers: " + ", ".join(missing_actions))
+
+editor_pipeline_source = (
+    PACKAGE / "editor_mode_pipeline.py"
+).read_text(encoding="utf-8")
+for marker in (
+    "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent)",
+    "getSoulKeysModeLineSuggestionIndex(x)",
+):
+    if marker not in editor_pipeline_source:
+        fail("missing direct component-key input dispatch: " + marker)
 missing_helpers = sorted(name for name in required_command_helpers if name not in template_source)
 if missing_helpers:
     fail("missing editor command-family helpers: " + ", ".join(missing_helpers))
