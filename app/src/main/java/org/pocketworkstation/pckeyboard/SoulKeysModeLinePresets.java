@@ -20,6 +20,22 @@ public final class SoulKeysModeLinePresets {
     public static final String ANIMATION_SPEED_KEY = "soulkeys_mode_line_animation_speed";
     public static final String ANIMATION_KEY = "soulkeys_mode_line_animation";
     public static final String CUSTOM_TEXT_KEY = "soulkeys_mode_line_custom_text";
+    public static final String BORDER_SCOPE_KEY = "soulkeys_mode_line_border_scope";
+    public static final String BORDER_OPACITY_KEY = "soulkeys_mode_line_border_opacity";
+    public static final String BORDER_INSET_KEY = "soulkeys_mode_line_border_inset";
+    public static final String BORDER_COLOR_KEY = "soulkeys_mode_line_border_color";
+    public static final String RIGHT_GAP_KEY = "soulkeys_mode_line_right_gap";
+    public static final String RIGHT_INSET_KEY = "soulkeys_mode_line_right_inset";
+    public static final String RIGHT_POSITION_FORMAT_KEY = "soulkeys_mode_line_right_position_format";
+    public static final String RIGHT_LANGUAGE_STYLE_KEY = "soulkeys_mode_line_right_language_style";
+    public static final String RIGHT_GLOBE_SCALE_KEY = "soulkeys_mode_line_right_globe_scale";
+    public static final String RIGHT_DIVIDER_KEY = "soulkeys_mode_line_right_divider";
+
+    public static String componentKey(
+            SoulKeysModeLine.ComponentId component, String setting) {
+        if (component == null || setting == null || setting.trim().isEmpty()) return "";
+        return "soulkeys_mode_line_component_" + component.key + "_" + setting;
+    }
 
     public static final class Preset {
         public final String id;
