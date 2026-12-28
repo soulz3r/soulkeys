@@ -2,4 +2,18 @@
 <resources>
     <integer name="soulkeys_keycode_mode_line">-29001</integer>
     <integer name="soulkeys_keycode_character_panel">-29002</integer>
+    <integer name="soulkeys_keycode_mode_line_brand">-29100</integer>
+    <integer name="soulkeys_keycode_mode_line_mode">-29101</integer>
+    <integer name="soulkeys_keycode_mode_line_status">-29102</integer>
+    <integer name="soulkeys_keycode_mode_line_engine">-29103</integer>
+    <integer name="soulkeys_keycode_mode_line_layout">-29104</integer>
+    <integer name="soulkeys_keycode_mode_line_detail">-29105</integer>
+    <integer name="soulkeys_keycode_mode_line_suggestions">-29106</integer>
+    <integer name="soulkeys_keycode_mode_line_position">-29107</integer>
+    <integer name="soulkeys_keycode_mode_line_selection">-29108</integer>
+    <integer name="soulkeys_keycode_mode_line_search">-29109</integer>
+    <integer name="soulkeys_keycode_mode_line_prefix">-29110</integer>
+    <integer name="soulkeys_keycode_mode_line_modifiers">-29111</integer>
+    <integer name="soulkeys_keycode_mode_line_custom">-29112</integer>
+    <integer name="soulkeys_keycode_mode_line_language">-29113</integer>
 </resources>
