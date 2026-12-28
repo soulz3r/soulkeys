@@ -18,8 +18,9 @@ for marker in (
         sys.exit(f"Guide practice validation is missing: {marker}")
 if 'print("[INFO] Default mode line: dedicated seventh row")' not in prepare_source:
     sys.exit("Prepared build setup does not report the dedicated seventh-row default.")
-if "SoulKeysModes.KEYCODE_MODE_LINE" not in ime_source:
-    sys.exit("Prepared IME is missing the dedicated seventh-row display key.")
+if ("SoulKeysModes.modeLineComponentForKeyCode(primaryCode)" not in ime_source
+        or "SoulKeysModes.keyCodeForModeLineComponent(" not in ime_source):
+    sys.exit("Prepared IME is missing the dedicated individual mode-line key dispatcher.")
 if "key.soulKeysModeLineDisplay = display" not in ime_source:
     sys.exit("Prepared IME is not passing the component snapshot to the renderer.")
 if ("compactLanguageModeLine" in ime_source
