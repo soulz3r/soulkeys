@@ -143,30 +143,6 @@ public final class SoulKeysModeLineConfig {
                 DEFAULT_ALIGNMENT, sections);
     }
 
-    /** Loads the canonical section schema, migrating legacy flat preferences in memory. */
-    public static SoulKeysModeLineConfig fromPreferences(
-            android.content.SharedPreferences preferences) {
-        if (preferences == null) return defaults();
-        int version = preferences.getInt(CONFIG_VERSION_KEY, 0);
-        boolean hasSections = version >= CONFIG_VERSION
-                && preferences.contains(LEFT_KEY)
-                && preferences.contains(CENTER_KEY)
-                && preferences.contains(RIGHT_KEY);
-        String visibility = preferences.getString(VISIBILITY_KEY, DEFAULT_VISIBLE);
-        int density = preferences.getInt(DENSITY_KEY, DEFAULT_DENSITY);
-        if (hasSections) {
-            return fromSectionStorage(
-                    preferences.getString(LEFT_KEY, DEFAULT_LEFT),
-                    preferences.getString(CENTER_KEY, DEFAULT_CENTER),
-                    preferences.getString(RIGHT_KEY, DEFAULT_RIGHT),
-                    visibility, density);
-        }
-        return fromStorage(
-                preferences.getString(ORDER_KEY, DEFAULT_ORDER),
-                visibility, density,
-                preferences.getInt(ALIGNMENT_KEY, DEFAULT_ALIGNMENT));
-    }
-
     private static List<SoulKeysModeLine.ComponentId> flatten(
             SoulKeysModeLineSections sections) {
         ArrayList<SoulKeysModeLine.ComponentId> result =
