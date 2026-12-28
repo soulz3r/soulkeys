@@ -10,7 +10,7 @@
 - Do not modify or merge to `main`.
 - This is an internal development roadmap toward one stable public `0.1.0` release. Milestones do not require public version bumps.
 
-The user explicitly returned development to branch `0.0.8.7` and asked to continue the roadmap there. The separate `0.1.0-development` branch is left untouched as an abandoned experiment/checkpoint; it is not merged or deleted.
+Development currently proceeds on `0.0.8.8`, created from `0.0.8.7`, following the user's latest direction. `0.0.8.7` remains the baseline/release candidate branch; `main` is untouched. The separate `0.1.0-development` branch remains inactive and untouched.
 
 ## Product goal
 
