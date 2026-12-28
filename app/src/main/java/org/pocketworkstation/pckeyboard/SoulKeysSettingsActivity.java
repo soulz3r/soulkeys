@@ -137,6 +137,7 @@ public final class SoulKeysSettingsActivity extends Activity {
     final SoulKeysSettingsControls settingsControls = new SoulKeysSettingsControls(this);
     final SoulKeysSettingsNavigation settingsNavigation = new SoulKeysSettingsNavigation(this);
      final SoulKeysSettingsAppearancePages settingsAppearance = new SoulKeysSettingsAppearancePages(this);
+     final SoulKeysSettingsKeyStylePages settingsKeyStylePages = new SoulKeysSettingsKeyStylePages(this);
      final SoulKeysSettingsMotionSoundPages settingsMotionSound = new SoulKeysSettingsMotionSoundPages(this);
      final SoulKeysSettingsFeedbackPages settingsFeedback = new SoulKeysSettingsFeedbackPages(this);
      final SoulKeysSettingsHomePages settingsHome = new SoulKeysSettingsHomePages(this);
@@ -472,7 +473,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     void applyAppearancePreset(String preset) {
-        settingsAppearance.applyAppearancePreset(preset);
+        settingsKeyStylePages.applyAppearancePreset(preset);
     }
 
     void buildMotion(LinearLayout root) {
@@ -514,16 +515,16 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     void promptKeyLabelColor() {
-        settingsAppearance.promptKeyLabelColor();
+        settingsKeyStylePages.promptKeyLabelColor();
     }
 
     void promptHintColor() {
-        settingsAppearance.promptHintColor();
+        settingsKeyStylePages.promptHintColor();
     }
 
     void promptCustomColor(String title, String storageKey, String modeKey,
             String fallback, String page) {
-        settingsAppearance.promptCustomColor(title, storageKey, modeKey, fallback, page);
+        settingsKeyStylePages.promptCustomColor(title, storageKey, modeKey, fallback, page);
     }
 
     void promptPreviewTextColor() {
