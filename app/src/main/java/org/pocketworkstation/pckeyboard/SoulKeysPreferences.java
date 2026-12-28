@@ -40,12 +40,21 @@ public final class SoulKeysPreferences {
         String migrationKey = "soulkeys_mode_line_statusline_default_migrated";
         if (preferences.getBoolean(migrationKey, false)) return;
         String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
-        boolean hasSavedModeLineLayout = preferences.contains(SoulKeysModeLineConfig.ORDER_KEY)
-                || preferences.contains(SoulKeysModeLineConfig.VISIBILITY_KEY)
-                || preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
+        String storedOrder = readString(preferences, SoulKeysModeLineConfig.ORDER_KEY);
+        String storedVisibility = readString(preferences, SoulKeysModeLineConfig.VISIBILITY_KEY);
+        boolean hasSectionLayout = preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
                 || preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
                 || preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
-        if ((preset != null && !"neovim".equals(preset)) || hasSavedModeLineLayout) {
+        boolean legacyDefaultOrder = storedOrder == null
+                || SoulKeysModeLineConfig.DEFAULT_ORDER.equals(storedOrder)
+                || "mode,status,engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,language"
+                        .equals(storedOrder);
+        boolean legacyDefaultVisibility = storedVisibility == null
+                || "mode,status,position".equals(storedVisibility)
+                || SoulKeysModeLineConfig.DEFAULT_VISIBLE.equals(storedVisibility);
+        boolean existingCustomLayout = hasSectionLayout
+                || !legacyDefaultOrder || !legacyDefaultVisibility;
+        if ((preset != null && !"neovim".equals(preset)) || existingCustomLayout) {
             preferences.edit().putBoolean(migrationKey, true).apply();
             return;
         }
