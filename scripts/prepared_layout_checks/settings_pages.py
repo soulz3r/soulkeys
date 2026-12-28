@@ -195,7 +195,6 @@ for marker in (
         "public Style resolve(Keyboard.Key key)",
         "classStyles.optJSONObject(role)",
         "keyOverrides.optJSONObject(keyId(key))",
-        "keyOverrides.optJSONObject(keyId(key))",
         "keyOverrides.optJSONObject(codeId)",
         "public static String keyCodeId(Keyboard.Key key)",
         "paddingX", "paddingY", "labelScale", "borderCustomColor"):
