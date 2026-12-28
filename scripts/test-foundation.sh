@@ -10,6 +10,7 @@ mkdir -p "$TEST_DIR"
 javac --release 8 -Xlint:-options -encoding UTF-8 \
   -d "$TEST_DIR" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysInteractionMotion.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresets.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentity.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCharacterPanel.java" \
@@ -75,6 +76,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeAndReadlineTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysInteractionMotionTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresetsTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentityTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysProfileThemeSoundTest.java" \
