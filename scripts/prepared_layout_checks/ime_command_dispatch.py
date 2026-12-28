@@ -16,7 +16,12 @@ for marker in (
     "new Intent(this, SoulKeysSettingsActivity.class)",
     "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
     "startActivity(settings);",
+    "dispatchSoulKeysModeLineComponentAction(x)",
+    "executeSoulKeysModeLineComponentAction",
+    "switchSoulKeysEditorEngine()",
+    "openSoulKeysSettingsPage(",
     "key.soulKeysModeLineDisplay = display",
+    "key.soulKeysModeLineHitTargets",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE",
 ):
