@@ -92,6 +92,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (!sameEditorSession) {
             mSoulKeysEditorMode = nextEditorMode;
             mSoulKeysInputIdentity = nextInputIdentity;
+            mSoulKeysModeLinePressTime = 0L;
             mSoulKeysKillBuffer = "";
             mSoulKeysEmacsEngine.clear();
             mSoulKeysEmacsCommandExecutor.reset();
@@ -133,6 +134,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysInputIdentity = "";
+        mSoulKeysModeLinePressTime = 0L;
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
         fail("Could not reset the normalized input session when editor input finishes")
@@ -145,6 +147,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // The view can hide while the same editor session remains active.
         // Clear transient modifiers, but preserve Vim mode, parser and undo state.
         mSoulKeysInputController.resetSession();
+        mSoulKeysModeLinePressTime = 0L;
         syncSoulKeysModifiers();
         updateSoulKeysModeLine();"""
     if text.count(finish_view_anchor) != 1:
@@ -307,7 +310,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 updateSoulKeysModeLine();
                 return;
             }
-            if (isSoulKeysLanguageControlHit(x)) {
+            if (isSoulKeysGlobeControlHit(x)) {
                 long pressDuration = pressedAt <= 0L ? 0L
                         : android.os.SystemClock.uptimeMillis() - pressedAt;
                 if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
