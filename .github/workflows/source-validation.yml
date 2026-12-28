@@ -39,6 +39,7 @@ jobs:
 
       - name: Validate branch and version
         id: validate
+        # Expose the version-derived APK name so every branch uploads the correct build.
         shell: bash
         run: |
           VERSION_NAME="$(scripts/version.sh --name)"
