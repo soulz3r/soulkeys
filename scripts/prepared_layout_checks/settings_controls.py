@@ -30,6 +30,7 @@ for widget_name in (
         "SoulKeysSettingsSystemPages.java",
         "SoulKeysSettingsUiComponents.java",
         "SoulKeysSettingsControls.java",
+        "SoulKeysSettingsFilterChips.java",
         "SoulKeysSettingsNavigation.java",
         "SoulKeysSettingsPageCache.java",
         "SoulKeysGuideCurriculum.java",
