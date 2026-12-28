@@ -25,11 +25,18 @@ for marker in (
     if marker not in ime_source and marker not in prepare_source:
         sys.exit(f"The individual mode-line key path is incomplete: {marker}")
 
-if "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" in ime_source:
-    sys.exit("Mode-line input must be dispatched by each component's own keycode.")
-if "dispatchSoulKeysModeLineComponentAction(x)" in ime_source:
-    sys.exit("Mode-line component taps must not depend on guessed x-coordinate overlay hit regions.")
-if "toggleLanguage(false, true)" in ime_source:
+onkey_start = ime_source.find(
+    "public void onKey(int primaryCode, int[] keyCodes, int x, int y)")
+onkey_end = ime_source.find("\\n    @Override", onkey_start + 1)
+onkey_source = ime_source[onkey_start:onkey_end] if (
+    onkey_start >= 0 and onkey_end > onkey_start) else ""
+if "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)" not in onkey_source:
+    sys.exit("The active onKey callback must dispatch each component's individual keycode.")
+if "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" in onkey_source:
+    sys.exit("The active onKey callback must not dispatch the retired single-key mode line.")
+if "dispatchSoulKeysModeLineComponentAction(x)" in onkey_source:
+    sys.exit("Mode-line taps must not depend on guessed x-coordinate overlay hit regions.")
+if "toggleLanguage(false, true)" in onkey_source:
     sys.exit("The globe tap must open SoulKeys settings instead of cycling input languages.")
 
 language_hit_template = (
