@@ -16,22 +16,118 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
     )
     mode_line_key_replacement = """                        key = createKeyFromXml(res, currentRow, Math.round(x), y, parser);
                         if (key.codes != null && key.codes.length > 0
-                                && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
-                            android.content.SharedPreferences modeLinePrefs =
-                                    android.preference.PreferenceManager.getDefaultSharedPreferences(context);
-                            int modeLineHeightDp = Math.max(16, Math.min(42,
-                                    modeLinePrefs.getInt("soulkeys_mode_line_height", 32)));
-                            int modeLineHeightPx = Math.round(modeLineHeightDp
-                                    * res.getDisplayMetrics().density);
-                            currentRow.defaultHeight = modeLineHeightPx;
-                            // The configured value is the actual visible key height.
-                            // Do not subtract keyboard-wide padding a second time.
-                            key.height = Math.max(1, modeLineHeightPx);
+                                && SoulKeysModes.isModeLineComponentKeyCode(key.codes[0])) {
+                            key.soulKeysModeLineComponentId =
+                                    SoulKeysModes.modeLineComponentForKeyCode(key.codes[0]);
+                            key.modifier = false;
+                            key.sticky = false;
+                            key.repeatable = false;
+                            if (!modeLineRowHeightApplied) {
+                                android.content.SharedPreferences modeLinePrefs =
+                                        android.preference.PreferenceManager.getDefaultSharedPreferences(context);
+                                int heightScale = Math.max(100, Math.min(180,
+                                        modeLinePrefs.getInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, 100)));
+                                currentRow.defaultHeight = Math.max(1, Math.round(
+                                        currentRow.defaultHeight * heightScale / 100.0f));
+                                mSoulKeysModeLineRowHeight = Math.max(1,
+                                        Math.round(currentRow.defaultHeight - mVerticalPad));
+                                mSoulKeysModeLineDensity = res.getDisplayMetrics().density;
+                                modeLineRowHeightApplied = true;
+                            }
+                            key.height = mSoulKeysModeLineRowHeight;
                         }
                         key.realX = x;"""
     if model_text.count(mode_line_key_anchor) != 1:
         fail("Could not locate mode-line key creation for configurable row height")
     model_text = model_text.replace(mode_line_key_anchor, mode_line_key_replacement)
+
+    keyboard_state_anchor = "        boolean skipRow = false;\n        mRowCount = 0;"
+    keyboard_state_replacement = (
+        "        boolean skipRow = false;\n"
+        "        boolean modeLineRowHeightApplied = false;\n"
+        "        mRowCount = 0;"
+    )
+    if model_text.count(keyboard_state_anchor) != 1:
+        fail("Could not locate Keyboard row parser state for mode-line sizing")
+    model_text = model_text.replace(keyboard_state_anchor, keyboard_state_replacement)
+
+    row_start_anchor = (
+        "                        x = 0;\n"
+        "                        currentRow = createRowFromXml(res, this, parser);"
+    )
+    row_start_replacement = (
+        "                        x = 0;\n"
+        "                        modeLineRowHeightApplied = false;\n"
+        "                        currentRow = createRowFromXml(res, this, parser);"
+    )
+    if model_text.count(row_start_anchor) != 1:
+        fail("Could not reset mode-line sizing at each keyboard row")
+    model_text = model_text.replace(row_start_anchor, row_start_replacement)
+
+    keyboard_metrics_anchor = "    private int mTotalHeight;"
+    keyboard_metrics_replacement = (
+        keyboard_metrics_anchor + "\n"
+        "    private int mSoulKeysModeLineRowHeight;\n"
+        "    private float mSoulKeysModeLineDensity = 1.0f;"
+    )
+    if model_text.count(keyboard_metrics_anchor) != 1:
+        fail("Could not add component row metrics to Keyboard")
+    model_text = model_text.replace(keyboard_metrics_anchor, keyboard_metrics_replacement)
+
+    mode_line_layout_method = """    public void applySoulKeysModeLineLayout(
+            SoulKeysModeLine.Display display,
+            android.content.SharedPreferences preferences) {
+        if (display == null || preferences == null || mKeys == null) return;
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
+                preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ORDER),
+                preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
+                preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
+        SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
+                display, config, Math.max(1, mDisplayWidth), mSoulKeysModeLineDensity,
+                preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100),
+                preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 4));
+        java.util.EnumMap<SoulKeysModeLine.ComponentId, Key> componentKeys =
+                new java.util.EnumMap<SoulKeysModeLine.ComponentId, Key>(
+                        SoulKeysModeLine.ComponentId.class);
+        for (Key key : mKeys) {
+            if (key.soulKeysModeLineComponentId != null) {
+                componentKeys.put(key.soulKeysModeLineComponentId, key);
+                key.x = -10000;
+                key.realX = -10000.0f;
+                key.width = 0;
+                key.realWidth = 0.0f;
+                key.gap = 0;
+                key.realGap = 0.0f;
+                key.height = 0;
+            }
+        }
+        for (SoulKeysModeLineLayout.Entry entry : layout.entries()) {
+            Key key = componentKeys.get(entry.componentId);
+            if (key == null) continue;
+            key.x = entry.x;
+            key.realX = entry.x;
+            key.width = entry.width;
+            key.realWidth = entry.width;
+            key.gap = entry.gap;
+            key.realGap = entry.gap;
+            if (mSoulKeysModeLineRowHeight > 0) {
+                key.height = mSoulKeysModeLineRowHeight;
+            }
+        }
+    }
+
+"""
+    layout_method_anchor = "    public void setKeyboardWidth(int newWidth) {"
+    if model_text.count(layout_method_anchor) != 1:
+        fail("Could not add live individual-key layout to Keyboard")
+    model_text = model_text.replace(
+        layout_method_anchor, mode_line_layout_method + layout_method_anchor
+    )
 
     old_total_height = "        mTotalHeight = y - mDefaultVerticalGap;"
     new_total_height = """        int actualHeight = y - mDefaultVerticalGap;
