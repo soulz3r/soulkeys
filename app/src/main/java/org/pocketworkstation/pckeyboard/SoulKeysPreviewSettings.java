@@ -11,7 +11,8 @@ public final class SoulKeysPreviewSettings {
     public static final String[] STRING_KEYS = {
         "soulkeys_preview_font", "soulkeys_preview_weight", "soulkeys_preview_text_color",
         "soulkeys_preview_custom_text_color", "soulkeys_preview_background",
-        "soulkeys_preview_background_color", "soulkeys_preview_shape",
+        "soulkeys_preview_background_color", "soulkeys_preview_background_custom_color",
+        "soulkeys_preview_shape",
         "soulkeys_preview_position", "soulkeys_preview_entry_animation",
         "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
         "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
@@ -47,6 +48,7 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_custom_text_color".equals(key)) return "#B8E49B";
         if ("soulkeys_preview_background".equals(key)) return "none";
         if ("soulkeys_preview_background_color".equals(key)) return "surface";
+        if ("soulkeys_preview_background_custom_color".equals(key)) return "#202C24";
         if ("soulkeys_preview_shape".equals(key)) return "rounded";
         if ("soulkeys_preview_position".equals(key)) return "above_key";
         if ("soulkeys_preview_entry_animation".equals(key))
@@ -119,7 +121,10 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_background".equals(key))
             return oneOf(value, "none", "none", "solid", "translucent");
         if ("soulkeys_preview_background_color".equals(key))
-            return oneOf(value, "surface", "surface", "key", "accent");
+            return oneOf(value, "surface", "surface", "key", "accent", "custom");
+        if ("soulkeys_preview_background_custom_color".equals(key))
+            return value != null && value.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")
+                    ? value.toUpperCase(java.util.Locale.ROOT) : "#202C24";
         if ("soulkeys_preview_shape".equals(key))
             return oneOf(value, "rounded", "rounded", "pill", "square", "keycap");
         if ("soulkeys_preview_position".equals(key))
