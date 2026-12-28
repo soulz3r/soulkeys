@@ -117,34 +117,23 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
             float soulPressRaw = getSoulPressProgress(key);
-            float soulPressLimit = "spring".equals(soulPressAnimation) ? 1.12f : 1.0f;
             float soulPressVisual = "off".equals(soulPressAnimation)
                     ? (soulKeyPressed ? 1.0f : 0.0f)
-                    : Math.max(0.0f, Math.min(soulPressLimit, soulPressRaw));
-            float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
-                    : ("bounce".equals(soulPressAnimation) ? 0.085f
-                    : ("glow".equals(soulPressAnimation) ? 0.025f
-                    : ("pulse".equals(soulPressAnimation) ? 0.06f
-                    : ("squish".equals(soulPressAnimation) ? 0.09f
-                    : ("tilt".equals(soulPressAnimation) ? 0.035f
-                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f)))))) * soulPressIntensity;
-            if (!"off".equals(soulPressAnimation)) {
-                float pressProgress = Math.max(0.0f,
-                        Math.min(soulPressLimit, soulPressRaw));
-                float pressScaleX = 1.0f - pressProgress * soulPressStrength;
-                float pressScaleY = pressScaleX;
-                if ("squish".equals(soulPressAnimation)) {
-                    pressScaleX = 1.0f + 0.025f * pressProgress * soulPressIntensity;
-                    pressScaleY = 1.0f - 0.09f * pressProgress * soulPressIntensity;
-                } else if ("tilt".equals(soulPressAnimation)) {
-                    float direction = key.x + key.width * 0.5f
-                            < mKeyboard.getMinWidth() * 0.5f ? 1.0f : -1.0f;
-                    canvas.rotate(direction * 1.35f * pressProgress * soulPressIntensity,
-                            key.width * 0.5f, key.height * 0.5f);
-                    pressScaleX = 1.0f - 0.02f * pressProgress * soulPressIntensity;
-                    pressScaleY = pressScaleX;
-                }
-                canvas.scale(pressScaleX, pressScaleY,
+                    : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+            SoulKeysInteractionMotion.Frame soulPressFrame =
+                    "off".equals(soulPressAnimation) ? null
+                    : SoulKeysInteractionMotion.evaluatePress(
+                            soulPressAnimation, soulPressVisual);
+            if (soulPressFrame != null) {
+                float scaleX = 1.0f
+                        + (soulPressFrame.scaleX - 1.0f) * soulPressIntensity;
+                float scaleY = 1.0f
+                        + (soulPressFrame.scaleY - 1.0f) * soulPressIntensity;
+                canvas.translate(soulPressFrame.translateX * soulDensity * soulPressIntensity,
+                        soulPressFrame.translateY * soulDensity * soulPressIntensity);
+                canvas.rotate(soulPressFrame.rotation * soulPressIntensity,
+                        key.width * 0.5f, key.height * 0.5f);
+                canvas.scale(Math.max(0.04f, scaleX), Math.max(0.04f, scaleY),
                         key.width * 0.5f, key.height * 0.5f);
             }
             float soulLayerProgress = getSoulLayerFrameProgress(key);
@@ -208,27 +197,30 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 soulKeyBackgroundColor = blendSoulMotionColor(
                         soulKeyBackgroundColor, soulAccentColor, shiftPulse);
             }
-            if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
+            if (soulPressFrame != null && soulPressFrame.colorMix > 0.001f) {
+                soulKeyBackgroundColor = blendSoulMotionColor(
+                        soulKeyBackgroundColor, soulAccentColor,
+                        soulPressFrame.colorMix * soulPressIntensity);
+            }
+            if (soulPressFrame != null && (soulPressFrame.glow > 0.001f
+                    || soulPressFrame.ripple > 0.001f)) {
                 soulKeyPulsePaint.setColor(soulAccentColor);
-                int glowPasses = "glow".equals(soulPressAnimation) ? 3 : 1;
+                int glowPasses = soulPressFrame.glow > 0.62f ? 3 : 1;
                 for (int glowPass = 0; glowPass < glowPasses; glowPass++) {
                     soulKeyPulseBounds.set(keyContentBounds);
-                    float spread = "glow".equals(soulPressAnimation)
-                            ? (0.8f + glowPass * 1.7f) * soulPressIntensity * soulDensity
-                            : ("pulse".equals(soulPressAnimation)
-                                    ? (1.0f - Math.min(1.0f, soulPressVisual)) * 2.5f * soulPressIntensity * soulDensity
-                                    : 0.0f);
+                    float spread = (soulPressFrame.glow * 2.4f
+                            + soulPressFrame.ripple * 3.2f
+                            + glowPass * 1.25f) * soulPressIntensity * soulDensity;
                     soulKeyPulseBounds.inset(-soulDensity - spread, -soulDensity - spread);
-                    int pulseAlpha = "impact".equals(soulPressAnimation) ? 82
-                            : ("glow".equals(soulPressAnimation) ? 76 - glowPass * 18
-                                    : ("pulse".equals(soulPressAnimation) ? 132 : 60));
-                    soulKeyPulsePaint.setAlpha(Math.max(0, Math.min(255,
-                            Math.round(pulseAlpha * Math.min(1.0f, soulPressVisual)
-                                    * (mBackgroundAlpha / 255.0f)))));
-                    float stroke = "impact".equals(soulPressAnimation) ? 1.1f
-                            : ("glow".equals(soulPressAnimation) ? 1.5f - glowPass * 0.3f
-                                    : ("pulse".equals(soulPressAnimation) ? 1.35f : 0.75f));
-                    soulKeyPulsePaint.setStrokeWidth(soulDensity * stroke);
+                    float strength = Math.max(soulPressFrame.glow,
+                            soulPressFrame.ripple * 0.65f);
+                    int pulseAlpha = Math.max(0, Math.min(190,
+                            Math.round(150.0f * strength * soulPressIntensity
+                                    * (mBackgroundAlpha / 255.0f)
+                                    * (1.0f - glowPass * 0.22f))));
+                    soulKeyPulsePaint.setAlpha(pulseAlpha);
+                    soulKeyPulsePaint.setStrokeWidth(soulDensity
+                            * Math.max(0.5f, 1.5f - glowPass * 0.28f));
                     canvas.drawRoundRect(soulKeyPulseBounds,
                             soulKeyDrawRadius + soulDensity + spread,
                             soulKeyDrawRadius + soulDensity + spread, soulKeyPulsePaint);
