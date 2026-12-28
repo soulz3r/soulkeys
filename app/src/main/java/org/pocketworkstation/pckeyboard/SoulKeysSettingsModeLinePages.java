@@ -247,7 +247,7 @@ final class SoulKeysSettingsModeLinePages {
                     if (profileId != null && !profileId.isEmpty()) {
                         SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
                     }
-                    host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+                    host.renderPage(host.currentPage);
                 });
                 LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38));
