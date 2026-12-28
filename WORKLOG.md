@@ -48,3 +48,18 @@
 - **Not yet verified:** Local FreeBSD build and physical-device interaction, profile/backup round-trip on device, and TalkBack behavior. CI success does not replace those checks.
 - **Release state:** No 0.0.8.8 release/tag was created. No changes to main.
 - **Next:** Pull 0.0.8.8 on the user's PC, run the local build gate with the ephemeral version override, then test globe tap/hold, suggestion-chip isolation, custom actions, profiles/backup and accessibility on the real phone.
+
+## 2026-12-28 — individual-key mode-line and real row geometry
+
+- **User direction:** The mode-line must be a real row of individual tappable keys, match normal key height by default, grow when configured, and use genuinely distinct animated design presets.
+- **Component-key architecture:** The seventh row uses fourteen independent Android key objects and distinct component keycodes. Rendering, pressed state, labels, action dispatch and accessibility hints are attached to each real key. The old single-wide-key/x-coordinate overlay approach is no longer the interaction architecture.
+- **Actual row placement:** Moved the generated mode-line row to the bottom of Compact Terminal, full Terminal, Standard QWERTY, Terminal symbols, Standard symbols, and function-layer resources. Each layout now preserves its own normal keyboard rows and appends the mode-line as the seventh/last row.
+- **Height behavior:** The 100% baseline is the normal keyboard row height. The user-controlled scale supports 100–180%. The row-height setting rebuilds the keyboard; the keyboard model recalculates its total measured height so larger keycaps are not clipped. The mode-line's touch geometry is invalidated only when component key geometry changes.
+- **Full Terminal parity:** Added `kbd_full_seventh.xml` and switched full Terminal mode to that resource. Prepared-source checks require the full Terminal base/variant pair and fourteen-key bottom row.
+- **Preset gallery:** The 27-preset catalogue uses different component arrangements, palettes, shapes, surfaces, typefaces, dimensions and animations. Preset cards display miniature independent keycaps and descriptive names; the live preview row baseline was increased to reflect real keycap height.
+- **Action system:** Component tap actions are configurable and dispatched by component keycode. Globe tap/hold and completion-chip execution keep dedicated handlers. Per-key accessibility hints describe the actual action.
+- **Validation structure:** Split mode-line visual/preset checks into `scripts/prepared_layout_checks/mode_line_assets.py`; the general layout check is now within the repository's module size limit. The prepared-layout runner and repository structure guard both require the new module.
+- **CI:** Source/JVM workflow run `52257071081` completed successfully on commit `99f67bd58b63b77e313b29aa6579c7c3833d44f0`. It passed source validation, host-JVM tests, prepared-source integration, Android debug APK compilation, APK verification, checksum generation and artifact upload.
+- **Branch/version:** Active branch `0.0.8.8`; tracked `VERSION` remains `0.0.8.7` and CI uses an ephemeral `0.0.8.8` build version. `main` remains at `7641aefebc71881cd62c062c72cb4204a2c575f1`. No tag or release was created.
+- **Not yet verified:** Local FreeBSD build and real-phone acceptance, including keypress hit behavior at multiple row heights, profile/backup round-trip, animation smoothness, restricted fields and TalkBack. CI success does not replace device acceptance.
+- **Next:** Pull the current `.8.8` branch on the user's PC, run the local build gate with the temporary version file, then test the actual bottom-row keys at 100%, 120%, 150% and 180%, all layouts, custom actions, presets and accessibility.
