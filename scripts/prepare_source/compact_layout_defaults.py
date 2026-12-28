@@ -198,15 +198,8 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
             row_count = int(original_rows)
         except ValueError:
             fail(f"Invalid layoutRows value in {symbol_path}: {original_rows}")
-        symbol_mode_row = ET.Element("Row", {
-            keyboard_attr("keyHeight"): "44dp",
-            keyboard_attr("verticalGap"): "0px",
-        })
-        symbol_mode_row.append(ET.Element("Key", {
-            keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
-            keyboard_attr("keyWidth"): "100%p",
-            keyboard_attr("isModifier"): "true",
-        }))
+        from .mode_line_layout import create_mode_line_row
+        symbol_mode_row = create_mode_line_row()
         symbol_root.insert(0, symbol_mode_row)
         symbol_root.set(keyboard_attr("layoutRows"), str(row_count + 1))
         output_path = res_dir / "xml" / output_name
