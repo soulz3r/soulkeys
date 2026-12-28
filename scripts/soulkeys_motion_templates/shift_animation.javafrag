@@ -108,6 +108,17 @@
         return Math.max(1L, duration * 100L / speed);
     }
 
+    private long soulMotionDurationForSpeed(int localSpeed, long duration) {
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        if (prefs.getBoolean("soulkeys_reduce_motion", false)) return 1L;
+        int globalSpeed = Math.max(50, Math.min(150,
+                prefs.getInt("soulkeys_motion_speed", 100)));
+        int normalizedSpeed = Math.max(50, Math.min(200, localSpeed));
+        int speed = Math.max(25, Math.min(300, globalSpeed * normalizedSpeed / 100));
+        return Math.max(1L, duration * 100L / speed);
+    }
+
     private static int blendSoulMotionColor(int from, int to, float amount) {
         float p = Math.max(0.0f, Math.min(1.0f, amount));
         int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
