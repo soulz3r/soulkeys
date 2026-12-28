@@ -132,6 +132,7 @@ final class SoulKeysSettingsNavigation {
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)) return "Palette library";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)) return "Presets & custom palette";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) return "Keycap styling";
+        if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)) return "Key classes & overrides";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)) return "Keycap geometry";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL.equals(page)) return "Keycap fill & contrast";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)) return "Key typography";
