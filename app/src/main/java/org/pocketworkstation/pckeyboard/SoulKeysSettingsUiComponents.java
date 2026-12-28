@@ -84,8 +84,7 @@ final class SoulKeysSettingsUiComponents {
     }
 
     int dp(float value) {
-        return Math.round(value * host.getResources().getDisplayMetrics().density
-                * responsiveScale());
+        return Math.round(value * host.getResources().getDisplayMetrics().density);
     }
 
     float sp(float value) {
