@@ -576,8 +576,11 @@ if "if marker not in prepare_source:" in settings_check_source:
 
 practice_check_source = (CHECK_PACKAGE / "practice_input.py").read_text(
     encoding="utf-8")
-if '"SoulKeysModes.KEYCODE_MODE_LINE" not in ime_source' not in practice_check_source:
-    fail("prepared IME checks must verify the dedicated mode-line key")
+if ('"SoulKeysModes.modeLineComponentForKeyCode(primaryCode)" not in ime_source'
+        not in practice_check_source
+        or '"SoulKeysModes.keyCodeForModeLineComponent(" not in ime_source'
+        not in practice_check_source):
+    fail("prepared IME checks must verify the dedicated component-key dispatcher")
 for marker in (
         'keyboard_settings_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"',
         'private static final String MODE_LINE_SPACEBAR_MIGRATION_KEY',
