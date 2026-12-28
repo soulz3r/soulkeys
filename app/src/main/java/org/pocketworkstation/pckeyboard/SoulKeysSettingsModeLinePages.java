@@ -169,11 +169,18 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
-                .putInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
-                .putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")
-                .putInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75)
-                .putInt(SoulKeysModeLinePresets.BORDER_INSET_KEY, 0)
-                .putString(SoulKeysModeLinePresets.BORDER_COLOR_KEY, "accent")
+                .putInt(SoulKeysModeLinePresets.BORDER_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH)
+                .putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE)
+                .putInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY)
+                .putInt(SoulKeysModeLinePresets.BORDER_INSET_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_INSET)
+                .putString(SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR)
+                .putInt(SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS)
                 .putString(SoulKeysModeLinePresets.STYLE_KEY, preset.surface)
                 .putString("soulkeys_mode_line_accent", "theme")
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
@@ -370,17 +377,25 @@ final class SoulKeysSettingsModeLinePages {
         addModeLineChoices(section, "Border scope",
                 SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
                 new String[] {"row", "components", "none"},
-                new String[] {"Whole row", "Each component", "Off"}, "none");
+                new String[] {"Whole row", "Each component", "Off"},
+                SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE);
         addStepper(section, "Border width",
-                SoulKeysModeLinePresets.BORDER_KEY, 0, 3, 1, 0, " dp");
+                SoulKeysModeLinePresets.BORDER_KEY, 0, 3, 1,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH, " dp");
         addStepper(section, "Border opacity",
-                SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 10, 100, 5, 75, "%");
+                SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 10, 100, 5,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY, "%");
         addStepper(section, "Border inset",
-                SoulKeysModeLinePresets.BORDER_INSET_KEY, 0, 8, 1, 0, " dp");
+                SoulKeysModeLinePresets.BORDER_INSET_KEY, 0, 8, 1,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_INSET, " dp");
+        addStepper(section, "Border radius",
+                SoulKeysModeLinePresets.BORDER_RADIUS_KEY, 0, 16, 1,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS, " dp");
         addModeLineChoices(section, "Border color",
                 SoulKeysModeLinePresets.BORDER_COLOR_KEY,
                 new String[] {"accent", "muted", "text"},
-                new String[] {"Accent", "Muted", "Text"}, "accent");
+                new String[] {"Accent", "Muted", "Text"},
+                SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR);
     }
 
     private void addModeLineChoices(LinearLayout root, String title,
