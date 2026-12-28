@@ -1,6 +1,7 @@
 # SoulKeys roadmap
 
-**Current development milestone and public app version:** 0.0.8.7  
+**Current development branch:** `0.0.8.8` (internal development)  
+**Current public app version:** `0.0.8.7`  
 **Latest published pre-release:** [v0.0.8.6](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6)  
 **First complete product release target:** 0.1.0
 
