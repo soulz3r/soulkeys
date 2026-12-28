@@ -29,6 +29,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # The .8.8 branch uses an ephemeral build version; tracked VERSION remains .8.7 until release approval.
       - name: Select internal development validation version
         if: github.ref_name == '0.0.8.8' || github.head_ref == '0.0.8.8'
         shell: bash
