@@ -165,7 +165,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             vibrate();
             playKeyClick(primaryCode);
         }
-        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+        if (primaryCode == SoulKeysModes.keyCodeForModeLineComponent(
+                SoulKeysModeLine.ComponentId.LANGUAGE)) {
             mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();
         }
         mSoulKeysSoftInputAdapter.onPress(primaryCode, Integer.toString(primaryCode),
@@ -301,16 +302,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
-        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
-            long pressedAt = mSoulKeysGlobePressStartedAtMs;
-            mSoulKeysGlobePressStartedAtMs = 0L;
-            int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
-            if (suggestionIndex >= 0) {
-                executeSoulKeysModeLineSuggestion(suggestionIndex);
-                updateSoulKeysModeLine();
-                return;
-            }
-            if (isSoulKeysGlobeControlHit(x)) {
+        SoulKeysModeLine.ComponentId modeLineComponent =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (modeLineComponent != null) {
+            if (modeLineComponent == SoulKeysModeLine.ComponentId.LANGUAGE) {
+                long pressedAt = mSoulKeysGlobePressStartedAtMs;
+                mSoulKeysGlobePressStartedAtMs = 0L;
                 long pressDuration = pressedAt <= 0L ? 0L
                         : android.os.SystemClock.uptimeMillis() - pressedAt;
                 if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
@@ -319,9 +316,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     openSoulKeysSettingsPage(
                             SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
                 }
-            } else if (dispatchSoulKeysModeLineComponentAction(x)) {
-                updateSoulKeysModeLine();
-                return;
+            } else if (modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
+                if (suggestionIndex >= 0) {
+                    executeSoulKeysModeLineSuggestion(suggestionIndex);
+                }
+            } else {
+                executeSoulKeysModeLineComponentAction(modeLineComponent);
             }
             updateSoulKeysModeLine();
             return;
