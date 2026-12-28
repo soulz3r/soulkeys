@@ -134,13 +134,31 @@
                         SoulKeysModeLineConfig.DEFAULT_DENSITY),
                 modeLinePreferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)));
+        keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
         for (Keyboard.Key key : keyboard.getKeys()) {
-            if (key.codes == null || key.codes.length == 0
-                    || key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE) continue;
+            SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
+            if (componentId == null) continue;
+            SoulKeysModeLine.Component component = display.component(componentId);
             key.soulKeysModeLineDisplay = display;
-            key.label = "Mode-line controls. Tap globe to open SoulKeys settings; hold to open the Android keyboard picker.";
-            key.hint = display.hint;
-            key.altHint = display.detail;
-            view.invalidateKey(key);
+            key.label = component == null ? "" : component.value;
+            key.hint = soulKeysModeLineAccessibilityHint(componentId, modeLinePreferences);
+            key.altHint = componentId.key;
+            if (key.width > 0 && key.height > 0) {
+                view.invalidateKey(key);
+            }
         }
+    }
+
+    private String soulKeysModeLineAccessibilityHint(
+            SoulKeysModeLine.ComponentId component,
+            android.content.SharedPreferences preferences) {
+        if (component == SoulKeysModeLine.ComponentId.LANGUAGE) {
+            return "Tap to open SoulKeys mode-line settings. Hold to open Android keyboard picker.";
+        }
+        if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            return "Tap a command hint to execute that editor command.";
+        }
+        SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
+                preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
+        return action.label;
     }
