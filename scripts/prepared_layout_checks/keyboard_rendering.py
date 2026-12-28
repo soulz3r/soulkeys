@@ -302,6 +302,7 @@ for marker in (
     "SoulKeysKeyStyleOverrides.snapshot(soulPrefs)",
     "soulKeyStyleSnapshot.resolve(key)",
     "SoulKeysInteractionMotion.evaluatePress(",
+    "SoulKeysInteractionMotion.reusableFrame()",
     "soulKeyDrawRadius",
     "soulKeyStyle.borderWidth",
     "soulKeyStyle.labelColor",
