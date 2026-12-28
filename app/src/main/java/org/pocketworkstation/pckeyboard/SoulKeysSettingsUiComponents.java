@@ -331,8 +331,8 @@ final class SoulKeysSettingsUiComponents {
                 }
                 if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
                         && host.motionPreview != null) {
-                    String selected = host.prefs.getString(host.motionDemoKind, "fade");
-                    host.motionPreview.play(host.motionDemoKind, selected);
+                    String selectedMotion = host.prefs.getString(host.motionDemoKind, "fade");
+                    host.motionPreview.play(host.motionDemoKind, selectedMotion);
                 }
                 if (host.isAppearancePage(host.currentPage) && host.themePreviewView != null) {
                     host.themePreviewView.invalidate();
