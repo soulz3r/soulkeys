@@ -83,7 +83,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
             android.content.SharedPreferences preferences) {
         if (display == null || preferences == null || mKeys == null) return;
         SoulKeysModeLineConfig config =
-                SoulKeysModeLineConfig.fromPreferences(preferences);
+                SoulKeysModeLinePreferenceReader.fromPreferences(preferences);
         int horizontalInset = Math.max(0, Math.round(mHorizontalPad * 0.5f));
         int componentViewportWidth = Math.max(1, mDisplayWidth - horizontalInset * 2);
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
