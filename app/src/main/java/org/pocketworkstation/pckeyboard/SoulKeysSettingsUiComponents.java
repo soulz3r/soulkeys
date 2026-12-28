@@ -164,6 +164,8 @@ final class SoulKeysSettingsUiComponents {
     LinearLayout column() {
         LinearLayout view = new LinearLayout(host);
         view.setOrientation(LinearLayout.VERTICAL);
+        view.setClipChildren(false);
+        view.setClipToPadding(false);
         return view;
     }
 
@@ -172,6 +174,8 @@ final class SoulKeysSettingsUiComponents {
         LinearLayout card = column();
         card.setPadding(dp(16), dp(15), dp(16), dp(15));
         card.setBackground(surface(panelColor(), 18));
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(14);
@@ -199,7 +203,7 @@ final class SoulKeysSettingsUiComponents {
         button.setGravity(Gravity.CENTER);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         styleSettingsButton(button, primary, 13);
-        button.setPadding(dp(14), dp(10), dp(14), dp(10));
+        button.setPadding(dp(14), dp(4), dp(14), dp(4));
         button.setOnClickListener(listener);
         return button;
     }
