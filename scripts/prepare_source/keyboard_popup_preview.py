@@ -102,7 +102,17 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
     preview_style_anchor = "        mPreviewText.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),"
     if base_text.count(preview_style_anchor) != 1:
         fail("Could not locate the preview measurement point")
-    preview_style = """        String soulPreviewFont = soulPreviewPrefs.getString("soulkeys_preview_font", "system");
+    preview_style = """        int fixedPreviewWidth = Math.max(0, Math.min(96,
+                soulPreviewPrefs.getInt("soulkeys_preview_width", 0)));
+        if (fixedPreviewWidth > 0) {
+            int exactPreviewWidth = Math.round(fixedPreviewWidth * getResources().getDisplayMetrics().density);
+            mPreviewText.setMinWidth(exactPreviewWidth);
+            mPreviewText.setMaxWidth(exactPreviewWidth);
+        } else {
+            mPreviewText.setMinWidth(0);
+            mPreviewText.setMaxWidth(Integer.MAX_VALUE);
+        }
+        String soulPreviewFont = soulPreviewPrefs.getString("soulkeys_preview_font", "system");
         String soulPreviewFamily = "monospace".equals(soulPreviewFont) ? "monospace"
                 : ("serif".equals(soulPreviewFont) ? "serif" : "sans-serif");
         String soulPreviewWeight = soulPreviewPrefs.getString("soulkeys_preview_weight", "medium");
@@ -211,14 +221,10 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
     popup_dimensions_anchor = """        int popupWidth = Math.max(mPreviewText.getMeasuredWidth(), key.width
                 + mPreviewText.getPaddingLeft() + mPreviewText.getPaddingRight());
         final int popupHeight = mPreviewHeight;"""
-    popup_dimensions_replacement = """        int popupWidth = Math.max(mPreviewText.getMeasuredWidth(), key.width
-                + mPreviewText.getPaddingLeft() + mPreviewText.getPaddingRight());
-        int fixedPreviewWidth = Math.max(0, Math.min(96,
-                soulPreviewPrefs.getInt("soulkeys_preview_width", 0)));
-        if (fixedPreviewWidth > 0) {
-            popupWidth = Math.max(popupWidth,
-                    Math.round(fixedPreviewWidth * soulPreviewDensity));
-        }
+    popup_dimensions_replacement = """        int popupWidth = fixedPreviewWidth > 0
+                ? Math.round(fixedPreviewWidth * soulPreviewDensity)
+                : Math.max(mPreviewText.getMeasuredWidth(), key.width
+                        + mPreviewText.getPaddingLeft() + mPreviewText.getPaddingRight());
         final int popupHeight = Math.round(Math.max(32, Math.min(72,
                 soulPreviewPrefs.getInt("soulkeys_preview_height", 44)))
                 * soulPreviewDensity);"""
