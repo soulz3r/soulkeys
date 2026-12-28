@@ -136,6 +136,8 @@ final class SoulKeysThemePreviewView extends View {
         float originX = (width - renderedWidth) * 0.5f;
         float originY = (height - renderedHeight) * 0.5f;
 
+        SoulKeysKeyStyleOverrides.Snapshot styleSnapshot =
+                SoulKeysKeyStyleOverrides.snapshot(host.settingsPreferences());
         int base = SoulKeysTheme.background(theme);
         int functionColor = SoulKeysTheme.functionBackground(theme);
         int pressed = SoulKeysTheme.pressedBackground(theme);
@@ -193,15 +195,24 @@ final class SoulKeysThemePreviewView extends View {
             if (right <= left || bottom <= top) continue;
             bounds.set(left, top, right, bottom);
 
+            SoulKeysKeyStyleOverrides.Style keyStyle = styleSnapshot.resolve(key);
             boolean function = isFunctionKey(key);
-            int surface = keySurface(theme, key, function, base, functionColor,
-                    customFill, fillMode, functionTint);
+            int surface = base;
+            if ("accent".equals(keyStyle.fillMode)) surface = accent;
+            else if ("function".equals(keyStyle.fillMode)) surface = functionColor;
+            else if ("custom".equals(keyStyle.fillMode)) surface = keyStyle.fillColor;
+            else if (function) surface = blend(base, functionColor, functionTint);
             if (key.isCursor) surface = pressed;
-            float keyRadius = radiusFor(shape, bounds.width(), bounds.height(), configuredRadius);
+            float horizontalPadding = host.dp(keyStyle.paddingX);
+            float verticalPadding = host.dp(keyStyle.paddingY);
+            bounds.inset(horizontalPadding, verticalPadding);
+            if (bounds.width() <= 1.0f || bounds.height() <= 1.0f) continue;
+            float keyRadius = radiusFor(keyStyle.shape, bounds.width(), bounds.height(),
+                    host.dp(keyStyle.radius));
 
-            if (shadow > 0) {
+            if (keyStyle.shadow > 0) {
                 RectF shadowBounds = new RectF(bounds);
-                float shadowOffset = host.dp(shadow * 0.35f) / Math.max(0.5f, scaleY);
+                float shadowOffset = host.dp(keyStyle.shadow * 0.35f) / Math.max(0.5f, scale);
                 shadowBounds.offset(0.0f, shadowOffset);
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(Color.argb(68, 0, 0, 0));
@@ -211,13 +222,14 @@ final class SoulKeysThemePreviewView extends View {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(surface);
             canvas.drawRoundRect(bounds, keyRadius, keyRadius, paint);
-            if (borderWidth > 0) {
+            if (keyStyle.borderWidth > 0) {
                 RectF outline = new RectF(bounds);
-                float inset = border * 0.5f;
+                float outlineWidth = host.dp(keyStyle.borderWidth);
+                float inset = outlineWidth * 0.5f;
                 outline.inset(inset, inset);
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(border);
-                paint.setColor(blend(surface, functionColor, 0.55f));
+                paint.setStrokeWidth(outlineWidth);
+                paint.setColor(keyStyle.borderColor);
                 canvas.drawRoundRect(outline, Math.max(0.0f, keyRadius - inset),
                         Math.max(0.0f, keyRadius - inset), paint);
             }
@@ -227,20 +239,23 @@ final class SoulKeysThemePreviewView extends View {
             if (labelValue != null && labelValue.length() > 0) {
                 String label = labelValue.toString();
                 paint.setStyle(Paint.Style.FILL);
-                paint.setTypeface(typeface);
-                paint.setTextAlign("left".equals(alignment) ? Paint.Align.LEFT
-                        : ("right".equals(alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));
-                float labelSize = textSize * (label.length() > 3 ? 0.76f : 1.0f);
+                paint.setTypeface(keyTypeface(keyStyle.font, keyStyle.labelWeight));
+                paint.setTextAlign("left".equals(keyStyle.alignment) ? Paint.Align.LEFT
+                        : ("right".equals(keyStyle.alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));
+                float labelSize = textSize * keyStyle.labelScale / 100.0f
+                        * (label.length() > 3 ? 0.76f : 1.0f);
                 paint.setTextSize(labelSize);
                 paint.setColor(key.isCursor
-                        ? SoulKeysTheme.cursor(theme, labelColor) : labelColor);
-                paint.setAlpha(Math.round(labelOpacity * 2.55f));
+                        ? SoulKeysTheme.cursor(theme, keyStyle.labelColor) : keyStyle.labelColor);
+                paint.setAlpha(Math.round(keyStyle.labelOpacity * 2.55f));
                 Paint.FontMetrics metrics = paint.getFontMetrics();
                 float baseline = key.y + key.height * 0.5f
                         - (metrics.ascent + metrics.descent) * 0.5f
                         + host.dp(labelOffsetY) / Math.max(0.5f, scaleY);
-                float labelX = "left".equals(alignment) ? left + host.dp(3) / Math.max(0.5f, scaleX)
-                        : ("right".equals(alignment) ? right - host.dp(3) / Math.max(0.5f, scaleX)
+                float labelX = "left".equals(keyStyle.alignment)
+                        ? left + host.dp(3 + keyStyle.paddingX) / Math.max(0.5f, scale)
+                        : ("right".equals(keyStyle.alignment)
+                                ? right - host.dp(3 + keyStyle.paddingX) / Math.max(0.5f, scale)
                                 : key.x + key.width * 0.5f);
                 canvas.save();
                 canvas.clipRect(bounds);
