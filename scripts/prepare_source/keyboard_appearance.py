@@ -81,7 +81,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     replace_once(
         "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
         '''            paint.setColor(key.isCursor ? soulCursorColor : soulKeyStyle.labelColor);
-            paint.setAlpha(soulKeyStyle.labelOpacity * 255 / 100);''',
+            paint.setAlpha(soulPrefs.getBoolean("soulkeys_key_labels_visible", true)
+                    ? soulKeyStyle.labelOpacity * 255 / 100 : 0);''',
         "primary label color and opacity",
     )
 
