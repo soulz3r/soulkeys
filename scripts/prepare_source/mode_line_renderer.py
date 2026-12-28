@@ -116,6 +116,16 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         return width;
     }
 
+    private void recordSoulKeysModeLineHit(
+            Key key, SoulKeysModeLine.Component component, float left, float width,
+            String[] hitIds, float[] hitLefts, float[] hitRights, int[] hitCount) {
+        if (width <= 0.5f || hitCount[0] >= hitIds.length) return;
+        int target = hitCount[0]++;
+        hitIds[target] = component.id.key;
+        hitLefts[target] = key.x + left;
+        hitRights[target] = key.x + left + width;
+    }
+
     private void drawSoulKeysModeLineRegion(
             Canvas canvas, Key key, java.util.List<SoulKeysModeLine.Component> components,
             int region, float laneLeft, float laneWidth, float centerY,
@@ -171,16 +181,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 cursorX += width + gap;
                 continue;
             }
-            float hitLeft = key.x + cursorX;
-            float hitRight = hitLeft + width;
-            if (hitCount[0] < hitIds.length) {
-                int target = hitCount[0]++;
-                hitIds[target] = component.id.key;
-                hitLefts[target] = hitLeft;
-                hitRights[target] = hitRight;
-            }
-
             if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE) {
+                recordSoulKeysModeLineHit(key, component, cursorX, width,
+                        hitIds, hitLefts, hitRights, hitCount);
                 float radius = Math.min(4.3f * unit * scale, width * 0.19f);
                 float globeX = cursorX + radius + 1.5f * unit;
                 Paint globePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -210,7 +213,13 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                         component, unit, scale, accentColor, hintColor, theme);
                 float baseline = centerY - (paint.ascent() + paint.descent()) * 0.5f;
                 String fitted = fitSoulKeysModeLineText(component.value, paint, width);
-                if (!fitted.isEmpty()) canvas.drawText(fitted, cursorX, baseline, paint);
+                if (fitted.isEmpty()) {
+                    cursorX += width + gap;
+                    continue;
+                }
+                recordSoulKeysModeLineHit(key, component, cursorX, width,
+                        hitIds, hitLefts, hitRights, hitCount);
+                canvas.drawText(fitted, cursorX, baseline, paint);
             }
 
             if (separators && i + 1 < visible.size()) {
@@ -228,8 +237,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     }
 
     private void drawSoulKeysModeLine(
-            Canvas canvas, Key key, int paddingLeft, int paddingTop,
-            int accentColor, int hintColor, float density, String theme) {
+            Canvas canvas, Key key, int accentColor, int hintColor,
+            float density, String theme) {
         SoulKeysModeLine.Display display = key.soulKeysModeLineDisplay;
         if (display == null) return;
         float unit = Math.max(1.0f, density);
@@ -268,7 +277,6 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         float centerWidth = Math.max(0.0f, centerRight - centerLeft);
 
         canvas.save();
-        canvas.translate(key.x + paddingLeft, key.y + paddingTop);
         String[] hitIds = new String[display.components().size()];
         float[] hitLefts = new float[hitIds.length];
         float[] hitRights = new float[hitIds.length];
@@ -307,9 +315,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     branch = r'''
             if (key.codes != null && key.codes.length > 0
                     && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
-                canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);
-                drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
-                        soulAccentColor, soulHintColor, soulDensity, soulTheme);
+                drawSoulKeysModeLine(canvas, key, soulAccentColor,
+                        soulHintColor, soulDensity, soulTheme);
+                canvas.restore();
                 continue;
             }'''
     source = source.replace(color_anchor, color_anchor + "\n" + branch)

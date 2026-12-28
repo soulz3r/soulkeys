@@ -145,8 +145,21 @@ public final class SoulKeysModeLine {
             visibleValues.addAll(leftValues);
             visibleValues.addAll(centerValues);
             visibleValues.addAll(rightValues);
+            ArrayList<Component> configuredAll = new ArrayList<Component>(allComponents);
+            boolean customFound = false;
+            for (int i = 0; i < configuredAll.size(); i++) {
+                if (configuredAll.get(i).id == ComponentId.CUSTOM_TEXT) {
+                    configuredAll.set(i, new Component(
+                            ComponentId.CUSTOM_TEXT, config.customText()));
+                    customFound = true;
+                    break;
+                }
+            }
+            if (!customFound) {
+                configuredAll.add(new Component(ComponentId.CUSTOM_TEXT, config.customText()));
+            }
             return new Display(label, hint, detail, position, suggestions,
-                    allComponents, visibleValues, leftValues, centerValues, rightValues,
+                    configuredAll, visibleValues, leftValues, centerValues, rightValues,
                     config.density(), config.separators());
         }
 

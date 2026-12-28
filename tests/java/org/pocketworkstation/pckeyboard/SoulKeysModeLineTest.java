@@ -196,8 +196,10 @@ final class SoulKeysModeLineTest {
     private static void testActionsAndCustomization() {
         check("open_settings".equals(
                         SoulKeysModeLineConfig.defaults().action(
-                                SoulKeysModeLine.ComponentId.LANGUAGE)),
-                "language tap opens SoulKeys settings by default");
+                                SoulKeysModeLine.ComponentId.LANGUAGE))
+                        && java.util.Arrays.asList(SoulKeysModeLineConfig.actionIds())
+                                .contains("open_settings"),
+                "language tap opens SoulKeys settings by default and that action is rebindable");
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults()
                 .withAction(SoulKeysModeLine.ComponentId.MODE, "show_bindings")
                 .withAction(SoulKeysModeLine.ComponentId.POSITION, "goto_line")
@@ -209,7 +211,11 @@ final class SoulKeysModeLineTest {
                         && "goto_line".equals(
                                 config.action(SoulKeysModeLine.ComponentId.POSITION))
                         && config.separators()
-                        && "dev mode".equals(config.customText()),
+                        && "dev mode".equals(config.customText())
+                        && "dev mode".equals(SoulKeysModeLine.describe(
+                                "readline", false, false, "", false, false, "",
+                                false, false, false).withConfiguration(config)
+                                .componentText(SoulKeysModeLine.ComponentId.CUSTOM_TEXT)),
                 "components support independent tap actions, separators and custom labels");
 
         SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromSections(

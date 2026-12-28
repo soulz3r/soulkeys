@@ -589,11 +589,12 @@ for marker in ("leftComponents()", "centerComponents()", "rightComponents()"):
 for marker in ("moveTo(", "LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "ACTIONS_KEY"):
     if marker not in mode_line_config:
         fail("section configuration must support region reassignment and persistence: " + marker)
-for marker in ("drawSoulKeysModeLineRegion", "soulKeysModeLineHitIds"):
+for marker in ("drawSoulKeysModeLineRegion", "soulKeysModeLineHitIds",
+               "recordSoulKeysModeLineHit"):
     if marker not in mode_line_renderer:
         fail("the prepared renderer must draw and expose component hit regions: " + marker)
-if "canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);" not in mode_line_renderer:
-    fail("the mode-line draw branch must restore the outer per-key canvas transform")
+if "canvas.restore();\n                continue;" not in mode_line_renderer:
+    fail("the mode-line draw branch must close the keyboard renderer's per-key canvas save")
 for marker in ("soulKeysModeLineRegionNaturalWidth", "float compression",
                "float centerWidth", "contentRight - rightWidth"):
     if marker not in mode_line_renderer:
