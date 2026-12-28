@@ -97,6 +97,12 @@ public final class SoulKeysInteractionMotion {
         return !reduceMotion && style != null && !"off".equals(style);
     }
 
+    public static boolean isEasingStyle(String id) {
+        return "system".equals(id) || "linear".equals(id)
+                || "accelerate".equals(id) || "decelerate".equals(id)
+                || "bounce".equals(id) || "overshoot".equals(id);
+    }
+
     public static long pressDurationMillis(String style, boolean pressing) {
         if ("impact".equals(style)) return pressing ? 58L : 132L;
         if ("soft".equals(style)) return pressing ? 118L : 146L;
