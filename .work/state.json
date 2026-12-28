@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "repository": "soulz3r/soulkeys",
-  "authorized_branch": "0.0.8.7",
+  "authorized_branch": "0.0.8.8",
   "public_version_ceiling": "0.1.0",
   "current_public_version": "0.0.8.7",
-  "status": "active_roadmap",
+  "status": "active_development",
   "requested_duration_hours": 12,
   "started_at": "2026-12-28T00:25:44+06:00",
   "target_ends_at": "2026-12-28T12:25:44+06:00",
@@ -12,13 +12,14 @@
   "current_task_id": "0.1.0-01",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Continue the 0.1.0-01 baseline audit on branch 0.0.8.7, then proceed through the dependency-ordered roadmap.",
-  "last_checkpoint_at": "2026-12-28T12:14:00+06:00",
+  "next_action": "Continue the 0.1.0 roadmap on 0.0.8.8, starting with the mode-line interaction/action architecture; do not call 0.0.8.7 release-ready until its required tests and device acceptance are complete.",
+  "last_checkpoint_at": "2026-12-28T12:18:00+06:00",
   "session_continuation_required": false,
   "limitations": [
     "Repository files cannot keep a ChatGPT session alive or autonomously restart it.",
     "The 12-hour target is a work-window goal, not a guarantee of uninterrupted execution.",
     "Do not claim the target was met unless elapsed time is known.",
-    "Physical-device testing must be performed on an actual device and reported separately."
+    "Physical-device testing must be performed on an actual device and reported separately.",
+    "Branch 0.0.8.8 is a development branch based on 0.0.8.7; VERSION remains 0.0.8.7 until an explicitly approved release-ready version bump."
   ]
 }
