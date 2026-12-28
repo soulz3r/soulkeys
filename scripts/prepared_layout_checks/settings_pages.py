@@ -71,7 +71,9 @@ for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
                "SoulKeysModeLinePresets.HEIGHT_KEY",
                "SoulKeysModeLinePreviewView",
                "CUSTOM_TEXT_KEY",
-               "Custom text"):
+               "Custom text", "chooseTapAction",
+               "SoulKeysModeLineActions.actionFor",
+               "SoulKeysModeLineActions.withAction", "setItems(labels"):
 
     if marker not in mode_line_pages_source:
         sys.exit("Mode-line Settings page is missing customization support: " + marker)
@@ -468,7 +470,9 @@ for marker in ("ORDER_KEY", "VISIBILITY_KEY", "DENSITY_KEY", "withVisibility", "
 profile_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
 profile_store_source = profile_store_path.read_text(encoding="utf-8")
 for marker in ("captureModeLineProfile", "copyModeLineProfile",
-               "applyModeLineProfile", "deleteModeLineProfile"):
+               "applyModeLineProfile", "deleteModeLineProfile",
+               'value.put("actions", SoulKeysModeLineActions.normalizeStorage',
+               'value.optString("actions", "")'):
     if marker not in profile_store_source:
         sys.exit("Mode-line profile persistence is missing: " + marker)
 
@@ -477,6 +481,7 @@ backup_source = backup_path.read_text(encoding="utf-8")
 for marker in ("SoulKeysModeLineConfig.ORDER_KEY",
                "SoulKeysModeLineConfig.VISIBILITY_KEY",
                "SoulKeysModeLineConfig.PROFILE_MAP_KEY",
-               "SoulKeysModeLineConfig.DENSITY_KEY"):
+               "SoulKeysModeLineConfig.DENSITY_KEY",
+               "SoulKeysModeLineActions.STORAGE_KEY"):
     if marker not in backup_source:
         sys.exit("Mode-line backup/restore is missing: " + marker)
