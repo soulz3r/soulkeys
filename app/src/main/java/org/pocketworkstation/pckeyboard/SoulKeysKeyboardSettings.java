@@ -12,6 +12,7 @@ public final class SoulKeysKeyboardSettings {
             "soulkeys_mode_line_spacebar_removed_0_0_8_7";
 
     public static final String[] STRING_KEYS = {
+        "soulkeys_theme", "soulkeys_key_font", "soulkeys_press_animation",
         "soulkeys_key_shape", "soulkeys_key_fill", "soulkeys_key_fill_custom_color",
         "soulkeys_key_label_weight",
         "soulkeys_key_label_color", "soulkeys_key_label_alignment",
@@ -22,6 +23,10 @@ public final class SoulKeysKeyboardSettings {
     };
 
     public static final String[] INTEGER_KEYS = {
+        "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_border_width",
+        "soulkeys_function_key_tint", "soulkeys_key_label_scale",
+        "soulkeys_press_speed", "soulkeys_press_intensity", "soulkeys_motion_speed",
+        "soulkeys_popup_speed",
         "soulkeys_key_shadow", "soulkeys_key_fill_opacity", "soulkeys_key_label_opacity",
         "soulkeys_key_label_offset_y", "soulkeys_hint_scale", "soulkeys_hint_opacity",
         "soulkeys_hint_offset_x", "soulkeys_hint_offset_y", "soulkeys_repeat_start_delay",
@@ -29,7 +34,7 @@ public final class SoulKeysKeyboardSettings {
     };
 
     public static final String[] BOOLEAN_KEYS = {
-        "soulkeys_key_labels_visible", "soulkeys_hint_visible",
+        "soulkeys_reduce_motion", "soulkeys_key_labels_visible", "soulkeys_hint_visible",
         "soulkeys_sound_characters", "soulkeys_sound_space",
         "soulkeys_sound_delete", "soulkeys_sound_enter",
         "soulkeys_sound_modifiers", "soulkeys_sound_function"
@@ -38,6 +43,9 @@ public final class SoulKeysKeyboardSettings {
     private SoulKeysKeyboardSettings() { }
 
     private static String defaultString(String key) {
+        if ("soulkeys_theme".equals(key)) return "phosphor";
+        if ("soulkeys_key_font".equals(key)) return "system";
+        if ("soulkeys_press_animation".equals(key)) return "spring";
         if ("soulkeys_key_shape".equals(key)) return "rounded";
         if ("soulkeys_key_fill".equals(key)) return "theme";
         if ("soulkeys_key_fill_custom_color".equals(key)) return "#202C24";
@@ -56,6 +64,12 @@ public final class SoulKeysKeyboardSettings {
     }
 
     private static int defaultInt(String key) {
+        if ("soulkeys_key_radius".equals(key)) return 10;
+        if ("soulkeys_key_gap".equals(key)) return 2;
+        if ("soulkeys_key_label_scale".equals(key)) return 100;
+        if ("soulkeys_press_speed".equals(key) || "soulkeys_press_intensity".equals(key)
+                || "soulkeys_motion_speed".equals(key) || "soulkeys_popup_speed".equals(key)
+                || "soulkeys_function_key_tint".equals(key)) return 100;
         if ("soulkeys_key_fill_opacity".equals(key)) return 100;
         if ("soulkeys_key_label_opacity".equals(key)
                 || "soulkeys_hint_opacity".equals(key)) return 100;
@@ -66,7 +80,7 @@ public final class SoulKeysKeyboardSettings {
     }
 
     private static boolean defaultBoolean(String key) {
-        return true;
+        return !"soulkeys_reduce_motion".equals(key);
     }
 
     private static int clamp(int value, int min, int max) {
@@ -74,6 +88,14 @@ public final class SoulKeysKeyboardSettings {
     }
 
     public static String normalizeString(String key, String value) {
+        if ("soulkeys_theme".equals(key))
+            return SoulKeysTheme.isValid(value) ? value : "phosphor";
+        if ("soulkeys_key_font".equals(key))
+            return oneOf(value, "system", "system", "sans", "serif", "monospace");
+        if ("soulkeys_press_animation".equals(key)) {
+            if ("off".equals(value)) return "off";
+            return SoulKeysInteractionMotion.isPressStyle(value) ? value : "spring";
+        }
         if (SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY.equals(key)
                 || SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY.equals(key))
             return SoulKeysKeyStyleOverrides.normalizeJson(key, value);
@@ -112,6 +134,14 @@ public final class SoulKeysKeyboardSettings {
     }
 
     public static int normalizeInt(String key, int value) {
+        if ("soulkeys_key_radius".equals(key)) return clamp(value, 0, 24);
+        if ("soulkeys_key_gap".equals(key)) return clamp(value, 0, 6);
+        if ("soulkeys_key_border_width".equals(key)) return clamp(value, 0, 4);
+        if ("soulkeys_key_label_scale".equals(key)) return clamp(value, 60, 150);
+        if ("soulkeys_function_key_tint".equals(key)) return clamp(value, 0, 100);
+        if ("soulkeys_press_speed".equals(key) || "soulkeys_press_intensity".equals(key)
+                || "soulkeys_motion_speed".equals(key) || "soulkeys_popup_speed".equals(key))
+            return clamp(value, 50, 150);
         if ("soulkeys_key_fill_opacity".equals(key)) return clamp(value, 0, 100);
         if ("soulkeys_key_shadow".equals(key)) return clamp(value, 0, 8);
         if ("soulkeys_key_label_opacity".equals(key)) return clamp(value, 10, 100);
