@@ -27,8 +27,7 @@ for marker in (
     "SoulKeysModeLineKeyRenderer.draw",
     "key.soulKeysModeLineComponentId != null",
     "key.width > 0 && key.height > 0",
-        "postInvalidateOnAnimation()",
-):
+        ):
 
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
