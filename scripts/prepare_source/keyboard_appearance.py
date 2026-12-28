@@ -127,7 +127,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     source = source.replace(
         hint_x_anchor,
         '''int x = "left".equals(soulHintAlignment)
-                            ? padding.left + hintEdgeInset : key.width - padding.right - Math.round(soulKeyStyle.paddingX * soulDensity) - hintEdgeInset;''',
+                            ? padding.left + Math.round(soulKeyStyle.paddingX * soulDensity) + hintEdgeInset
+                            : key.width - padding.right - Math.round(soulKeyStyle.paddingX * soulDensity) - hintEdgeInset;''',
     )
 
     replace_once(
