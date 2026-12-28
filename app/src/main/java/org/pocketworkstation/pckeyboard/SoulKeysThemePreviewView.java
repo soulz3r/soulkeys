@@ -126,12 +126,15 @@ final class SoulKeysThemePreviewView extends View {
 
         float modelWidth = Math.max(1.0f, keyboard.getMinWidth());
         float modelHeight = Math.max(1.0f, keyboard.getHeight());
-        float horizontalInset = host.dp(3);
-        float verticalInset = host.dp(3);
-        float availableWidth = Math.max(1.0f, width - horizontalInset * 2.0f);
-        float availableHeight = Math.max(1.0f, height - verticalInset * 2.0f);
-        float scaleX = availableWidth / modelWidth;
-        float scaleY = availableHeight / modelHeight;
+        float previewInset = host.dp(3);
+        float availableWidth = Math.max(1.0f, width - previewInset * 2.0f);
+        float availableHeight = Math.max(1.0f, height - previewInset * 2.0f);
+        float scale = Math.min(availableWidth / modelWidth,
+                availableHeight / modelHeight);
+        float renderedWidth = modelWidth * scale;
+        float renderedHeight = modelHeight * scale;
+        float originX = (width - renderedWidth) * 0.5f;
+        float originY = (height - renderedHeight) * 0.5f;
 
         int base = SoulKeysTheme.background(theme);
         int functionColor = SoulKeysTheme.functionBackground(theme);
@@ -178,8 +181,8 @@ final class SoulKeysThemePreviewView extends View {
         RectF bounds = new RectF();
 
         canvas.save();
-        canvas.translate(horizontalInset, verticalInset);
-        canvas.scale(scaleX, scaleY);
+        canvas.translate(originX, originY);
+        canvas.scale(scale, scale);
 
         for (Keyboard.Key key : keyboard.getKeys()) {
             if (key == null || key.width <= 0 || key.height <= 0) continue;
