@@ -124,7 +124,7 @@ final class SoulKeysModeLinePreviewView extends View {
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
                 display, config, Math.max(1, Math.round(deck.width() - 8.0f * unit)),
                 density, widthPercent, gapDp);
-        int rowBase = Math.max(20, Math.round(23.0f * unit));
+        int rowBase = Math.max(20, Math.round(30.0f * unit));
         float rowHeight = Math.min(deck.height() - 4.0f * unit,
                 rowBase * Math.max(100, Math.min(180, heightPercent)) / 100.0f);
         float rowTop = deck.centerY() - rowHeight * 0.5f;
