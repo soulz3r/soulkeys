@@ -244,6 +244,27 @@ final class SoulKeysModeLineTest {
                         && defaults.centerStorage().startsWith("prefix,")
                         && defaults.rightStorage().endsWith("language"),
                 "each section has an independent stable storage representation");
+
+        SoulKeysModeLineConfig sectionConfig =
+                SoulKeysModeLineConfig.fromSectionStorage(
+                        "status,mode", "search,prefix", "language,position",
+                        "mode,status,position", 1);
+        check(sectionConfig.sections().left().get(0) == SoulKeysModeLine.ComponentId.STATUS
+                        && sectionConfig.sections().center().get(0)
+                                == SoulKeysModeLine.ComponentId.SEARCH
+                        && sectionConfig.sections().right().get(0)
+                                == SoulKeysModeLine.ComponentId.POSITION
+                        && sectionConfig.rightStorage().endsWith("language"),
+                "the primary configuration loads and exposes the three independent sections");
+        SoulKeysModeLineConfig sectionChanged =
+                sectionConfig.withSections(sectionConfig.sections().moveTo(
+                        SoulKeysModeLine.ComponentId.MODE,
+                        SoulKeysModeLineSections.Region.CENTER));
+        check(sectionChanged.sections().regionOf(SoulKeysModeLine.ComponentId.MODE)
+                        == SoulKeysModeLineSections.Region.CENTER
+                        && sectionChanged.isVisible(SoulKeysModeLine.ComponentId.MODE)
+                        && sectionChanged.density() == 1,
+                "section changes preserve component visibility and independent density");
     }
 
     private static void testPresetCatalog() {
