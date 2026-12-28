@@ -82,15 +82,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
             SoulKeysModeLine.Display display,
             android.content.SharedPreferences preferences) {
         if (display == null || preferences == null || mKeys == null) return;
-        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
-                preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ORDER),
-                preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
-                preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
-                preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
+        SoulKeysModeLineConfig config =\n                SoulKeysModeLineConfig.fromPreferences(preferences);
         int horizontalInset = Math.max(0, Math.round(mHorizontalPad * 0.5f));
         int componentViewportWidth = Math.max(1, mDisplayWidth - horizontalInset * 2);
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
