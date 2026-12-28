@@ -16,7 +16,6 @@ public final class SoulKeysModeLineActions {
         OPEN_ENGINE_SETTINGS("open_engine_settings", "Open editing behaviour settings"),
         OPEN_MODE_LINE_SETTINGS("open_mode_line_settings", "Open mode-line settings"),
         OPEN_APPEARANCE_SETTINGS("open_appearance_settings", "Open appearance settings"),
-        OPEN_CHARACTER_PANEL("open_character_panel", "Open emoji / character panel"),
         OPEN_KEYBOARD_PICKER("open_keyboard_picker", "Open Android keyboard picker");
 
         public final String id;
