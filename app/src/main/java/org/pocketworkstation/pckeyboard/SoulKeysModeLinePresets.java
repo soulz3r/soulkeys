@@ -173,7 +173,7 @@ public final class SoulKeysModeLinePresets {
         switch (id) {
         case "neovim": return "Minmax Phosphor · mode, state and cursor · plain separators";
         case "lualine": return "Lualine-inspired · engine, layout and cursor · flat separators";
-        case "cursorline": return "Right-aligned cursor status · clean monochrome";
+        case "cursorline": return "Cursor-first statusline · clean monochrome";
         case "phosphor": return "CRT phosphor · beveled keys · soft glow";
         case "minimal": return "Quiet monochrome · square keys · no motion";
         case "vimline": return "Amber modal rail · clipped caps · pulse";
@@ -183,7 +183,7 @@ public final class SoulKeysModeLinePresets {
         case "focus": return "Rose focus pills · centered composition";
         case "compact": return "Tight graphite controls · low profile";
         case "wide": return "Ocean-wide keys · generous spacing";
-        case "centered": return "Mint glass capsules · centered";
+        case "centered": return "Mint glass segments · anchored sections";
         case "split": return "Sunset split deck · angular caps";
         case "left-rail": return "Steel controls · left anchored";
         case "right-rail": return "Paper rail · right anchored";
