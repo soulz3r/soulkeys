@@ -189,7 +189,7 @@ final class SoulKeysSettingsModeLinePages {
             item.setPadding(host.dp(4), host.dp(2), 0, host.dp(3));
 
             Switch visible = new Switch(host);
-            visible.setText(componentLabel(id) + " · Tap: " + actionLabel(config.action(id)));
+            visible.setText(componentLabel(id));
             visible.setTextColor(host.textColor());
             visible.setTextSize(13);
             visible.setChecked(config.isVisible(id));
@@ -197,7 +197,15 @@ final class SoulKeysSettingsModeLinePages {
                     saveModeLineConfig(currentModeLineConfig()
                             .withVisibility(componentId, checked)));
             item.addView(visible, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+
+            TextView tapSummary = host.text(
+                    "Tap action: " + actionLabel(config.action(id)), 11, host.mutedColor());
+            LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            summaryParams.leftMargin = host.dp(3);
+            summaryParams.bottomMargin = host.dp(3);
+            item.addView(tapSummary, summaryParams);
 
             LinearLayout controls = new LinearLayout(host);
             controls.setOrientation(LinearLayout.HORIZONTAL);

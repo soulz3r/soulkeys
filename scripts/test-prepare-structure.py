@@ -616,7 +616,7 @@ mode_line_settings = (ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard
     encoding="utf-8")
 for marker in ("addPresets(root)", "addRegion(root", "showRegionPicker",
                "showActionPicker", "withVisibility", "withDensity",
-               "withSeparators", "showCustomTextEditor"):
+               "withSeparators", "showCustomTextEditor", "Tap action:"):
     if marker not in mode_line_settings:
         fail("mode-line Settings must expose the complete component editor: " + marker)
 if "ROW ALIGNMENT" in mode_line_settings:
