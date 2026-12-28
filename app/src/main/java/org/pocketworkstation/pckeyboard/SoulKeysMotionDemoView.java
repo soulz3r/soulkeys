@@ -57,6 +57,7 @@ import android.widget.TextView;
         private String keyStyleClass;
         private String keyStyleLabel;
         private int keyStyleSpeed = -1;
+        private SoulKeysKeyStyleOverrides.Style resolvedKeyStyle;
 
         SoulKeysMotionDemoView(SoulKeysSettingsActivity host) {
             super(host);
@@ -72,12 +73,8 @@ import android.widget.TextView;
         void playKeyStyle(String keyClass, String keyLabel) {
             keyStyleClass = keyClass;
             keyStyleLabel = keyLabel;
-            SoulKeysKeyStyleOverrides.Style resolved =
-                    SoulKeysKeyStyleOverrides.snapshot(host.settingsPreferences())
-                            .resolve(keyClass, keyLabel);
-            keyStyleSpeed = resolved.pressSpeed;
             host.motionDemoKind = "soulkeys_press_animation";
-            play("soulkeys_press_animation", resolved.pressAnimation);
+            play("soulkeys_press_animation", null);
         }
 
         private long pressDownDuration(String selectedStyle) {
@@ -147,13 +144,16 @@ import android.widget.TextView;
                 keyStyleClass = null;
                 keyStyleLabel = null;
                 keyStyleSpeed = -1;
-            } else if (keyStyleClass == null) {
-                keyStyleClass = "letter";
-                SoulKeysKeyStyleOverrides.Style resolved =
-                        SoulKeysKeyStyleOverrides.snapshot(host.settingsPreferences())
-                                .resolve(keyStyleClass, null);
-                keyStyleSpeed = resolved.pressSpeed;
-                nextStyle = resolved.pressAnimation;
+                resolvedKeyStyle = null;
+            } else {
+                if (keyStyleClass == null) {
+                    keyStyleClass = "letter";
+                    keyStyleLabel = null;
+                }
+                resolvedKeyStyle = SoulKeysKeyStyleOverrides.snapshot(
+                        host.settingsPreferences()).resolve(keyStyleClass, keyStyleLabel);
+                keyStyleSpeed = resolvedKeyStyle.pressSpeed;
+                nextStyle = resolvedKeyStyle.pressAnimation;
             }
             style = nextStyle == null ? "off" : nextStyle;
             stop();
@@ -218,7 +218,7 @@ import android.widget.TextView;
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             renderer.draw(canvas, host.currentTheme(), getWidth(), getHeight(),
-                    kind, style, progress, keyStyleClass, keyStyleLabel);
+                    kind, style, progress, resolvedKeyStyle, keyStyleClass, keyStyleLabel);
         }
 
     }
