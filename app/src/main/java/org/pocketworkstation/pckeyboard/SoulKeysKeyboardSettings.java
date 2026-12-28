@@ -16,7 +16,9 @@ public final class SoulKeysKeyboardSettings {
         "soulkeys_key_label_weight",
         "soulkeys_key_label_color", "soulkeys_key_label_alignment",
         "soulkeys_key_label_custom_color", "soulkeys_hint_font", "soulkeys_hint_weight",
-        "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color"
+        "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color",
+        SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY,
+        SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY
     };
 
     public static final String[] INTEGER_KEYS = {
@@ -47,6 +49,8 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_hint_color".equals(key)) return "theme";
         if ("soulkeys_hint_alignment".equals(key)) return "right";
         if ("soulkeys_hint_custom_color".equals(key)) return "#777D99";
+        if (SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY.equals(key)
+                || SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY.equals(key)) return "{}";
         return "";
     }
 
@@ -68,6 +72,9 @@ public final class SoulKeysKeyboardSettings {
     }
 
     public static String normalizeString(String key, String value) {
+        if (SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY.equals(key)
+                || SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY.equals(key))
+            return SoulKeysKeyStyleOverrides.normalizeJson(key, value);
         if ("soulkeys_key_shape".equals(key))
             return oneOf(value, "rounded", "rounded", "square", "pill");
         if ("soulkeys_key_fill".equals(key))
