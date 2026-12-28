@@ -176,16 +176,25 @@ for marker in (
 ):
     if marker not in renderer_java:
         sys.exit(f"Component renderer is missing optional visual behavior: {marker}")
-if ('BORDER_KEY, 0' not in renderer_java
-        or 'BORDER_SCOPE_KEY, "none"' not in renderer_java
-        or 'BORDER_KEY, 0' not in preview_java
-        or 'BORDER_SCOPE_KEY, "none"' not in preview_java
-        or '.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0)' not in mode_line_settings
-        or '.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")' not in mode_line_settings
-        or "migrateModeLineBorderDefaults(preferences)" not in preferences
-        or "borderless_default_v1" not in preferences
-        or 'putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")' not in preferences):
-    sys.exit("Mode-line borders must default to Off in the live renderer, preview and new presets.")
+if ("DEFAULT_BORDER_WIDTH" not in renderer_java
+        or "DEFAULT_BORDER_SCOPE" not in renderer_java
+        or "DEFAULT_BORDER_OPACITY" not in renderer_java
+        or "DEFAULT_BORDER_COLOR" not in renderer_java
+        or "BORDER_RADIUS_KEY" not in renderer_java
+        or "borderRadius * unit" not in renderer_java
+        or "DEFAULT_BORDER_WIDTH" not in preview_java
+        or "DEFAULT_BORDER_SCOPE" not in preview_java
+        or "DEFAULT_BORDER_COLOR" not in preview_java
+        or "BORDER_RADIUS_KEY" not in preview_java
+        or "borderRadiusDp * unit" not in preview_java
+        or "DEFAULT_BORDER_WIDTH" not in mode_line_settings
+        or "DEFAULT_BORDER_SCOPE" not in mode_line_settings
+        or "DEFAULT_BORDER_COLOR" not in mode_line_settings
+        or "BORDER_RADIUS_KEY" not in mode_line_settings
+        or "border_defaults_v2" not in preferences
+        or "DEFAULT_BORDER_WIDTH" not in preferences
+        or "DEFAULT_BORDER_COLOR" not in preferences):
+    sys.exit("Mode-line border defaults must be enabled and muted, with an independent corner radius.")
 
 for marker in (
     "BORDER_SCOPE_KEY",
@@ -258,7 +267,7 @@ for key in ("LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "CONFIG_VERSION_KEY"):
 
 for key in (
     "BORDER_SCOPE_KEY", "BORDER_OPACITY_KEY", "BORDER_INSET_KEY",
-    "BORDER_COLOR_KEY", "RIGHT_GAP_KEY", "RIGHT_INSET_KEY",
+    "BORDER_RADIUS_KEY", "BORDER_COLOR_KEY", "RIGHT_GAP_KEY", "RIGHT_INSET_KEY",
     "RIGHT_POSITION_FORMAT_KEY", "RIGHT_LANGUAGE_STYLE_KEY",
     "RIGHT_GLOBE_SCALE_KEY", "RIGHT_DIVIDER_KEY",
 ):
