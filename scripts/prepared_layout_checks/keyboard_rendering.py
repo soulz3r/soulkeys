@@ -303,7 +303,10 @@ for marker in (
     "soulKeyStyleSnapshot.resolve(key)",
     "SoulKeysInteractionMotion.evaluatePress(",
     "SoulKeysInteractionMotion.reusableFrame()",
-    'soulPrefs.getBoolean("soulkeys_reduce_motion", false) ? "off"',
+    "soulKeyStyle.pressAnimation",
+    "soulKeyStyle.pressIntensity",
+    "soulKeyStyle.pressSpeed",
+    "soulKeyStyle.pressColor",
     "SoulKeysInteractionMotion.isAnimationEnabled(style,",
     "soulKeyDrawRadius",
     "soulKeyStyle.borderWidth",
@@ -328,3 +331,27 @@ for marker in (
 ):
     if marker not in view_source:
         sys.exit("Live keyboard customization/motion integration is missing: " + marker)
+
+preview_renderer_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
+if not preview_renderer_path.is_file():
+    sys.exit("Missing the live-keypress Settings preview renderer.")
+preview_renderer_source = preview_renderer_path.read_text(encoding="utf-8")
+for marker in (
+        "SoulKeysKeyStyleOverrides.snapshot(prefs).resolve(keyClass, keyLabel)",
+        "SoulKeysInteractionMotion.evaluatePress(animation, press",
+        "keyStyle.pressIntensity",
+        "keyStyle.pressSpeed",
+        "keyStyle.pressColor"):
+    if marker not in preview_renderer_source:
+        sys.exit("Keypress preview is disconnected from live key styling: " + marker)
+
+key_style_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java").read_text(encoding="utf-8")
+for marker in (
+        "public String pressAnimation;",
+        "public int pressIntensity;",
+        "public int pressSpeed;",
+        "public int pressColor;",
+        "public Style resolve(String keyClass, String keyLabel)"):
+    if marker not in key_style_source:
+        sys.exit("Per-key press customization model is incomplete: " + marker)
+
