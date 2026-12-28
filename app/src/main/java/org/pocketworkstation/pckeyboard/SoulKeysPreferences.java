@@ -37,15 +37,20 @@ public final class SoulKeysPreferences {
     }
 
     private static void migrateModeLineDefaults(SharedPreferences preferences) {
+        String migrationKey = "soulkeys_mode_line_statusline_default_migrated";
+        if (preferences.getBoolean(migrationKey, false)) return;
         String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
-        if (preset != null && !"phosphor".equals(preset)) return;
+        if (preset != null && !"phosphor".equals(preset) && !"neovim".equals(preset)) {
+            preferences.edit().putBoolean(migrationKey, true).apply();
+            return;
+        }
         preferences.edit()
                 .putString(SoulKeysModeLinePresets.PRESET_KEY, "neovim")
                 .putString(SoulKeysModeLineConfig.ORDER_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ORDER)
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY,
                         SoulKeysModeLineConfig.DEFAULT_VISIBLE)
-                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, 1)
+                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, 0)
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, 0)
                 .putInt(SoulKeysModeLinePresets.WIDTH_KEY, 100)
                 .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, 24)
@@ -63,6 +68,7 @@ public final class SoulKeysPreferences {
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
                 .putString("soulkeys_mode_line_accent", "theme")
+                .putBoolean(migrationKey, true)
                 .apply();
     }
 

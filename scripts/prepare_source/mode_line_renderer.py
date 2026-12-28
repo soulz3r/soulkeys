@@ -354,7 +354,10 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             float textPadding = pill ? 9.0f * unit * scale : 0.0f;
             String fitted = fitSoulKeysModeLineText(
                     component.value, paint, Math.max(0.0f, width - textPadding));
-            if (fitted.isEmpty()) continue;
+            if (fitted.isEmpty()) {
+                cursorX += width + gap;
+                continue;
+            }
             float textBaseline = centerY - (paint.ascent() + paint.descent()) * 0.5f;
             if (pill) {
                 RectF pillBounds = new RectF(cursorX, centerY - 8.0f * unit * scale,

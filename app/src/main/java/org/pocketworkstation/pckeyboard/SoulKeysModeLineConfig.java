@@ -14,10 +14,10 @@ public final class SoulKeysModeLineConfig {
     public static final String ALIGNMENT_KEY = "soulkeys_mode_line_alignment";
     public static final String PROFILE_MAP_KEY = "soulkeys_mode_line_profile_map";
     public static final String DEFAULT_ORDER =
-            "engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,mode,status,language";
+            "mode,status,engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,language";
     public static final String DEFAULT_VISIBLE =
-            "engine,layout,detail,selection,search,prefix,modifiers,position,suggestions";
-    public static final int DEFAULT_DENSITY = 1;
+            "mode,status,position";
+    public static final int DEFAULT_DENSITY = 0;
     public static final int DEFAULT_ALIGNMENT = 0;
 
     private static final SoulKeysModeLine.ComponentId[] COMPONENTS = {

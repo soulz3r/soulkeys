@@ -49,17 +49,17 @@ default_visible_match = re.search(
 if default_visible_match is None:
     sys.exit("Mode-line component defaults are missing.")
 default_visible = set(default_visible_match.group(1).split(","))
-if default_visible.intersection({"brand", "mode", "status"}):
-    sys.exit("The default mode line must not show a brand/mode icon, READY state or language icon.")
-if not {"engine", "detail", "selection", "search", "prefix",
-        "modifiers", "position", "suggestions"}.issubset(default_visible):
-    sys.exit("The default mode line must expose its live contextual components.")
+if default_visible.intersection({"brand", "engine", "layout", "detail", "suggestions",
+        "selection", "search", "prefix", "modifiers", "custom", "language"}):
+    sys.exit("The default Neovim statusline must stay minimal and omit advanced context.")
+if not {"mode", "status", "position"}.issubset(default_visible):
+    sys.exit("The default mode line must expose its mode, live state and cursor position.")
 preset_default_match = re.search(
     r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_presets_source
 )
-if preset_default_match is None or set(preset_default_match.group(1).split(",")).intersection(
-        {"brand", "mode", "status"}):
-    sys.exit("The default Neovim preset must preserve the icon-free, status-free layout.")
+if preset_default_match is None or not {"mode", "status", "position"}.issubset(
+        set(preset_default_match.group(1).split(","))):
+    sys.exit("The default Neovim preset must expose mode, live state and cursor position.")
 if ('p("neovim", "Neovim"' not in mode_line_presets_source
         or 'p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets_source):
     sys.exit("The Neovim preset must be the canonical simple default.")
@@ -68,8 +68,14 @@ preset_count = sum(
     1 for line in mode_line_presets_source.splitlines()
     if line.lstrip().startswith('p("')
 )
-if preset_count < 28:
-    sys.exit("The mode-line preset catalogue must contain at least 28 complete presets.")
+if preset_count < 30:
+    sys.exit("The mode-line preset catalogue must preserve advanced presets and add minimal variants.")
+if ('p("lualine", "Lualine"' not in mode_line_presets_source
+        or 'p("cursorline", "Cursorline"' not in mode_line_presets_source
+        or "preset.minimal" not in mode_line_settings_source
+        or "MINIMAL STATUSLINES" not in mode_line_settings_source
+        or "ADVANCED DESIGNS" not in mode_line_settings_source):
+    sys.exit("The preset gallery must separate its minimal and advanced statusline designs.")
 for component in ("ENGINE", "SELECTION", "SEARCH", "PREFIX", "MODIFIERS"):
     if "ComponentId." + component not in mode_line_api_source:
         sys.exit(f"Mode-line component model is missing {component}.")
@@ -105,8 +111,10 @@ renderer_java_path = (
 renderer_java_source = renderer_java_path.read_text(encoding="utf-8")
 if ("segmentPath(segment, corner, isFirst, isLast, shape)" not in renderer_java_source
         or "first ? r : 0.0f" not in renderer_java_source
-        or "if (key.pressed && !plainStatusline)" not in renderer_java_source):
-    sys.exit("Mode-line renderer must draw connected outer corners, dividers and segment press feedback.")
+        or "if (key.pressed && !plainStatusline)" not in renderer_java_source
+        or "minimumSize = Math.max(5.0f, originalSize * 0.68f)" not in renderer_java_source
+        or 'if (encoded == null || encoded.trim().isEmpty()) return;' not in renderer_java_source):
+    sys.exit("Mode-line renderer must fit labels without losing short values or inventing placeholders.")
 
 profile_store_path = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
@@ -134,8 +142,9 @@ if ("soulkeys_mode_line_style" not in mode_line_renderer_source
         or "SoulKeysModeLinePresets.STYLE_KEY" not in mode_line_settings_source
         or "SoulKeysModeLinePresets.ANIMATION_SPEED_KEY" not in mode_line_settings_source):
     sys.exit("Mode-line surface styles must be wired from settings through the renderer.")
-if "migrateModeLineDefaults(preferences)" not in preferences_source:
-    sys.exit("Existing default mode-line settings must be migrated to the clean layout.")
+if ("migrateModeLineDefaults(preferences)" not in preferences_source
+        or "soulkeys_mode_line_statusline_default_migrated" not in preferences_source):
+    sys.exit("Existing default mode-line settings must be migrated once to the clean layout.")
 if 'key.startsWith("soulkeys_mode_line_")' not in keyboard_switcher_preparation_source:
     sys.exit("Mode-line preferences must invalidate the live keyboard renderer.")
 

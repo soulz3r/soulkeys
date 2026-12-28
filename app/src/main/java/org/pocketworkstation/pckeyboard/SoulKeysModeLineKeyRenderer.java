@@ -258,8 +258,12 @@ final class SoulKeysModeLineKeyRenderer {
             int textColor, int muted, int accent, float unit, float scale, String typeface,
             boolean plainStatusline) {
         if (value == null || value.trim().isEmpty()) return;
+        float rowScale = Math.max(0.90f,
+                Math.min(1.20f, bounds.height() / (18.0f * unit)));
         float labelSize = (id == SoulKeysModeLine.ComponentId.BRAND ? 11.0f
-                : (id == SoulKeysModeLine.ComponentId.MODE ? 9.6f : 8.2f)) * unit * scale;
+                : (id == SoulKeysModeLine.ComponentId.MODE ? 9.8f
+                : (id == SoulKeysModeLine.ComponentId.POSITION ? 8.0f : 8.6f)))
+                * unit * scale * rowScale;
         int color = id == SoulKeysModeLine.ComponentId.MODE
                 || id == SoulKeysModeLine.ComponentId.BRAND
                 || id == SoulKeysModeLine.ComponentId.PREFIX
@@ -295,13 +299,7 @@ final class SoulKeysModeLineKeyRenderer {
     private static void drawSuggestions(Canvas canvas, RectF bounds, String encoded,
             int textColor, int accent, int muted, float unit, float scale, String typeface,
             boolean plainStatusline) {
-        if (encoded == null || encoded.trim().isEmpty()) {
-            Paint label = textPaint(typeface, muted, 7.0f * unit * scale);
-            label.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText("HINTS", bounds.centerX(),
-                    bounds.centerY() - (label.ascent() + label.descent()) * 0.5f, label);
-            return;
-        }
+        if (encoded == null || encoded.trim().isEmpty()) return;
         String[] parts = encoded.split("\\s+·\\s+");
         int count = Math.min(3, parts.length);
         if (plainStatusline) {
@@ -382,12 +380,29 @@ final class SoulKeysModeLineKeyRenderer {
 
     private static String fit(String value, Paint paint, float maxWidth) {
         if (value == null || value.isEmpty() || maxWidth <= 0.0f) return "";
-        if (paint.measureText(value) <= maxWidth) return value;
-        int end = value.length();
-        while (end > 0) {
-            end = value.offsetByCodePoints(0, value.codePointCount(0, end) - 1);
+        float originalSize = paint.getTextSize();
+        float minimumSize = Math.max(5.0f, originalSize * 0.68f);
+        for (int attempt = 0; attempt <= 4; attempt++) {
+            float candidateSize = Math.max(minimumSize,
+                    originalSize * (1.0f - attempt * 0.08f));
+            paint.setTextSize(candidateSize);
+            if (paint.measureText(value) <= maxWidth) return value;
+            String fitted = ellipsize(value, paint, maxWidth);
+            if (!fitted.isEmpty()) return fitted;
+        }
+        paint.setTextSize(minimumSize);
+        return ellipsize(value, paint, maxWidth);
+    }
+
+    private static String ellipsize(String value, Paint paint, float maxWidth) {
+        if (paint.measureText("…") > maxWidth) return "";
+        int count = value.codePointCount(0, value.length());
+        while (count >= 0) {
+            int end = value.offsetByCodePoints(0, count);
             String candidate = value.substring(0, end) + "…";
             if (paint.measureText(candidate) <= maxWidth) return candidate;
+            if (count == 0) break;
+            count--;
         }
         return "";
     }

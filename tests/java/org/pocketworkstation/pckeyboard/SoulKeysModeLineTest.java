@@ -97,21 +97,26 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
         check(defaults.order().size() == 14
                         && defaults.order().get(13) == SoulKeysModeLine.ComponentId.LANGUAGE
-                        && defaults.order().get(9) == SoulKeysModeLine.ComponentId.CUSTOM
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SEARCH)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.MODIFIERS)
+                        && defaults.order().get(11) == SoulKeysModeLine.ComponentId.CUSTOM
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.MODE)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.STATUS)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.POSITION)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.BRAND)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.MODE)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.STATUS)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.DETAIL)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.SEARCH)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.MODIFIERS)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.CUSTOM),
-                "default layout exposes live context without icons, READY state or language control");
+                "Neovim default shows only mode, live state and cursor position");
 
         SoulKeysModeLineConfig reordered = defaults
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
+                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
                 .move(SoulKeysModeLine.ComponentId.POSITION, -1)
@@ -185,7 +190,7 @@ final class SoulKeysModeLineTest {
 
     private static void testPresetCatalog() {
         SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
-        check(presets.length == 28, "mode line exposes the complete 28-preset catalogue");
+        check(presets.length == 30, "mode line exposes all 30 minimal and advanced presets");
         java.util.HashSet<String> ids = new java.util.HashSet<String>();
         java.util.HashSet<String> layouts = new java.util.HashSet<String>();
         java.util.HashSet<String> palettes = new java.util.HashSet<String>();
@@ -216,14 +221,23 @@ final class SoulKeysModeLineTest {
                         && typefaces.size() >= 3 && surfaces.size() >= 5,
                 "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
         SoulKeysModeLinePresets.Preset neovim = SoulKeysModeLinePresets.find("neovim");
-        check(neovim != null && "phosphor".equals(neovim.palette)
+        check(neovim != null && neovim.minimal
+                        && "mode,status,position".equals(neovim.visible)
+                        && "phosphor".equals(neovim.palette)
                         && "square".equals(neovim.shape)
                         && "mono".equals(neovim.typeface)
                         && "flat".equals(neovim.surface)
                         && "none".equals(neovim.animation)
                         && neovim.gap == 0 && neovim.radius == 0
                         && neovim.opacity == 100,
-                "Neovim preset matches a flat Minmax Phosphor statusline without animation");
+                "Neovim preset is a minimal Minmax Phosphor mode/status/cursor line");
+        SoulKeysModeLinePresets.Preset lualine = SoulKeysModeLinePresets.find("lualine");
+        SoulKeysModeLinePresets.Preset cursorline = SoulKeysModeLinePresets.find("cursorline");
+        check(lualine != null && lualine.minimal
+                        && "mode,status,engine,layout,position".equals(lualine.visible)
+                        && cursorline != null && cursorline.minimal
+                        && "engine,position".equals(cursorline.visible),
+                "Lualine and Cursorline offer distinct minimal statusline layouts");
         check(SoulKeysModeLinePresets.find("phosphor") != null
                         && SoulKeysModeLinePresets.find("developer-hud") != null
                         && SoulKeysModeLinePresets.find("command-flow") != null

@@ -75,8 +75,20 @@ final class SoulKeysSettingsUiComponents {
         return SoulKeysTheme.hint(host.currentTheme(), SoulKeysSettingsActivity.FALLBACK_MUTED);
     }
 
+    private float responsiveScale() {
+        android.util.DisplayMetrics metrics = host.getResources().getDisplayMetrics();
+        float density = metrics.density > 0.0f ? metrics.density : 1.0f;
+        float shortestSideDp = Math.min(metrics.widthPixels, metrics.heightPixels) / density;
+        return Math.max(0.86f, Math.min(1.16f, shortestSideDp / 392.0f));
+    }
+
     int dp(float value) {
-        return Math.round(value * host.getResources().getDisplayMetrics().density);
+        return Math.round(value * host.getResources().getDisplayMetrics().density
+                * responsiveScale());
+    }
+
+    float sp(float value) {
+        return value * responsiveScale();
     }
 
     GradientDrawable surface(int color, int radius) {
@@ -138,7 +150,7 @@ final class SoulKeysSettingsUiComponents {
     TextView text(String value, int size, int color) {
         TextView view = new TextView(host);
         view.setText(value);
-        view.setTextSize(size);
+        view.setTextSize(sp(size));
         view.setTextColor(color);
         return view;
     }
@@ -174,7 +186,7 @@ final class SoulKeysSettingsUiComponents {
     Button action(String label, boolean primary, View.OnClickListener listener) {
         Button button = new Button(host);
         button.setText(label);
-        button.setTextSize(14);
+        button.setTextSize(sp(14));
         button.setAllCaps(false);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         styleSettingsButton(button, primary, 13);
@@ -271,7 +283,7 @@ final class SoulKeysSettingsUiComponents {
             boolean selected = value.equals(host.prefs.getString(preference, defaultValue));
             Button tile = new Button(host);
             tile.setAllCaps(false);
-            tile.setTextSize(13);
+            tile.setTextSize(sp(13));
             tile.setText(label + (selected ? "  ✓" : ""));
             optionButtons[i] = tile;
             host.styleSettingsButton(tile, selected, 12);

@@ -183,8 +183,9 @@ final class SoulKeysModeLinePreviewView extends View {
             }
 
             String sample = previewValue(component.id, component.value);
-            float size = (component.id == SoulKeysModeLine.ComponentId.BRAND ? 9.2f
-                    : (component.id == SoulKeysModeLine.ComponentId.POSITION ? 6.0f : 6.7f))
+            float size = (component.id == SoulKeysModeLine.ComponentId.BRAND ? 10.0f
+                    : (component.id == SoulKeysModeLine.ComponentId.MODE ? 9.2f
+                    : (component.id == SoulKeysModeLine.ComponentId.POSITION ? 7.4f : 8.0f)))
                     * unit * textScale / 100.0f;
             Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
             text.setColor((component.id == SoulKeysModeLine.ComponentId.MODE
@@ -291,12 +292,29 @@ final class SoulKeysModeLinePreviewView extends View {
 
     private static String fit(String value, Paint paint, float maxWidth) {
         if (value == null || value.isEmpty() || maxWidth <= 0.0f) return "";
-        if (paint.measureText(value) <= maxWidth) return value;
-        int end = value.length();
-        while (end > 0) {
-            end = value.offsetByCodePoints(0, value.codePointCount(0, end) - 1);
+        float originalSize = paint.getTextSize();
+        float minimumSize = Math.max(5.0f, originalSize * 0.68f);
+        for (int attempt = 0; attempt <= 4; attempt++) {
+            float candidateSize = Math.max(minimumSize,
+                    originalSize * (1.0f - attempt * 0.08f));
+            paint.setTextSize(candidateSize);
+            if (paint.measureText(value) <= maxWidth) return value;
+            String fitted = ellipsize(value, paint, maxWidth);
+            if (!fitted.isEmpty()) return fitted;
+        }
+        paint.setTextSize(minimumSize);
+        return ellipsize(value, paint, maxWidth);
+    }
+
+    private static String ellipsize(String value, Paint paint, float maxWidth) {
+        if (paint.measureText("…") > maxWidth) return "";
+        int count = value.codePointCount(0, value.length());
+        while (count >= 0) {
+            int end = value.offsetByCodePoints(0, count);
             String candidate = value.substring(0, end) + "…";
             if (paint.measureText(candidate) <= maxWidth) return candidate;
+            if (count == 0) break;
+            count--;
         }
         return "";
     }

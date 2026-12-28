@@ -211,6 +211,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         return settingsUiComponents.dp(value);
     }
 
+    float sp(float value) {
+        return settingsUiComponents.sp(value);
+    }
+
     GradientDrawable surface(int color, int radius) {
         return settingsUiComponents.surface(color, radius);
     }

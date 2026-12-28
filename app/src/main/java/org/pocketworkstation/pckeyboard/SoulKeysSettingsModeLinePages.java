@@ -78,7 +78,7 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
                 .putInt(SoulKeysModeLinePresets.BORDER_KEY,
-                        "neovim".equals(preset.id) ? 0 : 1)
+                        preset.minimal ? 0 : 1)
                 .putString(SoulKeysModeLinePresets.STYLE_KEY, preset.surface)
                 .putString("soulkeys_mode_line_accent", "theme")
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
@@ -96,16 +96,35 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void addPresets(LinearLayout root) {
-        LinearLayout section = host.section(root, "DESIGN PRESETS",
-                "Choose a complete mode-line layout. Neovim matches your Minmax Phosphor lualine setup; the other presets keep their own visual styles.");
         SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
+        addPresetGroup(root, presets, true, "MINIMAL STATUSLINES",
+                "Quiet, readable layouts inspired by Neovim and lualine.");
+        addPresetGroup(root, presets, false, "ADVANCED DESIGNS",
+                "Keep the expressive, animated and information-dense layouts here.");
+    }
+
+    private void addPresetGroup(LinearLayout root,
+            SoulKeysModeLinePresets.Preset[] presets, boolean minimal,
+            String heading, String description) {
+        int count = 0;
+        for (SoulKeysModeLinePresets.Preset preset : presets) {
+            if (preset.minimal == minimal) count++;
+        }
+        if (count == 0) return;
+        LinearLayout section = host.section(root, heading, description);
+        SoulKeysModeLinePresets.Preset[] group =
+                new SoulKeysModeLinePresets.Preset[count];
+        int groupIndex = 0;
+        for (SoulKeysModeLinePresets.Preset preset : presets) {
+            if (preset.minimal == minimal) group[groupIndex++] = preset;
+        }
         String selected = host.prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim");
-        for (int i = 0; i < presets.length; i += 2) {
+        for (int i = 0; i < group.length; i += 2) {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.TOP);
-            for (int j = i; j < Math.min(i + 2, presets.length); j++) {
-                final SoulKeysModeLinePresets.Preset preset = presets[j];
+            for (int j = i; j < Math.min(i + 2, group.length); j++) {
+                final SoulKeysModeLinePresets.Preset preset = group[j];
                 boolean active = preset.id.equals(selected);
                 LinearLayout card = new LinearLayout(host);
                 card.setOrientation(LinearLayout.VERTICAL);
@@ -124,10 +143,10 @@ final class SoulKeysSettingsModeLinePages {
                 card.addView(title, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-                TextView description = host.text(preset.description, 10, host.mutedColor());
-                description.setMaxLines(2);
-                description.setMinHeight(host.dp(30));
-                card.addView(description, new LinearLayout.LayoutParams(
+                TextView descriptionView = host.text(preset.description, 10, host.mutedColor());
+                descriptionView.setMaxLines(2);
+                descriptionView.setMinHeight(host.dp(30));
+                card.addView(descriptionView, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
                 String actionLabel = active ? "SELECTED" : "APPLY DESIGN";
@@ -149,7 +168,7 @@ final class SoulKeysSettingsModeLinePages {
                 cardParams.leftMargin = j == i ? 0 : host.dp(6);
                 row.addView(card, cardParams);
             }
-            if (presets.length - i == 1) {
+            if (group.length - i == 1) {
                 View spacer = new View(host);
                 row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
             }
@@ -229,7 +248,7 @@ final class SoulKeysSettingsModeLinePages {
             Switch visible = new Switch(host);
             visible.setText(modeLineComponentLabel(id));
             visible.setTextColor(host.textColor());
-            visible.setTextSize(14);
+            visible.setTextSize(host.sp(14));
             visible.setChecked(config.isVisible(id));
             visible.setOnCheckedChangeListener((button, checked) ->
                     saveModeLineConfig(currentModeLineConfig()
@@ -285,7 +304,7 @@ final class SoulKeysSettingsModeLinePages {
         EditText customText = new EditText(host);
         customText.setSingleLine(true);
         customText.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
-        customText.setTextSize(14);
+        customText.setTextSize(host.sp(14));
         customText.setTextColor(host.textColor());
         customText.setHint("e.g. DEV · main");
         customText.setText(host.prefs.getString(
