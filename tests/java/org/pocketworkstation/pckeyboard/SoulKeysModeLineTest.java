@@ -311,6 +311,16 @@ final class SoulKeysModeLineTest {
                         == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
                         && SoulKeysModeLineActions.Action.fromStorage("not-an-action") == null,
                 "action identifiers are stable and unknown values fail closed");
+
+        SoulKeysModeLine.HitTarget target =
+                new SoulKeysModeLine.HitTarget(status, 12.0f, 22.0f);
+        check(target.componentId == status
+                        && target.containsX(12.0f)
+                        && target.containsX(17.0f)
+                        && target.containsX(22.0f)
+                        && !target.containsX(11.9f)
+                        && !target.containsX(22.1f),
+                "rendered component hit targets use inclusive, bounded horizontal regions");
     }
 
     private static void testContextAndPrivacy() {
