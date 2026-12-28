@@ -73,7 +73,7 @@ for marker in (
     if marker not in settings_source and marker not in layout_source:
         sys.exit(f"Settings buttons are missing visible palette styling: {marker}")
 
-if "setContentView(settingsRoot)" not in settings_source:
+if "host.setContentView(host.settingsRoot)" not in layout_source:
     sys.exit("Settings must install its Activity root exactly once and reuse it.")
 if "previewIntegerOverrides.put(key, selected)" not in settings_source:
     sys.exit("Preview sliders must use transient values while dragging.")
