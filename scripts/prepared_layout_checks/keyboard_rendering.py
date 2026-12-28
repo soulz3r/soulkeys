@@ -155,7 +155,7 @@ for marker in (
     "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "SoulKeysModeLine.ComponentId.CUSTOM",
-    'key.label = "Mode-line controls. Tap globe to open SoulKeys settings; hold to open the Android keyboard picker.",
+    'key.label = "Mode-line controls. Tap globe to open SoulKeys settings; hold to open the Android keyboard picker.",',
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
     "KEYCODE_CHARACTER_PANEL",
