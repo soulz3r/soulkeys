@@ -101,6 +101,11 @@
                     mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
                     cursorPosition, availableBindings);
         }
+        if (!restricted && !terminalOwned
+                && (mSoulKeysSearchActive || mSoulKeysMark >= 0
+                        || (pendingPrefix != null && !pendingPrefix.isEmpty()))) {
+            display = display.with(SoulKeysModeLine.ComponentId.STATUS, "");
+        }
         String engineName = mSoulKeysEditorMode == null
                 || "default".equalsIgnoreCase(mSoulKeysEditorMode)
                 ? "STANDARD" : mSoulKeysEditorMode.toUpperCase(java.util.Locale.ROOT);
@@ -114,7 +119,7 @@
                 !restricted && !terminalOwned && mSoulKeysMark >= 0 ? "MARK" : "");
         display = display.with(SoulKeysModeLine.ComponentId.SEARCH,
                 mSoulKeysSearchActive && !restricted && !terminalOwned
-                        ? (mSoulKeysSearchBackward ? "REVERSE" : "SEARCH") : "");
+                        ? (mSoulKeysSearchBackward ? "?" : "/") + mSoulKeysSearchQuery : "");
         display = display.with(SoulKeysModeLine.ComponentId.PREFIX,
                 !restricted && !terminalOwned ? pendingPrefix : "");
         display = display.with(SoulKeysModeLine.ComponentId.MODIFIERS, modifierState);
