@@ -95,6 +95,23 @@ seventh_rows = [node for node in seventh if node.tag == "Row"]
 if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "7":
     sys.exit("Full mode-line layout must contain seven keyboard rows.")
 require_mode_line_component_row(seventh_rows[-1], "Terminal seventh row")
+
+full_terminal_path = root.parent / "kbd_full.xml"
+full_terminal_seventh_path = root.parent / "kbd_full_seventh.xml"
+if not full_terminal_path.is_file() or not full_terminal_seventh_path.is_file():
+    sys.exit("Full Terminal keyboard and its seventh-row variant must both exist.")
+full_terminal = ET.parse(full_terminal_path).getroot()
+full_terminal_rows = [node for node in full_terminal if node.tag == "Row"]
+if any(key.get(ns + "codes") in mode_line_component_codes for key in full_terminal.iter("Key")):
+    sys.exit("The base full Terminal keyboard must not contain mode-line component keys.")
+full_terminal_seventh = ET.parse(full_terminal_seventh_path).getroot()
+full_terminal_seventh_rows = [node for node in full_terminal_seventh if node.tag == "Row"]
+if (len(full_terminal_seventh_rows) != len(full_terminal_rows) + 1
+        or int(full_terminal_seventh.get(ns + "layoutRows", "0"))
+                != int(full_terminal.get(ns + "layoutRows", "0")) + 1):
+    sys.exit("Full Terminal seventh-row layout must add exactly one measured keyboard row.")
+require_mode_line_component_row(full_terminal_seventh_rows[-1], "Full Terminal seventh row")
+
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
