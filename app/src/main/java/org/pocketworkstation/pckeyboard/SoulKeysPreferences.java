@@ -63,8 +63,9 @@ public final class SoulKeysPreferences {
                 || "mode,status,position".equals(storedVisibility)
                 || "brand,mode,status,detail,suggestions,position,language".equals(storedVisibility)
                 || SoulKeysModeLineConfig.DEFAULT_VISIBLE.equals(storedVisibility);
-        boolean existingCustomLayout = (hasSectionLayout && !defaultSectionLayout)
-                || (!hasSectionLayout && (!legacyDefaultOrder || !legacyDefaultVisibility));
+        boolean existingCustomLayout = hasSectionLayout
+                ? (!defaultSectionLayout || !legacyDefaultVisibility)
+                : (!legacyDefaultOrder || !legacyDefaultVisibility);
         boolean legacyPhosphorDefault = "phosphor".equals(preset)
                 && legacyDefaultVisibility
                 && (hasSectionLayout ? defaultSectionLayout : legacyDefaultOrder);
@@ -81,9 +82,12 @@ public final class SoulKeysPreferences {
                         SoulKeysModeLineConfig.DEFAULT_ORDER)
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY,
                         SoulKeysModeLineConfig.DEFAULT_VISIBLE)
-                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, 0)
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, 0)
                 .putBoolean(migrationKey, true);
+        if (!preferences.contains(SoulKeysModeLineConfig.DENSITY_KEY)
+                || preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY, 0) == 0) {
+            editor.putInt(SoulKeysModeLineConfig.DENSITY_KEY, 0);
+        }
 
         if (!preferences.contains(SoulKeysModeLinePresets.WIDTH_KEY)
                 || (oldPhosphorDefaults && preferences.getInt(
