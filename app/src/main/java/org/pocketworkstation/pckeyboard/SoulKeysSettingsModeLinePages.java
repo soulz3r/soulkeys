@@ -1,7 +1,6 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.text.InputFilter;
 import android.view.Gravity;
@@ -150,12 +149,15 @@ final class SoulKeysSettingsModeLinePages {
         String[] labels = new String[actions.length + 1];
         labels[0] = "Use default · "
                 + SoulKeysModeLineActions.defaultFor(component).label;
+        int selectedIndex = 0;
         for (int i = 0; i < actions.length; i++) {
             labels[i + 1] = actions[i].label;
+            if (actions[i] == current) selectedIndex = i + 1;
         }
         new AlertDialog.Builder(host)
                 .setTitle("Tap action · " + modeLineComponentLabel(component))
-                .setItems(labels, (dialog, which) -> {
+                .setSingleChoiceItems(labels, selectedIndex, (dialog, which) -> {
+                    dialog.dismiss();
                     SoulKeysModeLineActions.Action selected = which == 0
                             ? SoulKeysModeLineActions.defaultFor(component)
                             : actions[which - 1];
@@ -412,7 +414,10 @@ final class SoulKeysSettingsModeLinePages {
         Button reset = host.action("Reset all mode-line settings", false, view -> {
             SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("phosphor");
             if (preset != null) applyPreset(preset);
-            host.prefs.edit().remove(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY).apply();
+            host.prefs.edit()
+                    .remove(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY)
+                    .remove(SoulKeysModeLineActions.STORAGE_KEY)
+                    .apply();
             String profileId = SoulKeysProfileStore.activeId(host.prefs);
             if (profileId != null && !profileId.isEmpty()) {
                 SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
