@@ -49,6 +49,7 @@ keymap_api = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 )
 keyboard_model = source("scripts/prepare_source/keyboard_model_defaults.py")
+editor_mode_pipeline = source("scripts/prepare_source/editor_mode_pipeline.py")
 preferences = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
 )
@@ -98,8 +99,11 @@ if "priority" in mode_line_layout or "priority" in mode_line_renderer:
     sys.exit("Mode-line placement must not use priority eviction or a flat global order.")
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
-if "SoulKeysModeLineConfig.fromPreferences(preferences)" not in keyboard_model:
-    sys.exit("Keyboard geometry is not reading the canonical section configuration.")
+if ("SoulKeysModeLineConfig.fromPreferences(preferences)" not in keyboard_model
+        or "SoulKeysModeLineLayout.arrange(" not in keyboard_model
+        or "SoulKeysModes.keyCodeForModeLineComponent" not in keyboard_model
+        or "key.soulKeysModeLineComponentId" not in keyboard_model):
+    sys.exit("Keyboard geometry must create real, section-positioned component keys.")
 if "SoulKeysModeLineConfig.fromPreferences(modeLinePreferences)" not in mode_line_template:
     sys.exit("The live IME display is not reading the canonical section configuration.")
 if "display = display.withConfiguration(" not in mode_line_template:
@@ -114,6 +118,18 @@ if ("drawSoulKeysModeLineComponent" not in mode_line_renderer
         or "lowestPriority" in mode_line_renderer
         or "soulKeysModeLineHitTargets" in mode_line_renderer):
     sys.exit("Prepared renderer must use the component-key renderer, not the removed flat renderer.")
+
+for marker in (
+    "modeLineComponentForKeyCode(primaryCode)",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent)",
+    "getSoulKeysModeLineSuggestionIndex(x)",
+    "executeSoulKeysModeLineSuggestion(suggestionIndex)",
+    "getLongPressTimeout()",
+    "showInputMethodPicker()",
+    "openSoulKeysSettingsPage(",
+):
+    if marker not in editor_mode_pipeline:
+        sys.exit(f"Visible component action or globe gesture is missing: {marker}")
 
 for marker in (
     'prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")',
