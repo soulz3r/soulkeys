@@ -340,10 +340,21 @@ for marker in (
         "SoulKeysKeyStyleOverrides.snapshot(prefs).resolve(keyClass, keyLabel)",
         "SoulKeysInteractionMotion.evaluatePress(animation, press",
         "keyStyle.pressIntensity",
-        "keyStyle.pressSpeed",
         "keyStyle.pressColor"):
     if marker not in preview_renderer_source:
         sys.exit("Keypress preview is disconnected from live key styling: " + marker)
+
+preview_view_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDemoView.java"
+if not preview_view_path.is_file():
+    sys.exit("Missing the keypress preview animator.")
+preview_view_source = preview_view_path.read_text(encoding="utf-8")
+for marker in (
+        "resolvedKeyStyle = SoulKeysKeyStyleOverrides.snapshot(",
+        "keyStyleSpeed = resolvedKeyStyle.pressSpeed;",
+        "nextStyle = resolvedKeyStyle.pressAnimation;",
+        "Math.min(300, globalSpeed * localSpeed / 100)"):
+    if marker not in preview_view_source:
+        sys.exit("Keypress preview timing is not derived from the resolved key style: " + marker)
 
 key_style_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java").read_text(encoding="utf-8")
 for marker in (
