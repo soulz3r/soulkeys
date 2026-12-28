@@ -55,7 +55,7 @@ preferences = source(
 keyboard_switcher = source("scripts/prepare_source/keyboard_switcher.py")
 
 default_visible_match = re.search(
-    r'DEFAULT_VISIBLE\\s*=\\s*"([^"]+)"', mode_line_config
+    r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_config
 )
 if default_visible_match is None:
     sys.exit("Mode-line component defaults are missing.")
