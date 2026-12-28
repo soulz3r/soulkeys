@@ -2,16 +2,24 @@
 
 ## Current checkpoint
 
-- State: active roadmap, returned to the user's requested branch
+- State: release candidate prepared, pending local and physical-device acceptance
 - Authorized branch: `0.0.8.8`
 - Latest published pre-release: `0.0.8.6`
-- Branch VERSION: `0.0.8.8` (development, not released)
+- Branch VERSION: `0.0.8.8` (candidate, not released)
+- Android versionCode: `8008`
 - Public version ceiling: `0.1.0`
-- Original requested work window: 2026-12-28 00:25:44 to 12:25:44 +06:00
-- Current task: mode-line border, per-component styling and right-panel refinement
-- Implementation status: section model, full-row border renderer, component-specific visual settings, dedicated right-panel controls, live preview, profile persistence and backup/restore updates are committed on `0.0.8.8`.
-- Verification status: source changes and prepared-source assertions are committed, but no prepared-source checks, host tests, FreeBSD build or physical-device test has been run for this refinement.
-- Next action: pull the branch on the user's FreeBSD PC, run local source/foundation checks and build, then inspect the full-row border, component tuning, right-panel alignment and profile/backup behavior on the physical Android device.
+- Current task: `0.0.8.8` release acceptance
+- Implementation status: section-based mode-line layout, borderless default, full-row/per-component border options, component tuning, right-panel controls, pinned responsive Settings previews, profile/backup persistence, release checklist and signed prerelease workflow are committed.
+- Verification status: source-level consistency checks were performed, but no local FreeBSD build or physical-device acceptance has been performed. The release tag has not been created and no APK has been published.
+- Next action: follow `RELEASING.md` on the FreeBSD PC, pass `./scripts/test-local.sh`, test the candidate APK on the Realme C71, then create and push `v0.0.8.8`. Begin the actual keyboard customization system on `0.0.8.9` after the prerelease is published.
+
+## 2026-12-28 — 0.0.8.8 release-candidate preparation
+
+- Changed new presets and the Neovim default to borderless. Added a one-time migration that removes the previous preset-applied outline while preserving an explicitly customized border.
+- Added release identity and acceptance files for version 0.0.8.8 / versionCode 8008, plus the signed tag-triggered prerelease workflow.
+- Removed the stale CI workaround that treated the tracked 0.0.8.8 branch as version 0.0.8.7.
+- Rewrote `RELEASING.md` for the exact candidate, local FreeBSD gates and physical-device acceptance.
+- Release remains blocked on the user's local automated build and physical-device acceptance. No tag, APK, public release or merge to `main` has been created.
 
 ## 2026-12-28 — Mode-line border and panel refinement
 
