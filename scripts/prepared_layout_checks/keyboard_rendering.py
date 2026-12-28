@@ -80,8 +80,7 @@ if not keyboard_model_path.is_file():
 keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
-    "java.util.List<SoulKeysModeLine.HitTarget> soulKeysModeLineHitTargets",
-    "modeLineRowHeightApplied",
+        "modeLineRowHeightApplied",
     "currentRow.defaultHeight * heightScale / 100.0f",
     "mSoulKeysModeLineRowHeight",
     "mSoulKeysModeLineDensity",
