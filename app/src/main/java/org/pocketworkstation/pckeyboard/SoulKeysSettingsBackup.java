@@ -44,6 +44,8 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_key_label_alignment", "soulkeys_key_label_custom_color",
             "soulkeys_hint_weight", "soulkeys_hint_color", "soulkeys_hint_alignment",
             "soulkeys_hint_custom_color",
+            SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY,
+            SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY,
             SoulKeysKeymapStore.PREFERENCES_KEY, SoulKeysKeymapStore.PROFILE_MAP_KEY));
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
