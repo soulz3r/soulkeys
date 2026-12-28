@@ -269,11 +269,11 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
     font_anchor = "                paint.setFakeBoldText(key.isCursor);\n"
     if base_text.count(font_anchor) != 1:
         fail("Could not locate the key label typeface assignment")
-    font_replacement = """                if ("monospace".equals(soulKeyFont)) {
+    font_replacement = """                if ("monospace".equals(soulKeyStyle.font)) {
                     paint.setTypeface(Typeface.MONOSPACE);
-                } else if ("sans".equals(soulKeyFont)) {
+                } else if ("sans".equals(soulKeyStyle.font)) {
                     paint.setTypeface(Typeface.SANS_SERIF);
-                } else if ("serif".equals(soulKeyFont)) {
+                } else if ("serif".equals(soulKeyStyle.font)) {
                     paint.setTypeface(Typeface.SERIF);
                 }
     """ + font_anchor
