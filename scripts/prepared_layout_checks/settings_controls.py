@@ -82,7 +82,7 @@ if "setSettingsToolbarVisible(!PAGE_HOME.equals(page))" not in settings_source:
 if "settingsRoot.setLayoutTransition(createSettingsLayoutTransition())" in settings_source:
     sys.exit("Settings layout transitions must not run across the whole Activity root.")
 for marker in (
-    "settingsPageContainer = new FrameLayout(this)",
+    "host.settingsPageContainer = new FrameLayout(host)",
     "void setSettingsToolbarVisible(boolean visible)",
     "settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE)",
     "settingsToolbar.setAlpha(1.0f)",
