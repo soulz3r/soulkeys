@@ -90,6 +90,47 @@ final class SoulKeysSettingsMotionSoundPages {
         return labels;
     }
 
+    private void addInteractionPresets(LinearLayout parent, boolean popup,
+            String demoPreference) {
+        LinearLayout presets = host.section(parent, "PREBUILT PRESETS",
+                popup
+                        ? "Each preset configures popup motion and its actual background treatment."
+                        : "Each preset configures the live key-down and key-up response.");
+        LinearLayout row = null;
+        int column = 0;
+        for (SoulKeysInteractionPresets.Preset preset : SoulKeysInteractionPresets.all()) {
+            if (column == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.topMargin = host.dp(8);
+                presets.addView(row, rowParams);
+            }
+            Button choice = host.action(preset.label, false, view -> {
+                if (popup) {
+                    preset.applyPopup(host.prefs);
+                    host.motionPreview.play(demoPreference,
+                            host.prefs.getString(demoPreference, preset.popupEntry));
+                } else {
+                    preset.applyPress(host.prefs);
+                    host.motionPreview.play(demoPreference, preset.pressStyle);
+                }
+                if (host.themePreviewView != null) host.themePreviewView.invalidate();
+            });
+            LinearLayout.LayoutParams choiceParams = new LinearLayout.LayoutParams(
+                    0, host.dp(48), 1.0f);
+            choiceParams.leftMargin = host.dp(4);
+            choiceParams.rightMargin = host.dp(4);
+            row.addView(choice, choiceParams);
+            column = (column + 1) % 2;
+        }
+        if (column == 1 && row != null) {
+            row.addView(new View(host), new LinearLayout.LayoutParams(
+                    0, host.dp(48), 1.0f));
+        }
+    }
+
     String selectedMotionStyle() {
         if ("soulkeys_shift_animation".equals(host.motionDemoKind)
                 || "soulkeys_fn_animation".equals(host.motionDemoKind)) {
@@ -221,12 +262,32 @@ final class SoulKeysSettingsMotionSoundPages {
                     0, 200, 100, "%");
             host.addSlider(intensity, "Scale intensity", "soulkeys_preview_scale_intensity",
                     0, 150, 100, "%");
+            LinearLayout appearance = host.section(root, "POPUP BACKGROUND & SURFACE",
+                    "These controls affect the actual enlarged character popup, not just this demonstration.");
+            host.addOptionTiles(appearance, "soulkeys_preview_background", "none",
+                    new String[] {"none", "solid", "translucent"},
+                    new String[] {"None", "Solid", "Translucent"});
+            host.addOptionTiles(appearance, "soulkeys_preview_background_color", "surface",
+                    new String[] {"surface", "key", "accent"},
+                    new String[] {"Surface", "Key", "Accent"});
+            host.addOptionTiles(appearance, "soulkeys_preview_shape", "rounded",
+                    new String[] {"rounded", "pill", "square", "keycap"},
+                    new String[] {"Rounded", "Pill", "Square", "Keycap"});
+            host.addSlider(appearance, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
+            host.addSlider(appearance, "Padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
+            host.addSlider(appearance, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
+            host.addSlider(appearance, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
+            host.addSlider(appearance, "Shadow depth", "soulkeys_preview_shadow", 0, 12, 0, " dp");
+            host.addSlider(appearance, "Popup width", "soulkeys_preview_width", 0, 96, 0, " dp");
+            host.addSlider(appearance, "Popup height", "soulkeys_preview_height", 32, 72, 44, " dp");
+            addInteractionPresets(root, true, demoPreference);
             host.section(root, "INTERRUPTION BEHAVIOUR",
                     "A new key press continues from the preview current visual state instead of snapping back to its start.");
         }
         if (SoulKeysSettingsActivity.PAGE_MOTION_PRESS.equals(page)) {
             host.addSlider(timing, "Press intensity", "soulkeys_press_intensity",
                     50, 150, 100, "%");
+            addInteractionPresets(root, false, demoPreference);
         }
         LinearLayout previewCard = host.section(root, "LIVE PREVIEW",
                 "Tap replay to see the selected transition again.");
