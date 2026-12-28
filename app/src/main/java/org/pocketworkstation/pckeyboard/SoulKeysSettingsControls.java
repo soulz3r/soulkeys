@@ -129,7 +129,7 @@ final class SoulKeysSettingsControls {
                         && host.themePreviewView != null) {
                     host.previewIntegerOverrides.put(key, selected);
                     host.themePreviewView.invalidate();
-                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK.equals(host.currentPage)) {
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE.equals(host.currentPage)) {
                     host.previewIntegerOverrides.put(key, selected);
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
@@ -142,7 +142,7 @@ final class SoulKeysSettingsControls {
                 host.previewIntegerOverrides.remove(key);
                 if (host.isAppearancePage(host.currentPage) && host.themePreviewView != null) {
                     host.themePreviewView.invalidate();
-                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK.equals(host.currentPage)) {
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE.equals(host.currentPage)) {
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
                 }
@@ -335,7 +335,7 @@ final class SoulKeysSettingsControls {
                 host.styleSettingsButton(control, selected, 13);
             });
             pin.setContentDescription(pinned ? "Unpin this settings page" : "Pin this settings page");
-            pin.setTextSize(11);
+            pin.setTextSize(host.sp(11));
             pin.setPadding(host.dp(8), 0, host.dp(8), 0);
             headingRow.addView(pin, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, host.dp(40)));
@@ -362,7 +362,9 @@ final class SoulKeysSettingsControls {
             boolean active = value.equals(selected);
             chip.setText(value);
             chip.setAllCaps(false);
-            chip.setTextSize(12);
+            chip.setTextSize(host.sp(12));
+            chip.setMaxLines(1);
+            chip.setHorizontallyScrolling(false);
             chip.setMinHeight(host.dp(48));
             chip.setMinimumHeight(host.dp(48));
             chip.setPadding(host.dp(14), 0, host.dp(14), 0);
