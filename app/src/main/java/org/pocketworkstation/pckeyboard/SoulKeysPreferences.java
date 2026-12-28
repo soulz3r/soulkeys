@@ -171,7 +171,7 @@ public final class SoulKeysPreferences {
                 && preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
         if (current) return;
 
-        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromPreferences(preferences);
+        SoulKeysModeLineConfig config = SoulKeysModeLinePreferenceReader.fromPreferences(preferences);
         preferences.edit()
                 .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
                 .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
