@@ -53,12 +53,12 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
 
     row_start_anchor = (
         "                        x = 0;\n"
-        "                        currentRow = createRowFromXml(res, this, parser);"
+        "                        currentRow = createRowFromXml(res, parser);"
     )
     row_start_replacement = (
         "                        x = 0;\n"
         "                        modeLineRowHeightApplied = false;\n"
-        "                        currentRow = createRowFromXml(res, this, parser);"
+        "                        currentRow = createRowFromXml(res, parser);"
     )
     if model_text.count(row_start_anchor) != 1:
         fail("Could not reset mode-line sizing at each keyboard row")
