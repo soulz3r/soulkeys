@@ -209,7 +209,8 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
             if (border > 0) {
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(host.dp(border));
-                paint.setColor(accent);
+                paint.setColor(SoulKeysPreviewSettings.borderColor(
+                        host.settingsPreferences(), theme));
                 paint.setAlpha(Math.round(255.0f * frame.alpha));
                 RectF outline = new RectF(left, top, right, bottom);
                 float inset = host.dp(border) * 0.5f;
