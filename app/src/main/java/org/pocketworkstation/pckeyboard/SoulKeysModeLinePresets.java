@@ -11,8 +11,6 @@ public final class SoulKeysModeLinePresets {
     public static final String SHAPE_KEY = "soulkeys_mode_line_shape";
     public static final String TYPEFACE_KEY = "soulkeys_mode_line_typeface";
     public static final String SURFACE_KEY = "soulkeys_mode_line_surface";
-    public static final String ROW_HEIGHT_SCALE_KEY = "soulkeys_mode_line_row_height_scale";
-    public static final int DEFAULT_ROW_HEIGHT_SCALE = 100;
     public static final String GAP_KEY = "soulkeys_mode_line_gap";
     public static final String RADIUS_KEY = "soulkeys_mode_line_radius";
     public static final String OPACITY_KEY = "soulkeys_mode_line_opacity";
