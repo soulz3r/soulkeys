@@ -99,8 +99,12 @@ public final class SoulKeysProfile {
         this.previewDuration = clamp(previewDuration, 120, 360);
         this.shiftAnimation = choose(shiftAnimation, "morph", "morph", "flip", "cascade", "slide", "ripple", "zoom", "off");
         this.fnAnimation = choose(fnAnimation, "morph", "morph", "cascade", "crossfade", "slide", "flip", "ripple", "zoom", "dissolve", "off");
-        this.pressAnimation = choose(pressAnimation, "spring", "spring", "soft", "impact", "bounce", "glow", "pulse", "tilt", "squish", "off");
-        this.previewAnimation = choose(previewAnimation, "bounce", "bounce", "soft", "elastic", "fade", "slide", "off");
+        this.pressAnimation = choose(pressAnimation, "spring",
+                withOff(SoulKeysInteractionMotion.pressStyles()));
+        String migratedPreviewAnimation =
+                "slide".equals(previewAnimation) ? "slide-left" : previewAnimation;
+        this.previewAnimation = choose(migratedPreviewAnimation, "bounce",
+                withOff(SoulKeysInteractionMotion.popupEntryStyles()));
         this.soundPack = choose(soundPack, "akko-lavenders",
                 "gboard", "click", "beep", "pop", "nk-creams", "typewriter",
                 "osu", "hitmarker", "fist-fight", "rubber-keys", "fart",
@@ -124,6 +128,12 @@ public final class SoulKeysProfile {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    private static String[] withOff(String[] styles) {
+        String[] result = java.util.Arrays.copyOf(styles, styles.length + 1);
+        result[styles.length] = "off";
+        return result;
     }
 
     private static String choose(String value, String fallback, String... allowed) {
