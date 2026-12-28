@@ -286,7 +286,8 @@ final class SoulKeysModeLinePreviewView extends View {
                 if (!"code".equals(languageStyle)) {
                     float globeScale = Math.max(70, Math.min(140, preferences.getInt(
                             SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 100))) / 100.0f;
-                    drawGlobe(canvas, key, colors[5], unit, globeScale);
+                    drawGlobe(canvas, key, colors[5], unit, globeScale,
+                            "globe".equals(languageStyle));
                 }
                 if ("globe".equals(languageStyle)) sample = "";
                 else if ("code".equals(languageStyle)) textBounds = key;
@@ -401,13 +402,15 @@ final class SoulKeysModeLinePreviewView extends View {
     }
 
     private static void drawGlobe(
-            Canvas canvas, RectF key, int accent, float unit, float scale) {
+            Canvas canvas, RectF key, int accent, float unit,
+            float scale, boolean centered) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(accent);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(0.8f, unit * 0.8f));
         float radius = key.height() * 0.19f * scale;
-        float x = key.centerX() - key.width() * 0.24f;
+        float x = centered ? key.centerX()
+                : key.centerX() - key.width() * 0.24f;
         canvas.drawCircle(x, key.centerY(), radius, paint);
         canvas.drawOval(new RectF(x - radius * 0.42f,
                 key.centerY() - radius, x + radius * 0.42f,
