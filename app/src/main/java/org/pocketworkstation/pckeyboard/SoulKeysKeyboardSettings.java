@@ -232,6 +232,18 @@ public final class SoulKeysKeyboardSettings {
         } catch (JSONException ignored) { }
     }
 
+    public static void copyProfile(SharedPreferences preferences,
+            String sourceId, String targetId) {
+        if (preferences == null || sourceId == null || targetId == null) return;
+        JSONObject profiles = readProfiles(preferences);
+        JSONObject source = profiles.optJSONObject(sourceId);
+        if (source == null) return;
+        try {
+            profiles.put(targetId, new JSONObject(source.toString()));
+            preferences.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
+        } catch (JSONException ignored) { }
+    }
+
     public static void applyProfile(SharedPreferences preferences, String id) {
         if (preferences == null || id == null) return;
         JSONObject profiles = readProfiles(preferences);
