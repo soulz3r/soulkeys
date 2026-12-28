@@ -196,6 +196,8 @@ for marker in (
         "classStyles.optJSONObject(role)",
         "keyOverrides.optJSONObject(keyId(key))",
         "keyOverrides.optJSONObject(keyId(key))",
+        "keyOverrides.optJSONObject(codeId)",
+        "public static String keyCodeId(Keyboard.Key key)",
         "paddingX", "paddingY", "labelScale", "borderCustomColor"):
     if marker not in key_style_source:
         sys.exit("Key appearance model is missing: " + marker)
