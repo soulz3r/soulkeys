@@ -29,7 +29,7 @@ Test on the Realme C71 running Android 16 and record the exact candidate commit 
 - [ ] Dedicated seventh row appears on Terminal and Standard QWERTY layouts.
 - [ ] Symbol and shifted-symbol pages retain the same mode-line row.
 - [ ] Space remains an ordinary space key.
-- [ ] Default Neovim-style mode-line is minimal and has no border.
+- [ ] Default Neovim-style mode-line is minimal and uses a subtle muted whole-row border without changing the keyboard surface.
 - [ ] Empty Left, Center and Right regions collapse without reserving width.
 - [ ] Left stays anchored left, Center alignment options work and Right stays anchored right.
 - [ ] Narrow layouts never produce overlapping component hit areas.
@@ -38,8 +38,8 @@ Test on the Realme C71 running Android 16 and record the exact candidate commit 
 ### Mode-line appearance and customization
 
 - [ ] Whole-row border, per-component border and Off modes render correctly.
-- [ ] New presets start with borders Off.
-- [ ] Border width, opacity, inset and color update both the live preview and actual keyboard.
+- [ ] Newly applied presets start with the same muted whole-row border defaults.
+- [ ] Border width, opacity, inset, color and independent radius update both the live preview and actual keyboard.
 - [ ] Each component's label, text size, horizontal inset, text color and weight update the actual row.
 - [ ] Right-panel gap and edge inset update the actual keyboard layout.
 - [ ] Cursor formats render correctly.
