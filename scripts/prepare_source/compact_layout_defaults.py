@@ -200,7 +200,7 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
             fail(f"Invalid layoutRows value in {symbol_path}: {original_rows}")
         from .mode_line_layout import create_mode_line_row
         symbol_mode_row = create_mode_line_row()
-        symbol_root.insert(0, symbol_mode_row)
+        symbol_root.append(symbol_mode_row)
         symbol_root.set(keyboard_attr("layoutRows"), str(row_count + 1))
         output_path = res_dir / "xml" / output_name
         ET.ElementTree(symbol_root).write(
