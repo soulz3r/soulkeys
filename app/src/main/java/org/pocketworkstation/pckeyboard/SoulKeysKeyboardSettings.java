@@ -22,7 +22,7 @@ public final class SoulKeysKeyboardSettings {
     };
 
     public static final String[] INTEGER_KEYS = {
-        "soulkeys_key_shadow", "soulkeys_key_label_opacity",
+        "soulkeys_key_shadow", "soulkeys_key_fill_opacity", "soulkeys_key_label_opacity",
         "soulkeys_key_label_offset_y", "soulkeys_hint_scale", "soulkeys_hint_opacity",
         "soulkeys_hint_offset_x", "soulkeys_hint_offset_y", "soulkeys_repeat_start_delay",
         "soulkeys_repeat_interval"
@@ -55,6 +55,7 @@ public final class SoulKeysKeyboardSettings {
     }
 
     private static int defaultInt(String key) {
+        if ("soulkeys_key_fill_opacity".equals(key)) return 100;
         if ("soulkeys_key_label_opacity".equals(key)
                 || "soulkeys_hint_opacity".equals(key)) return 100;
         if ("soulkeys_hint_scale".equals(key)) return 100;
@@ -110,6 +111,7 @@ public final class SoulKeysKeyboardSettings {
     }
 
     public static int normalizeInt(String key, int value) {
+        if ("soulkeys_key_fill_opacity".equals(key)) return clamp(value, 0, 100);
         if ("soulkeys_key_shadow".equals(key)) return clamp(value, 0, 8);
         if ("soulkeys_key_label_opacity".equals(key)) return clamp(value, 10, 100);
         if ("soulkeys_key_label_offset_y".equals(key)) return clamp(value, -10, 10);
