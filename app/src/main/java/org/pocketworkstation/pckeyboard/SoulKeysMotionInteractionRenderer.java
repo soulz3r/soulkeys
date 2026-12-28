@@ -114,6 +114,8 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                 ? clamp((elapsed - entryDuration - holdDuration) / (float) exitDuration)
                 : clamp(Math.min(elapsed, entryDuration) / (float) entryDuration);
         String activeStyle = exiting ? exitStyle : entryStyle;
+        phase = SoulKeysInteractionMotion.applyEasing(
+                host.settingsPreferences().getString("soulkeys_preview_easing", "system"), phase);
         SoulKeysInteractionMotion.Frame frame = exiting
                 ? SoulKeysInteractionMotion.evaluatePopupExit(activeStyle, phase)
                 : SoulKeysInteractionMotion.evaluatePopupEntry(activeStyle, phase);
