@@ -198,8 +198,9 @@
 
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        String style = prefs.getString("soulkeys_press_animation",
-                prefs.getBoolean("soulkeys_press_scale", true) ? "spring" : "off");
+        SoulKeysKeyStyleOverrides.Style keyStyle =
+                SoulKeysKeyStyleOverrides.snapshot(prefs).resolve(key);
+        String style = keyStyle.pressAnimation;
         if (!SoulKeysInteractionMotion.isAnimationEnabled(style,
                 prefs.getBoolean("soulkeys_reduce_motion", false))) {
             ValueAnimator active = mSoulPressAnimators.remove(key);
@@ -217,7 +218,7 @@
         float start = getSoulPressProgress(key);
         final float settledProgress = pressed ? 1.0f : 0.0f;
         ValueAnimator animator = ValueAnimator.ofFloat(start, settledProgress);
-        animator.setDuration(soulMotionDuration("soulkeys_press_speed",
+        animator.setDuration(soulMotionDurationForSpeed(keyStyle.pressSpeed,
                 SoulKeysInteractionMotion.pressDurationMillis(style, pressed)));
         animator.setInterpolator(new LinearInterpolator());
         final ValueAnimator trackedAnimator = animator;
