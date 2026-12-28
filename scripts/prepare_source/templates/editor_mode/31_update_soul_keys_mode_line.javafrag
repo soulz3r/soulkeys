@@ -125,15 +125,7 @@
         display = display.with(SoulKeysModeLine.ComponentId.LANGUAGE, languageCode);
         display = display.with(SoulKeysModeLine.ComponentId.CUSTOM,
                 modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
-        display = display.withConfiguration(SoulKeysModeLineConfig.fromStorage(
-                modeLinePreferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ORDER),
-                modeLinePreferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
-                modeLinePreferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
-                modeLinePreferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)));
+        display = display.withConfiguration(\n                SoulKeysModeLineConfig.fromPreferences(modeLinePreferences));
         keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
         for (Keyboard.Key key : keyboard.getKeys()) {
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
