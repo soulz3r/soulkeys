@@ -108,7 +108,7 @@
         String direction = prefs.getString(entering
                 ? "soulkeys_preview_entry_direction" : "soulkeys_preview_exit_direction",
                 entering ? "up" : "down");
-        float directional = hostPreviewDirectionDistance(progress, entering, density, movement);
+        float directional = hostPreviewDirectionDistance(progress, entering, movement);
         float directionX = 0.0f;
         float directionY = 0.0f;
         if ("up".equals(direction)) directionY = (entering ? 1.0f : -1.0f) * directional;
@@ -135,9 +135,9 @@
     }
 
     private float hostPreviewDirectionDistance(float progress, boolean entering,
-            float density, float intensity) {
+            float intensity) {
         float remaining = entering ? 1.0f - progress : progress;
-        return 14.0f * density * intensity * remaining;
+        return 14.0f * intensity * remaining;
     }
 
     private void cancelSoulPreviewAnimator() {
