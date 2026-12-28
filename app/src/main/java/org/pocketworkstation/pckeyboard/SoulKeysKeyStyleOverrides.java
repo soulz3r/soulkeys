@@ -1,0 +1,372 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.Map;
+
+/** Versioned class-level and individual-key appearance overrides. */
+public final class SoulKeysKeyStyleOverrides {
+    public static final String CLASS_STYLES_KEY = "soulkeys_key_class_styles";
+    public static final String KEY_OVERRIDES_KEY = "soulkeys_key_overrides";
+    public static final String[] CLASSES = {
+        "letter", "symbol", "modifier", "space", "action", "utility"
+    };
+
+    private static final int SCHEMA_VERSION = 1;
+    private static final int MAX_ENCODED_LENGTH = 32768;
+    private static final String[] STRING_FIELDS = {
+        "fill", "fillColor", "shape", "borderColor", "borderCustomColor",
+        "labelColor", "labelCustomColor", "labelWeight", "alignment", "font"
+    };
+    private static final String[] INTEGER_FIELDS = {
+        "radius", "borderWidth", "shadow", "labelScale",
+        "labelOpacity", "paddingX", "paddingY"
+    };
+
+    private SoulKeysKeyStyleOverrides() { }
+
+    public static final class Style {
+        public final String keyClass;
+        public final String fillMode;
+        public final int fillColor;
+        public final String shape;
+        public final int radius;
+        public final int borderWidth;
+        public final int borderColor;
+        public final int shadow;
+        public final int labelScale;
+        public final int labelColor;
+        public final String labelWeight;
+        public final String alignment;
+        public final String font;
+        public final int labelOpacity;
+        public final int paddingX;
+        public final int paddingY;
+
+        private Style(String keyClass, String fillMode, int fillColor, String shape,
+                int radius, int borderWidth, int borderColor, int shadow,
+                int labelScale, int labelColor, String labelWeight, String alignment,
+                String font, int labelOpacity, int paddingX, int paddingY) {
+            this.keyClass = keyClass;
+            this.fillMode = fillMode;
+            this.fillColor = fillColor;
+            this.shape = shape;
+            this.radius = radius;
+            this.borderWidth = borderWidth;
+            this.borderColor = borderColor;
+            this.shadow = shadow;
+            this.labelScale = labelScale;
+            this.labelColor = labelColor;
+            this.labelWeight = labelWeight;
+            this.alignment = alignment;
+            this.font = font;
+            this.labelOpacity = labelOpacity;
+            this.paddingX = paddingX;
+            this.paddingY = paddingY;
+        }
+    }
+
+    public static final class Snapshot {
+        private final SharedPreferences preferences;
+        private final JSONObject classStyles;
+        private final JSONObject keyOverrides;
+        private final String theme;
+
+        private Snapshot(SharedPreferences preferences, JSONObject classStyles,
+                JSONObject keyOverrides, String theme) {
+            this.preferences = preferences;
+            this.classStyles = classStyles;
+            this.keyOverrides = keyOverrides;
+            this.theme = theme;
+        }
+
+        public Style resolve(Keyboard.Key key) {
+            String role = classify(key);
+            String label = labelFor(key);
+            JSONObject classValues = classStyles.optJSONObject(role);
+            JSONObject keyValues = keyOverrides.optJSONObject(keyId(label));
+            int baseFill = SoulKeysTheme.background(theme);
+            String fillMode = preferencesString("soulkeys_key_fill", "theme");
+            int fillColor = color(preferencesString("soulkeys_key_fill_custom_color",
+                    "#202C24"), baseFill);
+            String shape = preferencesString("soulkeys_key_shape", "rounded");
+            int radius = clamp(preferencesInt("soulkeys_key_radius", 10), 0, 24);
+            int borderWidth = clamp(preferencesInt("soulkeys_key_border_width", 0), 0, 4);
+            int borderColor = SoulKeysTheme.functionBackground(theme);
+            int shadow = clamp(preferencesInt("soulkeys_key_shadow", 0), 0, 12);
+            int labelScale = clamp(preferencesInt("soulkeys_key_label_scale", 100), 60, 150);
+            String labelColorMode = preferencesString("soulkeys_key_label_color", "theme");
+            int labelColor = resolveLabelColor(labelColorMode,
+                    preferencesString("soulkeys_key_label_custom_color", "#C6CAD8"));
+            String labelWeight = preferencesString("soulkeys_key_label_weight", "medium");
+            String alignment = preferencesString("soulkeys_key_label_alignment", "center");
+            String font = preferencesString("soulkeys_key_font", "system");
+            int labelOpacity = clamp(preferencesInt("soulkeys_key_label_opacity", 100), 0, 100);
+            int paddingX = 0;
+            int paddingY = 0;
+
+            JSONObject[] layers = {classValues, keyValues};
+            for (JSONObject layer : layers) {
+                if (layer == null) continue;
+                fillMode = string(layer, "fill", fillMode,
+                        "theme", "accent", "function", "custom");
+                fillColor = color(string(layer, "fillColor", String.format(Locale.ROOT,
+                        "#%06X", fillColor & 0xffffff), null), fillColor);
+                shape = string(layer, "shape", shape, "rounded", "square", "pill");
+                radius = integer(layer, "radius", radius, 0, 24);
+                borderWidth = integer(layer, "borderWidth", borderWidth, 0, 4);
+                String borderMode = string(layer, "borderColor", "theme",
+                        "theme", "accent", "muted", "custom");
+                String customBorder = string(layer, "borderCustomColor", "#6B776E", null);
+                borderColor = resolveColor(borderMode, customBorder, theme,
+                        SoulKeysTheme.functionBackground(theme));
+                shadow = integer(layer, "shadow", shadow, 0, 12);
+                labelScale = integer(layer, "labelScale", labelScale, 60, 150);
+                String colorMode = string(layer, "labelColor",
+                        "theme", "theme", "accent", "muted", "custom");
+                String customLabel = string(layer, "labelCustomColor", "#C6CAD8", null);
+                labelColor = resolveLabelColor(colorMode, customLabel);
+                labelWeight = string(layer, "labelWeight", labelWeight,
+                        "regular", "medium", "bold");
+                alignment = string(layer, "alignment", alignment, "left", "center", "right");
+                font = string(layer, "font", font, "system", "sans", "serif", "monospace");
+                labelOpacity = integer(layer, "labelOpacity", labelOpacity, 0, 100);
+                paddingX = integer(layer, "paddingX", paddingX, 0, 12);
+                paddingY = integer(layer, "paddingY", paddingY, 0, 12);
+            }
+            return new Style(role, fillMode, fillColor, shape, radius, borderWidth,
+                    borderColor, shadow, labelScale, labelColor, labelWeight,
+                    alignment, font, labelOpacity, paddingX, paddingY);
+        }
+
+        private String preferencesString(String key, String fallback) {
+            try { return preferences == null ? fallback : preferences.getString(key, fallback); }
+            catch (RuntimeException ignored) { return fallback; }
+        }
+
+        private int preferencesInt(String key, int fallback) {
+            try { return preferences == null ? fallback : preferences.getInt(key, fallback); }
+            catch (RuntimeException ignored) { return fallback; }
+        }
+
+        private int resolveLabelColor(String mode, String custom) {
+            return resolveColor(mode, custom, theme,
+                    SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT));
+        }
+    }
+
+    public static Snapshot snapshot(SharedPreferences preferences) {
+        String theme = "phosphor";
+        try {
+            if (preferences != null) theme = preferences.getString("soulkeys_theme", theme);
+        } catch (RuntimeException ignored) { }
+        return new Snapshot(preferences,
+                readObject(preferences, CLASS_STYLES_KEY),
+                readObject(preferences, KEY_OVERRIDES_KEY), theme);
+    }
+
+    public static String classify(Keyboard.Key key) {
+        String label = labelFor(key).trim().toLowerCase(Locale.ROOT);
+        int code = key == null || key.codes == null || key.codes.length == 0
+                ? 0 : key.codes[0];
+        if (code == 32 || "space".equals(label)) return "space";
+        if (isActionLabel(label) || code == 10) return "action";
+        if (isUtilityLabel(label)) return "utility";
+        if (key != null && (key.modifier || key.sticky
+                || code == Keyboard.KEYCODE_SHIFT)) return "modifier";
+        if (code > 0 && Character.isLetter(code)) return "letter";
+        if (code > 0 && !Character.isISOControl(code)) return "symbol";
+        return "utility";
+    }
+
+    public static String keyId(String label) {
+        if (label == null) return "key:unknown";
+        String normalized = label.trim().toLowerCase(Locale.ROOT);
+        if (" ".equals(normalized) || "space".equals(normalized)) normalized = "space";
+        StringBuilder result = new StringBuilder("key:");
+        for (int i = 0; i < normalized.length() && result.length() < 32; i++) {
+            char c = normalized.charAt(i);
+            if (Character.isLetterOrDigit(c) || c == '-' || c == '_') result.append(c);
+        }
+        return result.length() == 4 ? "key:unknown" : result.toString();
+    }
+
+    public static void setClassValue(SharedPreferences preferences,
+            String keyClass, String field, Object value) {
+        setValue(preferences, CLASS_STYLES_KEY, keyClass, field, value, true);
+    }
+
+    public static void setKeyValue(SharedPreferences preferences,
+            String keyLabel, String field, Object value) {
+        setValue(preferences, KEY_OVERRIDES_KEY, keyId(keyLabel), field, value, false);
+    }
+
+    public static void clearKeyOverride(SharedPreferences preferences, String keyLabel) {
+        if (preferences == null) return;
+        JSONObject root = readObject(preferences, KEY_OVERRIDES_KEY);
+        root.remove(keyId(keyLabel));
+        preferences.edit().putString(KEY_OVERRIDES_KEY, root.toString()).apply();
+    }
+
+    public static String normalizeJson(String key, String encoded) {
+        if (encoded == null || encoded.length() > MAX_ENCODED_LENGTH) return "{}";
+        try {
+            JSONObject input = new JSONObject(encoded);
+            JSONObject output = new JSONObject();
+            output.put("version", SCHEMA_VERSION);
+            Iterator<String> keys = input.keys();
+            while (keys.hasNext()) {
+                String id = keys.next();
+                if ("version".equals(id)) continue;
+                if (CLASS_STYLES_KEY.equals(key) && !contains(CLASSES, id)) continue;
+                if (KEY_OVERRIDES_KEY.equals(key)
+                        && (!id.startsWith("key:") || id.length() > 32)) continue;
+                JSONObject source = input.optJSONObject(id);
+                if (source == null) continue;
+                JSONObject clean = sanitizeStyle(source);
+                if (clean.length() > 0) output.put(id, clean);
+            }
+            return output.toString();
+        } catch (JSONException ignored) {
+            return "{}";
+        }
+    }
+
+    private static void setValue(SharedPreferences preferences, String storageKey,
+            String target, String field, Object value, boolean classTarget) {
+        if (preferences == null || target == null || field == null
+                || !contains(STRING_FIELDS, field) && !contains(INTEGER_FIELDS, field)) return;
+        if (classTarget && !contains(CLASSES, target)) return;
+        JSONObject root = readObject(preferences, storageKey);
+        JSONObject style = root.optJSONObject(target);
+        if (style == null) style = new JSONObject();
+        Object normalized = sanitizeValue(field, value);
+        if (normalized == null) return;
+        try {
+            style.put(field, normalized);
+            root.put(target, style);
+            preferences.edit().putString(storageKey,
+                    normalizeJson(storageKey, root.toString())).apply();
+        } catch (JSONException ignored) { }
+    }
+
+    private static JSONObject readObject(SharedPreferences preferences, String key) {
+        try {
+            return new JSONObject(preferences == null ? "{}" : preferences.getString(key, "{}"));
+        } catch (JSONException | RuntimeException ignored) {
+            return new JSONObject();
+        }
+    }
+
+    private static JSONObject sanitizeStyle(JSONObject source) {
+        JSONObject clean = new JSONObject();
+        for (String field : STRING_FIELDS) {
+            if (!source.has(field)) continue;
+            Object value = sanitizeValue(field, source.opt(field));
+            if (value != null) try { clean.put(field, value); }
+            catch (JSONException ignored) { }
+        }
+        for (String field : INTEGER_FIELDS) {
+            if (!source.has(field)) continue;
+            Object value = sanitizeValue(field, source.opt(field));
+            if (value != null) try { clean.put(field, value); }
+            catch (JSONException ignored) { }
+        }
+        return clean;
+    }
+
+    private static Object sanitizeValue(String field, Object raw) {
+        if (contains(STRING_FIELDS, field)) {
+            if (!(raw instanceof String)) return null;
+            String value = (String) raw;
+            if ("fill".equals(field)) return choose(value, "theme", "theme", "accent", "function", "custom");
+            if ("shape".equals(field)) return choose(value, "rounded", "rounded", "square", "pill");
+            if ("borderColor".equals(field)) return choose(value, "theme", "theme", "accent", "muted", "custom");
+            if ("labelColor".equals(field)) return choose(value, "theme", "theme", "accent", "muted", "custom");
+            if ("labelWeight".equals(field)) return choose(value, "medium", "regular", "medium", "bold");
+            if ("alignment".equals(field)) return choose(value, "center", "left", "center", "right");
+            if ("font".equals(field)) return choose(value, "system", "system", "sans", "serif", "monospace");
+            if ("fillColor".equals(field) || "borderCustomColor".equals(field)
+                    || "labelCustomColor".equals(field)) {
+                return validColor(value) ? value.toUpperCase(Locale.ROOT) : null;
+            }
+            return null;
+        }
+        if (!(raw instanceof Number)) return null;
+        int value = ((Number) raw).intValue();
+        if ("radius".equals(field)) return clamp(value, 0, 24);
+        if ("borderWidth".equals(field)) return clamp(value, 0, 4);
+        if ("shadow".equals(field)) return clamp(value, 0, 12);
+        if ("labelScale".equals(field)) return clamp(value, 60, 150);
+        if ("labelOpacity".equals(field)) return clamp(value, 0, 100);
+        if ("paddingX".equals(field) || "paddingY".equals(field)) return clamp(value, 0, 12);
+        return null;
+    }
+
+    private static String labelFor(Keyboard.Key key) {
+        if (key == null) return "";
+        CharSequence value = key.label != null ? key.label : key.text;
+        return value == null ? "" : value.toString();
+    }
+
+    private static boolean isActionLabel(String label) {
+        return "enter".equals(label) || "return".equals(label) || "done".equals(label)
+                || "go".equals(label) || "send".equals(label) || "search".equals(label)
+                || "delete".equals(label) || "backspace".equals(label);
+    }
+
+    private static boolean isUtilityLabel(String label) {
+        return "esc".equals(label) || "escape".equals(label) || "tab".equals(label)
+                || "ctrl".equals(label) || "control".equals(label) || "alt".equals(label)
+                || "fn".equals(label) || "globe".equals(label) || "settings".equals(label)
+                || "←".equals(label) || "→".equals(label) || "↑".equals(label)
+                || "↓".equals(label);
+    }
+
+    private static int resolveColor(String mode, String custom, String theme, int fallback) {
+        if ("accent".equals(mode)) return SoulKeysTheme.accent(theme);
+        if ("muted".equals(mode)) return SoulKeysTheme.hint(theme, fallback);
+        if ("custom".equals(mode)) return color(custom, fallback);
+        return fallback;
+    }
+
+    private static int color(String value, int fallback) {
+        try { return Color.parseColor(value); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
+    private static String string(JSONObject object, String key, String fallback, String... allowed) {
+        String value = object.optString(key, fallback);
+        if (allowed == null || allowed.length == 0) return value;
+        for (String candidate : allowed) if (candidate.equals(value)) return candidate;
+        return fallback;
+    }
+
+    private static int integer(JSONObject object, String key, int fallback, int min, int max) {
+        Object raw = object.opt(key);
+        return raw instanceof Number ? clamp(((Number) raw).intValue(), min, max) : fallback;
+    }
+
+    private static String choose(String value, String fallback, String... allowed) {
+        for (String candidate : allowed) if (candidate.equals(value)) return candidate;
+        return fallback;
+    }
+
+    private static boolean validColor(String value) {
+        return value != null && value.matches("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?");
+    }
+
+    private static boolean contains(String[] values, String sought) {
+        for (String value : values) if (value.equals(sought)) return true;
+        return false;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}
