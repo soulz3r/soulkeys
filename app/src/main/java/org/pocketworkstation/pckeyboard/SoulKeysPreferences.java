@@ -38,7 +38,10 @@ public final class SoulKeysPreferences {
 
     private static void migrateModeLineDefaults(SharedPreferences preferences) {
         String migrationKey = "soulkeys_mode_line_statusline_default_migrated";
-        if (preferences.getBoolean(migrationKey, false)) return;
+        if (preferences.getBoolean(migrationKey, false)) {
+            migrateModeLineNeovimSurfaceDefaults(preferences);
+            return;
+        }
         String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
         String storedOrder = readString(preferences, SoulKeysModeLineConfig.ORDER_KEY);
         String storedVisibility = readString(preferences, SoulKeysModeLineConfig.VISIBILITY_KEY);
@@ -102,8 +105,10 @@ public final class SoulKeysPreferences {
         if (!preferences.contains(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY)) {
             editor.putInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, 100);
         }
-        if (!preferences.contains(SoulKeysModeLinePresets.PALETTE_KEY)) {
-            editor.putString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor");
+        if (!preferences.contains(SoulKeysModeLinePresets.PALETTE_KEY)
+                || (oldPhosphorDefaults && "phosphor".equals(readString(
+                        preferences, SoulKeysModeLinePresets.PALETTE_KEY)))) {
+            editor.putString(SoulKeysModeLinePresets.PALETTE_KEY, "theme");
         }
         if (!preferences.contains(SoulKeysModeLinePresets.SHAPE_KEY)
                 || (oldPhosphorDefaults && "bevel".equals(readString(
@@ -116,9 +121,11 @@ public final class SoulKeysPreferences {
             editor.putString(SoulKeysModeLinePresets.TYPEFACE_KEY, "mono");
         }
         if (!preferences.contains(SoulKeysModeLinePresets.SURFACE_KEY)
-                || (oldPhosphorDefaults && "metal".equals(readString(
-                        preferences, SoulKeysModeLinePresets.SURFACE_KEY)))) {
-            editor.putString(SoulKeysModeLinePresets.SURFACE_KEY, "flat");
+                || (oldPhosphorDefaults && ("metal".equals(readString(
+                        preferences, SoulKeysModeLinePresets.SURFACE_KEY))
+                        || "flat".equals(readString(
+                                preferences, SoulKeysModeLinePresets.SURFACE_KEY))))) {
+            editor.putString(SoulKeysModeLinePresets.SURFACE_KEY, "line");
         }
         if (!preferences.contains(SoulKeysModeLinePresets.GAP_KEY)
                 || (oldPhosphorDefaults && preferences.getInt(
@@ -144,9 +151,11 @@ public final class SoulKeysPreferences {
             editor.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0);
         }
         if (!preferences.contains(SoulKeysModeLinePresets.STYLE_KEY)
-                || (oldPhosphorDefaults && "glass".equals(readString(
-                        preferences, SoulKeysModeLinePresets.STYLE_KEY)))) {
-            editor.putString(SoulKeysModeLinePresets.STYLE_KEY, "flat");
+                || (oldPhosphorDefaults && ("glass".equals(readString(
+                        preferences, SoulKeysModeLinePresets.STYLE_KEY))
+                        || "flat".equals(readString(
+                                preferences, SoulKeysModeLinePresets.STYLE_KEY))))) {
+            editor.putString(SoulKeysModeLinePresets.STYLE_KEY, "line");
         }
         if (!preferences.contains(SoulKeysModeLinePresets.ANIMATION_KEY)
                 || (oldPhosphorDefaults && "glow".equals(readString(
@@ -158,6 +167,37 @@ public final class SoulKeysPreferences {
         }
         if (!preferences.contains("soulkeys_mode_line_accent")) {
             editor.putString("soulkeys_mode_line_accent", "theme");
+        }
+        editor.apply();
+        migrateModeLineNeovimSurfaceDefaults(preferences);
+    }
+
+    private static void migrateModeLineNeovimSurfaceDefaults(
+            SharedPreferences preferences) {
+        String migrationKey = "soulkeys_mode_line_neovim_surface_migrated";
+        if (preferences.getBoolean(migrationKey, false)) return;
+        boolean previousNeovimDefault =
+                "neovim".equals(readString(preferences, SoulKeysModeLinePresets.PRESET_KEY))
+                && "phosphor".equals(readString(
+                        preferences, SoulKeysModeLinePresets.PALETTE_KEY))
+                && "flat".equals(readString(
+                        preferences, SoulKeysModeLinePresets.SURFACE_KEY))
+                && "square".equals(readString(
+                        preferences, SoulKeysModeLinePresets.SHAPE_KEY))
+                && "mono".equals(readString(
+                        preferences, SoulKeysModeLinePresets.TYPEFACE_KEY))
+                && preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0) == 0
+                && preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 0) == 0
+                && preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100) == 100
+                && preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0) == 0
+                && "none".equals(readString(
+                        preferences, SoulKeysModeLinePresets.ANIMATION_KEY));
+        SharedPreferences.Editor editor = preferences.edit()
+                .putBoolean(migrationKey, true);
+        if (previousNeovimDefault) {
+            editor.putString(SoulKeysModeLinePresets.PALETTE_KEY, "theme")
+                    .putString(SoulKeysModeLinePresets.SURFACE_KEY, "line")
+                    .putString(SoulKeysModeLinePresets.STYLE_KEY, "line");
         }
         editor.apply();
     }
