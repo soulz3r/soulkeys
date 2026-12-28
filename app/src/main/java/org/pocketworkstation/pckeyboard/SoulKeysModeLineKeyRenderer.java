@@ -30,13 +30,13 @@ final class SoulKeysModeLineKeyRenderer {
         SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find(
                 prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim"));
         String paletteId = prefs.getString(SoulKeysModeLinePresets.PALETTE_KEY,
-                preset == null ? "phosphor" : preset.palette);
+                preset == null ? "theme" : preset.palette);
         String shape = prefs.getString(SoulKeysModeLinePresets.SHAPE_KEY,
                 preset == null ? "square" : preset.shape);
         String typeface = prefs.getString(SoulKeysModeLinePresets.TYPEFACE_KEY,
                 preset == null ? "mono" : preset.typeface);
         String surface = prefs.getString(SoulKeysModeLinePresets.SURFACE_KEY,
-                preset == null ? "flat" : preset.surface);
+                preset == null ? "line" : preset.surface);
         String animation = prefs.getBoolean("soulkeys_reduce_motion", false)
                 ? "none" : prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none");
         int motionSpeed = clamp(prefs.getInt(
@@ -48,9 +48,6 @@ final class SoulKeysModeLineKeyRenderer {
         float scale = clamp(prefs.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100),
                 75, 140) / 100.0f;
         int[] palette = palette(paletteId, theme, themeAccent, themeHint);
-        int fill = palette[0];
-        int raised = palette[1];
-        int pressed = palette[2];
         int textColor = palette[3];
         int muted = palette[4];
         int accent = palette[5];
@@ -68,7 +65,8 @@ final class SoulKeysModeLineKeyRenderer {
         float wave = 0.5f + 0.5f * (float) Math.sin(phase * Math.PI * 2.0);
         RectF segment = new RectF(0.0f, 0.0f, key.width, key.height);
         boolean plainStatusline = "square".equals(shape)
-                && "flat".equals(surface) && "none".equals(animation);
+                && ("flat".equals(surface) || "line".equals(surface))
+                && "none".equals(animation);
         float corner = radius * unit;
         if ("square".equals(shape)) corner = 0.0f;
         else if ("pill".equals(shape) || "capsule".equals(shape)) {
@@ -86,15 +84,8 @@ final class SoulKeysModeLineKeyRenderer {
 
         Path panelShape = segmentPath(segment, corner, isFirst, isLast, shape);
         Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        surfacePaint.setColor(key.pressed ? pressed
-                : ("flat".equals(surface) ? fill : raised));
-        if ("outline".equals(surface) || "line".equals(surface)) {
-            surfacePaint.setAlpha(0);
-        } else if ("glass".equals(surface)) {
-            surfacePaint.setAlpha(Math.min(255, Math.round(opacity * 2.15f)));
-        } else {
-            surfacePaint.setAlpha(opacity * 255 / 100);
-        }
+        surfacePaint.setColor(SoulKeysTheme.keyboardBackground(theme));
+        surfacePaint.setAlpha(255);
         canvas.drawPath(panelShape, surfacePaint);
 
         Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -148,21 +139,14 @@ final class SoulKeysModeLineKeyRenderer {
             }
         }
 
-        if (key.pressed && !plainStatusline) {
-            RectF active = new RectF(3.0f * unit, 3.0f * unit,
-                    Math.max(3.0f * unit, key.width - 3.0f * unit),
-                    Math.max(3.0f * unit, key.height - 3.0f * unit));
-            Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            activePaint.setColor(accent);
-            activePaint.setAlpha(76);
-            float activeRadius = Math.min(6.0f * unit, active.height() * 0.35f);
-            canvas.drawRoundRect(active, activeRadius, activeRadius, activePaint);
+        if (key.pressed) {
             Paint activeEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
-            activeEdge.setStyle(Paint.Style.STROKE);
             activeEdge.setColor(accent);
-            activeEdge.setAlpha(175);
-            activeEdge.setStrokeWidth(0.9f * unit);
-            canvas.drawRoundRect(active, activeRadius, activeRadius, activeEdge);
+            activeEdge.setAlpha(210);
+            activeEdge.setStrokeWidth(Math.max(1.0f, 1.2f * unit));
+            canvas.drawLine(4.0f * unit, key.height - 1.8f * unit,
+                    Math.max(4.0f * unit, key.width - 4.0f * unit),
+                    key.height - 1.8f * unit, activeEdge);
         }
 
         if (!"none".equals(animation) && isFirst) {
@@ -302,42 +286,19 @@ final class SoulKeysModeLineKeyRenderer {
         if (encoded == null || encoded.trim().isEmpty()) return;
         String[] parts = encoded.split("\\s+·\\s+");
         int count = Math.min(3, parts.length);
-        if (plainStatusline) {
-            float cellWidth = bounds.width() / count;
-            float baseTextSize = 7.0f * unit * scale;
-            Paint label = textPaint(typeface, textColor, baseTextSize);
-            label.setTextAlign(Paint.Align.CENTER);
-            for (int i = 0; i < count; i++) {
-                label.setTextSize(baseTextSize);
-                String fitted = fit(parts[i].trim(), label,
-                        Math.max(0.0f, cellWidth - 3.0f * unit));
-                if (!fitted.isEmpty()) {
-                    float baseline = bounds.centerY()
-                            - (label.ascent() + label.descent()) * 0.5f;
-                    canvas.drawText(fitted, bounds.left + cellWidth * (i + 0.5f),
-                            baseline, label);
-                }
-            }
-            return;
-        }
         float gap = 1.5f * unit;
         float width = (bounds.width() - gap * (count - 1)) / count;
-        float baseTextSize = 6.6f * unit * scale;
+        float baseTextSize = 7.0f * unit * scale;
         Paint label = textPaint(typeface, textColor, baseTextSize);
         label.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < count; i++) {
-            label.setTextSize(baseTextSize);
             float left = bounds.left + i * (width + gap);
-            RectF chip = new RectF(left, bounds.top + 3.0f * unit,
-                    left + width, bounds.bottom - 3.0f * unit);
-            Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            chipPaint.setColor(accent);
-            chipPaint.setAlpha(55);
-            canvas.drawRoundRect(chip, 3.0f * unit, 3.0f * unit, chipPaint);
-            String fitted = fit(parts[i].trim(), label, Math.max(0.0f, width - 2.0f * unit));
+            String fitted = fit(parts[i].trim(), label,
+                    Math.max(0.0f, width - 2.0f * unit));
             if (!fitted.isEmpty()) {
-                canvas.drawText(fitted, chip.centerX(),
-                        chip.centerY() - (label.ascent() + label.descent()) * 0.5f, label);
+                float baseline = bounds.centerY()
+                        - (label.ascent() + label.descent()) * 0.5f;
+                canvas.drawText(fitted, left + width * 0.5f, baseline, label);
             }
         }
     }
