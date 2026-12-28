@@ -53,6 +53,10 @@ for marker in (
     "contentLeft + alignmentOffset",
     "globeCenterX",
     "The globe is a fixed action, independent of the optional language label.",
+    "SoulKeysModeLineActions.actionFor",
+    "new SoulKeysModeLine.HitTarget",
+    "key.soulKeysModeLineHitTargets",
+    "soulKeysModeLineBasePill",
     "canvas.drawCircle(globeCenterX",
     "canvas.drawOval",
     "panel.right - 12.0f * unit",
@@ -114,6 +118,7 @@ if not keyboard_model_path.is_file():
 keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
+    "java.util.List<SoulKeysModeLine.HitTarget> soulKeysModeLineHitTargets",
     "currentRow.defaultHeight = modeLineHeightPx",
     "key.height = Math.max(1, modeLineHeightPx);",
     "modeLineHeightDp = Math.max(16, Math.min(42,",
