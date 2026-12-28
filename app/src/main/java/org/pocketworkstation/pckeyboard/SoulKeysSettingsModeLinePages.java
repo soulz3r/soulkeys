@@ -21,7 +21,7 @@ final class SoulKeysSettingsModeLinePages {
 
     void build(LinearLayout root) {
         LinearLayout previewSection = host.section(root, "LIVE PREVIEW",
-                "Preview the current component order, completion chips and surface geometry.");
+                "Preview the Left / Center / Right layout, contextual keys and surface geometry.");
         SoulKeysModeLinePreviewView preview =
                 new SoulKeysModeLinePreviewView(host, host.prefs);
         previewSection.addView(preview, new LinearLayout.LayoutParams(
