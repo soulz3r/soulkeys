@@ -30,6 +30,9 @@ mode_line_api = source(
 mode_line_config = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
 )
+mode_line_preference_reader = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreferenceReader.java"
+)
 mode_line_sections = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSections.java"
 )
@@ -97,14 +100,19 @@ for marker in (
         sys.exit(f"Section layout is missing its required behavior: {marker}")
 if "priority" in mode_line_layout or "priority" in mode_line_renderer:
     sys.exit("Mode-line placement must not use priority eviction or a flat global order.")
+if "android.content.SharedPreferences" in mode_line_config:
+    sys.exit("The pure mode-line configuration model must not depend on Android APIs.")
+if "SharedPreferences" not in mode_line_preference_reader:
+    sys.exit("Android preference access must remain in the platform adapter.")
+
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
-if ("SoulKeysModeLineConfig.fromPreferences(preferences)" not in keyboard_model
+if ("SoulKeysModeLinePreferenceReader.fromPreferences(preferences)" not in keyboard_model
         or "SoulKeysModeLineLayout.arrange(" not in keyboard_model
         or "SoulKeysModes.keyCodeForModeLineComponent" not in keyboard_model
         or "key.soulKeysModeLineComponentId" not in keyboard_model):
     sys.exit("Keyboard geometry must create real, section-positioned component keys.")
-if "SoulKeysModeLineConfig.fromPreferences(modeLinePreferences)" not in mode_line_template:
+if "SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences)" not in mode_line_template:
     sys.exit("The live IME display is not reading the canonical section configuration.")
 if "display = display.withConfiguration(" not in mode_line_template:
     sys.exit("The IME must apply the immutable configured display snapshot.")
