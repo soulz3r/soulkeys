@@ -27,7 +27,7 @@ for marker in (
 
 onkey_start = ime_source.find(
     "public void onKey(int primaryCode, int[] keyCodes, int x, int y)")
-onkey_end = ime_source.find("\\n    @Override", onkey_start + 1)
+onkey_end = ime_source.find("\n    @Override", onkey_start + 1)
 onkey_source = ime_source[onkey_start:onkey_end] if (
     onkey_start >= 0 and onkey_end > onkey_start) else ""
 if "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)" not in onkey_source:
