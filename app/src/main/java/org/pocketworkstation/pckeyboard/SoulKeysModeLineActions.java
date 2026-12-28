@@ -108,12 +108,36 @@ public final class SoulKeysModeLineActions {
         return encode(parse(encoded));
     }
 
+    /** Resolves all defaults and overrides once for a render or input dispatch pass. */
+    public static Action[] resolve(String encoded) {
+        SoulKeysModeLine.ComponentId[] components =
+                SoulKeysModeLine.ComponentId.values();
+        Action[] result = new Action[components.length];
+        for (SoulKeysModeLine.ComponentId component : components) {
+            result[component.ordinal()] = defaultFor(component);
+        }
+        EnumMap<SoulKeysModeLine.ComponentId, Action> overrides = parse(encoded);
+        for (Map.Entry<SoulKeysModeLine.ComponentId, Action> entry : overrides.entrySet()) {
+            result[entry.getKey().ordinal()] = entry.getValue();
+        }
+        return result;
+    }
+
+    /** Resolves an action from a precomputed component table without allocating. */
+    public static Action actionFor(
+            Action[] resolved, SoulKeysModeLine.ComponentId component) {
+        if (!supportsTapAction(component)) return Action.NONE;
+        if (resolved == null || component.ordinal() >= resolved.length
+                || resolved[component.ordinal()] == null) {
+            return defaultFor(component);
+        }
+        return resolved[component.ordinal()];
+    }
+
     /** Returns the explicit override, or the component's built-in action. */
     public static Action actionFor(
             String encoded, SoulKeysModeLine.ComponentId component) {
-        if (!supportsTapAction(component)) return Action.NONE;
-        Action configured = parse(encoded).get(component);
-        return configured == null ? defaultFor(component) : configured;
+        return actionFor(resolve(encoded), component);
     }
 
     /** Stores an override. Selecting the built-in default removes the override. */
