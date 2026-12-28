@@ -7,8 +7,10 @@
 - Public version: `0.0.8.7`
 - Public version ceiling: `0.1.0`
 - Original requested work window: 2026-12-28 00:25:44 to 12:25:44 +06:00
-- Current task: `0.1.0-02` mode-line interaction and action architecture
-- Next action: run the local FreeBSD verification and complete physical-device acceptance on the exact `.8.8` source before marking this task complete
+- Current task: `0.1.0-03` section-based mode-line builder, presets and profiles
+- Implementation status: section model, live renderer integration, anchored layout engine, section editor, minimal defaults, migration and profile/backup schema are implemented on `0.0.8.8`.
+- Verification status: source changes are committed, but no host tests, prepared-source checks, FreeBSD build or physical-device test has been run for this section redesign.
+- Next action: pull the branch on the user's FreeBSD PC, run local source/foundation checks and build, then verify the rendered layout and interactions on the physical Android device.
 
 ## 2026-12-28 12:14 +06:00 — returned to 0.0.8.7
 
@@ -63,3 +65,18 @@
 - **Branch/version:** Active branch `0.0.8.8`; tracked `VERSION` remains `0.0.8.7` and CI uses an ephemeral `0.0.8.8` build version. `main` remains at `7641aefebc71881cd62c062c72cb4204a2c575f1`. No tag or release was created.
 - **Not yet verified:** Local FreeBSD build and real-phone acceptance, including keypress hit behavior at multiple row heights, profile/backup round-trip, animation smoothness, restricted fields and TalkBack. CI success does not replace device acceptance.
 - **Next:** Pull the current `.8.8` branch on the user's PC, run the local build gate with the temporary version file, then test the actual bottom-row keys at 100%, 120%, 150% and 180%, all layouts, custom actions, presets and accessibility.
+
+
+## 2026-12-28 — section-based mode-line implementation checkpoint
+
+- **User direction:** Finish the actual Left / Center / Right mode-line architecture on `0.0.8.8`; do not stop after adding the section data model.
+- **Live configuration:** Added a canonical `fromPreferences` loader. The IME status snapshot and Android keyboard geometry now both load the persisted section model, while legacy flat settings remain readable for migration.
+- **Layout engine:** Added a section-aware layout policy that anchors Left and Right to the row edges, centers the Center group around the real midpoint, collapses empty sections, preserves the pinned Language control and trims temporary Center context before persistent edge controls. Removed priority-based component placement from the component identity and prepared renderer.
+- **Settings:** Replaced the flat global component list with distinct Left, Center and Right editors. Components can be reordered within their region or moved explicitly to another region; visibility and per-component tap-action controls remain available.
+- **Default:** Made Neovim the clean default: monospaced, square, flat, no animation, zero component gap. Mode and conditional Status stay on the left, contextual Prefix/Search/Selection/Suggestions are enabled but appear only when populated, and Position plus the pinned globe stay on the right. Advanced presets remain available separately.
+- **Migration and persistence:** Added one-time section migration, preserved custom layouts, synchronized the legacy flattened order with semantic regions, and included the section keys/version in settings backup. Updated profile defaults and migration for untouched legacy Neovim/Phosphor profiles.
+- **Preview:** Changed the live default preview to remain idle/minimal rather than showing fabricated search, selection and completion activity. Advanced preset cards may still use illustrative context.
+- **Regression coverage:** Updated tests for section ordering, true group centering, empty-center collapse, default visibility, pinned Language and visible component actions. Updated prepared-source guards for section rendering, component-key creation, actions, globe press/hold and profile/backup persistence.
+- **Documentation:** Updated `CHANGELOG.md`, `ROADMAP.md` and `WORKPLAN.md` to describe the section-based implementation and its acceptance requirements.
+- **Branch/version:** Changes are on `0.0.8.8`; public `VERSION` remains `0.0.8.7`. No tag, release, APK build or merge to `main` was performed.
+- **Not verified:** No source/JVM test suite, prepared-source checks, FreeBSD build or physical-device acceptance was run for these changes. The source checks may still reveal corrections; the feature must not be marked complete until local verification and device testing pass.
