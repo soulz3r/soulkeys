@@ -334,7 +334,6 @@ final class SoulKeysSettingsModeLinePages {
         }
         for (int index = 0; index < ids.size(); index++) {
             final SoulKeysModeLine.ComponentId component = ids.get(index);
-            final SoulKeysModeLineSections.Region targetRegion = region;
             final int componentIndex = index;
             LinearLayout row = new LinearLayout(host);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -378,6 +377,28 @@ final class SoulKeysSettingsModeLinePages {
             rowParams.topMargin = host.dp(4);
             section.addView(row, rowParams);
 
+            if (component != SoulKeysModeLine.ComponentId.LANGUAGE) {
+                LinearLayout moveRow = new LinearLayout(host);
+                moveRow.setGravity(Gravity.CENTER_VERTICAL);
+                TextView moveTitle = host.text("SECTION", 9, host.mutedColor());
+                moveTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                moveRow.addView(moveTitle, new LinearLayout.LayoutParams(
+                        host.dp(48), host.dp(34)));
+                String regionLabel = region == SoulKeysModeLineSections.Region.LEFT
+                        ? "Left" : (region == SoulKeysModeLineSections.Region.CENTER
+                                ? "Center" : "Right");
+                Button moveChoice = host.action("Move from " + regionLabel, false,
+                        view -> chooseSection(component));
+                moveRow.addView(moveChoice, new LinearLayout.LayoutParams(
+                        0, host.dp(36), 1.0f));
+                LinearLayout.LayoutParams moveParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38));
+                moveParams.leftMargin = host.dp(8);
+                moveParams.topMargin = host.dp(1);
+                moveParams.bottomMargin = host.dp(4);
+                section.addView(moveRow, moveParams);
+            }
+
             if (SoulKeysModeLineActions.supportsTapAction(component)) {
                 LinearLayout actionRow = new LinearLayout(host);
                 actionRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -401,6 +422,25 @@ final class SoulKeysSettingsModeLinePages {
                 section.addView(actionRow, actionParams);
             }
         }
+    }
+
+    private void chooseSection(final SoulKeysModeLine.ComponentId component) {
+        final SoulKeysModeLineSections.Region[] regions =
+                SoulKeysModeLineSections.Region.values();
+        String[] labels = {"Left", "Center", "Right"};
+        SoulKeysModeLineSections.Region current =
+                currentModeLineConfig().sections().regionOf(component);
+        int selected = current == null ? 0 : current.ordinal();
+        new AlertDialog.Builder(host)
+                .setTitle("Move " + modeLineComponentLabel(component))
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    dialog.dismiss();
+                    SoulKeysModeLineConfig config = currentModeLineConfig();
+                    saveModeLineConfig(config.withSections(
+                            config.sections().moveTo(component, regions[which])));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void addGeometry(LinearLayout root) {
