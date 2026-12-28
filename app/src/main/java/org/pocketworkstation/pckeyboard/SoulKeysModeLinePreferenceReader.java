@@ -28,7 +28,9 @@ public final class SoulKeysModeLinePreferenceReader {
                             SoulKeysModeLineConfig.DEFAULT_CENTER),
                     preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
                             SoulKeysModeLineConfig.DEFAULT_RIGHT),
-                    visibility, density);
+                    visibility, density,
+                    preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
         }
         return SoulKeysModeLineConfig.fromStorage(
                 preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
