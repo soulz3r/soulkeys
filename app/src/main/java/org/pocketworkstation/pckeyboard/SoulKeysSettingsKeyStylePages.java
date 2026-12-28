@@ -199,7 +199,7 @@ final class SoulKeysSettingsKeyStylePages {
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
 
         LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
-                "Enter a visible key label such as q, Enter, Space or Tab. For icon-only keys use code:<primary key code>. Individual values take priority over class styles.");
+                "Enter a visible key label such as q, Enter, Space or Tab. Use code:<primary key code> for icon-only keys or to distinguish duplicate labels. Code-specific overrides take priority.");
         EditText input = new EditText(host);
         input.setSingleLine(true);
         input.setTextSize(14);
