@@ -102,7 +102,10 @@ for marker in (
     "config.sections().in(region)",
     "centerX = startX + (rowWidth - center.width) / 2",
     "append(entries, left, startX, gap)",
-    "append(entries, right, startX + rowWidth - right.width, gap)",
+    "append(entries, right,",
+    "rowWidth - right.width - rightInset, rightGap",
+    "rightGapDp",
+    "rightInsetDp",
     "trimToBudget",
 ):
     if marker not in mode_line_layout:
@@ -165,12 +168,41 @@ for marker in (
 ):
     if marker not in renderer_java:
         sys.exit(f"Component renderer is missing optional visual behavior: {marker}")
+for marker in (
+    "BORDER_SCOPE_KEY",
+    '"row".equals(borderScope) && borderWidth > 0 && lastDrawn',
+    "panelLeft - key.x",
+    "BORDER_OPACITY_KEY",
+    'componentKey(componentId, "scale")',
+    'componentKey(componentId, "padding")',
+    'componentKey(componentId, "color")',
+    'componentKey(componentId, "weight")',
+    "RIGHT_POSITION_FORMAT_KEY",
+    "RIGHT_LANGUAGE_STYLE_KEY",
+    "RIGHT_GLOBE_SCALE_KEY",
+    "RIGHT_DIVIDER_KEY",
+):
+    if marker not in renderer_java and marker not in mode_line_renderer:
+        sys.exit(f"Renderer is missing full-row border or per-component/right-panel behavior: {marker}")
+if ("RIGHT_GAP_KEY" not in keyboard_model or "RIGHT_INSET_KEY" not in keyboard_model):
+    sys.exit("Right-panel spacing and inset must affect real keyboard geometry.")
+if ("showComponentSettings" not in mode_line_settings
+        or "FULL MODE-LINE BORDER" not in mode_line_settings
+        or "addRightPanelSettings" not in mode_line_settings
+        or "RIGHT PANEL" not in mode_line_settings):
+    sys.exit("Settings must expose component-level tuning, full-row border and right-panel controls.")
+
 if "HitTarget" in mode_line_api or "priority" in mode_line_api:
     sys.exit("The component model must not retain obsolete hit-target or priority metadata.")
 if ("SoulKeysTheme.keyboardBackground(theme)" not in preview_java
         or "layout.startX + entry.x" not in preview_java
-        or "canvas.drawRoundRect(chip" in preview_java):
-    sys.exit("The preset preview must match the keyboard face and section geometry without component fills.")
+        or "canvas.drawRoundRect(chip" in preview_java
+        or '"row".equals(borderScope)' not in preview_java
+        or "canvas.drawRoundRect(outer" not in preview_java
+        or "componentKey(component.id" not in preview_java
+        or "RIGHT_GAP_KEY" not in preview_java
+        or "RIGHT_INSET_KEY" not in preview_java):
+    sys.exit("The preset preview must match the full-row outline, individual component styling and right-panel geometry.")
 
 if ("LEFT / CENTER / RIGHT" not in mode_line_settings
         or "addModeLineSection" not in mode_line_settings
