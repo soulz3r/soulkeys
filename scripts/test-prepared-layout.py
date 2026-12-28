@@ -5,6 +5,7 @@ from importlib import import_module
 
 modules = (
     "layout_assets",
+    "mode_line_assets",
     "ime_command_dispatch",
     "runtime_foundation",
     "keyboard_rendering",
