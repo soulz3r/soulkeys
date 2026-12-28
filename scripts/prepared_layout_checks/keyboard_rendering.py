@@ -56,6 +56,7 @@ for marker in (
     "canvas.drawCircle(globeCenterX",
     "canvas.drawOval",
     "panel.right - 12.0f * unit",
+    "panel.right - 47.3f * unit",
 ):
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
