@@ -36,7 +36,25 @@ public final class SoulKeysPreferences {
         return getEditorEngine(preferences).legacyPreferenceValue();
     }
 
+    private static void migrateModeLineBorderDefaults(SharedPreferences preferences) {
+        String migrationKey = "soulkeys_mode_line_borderless_default_v1";
+        if (preferences.getBoolean(migrationKey, false)) return;
+        String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
+        String scope = readString(preferences, SoulKeysModeLinePresets.BORDER_SCOPE_KEY);
+        int border = preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0);
+        SharedPreferences.Editor editor = preferences.edit();
+        if (scope == null) {
+            editor.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                    "custom".equals(preset) && border > 0 ? "row" : "none");
+        } else if (!"custom".equals(preset) && "row".equals(scope) && border > 0) {
+            editor.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
+                    .putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none");
+        }
+        editor.putBoolean(migrationKey, true).apply();
+    }
+
     private static void migrateModeLineDefaults(SharedPreferences preferences) {
+        migrateModeLineBorderDefaults(preferences);
         String migrationKey = "soulkeys_mode_line_statusline_default_migrated";
         if (preferences.getBoolean(migrationKey, false)) {
             migrateModeLineNeovimSurfaceDefaults(preferences);
