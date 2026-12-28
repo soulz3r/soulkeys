@@ -42,7 +42,7 @@ final class SoulKeysModeLinePreviewView extends View {
         SoulKeysModeLinePresets.Preset selected = previewPreset == null
                 ? SoulKeysModeLinePresets.find(presetId) : previewPreset;
         String paletteId = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor")
+                ? preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, "theme")
                 : selected.palette;
         String shape = selected == null
                 ? preferences.getString(SoulKeysModeLinePresets.SHAPE_KEY, "square")
@@ -51,7 +51,7 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getString(SoulKeysModeLinePresets.TYPEFACE_KEY, "mono")
                 : selected.typeface;
         String surface = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, "flat")
+                ? preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, "line")
                 : selected.surface;
         String animation = selected == null
                 ? preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")
@@ -79,17 +79,17 @@ final class SoulKeysModeLinePreviewView extends View {
 
         int[] colors = palette(paletteId, theme);
         boolean plainStatusline = "square".equals(shape)
-                && "flat".equals(surface) && "none".equals(animation);
+                && ("flat".equals(surface) || "line".equals(surface))
+                && "none".equals(animation);
         float unit = Math.max(1.0f, density);
-        canvas.drawColor(colors[0]);
+        int keyboardBackground = SoulKeysTheme.keyboardBackground(theme);
+        canvas.drawColor(keyboardBackground);
         RectF deck = new RectF(3.0f * unit, 3.0f * unit,
                 getWidth() - 3.0f * unit, getHeight() - 3.0f * unit);
         Paint deckPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        deckPaint.setColor(plainStatusline ? colors[0] : colors[1]);
-        deckPaint.setAlpha(plainStatusline ? 255
-                : ("outline".equals(surface) ? 0 : Math.max(40, opacity * 155 / 100)));
-        float deckRadius = plainStatusline ? 0.0f
-                : Math.min(8.0f * unit, deck.height() * 0.35f);
+        deckPaint.setColor(keyboardBackground);
+        deckPaint.setAlpha(255);
+        float deckRadius = 0.0f;
         canvas.drawRoundRect(deck, deckRadius, deckRadius, deckPaint);
 
         int textScale = selected == null
@@ -131,7 +131,9 @@ final class SoulKeysModeLinePreviewView extends View {
                             SoulKeysModeLineConfig.DEFAULT_CENTER),
                     preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
                             SoulKeysModeLineConfig.DEFAULT_RIGHT),
-                    visible, densityMode);
+                    visible, densityMode,
+                    preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
         } else {
             String order = selected == null
                     ? preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
@@ -160,7 +162,7 @@ final class SoulKeysModeLinePreviewView extends View {
         for (SoulKeysModeLineLayout.Entry entry : layout.entries()) {
             SoulKeysModeLine.Component component = display.component(entry.componentId);
             if (component == null) continue;
-            float keyLeft = leftOffset + entry.x;
+            float keyLeft = leftOffset + layout.startX + entry.x;
             float keyWidth = entry.width;
             float keyGap = entry.gap;
             float top = rowTop;
@@ -193,13 +195,13 @@ final class SoulKeysModeLinePreviewView extends View {
                     || component.id == SoulKeysModeLine.ComponentId.PREFIX
                     || component.id == SoulKeysModeLine.ComponentId.MODIFIERS);
             if (highlighted) {
-                RectF chip = new RectF(key.left + 4.0f * unit, key.top + 5.0f * unit,
-                        key.right - 4.0f * unit, key.bottom - 5.0f * unit);
-                Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                chipPaint.setColor(colors[5]);
-                chipPaint.setAlpha(44);
-                float chipRadius = Math.min(5.0f * unit, chip.height() * 0.35f);
-                canvas.drawRoundRect(chip, chipRadius, chipRadius, chipPaint);
+                Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
+                marker.setColor(colors[5]);
+                marker.setAlpha(190);
+                marker.setStrokeWidth(Math.max(1.0f, unit));
+                canvas.drawLine(key.left + 5.0f * unit, key.bottom - 2.0f * unit,
+                        Math.max(key.left + 5.0f * unit, key.right - 5.0f * unit),
+                        key.bottom - 2.0f * unit, marker);
             }
 
             String sample = previewValue(component.id, component.value);
