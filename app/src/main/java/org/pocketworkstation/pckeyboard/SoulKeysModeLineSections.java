@@ -21,7 +21,6 @@ public final class SoulKeysModeLineSections {
         SoulKeysModeLine.ComponentId.ENGINE,
         SoulKeysModeLine.ComponentId.LAYOUT,
         SoulKeysModeLine.ComponentId.DETAIL,
-        SoulKeysModeLine.ComponentId.SELECTION,
         SoulKeysModeLine.ComponentId.MODIFIERS,
         SoulKeysModeLine.ComponentId.CUSTOM,
         SoulKeysModeLine.ComponentId.BRAND
@@ -30,6 +29,7 @@ public final class SoulKeysModeLineSections {
     private static final SoulKeysModeLine.ComponentId[] CENTER_DEFAULTS = {
         SoulKeysModeLine.ComponentId.PREFIX,
         SoulKeysModeLine.ComponentId.SEARCH,
+        SoulKeysModeLine.ComponentId.SELECTION,
         SoulKeysModeLine.ComponentId.SUGGESTIONS
     };
 
@@ -204,6 +204,7 @@ public final class SoulKeysModeLineSections {
         switch (id) {
         case PREFIX:
         case SEARCH:
+        case SELECTION:
         case SUGGESTIONS:
             return Region.CENTER;
         case POSITION:
