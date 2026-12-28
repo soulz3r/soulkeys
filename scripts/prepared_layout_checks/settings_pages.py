@@ -124,10 +124,12 @@ cache_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeys
 cache_source = cache_path.read_text(encoding="utf-8")
 ui_components_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
 ui_components_source = ui_components_path.read_text(encoding="utf-8")
+layout_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsLayout.java"
+layout_source = layout_path.read_text(encoding="utf-8")
 for marker in (
-    "settingsPreviewContainer = new FrameLayout(this)",
-    "settingsRoot.addView(settingsPreviewContainer",
-    "settingsRoot.addView(settingsScrollView",
+    "host.settingsPreviewContainer = new FrameLayout(host)",
+    "host.settingsRoot.addView(host.settingsPreviewContainer",
+    "host.settingsRoot.addView(host.settingsScrollView",
     "void pinPagePreview(View preview)",
     "void showPinnedPagePreview(View preview)",
     "settingsPreviewContainer.setVisibility(View.VISIBLE)",
@@ -136,7 +138,8 @@ for marker in (
     "return value * responsiveScale()",
     "Math.round(value * host.getResources().getDisplayMetrics().density)",
 ):
-    if marker not in settings_source and marker not in ui_components_source:
+    if (marker not in settings_source and marker not in ui_components_source
+            and marker not in layout_source):
         sys.exit("Responsive pinned Settings preview is missing: " + marker)
 for marker in (
     "host.takePendingPagePreview()",
