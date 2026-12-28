@@ -7,7 +7,7 @@ keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/Soul
 readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 for marker in (
-    "isSoulKeysLanguageControlHit(x)",
+    "isSoulKeysGlobeControlHit(x)",
     "private long mSoulKeysModeLinePressTime = 0L;",
     "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();",
     "long pressedAt = mSoulKeysModeLinePressTime;",
@@ -62,8 +62,15 @@ if ("primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" not in press_callback
 
 
 if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
-        or "(showLanguage ? 47.3f : 7.0f) * density" not in language_hit_template):
-    sys.exit("Mode-line suggestion hit targets must match the three rendered chips and optional language area.")
+        or "panelLeft + panelWidth - 47.3f * density" not in language_hit_template):
+    sys.exit("Mode-line suggestion hit targets must reserve the fixed globe action area.")
+
+cancel_start = ime_source.find("public void onCancel()")
+cancel_end = ime_source.find("\\n    }", cancel_start)
+cancel_callback = ime_source[cancel_start:cancel_end] if (
+    cancel_start >= 0 and cancel_end > cancel_start) else ""
+if "mSoulKeysModeLinePressTime = 0L;" not in cancel_callback:
+    sys.exit("An interrupted globe press must not leak into the next key gesture.")
 
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)
