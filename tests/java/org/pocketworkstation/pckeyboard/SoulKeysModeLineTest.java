@@ -102,12 +102,12 @@ final class SoulKeysModeLineTest {
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.DETAIL)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.SEARCH)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SEARCH)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.MODIFIERS)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.CUSTOM),
                 "Neovim default shows only mode, live state and cursor position");
 
@@ -141,7 +141,7 @@ final class SoulKeysModeLineTest {
                         && configured.component(SoulKeysModeLine.ComponentId.SUGGESTIONS) == null
                         && configured.alignment == 2
                         && configured.components().get(0).id
-                                == SoulKeysModeLine.ComponentId.POSITION,
+                                == SoulKeysModeLine.ComponentId.STATUS,
                 "display snapshot applies order, visibility and density");
 
         SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromStorage(
@@ -175,8 +175,8 @@ final class SoulKeysModeLineTest {
                 .withVisibility(SoulKeysModeLine.ComponentId.MODIFIERS, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.CUSTOM, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.LANGUAGE, false);
-        check(hidden.visibilityStorage().isEmpty(),
-                "users can hide every component label while globe hit target remains independent");
+        check("language".equals(hidden.visibilityStorage()),
+                "the globe remains enabled while every optional component is hidden");
     }
 
     private static void testThreeSectionModel() {
@@ -185,7 +185,8 @@ final class SoulKeysModeLineTest {
                         && defaults.left().get(1) == SoulKeysModeLine.ComponentId.STATUS
                         && defaults.center().get(0) == SoulKeysModeLine.ComponentId.PREFIX
                         && defaults.center().get(1) == SoulKeysModeLine.ComponentId.SEARCH
-                        && defaults.center().get(2) == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        && defaults.center().get(2) == SoulKeysModeLine.ComponentId.SELECTION
+                        && defaults.center().get(3) == SoulKeysModeLine.ComponentId.SUGGESTIONS
                         && defaults.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
                         && defaults.right().get(defaults.right().size() - 1)
                                 == SoulKeysModeLine.ComponentId.LANGUAGE,
@@ -305,7 +306,8 @@ final class SoulKeysModeLineTest {
                 "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
         SoulKeysModeLinePresets.Preset neovim = SoulKeysModeLinePresets.find("neovim");
         check(neovim != null && neovim.minimal
-                        && "mode,status,position".equals(neovim.visible)
+                        && "mode,status,prefix,search,selection,suggestions,position,language"
+                                .equals(neovim.visible)
                         && "phosphor".equals(neovim.palette)
                         && "square".equals(neovim.shape)
                         && "mono".equals(neovim.typeface)
@@ -385,8 +387,14 @@ final class SoulKeysModeLineTest {
                 .with(SoulKeysModeLine.ComponentId.MODIFIERS, "CTRL")
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .withConfiguration(config);
+        SoulKeysModeLine.Display idleDisplay = display
+                .with(SoulKeysModeLine.ComponentId.PREFIX, "")
+                .with(SoulKeysModeLine.ComponentId.SEARCH, "")
+                .with(SoulKeysModeLine.ComponentId.SELECTION, "")
+                .with(SoulKeysModeLine.ComponentId.SUGGESTIONS, "")
+                .withConfiguration(config);
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
-                display, config, 420, 1.0f, 100, 4);
+                idleDisplay, config, 420, 1.0f, 100, 4);
         check(layout.entries().size() > 1
                         && layout.find(SoulKeysModeLine.ComponentId.LANGUAGE) != null,
                 "the mode line is built from multiple component keys and pins the globe key");
