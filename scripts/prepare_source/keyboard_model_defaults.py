@@ -151,10 +151,10 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                     lastRowY = candidate.y;
                     lastRowIsModeLine = candidate.codes != null
                             && candidate.codes.length > 0
-                            && candidate.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE;
+                            && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
                 } else if (candidate.y == lastRowY
                         && candidate.codes != null && candidate.codes.length > 0
-                        && candidate.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
+                        && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0])) {
                     lastRowIsModeLine = true;
                 }
             }
