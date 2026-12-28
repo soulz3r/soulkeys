@@ -20,7 +20,8 @@
 - Added the muted enabled whole-row border default (1 dp, 65% opacity, muted palette color) and an independent 6 dp border-radius setting. Updated live rendering, pinned preview, preset application, one-time migration for old borderless defaults, profiles, backup/restore, and host regression coverage.
 - Updated prepared-source assertions and release documentation for the bordered default, separate radius, default-branch workflow PR, premature tag recovery and signing-secret checks.
 - Tag `v0.0.8.8` exists but points to the pre-border-update commit. GitHub has no Release for it because the workflow is missing from `main`. A workflow-only PR to `main` is the required infrastructure fix.
-- Release remains blocked on merging that PR, local FreeBSD automated build, physical-device acceptance and confirmation of the existing signing secrets. No APK was built in this session.
+- Workflow-only PR #13 is open: https://github.com/soulz3r/soulkeys/pull/13. It adds the missing release workflow to `main` without merging feature code.
+- Release remains blocked on merging PR #13, local FreeBSD automated build, physical-device acceptance and confirmation of the existing signing secrets. No APK was built in this session.
 
 ## 2026-12-28 — Mode-line border and panel refinement
 
