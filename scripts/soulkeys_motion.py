@@ -82,6 +82,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "import android.view.animation.AccelerateDecelerateInterpolator;\n"
         "import android.view.animation.BounceInterpolator;\n"
         "import android.view.animation.DecelerateInterpolator;\n"
+        "import android.view.animation.LinearInterpolator;\n"
         "import android.view.animation.OvershootInterpolator;\n"
     )
     source = replace_once(source, import_anchor, import_anchor + imports,
