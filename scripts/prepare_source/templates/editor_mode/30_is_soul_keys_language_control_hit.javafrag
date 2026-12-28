@@ -1,4 +1,4 @@
-    private boolean isSoulKeysLanguageControlHit(int x) {
+    private boolean isSoulKeysGlobeControlHit(int x) {
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return false;
         Keyboard keyboard = view.getKeyboard();
@@ -59,12 +59,8 @@
                     || key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE) continue;
             float panelWidth = Math.max(0.0f, (key.width - 4.0f * density) * widthRatio);
             float panelLeft = key.x + (key.width - panelWidth) * 0.5f;
-            String visible = preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                    SoulKeysModeLineConfig.DEFAULT_VISIBLE);
-            boolean showLanguage = visible != null && visible.contains("language");
             float contentLeft = panelLeft + 9.0f * density;
-            float right = panelLeft + panelWidth
-                    - (showLanguage ? 47.3f : 7.0f) * density;
+            float right = panelLeft + panelWidth - 47.3f * density;
             float left = contentLeft + Math.max(0.0f, right - contentLeft) * 0.54f;
             if (right <= left || x < left || x >= right) return -1;
             float chipGap = 2.0f * density;
