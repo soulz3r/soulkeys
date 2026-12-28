@@ -1,9 +1,8 @@
 # SoulKeys roadmap
 
-**Current development branch:** `0.0.8.8` (internal development)  
-**Current development build version:** `0.0.8.8` (not released)  
-**Latest published pre-release:** [v0.0.8.6](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6)  
-**Latest published pre-release:** [v0.0.8.6](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6)  
+**Current development branch:** `0.0.8.9` (internal development)  
+**Current development build version:** `0.0.8.9` (not released)  
+**Latest published pre-release:** [v0.0.8.7](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.7)  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard whose active editing modes are Standard and Readline. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel. The Emacs and Vim implementations are preserved as deferred source and are unavailable in the current app.
@@ -186,14 +185,44 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 
 **Non-goals:** no arbitrary user-defined code modules, no new editing mode, and no mode-line editor selector. User-created components remain a later extension, not executable code.
 
-### 0.0.8.8 — Standard-mode suggestions and completion
+### 0.0.8.8 — Section-based mode-line architecture
 
-- Specify the candidate source before implementation: Android editor completions, the local dictionary, or a deliberately bounded combination.
-- Never read restricted text or inspect terminal-owned input to generate suggestions.
-- Define enable/disable behavior, candidate ranking, replacement ranges, punctuation handling, empty/loading states, overflow and dismissal.
-- Keep suggestions out of Readline unless the product contract explicitly changes.
-- Implement the smallest useful Standard-mode candidate flow and verify it in representative editors.
-- Test privacy, editor capability fallbacks, latency, memory and lifecycle behavior.
+**Status:** The section-based mode-line implementation and automated CI build validation are complete on the 0.0.8.8 candidate. Local FreeBSD acceptance, physical-device acceptance and signed prerelease publication remain pending. The old v0.0.8.8 tag still points to the earlier failed candidate and must not be treated as the validated source.
+
+- [x] Make Left, Center and Right first-class persisted regions with independent ordering, cross-region moves and Center alignment.
+- [x] Keep the minimal Neovim-inspired default with Mode, live Status, cursor Position and a pinned language control.
+- [x] Keep the mode line on the dedicated seventh row; Space remains an ordinary typing key.
+- [x] Provide minimal and advanced presets through one shared renderer.
+- [x] Add muted whole-row, per-component and Off border modes with width, opacity, inset, color and independent radius controls.
+- [x] Add per-component labels, text scale, horizontal inset, text color and weight.
+- [x] Add right-panel spacing, edge inset, cursor formats, language display modes, globe sizing and optional divider.
+- [x] Persist layouts, visual overrides and actions in profiles and Settings backup/restore.
+- [x] Split mode-line controls into focused Settings pages with a pinned live preview and responsive typography.
+- [x] Pass source, host-JVM, prepared-source and CI Android build/package/alignment validation on the current candidate.
+- [ ] Complete the exact local FreeBSD build and physical-device acceptance checklist.
+- [ ] Publish the signed prerelease from the accepted final commit.
+
+The previously drafted Standard-mode suggestions/completion idea is not part of this mode-line candidate. Revisit it as a separate scoped feature after keyboard customization rather than mixing it into 0.0.8.8.
+
+### 0.0.8.9 — Unified keyboard customization
+
+**Goal:** make the actual keyboard surface, keycaps, press feedback and character-preview popups deeply customizable through one coherent system. Every control must affect the runtime renderer and its live preview.
+
+- [ ] Define a shared key-style model for key classes and individual keys, including backgrounds, fills, surfaces, outlines, radius, shadows and opacity.
+- [ ] Define label styling by key class and individual key: font family, weight, scale, color, alignment, primary/secondary labels and padding.
+- [ ] Implement at least 20 genuinely distinct key-press animation styles, with timing, easing, motion, scale, ripple, glow, color and press/release behavior where applicable.
+- [ ] Make the live key-press preview and actual keyboard use the same animation definitions and runtime engine.
+- [ ] Add a discoverable key-preview popup background editor for theme/key/accent/custom colors, opacity, border color/width, radius, shadow, padding, width, height and surface behavior.
+- [ ] Implement at least 20 genuinely distinct popup-entry styles and 20 genuinely distinct popup-exit styles; avoid renamed variants of one generic fade/slide.
+- [ ] Use shared popup motion definitions for actual Android key previews and the Settings preview.
+- [ ] Provide independent presets for key appearance, key-press motion, popup appearance and popup motion, plus a coherent whole-keyboard preset.
+- [ ] Persist every supported customization in named profiles and Settings backup/restore.
+- [ ] Add responsive Settings pages, pinned live previews, reduced-motion handling and runtime performance safeguards.
+- [ ] Add host-JVM tests for pure models/animation definitions and prepared-source checks for actual renderer wiring.
+- [ ] Verify that every visible setting changes the runtime behavior; reject placeholder controls and preview-only effects.
+- [ ] Complete local build and physical-device acceptance before preparing the signed prerelease.
+
+**Non-goals:** no new editing engine, no arbitrary user scripts or executable customization code, and no character-library expansion in this milestone. The character library remains the 0.0.8.10 milestone.
 
 ### 0.0.8.10 — Character library
 
