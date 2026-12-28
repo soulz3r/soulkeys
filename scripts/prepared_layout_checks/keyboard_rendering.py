@@ -51,6 +51,8 @@ switcher_source = switcher_path.read_text(encoding="utf-8")
 for marker in (
     "compactKeyboardXml()",
     "return R.xml.kbd_compact_seventh;",
+    "fullTerminalKeyboardXml()",
+    "return R.xml.kbd_full_seventh;",
 
     "isStandardLayout()",
     "standardKeyboardXml()",
