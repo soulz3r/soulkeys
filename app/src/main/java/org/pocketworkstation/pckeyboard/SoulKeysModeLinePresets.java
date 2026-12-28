@@ -89,7 +89,7 @@ public final class SoulKeysModeLinePresets {
     private static final String DEFAULT_ORDER =
             "mode,status,engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,language";
     private static final String DEFAULT_VISIBLE =
-            "mode,status,position";
+            "mode,status,prefix,search,selection,suggestions,position,language";
     private static final String EDITOR =
             "mode,status,detail,suggestions,position,language";
     private static final String STATUS =
