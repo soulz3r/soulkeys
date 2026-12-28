@@ -310,6 +310,18 @@ final class SoulKeysModeLineTest {
         }
         check(narrowEnd <= narrow.startX + narrow.rowWidth + narrow.gap,
                 "narrow layout never extends beyond the configured row width");
+
+        SoulKeysModeLineLayout.Result leftAligned = SoulKeysModeLineLayout.arrange(
+                display, config.withAlignment(0), 420, 1.0f, 80, 4);
+        SoulKeysModeLineLayout.Result centered = SoulKeysModeLineLayout.arrange(
+                display, config.withAlignment(1), 420, 1.0f, 80, 4);
+        SoulKeysModeLineLayout.Result rightAligned = SoulKeysModeLineLayout.arrange(
+                display, config.withAlignment(2), 420, 1.0f, 80, 4);
+        check(leftAligned.startX == 0
+                        && centered.startX > leftAligned.startX
+                        && rightAligned.startX > centered.startX
+                        && rightAligned.startX + rightAligned.rowWidth == 420,
+                "real component keys honor left, center and right row alignment");
     }
 
     private static void testIndividualComponentKeycodes() {
