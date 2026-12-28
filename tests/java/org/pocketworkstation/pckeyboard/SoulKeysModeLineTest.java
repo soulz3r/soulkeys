@@ -16,6 +16,7 @@ final class SoulKeysModeLineTest {
         testPresetCatalog();
         testEveryPresetProducesVisibleContent();
         testIndividualComponentKeyLayout();
+        testRightPanelGeometry();
         testIndividualComponentKeycodes();
         testActionRegistry();
     }
@@ -488,6 +489,50 @@ final class SoulKeysModeLineTest {
         check(layout.find(SoulKeysModeLine.ComponentId.PREFIX) == null
                         && layout.centerWidth == 0,
                 "an empty Center section collapses without reserving space");
+    }
+
+    private static void testRightPanelGeometry() {
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
+        SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
+                "⌘", "ACTIVE", "TEXT", "Ln 12 · Col 4", "C-x f")
+                .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
+                .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
+                .withConfiguration(config);
+        SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
+                display, config, 420, 1.0f, 100, 4, 8, 12);
+        SoulKeysModeLineLayout.Entry left =
+                layout.find(SoulKeysModeLine.ComponentId.MODE);
+        SoulKeysModeLineLayout.Entry prefix =
+                layout.find(SoulKeysModeLine.ComponentId.PREFIX);
+        SoulKeysModeLineLayout.Entry position =
+                layout.find(SoulKeysModeLine.ComponentId.POSITION);
+        SoulKeysModeLineLayout.Entry language =
+                layout.find(SoulKeysModeLine.ComponentId.LANGUAGE);
+        check(left != null && left.x == layout.startX
+                        && prefix != null && position != null && language != null,
+                "right-panel customization must retain all three semantic regions");
+        check(position.gap == 8 && position.x + position.width + 8 == language.x,
+                "right-panel component spacing is independent from the global component gap");
+        check(language.x + language.width == layout.startX + layout.rowWidth - 12,
+                "the pinned language control respects the independent right edge inset");
+        check(left.x + left.width <= prefix.x
+                        && prefix.x + prefix.width <= position.x,
+                "right-panel spacing and inset must not overlap the anchored center lane");
+
+        SoulKeysModeLineLayout.Result narrow = SoulKeysModeLineLayout.arrange(
+                display, config, 220, 1.0f, 100, 3, 12, 18);
+        int previousRight = 0;
+        for (SoulKeysModeLineLayout.Entry entry : narrow.entries()) {
+            check(entry.x >= previousRight,
+                    "narrow right-panel layout keeps component hit regions disjoint");
+            previousRight = entry.x + entry.width + entry.gap;
+        }
+        SoulKeysModeLineLayout.Entry narrowLanguage =
+                narrow.find(SoulKeysModeLine.ComponentId.LANGUAGE);
+        check(narrowLanguage != null
+                        && narrowLanguage.x + narrowLanguage.width
+                                == narrow.startX + narrow.rowWidth - 18,
+                "the language control remains pinned with a right inset under width pressure");
     }
 
     private static void testIndividualComponentKeycodes() {
