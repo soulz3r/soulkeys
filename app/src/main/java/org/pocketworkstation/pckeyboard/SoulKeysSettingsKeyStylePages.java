@@ -197,6 +197,7 @@ final class SoulKeysSettingsKeyStylePages {
             host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
         }), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        addPressAnimationControls(classStyle, selected, null, selected);
 
         LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
                 "Enter a visible key label such as q, Enter, Space or Tab. Use code:<primary key code> for icon-only keys or to distinguish duplicate labels. Code-specific overrides take priority.");
@@ -290,12 +291,79 @@ final class SoulKeysSettingsKeyStylePages {
             addOverrideColor(keyStyle, null, keyLabel, "labelCustomColor", "Custom label color",
                     SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "labelCustomColor",
                             host.prefs.getString("soulkeys_key_label_custom_color", "#C6CAD8")));
+            addPressAnimationControls(keyStyle, null, keyLabel, selected);
             keyStyle.addView(host.action("Remove this individual override", false, view -> {
                 SoulKeysKeyStyleOverrides.clearKeyOverride(host.prefs, keyLabel);
                 host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
             }), new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
         }
+
+        LinearLayout preview = host.section(root, "LIVE KEYPRESS PREVIEW",
+                "This previews the resolved class or individual-key animation and appearance used by the live keyboard. Tap the key to replay it.");
+        host.motionPreview = new SoulKeysMotionDemoView(host);
+        preview.addView(host.motionPreview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
+        host.motionPreview.playKeyStyle(selected, keyLabel.isEmpty() ? null : keyLabel);
+        Button replay = host.action("Replay keypress  ↻", true,
+                view -> host.motionPreview.playKeyStyle(selected,
+                        keyLabel.isEmpty() ? null : keyLabel));
+        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
+        replayParams.topMargin = host.dp(8);
+        preview.addView(replay, replayParams);
+    }
+
+    private void addPressAnimationControls(LinearLayout parent, String keyClass,
+            String keyLabel, String inheritedClass) {
+        String globalStyle = host.prefs.getString("soulkeys_press_animation", "spring");
+        String styleFallback = keyClass != null ? globalStyle
+                : SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedClass,
+                        "pressAnimation", globalStyle);
+        String colorFallback = keyClass != null ? "accent"
+                : SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedClass,
+                        "pressColor", "accent");
+        int intensityFallback = keyClass != null
+                ? host.prefs.getInt("soulkeys_press_intensity", 100)
+                : SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedClass,
+                        "pressIntensity", host.prefs.getInt("soulkeys_press_intensity", 100));
+        int speedFallback = keyClass != null
+                ? host.prefs.getInt("soulkeys_press_speed", 100)
+                : SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedClass,
+                        "pressSpeed", host.prefs.getInt("soulkeys_press_speed", 100));
+
+        String[] styles = SoulKeysInteractionMotion.pressStyles();
+        String[] values = new String[styles.length + 1];
+        String[] labels = new String[styles.length + 1];
+        values[0] = "off";
+        labels[0] = "Off";
+        for (int i = 0; i < styles.length; i++) {
+            values[i + 1] = styles[i];
+            StringBuilder label = new StringBuilder();
+            for (String part : styles[i].split("-")) {
+                if (label.length() > 0) label.append(' ');
+                label.append(Character.toUpperCase(part.charAt(0)));
+                if (part.length() > 1) label.append(part.substring(1));
+            }
+            labels[i + 1] = label.toString();
+        }
+
+        LinearLayout section = host.section(parent, "KEYPRESS BEHAVIOUR",
+                "Animation overrides inherit through the selected class. Individual keys can have their own style, speed, intensity and effect color.");
+        addOverrideChoices(section, keyClass, keyLabel, "pressAnimation",
+                values, labels, styleFallback);
+        addOverrideSlider(section, keyClass, keyLabel, "pressIntensity",
+                0, 200, intensityFallback, "%");
+        addOverrideSlider(section, keyClass, keyLabel, "pressSpeed",
+                50, 200, speedFallback, "%");
+        addOverrideChoices(section, keyClass, keyLabel, "pressColor",
+                new String[] {"accent", "muted", "custom"},
+                new String[] {"Accent", "Muted", "Custom"}, colorFallback);
+        String customColorFallback = keyClass != null ? "#B8E49B"
+                : SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedClass,
+                        "pressCustomColor", "#B8E49B");
+        addOverrideColor(section, keyClass, keyLabel, "pressCustomColor",
+                "Custom keypress effect color", customColorFallback);
     }
 
     private int classIndex(String id) {
@@ -405,7 +473,8 @@ final class SoulKeysSettingsKeyStylePages {
                             }
                             String modeField = "fillColor".equals(field) ? "fill"
                                     : ("borderCustomColor".equals(field) ? "borderColor"
-                                            : ("labelCustomColor".equals(field) ? "labelColor" : null));
+                                            : ("labelCustomColor".equals(field) ? "labelColor"
+                                                    : ("pressCustomColor".equals(field) ? "pressColor" : null)));
                             if (keyClass != null) {
                                 SoulKeysKeyStyleOverrides.setClassValue(
                                         host.prefs, keyClass, field, color);
