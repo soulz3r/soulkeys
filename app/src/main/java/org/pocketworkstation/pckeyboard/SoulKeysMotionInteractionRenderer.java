@@ -15,8 +15,9 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
     }
 
     void drawPress(Canvas canvas, String theme, float width, float height,
-            String style, float progress, String keyClass, String keyLabel) {
-        keyPressPreview.draw(canvas, theme, width, height, progress, keyClass, keyLabel);
+            String style, float progress, SoulKeysKeyStyleOverrides.Style keyStyle,
+            String keyClass, String keyLabel) {
+        keyPressPreview.draw(canvas, theme, width, height, progress, keyStyle, keyClass, keyLabel);
     }
 
     void drawPopup(Canvas canvas, String theme, float width, float height,
