@@ -131,7 +131,7 @@
         display = display.with(SoulKeysModeLine.ComponentId.CUSTOM,
                 modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         display = display.withConfiguration(
-                SoulKeysModeLineConfig.fromPreferences(modeLinePreferences));
+                SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences));
         keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
         for (Keyboard.Key key : keyboard.getKeys()) {
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
