@@ -45,6 +45,8 @@ final class SoulKeysModeLineKeyRenderer {
                 SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100), 50, 150);
         int opacity = clamp(prefs.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100), 20, 100);
         int borderWidth = clamp(prefs.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1), 0, 3);
+        boolean hasBorderScope = prefs.contains(SoulKeysModeLinePresets.BORDER_SCOPE_KEY);
+        if (!hasBorderScope && borderWidth == 0) borderWidth = 1;
         String borderScope = prefs.getString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "row");
         int borderOpacity = clamp(prefs.getInt(
                 SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75), 10, 100);
