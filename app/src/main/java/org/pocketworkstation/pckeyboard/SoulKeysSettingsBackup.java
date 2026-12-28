@@ -55,6 +55,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
             SoulKeysModeLineConfig.DENSITY_KEY, SoulKeysModeLineConfig.ALIGNMENT_KEY,
             SoulKeysModeLinePresets.WIDTH_KEY, SoulKeysModeLinePresets.HEIGHT_KEY,
+            SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
             SoulKeysModeLinePresets.GAP_KEY, SoulKeysModeLinePresets.RADIUS_KEY,
             SoulKeysModeLinePresets.OPACITY_KEY, SoulKeysModeLinePresets.TEXT_SCALE_KEY, SoulKeysModeLinePresets.BORDER_KEY, SoulKeysModeLinePresets.ANIMATION_SPEED_KEY,
             "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
