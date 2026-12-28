@@ -35,7 +35,7 @@
         mSoulKeysArgumentValue = 1;
         mSoulKeysQuotedInsertActive = false;
         mSoulKeysGotoLinePromptActive = false;
-        mSoulKeysModeLinePressTime = 0L;
+        mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();
     }
 
