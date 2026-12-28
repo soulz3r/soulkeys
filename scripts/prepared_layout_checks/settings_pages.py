@@ -150,7 +150,7 @@ for marker in (
         sys.exit("Settings page cache must preserve its pinned preview: " + marker)
 for marker in (
     "view.setHorizontallyScrolling(false)",
-    "tile.setMaxLines(3)",
+    "tile.setMaxLines(2)",
     "tile.setTextSize(sp(13))",
     "LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f",
     "view.setClipChildren(false)",
@@ -168,6 +168,34 @@ appearance_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboa
 appearance_pages_source = appearance_pages_path.read_text(encoding="utf-8")
 if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
     sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
+for marker in (
+        "PAGE_APPEARANCE_CLASSES",
+        "buildKeyClassEditor(root)",
+        "SoulKeysKeyStyleOverrides.setClassValue",
+        "SoulKeysKeyStyleOverrides.setKeyValue",
+        "KEY CLASS",
+        "INDIVIDUAL KEY OVERRIDE"):
+    if marker not in appearance_pages_source:
+        sys.exit("Key appearance editor is missing customization support: " + marker)
+key_style_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "CLASS_STYLES_KEY",
+        "KEY_OVERRIDES_KEY",
+        "public Style resolve(Keyboard.Key key)",
+        "classStyles.optJSONObject(role)",
+        "keyOverrides.optJSONObject(keyId(label))",
+        "paddingX", "paddingY", "labelScale", "borderCustomColor"):
+    if marker not in key_style_source:
+        sys.exit("Key appearance model is missing: " + marker)
+keyboard_profile_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
+).read_text(encoding="utf-8")
+if ("SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY" not in keyboard_profile_source
+        or "SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY" not in keyboard_profile_source
+        or "SoulKeysKeyStyleOverrides.normalizeJson(key, value)" not in keyboard_profile_source):
+    sys.exit("Per-key appearance overrides must be normalized and profile-persistent.")
 if ('key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source
         or "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =" in cache_source):
     sys.exit("Settings cache listener must ignore practice writes and initialize after host assignment.")
