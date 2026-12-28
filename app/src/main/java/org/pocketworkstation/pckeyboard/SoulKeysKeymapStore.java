@@ -151,6 +151,20 @@ public final class SoulKeysKeymapStore {
         preferences.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
     }
 
+    public static void copyProfile(SharedPreferences preferences,
+            String sourceId, String targetId) {
+        if (preferences == null || sourceId == null || targetId == null) return;
+        JSONObject profiles = profileMap(preferences);
+        JSONObject source = profiles.optJSONObject(sourceId);
+        if (source == null) return;
+        try {
+            profiles.put(targetId, new JSONObject(source.toString()));
+        } catch (JSONException ignored) {
+            return;
+        }
+        preferences.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
+    }
+
     public static void applyProfile(SharedPreferences preferences, String profileId) {
         if (preferences == null || profileId == null) return;
         JSONObject values = profileMap(preferences).optJSONObject(profileId);
