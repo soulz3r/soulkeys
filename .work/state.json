@@ -4,24 +4,25 @@
   "authorized_branch": "0.0.8.8",
   "public_version_ceiling": "0.1.0",
   "current_public_version": "0.0.8.6",
-  "status": "active_development",
+  "status": "release_candidate_unverified",
   "requested_duration_hours": 12,
   "started_at": "2026-12-28T00:25:44+06:00",
   "target_ends_at": "2026-12-28T12:25:44+06:00",
   "task_list_received": true,
-  "current_task_id": "0.1.0-09",
+  "current_task_id": "0.0.8.8-release-acceptance",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Pull branch 0.0.8.8 on the FreeBSD PC and run ./scripts/test-local.sh, ./scripts/test-foundation.sh, and ./build.sh --no-serve. Fix every source/prepared-check failure, then test the Settings subpage navigation, sticky preview across navigation and scrolling, mode-line preview updates, appearance/motion/character preview pinning, text wrapping on the Realme C71 in portrait/landscape, Android font scaling, touch-target size, and page-cache restoration. Do not mark the settings overhaul complete until local checks, a successful build and physical-device acceptance pass.",
-  "last_checkpoint_at": "2026-12-28T14:07:00+06:00",
+  "next_action": "Pull 0.0.8.8 on the FreeBSD PC, run ./setup.sh and ./scripts/test-local.sh, then install build/soulkeys-0.0.8.8.apk on the Realme C71 and complete docs/RELEASE-0.0.8.8.md. Verify signing secrets with gh secret list. Only after local automated checks and physical-device acceptance pass, create and push annotated tag v0.0.8.8. After the prerelease is published, switch to 0.0.8.9 for the in-depth keyboard customization engine: key appearances, at least 20 actual key-press animation styles, 20 actual key-preview popup motion styles, popup background controls, shared runtime/preview engine, presets, profiles, backup/restore and physical-device checks.",
+  "last_checkpoint_at": "2026-12-28T19:45:00+06:00",
   "session_continuation_required": false,
   "limitations": [
     "Repository files cannot keep a ChatGPT session alive or autonomously restart it.",
     "The 12-hour target is a work-window goal, not a guarantee of uninterrupted execution.",
     "Do not claim the target was met unless elapsed time is known.",
     "Physical-device testing must be performed on an actual device and reported separately.",
-    "Branch 0.0.8.8 is a development branch based on 0.0.8.7; VERSION remains 0.0.8.7 until an explicitly approved release-ready version bump."
+    "The 0.0.8.8 source changes, release workflow, and release checklists are prepared, but local FreeBSD automated build and physical Android acceptance have not been performed in this session.",
+    "Do not push v0.0.8.8 until the candidate APK passes local automated checks and the physical-device checklist."
   ],
   "branch_version": "0.0.8.8",
-  "release_status": "development_not_released"
+  "release_status": "release_candidate_unverified"
 }
