@@ -316,12 +316,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
                     showInputMethodPicker();
                 } else {
-                    Intent settings = new Intent(this, SoulKeysSettingsActivity.class);
-                    settings.putExtra(SoulKeysSettingsActivity.PAGE_EXTRA,
+                    openSoulKeysSettingsPage(
                             SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
-                    settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(settings);
                 }
+            } else if (dispatchSoulKeysModeLineComponentAction(x)) {
+                updateSoulKeysModeLine();
+                return;
             }
             updateSoulKeysModeLine();
             return;
