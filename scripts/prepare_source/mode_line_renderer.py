@@ -28,13 +28,21 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     helper = r'''
     private String fitSoulKeysModeLineText(String value, Paint paint, float maximumWidth) {
         if (value == null || value.length() == 0 || maximumWidth <= 0.0f) return "";
-        if (paint.measureText(value) <= maximumWidth) return value;
+        float originalSize = paint.getTextSize();
+        float minimumSize = Math.max(5.0f, originalSize * 0.68f);
+        for (int attempt = 0; attempt <= 4; attempt++) {
+            float candidateSize = Math.max(minimumSize,
+                    originalSize * (1.0f - attempt * 0.08f));
+            paint.setTextSize(candidateSize);
+            if (paint.measureText(value) <= maximumWidth) return value;
+        }
+        paint.setTextSize(minimumSize);
         int end = value.length();
         while (end > 0) {
             int points = value.codePointCount(0, end);
             if (points <= 1) return "";
             end = value.offsetByCodePoints(0, points - 1);
-            String candidate = value.substring(0, end) + "\u2026";
+            String candidate = value.substring(0, end) + "\\u2026";
             if (paint.measureText(candidate) <= maximumWidth) return candidate;
         }
         return "";

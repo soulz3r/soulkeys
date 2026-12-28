@@ -142,6 +142,14 @@ if ("soulkeys_mode_line_style" not in mode_line_renderer_source
         or "SoulKeysModeLinePresets.STYLE_KEY" not in mode_line_settings_source
         or "SoulKeysModeLinePresets.ANIMATION_SPEED_KEY" not in mode_line_settings_source):
     sys.exit("Mode-line surface styles must be wired from settings through the renderer.")
+settings_ui_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
+)
+settings_ui_source = settings_ui_path.read_text(encoding="utf-8")
+if ("responsiveScale()" not in settings_ui_source
+        or "float sp(float value)" not in settings_ui_source
+        or "host.sp(14)" not in mode_line_settings_source):
+    sys.exit("Settings dimensions and typography must scale with screen size.")
 if ("migrateModeLineDefaults(preferences)" not in preferences_source
         or "soulkeys_mode_line_statusline_default_migrated" not in preferences_source):
     sys.exit("Existing default mode-line settings must be migrated once to the clean layout.")

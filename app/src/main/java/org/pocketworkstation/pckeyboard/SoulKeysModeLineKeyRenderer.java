@@ -387,8 +387,6 @@ final class SoulKeysModeLineKeyRenderer {
                     originalSize * (1.0f - attempt * 0.08f));
             paint.setTextSize(candidateSize);
             if (paint.measureText(value) <= maxWidth) return value;
-            String fitted = ellipsize(value, paint, maxWidth);
-            if (!fitted.isEmpty()) return fitted;
         }
         paint.setTextSize(minimumSize);
         return ellipsize(value, paint, maxWidth);

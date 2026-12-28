@@ -72,7 +72,8 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100)
                 : selected.opacity;
         int borderWidth = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1) : 1;
+                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
+                : (selected.minimal ? 0 : 1);
         boolean reducedMotion = preferences.getBoolean("soulkeys_reduce_motion", false);
         if (reducedMotion) animation = "none";
 
