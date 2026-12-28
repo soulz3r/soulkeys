@@ -3,10 +3,10 @@
 ## Active development target
 
 - Repository: `soulz3r/soulkeys`
-- Authorized working branch: `0.0.8.7`
+- Authorized working branch: `0.0.8.8` (created from `0.0.8.7`)
 - Public app version currently on this branch: `0.0.8.7`
 - Public version ceiling: `0.1.0`
-- Do not use `0.1.0-development` as the active branch unless the user explicitly changes direction again.
+- The prior `0.1.0-development` branch is inactive and must not be used unless the user explicitly changes direction again.
 - Do not modify or merge to `main`.
 - This is an internal development roadmap toward one stable public `0.1.0` release. Milestones do not require public version bumps.
 
@@ -107,7 +107,7 @@ Quality is measured by working behavior, reliability, accessibility, privacy, te
 
 ## Execution rules
 
-- Work on `0.0.8.7` only unless the user explicitly authorizes another branch.
+- Work on `0.0.8.8` only unless the user explicitly authorizes another branch.
 - Do not wait for GitHub Actions before continuing independent work.
 - Use the local PC build/test workflow and the user's physical phone for device acceptance.
 - Do not build or provide APKs unless explicitly requested.
