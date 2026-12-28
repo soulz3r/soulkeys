@@ -216,8 +216,10 @@ for marker in (
 key_identity_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentity.java"
 ).read_text(encoding="utf-8")
-if "public static String fromLabel(String label)" not in key_identity_source:
-    sys.exit("Special keyboard labels need stable per-key identities.")
+if ("public static String fromLabel(String label)" not in key_identity_source
+        or "public static String fromCode(int primaryCode)" not in key_identity_source
+        or "public static String keyId(Keyboard.Key key)" not in key_style_source):
+    sys.exit("Text and icon-only keys need stable individual override identities.")
 if ('key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source
         or "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =" in cache_source):
     sys.exit("Settings cache listener must ignore practice writes and initialize after host assignment.")
