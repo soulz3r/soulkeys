@@ -68,6 +68,28 @@ final class SoulKeysSettingsMotionSoundPages {
         return "Classic";
     }
 
+    private static String[] withOff(String[] styles) {
+        String[] result = java.util.Arrays.copyOf(styles, styles.length + 1);
+        result[styles.length] = "off";
+        return result;
+    }
+
+    private static String[] labelsForStyles(String[] styles) {
+        String[] labels = new String[styles.length];
+        for (int i = 0; i < styles.length; i++) {
+            String[] words = styles[i].replace('-', ' ').split(" ");
+            StringBuilder label = new StringBuilder();
+            for (String word : words) {
+                if (word.isEmpty()) continue;
+                if (label.length() > 0) label.append(' ');
+                label.append(Character.toUpperCase(word.charAt(0)));
+                if (word.length() > 1) label.append(word.substring(1));
+            }
+            labels[i] = label.toString();
+        }
+        return labels;
+    }
+
     String selectedMotionStyle() {
         if ("soulkeys_shift_animation".equals(host.motionDemoKind)
                 || "soulkeys_fn_animation".equals(host.motionDemoKind)) {
@@ -146,16 +168,16 @@ final class SoulKeysSettingsMotionSoundPages {
             fallback = "spring";
             title = "Keypress response";
             description = "The keycap compresses, reacts and settles. Pick the amount of character it has.";
-            values = new String[] {"spring","soft","impact","bounce","glow","pulse","tilt","squish","off"};
-            labels = new String[] {"Spring","Soft","Impact","Bounce","Glow","Pulse","Tilt","Squish","Off"};
+            values = withOff(SoulKeysInteractionMotion.pressStyles());
+            labels = labelsForStyles(values);
         } else {
             preference = "soulkeys_popup_animation";
             speedPreference = "soulkeys_popup_speed";
             fallback = "bounce";
             title = "Character preview";
             description = "Tune the character popup, including independent entry and exit motion.";
-            values = new String[] {"bounce","soft","elastic","fade","slide","off"};
-            labels = new String[] {"Bounce","Soft","Elastic","Fade","Slide","Off"};
+            values = withOff(SoulKeysInteractionMotion.popupEntryStyles());
+            labels = labelsForStyles(values);
         }
 
         String demoPreference = SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)
@@ -171,9 +193,9 @@ final class SoulKeysSettingsMotionSoundPages {
             LinearLayout entry = host.section(root, "ENTRY ANIMATION",
                     "Choose how the enlarged character enters and updates while moving across keys.");
             host.addOptionTiles(entry, "soulkeys_preview_entry_animation",
-                    host.prefs.getString("soulkeys_popup_animation", "bounce"),
-                    new String[] {"bounce", "soft", "elastic", "fade", "slide", "off"},
-                    new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
+                    host.prefs.getString("soulkeys_preview_entry_animation",
+                            host.prefs.getString("soulkeys_popup_animation", "bounce")),
+                    values, labels);
             host.addSlider(entry, "Entry duration", "soulkeys_preview_entry_duration",
                     60, 400, 210, " ms");
             host.addOptionTiles(entry, "soulkeys_preview_entry_direction", "up",
@@ -183,8 +205,8 @@ final class SoulKeysSettingsMotionSoundPages {
             LinearLayout exit = host.section(root, "EXIT ANIMATION",
                     "Exit motion is independent from the entry animation.");
             host.addOptionTiles(exit, "soulkeys_preview_exit_animation", "fade",
-                    new String[] {"bounce", "soft", "elastic", "fade", "slide", "off"},
-                    new String[] {"Bounce", "Soft", "Elastic", "Fade", "Slide", "Off"});
+                    withOff(SoulKeysInteractionMotion.popupExitStyles()),
+                    labelsForStyles(withOff(SoulKeysInteractionMotion.popupExitStyles())));
             host.addSlider(exit, "Exit duration", "soulkeys_preview_exit_duration",
                     60, 400, 130, " ms");
             host.addOptionTiles(exit, "soulkeys_preview_exit_direction", "down",
