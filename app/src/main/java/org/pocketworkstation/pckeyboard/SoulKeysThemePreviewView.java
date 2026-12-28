@@ -172,6 +172,12 @@ final class SoulKeysThemePreviewView extends View {
                 previewInt("soulkeys_key_label_opacity", 100)));
         int labelOffsetY = Math.max(-16, Math.min(16,
                 previewInt("soulkeys_key_label_offset_y", 0)));
+        boolean primaryLabelsVisible = host.settingsPreferences().getBoolean(
+                "soulkeys_key_labels_visible", true);
+        boolean secondaryHintsVisible = host.settingsPreferences().getBoolean(
+                "soulkeys_hint_visible", true);
+        int hintOpacity = Math.max(10, Math.min(100,
+                previewInt("soulkeys_hint_opacity", 75)));
         float configuredRadius = host.dp(radius);
         float keyInset = host.dp(gap * 0.5f);
         float border = host.dp(borderWidth);
@@ -236,7 +242,7 @@ final class SoulKeysThemePreviewView extends View {
 
             CharSequence labelValue = key.label;
             if (labelValue == null && key.text != null) labelValue = key.text;
-            if (labelValue != null && labelValue.length() > 0) {
+            if (primaryLabelsVisible && labelValue != null && labelValue.length() > 0) {
                 String label = labelValue.toString();
                 paint.setStyle(Paint.Style.FILL);
                 paint.setTypeface(keyTypeface(keyStyle.font, keyStyle.labelWeight));
@@ -265,14 +271,13 @@ final class SoulKeysThemePreviewView extends View {
             }
 
             CharSequence hintValue = key.shiftLabel;
-            if (hintValue != null && hintValue.length() > 0) {
+            if (secondaryHintsVisible && hintValue != null && hintValue.length() > 0) {
                 paint.setStyle(Paint.Style.FILL);
                 paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
                 paint.setTextAlign(Paint.Align.RIGHT);
                 paint.setTextSize(Math.max(host.dp(4), textSize * 0.46f));
                 paint.setColor(SoulKeysTheme.hint(theme, host.mutedColor()));
-                paint.setAlpha(Math.round(Math.max(10, Math.min(100,
-                        previewInt("soulkeys_hint_opacity", 75))) * 2.55f));
+                paint.setAlpha(Math.round(hintOpacity * 2.55f));
                 canvas.drawText(hintValue.toString(),
                         right - host.dp(2) / Math.max(0.5f, scale),
                         top + host.dp(7) / Math.max(0.5f, scale), paint);
