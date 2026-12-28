@@ -81,3 +81,12 @@
 - **Documentation:** Updated `CHANGELOG.md`, `ROADMAP.md` and `WORKPLAN.md` to describe the section-based implementation and its acceptance requirements.
 - **Branch/version:** Changes are on `0.0.8.8`; tracked `VERSION` is `0.0.8.8` for development. The latest published pre-release remains `v0.0.8.6`. No tag, release, APK build or merge to `main` was performed.
 - **Not verified:** No source/JVM test suite, prepared-source checks, FreeBSD build or physical-device acceptance was run for these changes. The source checks may still reveal corrections; the feature must not be marked complete until local verification and device testing pass.
+
+
+## 2026-12-28 — settings subpages, pinned previews and responsive controls
+
+- **Navigation:** Broke the mode-line editor into an overview plus dedicated Presets, Section layout, Components, Appearance & geometry, and Motion & effects pages. Back navigation returns to the Mode line overview; settings actions remain on the current subpage where appropriate.
+- **Pinned previews:** Added a dedicated preview container above the persistent settings ScrollView. Mode-line, keyboard appearance, motion and character-preview style pages move their preview into this container, while the settings controls scroll independently. The page cache stores and restores each page's preview view.
+- **Responsive layout:** Typography scales using current display metrics, while layout dimensions and touch targets continue to use Android density-independent pixels. Long option tiles and palette labels wrap, their height is content-driven, and shared settings columns/cards no longer clip children. Character-preview sizing and palette controls use the same responsive text scale.
+- **Regression checks:** Updated prepared-source checks to assert the focused mode-line routes, pinned-preview lifecycle, responsive text sizing and wrapping rather than expecting the former one-page editor.
+- **Not verified:** GitHub source updates are committed on `0.0.8.8`, but these prepared checks have not been executed, and no local host tests, FreeBSD build or physical-device test has been run. Preview positioning, caching, narrow-screen wrapping and touch-target behavior still require the local build and phone acceptance loop.
