@@ -1,0 +1,192 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+
+/** Interactive Settings preview using the same resolved key style and press evaluator as the IME. */
+final class SoulKeysKeyPressPreviewRenderer {
+    private final SoulKeysSettingsActivity host;
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint effect = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF bounds = new RectF();
+
+    SoulKeysKeyPressPreviewRenderer(SoulKeysSettingsActivity host) {
+        this.host = host;
+        border.setStyle(Paint.Style.STROKE);
+        effect.setStyle(Paint.Style.STROKE);
+    }
+
+    void draw(Canvas canvas, String theme, float width, float height,
+            float progress, String keyClass, String keyLabel) {
+        android.content.SharedPreferences prefs = host.settingsPreferences();
+        SoulKeysKeyStyleOverrides.Style keyStyle =
+                SoulKeysKeyStyleOverrides.snapshot(prefs).resolve(keyClass, keyLabel);
+        String animation = keyStyle.pressAnimation;
+        long down = SoulKeysInteractionMotion.pressDurationMillis(animation, true);
+        long hold = 170L;
+        long up = SoulKeysInteractionMotion.pressDurationMillis(animation, false);
+        long total = Math.max(1L, down + hold + up);
+        long elapsed = Math.round(clamp(progress) * total);
+        float press;
+        if (elapsed < down) {
+            press = down == 0L ? 1.0f : elapsed / (float) down;
+        } else if (elapsed < down + hold) {
+            press = 1.0f;
+        } else {
+            float release = up == 0L ? 1.0f
+                    : (elapsed - down - hold) / (float) up;
+            press = 1.0f - clamp(release);
+        }
+
+        boolean enabled = SoulKeysInteractionMotion.isAnimationEnabled(animation,
+                prefs.getBoolean("soulkeys_reduce_motion", false));
+        SoulKeysInteractionMotion.Frame frame = enabled
+                ? SoulKeysInteractionMotion.evaluatePress(animation, press,
+                        SoulKeysInteractionMotion.reusableFrame()) : null;
+        float intensity = clamp(keyStyle.pressIntensity / 100.0f, 0.0f, 2.0f);
+        float centerX = width * 0.5f;
+        float centerY = height * 0.58f;
+        float keyWidth = Math.min(host.dp(132), width * 0.62f);
+        float keyHeight = Math.min(host.dp(68), height * 0.48f);
+        float scaleX = frame == null ? 1.0f : 1.0f + (frame.scaleX - 1.0f) * intensity;
+        float scaleY = frame == null ? 1.0f : 1.0f + (frame.scaleY - 1.0f) * intensity;
+        float translateX = frame == null ? 0.0f : frame.translateX * host.dp(1) * intensity;
+        float translateY = frame == null ? 0.0f : frame.translateY * host.dp(1) * intensity;
+        float rotation = frame == null ? 0.0f : frame.rotation * intensity;
+
+        int baseColor = SoulKeysTheme.background(theme);
+        if ("accent".equals(keyStyle.fillMode)) baseColor = SoulKeysTheme.accent(theme);
+        else if ("function".equals(keyStyle.fillMode)) {
+            baseColor = SoulKeysTheme.functionBackground(theme);
+        } else if ("custom".equals(keyStyle.fillMode)) baseColor = keyStyle.fillColor;
+        int pressedColor = SoulKeysTheme.pressedBackground(theme);
+        int surface = blend(baseColor, pressedColor, press);
+        if (frame != null && frame.colorMix > 0.001f) {
+            surface = blend(surface, keyStyle.pressColor, frame.colorMix * intensity);
+        }
+
+        float radius = host.dp(keyStyle.radius);
+        if ("pill".equals(keyStyle.shape)) radius = keyHeight * 0.5f;
+        else if ("square".equals(keyStyle.shape)) radius = 0.0f;
+        float density = host.getResources().getDisplayMetrics().density;
+
+        canvas.save();
+        canvas.translate(centerX + translateX, centerY + translateY);
+        canvas.rotate(rotation);
+        canvas.scale(Math.max(0.04f, scaleX), Math.max(0.04f, scaleY));
+        float left = -keyWidth * 0.5f;
+        float top = -keyHeight * 0.5f;
+        float right = keyWidth * 0.5f;
+        float bottom = keyHeight * 0.5f;
+        bounds.set(left, top, right, bottom);
+
+        if (keyStyle.shadow > 0) {
+            fill.setStyle(Paint.Style.FILL);
+            fill.setColor(Color.argb(70, 0, 0, 0));
+            float depth = host.dp(keyStyle.shadow * 0.28f);
+            canvas.drawRoundRect(left, top + depth, right, bottom + depth,
+                    radius, radius, fill);
+        }
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor(surface);
+        fill.setAlpha(Math.max(0, Math.min(255,
+                Math.round(keyStyle.fillOpacity * 2.55f))));
+        canvas.drawRoundRect(bounds, radius, radius, fill);
+
+        if (keyStyle.borderWidth > 0) {
+            border.setColor(keyStyle.borderColor);
+            border.setStrokeWidth(host.dp(keyStyle.borderWidth));
+            RectF outline = new RectF(bounds);
+            float inset = host.dp(keyStyle.borderWidth) * 0.5f;
+            outline.inset(inset, inset);
+            canvas.drawRoundRect(outline, Math.max(0.0f, radius - inset),
+                    Math.max(0.0f, radius - inset), border);
+        }
+
+        if (frame != null && (frame.glow > 0.001f || frame.ripple > 0.001f)) {
+            int passes = frame.glow > 0.62f ? 3 : 1;
+            effect.setColor(keyStyle.pressColor);
+            for (int i = 0; i < passes; i++) {
+                RectF pulse = new RectF(bounds);
+                float spread = (frame.glow * 2.4f + frame.ripple * 3.2f
+                        + i * 1.25f) * intensity * density;
+                pulse.inset(-density - spread, -density - spread);
+                effect.setAlpha(Math.max(0, Math.min(190, Math.round(150.0f
+                        * Math.max(frame.glow, frame.ripple * 0.65f)
+                        * intensity * (1.0f - i * 0.22f)))));
+                effect.setStrokeWidth(density * Math.max(0.5f, 1.5f - i * 0.28f));
+                canvas.drawRoundRect(pulse, radius + density + spread,
+                        radius + density + spread, effect);
+            }
+        }
+
+        String labelText = previewLabel(keyClass, keyLabel);
+        String family = "monospace".equals(keyStyle.font) ? "monospace"
+                : ("serif".equals(keyStyle.font) ? "serif"
+                        : ("sans".equals(keyStyle.font) ? "sans-serif" : "sans-serif-medium"));
+        int weight = "bold".equals(keyStyle.labelWeight) ? Typeface.BOLD
+                : ("regular".equals(keyStyle.labelWeight) ? Typeface.NORMAL : Typeface.BOLD);
+        label.setTypeface(Typeface.create(family, weight));
+        label.setTextSize(host.sp(25) * keyStyle.labelScale / 100.0f);
+        label.setColor(keyStyle.labelColor);
+        label.setAlpha(Math.max(0, Math.min(255,
+                Math.round(keyStyle.labelOpacity * 2.55f))));
+        if ("left".equals(keyStyle.alignment)) {
+            label.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(labelText, left + host.dp(8 + keyStyle.paddingX), 0.0f, label);
+        } else if ("right".equals(keyStyle.alignment)) {
+            label.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(labelText, right - host.dp(8 + keyStyle.paddingX), 0.0f, label);
+        } else {
+            label.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(labelText, 0.0f, 0.0f, label);
+        }
+        canvas.restore();
+
+        label.setTextAlign(Paint.Align.CENTER);
+        label.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        label.setTextSize(host.sp(10));
+        label.setAlpha(210);
+        label.setColor(SoulKeysTheme.accent(theme));
+        String title = (keyClass == null ? "KEY" : keyClass.toUpperCase(java.util.Locale.ROOT))
+                + "  /  " + animation.toUpperCase(java.util.Locale.ROOT);
+        canvas.drawText(title, width * 0.5f, height - host.dp(8), label);
+    }
+
+    private static String previewLabel(String keyClass, String keyLabel) {
+        if (keyLabel != null && !keyLabel.trim().isEmpty()) {
+            String value = keyLabel.trim();
+            if (value.startsWith("code:")) return "KEY";
+            return value.length() > 8 ? value.substring(0, 8) : value;
+        }
+        if ("space".equals(keyClass)) return "Space";
+        if ("action".equals(keyClass)) return "↵";
+        if ("modifier".equals(keyClass)) return "Ctrl";
+        if ("utility".equals(keyClass)) return "Tab";
+        if ("symbol".equals(keyClass)) return "#";
+        return "Q";
+    }
+
+    private static float clamp(float value) {
+        if (Float.isNaN(value) || Float.isInfinite(value)) return 0.0f;
+        return Math.max(0.0f, Math.min(1.0f, value));
+    }
+
+    private static float clamp(float value, float min, float max) {
+        if (Float.isNaN(value) || Float.isInfinite(value)) return min;
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static int blend(int from, int to, float amount) {
+        float p = clamp(amount, 0.0f, 1.0f);
+        int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
+        int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
+        int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
+        return Color.rgb(red, green, blue);
+    }
+}
