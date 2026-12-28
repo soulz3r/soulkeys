@@ -21,11 +21,12 @@ public final class SoulKeysKeyStyleOverrides {
     private static final int MAX_ENCODED_LENGTH = 32768;
     private static final String[] STRING_FIELDS = {
         "fill", "fillColor", "shape", "borderColor", "borderCustomColor",
-        "labelColor", "labelCustomColor", "labelWeight", "alignment", "font"
+        "labelColor", "labelCustomColor", "labelWeight", "alignment", "font",
+        "pressAnimation", "pressColor", "pressCustomColor"
     };
     private static final String[] INTEGER_FIELDS = {
         "radius", "borderWidth", "shadow", "labelScale", "fillOpacity",
-        "labelOpacity", "paddingX", "paddingY"
+        "labelOpacity", "paddingX", "paddingY", "pressIntensity", "pressSpeed"
     };
 
     private SoulKeysKeyStyleOverrides() { }
@@ -48,20 +49,27 @@ public final class SoulKeysKeyStyleOverrides {
         public int labelOpacity;
         public int paddingX;
         public int paddingY;
+        public String pressAnimation;
+        public int pressIntensity;
+        public int pressSpeed;
+        public int pressColor;
 
         private Style(String keyClass, String fillMode, int fillColor, int fillOpacity, String shape,
                 int radius, int borderWidth, int borderColor, int shadow,
                 int labelScale, int labelColor, String labelWeight, String alignment,
-                String font, int labelOpacity, int paddingX, int paddingY) {
+                String font, int labelOpacity, int paddingX, int paddingY,
+                String pressAnimation, int pressIntensity, int pressSpeed, int pressColor) {
             set(keyClass, fillMode, fillColor, fillOpacity, shape, radius, borderWidth, borderColor,
                     shadow, labelScale, labelColor, labelWeight, alignment, font,
-                    labelOpacity, paddingX, paddingY);
+                    labelOpacity, paddingX, paddingY, pressAnimation, pressIntensity,
+                    pressSpeed, pressColor);
         }
 
         private Style set(String keyClass, String fillMode, int fillColor, int fillOpacity, String shape,
                 int radius, int borderWidth, int borderColor, int shadow,
                 int labelScale, int labelColor, String labelWeight, String alignment,
-                String font, int labelOpacity, int paddingX, int paddingY) {
+                String font, int labelOpacity, int paddingX, int paddingY,
+                String pressAnimation, int pressIntensity, int pressSpeed, int pressColor) {
             this.keyClass = keyClass;
             this.fillMode = fillMode;
             this.fillColor = fillColor;
@@ -79,6 +87,10 @@ public final class SoulKeysKeyStyleOverrides {
             this.labelOpacity = labelOpacity;
             this.paddingX = paddingX;
             this.paddingY = paddingY;
+            this.pressAnimation = pressAnimation;
+            this.pressIntensity = pressIntensity;
+            this.pressSpeed = pressSpeed;
+            this.pressColor = pressColor;
             return this;
         }
     }
@@ -119,20 +131,37 @@ public final class SoulKeysKeyStyleOverrides {
             String alignment = preferencesString("soulkeys_key_label_alignment", "center");
             String font = preferencesString("soulkeys_key_font", "system");
             int labelOpacity = clamp(preferencesInt("soulkeys_key_label_opacity", 100), 0, 100);
+            String pressAnimation = preferencesString("soulkeys_press_animation", "spring");
+            int pressIntensity = clamp(preferencesInt("soulkeys_press_intensity", 100), 0, 200);
+            int pressSpeed = clamp(preferencesInt("soulkeys_press_speed", 100), 50, 200);
+            int pressColor = SoulKeysTheme.accent(theme);
             defaults = new Style("", fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
-                    alignment, font, labelOpacity, 0, 0);
+                    alignment, font, labelOpacity, 0, 0, pressAnimation, pressIntensity,
+                    pressSpeed, pressColor);
             resolvedStyle = new Style("", fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
-                    alignment, font, labelOpacity, 0, 0);
+                    alignment, font, labelOpacity, 0, 0, pressAnimation, pressIntensity,
+                    pressSpeed, pressColor);
         }
 
         public Style resolve(Keyboard.Key key) {
             String role = classify(key);
-            JSONObject classValues = classStyles.optJSONObject(role);
             String codeId = keyCodeId(key);
             JSONObject keyValues = codeId == null ? null : keyOverrides.optJSONObject(codeId);
             if (keyValues == null) keyValues = keyOverrides.optJSONObject(keyId(key));
+            return resolveValues(role, keyValues);
+        }
+
+        public Style resolve(String keyClass, String keyLabel) {
+            String role = contains(CLASSES, keyClass) ? keyClass : "letter";
+            JSONObject keyValues = keyLabel == null || keyLabel.trim().isEmpty()
+                    ? null : keyOverrides.optJSONObject(keyId(keyLabel.trim()));
+            return resolveValues(role, keyValues);
+        }
+
+        private Style resolveValues(String role, JSONObject keyValues) {
+            JSONObject classValues = classStyles.optJSONObject(role);
             String fillMode = defaults.fillMode;
             int fillColor = defaults.fillColor;
             int fillOpacity = defaults.fillOpacity;
@@ -153,6 +182,12 @@ public final class SoulKeysKeyStyleOverrides {
             int labelOpacity = defaults.labelOpacity;
             int paddingX = 0;
             int paddingY = 0;
+            String pressAnimation = defaults.pressAnimation;
+            int pressIntensity = defaults.pressIntensity;
+            int pressSpeed = defaults.pressSpeed;
+            String pressColorMode = "accent";
+            String pressCustomColor = "#B8E49B";
+            int pressColor = defaults.pressColor;
 
             for (int layerIndex = 0; layerIndex < 2; layerIndex++) {
                 JSONObject layer = layerIndex == 0 ? classValues : keyValues;
@@ -182,10 +217,23 @@ public final class SoulKeysKeyStyleOverrides {
                 labelOpacity = integer(layer, "labelOpacity", labelOpacity, 0, 100);
                 paddingX = integer(layer, "paddingX", paddingX, 0, 12);
                 paddingY = integer(layer, "paddingY", paddingY, 0, 12);
+                String candidatePressAnimation = layer.optString("pressAnimation", pressAnimation);
+                if ("off".equals(candidatePressAnimation)
+                        || SoulKeysInteractionMotion.isPressStyle(candidatePressAnimation)) {
+                    pressAnimation = candidatePressAnimation;
+                }
+                pressIntensity = integer(layer, "pressIntensity", pressIntensity, 0, 200);
+                pressSpeed = integer(layer, "pressSpeed", pressSpeed, 50, 200);
+                pressColorMode = string(layer, "pressColor", pressColorMode,
+                        "accent", "muted", "custom");
+                pressCustomColor = string(layer, "pressCustomColor", pressCustomColor, null);
             }
+            pressColor = resolveColor(pressColorMode, pressCustomColor, theme,
+                    SoulKeysTheme.accent(theme));
             return resolvedStyle.set(role, fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
-                    alignment, font, labelOpacity, paddingX, paddingY);
+                    alignment, font, labelOpacity, paddingX, paddingY,
+                    pressAnimation, pressIntensity, pressSpeed, pressColor);
         }
 
         private String preferencesString(String key, String fallback) {
@@ -374,8 +422,13 @@ public final class SoulKeysKeyStyleOverrides {
             if ("labelWeight".equals(field)) return choose(value, "medium", "regular", "medium", "bold");
             if ("alignment".equals(field)) return choose(value, "center", "left", "center", "right");
             if ("font".equals(field)) return choose(value, "system", "system", "sans", "serif", "monospace");
+            if ("pressAnimation".equals(field)) {
+                return "off".equals(value) || SoulKeysInteractionMotion.isPressStyle(value)
+                        ? value : null;
+            }
+            if ("pressColor".equals(field)) return choose(value, "accent", "accent", "muted", "custom");
             if ("fillColor".equals(field) || "borderCustomColor".equals(field)
-                    || "labelCustomColor".equals(field)) {
+                    || "labelCustomColor".equals(field) || "pressCustomColor".equals(field)) {
                 return validColor(value) ? value.toUpperCase(Locale.ROOT) : null;
             }
             return null;
@@ -389,6 +442,8 @@ public final class SoulKeysKeyStyleOverrides {
         if ("fillOpacity".equals(field)) return clamp(value, 0, 100);
         if ("labelOpacity".equals(field)) return clamp(value, 0, 100);
         if ("paddingX".equals(field) || "paddingY".equals(field)) return clamp(value, 0, 12);
+        if ("pressIntensity".equals(field)) return clamp(value, 0, 200);
+        if ("pressSpeed".equals(field)) return clamp(value, 50, 200);
         return null;
     }
 
