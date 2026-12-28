@@ -175,7 +175,7 @@ for marker in (
     "SoulKeysModeLine.ComponentId.CUSTOM",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "scheduleSoulKeysPrefixExpiry",
-    "KEYCODE_MODE_LINE",
+    "modeLineComponentForKeyCode(primaryCode)",
     "KEYCODE_CHARACTER_PANEL",
     "showSoulKeysCharacterPanel()",
     "SoulKeysCharacterPanel.labels()",
