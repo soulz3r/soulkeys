@@ -15,7 +15,6 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         key_class_anchor + "\n"
         + "        public SoulKeysModeLine.Display soulKeysModeLineDisplay;\n"
         + "        public SoulKeysModeLine.ComponentId soulKeysModeLineComponentId;\n"
-        + "        public java.util.List<SoulKeysModeLine.HitTarget> soulKeysModeLineHitTargets;\n",
     )
     keyboard_path.write_text(keyboard_source, encoding="utf-8")
 
