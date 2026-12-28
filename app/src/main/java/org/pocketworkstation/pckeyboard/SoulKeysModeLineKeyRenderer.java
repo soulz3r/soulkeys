@@ -44,15 +44,23 @@ final class SoulKeysModeLineKeyRenderer {
         int motionSpeed = clamp(prefs.getInt(
                 SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100), 50, 150);
         int opacity = clamp(prefs.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100), 20, 100);
-        int borderWidth = clamp(prefs.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0), 0, 3);
+        int borderWidth = clamp(prefs.getInt(SoulKeysModeLinePresets.BORDER_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH), 0, 3);
         String borderScope = prefs.getString(
-                SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none");
+                SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE);
         int borderOpacity = clamp(prefs.getInt(
-                SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75), 10, 100);
+                SoulKeysModeLinePresets.BORDER_OPACITY_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY), 10, 100);
         int borderInset = clamp(prefs.getInt(
-                SoulKeysModeLinePresets.BORDER_INSET_KEY, 0), 0, 8);
+                SoulKeysModeLinePresets.BORDER_INSET_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_INSET), 0, 8);
+        int borderRadius = clamp(prefs.getInt(
+                SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS), 0, 16);
         String borderColorMode = prefs.getString(
-                SoulKeysModeLinePresets.BORDER_COLOR_KEY, "accent");
+                SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+                SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR);
         int radius = clamp(prefs.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 0), 0, 16);
         float unit = Math.max(1.0f, density);
         float scale = clamp(prefs.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100),
@@ -126,7 +134,8 @@ final class SoulKeysModeLineKeyRenderer {
                     borderStroke * 0.5f + borderInset * unit);
             if (componentBorder.width() > 0.0f && componentBorder.height() > 0.0f) {
                 Path outline = segmentPath(componentBorder,
-                        Math.max(0.0f, corner - borderInset * unit), true, true, shape);
+                        Math.max(0.0f, borderRadius * unit - borderInset * unit),
+                        true, true, shape);
                 canvas.drawPath(outline, rim);
             }
         } else if ("row".equals(borderScope) && borderWidth > 0 && lastDrawn) {
@@ -139,7 +148,8 @@ final class SoulKeysModeLineKeyRenderer {
             rim.setStrokeWidth(borderStroke);
             if (fullRow.width() > 0.0f && fullRow.height() > 0.0f) {
                 Path outline = segmentPath(fullRow,
-                        Math.max(0.0f, corner - borderInset * unit), true, true, shape);
+                        Math.max(0.0f, borderRadius * unit - borderInset * unit),
+                        true, true, shape);
                 canvas.drawPath(outline, rim);
             }
         }
