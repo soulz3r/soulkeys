@@ -38,14 +38,18 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
     compact_selector = """    private int compactKeyboardXml() {
         return R.xml.kbd_compact_seventh;
     }
-    
+
+    private int fullTerminalKeyboardXml() {
+        return R.xml.kbd_full_seventh;
+    }
+
     """
     text = text.replace(compact_constant, compact_constant + "\n" + compact_selector)
     old_compact_choice = "return new KeyboardId(mFullMode == 1 ? KBD_COMPACT : KBD_FULL,"
     if text.count(old_compact_choice) != 1:
         fail("Could not locate compact keyboard resource selection")
     text = text.replace(old_compact_choice,
-            "return new KeyboardId(mFullMode == 1 ? compactKeyboardXml() : KBD_FULL,")
+            "return new KeyboardId(mFullMode == 1 ? compactKeyboardXml() : fullTerminalKeyboardXml(),")
     
     old_listener = """        } else if (LatinIMESettings.PREF_SETTINGS_KEY.equals(key)) {
             updateSettingsKeyState(sharedPreferences);
