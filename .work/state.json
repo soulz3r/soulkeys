@@ -9,10 +9,10 @@
   "started_at": "2026-12-28T00:25:44+06:00",
   "target_ends_at": "2026-12-28T12:25:44+06:00",
   "task_list_received": true,
-  "current_task_id": "0.1.0-03",
+  "current_task_id": "0.1.0-09",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Pull branch 0.0.8.8 on the FreeBSD PC. Run ./scripts/test-local.sh and ./scripts/test-foundation.sh, then ./build.sh --no-serve. Fix every failure before physical-device acceptance of Left/Center/Right centering, empty-section collapse, narrow-width overflow, settings moves/reordering, component actions, globe tap/long-press, profile/backup migration, responsive preview and restricted-field privacy. Do not mark the milestone complete or create a release until those checks pass.",
+  "next_action": "Pull branch 0.0.8.8 on the FreeBSD PC and run ./scripts/test-local.sh, ./scripts/test-foundation.sh, and ./build.sh --no-serve. Fix every source/prepared-check failure, then test the Settings subpage navigation, sticky preview across navigation and scrolling, mode-line preview updates, appearance/motion/character preview pinning, text wrapping on the Realme C71 in portrait/landscape, Android font scaling, touch-target size, and page-cache restoration. Do not mark the settings overhaul complete until local checks, a successful build and physical-device acceptance pass.",
   "last_checkpoint_at": "2026-12-28T14:07:00+06:00",
   "session_continuation_required": false,
   "limitations": [
