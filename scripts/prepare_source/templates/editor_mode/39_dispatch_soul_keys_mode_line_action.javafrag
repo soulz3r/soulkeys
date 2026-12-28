@@ -86,9 +86,6 @@
         case OPEN_APPEARANCE_SETTINGS:
             openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_APPEARANCE);
             break;
-        case OPEN_CHARACTER_PANEL:
-            showSoulKeysCharacterPanel();
-            break;
         case OPEN_KEYBOARD_PICKER:
             showInputMethodPicker();
             break;
