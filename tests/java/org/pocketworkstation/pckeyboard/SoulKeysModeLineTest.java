@@ -12,6 +12,7 @@ final class SoulKeysModeLineTest {
         testImmutableSnapshots();
         testContextAndPrivacy();
         testUserConfiguration();
+        testThreeSectionModel();
         testPresetCatalog();
         testEveryPresetProducesVisibleContent();
         testIndividualComponentKeyLayout();
@@ -186,6 +187,63 @@ final class SoulKeysModeLineTest {
                 .withVisibility(SoulKeysModeLine.ComponentId.LANGUAGE, false);
         check(hidden.visibilityStorage().isEmpty(),
                 "users can hide every component label while globe hit target remains independent");
+    }
+
+    private static void testThreeSectionModel() {
+        SoulKeysModeLineSections defaults = SoulKeysModeLineSections.defaults();
+        check(defaults.left().get(0) == SoulKeysModeLine.ComponentId.MODE
+                        && defaults.left().get(1) == SoulKeysModeLine.ComponentId.STATUS
+                        && defaults.center().get(0) == SoulKeysModeLine.ComponentId.PREFIX
+                        && defaults.center().get(1) == SoulKeysModeLine.ComponentId.SEARCH
+                        && defaults.center().get(2) == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        && defaults.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
+                        && defaults.right().get(defaults.right().size() - 1)
+                                == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "the section model defines stable semantic Left, Center and Right defaults");
+
+        SoulKeysModeLineSections migrated =
+                SoulKeysModeLineSections.migrateLegacyOrder(
+                        "brand,search,status,prefix,position,mode,suggestions,language,status,unknown");
+        check(migrated.left().get(0) == SoulKeysModeLine.ComponentId.BRAND
+                        && migrated.left().get(1) == SoulKeysModeLine.ComponentId.STATUS
+                        && migrated.left().get(2) == SoulKeysModeLine.ComponentId.MODE
+                        && migrated.center().get(0) == SoulKeysModeLine.ComponentId.SEARCH
+                        && migrated.center().get(1) == SoulKeysModeLine.ComponentId.PREFIX
+                        && migrated.center().get(2) == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        && migrated.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
+                        && migrated.right().get(migrated.right().size() - 1)
+                                == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "legacy flat order migrates by semantic region while preserving in-region order");
+
+        SoulKeysModeLineSections restored = SoulKeysModeLineSections.fromStorage(
+                "status,mode,status,invalid", "search,prefix", "language,position,language");
+        check(restored.left().get(0) == SoulKeysModeLine.ComponentId.STATUS
+                        && restored.left().get(1) == SoulKeysModeLine.ComponentId.MODE
+                        && restored.center().get(0) == SoulKeysModeLine.ComponentId.SEARCH
+                        && restored.center().get(1) == SoulKeysModeLine.ComponentId.PREFIX
+                        && restored.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
+                        && restored.right().get(restored.right().size() - 1)
+                                == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "section storage removes duplicate and unknown IDs and keeps Language pinned right");
+
+        SoulKeysModeLineSections moved = defaults
+                .move(SoulKeysModeLine.ComponentId.PREFIX, 1)
+                .moveTo(SoulKeysModeLine.ComponentId.MODE,
+                        SoulKeysModeLineSections.Region.CENTER);
+        check(moved.regionOf(SoulKeysModeLine.ComponentId.MODE)
+                        == SoulKeysModeLineSections.Region.CENTER
+                        && moved.center().get(moved.center().size() - 1)
+                                == SoulKeysModeLine.ComponentId.MODE
+                        && moved.regionOf(SoulKeysModeLine.ComponentId.LANGUAGE)
+                                == SoulKeysModeLineSections.Region.RIGHT
+                        && moved.moveTo(SoulKeysModeLine.ComponentId.LANGUAGE,
+                                SoulKeysModeLineSections.Region.LEFT) == moved,
+                "components move explicitly between sections and reorder only within their section");
+
+        check(defaults.leftStorage().contains("mode")
+                        && defaults.centerStorage().startsWith("prefix,")
+                        && defaults.rightStorage().endsWith("language"),
+                "each section has an independent stable storage representation");
     }
 
     private static void testPresetCatalog() {
