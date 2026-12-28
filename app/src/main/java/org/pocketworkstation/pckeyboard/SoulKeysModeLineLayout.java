@@ -97,13 +97,10 @@ public final class SoulKeysModeLineLayout {
         if (center.ids.isEmpty()) {
             fitPair(left, right, rowWidth, density, gap);
         } else {
-            int centerMinimum = minimumWidth(center.ids, density, gap);
-            trimToBudget(left, Math.max(0, (rowWidth - centerMinimum) / 2),
-                    density, gap, false);
-            trimToBudget(right, Math.max(0, (rowWidth - centerMinimum) / 2),
-                    density, gap, true);
-            int sideLimit = Math.max(0,
-                    (rowWidth - minimumWidth(center.ids, density, gap)) / 2);
+            int centerPreferred = preferredWidth(center.ids, density, gap);
+            int sideLimit = Math.max(0, (rowWidth - centerPreferred) / 2);
+            trimToBudget(left, sideLimit, density, gap, false);
+            trimToBudget(right, sideLimit, density, gap, true);
             int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(preferredWidth(right.ids, density, gap), sideLimit);
             allocate(left, leftBudget, density, gap);
