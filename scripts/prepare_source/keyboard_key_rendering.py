@@ -231,7 +231,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 }
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
-            soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
+            soulKeyBackgroundPaint.setAlpha(Math.max(0, Math.min(255,
+                    Math.round(mBackgroundAlpha * soulKeyStyle.fillOpacity / 100.0f))));
             canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
                     soulKeyBackgroundPaint);
             if (soulKeyStyle.borderWidth > 0) {
