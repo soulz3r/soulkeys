@@ -18,7 +18,7 @@ for marker in (
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",
     "getSoulKeysModeLineSuggestionIndex(x)",
     "keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);",
-    "key.soulKeysModeLineComponentId = display",
+    "key.soulKeysModeLineDisplay = display",
     "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
     "openSoulKeysSettingsPage(",
 ):
