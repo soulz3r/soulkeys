@@ -8,6 +8,26 @@ if not root.is_file():
     sys.exit("Missing prepared compact keyboard. Run ./build.sh --no-serve first.")
 
 ns = "{http://schemas.android.com/apk/res-auto}"
+mode_line_component_names = (
+    "brand", "mode", "status", "engine", "layout", "detail",
+    "suggestions", "position", "selection", "search", "prefix",
+    "modifiers", "custom", "language",
+)
+mode_line_component_codes = [
+    "@integer/soulkeys_keycode_mode_line_" + name
+    for name in mode_line_component_names
+]
+
+
+def require_mode_line_component_row(row, description):
+    keys = list(row.findall("Key")) if row is not None else []
+    codes = [key.get(ns + "codes") for key in keys]
+    if codes != mode_line_component_codes:
+        sys.exit(f"{description} must contain the fourteen individual component keys in stable order.")
+    if any(key.get(ns + "keyWidth") != "1%p" for key in keys):
+        sys.exit(f"{description} component keys must be separately sized by the runtime layout model.")
+
+
 layout = ET.parse(root).getroot()
 keys = list(layout.iter("Key"))
 rows = [node for node in layout if node.tag == "Row"]
@@ -21,8 +41,10 @@ arrow_codes = {
 }
 if any(key.get(ns + "codes") in arrow_codes for key in keys):
     sys.exit("The main keyboard must not expose dedicated arrow keys.")
-if any(key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line" for key in keys):
-    sys.exit("The six-row base template must never turn the ordinary Space key into a mode line.")
+if any(key.get(ns + "codes") in mode_line_component_codes
+       or key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
+       for key in keys):
+    sys.exit("The six-row base template must not contain mode-line component keys.")
 
 bottom = list(rows[-1].findall("Key"))
 bottom_codes = [key.get(ns + "codes") for key in bottom]
@@ -50,13 +72,12 @@ for symbol_name in ("kbd_symbols_seventh.xml", "kbd_symbols_shift_seventh.xml"):
         sys.exit(f"Missing dedicated Terminal symbol mode-line resource: {symbol_name}")
     symbol_root = ET.parse(symbol_path).getroot()
     symbol_rows = [node for node in symbol_root if node.tag == "Row"]
-    symbol_top = symbol_rows[0].findall("Key") if symbol_rows else []
-    if (len(symbol_top) != 1
-            or symbol_top[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"):
-        sys.exit(f"Terminal symbol page must begin with its own mode-line row: {symbol_name}")
-    if any(key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
+    symbol_top = symbol_rows[0] if symbol_rows else None
+    require_mode_line_component_row(symbol_top, f"Terminal symbol page {symbol_name}")
+    if any(key.get(ns + "codes") in mode_line_component_codes
+           or key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
            for key in ET.parse(root.parent / symbol_name.replace("_seventh", "")).getroot().iter("Key")):
-        sys.exit(f"Base Terminal symbol page must not contain a mode-line key: {symbol_name}")
+        sys.exit(f"Base Terminal symbol page must not contain mode-line component keys: {symbol_name}")
 
 for function_name in ("kbd_compact_fn_seventh.xml", "kbd_full_fn_seventh.xml"):
     function_path = root.parent / function_name
@@ -64,10 +85,8 @@ for function_name in ("kbd_compact_fn_seventh.xml", "kbd_full_fn_seventh.xml"):
         sys.exit(f"Missing dedicated function-layer mode-line resource: {function_name}")
     function_root = ET.parse(function_path).getroot()
     function_rows = [node for node in function_root if node.tag == "Row"]
-    function_top = function_rows[0].findall("Key") if function_rows else []
-    if (len(function_top) != 1
-            or function_top[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"):
-        sys.exit(f"Function layer must begin with its own mode-line row: {function_name}")
+    function_top = function_rows[0] if function_rows else None
+    require_mode_line_component_row(function_top, f"Function layer {function_name}")
 
 if not seventh_path.is_file():
     sys.exit("Missing the seventh-row mode-line layout.")
@@ -75,13 +94,7 @@ seventh = ET.parse(seventh_path).getroot()
 seventh_rows = [node for node in seventh if node.tag == "Row"]
 if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "7":
     sys.exit("Full mode-line layout must contain seven keyboard rows.")
-top_keys = list(seventh_rows[0].findall("Key"))
-if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line":
-    sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
-if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
-    sys.exit("Seventh-row mode line must span the row and remain display-only.")
-if seventh_rows[0].get(ns + "keyHeight") != "44dp":
-    sys.exit("Seventh-row mode line height must be increased to 44dp.")
+require_mode_line_component_row(seventh_rows[0], "Terminal seventh row")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
@@ -233,12 +246,8 @@ standard_seventh_rows = [
 ]
 if standard_seventh.get(ns + "layoutRows") != "6" or len(standard_seventh_rows) != len(standard_rows) + 1:
     sys.exit("Standard QWERTY seventh-row variant must add one physical row.")
-standard_mode_keys = standard_seventh_rows[0].findall("Key")
-if (standard_seventh_rows[0].get(ns + "keyHeight") != "44dp"
-        or len(standard_mode_keys) != 1
-        or standard_mode_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"
-        or standard_mode_keys[0].get(ns + "keyWidth") != "100%p"):
-    sys.exit("Standard QWERTY dedicated mode-line row has invalid geometry or key output.")
+require_mode_line_component_row(
+    standard_seventh_rows[0], "Standard QWERTY seventh row")
 
 for name in (
     "soulkeys_standard_symbols.xml",
@@ -284,13 +293,9 @@ for name in (
         sys.exit(f"Missing Standard symbols seventh-row page: {name}")
     symbol_root = ET.parse(symbol_path).getroot()
     top_rows = symbol_root.findall("Row")
-    if (symbol_root.get(ns + "layoutRows") != "5"
-            or not top_rows
-            or top_rows[0].get(ns + "keyHeight") != "44dp"
-            or len(top_rows[0].findall("Key")) != 1
-            or top_rows[0].find("Key").get(ns + "codes")
-                != "@integer/soulkeys_keycode_mode_line"):
-        sys.exit(f"Standard symbols seventh-row mode-line geometry is invalid: {name}")
+    if symbol_root.get(ns + "layoutRows") != "5" or not top_rows:
+        sys.exit(f"Standard symbols seventh-row layout is invalid: {name}")
+    require_mode_line_component_row(top_rows[0], f"Standard symbols seventh row {name}")
 
 
 icon_source = base / "assets/icons/app_icon.jpg"
