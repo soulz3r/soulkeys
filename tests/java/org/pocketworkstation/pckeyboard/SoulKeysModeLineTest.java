@@ -245,6 +245,20 @@ final class SoulKeysModeLineTest {
                         && defaults.rightStorage().endsWith("language"),
                 "each section has an independent stable storage representation");
 
+        SoulKeysModeLineConfig legacyConfig = SoulKeysModeLineConfig.fromStorage(
+                "brand,search,status,prefix,position,mode,suggestions,language",
+                "brand,mode,status,position", 0);
+        check(legacyConfig.sections().left().get(0) == SoulKeysModeLine.ComponentId.BRAND
+                        && legacyConfig.sections().left().get(1) == SoulKeysModeLine.ComponentId.STATUS
+                        && legacyConfig.sections().left().get(2) == SoulKeysModeLine.ComponentId.MODE
+                        && legacyConfig.sections().center().get(0)
+                                == SoulKeysModeLine.ComponentId.SEARCH
+                        && legacyConfig.sections().center().get(1)
+                                == SoulKeysModeLine.ComponentId.PREFIX
+                        && legacyConfig.sections().right().get(0)
+                                == SoulKeysModeLine.ComponentId.POSITION,
+                "legacy flat configuration is adapted into semantic sections without losing order");
+
         SoulKeysModeLineConfig sectionConfig =
                 SoulKeysModeLineConfig.fromSectionStorage(
                         "status,mode", "search,prefix", "language,position",
