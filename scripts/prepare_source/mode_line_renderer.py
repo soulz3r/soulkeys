@@ -449,6 +449,13 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         canvas.restore();
     }
 
+    private void drawSoulKeysModeLineComponent(
+            Canvas canvas, Key key, int paddingLeft, int paddingTop,
+            int accentColor, int hintColor, float density, String theme) {
+        SoulKeysModeLineKeyRenderer.draw(this, canvas, key, paddingLeft, paddingTop,
+                accentColor, hintColor, density, theme);
+    }
+
 '''
     source = source.replace(draw_anchor, helper + draw_anchor)
     color_anchor = "            paint.setAlpha(soulKeyLabelOpacity * 255 / 100);"
