@@ -261,7 +261,8 @@ final class SoulKeysModeLineKeyRenderer {
             int globeScale = clamp(prefs.getInt(
                     SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 100), 70, 140);
             if (!"code".equals(languageStyle)) {
-                drawGlobe(canvas, bounds, accent, unit, globeScale / 100.0f);
+                drawGlobe(canvas, bounds, accent, unit, globeScale / 100.0f,
+                        "globe".equals(languageStyle));
             }
             if (!"globe".equals(languageStyle)) {
                 Paint languagePaint = textPaint(typeface, componentTextColor,
@@ -405,8 +406,10 @@ final class SoulKeysModeLineKeyRenderer {
     }
 
     private static void drawGlobe(
-            Canvas canvas, RectF bounds, int accent, float unit, float scale) {
-        float centerX = bounds.centerX() - bounds.width() * 0.19f;
+            Canvas canvas, RectF bounds, int accent, float unit,
+            float scale, boolean centered) {
+        float centerX = centered ? bounds.centerX()
+                : bounds.centerX() - bounds.width() * 0.19f;
         float centerY = bounds.centerY();
         float radius = Math.min(bounds.height() * 0.24f, bounds.width() * 0.18f) * scale;
         Paint globe = new Paint(Paint.ANTI_ALIAS_FLAG);
