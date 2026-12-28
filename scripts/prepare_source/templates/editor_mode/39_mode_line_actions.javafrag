@@ -1,0 +1,113 @@
+    private SoulKeysModeLineConfig currentSoulKeysModeLineConfig(
+            SharedPreferences preferences) {
+        SoulKeysModeLineConfig config;
+        if (preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY)) {
+            config = SoulKeysModeLineConfig.fromSections(
+                    preferences.getString(SoulKeysModeLineConfig.LEFT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_LEFT),
+                    preferences.getString(SoulKeysModeLineConfig.CENTER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_CENTER),
+                    preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_RIGHT),
+                    preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_VISIBLE),
+                    preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                    preferences.getBoolean(SoulKeysModeLineConfig.SEPARATORS_KEY, false),
+                    preferences.getString(SoulKeysModeLineConfig.CUSTOM_TEXT_KEY, ""),
+                    preferences.getString(SoulKeysModeLineConfig.ACTIONS_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ACTIONS));
+        } else {
+            config = SoulKeysModeLineConfig.fromStorage(
+                    preferences.getString(SoulKeysModeLineConfig.ORDER_KEY, null),
+                    preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY, null),
+                    preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                    preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
+            preferences.edit()
+                    .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
+                    .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
+                    .putString(SoulKeysModeLineConfig.RIGHT_KEY, config.rightStorage())
+                    .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
+                    .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
+                    .putString(SoulKeysModeLineConfig.ACTIONS_KEY, config.actionsStorage())
+                    .putString(SoulKeysModeLineConfig.CUSTOM_TEXT_KEY, config.customText())
+                    .putBoolean(SoulKeysModeLineConfig.SEPARATORS_KEY, config.separators())
+                    .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)
+                    .putInt(SoulKeysModeLineConfig.LAYOUT_VERSION_KEY,
+                            SoulKeysModeLineConfig.CURRENT_LAYOUT_VERSION)
+                    .apply();
+        }
+        return config;
+    }
+
+    private SoulKeysModeLine.ComponentId soulKeysModeLineComponent(String key) {
+        if (key == null) return null;
+        for (SoulKeysModeLine.ComponentId id : SoulKeysModeLine.ComponentId.values()) {
+            if (id.key.equals(key)) return id;
+        }
+        return null;
+    }
+
+    private void openSoulKeysModeLineSettings(boolean engineSettings) {
+        Intent settings = new Intent(this, SoulKeysSettingsActivity.class);
+        settings.putExtra(SoulKeysSettingsActivity.PAGE_EXTRA,
+                engineSettings ? SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE
+                        : SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+        settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(settings);
+    }
+
+    private void cycleSoulKeysInputLanguage() {
+        if (mLanguageSwitcher != null && mLanguageSwitcher.getLocaleCount() > 1) {
+            toggleLanguage(false, true);
+        } else {
+            Intent languages = new Intent(this, InputLanguageSelection.class);
+            languages.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(languages);
+        }
+    }
+
+    private void handleSoulKeysModeLineComponentAction(String componentKey) {
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysModeLineConfig config = currentSoulKeysModeLineConfig(preferences);
+        SoulKeysModeLine.ComponentId id = soulKeysModeLineComponent(componentKey);
+        if (id == null) return;
+        String action = config.action(id);
+        if ("open_mode_line_settings".equals(action)) {
+            openSoulKeysModeLineSettings(false);
+        } else if ("open_engine_settings".equals(action)) {
+            openSoulKeysModeLineSettings(true);
+        } else if ("show_bindings".equals(action)) {
+            showSoulKeysBindings();
+        } else if ("start_search".equals(action)) {
+            if (beginSoulKeysSearch(getCurrentInputConnection(), false)) {
+                updateSoulKeysModeLine();
+            }
+        } else if ("toggle_selection".equals(action)) {
+            if (mSoulKeysMark >= 0) {
+                mSoulKeysMark = -1;
+            } else {
+                mSoulKeysMark = getSoulKeysCursorOffset(getCurrentInputConnection());
+            }
+            updateSoulKeysModeLine();
+        } else if ("goto_line".equals(action)) {
+            mSoulKeysGotoLinePromptActive = true;
+            mSoulKeysArgumentActive = true;
+            mSoulKeysArgumentHasDigits = false;
+            mSoulKeysArgumentNegative = false;
+            mSoulKeysArgumentValue = 0;
+            updateSoulKeysModeLine();
+        } else if ("clear_modifiers".equals(action)) {
+            mSoulKeysInputController.resetSession();
+            syncSoulKeysModifiers();
+            updateSoulKeysModeLine();
+        } else if ("cycle_language".equals(action)) {
+            cycleSoulKeysInputLanguage();
+            updateSoulKeysModeLine();
+        }
+    }
