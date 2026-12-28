@@ -165,9 +165,14 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
             } catch (IllegalArgumentException ignored) { }
         }
 
-        float popupWidth = Math.max(host.dp(44),
-                Math.min(host.dp(96), host.dp(prefs.getInt("soulkeys_preview_width", 66) == 0
-                        ? 66 : prefs.getInt("soulkeys_preview_width", 66))));
+        int configuredPopupWidth = Math.max(0, Math.min(96,
+                prefs.getInt("soulkeys_preview_width", 0)));
+        float popupPadding = host.dp(Math.max(0, Math.min(16,
+                prefs.getInt("soulkeys_preview_padding", 5))));
+        float autoPopupWidth = Math.max(host.dp(44),
+                Math.min(host.dp(96), width * 0.27f + popupPadding * 2.0f));
+        float popupWidth = configuredPopupWidth > 0
+                ? host.dp(configuredPopupWidth) : autoPopupWidth;
         float popupHeight = host.dp(Math.max(32, Math.min(72,
                 prefs.getInt("soulkeys_preview_height", 44))));
         float centerX = width * 0.5f + offsetX;
@@ -228,8 +233,17 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                 "regular".equals(weight) ? android.graphics.Typeface.NORMAL
                         : android.graphics.Typeface.BOLD));
         paint.setTextAlign(Paint.Align.CENTER);
-        paint.setTextSize(host.sp(Math.max(20, Math.min(34,
-                prefs.getInt("soulkeys_preview_size", 26)))));
+        float innerWidth = Math.max(host.dp(8), popupWidth - popupPadding * 2.0f);
+        float innerHeight = Math.max(host.dp(8), popupHeight - popupPadding * 2.0f);
+        float previewTextSize = host.sp(Math.max(20, Math.min(34,
+                prefs.getInt("soulkeys_preview_size", 26))));
+        previewTextSize = Math.min(previewTextSize, innerHeight * 0.72f);
+        paint.setTextSize(previewTextSize);
+        float previewTextWidth = paint.measureText("A");
+        if (previewTextWidth > innerWidth * 0.82f) {
+            paint.setTextSize(previewTextSize * innerWidth * 0.82f
+                    / Math.max(1.0f, previewTextWidth));
+        }
         paint.setColor(textColor);
         paint.setAlpha(Math.round(255.0f * frame.alpha));
         Paint.FontMetrics metrics = paint.getFontMetrics();
