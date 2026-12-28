@@ -4,7 +4,8 @@
 
 - Repository: `soulz3r/soulkeys`
 - Authorized working branch: `0.0.8.8` (created from `0.0.8.7`)
-- Public app version currently on this branch: `0.0.8.7`
+- Tracked VERSION on this branch: `0.0.8.8` (development, not released)
+- Latest published pre-release: `v0.0.8.6`
 - Public version ceiling: `0.1.0`
 - The prior `0.1.0-development` branch is inactive and must not be used unless the user explicitly changes direction again.
 - Do not modify or merge to `main`.
