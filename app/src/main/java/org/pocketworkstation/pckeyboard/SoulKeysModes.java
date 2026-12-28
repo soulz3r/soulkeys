@@ -4,6 +4,23 @@ package org.pocketworkstation.pckeyboard;
 public final class SoulKeysModes {
     public static final int KEYCODE_MODE_LINE = -29001;
     public static final int KEYCODE_CHARACTER_PANEL = -29002;
+    public static final int KEYCODE_MODE_LINE_COMPONENT_BASE = -29100;
+
+    public static int keyCodeForModeLineComponent(SoulKeysModeLine.ComponentId component) {
+        return component == null ? 0
+                : KEYCODE_MODE_LINE_COMPONENT_BASE - component.ordinal();
+    }
+
+    public static boolean isModeLineComponentKeyCode(int keyCode) {
+        int index = KEYCODE_MODE_LINE_COMPONENT_BASE - keyCode;
+        return index >= 0 && index < SoulKeysModeLine.ComponentId.values().length;
+    }
+
+    public static SoulKeysModeLine.ComponentId modeLineComponentForKeyCode(int keyCode) {
+        if (!isModeLineComponentKeyCode(keyCode)) return null;
+        return SoulKeysModeLine.ComponentId.values()[
+                KEYCODE_MODE_LINE_COMPONENT_BASE - keyCode];
+    }
 
     private SoulKeysModes() {
     }
