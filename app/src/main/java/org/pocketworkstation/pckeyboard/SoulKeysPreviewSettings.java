@@ -264,6 +264,17 @@ public final class SoulKeysPreviewSettings {
         p.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
     }
 
+    public static void copyProfile(SharedPreferences p, String sourceId, String targetId) {
+        if (p == null || sourceId == null || targetId == null) return;
+        JSONObject profiles = readProfiles(p);
+        JSONObject source = profiles.optJSONObject(sourceId);
+        if (source == null) return;
+        try {
+            profiles.put(targetId, new JSONObject(source.toString()));
+            p.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
+        } catch (JSONException ignored) { }
+    }
+
     public static void applyProfile(SharedPreferences p, String id) {
         if (p == null || id == null) return;
         apply(p, readProfiles(p).optJSONObject(id));
