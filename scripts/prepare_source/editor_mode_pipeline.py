@@ -32,7 +32,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysInputIdentity = "";
-    private long mSoulKeysModeLinePressTime = 0L;
+    private long mSoulKeysGlobePressStartedAtMs = 0L;
     private String mSoulKeysKillBuffer = "";
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
     private final SoulKeysEmacsCommandExecutor mSoulKeysEmacsCommandExecutor =
@@ -92,7 +92,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (!sameEditorSession) {
             mSoulKeysEditorMode = nextEditorMode;
             mSoulKeysInputIdentity = nextInputIdentity;
-            mSoulKeysModeLinePressTime = 0L;
+            mSoulKeysGlobePressStartedAtMs = 0L;
             mSoulKeysKillBuffer = "";
             mSoulKeysEmacsEngine.clear();
             mSoulKeysEmacsCommandExecutor.reset();
@@ -134,7 +134,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysInputIdentity = "";
-        mSoulKeysModeLinePressTime = 0L;
+        mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
         fail("Could not reset the normalized input session when editor input finishes")
@@ -147,7 +147,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         // The view can hide while the same editor session remains active.
         // Clear transient modifiers, but preserve Vim mode, parser and undo state.
         mSoulKeysInputController.resetSession();
-        mSoulKeysModeLinePressTime = 0L;
+        mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();
         updateSoulKeysModeLine();"""
     if text.count(finish_view_anchor) != 1:
@@ -166,7 +166,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             playKeyClick(primaryCode);
         }
         if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
-            mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();
+            mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();
         }
         mSoulKeysSoftInputAdapter.onPress(primaryCode, Integer.toString(primaryCode),
                 android.os.SystemClock.uptimeMillis(),
@@ -226,7 +226,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysGotoLinePromptActive = false;
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
-        mSoulKeysModeLinePressTime = 0L;
+        mSoulKeysGlobePressStartedAtMs = 0L;
         updateSoulKeysModeLine();
         mKeyboardSwitcher.onCancelInput();
     }"""
@@ -302,8 +302,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
         if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
-            long pressedAt = mSoulKeysModeLinePressTime;
-            mSoulKeysModeLinePressTime = 0L;
+            long pressedAt = mSoulKeysGlobePressStartedAtMs;
+            mSoulKeysGlobePressStartedAtMs = 0L;
             int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
             if (suggestionIndex >= 0) {
                 executeSoulKeysModeLineSuggestion(suggestionIndex);
