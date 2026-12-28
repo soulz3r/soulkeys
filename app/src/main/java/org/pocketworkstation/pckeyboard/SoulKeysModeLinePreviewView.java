@@ -72,18 +72,29 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100)
                 : selected.opacity;
         int borderWidth = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
-                : 0;
+                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH)
+                : SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH;
         String borderScope = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")
-                : "none";
+                ? preferences.getString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE)
+                : SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE;
         int borderOpacity = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75) : 75;
+                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY)
+                : SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY;
         int borderInset = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_INSET_KEY, 0) : 0;
+                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_INSET_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_INSET)
+                : SoulKeysModeLinePresets.DEFAULT_BORDER_INSET;
+        int borderRadiusDp = selected == null
+                ? preferences.getInt(SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS)
+                : SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS;
         String borderColorMode = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.BORDER_COLOR_KEY, "accent")
-                : "accent";
+                ? preferences.getString(SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR)
+                : SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR;
         boolean reducedMotion = preferences.getBoolean("soulkeys_reduce_motion", false);
         if (reducedMotion) animation = "none";
 
@@ -314,8 +325,7 @@ final class SoulKeysModeLinePreviewView extends View {
                         borderStroke * 0.5f + borderInset * unit);
                 if (componentBounds.width() > 0.0f && componentBounds.height() > 0.0f) {
                     float componentRadius = Math.max(0.0f,
-                            radius(shape, componentBounds, radiusDp * unit)
-                                    - borderInset * unit);
+                            borderRadiusDp * unit - borderInset * unit);
                     if ("cut".equals(shape)) {
                         drawCut(canvas, componentBounds, componentBorder, componentRadius);
                     } else {
@@ -352,7 +362,7 @@ final class SoulKeysModeLinePreviewView extends View {
             outline.setStrokeWidth(stroke);
             outline.setAlpha(borderOpacity * 255 / 100);
             float outlineRadius = Math.max(0.0f,
-                    radius(shape, outer, radiusDp * unit) - borderInset * unit);
+                    borderRadiusDp * unit - borderInset * unit);
             if ("cut".equals(shape)) {
                 drawCut(canvas, outer, outline, outlineRadius);
             } else {
