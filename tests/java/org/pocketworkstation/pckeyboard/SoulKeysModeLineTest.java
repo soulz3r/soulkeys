@@ -46,8 +46,6 @@ final class SoulKeysModeLineTest {
         for (int i = 0; i < expected.length; i++) {
             check(components.get(i).id == expected[i],
                     "mode-line component order must remain stable at index " + i);
-            check(components.get(i).priority == expected[i].priority,
-                    "component priority must come from its stable identity");
         }
         check(">_".equals(display.componentText(SoulKeysModeLine.ComponentId.BRAND))
                         && "⌘".equals(display.componentText(SoulKeysModeLine.ComponentId.MODE))
@@ -55,10 +53,8 @@ final class SoulKeysModeLineTest {
                         && "Ln 4 · Col 12".equals(
                                 display.componentText(SoulKeysModeLine.ComponentId.POSITION)),
                 "renderer-facing component values reflect the active editor snapshot");
-        check("language".equals(SoulKeysModeLine.ComponentId.LANGUAGE.key)
-                        && SoulKeysModeLine.ComponentId.LANGUAGE.priority
-                                > SoulKeysModeLine.ComponentId.POSITION.priority,
-                "the fixed language control has a stable identity and highest layout priority");
+        check("language".equals(SoulKeysModeLine.ComponentId.LANGUAGE.key),
+                "the fixed language control has a stable component identity");
     }
 
     private static void testImmutableSnapshots() {
@@ -116,19 +112,13 @@ final class SoulKeysModeLineTest {
                 "Neovim default shows only mode, live state and cursor position");
 
         SoulKeysModeLineConfig reordered = defaults
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1);
-        check(reordered.order().get(0) == SoulKeysModeLine.ComponentId.POSITION
-                        && reordered.order().get(13) == SoulKeysModeLine.ComponentId.LANGUAGE,
-                "component ordering is configurable while globe remains pinned");
+                .move(SoulKeysModeLine.ComponentId.MODE, 1);
+        check(reordered.sections().left().get(0) == SoulKeysModeLine.ComponentId.STATUS
+                        && reordered.sections().left().get(1) == SoulKeysModeLine.ComponentId.MODE
+                        && reordered.sections().right().get(
+                                reordered.sections().right().size() - 1)
+                                == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "component ordering changes only within its section and keeps the globe pinned");
 
         SoulKeysModeLineConfig customized = reordered
                 .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
@@ -428,17 +418,35 @@ final class SoulKeysModeLineTest {
         check(narrowEnd <= narrow.startX + narrow.rowWidth + narrow.gap,
                 "narrow layout never extends beyond the configured row width");
 
-        SoulKeysModeLineLayout.Result leftAligned = SoulKeysModeLineLayout.arrange(
-                display, config.withAlignment(0), 420, 1.0f, 80, 4);
-        SoulKeysModeLineLayout.Result centered = SoulKeysModeLineLayout.arrange(
-                display, config.withAlignment(1), 420, 1.0f, 80, 4);
-        SoulKeysModeLineLayout.Result rightAligned = SoulKeysModeLineLayout.arrange(
-                display, config.withAlignment(2), 420, 1.0f, 80, 4);
-        check(leftAligned.startX == 0
-                        && centered.startX > leftAligned.startX
-                        && rightAligned.startX > centered.startX
-                        && rightAligned.startX + rightAligned.rowWidth == 420,
-                "real component keys honor left, center and right row alignment");
+        SoulKeysModeLineConfig centeredConfig = config
+                .withVisibility(SoulKeysModeLine.ComponentId.PREFIX, true);
+        SoulKeysModeLine.Display centeredDisplay = display.with(
+                SoulKeysModeLine.ComponentId.PREFIX, "C-x")
+                .withConfiguration(centeredConfig);
+        SoulKeysModeLineLayout.Result anchored = SoulKeysModeLineLayout.arrange(
+                centeredDisplay, centeredConfig, 420, 1.0f, 80, 0);
+        SoulKeysModeLineLayout.Entry leftMode =
+                anchored.find(SoulKeysModeLine.ComponentId.MODE);
+        SoulKeysModeLineLayout.Entry centerPrefix =
+                anchored.find(SoulKeysModeLine.ComponentId.PREFIX);
+        SoulKeysModeLineLayout.Entry rightPosition =
+                anchored.find(SoulKeysModeLine.ComponentId.POSITION);
+        SoulKeysModeLineLayout.Entry globe =
+                anchored.find(SoulKeysModeLine.ComponentId.LANGUAGE);
+        check(leftMode != null && leftMode.x == anchored.startX
+                        && centerPrefix != null
+                        && centerPrefix.region == SoulKeysModeLineSections.Region.CENTER
+                        && centerPrefix.x + centerPrefix.width / 2
+                                == anchored.startX + anchored.rowWidth / 2
+                        && rightPosition != null && globe != null
+                        && globe.x + globe.width == anchored.startX + anchored.rowWidth,
+                "Left and Right stay edge-anchored while Center remains geometrically centered");
+        check(anchored.leftWidth + anchored.rightWidth <= anchored.rowWidth
+                        && anchored.centerWidth <= anchored.rowWidth,
+                "three section widths fit without overlap");
+        check(layout.find(SoulKeysModeLine.ComponentId.PREFIX) == null
+                        && layout.centerWidth == 0,
+                "an empty Center section collapses without reserving space");
     }
 
     private static void testIndividualComponentKeycodes() {
