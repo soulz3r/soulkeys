@@ -1,10 +1,25 @@
 # Releasing SoulKeys 0.0.8.8
 
-SoulKeys 0.0.8.8 is a GitHub pre-release for direct APK sideloading, not a Google Play release. Pushing the annotated `v0.0.8.8` tag triggers `.github/workflows/release-0.0.8.8.yml`. The workflow validates the tagged source, builds with the existing persistent release keystore, verifies package identity/signature/alignment, creates `SHA256SUMS`, and publishes the APK plus checksum.
+SoulKeys 0.0.8.8 is a signed GitHub pre-release for direct APK sideloading, not a Google Play release. The release workflow must exist on the repository's default branch before a tag push can trigger it.
 
-**Do not create or push the tag until the exact candidate passes local automated checks and physical-device acceptance in [docs/RELEASE-0.0.8.8.md](docs/RELEASE-0.0.8.8.md), and the signing secrets exist.** The user builds and tests the candidate on the FreeBSD PC and physical Android device. The tagged release workflow repeats automated validation on the exact tag; do not wait for a separate branch CI run.
+The first `v0.0.8.8` tag was pushed too early. It points to the pre-border-update commit, and no GitHub Release was created because `.github/workflows/release-0.0.8.8.yml` was not present on `main`. The corrected source is on branch `0.0.8.8`. A workflow-only PR must be merged into `main` before replacing the tag after acceptance.
 
-## 1. Sync and identify the candidate
+**Never delete or replace the existing tag until the updated source passes the FreeBSD automated build and the physical-device checklist, the workflow PR is merged, the required signing secrets are present, and GitHub confirms that no release exists for `v0.0.8.8`.**
+
+## 1. Install the release workflow on the default branch
+
+The workflow file is kept on a separate branch based on `main`, then merged by the repository owner through a PR. This keeps release infrastructure separate from the feature branch.
+
+PR: [Install SoulKeys 0.0.8.8 release workflow](https://github.com/soulz3r/soulkeys/pulls)
+
+After merging that PR, verify the workflow is visible:
+
+```zsh
+gh workflow list --repo soulz3r/soulkeys
+gh workflow view release-0.0.8.8.yml --repo soulz3r/soulkeys
+```
+
+## 2. Sync and identify the updated candidate
 
 ```zsh
 cd ~/Projects/soulkeys
@@ -17,12 +32,12 @@ test "$(scripts/version.sh --code)" = "8008"
 test "$(scripts/version.sh --apk)" = "soulkeys-0.0.8.8.apk"
 test "$(scripts/version.sh --tag)" = "v0.0.8.8"
 test -z "$(git status --porcelain)"
-test -z "$(git ls-remote origin refs/tags/v0.0.8.8)"
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/0.0.8.8)"
 ```
 
-Keep branch, `VERSION`, Android metadata, APK filename, changelog and tag aligned. Do not merge this branch into `main` as part of the release.
+The tag already exists, so do not use the old `test -z "$(git ls-remote ...)"` check here. It must be replaced only after all release gates pass.
 
-## 2. Prepare upstream and run local acceptance
+## 3. Run local acceptance on FreeBSD
 
 ```zsh
 ./setup.sh
@@ -32,21 +47,21 @@ python3 scripts/test-prepare-structure.py
 ./scripts/test-local.sh
 ```
 
-`test-local.sh` repeats the version/foundation checks, prepares the pinned upstream sources, builds the APK, runs prepared-layout checks and verifies package metadata, APK signature and 16 KB alignment. Fix every failure before continuing.
+`test-local.sh` prepares the pinned upstream sources, builds the APK, runs prepared-layout checks and verifies package metadata, signature and 16 KB alignment. Fix every failure before continuing.
 
-## 3. Install and verify on the physical Android device
+## 4. Install and test on the physical Android device
 
 ```zsh
 adb install -r build/soulkeys-0.0.8.8.apk
 ```
 
-Complete every applicable item in the physical-device checklist in [docs/RELEASE-0.0.8.8.md](docs/RELEASE-0.0.8.8.md), including the borderless default, optional border modes, per-component tuning, right-panel geometry, globe actions, pinned previews, profile persistence and backup/restore. Confirm the seventh row on Terminal, Standard QWERTY and symbol pages and verify Space remains ordinary. Record the device, Android version, exact candidate commit and APK SHA-256.
+Complete [docs/RELEASE-0.0.8.8.md](docs/RELEASE-0.0.8.8.md) on the Realme C71 running Android 16. In particular, verify the default minimal Neovim mode-line has a subtle muted whole-row border, its independent border radius works in both live preview and actual keyboard, the whole-row/per-component/Off options work, and profile plus backup/restore persistence survives restart.
 
-Do not publish if the app fails to install over the currently tested release, if the signing certificate changes, or if any checklist item fails.
+Record the tested commit and APK checksum. Do not proceed on a failed item or a signing-certificate mismatch.
 
-## 4. Verify the persistent signing setup
+## 5. Verify the existing signing key secrets
 
-The release workflow requires these repository secrets:
+The release workflow requires all three repository secrets:
 
 - `SOULKEYS_RELEASE_KEYSTORE_BASE64`
 - `SOULKEYS_KEYSTORE_PASSWORD`
@@ -57,30 +72,45 @@ gh auth status
 gh secret list --repo soulz3r/soulkeys
 ```
 
-The values are intentionally not readable through GitHub CLI. Confirm all three names exist. Use the existing persistent release keystore. Never generate a replacement or commit the keystore. Android requires the same signing certificate to update an installed release in place.
+The earlier `gh secret list` output was empty, so confirm these names are now present. Add any missing secret interactively using the **existing persistent release keystore**:
 
-## 5. Publish the tested commit
+```zsh
+gh secret set SOULKEYS_RELEASE_KEYSTORE_BASE64 --repo soulz3r/soulkeys
+gh secret set SOULKEYS_KEYSTORE_PASSWORD --repo soulz3r/soulkeys
+gh secret set SOULKEYS_KEY_PASSWORD --repo soulz3r/soulkeys
+gh secret list --repo soulz3r/soulkeys
+```
 
-Run these commands only after the local build and physical-device checklist pass on the exact current HEAD and the branch is clean.
+Enter values only into the CLI prompt. Never paste them into chat, commit the keystore, or generate a replacement signing key.
+
+## 6. Replace the premature tag and trigger the release
+
+Only run this after Sections 1–5 pass. The current tag points to an earlier commit, so it must be replaced to make the updated code the release source. This is safe only because the initial tag push did not create a GitHub Release.
 
 ```zsh
 test "$(git branch --show-current)" = "0.0.8.8"
 test "$(scripts/version.sh --tag)" = "v0.0.8.8"
 test -z "$(git status --porcelain)"
-test -z "$(git ls-remote origin refs/tags/v0.0.8.8)"
+test "$(git rev-parse HEAD)" = "$(git rev-parse origin/0.0.8.8)"
+if gh release view v0.0.8.8 --repo soulz3r/soulkeys >/dev/null 2>&1; then
+    printf '%s\n' "A GitHub Release already exists. Stop; do not replace the tag." >&2
+    exit 1
+fi
+git push origin :refs/tags/v0.0.8.8
+git tag -d v0.0.8.8
 git tag -a v0.0.8.8 -m "SoulKeys 0.0.8.8"
 git push origin v0.0.8.8
 ```
 
-The tag push starts the signed release workflow. Inspect the workflow and published prerelease:
+The tag push should now trigger the workflow on the default branch:
 
 ```zsh
 gh run list --repo soulz3r/soulkeys --workflow release-0.0.8.8.yml --limit 5
 gh release view v0.0.8.8 --repo soulz3r/soulkeys
 ```
 
-Confirm the prerelease contains `soulkeys-0.0.8.8.apk` and `SHA256SUMS`. Do not force-move or recreate the tag if the workflow fails; fix the cause and use a new version only when explicitly planned.
+Verify the published pre-release contains `soulkeys-0.0.8.8.apk` and `SHA256SUMS`, then verify the APK checksum and signing certificate on the device. Do not force-move or recreate the tag again if the workflow fails; inspect the failed run and repair the cause.
 
 ## Distribution scope
 
-This is a GitHub pre-release for direct APK sideloading. Google Play publication, store listing preparation and store-policy checks are separate work. Do not merge to `main` as part of this release.
+This is a GitHub pre-release for direct APK sideloading. Google Play publication, store listing preparation and store-policy checks are separate work. Do not merge the feature branch into `main` as part of this release.
