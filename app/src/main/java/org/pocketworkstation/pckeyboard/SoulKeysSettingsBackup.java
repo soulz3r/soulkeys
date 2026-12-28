@@ -166,6 +166,9 @@ public final class SoulKeysSettingsBackup {
                             || SoulKeysModeLineConfig.ALIGNMENT_KEY.equals(key)) number = clamp(number, 0, 2);
                     else if (SoulKeysModeLinePresets.WIDTH_KEY.equals(key)) number = clamp(number, 60, 100);
                     else if (SoulKeysModeLinePresets.HEIGHT_KEY.equals(key)) number = clamp(number, 16, 42);
+                    else if (SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY.equals(key)) {
+                        number = clamp(number, 100, 180);
+                    }
                     else if (SoulKeysModeLinePresets.GAP_KEY.equals(key)) number = clamp(number, 0, 14);
                     else if (SoulKeysModeLinePresets.RADIUS_KEY.equals(key)) number = clamp(number, 0, 16);
                     else if (SoulKeysModeLinePresets.OPACITY_KEY.equals(key)) number = clamp(number, 20, 100);
