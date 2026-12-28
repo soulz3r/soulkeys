@@ -59,6 +59,7 @@ final class SoulKeysSettingsAppearancePages {
         return SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)
+                || SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)
@@ -272,6 +273,9 @@ final class SoulKeysSettingsAppearancePages {
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS,
                 host.prefs.getString("soulkeys_key_shape", "rounded") + "  ·  "
                         + host.prefs.getInt("soulkeys_key_radius", 10) + " dp");
+        host.addPageCard(root, "▦", "Key classes & individual keys",
+                "Customize letters, symbols, modifiers, space, actions and utility keys separately, with individual key overrides.",
+                SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES, "6 CLASSES  ·  PER-KEY OVERRIDES");
         host.addPageCard(root, "Aa", "Key typography",
                 "Typeface, size, weight, alignment, color and label placement.",
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS,
@@ -340,6 +344,8 @@ final class SoulKeysSettingsAppearancePages {
                 host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS);
             }), new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)) {
+            buildKeyClassEditor(root);
         } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) {
             host.addPageHeader(root, "Keycap styling",
                     "Separate key shape and spacing from the way key surfaces are filled.");
@@ -531,4 +537,283 @@ final class SoulKeysSettingsAppearancePages {
                 })
                 .show();
     }
+
+    private void buildKeyClassEditor(LinearLayout root) {
+        host.addPageHeader(root, "Key classes & individual keys",
+                "Class styles are shared defaults. An individual key override takes priority over its class.");
+        addAppearancePreview(root);
+
+        String selected = host.prefs.getString("soulkeys_key_class_editor_target", "letter");
+        LinearLayout classes = host.section(root, "KEY CLASS", "Select the type of key to customize.");
+        String[] ids = SoulKeysKeyStyleOverrides.CLASSES;
+        String[] names = {"Letters", "Symbols", "Modifiers", "Space", "Actions", "Utility"};
+        LinearLayout row = null;
+        for (int i = 0; i < ids.length; i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rp.topMargin = host.dp(8);
+                classes.addView(row, rp);
+            }
+            final String id = ids[i];
+            boolean active = id.equals(selected);
+            Button button = host.action(names[i] + (active ? "  ✓" : ""), active, view -> {
+                host.prefs.edit().putString("soulkeys_key_class_editor_target", id).apply();
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+            });
+            host.styleSettingsButton(button, active, 12);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, host.dp(48), 1.0f);
+            bp.leftMargin = host.dp(4);
+            bp.rightMargin = host.dp(4);
+            row.addView(button, bp);
+        }
+
+        LinearLayout classStyle = host.section(root,
+                names[classIndex(selected)] + " CLASS STYLE",
+                "Changes are drawn by both the live keyboard and its Settings preview.");
+        addOverrideChoices(classStyle, selected, null, "fill",
+                new String[] {"theme", "accent", "function", "custom"},
+                new String[] {"Theme", "Accent", "Function", "Custom"},
+                host.prefs.getString("soulkeys_key_fill", "theme"));
+        addOverrideChoices(classStyle, selected, null, "shape",
+                new String[] {"rounded", "square", "pill"},
+                new String[] {"Rounded", "Square", "Pill"},
+                host.prefs.getString("soulkeys_key_shape", "rounded"));
+        addOverrideChoices(classStyle, selected, null, "borderColor",
+                new String[] {"theme", "accent", "muted", "custom"},
+                new String[] {"Theme", "Accent", "Muted", "Custom"}, "theme");
+        addOverrideChoices(classStyle, selected, null, "labelColor",
+                new String[] {"theme", "accent", "muted", "custom"},
+                new String[] {"Theme", "Accent", "Muted", "Custom"},
+                host.prefs.getString("soulkeys_key_label_color", "theme"));
+        addOverrideChoices(classStyle, selected, null, "labelWeight",
+                new String[] {"regular", "medium", "bold"},
+                new String[] {"Regular", "Medium", "Bold"},
+                host.prefs.getString("soulkeys_key_label_weight", "medium"));
+        addOverrideChoices(classStyle, selected, null, "alignment",
+                new String[] {"left", "center", "right"},
+                new String[] {"Left", "Center", "Right"},
+                host.prefs.getString("soulkeys_key_label_alignment", "center"));
+        addOverrideChoices(classStyle, selected, null, "font",
+                new String[] {"system", "sans", "serif", "monospace"},
+                new String[] {"System", "Sans", "Serif", "Mono"},
+                host.prefs.getString("soulkeys_key_font", "system"));
+
+        addOverrideSlider(classStyle, selected, null, "radius", 0, 24,
+                host.prefs.getInt("soulkeys_key_radius", 10), " dp");
+        addOverrideSlider(classStyle, selected, null, "borderWidth", 0, 4,
+                host.prefs.getInt("soulkeys_key_border_width", 0), " dp");
+        addOverrideSlider(classStyle, selected, null, "shadow", 0, 12,
+                host.prefs.getInt("soulkeys_key_shadow", 0), " dp");
+        addOverrideSlider(classStyle, selected, null, "labelScale", 60, 150,
+                host.prefs.getInt("soulkeys_key_label_scale", 100), "%");
+        addOverrideSlider(classStyle, selected, null, "labelOpacity", 0, 100,
+                host.prefs.getInt("soulkeys_key_label_opacity", 100), "%");
+        addOverrideSlider(classStyle, selected, null, "paddingX", 0, 12, 0, " dp");
+        addOverrideSlider(classStyle, selected, null, "paddingY", 0, 12, 0, " dp");
+        addOverrideColor(classStyle, selected, null, "fillColor", "Custom key background", "#202C24");
+        addOverrideColor(classStyle, selected, null, "borderCustomColor", "Custom border color", "#6B776E");
+        addOverrideColor(classStyle, selected, null, "labelCustomColor", "Custom label color", "#C6CAD8");
+        classStyle.addView(host.action("Reset class overrides", false, view -> {
+            SoulKeysKeyStyleOverrides.clearClassOverride(host.prefs, selected);
+            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+        }), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+
+        LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
+                "Enter the visible key label, such as q, Enter, Space or Tab. Individual values take priority over class styles.");
+        EditText input = new EditText(host);
+        input.setSingleLine(true);
+        input.setTextSize(14);
+        input.setHint("Visible key label");
+        input.setText(host.prefs.getString("soulkeys_key_override_target", ""));
+        input.setTextColor(host.textColor());
+        input.setHintTextColor(host.mutedColor());
+        input.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(8));
+        input.setBackground(host.surface(host.panelColor(), 12));
+        individual.addView(input, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        individual.addView(host.action("Load individual key", true, view -> {
+            String label = input.getText().toString().trim();
+            if (label.isEmpty()) {
+                Toast.makeText(host, "Enter a visible key label first.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            host.prefs.edit().putString("soulkeys_key_override_target", label).apply();
+            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+        }), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+
+        String keyLabel = host.prefs.getString("soulkeys_key_override_target", "").trim();
+        if (!keyLabel.isEmpty()) {
+            LinearLayout keyStyle = host.section(root,
+                    "KEY: " + keyLabel.toUpperCase(java.util.Locale.ROOT),
+                    "Unset properties inherit from the selected key class.");
+            addOverrideChoices(keyStyle, null, keyLabel, "fill",
+                    new String[] {"theme", "accent", "function", "custom"},
+                    new String[] {"Theme", "Accent", "Function", "Custom"},
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "fill",
+                            host.prefs.getString("soulkeys_key_fill", "theme")));
+            addOverrideChoices(keyStyle, null, keyLabel, "shape",
+                    new String[] {"rounded", "square", "pill"},
+                    new String[] {"Rounded", "Square", "Pill"},
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "shape",
+                            host.prefs.getString("soulkeys_key_shape", "rounded")));
+            addOverrideChoices(keyStyle, null, keyLabel, "labelColor",
+                    new String[] {"theme", "accent", "muted", "custom"},
+                    new String[] {"Theme", "Accent", "Muted", "Custom"},
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "labelColor",
+                            host.prefs.getString("soulkeys_key_label_color", "theme")));
+            addOverrideChoices(keyStyle, null, keyLabel, "labelWeight",
+                    new String[] {"regular", "medium", "bold"},
+                    new String[] {"Regular", "Medium", "Bold"},
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "labelWeight",
+                            host.prefs.getString("soulkeys_key_label_weight", "medium")));
+            addOverrideChoices(keyStyle, null, keyLabel, "alignment",
+                    new String[] {"left", "center", "right"},
+                    new String[] {"Left", "Center", "Right"},
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "alignment", "center"));
+            addOverrideSlider(keyStyle, null, keyLabel, "radius", 0, 24,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "radius",
+                            host.prefs.getInt("soulkeys_key_radius", 10)), " dp");
+            addOverrideSlider(keyStyle, null, keyLabel, "borderWidth", 0, 4,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "borderWidth",
+                            host.prefs.getInt("soulkeys_key_border_width", 0)), " dp");
+            addOverrideSlider(keyStyle, null, keyLabel, "shadow", 0, 12,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "shadow",
+                            host.prefs.getInt("soulkeys_key_shadow", 0)), " dp");
+            addOverrideSlider(keyStyle, null, keyLabel, "labelScale", 60, 150,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "labelScale",
+                            host.prefs.getInt("soulkeys_key_label_scale", 100)), "%");
+            addOverrideSlider(keyStyle, null, keyLabel, "labelOpacity", 0, 100,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "labelOpacity",
+                            host.prefs.getInt("soulkeys_key_label_opacity", 100)), "%");
+            addOverrideSlider(keyStyle, null, keyLabel, "paddingX", 0, 12,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "paddingX", 0), " dp");
+            addOverrideSlider(keyStyle, null, keyLabel, "paddingY", 0, 12,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "paddingY", 0), " dp");
+            addOverrideColor(keyStyle, null, keyLabel, "fillColor", "Custom key background", "#202C24");
+            addOverrideColor(keyStyle, null, keyLabel, "labelCustomColor", "Custom label color", "#C6CAD8");
+            keyStyle.addView(host.action("Remove this individual override", false, view -> {
+                SoulKeysKeyStyleOverrides.clearKeyOverride(host.prefs, keyLabel);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+            }), new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        }
+    }
+
+    private int classIndex(String id) {
+        String[] classes = SoulKeysKeyStyleOverrides.CLASSES;
+        for (int i = 0; i < classes.length; i++) if (classes[i].equals(id)) return i;
+        return 0;
+    }
+
+    private void addOverrideChoices(LinearLayout parent, String keyClass, String keyLabel,
+            String field, String[] values, String[] labels, String fallback) {
+        String heading = field.replaceAll("([A-Z])", " $1");
+        parent.addView(host.text(heading, 13, host.textColor()));
+        LinearLayout row = null;
+        for (int i = 0; i < values.length; i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rp.topMargin = host.dp(6);
+                parent.addView(row, rp);
+            }
+            final String value = values[i];
+            String current = keyClass != null
+                    ? SoulKeysKeyStyleOverrides.classString(host.prefs, keyClass, field, fallback)
+                    : SoulKeysKeyStyleOverrides.keyString(host.prefs, keyLabel, field, fallback);
+            boolean selected = value.equals(current);
+            Button choice = host.action(labels[i] + (selected ? "  ✓" : ""), selected, view -> {
+                if (keyClass != null) SoulKeysKeyStyleOverrides.setClassValue(
+                        host.prefs, keyClass, field, value);
+                else SoulKeysKeyStyleOverrides.setKeyValue(host.prefs, keyLabel, field, value);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+            });
+            host.styleSettingsButton(choice, selected, 12);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, host.dp(48), 1.0f);
+            bp.leftMargin = host.dp(4);
+            bp.rightMargin = host.dp(4);
+            row.addView(choice, bp);
+        }
+        if (values.length % 2 == 1 && row != null) {
+            row.addView(new View(host), new LinearLayout.LayoutParams(0, host.dp(48), 1.0f));
+        }
+    }
+
+    private void addOverrideSlider(LinearLayout parent, String keyClass, String keyLabel,
+            String field, int min, int max, int fallback, String suffix) {
+        int initial = keyClass != null
+                ? SoulKeysKeyStyleOverrides.classInteger(host.prefs, keyClass, field, fallback)
+                : SoulKeysKeyStyleOverrides.keyInteger(host.prefs, keyLabel, field, fallback);
+        LinearLayout row = new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = host.text(field, 13, host.textColor());
+        row.addView(title, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+        TextView value = host.text(initial + suffix, 12, host.accentColor());
+        row.addView(value);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = host.dp(8);
+        parent.addView(row, rp);
+        SeekBar slider = new SeekBar(host);
+        slider.setMax(max - min);
+        slider.setProgress(Math.max(min, Math.min(max, initial)) - min);
+        slider.setMinimumHeight(host.dp(44));
+        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(host.accentColor()));
+        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(host.accentColor()));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                value.setText((progress + min) + suffix);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                int selected = bar.getProgress() + min;
+                if (keyClass != null) SoulKeysKeyStyleOverrides.setClassValue(
+                        host.prefs, keyClass, field, Integer.valueOf(selected));
+                else SoulKeysKeyStyleOverrides.setKeyValue(
+                        host.prefs, keyLabel, field, Integer.valueOf(selected));
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+            }
+        });
+        parent.addView(slider, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+    }
+
+    private void addOverrideColor(LinearLayout parent, String keyClass, String keyLabel,
+            String field, String title, String fallback) {
+        parent.addView(host.action(title, false, view -> {
+            EditText input = new EditText(host);
+            input.setSingleLine(true);
+            input.setTextSize(14);
+            input.setText(fallback);
+            input.setHint("#RRGGBB");
+            new AlertDialog.Builder(host)
+                    .setTitle(title)
+                    .setMessage("Enter a six- or eight-digit hexadecimal color.")
+                    .setView(input)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Apply", (dialog, which) -> {
+                        String color = input.getText().toString().trim();
+                        try {
+                            Color.parseColor(color);
+                            if (keyClass != null) SoulKeysKeyStyleOverrides.setClassValue(
+                                    host.prefs, keyClass, field, color);
+                            else SoulKeysKeyStyleOverrides.setKeyValue(host.prefs, keyLabel, field, color);
+                            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                        } catch (IllegalArgumentException ignored) {
+                            Toast.makeText(host, "Use a valid hex color such as #AABBCC.",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }).show();
+        }), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+    }
+
 }
