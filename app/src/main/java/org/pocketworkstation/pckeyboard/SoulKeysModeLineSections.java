@@ -53,9 +53,9 @@ public final class SoulKeysModeLineSections {
         ArrayList<SoulKeysModeLine.ComponentId> normalizedRight =
                 new ArrayList<SoulKeysModeLine.ComponentId>();
 
-        appendUnique(normalizedLeft, left);
-        appendUnique(normalizedCenter, center, normalizedLeft);
-        appendUnique(normalizedRight, right, normalizedLeft, normalizedCenter);
+        appendUnique(normalizedLeft, left, false);
+        appendUnique(normalizedCenter, center, false, normalizedLeft);
+        appendUnique(normalizedRight, right, true, normalizedLeft, normalizedCenter);
 
         for (SoulKeysModeLine.ComponentId id : allComponents()) {
             if (contains(normalizedLeft, id) || contains(normalizedCenter, id)
@@ -239,12 +239,12 @@ public final class SoulKeysModeLineSections {
     private static void appendUnique(
             List<SoulKeysModeLine.ComponentId> target,
             List<SoulKeysModeLine.ComponentId> source,
+            boolean allowLanguage,
             List<SoulKeysModeLine.ComponentId>... prior) {
         if (source == null) return;
         for (SoulKeysModeLine.ComponentId id : source) {
-            if (id == null || target.contains(id) || contains(prior, id)) continue;
-            if (id == SoulKeysModeLine.ComponentId.LANGUAGE
-                    && target != null && prior != null && prior.length > 0) {
+            if (id == null || target.contains(id) || contains(prior, id)
+                    || (!allowLanguage && id == SoulKeysModeLine.ComponentId.LANGUAGE)) {
                 continue;
             }
             target.add(id);
@@ -252,17 +252,11 @@ public final class SoulKeysModeLineSections {
     }
 
     private static boolean contains(
-            List<SoulKeysModeLine.ComponentId> values,
-            SoulKeysModeLine.ComponentId id) {
-        return values != null && values.contains(id);
-    }
-
-    private static boolean contains(
             List<SoulKeysModeLine.ComponentId>[] groups,
             SoulKeysModeLine.ComponentId id) {
         if (groups == null) return false;
         for (List<SoulKeysModeLine.ComponentId> group : groups) {
-            if (contains(group, id)) return true;
+            if (group != null && group.contains(id)) return true;
         }
         return false;
     }
