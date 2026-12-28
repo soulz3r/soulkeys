@@ -19,17 +19,84 @@ final class SoulKeysSettingsModeLinePages {
         this.host = host;
     }
 
-    void build(LinearLayout root) {
+    void build(LinearLayout root, String page) {
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
+            host.addPageHeader(root, "Mode line",
+                    "Configure the dedicated seventh row. Each part now has its own focused screen.");
+            addLivePreview(root);
+            LinearLayout summary = host.section(root, "ACTIVE DESIGN",
+                    "The selected preset is the starting point. Every section, component and visual detail remains editable.");
+            String selected = host.prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim");
+            summary.addView(host.text(selected.replace('-', ' ').toUpperCase(java.util.Locale.ROOT),
+                    13, host.accentColor()));
+            host.addPageCard(root, "▤", "Presets",
+                    "Browse minimal Neovim-style statuslines and the complete advanced designs.",
+                    SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_PRESETS, "DESIGN LIBRARY");
+            host.addPageCard(root, "⇤", "Section layout",
+                    "Arrange Left, Center and Right independently, then reorder or move components.",
+                    SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT, "3 REGIONS");
+            host.addPageCard(root, "◈", "Components",
+                    "Choose visible elements, configure tap actions and edit your custom label.",
+                    SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS, "VISIBILITY / ACTIONS");
+            host.addPageCard(root, "▦", "Appearance & geometry",
+                    "Set row width, height, spacing, typography, accent and surface treatment.",
+                    SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE, "SIZE / SURFACE");
+            host.addPageCard(root, "◌", "Motion & effects",
+                    "Choose optional animation effects and tune their speed.",
+                    SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION, "ANIMATION");
+            host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+            return;
+        }
+
+        host.addPageHeader(root, modeLinePageTitle(page), modeLinePageDescription(page));
+        addLivePreview(root);
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_PRESETS.equals(page)) {
+            addPresets(root);
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)) {
+            addModeLineLayout(root);
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)) {
+            addModeLineComponents(root);
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) {
+            addGeometry(root);
+            addAccentChoices(root);
+            addSurfaceStyle(root);
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page)) {
+            addMotion(root);
+        }
+    }
+
+    private String modeLinePageTitle(String page) {
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_PRESETS.equals(page)) return "Mode-line presets";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)) return "Section layout";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)) return "Components";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) return "Appearance & geometry";
+        return "Motion & effects";
+    }
+
+    private String modeLinePageDescription(String page) {
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_PRESETS.equals(page)) {
+            return "Choose a minimal statusline or an advanced design. The live preview stays visible while browsing.";
+        }
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)) {
+            return "Build the row from three independent regions. The center remains geometrically centered.";
+        }
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)) {
+            return "Visibility and tap behaviour are configured independently from placement.";
+        }
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) {
+            return "Tune dimensions and visual treatment without changing component placement.";
+        }
+        return "Animation is optional. The minimal default remains still and flat.";
+    }
+
+    private void addLivePreview(LinearLayout root) {
         LinearLayout previewSection = host.section(root, "LIVE PREVIEW",
-                "Preview the Left / Center / Right layout, contextual keys and surface geometry.");
+                "The current layout updates as you change settings below.");
         SoulKeysModeLinePreviewView preview =
                 new SoulKeysModeLinePreviewView(host, host.prefs);
         previewSection.addView(preview, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(64)));
-        addPresets(root);
-        addModeLineConfiguration(root);
-        addGeometry(root);
-        addMotion(root);
+        host.pinPagePreview(previewSection);
     }
 
     private SoulKeysModeLineConfig currentModeLineConfig() {
@@ -116,7 +183,7 @@ final class SoulKeysSettingsModeLinePages {
         if (profileId != null && !profileId.isEmpty()) {
             SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
         }
-        host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+        host.renderPage(host.currentPage);
     }
 
     private void addPresets(LinearLayout root) {
@@ -258,16 +325,25 @@ final class SoulKeysSettingsModeLinePages {
                 .show();
     }
 
-    private void addModeLineConfiguration(LinearLayout root) {
+    private void addModeLineLayout(LinearLayout root) {
         SoulKeysModeLineConfig config = currentModeLineConfig();
         LinearLayout sections = host.section(root, "LEFT / CENTER / RIGHT",
-                "Each region is anchored independently. Move components between regions, or reorder them inside a region.");
-        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.LEFT);
-        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.CENTER);
-        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.RIGHT);
+                "Each region is anchored independently. Reorder items within a region or move them to another one.");
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.LEFT, true, false);
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.CENTER, true, false);
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.RIGHT, true, false);
+    }
+
+    private void addModeLineComponents(LinearLayout root) {
+        SoulKeysModeLineConfig config = currentModeLineConfig();
+        LinearLayout sections = host.section(root, "COMPONENT VISIBILITY & ACTIONS",
+                "Enable only the information you need. Configure tap actions on supported components.");
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.LEFT, false, true);
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.CENTER, false, true);
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.RIGHT, false, true);
 
         LinearLayout custom = host.section(root, "CUSTOM ELEMENT",
-                "Add one short label. Place Custom text in any section and enable it to display.");
+                "Add a short label, place Custom text in any region on the Section layout page, then enable it here.");
         EditText customText = new EditText(host);
         customText.setSingleLine(true);
         customText.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
@@ -299,7 +375,8 @@ final class SoulKeysSettingsModeLinePages {
             Button choice = host.action(labels[value], config.density() == value,
                     view -> saveModeLineConfig(currentModeLineConfig()
                             .withDensity(selectedDensity)));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, host.dp(42), 1.0f);
             if (value > 0) params.leftMargin = host.dp(5);
             choices.addView(choice, params);
         }
@@ -308,7 +385,7 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void addModeLineSection(LinearLayout root, SoulKeysModeLineConfig config,
-            SoulKeysModeLineSections.Region region) {
+            SoulKeysModeLineSections.Region region, boolean showLayout, boolean showComponents) {
         String heading;
         String description;
         switch (region) {
@@ -340,22 +417,31 @@ final class SoulKeysSettingsModeLinePages {
             LinearLayout row = new LinearLayout(host);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(host.dp(8), host.dp(2), host.dp(4), host.dp(2));
-            Switch visible = new Switch(host);
-            visible.setText(modeLineComponentLabel(component));
-            visible.setTextColor(host.textColor());
-            visible.setTextSize(host.sp(14));
-            visible.setChecked(config.isVisible(component));
-            visible.setEnabled(component != SoulKeysModeLine.ComponentId.LANGUAGE);
-            visible.setOnCheckedChangeListener((button, checked) ->
-                    saveModeLineConfig(currentModeLineConfig()
-                            .withVisibility(component, checked)));
-            row.addView(visible, new LinearLayout.LayoutParams(0, host.dp(48), 1.0f));
 
-            if (component == SoulKeysModeLine.ComponentId.LANGUAGE) {
+            if (showComponents) {
+                Switch visible = new Switch(host);
+                visible.setText(modeLineComponentLabel(component));
+                visible.setTextColor(host.textColor());
+                visible.setTextSize(host.sp(14));
+                visible.setChecked(config.isVisible(component));
+                visible.setEnabled(component != SoulKeysModeLine.ComponentId.LANGUAGE);
+                visible.setOnCheckedChangeListener((button, checked) ->
+                        saveModeLineConfig(currentModeLineConfig()
+                                .withVisibility(component, checked)));
+                row.addView(visible, new LinearLayout.LayoutParams(
+                        0, host.dp(48), 1.0f));
+            } else {
+                TextView name = host.text(modeLineComponentLabel(component), 14, host.textColor());
+                name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                row.addView(name, new LinearLayout.LayoutParams(
+                        0, host.dp(42), 1.0f));
+            }
+
+            if (component == SoulKeysModeLine.ComponentId.LANGUAGE && showComponents) {
                 TextView pinned = host.text("PINNED", 9, host.mutedColor());
                 pinned.setTypeface(Typeface.create("monospace", Typeface.BOLD));
                 row.addView(pinned, new LinearLayout.LayoutParams(host.dp(58), host.dp(40)));
-            } else {
+            } else if (showLayout && component != SoulKeysModeLine.ComponentId.LANGUAGE) {
                 Button up = host.action("↑", false, view -> {
                     SoulKeysModeLineConfig current = currentModeLineConfig();
                     saveModeLineConfig(current.withSections(
@@ -373,6 +459,10 @@ final class SoulKeysSettingsModeLinePages {
                         host.dp(38), host.dp(38));
                 downParams.leftMargin = host.dp(4);
                 row.addView(down, downParams);
+            } else if (showLayout) {
+                TextView pinned = host.text("PINNED", 9, host.mutedColor());
+                pinned.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                row.addView(pinned, new LinearLayout.LayoutParams(host.dp(58), host.dp(40)));
             }
 
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
@@ -380,7 +470,7 @@ final class SoulKeysSettingsModeLinePages {
             rowParams.topMargin = host.dp(4);
             section.addView(row, rowParams);
 
-            if (component != SoulKeysModeLine.ComponentId.LANGUAGE) {
+            if (showLayout && component != SoulKeysModeLine.ComponentId.LANGUAGE) {
                 LinearLayout moveRow = new LinearLayout(host);
                 moveRow.setGravity(Gravity.CENTER_VERTICAL);
                 TextView moveTitle = host.text("SECTION", 9, host.mutedColor());
@@ -402,7 +492,7 @@ final class SoulKeysSettingsModeLinePages {
                 section.addView(moveRow, moveParams);
             }
 
-            if (SoulKeysModeLineActions.supportsTapAction(component)) {
+            if (showComponents && SoulKeysModeLineActions.supportsTapAction(component)) {
                 LinearLayout actionRow = new LinearLayout(host);
                 actionRow.setGravity(Gravity.CENTER_VERTICAL);
                 TextView actionTitle = host.text("TAP", 9, host.mutedColor());
@@ -425,7 +515,7 @@ final class SoulKeysSettingsModeLinePages {
                 section.addView(actionRow, actionParams);
             }
         }
-        if (region == SoulKeysModeLineSections.Region.CENTER) {
+        if (showLayout && region == SoulKeysModeLineSections.Region.CENTER) {
             addCenterAlignment(section, config);
         }
     }
@@ -544,33 +634,35 @@ final class SoulKeysSettingsModeLinePages {
         }
     }
 
-    private void addMotion(LinearLayout root) {
-        addAccentChoices(root);
+    private void addSurfaceStyle(LinearLayout root) {
         LinearLayout surface = host.section(root, "SURFACE STYLE",
-                "Choose how the mode-line panel separates from the keyboard.");
+                "Choose how the mode-line panel separates from the keyboard. The minimal default uses the keyboard surface.");
         LinearLayout styles = new LinearLayout(host);
         styles.setOrientation(LinearLayout.HORIZONTAL);
-        String[] styleIds = {"glass", "solid", "outline"};
-        String[] styleLabels = {"Glass", "Solid", "Outline"};
-        String selectedStyle = host.prefs.getString(SoulKeysModeLinePresets.STYLE_KEY, "glass");
+        String[] styleIds = {"flat", "solid", "outline", "glass"};
+        String[] styleLabels = {"Flat", "Solid", "Outline", "Glass"};
+        String selectedStyle = host.prefs.getString(SoulKeysModeLinePresets.STYLE_KEY, "flat");
         for (int i = 0; i < styleIds.length; i++) {
             final String style = styleIds[i];
             Button choice = host.action(styleLabels[i], style.equals(selectedStyle), view -> {
                 host.prefs.edit().putString(SoulKeysModeLinePresets.STYLE_KEY, style).apply();
                 saveAndRender();
             });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, host.dp(42), 1.0f);
             if (i > 0) params.leftMargin = host.dp(5);
             styles.addView(choice, params);
         }
         surface.addView(styles, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+    }
 
+    private void addMotion(LinearLayout root) {
         LinearLayout section = host.section(root, "LIVE MOTION",
                 "Effects animate continuously while the keyboard is visible. Choose Off to stop redraws.");
         String[] ids = {"none", "soft", "pulse", "glow", "breathe", "scan", "orbit", "ripple"};
         String[] labels = {"Off", "Soft", "Pulse", "Glow", "Breathe", "Scan", "Orbit", "Ripple"};
-        String selected = host.prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
+        String selected = host.prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none");
         for (int rowIndex = 0; rowIndex < ids.length; rowIndex += 3) {
             LinearLayout choices = new LinearLayout(host);
             choices.setOrientation(LinearLayout.HORIZONTAL);
@@ -590,23 +682,8 @@ final class SoulKeysSettingsModeLinePages {
             if (rowIndex > 0) rowParams.topMargin = host.dp(5);
             section.addView(choices, rowParams);
         }
-        Button reset = host.action("Reset all mode-line settings", false, view -> {
-            SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("neovim");
-            if (preset != null) applyPreset(preset);
-            host.prefs.edit()
-                    .remove(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY)
-                    .remove(SoulKeysModeLineActions.STORAGE_KEY)
-                    .apply();
-            String profileId = SoulKeysProfileStore.activeId(host.prefs);
-            if (profileId != null && !profileId.isEmpty()) {
-                SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
-            }
-            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
-        });
-        LinearLayout.LayoutParams resetParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
-        resetParams.topMargin = host.dp(10);
-        root.addView(reset, resetParams);
+
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
     }
 
 }
