@@ -146,15 +146,8 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
 
     def with_mode_line(root: ET.Element, row_count: int) -> ET.Element:
         clone = ET.fromstring(ET.tostring(root, encoding="utf-8"))
-        mode_row = ET.Element("Row", {
-            keyboard_attr("keyHeight"): "44dp",
-            keyboard_attr("verticalGap"): "0px",
-        })
-        mode_row.append(ET.Element("Key", {
-            keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
-            keyboard_attr("keyWidth"): "100%p",
-            keyboard_attr("isModifier"): "true",
-        }))
+        from .mode_line_layout import create_mode_line_row
+        mode_row = create_mode_line_row()
         clone.insert(0, mode_row)
         clone.set(keyboard_attr("layoutRows"), str(row_count + 1))
         return clone
