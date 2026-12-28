@@ -68,7 +68,7 @@ for marker in (
     "styleSettingsButton(preview, false, 12)",
     "styleSettingsButton(chip, active, 20)",
     "styleSettingsButton(tile, selected, 12)",
-    "styleSettingsButton(settingsBackButton, false, 14)",
+    "styleSettingsButton(host.settingsBackButton, false, 14)",
 ):
     if marker not in settings_source and marker not in layout_source:
         sys.exit(f"Settings buttons are missing visible palette styling: {marker}")
