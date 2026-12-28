@@ -97,7 +97,7 @@ public final class SoulKeysModeLine {
                 String label, String hint, String detail,
                 String position, String suggestions) {
             ArrayList<Component> result = new ArrayList<Component>();
-            result.add(new Component(ComponentId.BRAND, ""));
+            result.add(new Component(ComponentId.BRAND, "SK"));
             result.add(new Component(ComponentId.MODE, label));
             String status = "READY".equalsIgnoreCase(safe(hint)) ? "" : hint;
             result.add(new Component(ComponentId.STATUS, status));

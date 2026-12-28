@@ -24,9 +24,9 @@ final class SoulKeysModeLineTest {
         check(SoulKeysModeLine.ComponentId.values().length == 12,
                 "the component registry exposes the complete mode-line component set");
         check("RL".equals(display.label)
-                        && display.componentText(SoulKeysModeLine.ComponentId.BRAND).isEmpty()
+                        && "SK".equals(display.componentText(SoulKeysModeLine.ComponentId.BRAND))
                         && display.componentText(SoulKeysModeLine.ComponentId.STATUS).isEmpty(),
-                "minimal status line omits branding and an unhelpful READY status");
+                "the engine indicator is compact and status is empty when nothing is happening");
         check("Ln 4 · Col 12".equals(
                         display.componentText(SoulKeysModeLine.ComponentId.POSITION)),
                 "cursor position is exposed independently from the active mode");
@@ -53,9 +53,13 @@ final class SoulKeysModeLineTest {
                         && configured.rightComponents().get(1).id
                                 == SoulKeysModeLine.ComponentId.LANGUAGE,
                 "default right region contains cursor position and language control");
-        check(!config.isVisible(SoulKeysModeLine.ComponentId.BRAND)
+        boolean brandVisible = false;
+        for (SoulKeysModeLine.Component component : configured.components()) {
+            brandVisible |= component.id == SoulKeysModeLine.ComponentId.BRAND;
+        }
+        check(!brandVisible && !config.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && !config.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS),
-                "legacy brand and suggestions are not enabled in the minimal default");
+                "the usable legacy brand mark remains hidden in the minimal default");
     }
 
     private static void testImmutableSnapshots() {
