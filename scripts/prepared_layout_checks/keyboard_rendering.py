@@ -84,6 +84,7 @@ for marker in (
     "modeLineRowHeightApplied",
     "mSoulKeysModeLineRowHeight",
     "mSoulKeysModeLineDensity",
+    "SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0])",
     "SoulKeysModeLineLayout.arrange(",
     "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY",
     "if (geometryChanged)",
