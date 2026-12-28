@@ -343,6 +343,7 @@ final class SoulKeysSettingsModeLinePages {
             visible.setTextColor(host.textColor());
             visible.setTextSize(host.sp(14));
             visible.setChecked(config.isVisible(component));
+            visible.setEnabled(component != SoulKeysModeLine.ComponentId.LANGUAGE);
             visible.setOnCheckedChangeListener((button, checked) ->
                     saveModeLineConfig(currentModeLineConfig()
                             .withVisibility(component, checked)));
