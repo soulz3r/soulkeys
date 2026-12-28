@@ -136,15 +136,8 @@ def prepare_fn_layout_defaults(res_dir: Path) -> None:
         rows = [node for node in root if node.tag == "Row"]
         if not rows:
             fail(f"Function layout has no rows: {source_name}")
-        mode_line_row = ET.Element("Row", {
-            keyboard_attr("keyHeight"): "30dp",
-            keyboard_attr("verticalGap"): "0px",
-        })
-        mode_line_row.append(ET.Element("Key", {
-            keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
-            keyboard_attr("keyWidth"): "100%p",
-            keyboard_attr("isModifier"): "true",
-        }))
+        from .mode_line_layout import create_mode_line_row
+        mode_line_row = create_mode_line_row()
         root.insert(0, mode_line_row)
         try:
             original_rows = int(root.get(keyboard_attr("layoutRows"), str(len(rows))))
