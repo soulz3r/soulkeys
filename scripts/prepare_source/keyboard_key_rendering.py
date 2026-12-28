@@ -126,7 +126,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             SoulKeysInteractionMotion.Frame soulPressFrame =
                     "off".equals(soulPressAnimation) ? null
                     : SoulKeysInteractionMotion.evaluatePress(
-                            soulPressAnimation, soulPressVisual);
+                            soulPressAnimation, soulPressVisual,
+                            SoulKeysInteractionMotion.reusableFrame());
             if (soulPressFrame != null) {
                 float scaleX = 1.0f
                         + (soulPressFrame.scaleX - 1.0f) * soulPressIntensity;
