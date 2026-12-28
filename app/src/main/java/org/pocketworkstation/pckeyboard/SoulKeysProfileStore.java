@@ -175,6 +175,13 @@ public final class SoulKeysProfileStore {
         value.put("preset", preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor"));
         value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100));
         value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 32));
+        value.put("rowHeightScale", preferences.getInt(
+                SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
+                SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE));
+        value.put("palette", preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor"));
+        value.put("shape", preferences.getString(SoulKeysModeLinePresets.SHAPE_KEY, "bevel"));
+        value.put("typeface", preferences.getString(SoulKeysModeLinePresets.TYPEFACE_KEY, "sans"));
+        value.put("surface", preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, "metal"));
         value.put("gap", preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 7));
         value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
         value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
@@ -245,6 +252,14 @@ public final class SoulKeysProfileStore {
         String preset = value == null ? "phosphor" : value.optString("preset", "phosphor");
         int width = value == null ? 100 : value.optInt("width", 100);
         int height = value == null ? 32 : value.optInt("height", 32);
+        int rowHeightScale = value == null
+                ? SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE
+                : value.optInt("rowHeightScale",
+                        SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE);
+        String palette = value == null ? "phosphor" : value.optString("palette", "phosphor");
+        String shape = value == null ? "bevel" : value.optString("shape", "bevel");
+        String typeface = value == null ? "sans" : value.optString("typeface", "sans");
+        String surface = value == null ? "metal" : value.optString("surface", "metal");
         int gap = value == null ? 7 : value.optInt("gap", 7);
         int radius = value == null ? 8 : value.optInt("radius", 8);
         int opacity = value == null ? 92 : value.optInt("opacity", 92);
@@ -277,6 +292,12 @@ public final class SoulKeysProfileStore {
                 .putString(SoulKeysModeLinePresets.PRESET_KEY, preset)
                 .putInt(SoulKeysModeLinePresets.WIDTH_KEY, Math.max(60, Math.min(100, width)))
                 .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, Math.max(16, Math.min(42, height)))
+                .putInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
+                        Math.max(100, Math.min(180, rowHeightScale)))
+                .putString(SoulKeysModeLinePresets.PALETTE_KEY, palette)
+                .putString(SoulKeysModeLinePresets.SHAPE_KEY, shape)
+                .putString(SoulKeysModeLinePresets.TYPEFACE_KEY, typeface)
+                .putString(SoulKeysModeLinePresets.SURFACE_KEY, surface)
                 .putInt(SoulKeysModeLinePresets.GAP_KEY, Math.max(0, Math.min(14, gap)))
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, Math.max(0, Math.min(16, radius)))
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, Math.max(20, Math.min(100, opacity)))
