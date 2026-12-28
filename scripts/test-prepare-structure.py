@@ -108,8 +108,8 @@ if line_count(ROOT / "scripts/soulkeys_motion.py") > 320:
 if not TEMPLATE_DIR.is_dir():
     fail("the ordered editor-mode Java template directory is missing")
 fragments = sorted(TEMPLATE_DIR.glob("*.javafrag"))
-if len(fragments) != 43:
-    fail(f"expected 43 ordered Java fragments, found {len(fragments)}")
+if len(fragments) != 44:
+    fail(f"expected 44 ordered Java fragments, found {len(fragments)}")
 fragment_names = {path.name for path in fragments}
 for number in range(1, 36):
     prefix = f"{number:02d}_"
@@ -124,6 +124,7 @@ for suffix in (
     "36_handle_soul_keys_vim_command.javafrag",
     "37_schedule_soul_keys_vim_prefix_expiry.javafrag",
     "38_handle_soul_keys_vim_text.javafrag",
+    "39_dispatch_soul_keys_mode_line_action.javafrag",
 ):
     if suffix not in fragment_names:
         fail(f"missing extracted command-family template {suffix}")
@@ -173,6 +174,15 @@ required_command_helpers = {
     "handleSoulKeysEditorRegionCommand",
 }
 template_source = "\n".join(path.read_text(encoding="utf-8") for path in fragments)
+required_mode_line_actions = {
+    "dispatchSoulKeysModeLineComponentAction",
+    "executeSoulKeysModeLineComponentAction",
+    "switchSoulKeysEditorEngine",
+    "openSoulKeysSettingsPage",
+}
+missing_actions = sorted(name for name in required_mode_line_actions if name not in template_source)
+if missing_actions:
+    fail("missing mode-line action helpers: " + ", ".join(missing_actions))
 missing_helpers = sorted(name for name in required_command_helpers if name not in template_source)
 if missing_helpers:
     fail("missing editor command-family helpers: " + ", ".join(missing_helpers))
