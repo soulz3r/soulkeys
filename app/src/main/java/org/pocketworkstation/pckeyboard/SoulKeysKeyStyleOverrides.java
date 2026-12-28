@@ -130,7 +130,9 @@ public final class SoulKeysKeyStyleOverrides {
         public Style resolve(Keyboard.Key key) {
             String role = classify(key);
             JSONObject classValues = classStyles.optJSONObject(role);
-            JSONObject keyValues = keyOverrides.optJSONObject(keyId(key));
+            String codeId = keyCodeId(key);
+            JSONObject keyValues = codeId == null ? null : keyOverrides.optJSONObject(codeId);
+            if (keyValues == null) keyValues = keyOverrides.optJSONObject(keyId(key));
             String fillMode = defaults.fillMode;
             int fillColor = defaults.fillColor;
             int fillOpacity = defaults.fillOpacity;
@@ -230,11 +232,16 @@ public final class SoulKeysKeyStyleOverrides {
         return SoulKeysKeyIdentity.fromLabel(label);
     }
 
+    public static String keyCodeId(Keyboard.Key key) {
+        if (key == null || key.codes == null || key.codes.length == 0) return null;
+        return SoulKeysKeyIdentity.fromCode(key.codes[0]);
+    }
+
     public static String keyId(Keyboard.Key key) {
         String label = labelFor(key);
         if (label != null && !label.trim().isEmpty()) return keyId(label);
-        if (key == null || key.codes == null || key.codes.length == 0) return "key:unknown";
-        return SoulKeysKeyIdentity.fromCode(key.codes[0]);
+        String codeId = keyCodeId(key);
+        return codeId == null ? "key:unknown" : codeId;
     }
 
     public static void setClassValue(SharedPreferences preferences,
