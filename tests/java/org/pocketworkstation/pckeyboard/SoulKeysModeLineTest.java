@@ -109,7 +109,7 @@ final class SoulKeysModeLineTest {
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.MODIFIERS)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.CUSTOM),
-                "Neovim default shows only mode, live state and cursor position");
+                "Neovim default stays minimal while temporary context appears only when populated");
 
         SoulKeysModeLineConfig reordered = defaults
                 .move(SoulKeysModeLine.ComponentId.MODE, 1);
