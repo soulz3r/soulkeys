@@ -47,6 +47,16 @@ final class SoulKeysModeLineTest {
                 "default left region contains only mode and conditional status");
         check(configured.centerComponents().isEmpty(),
                 "default center region remains genuinely empty");
+        check(config.isVisible(SoulKeysModeLine.ComponentId.PREFIX),
+                "the prefix component is enabled so it can appear when a chord is pending");
+        SoulKeysModeLine.Display pending = SoulKeysModeLine.describe(
+                "readline", false, false, "C-x", false, false, "",
+                false, false, false, "", "").withConfiguration(config);
+        check(pending.centerComponents().size() == 1
+                        && pending.centerComponents().get(0).id
+                                == SoulKeysModeLine.ComponentId.PREFIX
+                        && "C-x".equals(pending.centerComponents().get(0).value),
+                "the default center remains empty until a prefix becomes active");
         check(configured.rightComponents().size() == 2
                         && configured.rightComponents().get(0).id
                                 == SoulKeysModeLine.ComponentId.POSITION
@@ -93,8 +103,8 @@ final class SoulKeysModeLineTest {
 
     private static void testThreeRegionConfiguration() {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
-        check(defaults.left().size() == 9
-                        && defaults.center().size() == 1
+        check(defaults.left().size() == 8
+                        && defaults.center().size() == 2
                         && defaults.right().size() == 2,
                 "the default component registry is partitioned into three real lists");
 
@@ -141,7 +151,8 @@ final class SoulKeysModeLineTest {
                 "brand,mode,status,detail,suggestions,position,language", 1, 2);
         check(migrated.left().get(0) == SoulKeysModeLine.ComponentId.MODE
                         && migrated.left().get(1) == SoulKeysModeLine.ComponentId.STATUS
-                        && migrated.center().size() == 1
+                        && migrated.center().size() == 2
+                        && migrated.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
                         && !migrated.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
                         && migrated.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
                         && migrated.right().get(1) == SoulKeysModeLine.ComponentId.LANGUAGE,

@@ -160,7 +160,10 @@ public final class SoulKeysModeLine {
                     continue;
                 }
                 Component value = component(id);
-                if (value != null) result.add(value);
+                if (value != null && (id == ComponentId.LANGUAGE
+                        || id == ComponentId.STATUS || !value.value.isEmpty())) {
+                    result.add(value);
+                }
             }
             return result;
         }

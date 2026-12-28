@@ -171,7 +171,7 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 - [x] Provide six practical presets that all share the same renderer: Soul Minimal, Neovim Classic, Lualine, Terminal, Developer and Bare.
 - [x] Let users show or hide each component, reorder within a region, move between regions and rebind each component's tap action.
 - [x] Add custom text, compact/balanced/spacious density and optional separators. Decorative effects are not part of the default.
-- [x] Use predictable region-local slots and truncation. Components never jump to another region or disappear according to a priority score.
+- [x] Use content-sized left and right regions with the center occupying the space between them. Compress and truncate within each region; components never jump to another region or disappear according to a priority score.
 - [x] Render the language/globe as a normal component with a real hit target. Its default tap cycles languages or opens language selection; long-press opens Android's system keyboard picker.
 - [x] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
 - [x] Migrate legacy flat-order preferences and profile snapshots into the section model.

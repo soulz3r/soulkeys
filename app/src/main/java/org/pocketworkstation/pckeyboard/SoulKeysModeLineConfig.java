@@ -24,12 +24,12 @@ public final class SoulKeysModeLineConfig {
     public static final String LAYOUT_VERSION_KEY = "soulkeys_mode_line_layout_version";
 
     public static final String DEFAULT_LEFT =
-            "mode,status,prefix,modifiers,search,selection,detail,brand,custom";
-    public static final String DEFAULT_CENTER = "suggestions";
+            "mode,status,modifiers,search,selection,detail,brand,custom";
+    public static final String DEFAULT_CENTER = "prefix,suggestions";
     public static final String DEFAULT_RIGHT = "position,language";
-    public static final String DEFAULT_VISIBLE = "mode,status,position,language";
+    public static final String DEFAULT_VISIBLE = "mode,status,prefix,position,language";
     public static final String DEFAULT_ORDER =
-            "mode,status,prefix,modifiers,search,selection,detail,brand,custom,suggestions,position,language";
+            "mode,status,modifiers,search,selection,detail,brand,custom,prefix,suggestions,position,language";
     public static final String DEFAULT_ACTIONS =
             "mode:open_engine_settings,status:open_mode_line_settings,prefix:show_bindings,"
             + "modifiers:clear_modifiers,search:start_search,selection:toggle_selection,"

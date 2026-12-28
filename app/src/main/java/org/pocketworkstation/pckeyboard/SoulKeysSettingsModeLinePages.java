@@ -133,7 +133,11 @@ final class SoulKeysSettingsModeLinePages {
             SoulKeysModeLineConfig config, int region, float weight) {
         StringBuilder text = new StringBuilder();
         for (SoulKeysModeLine.ComponentId id : ids) {
-            if (!config.isVisible(id)) continue;
+            if (!config.isVisible(id) || id == SoulKeysModeLine.ComponentId.PREFIX
+                    || id == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    || id == SoulKeysModeLine.ComponentId.SEARCH
+                    || id == SoulKeysModeLine.ComponentId.MODIFIERS
+                    || id == SoulKeysModeLine.ComponentId.SELECTION) continue;
             if (text.length() > 0) text.append("  ");
             text.append(previewLabel(id));
         }

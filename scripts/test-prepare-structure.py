@@ -592,6 +592,10 @@ for marker in ("moveTo(", "LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "ACTIONS_KEY"):
 for marker in ("drawSoulKeysModeLineRegion", "soulKeysModeLineHitIds"):
     if marker not in mode_line_renderer:
         fail("the prepared renderer must draw and expose component hit regions: " + marker)
+for marker in ("soulKeysModeLineRegionNaturalWidth", "float compression",
+               "float centerWidth", "contentRight - rightWidth"):
+    if marker not in mode_line_renderer:
+        fail("mode-line regions must use content-sized lanes and local width fitting: " + marker)
 for marker in ("handleSoulKeysModeLineComponentAction", "cycle_language",
                "show_bindings", "open_engine_settings"):
     if marker not in mode_line_actions:

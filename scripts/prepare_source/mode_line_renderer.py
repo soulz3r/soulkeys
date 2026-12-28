@@ -96,6 +96,26 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         return Math.max(10.0f * unit, width);
     }
 
+    private float soulKeysModeLineRegionNaturalWidth(
+            java.util.List<SoulKeysModeLine.Component> components,
+            float unit, float scale, int accentColor, int hintColor, String theme,
+            boolean separators) {
+        int count = 0;
+        float width = 0.0f;
+        for (SoulKeysModeLine.Component component : components) {
+            if (component.id != SoulKeysModeLine.ComponentId.LANGUAGE
+                    && (component.value == null || component.value.isEmpty())) continue;
+            Paint paint = soulKeysModeLinePaint(
+                    component, unit, scale, accentColor, hintColor, theme);
+            width += soulKeysModeLineNaturalWidth(component, paint, unit, scale);
+            count++;
+        }
+        if (count > 1) {
+            width += (separators ? 8.0f : 6.0f) * unit * scale * (count - 1);
+        }
+        return width;
+    }
+
     private void drawSoulKeysModeLineRegion(
             Canvas canvas, Key key, java.util.List<SoulKeysModeLine.Component> components,
             int region, float laneLeft, float laneWidth, float centerY,
@@ -112,30 +132,45 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         }
         if (visible.isEmpty() || laneWidth <= 0.0f) return;
 
-        float gap = (separators ? 8.0f : 6.0f) * unit * scale;
-        float slotWidth = Math.max(0.0f,
-                (laneWidth - gap * (visible.size() - 1)) / visible.size());
-        float[] widths = new float[visible.size()];
-        float totalWidth = gap * (visible.size() - 1);
+        float requestedGap = (separators ? 8.0f : 6.0f) * unit * scale;
+        float gap = visible.size() > 1
+                ? Math.min(requestedGap, laneWidth / (visible.size() - 1) * 0.42f)
+                : 0.0f;
+        float gapsWidth = gap * (visible.size() - 1);
+        float[] naturalWidths = new float[visible.size()];
+        float naturalTextWidth = 0.0f;
         for (int i = 0; i < visible.size(); i++) {
             SoulKeysModeLine.Component component = visible.get(i);
             Paint paint = soulKeysModeLinePaint(
                     component, unit, scale, accentColor, hintColor, theme);
-            float width = soulKeysModeLineNaturalWidth(component, paint, unit, scale);
-            widths[i] = Math.min(width, slotWidth);
+            naturalWidths[i] = soulKeysModeLineNaturalWidth(component, paint, unit, scale);
+            naturalTextWidth += naturalWidths[i];
+        }
+        float compression = naturalTextWidth <= 0.0f ? 1.0f
+                : Math.min(1.0f, Math.max(0.0f, laneWidth - gapsWidth) / naturalTextWidth);
+        float totalWidth = gapsWidth;
+        float[] widths = new float[visible.size()];
+        for (int i = 0; i < visible.size(); i++) {
+            widths[i] = naturalWidths[i] * compression;
             totalWidth += widths[i];
         }
 
         float cursorX = laneLeft;
-        if (region == 1) cursorX = laneLeft + Math.max(0.0f, (laneWidth - totalWidth) * 0.5f);
-        if (region == 2) cursorX = laneLeft + Math.max(0.0f, laneWidth - totalWidth);
+        if (region == 1) {
+            cursorX = laneLeft + Math.max(0.0f, (laneWidth - totalWidth) * 0.5f);
+        } else if (region == 2) {
+            cursorX = laneLeft + Math.max(0.0f, laneWidth - totalWidth);
+        }
 
         canvas.save();
         canvas.clipRect(laneLeft, 0.0f, laneLeft + laneWidth, key.height);
         for (int i = 0; i < visible.size(); i++) {
             SoulKeysModeLine.Component component = visible.get(i);
             float width = widths[i];
-            if (width <= 0.0f) continue;
+            if (width <= 0.5f * unit) {
+                cursorX += width + gap;
+                continue;
+            }
             float hitLeft = key.x + cursorX;
             float hitRight = hitLeft + width;
             if (hitCount[0] < hitIds.length) {
@@ -204,7 +239,33 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         float contentLeft = 5.0f * unit;
         float contentRight = Math.max(contentLeft, key.width - 5.0f * unit);
         float contentWidth = contentRight - contentLeft;
-        float laneWidth = contentWidth / 3.0f;
+        float regionalGap = 6.0f * unit * scale;
+
+        float leftNatural = soulKeysModeLineRegionNaturalWidth(
+                display.leftComponents(), unit, scale, accentColor, hintColor,
+                theme, display.separators());
+        float centerNatural = soulKeysModeLineRegionNaturalWidth(
+                display.centerComponents(), unit, scale, accentColor, hintColor,
+                theme, display.separators());
+        float rightNatural = soulKeysModeLineRegionNaturalWidth(
+                display.rightComponents(), unit, scale, accentColor, hintColor,
+                theme, display.separators());
+
+        boolean hasLeft = leftNatural > 0.0f;
+        boolean hasCenter = centerNatural > 0.0f;
+        boolean hasRight = rightNatural > 0.0f;
+        float sideLimit = hasCenter ? 0.36f : 0.48f;
+        if (!hasCenter && hasLeft != hasRight) sideLimit = 0.90f;
+        float leftWidth = hasLeft
+                ? Math.min(leftNatural, contentWidth * sideLimit) : 0.0f;
+        float rightWidth = hasRight
+                ? Math.min(rightNatural, contentWidth * sideLimit) : 0.0f;
+
+        float centerLeft = contentLeft + leftWidth;
+        float centerRight = contentRight - rightWidth;
+        if (hasCenter && hasLeft) centerLeft += regionalGap;
+        if (hasCenter && hasRight) centerRight -= regionalGap;
+        float centerWidth = Math.max(0.0f, centerRight - centerLeft);
 
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
@@ -214,15 +275,15 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         int[] hitCount = new int[] {0};
 
         drawSoulKeysModeLineRegion(canvas, key, display.leftComponents(), 0,
-                contentLeft, laneWidth, centerY, unit, scale,
+                contentLeft, leftWidth, centerY, unit, scale,
                 accentColor, hintColor, theme, hitIds, hitLefts, hitRights,
                 hitCount, display.separators());
         drawSoulKeysModeLineRegion(canvas, key, display.centerComponents(), 1,
-                contentLeft + laneWidth, laneWidth, centerY, unit, scale,
+                centerLeft, centerWidth, centerY, unit, scale,
                 accentColor, hintColor, theme, hitIds, hitLefts, hitRights,
                 hitCount, display.separators());
         drawSoulKeysModeLineRegion(canvas, key, display.rightComponents(), 2,
-                contentLeft + laneWidth * 2.0f, laneWidth, centerY, unit, scale,
+                contentRight - rightWidth, rightWidth, centerY, unit, scale,
                 accentColor, hintColor, theme, hitIds, hitLefts, hitRights,
                 hitCount, display.separators());
 
@@ -234,6 +295,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         System.arraycopy(hitRights, 0, key.soulKeysModeLineHitRights, 0, hitCount[0]);
         canvas.restore();
     }
+
 
 '''
     if "drawSoulKeysModeLineRegion" in source:
