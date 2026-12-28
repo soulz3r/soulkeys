@@ -19,7 +19,8 @@
 - Apply right-panel geometry to the live keyboard layout and pinned preview; retain the keyboard background as the mode-line surface.
 - Preserve the new border, component and right-panel options in named mode-line profiles and Settings backup/restore.
 
-- Source validation, prepared-source checks, host tests, FreeBSD build and physical-device acceptance for the 0.0.8.8 mode-line work remain pending. No public version bump, tag or release.
+- Source validation, host-JVM tests, prepared-source integration and CI Android build/package/alignment checks passed for candidate commit `540ce354f2d8fae1f3e439829c09955846b3c528`. Local FreeBSD build and physical-device acceptance remain unconfirmed.
+- The `v0.0.8.8` tag now points to that candidate. Signed release workflow run [52340388830](https://github.com/soulz3r/soulkeys/actions/runs/52340388830) failed during persistent signing-key import, and no GitHub Release was published. Do not recreate the tag.
 
 ## 0.0.8.9 — Unified keyboard customization (development, not released)
 
@@ -35,7 +36,7 @@ Planned development scope:
 - Do not expose placeholder settings: every advertised control must change real runtime behavior and have regression coverage.
 
 
-## 0.0.8.7 — Configurable mode-line system (development, not released)
+## 0.0.8.7 — Configurable mode-line system (published prerelease)
 
 - Replace the fixed status strip with an independently configurable component renderer on the dedicated seventh row.
 - Add live Engine, Selection, Search, Pending Command, and Held Modifiers components alongside context, command hints, cursor position, custom text, optional mode glyph, optional brand mark, and optional language control.
