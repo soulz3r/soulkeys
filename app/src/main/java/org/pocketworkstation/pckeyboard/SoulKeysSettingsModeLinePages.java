@@ -50,7 +50,9 @@ final class SoulKeysSettingsModeLinePages {
                             SoulKeysModeLineConfig.DEFAULT_CENTER),
                     host.prefs.getString(SoulKeysModeLineConfig.RIGHT_KEY,
                             SoulKeysModeLineConfig.DEFAULT_RIGHT),
-                    visibility, density);
+                    visibility, density,
+                    host.prefs.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
         }
 
         SoulKeysModeLineConfig migrated = SoulKeysModeLineConfig.fromStorage(
@@ -316,7 +318,7 @@ final class SoulKeysSettingsModeLinePages {
             break;
         case CENTER:
             heading = "CENTER";
-            description = "Temporary context. This group stays centered even when the side groups change width.";
+            description = "Temporary context. Align this group left, center or right inside its protected middle lane.";
             break;
         case RIGHT:
         default:
@@ -423,6 +425,33 @@ final class SoulKeysSettingsModeLinePages {
                 section.addView(actionRow, actionParams);
             }
         }
+        if (region == SoulKeysModeLineSections.Region.CENTER) {
+            addCenterAlignment(section, config);
+        }
+    }
+
+    private void addCenterAlignment(LinearLayout section,
+            SoulKeysModeLineConfig config) {
+        LinearLayout row = new LinearLayout(host);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = host.text("ALIGN", 9, host.mutedColor());
+        title.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        row.addView(title, new LinearLayout.LayoutParams(host.dp(48), host.dp(38)));
+        String[] labels = {"Left", "Center", "Right"};
+        for (int i = 0; i < labels.length; i++) {
+            final int alignment = i;
+            Button choice = host.action(labels[i], config.alignment() == alignment,
+                    view -> saveModeLineConfig(
+                            currentModeLineConfig().withAlignment(alignment)));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    0, host.dp(40), 1.0f);
+            if (i > 0) params.leftMargin = host.dp(4);
+            row.addView(choice, params);
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+        params.topMargin = host.dp(6);
+        section.addView(row, params);
     }
 
     private void chooseSection(final SoulKeysModeLine.ComponentId component) {
