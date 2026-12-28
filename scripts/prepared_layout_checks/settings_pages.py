@@ -319,6 +319,27 @@ for marker in (
         sys.exit("Visual customization reset path is incomplete: " + marker)
 if "public static void resetPopupAppearance(SharedPreferences.Editor editor)" not in preview_profile_source:
     sys.exit("Popup appearance controls need an independent reset path.")
+motion_interaction_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionInteractionRenderer.java"
+).read_text(encoding="utf-8")
+motion_demo_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDemoView.java"
+).read_text(encoding="utf-8")
+motion_base_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDrawingBase.java"
+).read_text(encoding="utf-8")
+for marker in ("configuredPopupWidth", "popupPadding", "innerWidth", "innerHeight"):
+    if marker not in motion_interaction_source:
+        sys.exit("Motion Lab popup preview is missing a real appearance setting: " + marker)
+for marker in (
+        "SoulKeysInteractionMotion.pressDurationMillis(",
+        "SoulKeysInteractionMotion.popupEntryDurationMillis(",
+        "SoulKeysInteractionMotion.popupExitDurationMillis("):
+    if marker not in motion_demo_source:
+        sys.exit("Motion Lab timing must use the shared motion catalog: " + marker)
+for obsolete in ("protected long pressDownDuration(", "protected long popupEntryDuration("):
+    if obsolete in motion_base_source:
+        sys.exit("Duplicate hard-coded Motion Lab timing remains: " + obsolete)
 if "resolvedStyle.set(role, fillMode, fillColor, fillOpacity" not in key_style_source:
     sys.exit("Per-key appearance resolution must reuse a style object per snapshot.")
 if "SoulKeysVisualPresetsTest.run()" not in foundation_test_source:
