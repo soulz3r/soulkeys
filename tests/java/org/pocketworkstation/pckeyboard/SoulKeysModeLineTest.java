@@ -17,6 +17,7 @@ final class SoulKeysModeLineTest {
         testEveryPresetProducesVisibleContent();
         testIndividualComponentKeyLayout();
         testRightPanelGeometry();
+        testDefaultBorderConfiguration();
         testIndividualComponentKeycodes();
         testActionRegistry();
     }
@@ -533,6 +534,16 @@ final class SoulKeysModeLineTest {
                         && narrowLanguage.x + narrowLanguage.width
                                 == narrow.startX + narrow.rowWidth - 18,
                 "the language control remains pinned with a right inset under width pressure");
+    }
+
+    private static void testDefaultBorderConfiguration() {
+        check(SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH == 1
+                        && "row".equals(SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE)
+                        && SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY == 65
+                        && SoulKeysModeLinePresets.DEFAULT_BORDER_INSET == 0
+                        && "muted".equals(SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR)
+                        && SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS == 6,
+                "the default mode-line uses a subtle muted whole-row border with rounded corners");
     }
 
     private static void testIndividualComponentKeycodes() {
