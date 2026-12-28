@@ -271,7 +271,11 @@ backup_source = (
 ).read_text(encoding="utf-8")
 for marker in (
         "fillOpacity", "soulkeys_key_fill_opacity",
-        "soulkeys_key_labels_visible", "soulkeys_hint_visible"):
+        "soulkeys_key_labels_visible", "soulkeys_hint_visible",
+        '"soulkeys_theme"', '"soulkeys_key_font"', '"soulkeys_press_animation"',
+        '"soulkeys_key_radius"', '"soulkeys_key_gap"', '"soulkeys_key_border_width"',
+        '"soulkeys_key_label_scale"', '"soulkeys_press_speed"',
+        '"soulkeys_press_intensity"', '"soulkeys_popup_speed"', '"soulkeys_reduce_motion"'):
     if marker not in key_style_source + keyboard_profile_source + appearance_pages_source:
         sys.exit("Key fill opacity and legend visibility are incomplete: " + marker)
 for marker in (
