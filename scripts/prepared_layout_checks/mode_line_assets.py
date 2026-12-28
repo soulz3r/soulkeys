@@ -181,7 +181,10 @@ if ('BORDER_KEY, 0' not in renderer_java
         or 'BORDER_KEY, 0' not in preview_java
         or 'BORDER_SCOPE_KEY, "none"' not in preview_java
         or '.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0)' not in mode_line_settings
-        or '.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")' not in mode_line_settings):
+        or '.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")' not in mode_line_settings
+        or "migrateModeLineBorderDefaults(preferences)" not in preferences
+        or "borderless_default_v1" not in preferences
+        or 'putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none")' not in preferences):
     sys.exit("Mode-line borders must default to Off in the live renderer, preview and new presets.")
 
 for marker in (
