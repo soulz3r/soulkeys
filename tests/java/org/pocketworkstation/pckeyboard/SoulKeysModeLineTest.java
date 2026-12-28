@@ -444,7 +444,7 @@ final class SoulKeysModeLineTest {
         check(leftMode != null && leftMode.x == anchored.startX
                         && centerPrefix != null
                         && centerPrefix.region == SoulKeysModeLineSections.Region.CENTER
-                        && centerPrefix.x + centerPrefix.width / 2
+                        && centerPrefix.x + anchored.centerWidth / 2
                                 == anchored.startX + anchored.rowWidth / 2
                         && rightPosition != null && globe != null
                         && globe.x + globe.width == anchored.startX + anchored.rowWidth,
