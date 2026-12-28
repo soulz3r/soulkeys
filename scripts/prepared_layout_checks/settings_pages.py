@@ -196,6 +196,28 @@ if ("SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY" not in keyboard_profile_source
         or "SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY" not in keyboard_profile_source
         or "SoulKeysKeyStyleOverrides.normalizeJson(key, value)" not in keyboard_profile_source):
     sys.exit("Per-key appearance overrides must be normalized and profile-persistent.")
+for marker in (
+        '"borderColor"',
+        '"font"',
+        'addOverrideColor(keyStyle, null, keyLabel, "borderCustomColor"',
+        'SoulKeysKeyStyleOverrides.keyString(host.prefs, keyLabel, field, fallback)',
+        'input.setText(initialValue)',
+    ):
+    if marker not in appearance_pages_source:
+        sys.exit("Individual-key editor is missing a style control: " + marker)
+for marker in (
+        'borderMode = string(layer, "borderColor", borderMode',
+        'labelColorMode = string(layer, "labelColor",',
+        'customBorder = string(layer, "borderCustomColor", customBorder',
+        'customLabel = string(layer, "labelCustomColor", customLabel',
+    ):
+    if marker not in key_style_source:
+        sys.exit("Key appearance layers must inherit unset properties: " + marker)
+key_identity_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentity.java"
+).read_text(encoding="utf-8")
+if "public static String fromLabel(String label)" not in key_identity_source:
+    sys.exit("Special keyboard labels need stable per-key identities.")
 if ('key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source
         or "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =" in cache_source):
     sys.exit("Settings cache listener must ignore practice writes and initialize after host assignment.")
