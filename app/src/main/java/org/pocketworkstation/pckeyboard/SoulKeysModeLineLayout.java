@@ -102,37 +102,30 @@ public final class SoulKeysModeLineLayout {
                     density, gap, false);
             trimToBudget(right, Math.max(0, (rowWidth - centerMinimum) / 2),
                     density, gap, true);
-            int sideMaximum = Math.max(preferredWidth(left.ids, density, gap),
-                    preferredWidth(right.ids, density, gap));
-            int centerBudget = Math.max(0, rowWidth - 2 * sideMaximum);
-            trimToBudget(center, centerBudget, density, gap, false);
-
-            int leftBudget = Math.min(preferredWidth(left.ids, density, gap),
-                    Math.max(0, (rowWidth - minimumWidth(center.ids, density, gap)) / 2));
-            int rightBudget = Math.min(preferredWidth(right.ids, density, gap),
-                    Math.max(0, (rowWidth - minimumWidth(center.ids, density, gap)) / 2));
+            int sideLimit = Math.max(0,
+                    (rowWidth - minimumWidth(center.ids, density, gap)) / 2);
+            int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
+            int rightBudget = Math.min(preferredWidth(right.ids, density, gap), sideLimit);
             allocate(left, leftBudget, density, gap);
             allocate(right, rightBudget, density, gap);
             int actualSideMaximum = Math.max(left.width, right.width);
             int actualCenterBudget = Math.max(0, rowWidth - 2 * actualSideMaximum);
             trimToBudget(center, actualCenterBudget, density, gap, false);
             allocate(center, actualCenterBudget, density, gap);
+            if (center.ids.isEmpty()) {
+                fitPair(left, right, rowWidth, density, gap);
+            }
         }
 
-        if (center.ids.isEmpty()) {
-            int leftBudget = left.width;
-            int rightBudget = right.width;
-            allocate(left, leftBudget, density, gap);
-            allocate(right, rightBudget, density, gap);
-        }
-
+        int startX = (viewportWidthPx - rowWidth) / 2;
         ArrayList<Entry> entries = new ArrayList<Entry>();
-        append(entries, left, 0, gap);
-        int centerX = (rowWidth - center.width) / 2;
+        append(entries, left, startX, gap);
+        int centerX = startX + (rowWidth - center.width) / 2;
         append(entries, center, centerX, gap);
-        append(entries, right, rowWidth - right.width, gap);
+        append(entries, right, startX + rowWidth - right.width, gap);
 
-        return new Result(rowWidth, 0, gap, left.width, center.width, right.width, entries);
+        return new Result(rowWidth, startX, gap,
+                left.width, center.width, right.width, entries);
     }
 
     private static Result empty() {
