@@ -11,6 +11,7 @@ final class SoulKeysInteractionMotionTest {
         verifyCatalog(SoulKeysInteractionMotion.popupExitStyles(), "exit");
         verifyPressFrames();
         verifyPopupFrames();
+        verifyEasingCurves();
         verifyInputClamping();
     }
 
@@ -69,6 +70,27 @@ final class SoulKeysInteractionMotionTest {
         check(!SoulKeysInteractionMotion.isPopupEntryStyle("made-up")
                         && !SoulKeysInteractionMotion.isPopupExitStyle("made-up"),
                 "unknown popup styles must not be accepted");
+    }
+
+    private static void verifyEasingCurves() {
+        String[] curves = {"system", "linear", "accelerate", "decelerate", "bounce", "overshoot"};
+        for (String curve : curves) {
+            float start = SoulKeysInteractionMotion.applyEasing(curve, 0.0f);
+            float middle = SoulKeysInteractionMotion.applyEasing(curve, 0.5f);
+            float end = SoulKeysInteractionMotion.applyEasing(curve, 1.0f);
+            check(finite(start) && finite(middle) && finite(end),
+                    curve + " easing must remain finite");
+            check(start == 0.0f && end == 1.0f,
+                    curve + " easing must preserve exact endpoints");
+            check(middle >= 0.0f && middle <= 1.0f,
+                    curve + " easing must remain normalized");
+        }
+        check(SoulKeysInteractionMotion.applyEasing("linear", 0.5f) == 0.5f,
+                "linear easing must preserve normalized progress");
+        check(SoulKeysInteractionMotion.applyEasing("accelerate", 0.5f) < 0.5f,
+                "accelerate easing must start more slowly");
+        check(SoulKeysInteractionMotion.applyEasing("decelerate", 0.5f) > 0.5f,
+                "decelerate easing must advance more quickly at the midpoint");
     }
 
     private static void verifyInputClamping() {
