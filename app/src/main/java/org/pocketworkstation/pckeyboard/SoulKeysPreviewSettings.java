@@ -264,6 +264,23 @@ public final class SoulKeysPreviewSettings {
         for (String key : BOOLEAN_KEYS) editor.remove(key);
     }
 
+    public static void resetPopupAppearance(SharedPreferences.Editor editor) {
+        if (editor == null) return;
+        editor.remove("soulkeys_preview_background")
+                .remove("soulkeys_preview_background_color")
+                .remove("soulkeys_preview_background_custom_color")
+                .remove("soulkeys_preview_border_color")
+                .remove("soulkeys_preview_border_custom_color")
+                .remove("soulkeys_preview_shape")
+                .remove("soulkeys_preview_radius")
+                .remove("soulkeys_preview_padding")
+                .remove("soulkeys_preview_border_width")
+                .remove("soulkeys_preview_opacity")
+                .remove("soulkeys_preview_width")
+                .remove("soulkeys_preview_height")
+                .remove("soulkeys_preview_shadow");
+    }
+
     public static void resetMotion(SharedPreferences.Editor editor) {
         editor.remove("soulkeys_preview_entry_animation")
                 .remove("soulkeys_preview_exit_animation")
