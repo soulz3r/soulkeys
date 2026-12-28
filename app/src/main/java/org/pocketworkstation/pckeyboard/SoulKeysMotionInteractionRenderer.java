@@ -170,7 +170,7 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         float popupPadding = host.dp(Math.max(0, Math.min(16,
                 prefs.getInt("soulkeys_preview_padding", 5))));
         float autoPopupWidth = Math.max(host.dp(44),
-                Math.min(host.dp(96), width * 0.27f + popupPadding * 2.0f));
+                Math.min(host.dp(96), host.dp(34) + popupPadding * 2.0f));
         float popupWidth = configuredPopupWidth > 0
                 ? host.dp(configuredPopupWidth) : autoPopupWidth;
         float popupHeight = host.dp(Math.max(32, Math.min(72,
