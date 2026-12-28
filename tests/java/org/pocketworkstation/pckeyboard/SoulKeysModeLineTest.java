@@ -275,9 +275,15 @@ final class SoulKeysModeLineTest {
 
         String configured = SoulKeysModeLineActions.withAction("",
                 status, SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS);
+        SoulKeysModeLineActions.Action[] resolvedActions =
+                SoulKeysModeLineActions.resolve(configured);
         check(SoulKeysModeLineActions.actionFor(configured, status)
-                        == SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS,
-                "a component can store and resolve a custom tap action");
+                        == SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS
+                        && SoulKeysModeLineActions.actionFor(resolvedActions, status)
+                                == SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS
+                        && SoulKeysModeLineActions.actionFor(resolvedActions, engine)
+                                == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE,
+                "component actions resolve custom overrides and defaults into a reusable table");
         String disabled = SoulKeysModeLineActions.withAction("",
                 brand, SoulKeysModeLineActions.Action.NONE);
         check("brand=none".equals(disabled)
