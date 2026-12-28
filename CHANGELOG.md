@@ -12,7 +12,7 @@
 - Add the same pinned-preview host for appearance, motion and character-preview style pages. Page caching preserves each page's preview across navigation.
 - Scale settings typography against the current display's available dimensions while leaving Android dp touch-target dimensions intact. Let long option labels wrap and allow palette tiles to grow instead of clipping inside fixed-height parents.
 - Add prepared-source checks for the new page routes, sticky-preview lifecycle, responsive typography and dynamic text layout.
-- Keep the Neovim-style default and newly selected presets borderless; users can explicitly enable a whole-row or per-component outline.
+- Give the minimal Neovim-style default and newly selected presets a subtle muted whole-row border, with width, opacity, inset, color and independent corner-radius controls. Users can still choose per-component outlines or turn the border off.
 - Add one shared outline around the complete visible Left / Center / Right mode-line, with selectable whole-row, per-component or no-border modes plus width, opacity, inset and color controls.
 - Add independent per-component label override, text scale, horizontal inset, text color and font-weight settings.
 - Expand the Right panel with its own component gap and edge inset, cursor position formats, globe-only / code-only / combined language display, globe scale and optional section divider.
