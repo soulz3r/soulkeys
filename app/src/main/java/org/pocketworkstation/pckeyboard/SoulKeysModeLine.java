@@ -129,7 +129,7 @@ public final class SoulKeysModeLine {
             if (config == null) return this;
             ArrayList<Component> configured = new ArrayList<Component>();
             for (ComponentId id : config.order()) {
-                if (!config.isVisible(id)) continue;
+                if (id != ComponentId.LANGUAGE && !config.isVisible(id)) continue;
                 Component current = component(id);
                 if (current != null) configured.add(current);
             }
