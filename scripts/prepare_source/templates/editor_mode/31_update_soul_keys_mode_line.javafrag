@@ -138,7 +138,7 @@
             if (key.codes == null || key.codes.length == 0
                     || key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE) continue;
             key.soulKeysModeLineDisplay = display;
-            key.label = "Editor status. Tap globe to change input language; hold for keyboard picker.";
+            key.label = "Mode-line controls. Tap globe to open SoulKeys settings; hold to open the Android keyboard picker."
             key.hint = display.hint;
             key.altHint = display.detail;
             view.invalidateKey(key);
