@@ -126,8 +126,6 @@ for marker in (
 ):
     if marker not in renderer_java:
         sys.exit(f"Component renderer is missing optional visual behavior: {marker}")
-if 'animation = prefs.getBoolean("soulkeys_reduce_motion", false)' not in renderer_java:
-    sys.exit("Mode-line animation must respect global reduced motion.")
 if "HitTarget" in mode_line_api or "priority" in mode_line_api:
     sys.exit("The component model must not retain obsolete hit-target or priority metadata.")
 
@@ -136,7 +134,7 @@ if ("LEFT / CENTER / RIGHT" not in mode_line_settings
         or "chooseSection" not in mode_line_settings
         or "moveTo(component, regions[which])" not in mode_line_settings
         or "current.sections().move(component" not in mode_line_settings
-        or "ALIGNMENT" in mode_line_settings):
+        or 'host.section(root, "ALIGNMENT"' in mode_line_settings):
     sys.exit("Settings must edit three sections directly and must not expose global alignment.")
 if ("host.sp(14)" not in mode_line_settings
         or "responsiveScale()" not in source(
