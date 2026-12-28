@@ -475,7 +475,7 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineLayout.Result centerRight = SoulKeysModeLineLayout.arrange(
                 centeredDisplay, centerRightConfig, 420, 1.0f, 80, 0);
         SoulKeysModeLineLayout.Entry centerRightLast =
-                centerRight.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+                centerRight.find(SoulKeysModeLine.ComponentId.SELECTION);
         int rightLaneEdge = centerRight.startX + centerRight.rowWidth
                 - Math.max(centerRight.leftWidth, centerRight.rightWidth);
         check(centerRightLast != null
