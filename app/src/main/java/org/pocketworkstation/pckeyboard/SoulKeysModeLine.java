@@ -128,10 +128,13 @@ public final class SoulKeysModeLine {
         public Display withConfiguration(SoulKeysModeLineConfig config) {
             if (config == null) return this;
             ArrayList<Component> configured = new ArrayList<Component>();
-            for (ComponentId id : config.order()) {
-                if (id != ComponentId.LANGUAGE && !config.isVisible(id)) continue;
-                Component current = component(id);
-                if (current != null) configured.add(current);
+            for (SoulKeysModeLineSections.Region region
+                    : SoulKeysModeLineSections.Region.values()) {
+                for (ComponentId id : config.sections().in(region)) {
+                    if (id != ComponentId.LANGUAGE && !config.isVisible(id)) continue;
+                    Component current = component(id);
+                    if (current != null) configured.add(current);
+                }
             }
             return new Display(label, hint, detail, position, suggestions,
                     configured, config.density(), config.alignment());
