@@ -8,6 +8,13 @@ public final class SoulKeysKeyIdentity {
 
     public static String fromLabel(String label) {
         if (label == null || label.isEmpty()) return "key:unknown";
+        if (label.startsWith("code:")) {
+            try {
+                return fromCode(Integer.parseInt(label.substring(5).trim()));
+            } catch (NumberFormatException ignored) {
+                return "key:unknown";
+            }
+        }
         if (label.trim().isEmpty()) return "key:space";
 
         String normalized = label.trim().toLowerCase(Locale.ROOT);
@@ -36,6 +43,10 @@ public final class SoulKeysKeyIdentity {
         }
         if (encoded.length() <= 32) return encoded.toString();
         return "key:h" + Long.toHexString(hash64(normalized));
+    }
+
+    public static String fromCode(int primaryCode) {
+        return primaryCode == 0 ? "key:unknown" : "key:code-" + primaryCode;
     }
 
     private static long hash64(String value) {
