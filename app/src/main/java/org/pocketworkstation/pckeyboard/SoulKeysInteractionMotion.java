@@ -93,6 +93,10 @@ public final class SoulKeysInteractionMotion {
         return contains(POPUP_EXIT_STYLES, id);
     }
 
+    public static boolean isAnimationEnabled(String style, boolean reduceMotion) {
+        return !reduceMotion && style != null && !"off".equals(style);
+    }
+
     public static long pressDurationMillis(String style, boolean pressing) {
         if ("impact".equals(style)) return pressing ? 58L : 132L;
         if ("soft".equals(style)) return pressing ? 118L : 146L;
