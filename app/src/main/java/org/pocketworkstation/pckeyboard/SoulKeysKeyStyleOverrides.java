@@ -31,24 +31,33 @@ public final class SoulKeysKeyStyleOverrides {
     private SoulKeysKeyStyleOverrides() { }
 
     public static final class Style {
-        public final String keyClass;
-        public final String fillMode;
-        public final int fillColor;
-        public final String shape;
-        public final int radius;
-        public final int borderWidth;
-        public final int borderColor;
-        public final int shadow;
-        public final int labelScale;
-        public final int labelColor;
-        public final String labelWeight;
-        public final String alignment;
-        public final String font;
-        public final int labelOpacity;
-        public final int paddingX;
-        public final int paddingY;
+        public String keyClass;
+        public String fillMode;
+        public int fillColor;
+        public String shape;
+        public int radius;
+        public int borderWidth;
+        public int borderColor;
+        public int shadow;
+        public int labelScale;
+        public int labelColor;
+        public String labelWeight;
+        public String alignment;
+        public String font;
+        public int labelOpacity;
+        public int paddingX;
+        public int paddingY;
 
         private Style(String keyClass, String fillMode, int fillColor, String shape,
+                int radius, int borderWidth, int borderColor, int shadow,
+                int labelScale, int labelColor, String labelWeight, String alignment,
+                String font, int labelOpacity, int paddingX, int paddingY) {
+            set(keyClass, fillMode, fillColor, shape, radius, borderWidth, borderColor,
+                    shadow, labelScale, labelColor, labelWeight, alignment, font,
+                    labelOpacity, paddingX, paddingY);
+        }
+
+        private Style set(String keyClass, String fillMode, int fillColor, String shape,
                 int radius, int borderWidth, int borderColor, int shadow,
                 int labelScale, int labelColor, String labelWeight, String alignment,
                 String font, int labelOpacity, int paddingX, int paddingY) {
@@ -68,6 +77,7 @@ public final class SoulKeysKeyStyleOverrides {
             this.labelOpacity = labelOpacity;
             this.paddingX = paddingX;
             this.paddingY = paddingY;
+            return this;
         }
     }
 
@@ -77,6 +87,7 @@ public final class SoulKeysKeyStyleOverrides {
         private final JSONObject keyOverrides;
         private final String theme;
         private final Style defaults;
+        private final Style resolvedStyle;
         private final String defaultLabelColorMode;
         private final String defaultCustomLabelColor;
 
@@ -106,6 +117,9 @@ public final class SoulKeysKeyStyleOverrides {
             String font = preferencesString("soulkeys_key_font", "system");
             int labelOpacity = clamp(preferencesInt("soulkeys_key_label_opacity", 100), 0, 100);
             defaults = new Style("", fillMode, fillColor, shape, radius, borderWidth,
+                    borderColor, shadow, labelScale, labelColor, labelWeight,
+                    alignment, font, labelOpacity, 0, 0);
+            resolvedStyle = new Style("", fillMode, fillColor, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
                     alignment, font, labelOpacity, 0, 0);
         }
@@ -164,7 +178,7 @@ public final class SoulKeysKeyStyleOverrides {
                 paddingX = integer(layer, "paddingX", paddingX, 0, 12);
                 paddingY = integer(layer, "paddingY", paddingY, 0, 12);
             }
-            return new Style(role, fillMode, fillColor, shape, radius, borderWidth,
+            return resolvedStyle.set(role, fillMode, fillColor, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
                     alignment, font, labelOpacity, paddingX, paddingY);
         }
