@@ -93,33 +93,43 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                 display, config, componentViewportWidth, mSoulKeysModeLineDensity,
                 preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100),
                 preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 4));
-        java.util.EnumMap<SoulKeysModeLine.ComponentId, Key> componentKeys =
-                new java.util.EnumMap<SoulKeysModeLine.ComponentId, Key>(
+        java.util.EnumMap<SoulKeysModeLine.ComponentId, SoulKeysModeLineLayout.Entry>
+                componentEntries =
+                new java.util.EnumMap<SoulKeysModeLine.ComponentId, SoulKeysModeLineLayout.Entry>(
                         SoulKeysModeLine.ComponentId.class);
+        for (SoulKeysModeLineLayout.Entry entry : layout.entries()) {
+            componentEntries.put(entry.componentId, entry);
+        }
+        boolean geometryChanged = false;
         for (Key key : mKeys) {
-            if (key.soulKeysModeLineComponentId != null) {
-                componentKeys.put(key.soulKeysModeLineComponentId, key);
-                key.x = -10000;
-                key.realX = -10000.0f;
-                key.width = 0;
-                key.realWidth = 0.0f;
-                key.gap = 0;
-                key.realGap = 0.0f;
-                key.height = 0;
+            SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
+            if (componentId == null) continue;
+            SoulKeysModeLineLayout.Entry entry = componentEntries.get(componentId);
+            int targetX = entry == null ? -10000 : entry.x + horizontalInset;
+            int targetWidth = entry == null ? 0 : entry.width;
+            int targetGap = entry == null ? 0 : entry.gap;
+            int targetHeight = entry == null ? 0
+                    : (mSoulKeysModeLineRowHeight > 0
+                            ? mSoulKeysModeLineRowHeight : key.height);
+            float targetRealGap = targetGap;
+            if (key.x != targetX || key.realX != targetX
+                    || key.width != targetWidth || key.realWidth != targetWidth
+                    || key.gap != targetGap || key.realGap != targetRealGap
+                    || key.height != targetHeight) {
+                geometryChanged = true;
+                key.x = targetX;
+                key.realX = targetX;
+                key.width = targetWidth;
+                key.realWidth = targetWidth;
+                key.gap = targetGap;
+                key.realGap = targetRealGap;
+                key.height = targetHeight;
             }
         }
-        for (SoulKeysModeLineLayout.Entry entry : layout.entries()) {
-            Key key = componentKeys.get(entry.componentId);
-            if (key == null) continue;
-            key.x = entry.x + horizontalInset;
-            key.realX = key.x;
-            key.width = entry.width;
-            key.realWidth = entry.width;
-            key.gap = entry.gap;
-            key.realGap = entry.gap;
-            if (mSoulKeysModeLineRowHeight > 0) {
-                key.height = mSoulKeysModeLineRowHeight;
-            }
+        if (geometryChanged) {
+            // The spatial proximity grid is lazy-cached by Keyboard. Drop it only
+            // when the actual component-key geometry changes, not on status refreshes.
+            mGridNeighbors = null;
         }
     }
 
