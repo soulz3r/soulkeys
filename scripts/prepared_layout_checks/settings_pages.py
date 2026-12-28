@@ -151,7 +151,7 @@ for marker in (
 for marker in (
     "view.setHorizontallyScrolling(false)",
     "tile.setMaxLines(3)",
-    "tile.setTextSize(host.sp(12))",
+    "tile.setTextSize(sp(13))",
     "LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f",
     "view.setClipChildren(false)",
     "card.setClipToPadding(false)",
