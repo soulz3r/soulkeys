@@ -197,6 +197,24 @@ if ("SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY" not in keyboard_profile_source
         or "SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY" not in keyboard_profile_source
         or "SoulKeysKeyStyleOverrides.normalizeJson(key, value)" not in keyboard_profile_source):
     sys.exit("Per-key appearance overrides must be normalized and profile-persistent.")
+preview_profile_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
+).read_text(encoding="utf-8")
+keymap_profile_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
+).read_text(encoding="utf-8")
+profile_pages_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
+).read_text(encoding="utf-8")
+for source, marker in (
+        (keyboard_profile_source, "public static void copyProfile("),
+        (preview_profile_source, "public static void copyProfile("),
+        (keymap_profile_source, "public static void copyProfile("),
+        (profile_pages_source, "SoulKeysKeyboardSettings.copyProfile("),
+        (profile_pages_source, "SoulKeysPreviewSettings.copyProfile("),
+        (profile_pages_source, "SoulKeysKeymapStore.copyProfile(")):
+    if marker not in source:
+        sys.exit("Duplicated profiles must preserve every extended configuration: " + marker)
 for marker in (
         '"borderColor"',
         '"font"',
