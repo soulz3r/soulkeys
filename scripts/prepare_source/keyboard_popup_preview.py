@@ -198,7 +198,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
             if (soulPreviewBorder > 0) {
                 soulPreviewSurface.setStroke(Math.max(1,
                         Math.round(soulPreviewBorder * soulPreviewDensity)),
-                        SoulKeysTheme.accent(soulPreviewTheme));
+                        SoulKeysPreviewSettings.borderColor(soulPreviewPrefs, soulPreviewTheme));
             }
             mPreviewText.setBackgroundDrawable(soulPreviewSurface);
         }
