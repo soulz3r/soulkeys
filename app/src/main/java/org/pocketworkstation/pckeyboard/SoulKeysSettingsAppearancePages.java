@@ -463,7 +463,8 @@ final class SoulKeysSettingsAppearancePages {
         int column = 0;
         for (SoulKeysVisualPresets.KeyAppearance preset : SoulKeysVisualPresets.keyAppearances()) {
             if (column == 0) {
-                row = host.row();
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
                 section.addView(row, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             }
@@ -492,7 +493,8 @@ final class SoulKeysSettingsAppearancePages {
         int column = 0;
         for (SoulKeysVisualPresets.Complete preset : SoulKeysVisualPresets.complete()) {
             if (column == 0) {
-                row = host.row();
+                row = new LinearLayout(host);
+                row.setOrientation(LinearLayout.HORIZONTAL);
                 section.addView(row, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
             }
