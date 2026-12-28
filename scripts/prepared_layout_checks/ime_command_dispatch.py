@@ -65,6 +65,8 @@ if ("primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" not in press_callback
 
 
 if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
+        or "float viewOffsetX = view.getPaddingLeft();" not in language_hit_template
+        or "key.x + viewOffsetX" not in language_hit_template
         or "panelLeft + panelWidth - 47.3f * density" not in language_hit_template):
     sys.exit("Mode-line suggestion hit targets must reserve the fixed globe action area.")
 
