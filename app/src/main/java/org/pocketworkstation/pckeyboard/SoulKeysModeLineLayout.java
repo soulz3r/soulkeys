@@ -94,13 +94,17 @@ public final class SoulKeysModeLineLayout {
         Section center = collect(display, config, SoulKeysModeLineSections.Region.CENTER);
         Section right = collect(display, config, SoulKeysModeLineSections.Region.RIGHT);
 
+        int leftMinimum = minimumWidth(left.ids, density, gap);
+        int rightMinimum = minimumWidth(right.ids, density, gap);
+        int centerBudgetForAnchors = Math.max(0,
+                rowWidth - 2 * Math.max(leftMinimum, rightMinimum));
+        trimToBudget(center, centerBudgetForAnchors, density, gap, false);
+
         if (center.ids.isEmpty()) {
             fitPair(left, right, rowWidth, density, gap);
         } else {
             int centerMinimum = minimumWidth(center.ids, density, gap);
             int sideLimit = Math.max(0, (rowWidth - centerMinimum) / 2);
-            trimToBudget(left, sideLimit, density, gap, false);
-            trimToBudget(right, sideLimit, density, gap, true);
             int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(preferredWidth(right.ids, density, gap), sideLimit);
             allocate(left, leftBudget, density, gap);
