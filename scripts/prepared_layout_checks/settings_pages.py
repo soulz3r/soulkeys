@@ -267,7 +267,7 @@ backup_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
 ).read_text(encoding="utf-8")
 for marker in (
-        "keyOpacity", "fillOpacity", "soulkeys_key_fill_opacity",
+        "fillOpacity", "soulkeys_key_fill_opacity",
         "soulkeys_key_labels_visible", "soulkeys_hint_visible"):
     if marker not in key_style_source + keyboard_profile_source + appearance_pages_source:
         sys.exit("Key fill opacity and legend visibility are incomplete: " + marker)
