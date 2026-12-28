@@ -83,6 +83,7 @@ public final class SoulKeysSettingsBackup {
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
             "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion",
             "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible",
+            "soulkeys_key_labels_visible", "soulkeys_hint_visible",
             "soulkeys_sound_characters", "soulkeys_sound_space",
             "soulkeys_sound_delete", "soulkeys_sound_enter",
             "soulkeys_sound_modifiers", "soulkeys_sound_function",
