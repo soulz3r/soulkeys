@@ -87,8 +87,10 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                         SoulKeysModeLineConfig.DEFAULT_DENSITY),
                 preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
+        int horizontalInset = Math.max(0, Math.round(mHorizontalPad * 0.5f));
+        int componentViewportWidth = Math.max(1, mDisplayWidth - horizontalInset * 2);
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
-                display, config, Math.max(1, mDisplayWidth), mSoulKeysModeLineDensity,
+                display, config, componentViewportWidth, mSoulKeysModeLineDensity,
                 preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100),
                 preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 4));
         java.util.EnumMap<SoulKeysModeLine.ComponentId, Key> componentKeys =
@@ -109,8 +111,8 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         for (SoulKeysModeLineLayout.Entry entry : layout.entries()) {
             Key key = componentKeys.get(entry.componentId);
             if (key == null) continue;
-            key.x = entry.x;
-            key.realX = entry.x;
+            key.x = entry.x + horizontalInset;
+            key.realX = key.x;
             key.width = entry.width;
             key.realWidth = entry.width;
             key.gap = entry.gap;
