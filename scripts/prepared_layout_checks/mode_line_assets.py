@@ -104,8 +104,8 @@ renderer_java_path = (
 )
 renderer_java_source = renderer_java_path.read_text(encoding="utf-8")
 if ("segmentPath(segment, corner, isFirst, isLast, shape)" not in renderer_java_source
-        or "if (!isFirst)" not in renderer_java_source
-        or "if (key.pressed)" not in renderer_java_source):
+        or "first ? r : 0.0f" not in renderer_java_source
+        or "if (key.pressed && !plainStatusline)" not in renderer_java_source):
     sys.exit("Mode-line renderer must draw connected outer corners, dividers and segment press feedback.")
 
 profile_store_path = (

@@ -42,9 +42,9 @@ public final class SoulKeysPreferences {
         preferences.edit()
                 .putString(SoulKeysModeLinePresets.PRESET_KEY, "neovim")
                 .putString(SoulKeysModeLineConfig.ORDER_KEY,
-                        SoulKeysModeLinePresets.DEFAULT_ORDER)
+                        SoulKeysModeLineConfig.DEFAULT_ORDER)
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                        SoulKeysModeLinePresets.DEFAULT_VISIBLE)
+                        SoulKeysModeLineConfig.DEFAULT_VISIBLE)
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, 1)
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, 0)
                 .putInt(SoulKeysModeLinePresets.WIDTH_KEY, 100)

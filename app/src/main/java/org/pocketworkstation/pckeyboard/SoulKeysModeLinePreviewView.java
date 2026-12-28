@@ -333,7 +333,7 @@ final class SoulKeysModeLinePreviewView extends View {
             Color.rgb(255, 225, 236), Color.rgb(195, 150, 169),
             "sunset".equals(id) ? Color.rgb(255, 145, 107) : Color.rgb(255, 159, 192)
         };
-        if ("mint".equals(id) || "lime".equals(id) || "phosphor".equals(id)) return new int[] {
+        if ("mint".equals(id) || "lime".equals(id)) return new int[] {
             Color.rgb(14, 28, 20), Color.rgb(29, 49, 36), Color.rgb(44, 70, 48),
             Color.rgb(219, 244, 225), Color.rgb(137, 174, 147),
             "lime".equals(id) ? Color.rgb(191, 241, 95)
