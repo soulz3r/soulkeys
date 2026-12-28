@@ -37,18 +37,55 @@ public final class SoulKeysPreferences {
     }
 
     private static void migrateModeLineBorderDefaults(SharedPreferences preferences) {
-        String migrationKey = "soulkeys_mode_line_borderless_default_v1";
+        String migrationKey = "soulkeys_mode_line_border_defaults_v2";
         if (preferences.getBoolean(migrationKey, false)) return;
+
         String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
         String scope = readString(preferences, SoulKeysModeLinePresets.BORDER_SCOPE_KEY);
         int border = preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0);
+        boolean oldBorderlessDefault = !"custom".equals(preset)
+                && (scope == null || "none".equals(scope))
+                && border == 0;
+
         SharedPreferences.Editor editor = preferences.edit();
-        if (scope == null) {
-            editor.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
-                    "custom".equals(preset) && border > 0 ? "row" : "none");
-        } else if (!"custom".equals(preset) && "row".equals(scope) && border > 0) {
-            editor.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
-                    .putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none");
+        if (oldBorderlessDefault) {
+            editor.putInt(SoulKeysModeLinePresets.BORDER_KEY,
+                            SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH)
+                    .putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                            SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE)
+                    .putInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY,
+                            SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY)
+                    .putInt(SoulKeysModeLinePresets.BORDER_INSET_KEY,
+                            SoulKeysModeLinePresets.DEFAULT_BORDER_INSET)
+                    .putString(SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+                            SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR)
+                    .putInt(SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                            SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS);
+        } else {
+            if (!preferences.contains(SoulKeysModeLinePresets.BORDER_KEY)) {
+                editor.putInt(SoulKeysModeLinePresets.BORDER_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH);
+            }
+            if (!preferences.contains(SoulKeysModeLinePresets.BORDER_SCOPE_KEY)) {
+                editor.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE);
+            }
+            if (!preferences.contains(SoulKeysModeLinePresets.BORDER_OPACITY_KEY)) {
+                editor.putInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY);
+            }
+            if (!preferences.contains(SoulKeysModeLinePresets.BORDER_INSET_KEY)) {
+                editor.putInt(SoulKeysModeLinePresets.BORDER_INSET_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_INSET);
+            }
+            if (!preferences.contains(SoulKeysModeLinePresets.BORDER_COLOR_KEY)) {
+                editor.putString(SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR);
+            }
+            if (!preferences.contains(SoulKeysModeLinePresets.BORDER_RADIUS_KEY)) {
+                editor.putInt(SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS);
+            }
         }
         editor.putBoolean(migrationKey, true).apply();
     }
@@ -163,13 +200,17 @@ public final class SoulKeysPreferences {
         if (!preferences.contains(SoulKeysModeLinePresets.TEXT_SCALE_KEY)) {
             editor.putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100);
         }
-        if (!preferences.contains(SoulKeysModeLinePresets.BORDER_KEY)
-                || (oldPhosphorDefaults && preferences.getInt(
-                        SoulKeysModeLinePresets.BORDER_KEY, 1) == 1)) {
-            editor.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0);
+        if (!preferences.contains(SoulKeysModeLinePresets.BORDER_KEY)) {
+            editor.putInt(SoulKeysModeLinePresets.BORDER_KEY,
+                    SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH);
         }
         if (!preferences.contains(SoulKeysModeLinePresets.BORDER_SCOPE_KEY)) {
-            editor.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none");
+            editor.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+                    SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.BORDER_RADIUS_KEY)) {
+            editor.putInt(SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+                    SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS);
         }
         if (!preferences.contains(SoulKeysModeLinePresets.STYLE_KEY)
                 || (oldPhosphorDefaults && ("glass".equals(readString(
@@ -210,7 +251,14 @@ public final class SoulKeysPreferences {
                 && preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0) == 0
                 && preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 0) == 0
                 && preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100) == 100
-                && preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0) == 0
+                && (preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0) == 0
+                        || preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
+                                == SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH)
+                && (readString(preferences, SoulKeysModeLinePresets.BORDER_SCOPE_KEY) == null
+                        || "none".equals(readString(
+                                preferences, SoulKeysModeLinePresets.BORDER_SCOPE_KEY))
+                        || SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE.equals(readString(
+                                preferences, SoulKeysModeLinePresets.BORDER_SCOPE_KEY)))
                 && "none".equals(readString(
                         preferences, SoulKeysModeLinePresets.ANIMATION_KEY));
         SharedPreferences.Editor editor = preferences.edit()
