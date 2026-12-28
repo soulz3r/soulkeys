@@ -15,6 +15,7 @@ final class SoulKeysModeLineTest {
         testPresetCatalog();
         testEveryPresetProducesVisibleContent();
         testIndividualComponentKeyLayout();
+        testIndividualComponentKeycodes();
         testActionRegistry();
     }
 
@@ -309,6 +310,26 @@ final class SoulKeysModeLineTest {
         }
         check(narrowEnd <= narrow.startX + narrow.rowWidth + narrow.gap,
                 "narrow layout never extends beyond the configured row width");
+    }
+
+    private static void testIndividualComponentKeycodes() {
+        SoulKeysModeLine.ComponentId[] components =
+                SoulKeysModeLine.ComponentId.values();
+        check(components.length == 14,
+                "the XML and Java keycode contract has fourteen stable components");
+        for (int i = 0; i < components.length; i++) {
+            SoulKeysModeLine.ComponentId component = components[i];
+            int keyCode = SoulKeysModes.keyCodeForModeLineComponent(component);
+            check(keyCode == -29100 - i
+                            && SoulKeysModes.isModeLineComponentKeyCode(keyCode)
+                            && SoulKeysModes.modeLineComponentForKeyCode(keyCode) == component,
+                    "component keycode round-trips for " + component.key);
+        }
+        check(!SoulKeysModes.isModeLineComponentKeyCode(-29001)
+                        && !SoulKeysModes.isModeLineComponentKeyCode(-29114)
+                        && SoulKeysModes.modeLineComponentForKeyCode(-29001) == null
+                        && SoulKeysModes.keyCodeForModeLineComponent(null) == 0,
+                "unrelated and out-of-range keycodes never become component actions");
     }
 
     private static void testActionRegistry() {
