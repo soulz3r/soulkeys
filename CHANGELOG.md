@@ -10,6 +10,11 @@
 - Update section layout, empty-center, edge anchoring, action and migration regression coverage.
 - Source validation, host tests, FreeBSD build and physical-device acceptance for this section redesign are still pending. No public version bump, tag or release.
 
+- Organize the mode-line editor into Presets, Section layout, Components, Appearance & geometry, and Motion & effects subpages; keep a live preview in a separate pinned panel above the scrolling controls.
+- Add the same pinned-preview host for appearance, motion and character-preview style pages. Page caching preserves each page's preview across navigation.
+- Scale settings typography against the current display's available dimensions while leaving Android dp touch-target dimensions intact. Let long option labels wrap and allow palette tiles to grow instead of clipping inside fixed-height parents.
+- Add prepared-source checks for the new page routes, sticky-preview lifecycle, responsive typography and dynamic text layout.
+
 ## 0.0.8.7 — Configurable mode-line system (development, not released)
 
 - Replace the fixed status strip with an independently configurable component renderer on the dedicated seventh row.
