@@ -14,6 +14,7 @@ final class SoulKeysModeLineTest {
         testUserConfiguration();
         testPresetCatalog();
         testEveryPresetProducesVisibleContent();
+        testActionRegistry();
     }
 
     private static void testStableComponentContract() {
@@ -246,6 +247,64 @@ final class SoulKeysModeLineTest {
                             || "orbit".equals(preset.animation) || "ripple".equals(preset.animation),
                     "preset " + preset.id + " must use a supported animation");
         }
+    }
+
+    private static void testActionRegistry() {
+        SoulKeysModeLine.ComponentId brand = SoulKeysModeLine.ComponentId.BRAND;
+        SoulKeysModeLine.ComponentId engine = SoulKeysModeLine.ComponentId.ENGINE;
+        SoulKeysModeLine.ComponentId layout = SoulKeysModeLine.ComponentId.LAYOUT;
+        SoulKeysModeLine.ComponentId status = SoulKeysModeLine.ComponentId.STATUS;
+        check(SoulKeysModeLineActions.supportsTapAction(brand)
+                        && !SoulKeysModeLineActions.supportsTapAction(
+                                SoulKeysModeLine.ComponentId.LANGUAGE)
+                        && !SoulKeysModeLineActions.supportsTapAction(
+                                SoulKeysModeLine.ComponentId.SUGGESTIONS),
+                "globe and completion chips retain their dedicated gesture handlers");
+        check(SoulKeysModeLineActions.defaultFor(brand)
+                        == SoulKeysModeLineActions.Action.OPEN_HOME
+                        && SoulKeysModeLineActions.defaultFor(engine)
+                                == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                        && SoulKeysModeLineActions.defaultFor(layout)
+                                == SoulKeysModeLineActions.Action.OPEN_LAYOUT_SETTINGS,
+                "brand, engine and layout components have useful built-in tap actions");
+        check(SoulKeysModeLineActions.actionFor("", engine)
+                        == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                        && SoulKeysModeLineActions.actionFor("", status)
+                                == SoulKeysModeLineActions.Action.NONE,
+                "components fall back to their built-in action when no override is stored");
+
+        String configured = SoulKeysModeLineActions.withAction("",
+                status, SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS);
+        check(SoulKeysModeLineActions.actionFor(configured, status)
+                        == SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS,
+                "a component can store and resolve a custom tap action");
+        String disabled = SoulKeysModeLineActions.withAction("",
+                brand, SoulKeysModeLineActions.Action.NONE);
+        check("brand=none".equals(disabled)
+                        && SoulKeysModeLineActions.actionFor(disabled, brand)
+                                == SoulKeysModeLineActions.Action.NONE,
+                "an explicit no-action override can disable a built-in component action");
+        String restored = SoulKeysModeLineActions.withAction(disabled,
+                brand, SoulKeysModeLineActions.Action.OPEN_HOME);
+        check(restored.isEmpty()
+                        && SoulKeysModeLineActions.actionFor(restored, brand)
+                                == SoulKeysModeLineActions.Action.OPEN_HOME,
+                "selecting the built-in action restores the canonical default");
+
+        String malformed = "status=bad,status=open_home,unknown=open_home,"
+                + "language=open_home,suggestions=switch_engine,engine=invalid";
+        check("status=open_home".equals(
+                        SoulKeysModeLineActions.normalizeStorage(malformed))
+                        && SoulKeysModeLineActions.actionFor(malformed, status)
+                                == SoulKeysModeLineActions.Action.OPEN_HOME
+                        && SoulKeysModeLineActions.actionFor(malformed,
+                                SoulKeysModeLine.ComponentId.LANGUAGE)
+                                == SoulKeysModeLineActions.Action.NONE,
+                "storage normalization rejects invalid IDs and reserved component actions");
+        check(SoulKeysModeLineActions.Action.fromStorage("switch_engine")
+                        == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                        && SoulKeysModeLineActions.Action.fromStorage("not-an-action") == null,
+                "action identifiers are stable and unknown values fail closed");
     }
 
     private static void testContextAndPrivacy() {
