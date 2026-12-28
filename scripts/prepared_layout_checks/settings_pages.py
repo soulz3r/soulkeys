@@ -73,7 +73,7 @@ for marker in ("addModeLineConfiguration", "withVisibility", "withDensity",
                "CUSTOM_TEXT_KEY",
                "Custom text", "chooseTapAction",
                "SoulKeysModeLineActions.actionFor",
-               "SoulKeysModeLineActions.withAction", "setItems(labels"):
+               "SoulKeysModeLineActions.withAction", "setSingleChoiceItems(labels"):
 
     if marker not in mode_line_pages_source:
         sys.exit("Mode-line Settings page is missing customization support: " + marker)
