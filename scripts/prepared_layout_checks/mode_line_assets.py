@@ -275,7 +275,7 @@ for key in (
         sys.exit(f"Profiles and backup/restore must preserve {key}.")
 if ("componentSettings" not in profile_store
         or "isModeLineComponentPreference" not in backup
-        or "componentKey(component, setting)" not in mode_line_presets):
+        or "public static String componentKey(" not in mode_line_presets):
     sys.exit("Per-component style overrides must survive profiles and settings backup.")
 
 if "static String cursorPosition(" not in mode_line_api:
