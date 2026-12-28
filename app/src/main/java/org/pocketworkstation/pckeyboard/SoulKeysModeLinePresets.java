@@ -7,6 +7,12 @@ public final class SoulKeysModeLinePresets {
     public static final String HEIGHT_KEY = "soulkeys_mode_line_height";
     public static final String ROW_HEIGHT_SCALE_KEY = "soulkeys_mode_line_row_height_scale";
     public static final int DEFAULT_ROW_HEIGHT_SCALE = 100;
+    public static final String PALETTE_KEY = "soulkeys_mode_line_palette";
+    public static final String SHAPE_KEY = "soulkeys_mode_line_shape";
+    public static final String TYPEFACE_KEY = "soulkeys_mode_line_typeface";
+    public static final String SURFACE_KEY = "soulkeys_mode_line_surface";
+    public static final String ROW_HEIGHT_SCALE_KEY = "soulkeys_mode_line_row_height_scale";
+    public static final int DEFAULT_ROW_HEIGHT_SCALE = 100;
     public static final String GAP_KEY = "soulkeys_mode_line_gap";
     public static final String RADIUS_KEY = "soulkeys_mode_line_radius";
     public static final String OPACITY_KEY = "soulkeys_mode_line_opacity";
@@ -30,6 +36,12 @@ public final class SoulKeysModeLinePresets {
         public final int radius;
         public final int opacity;
         public final String animation;
+        public final int rowHeightScale;
+        public final String palette;
+        public final String shape;
+        public final String typeface;
+        public final String surface;
+        public final String description;
 
         private Preset(String id, String name, String order, String visible,
                 int density, int alignment, int width, int height,
@@ -46,6 +58,12 @@ public final class SoulKeysModeLinePresets {
             this.radius = radius;
             this.opacity = opacity;
             this.animation = animation;
+            this.rowHeightScale = rowHeightScaleFor(id);
+            this.palette = paletteFor(id);
+            this.shape = shapeFor(id);
+            this.typeface = typefaceFor(id);
+            this.surface = surfaceFor(id);
+            this.description = descriptionFor(id);
         }
 
     }
@@ -62,6 +80,107 @@ public final class SoulKeysModeLinePresets {
             "mode,status,position,language";
     private static final String CONTEXT =
             "mode,detail,suggestions,position,language";
+
+    private static int rowHeightScaleFor(String id) {
+        if ("spacious".equals(id)) return 155;
+        if ("wide".equals(id) || "developer-hud".equals(id)) return 135;
+        if ("pill".equals(id) || "command-flow".equals(id)) return 125;
+        return DEFAULT_ROW_HEIGHT_SCALE;
+    }
+
+    private static String paletteFor(String id) {
+        switch (id) {
+        case "minimal": case "compact": case "mono": case "bare": return "graphite";
+        case "vimline": case "utility": return "amber";
+        case "emacs": case "pill": return "violet";
+        case "command-deck": case "wide": case "language-accent": return "ocean";
+        case "status-strip": case "left-rail": return "steel";
+        case "focus": case "soft": return "rose";
+        case "centered": case "balanced": case "selection-focus": return "mint";
+        case "split": return "sunset";
+        case "right-rail": return "paper";
+        case "dense": return "copper";
+        case "spacious": case "outline": return "arctic";
+        case "cursor-first": return "lime";
+        case "developer-hud": return "matrix";
+        case "command-flow": return "synthwave";
+        default: return "phosphor";
+        }
+    }
+
+    private static String shapeFor(String id) {
+        switch (id) {
+        case "minimal": case "compact": case "dense": case "mono": case "bare":
+            return "square";
+        case "vimline": case "split": case "developer-hud":
+            return "cut";
+        case "command-deck": case "language-accent":
+            return "segmented";
+        case "status-strip": case "cursor-first": return "underline";
+        case "focus": case "centered": case "spacious": case "pill":
+        case "selection-focus": return "pill";
+        case "left-rail": case "right-rail": return "rail";
+        case "soft": return "glass";
+        case "outline": return "outline";
+        case "utility": case "phosphor": return "bevel";
+        case "command-flow": return "capsule";
+        default: return "rounded";
+        }
+    }
+
+    private static String typefaceFor(String id) {
+        switch (id) {
+        case "minimal": case "mono": case "developer-hud": case "command-flow":
+        case "cursor-first": return "mono";
+        case "vimline": case "command-deck": case "status-strip":
+        case "dense": return "condensed";
+        default: return "sans";
+        }
+    }
+
+    private static String surfaceFor(String id) {
+        switch (id) {
+        case "outline": return "outline";
+        case "bare": case "status-strip": case "cursor-first": return "line";
+        case "soft": case "centered": case "language-accent": return "glass";
+        case "right-rail": case "minimal": case "mono": return "flat";
+        case "utility": case "phosphor": return "metal";
+        default: return "solid";
+        }
+    }
+
+    private static String descriptionFor(String id) {
+        switch (id) {
+        case "phosphor": return "CRT phosphor · beveled keys · soft glow";
+        case "minimal": return "Quiet monochrome · square keys · no motion";
+        case "vimline": return "Amber modal rail · clipped caps · pulse";
+        case "emacs": return "Violet command console · rounded controls";
+        case "command-deck": return "Segmented cyan controls · high contrast";
+        case "status-strip": return "Thin status rail · underline indicators";
+        case "focus": return "Rose focus pills · centered composition";
+        case "compact": return "Tight graphite controls · low profile";
+        case "wide": return "Ocean-wide keys · generous spacing";
+        case "centered": return "Mint glass capsules · centered";
+        case "split": return "Sunset split deck · angular caps";
+        case "left-rail": return "Steel controls · left anchored";
+        case "right-rail": return "Paper rail · right anchored";
+        case "balanced": return "Mint balanced console · even rhythm";
+        case "dense": return "Copper micro-HUD · compressed";
+        case "spacious": return "Large arctic keys · expanded row height";
+        case "cursor-first": return "Cursor-led underline rail";
+        case "language-accent": return "Ocean segmented rail · language focus";
+        case "mono": return "Graphite monospace · square utility keys";
+        case "soft": return "Soft rose glass · low contrast";
+        case "outline": return "Arctic outline controls · pulse edge";
+        case "pill": return "Violet floating pills · taller touch targets";
+        case "utility": return "Amber metal utility deck";
+        case "bare": return "Bare graphite text rail";
+        case "developer-hud": return "Matrix developer HUD · scan motion";
+        case "command-flow": return "Synthwave capsules · flowing motion";
+        case "selection-focus": return "Mint selection spotlight · ripple";
+        default: return "Custom mode-line design";
+        }
+    }
 
     private static final Preset[] PRESETS = {
         p("phosphor", "Phosphor", DEFAULT_ORDER, DEFAULT_VISIBLE, 1, 0, 100, 32, 7, 8, 92, "glow"),
