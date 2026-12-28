@@ -294,3 +294,25 @@ for callback in ("mSoulKeysSoftInputAdapter.onPress(", "mSoulKeysSoftInputAdapte
     if ("android.os.SystemClock.uptimeMillis()" not in call
             or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in call):
         sys.exit(f"Soft modifier callback must preserve monotonic tap timing: {callback}")
+
+
+# SoulKeys 0.0.8.9 must transform the prepared renderer, not only Settings demos.
+for marker in (
+    "import android.view.animation.LinearInterpolator;",
+    "SoulKeysKeyStyleOverrides.snapshot(soulPrefs)",
+    "soulKeyStyleSnapshot.resolve(key)",
+    "SoulKeysInteractionMotion.evaluatePress(",
+    "soulKeyDrawRadius",
+    "soulKeyStyle.borderWidth",
+    "soulKeyStyle.labelColor",
+    "soulKeyStyle.paddingX",
+    "canvas.clipPath(keyContentClip)",
+    "animateSoulPreviewEntry(",
+    "animateSoulPreviewSwap(",
+    "SoulKeysInteractionMotion.evaluatePopupEntry(",
+    "SoulKeysInteractionMotion.evaluatePopupExit(",
+    "cancelSoulPreviewAnimator()",
+    "mSoulPressAnimators",
+):
+    if marker not in view_source:
+        sys.exit("Live keyboard customization/motion integration is missing: " + marker)
