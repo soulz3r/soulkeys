@@ -323,11 +323,7 @@ public final class SoulKeysProfileStore {
         int border = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH
                 : value.optInt("border", SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH);
         String borderScope = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE
-                : value.optString("borderScope", SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE);
-        if (!"row".equals(borderScope) && !"components".equals(borderScope)
-                && !"none".equals(borderScope)) {
-            borderScope = SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE;
-        }
+                : value.optString("borderScope", "none");
         int borderOpacity = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY
                 : value.optInt("borderOpacity", SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY);
         int borderInset = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_INSET
@@ -336,6 +332,23 @@ public final class SoulKeysProfileStore {
                 : value.optInt("borderRadius", SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS);
         String borderColor = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR
                 : value.optString("borderColor", SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR);
+        if (value != null && !value.has("borderScope")) {
+            if (!"custom".equals(preset)) {
+                border = SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH;
+                borderScope = SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE;
+                borderOpacity = SoulKeysModeLinePresets.DEFAULT_BORDER_OPACITY;
+                borderInset = SoulKeysModeLinePresets.DEFAULT_BORDER_INSET;
+                borderRadius = SoulKeysModeLinePresets.DEFAULT_BORDER_RADIUS;
+                borderColor = SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR;
+            } else {
+                border = 0;
+                borderScope = "none";
+            }
+        }
+        if (!"row".equals(borderScope) && !"components".equals(borderScope)
+                && !"none".equals(borderScope)) {
+            borderScope = SoulKeysModeLinePresets.DEFAULT_BORDER_SCOPE;
+        }
         if (!"accent".equals(borderColor) && !"muted".equals(borderColor)
                 && !"text".equals(borderColor)) {
             borderColor = SoulKeysModeLinePresets.DEFAULT_BORDER_COLOR;
