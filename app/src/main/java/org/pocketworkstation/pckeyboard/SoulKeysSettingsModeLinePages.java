@@ -341,7 +341,7 @@ final class SoulKeysSettingsModeLinePages {
                 "Every component is a real keyboard key. The row starts at normal typing-key height and can grow up to 180%.");
         addStepper(section, "Row width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
         addStepper(section, "Key height", SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
-                100, 180, 5, SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE, "% of typing key");
+                100, 180, 5, SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE, "%");
         addStepper(section, "Component gap", SoulKeysModeLinePresets.GAP_KEY, 0, 14, 1, 7, " dp");
         addStepper(section, "Corner radius", SoulKeysModeLinePresets.RADIUS_KEY, 0, 16, 1, 8, " dp");
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
