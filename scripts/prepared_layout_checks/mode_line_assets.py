@@ -135,7 +135,7 @@ for marker in (
     'prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")',
     'prefs.getBoolean("soulkeys_reduce_motion", false)',
     "postInvalidateOnAnimation()",
-    "soulkeys_mode_line_text_scale",
+    "SoulKeysModeLinePresets.TEXT_SCALE_KEY",
     "drawSuggestions(",
     "drawGlobe(",
     "segmentPath(segment, corner, isFirst, isLast, shape)",
