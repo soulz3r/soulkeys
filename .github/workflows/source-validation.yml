@@ -33,8 +33,8 @@ jobs:
         if: github.ref_name == '0.0.8.8' || github.head_ref == '0.0.8.8'
         shell: bash
         run: |
-          printf '0.0.8.8\\n' > "$RUNNER_TEMP/soulkeys-ci-version"
-          printf 'SOULKEYS_VERSION_FILE=%s\\n' "$RUNNER_TEMP/soulkeys-ci-version" >> "$GITHUB_ENV"
+          printf '0.0.8.8\n' > "$RUNNER_TEMP/soulkeys-ci-version"
+          printf 'SOULKEYS_VERSION_FILE=%s\n' "$RUNNER_TEMP/soulkeys-ci-version" >> "$GITHUB_ENV"
 
       - name: Validate branch and version
         id: validate
@@ -51,7 +51,7 @@ jobs:
           fi
           bash scripts/check-build-ref.sh "$VERSION_NAME" "$BUILD_REF"
           bash scripts/test-version.sh
-          printf 'apk_name=%s\\n' "$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
+          printf 'apk_name=%s\n' "$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
 
       - name: Validate shell and Python sources
         run: |
