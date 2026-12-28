@@ -16,6 +16,7 @@ public final class SoulKeysModeLineActions {
         OPEN_ENGINE_SETTINGS("open_engine_settings", "Open editing behaviour settings"),
         OPEN_MODE_LINE_SETTINGS("open_mode_line_settings", "Open mode-line settings"),
         OPEN_APPEARANCE_SETTINGS("open_appearance_settings", "Open appearance settings"),
+        TOGGLE_LAYOUT("toggle_layout", "Switch Standard / Terminal layout"),
         OPEN_KEYBOARD_PICKER("open_keyboard_picker", "Open Android keyboard picker");
 
         public final String id;
@@ -53,8 +54,19 @@ public final class SoulKeysModeLineActions {
         case MODE:
         case ENGINE:
             return Action.SWITCH_EDITOR_ENGINE;
+        case STATUS:
+        case SELECTION:
+        case SEARCH:
+        case PREFIX:
+            return Action.OPEN_ENGINE_SETTINGS;
         case LAYOUT:
-            return Action.OPEN_LAYOUT_SETTINGS;
+            return Action.TOGGLE_LAYOUT;
+        case DETAIL:
+        case CUSTOM:
+            return Action.OPEN_MODE_LINE_SETTINGS;
+        case POSITION:
+        case MODIFIERS:
+            return Action.OPEN_KEYBOARD_SETTINGS;
         default:
             return Action.NONE;
         }
