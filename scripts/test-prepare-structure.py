@@ -356,15 +356,23 @@ for adapter_contract in (
 if "if (!isValid(current)" in vim_android_adapter_source:
     fail("Vim Android editor must qualify snapshot validation through its interface")
 
-motion_base_source = (JAVA_SOURCE / "SoulKeysMotionDrawingBase.java").read_text(
+motion_catalog_source = (JAVA_SOURCE / "SoulKeysInteractionMotion.java").read_text(
     encoding="utf-8")
 for helper in (
-        "protected long pressDownDuration(String selectedStyle)",
-        "protected long pressUpDuration(String selectedStyle)",
-        "protected long popupEntryDuration(String selectedStyle)",
-        "protected long popupExitDuration(String selectedStyle)"):
-    if helper not in motion_base_source:
-        fail("motion interaction renderer is missing shared helper: " + helper)
+        "public static long pressDurationMillis(String style, boolean pressing)",
+        "public static long popupEntryDurationMillis(String style)",
+        "public static long popupExitDurationMillis(String style)"):
+    if helper not in motion_catalog_source:
+        fail("shared motion catalog is missing duration helper: " + helper)
+
+for filename in ("SoulKeysMotionDemoView.java", "SoulKeysMotionInteractionRenderer.java"):
+    renderer_source = (JAVA_SOURCE / filename).read_text(encoding="utf-8")
+    for helper in (
+            "pressDurationMillis(",
+            "popupEntryDurationMillis(",
+            "popupExitDurationMillis("):
+        if "SoulKeysInteractionMotion." + helper not in renderer_source:
+            fail(filename + " must use shared duration helper: " + helper)
 
 settings_activity_source = (JAVA_SOURCE / "SoulKeysSettingsActivity.java").read_text(
     encoding="utf-8")
