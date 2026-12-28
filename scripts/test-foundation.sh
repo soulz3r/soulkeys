@@ -11,6 +11,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   -d "$TEST_DIR" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysInteractionMotion.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresets.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentity.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCharacterPanel.java" \
