@@ -261,21 +261,13 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 display.rightComponents(), unit, scale, accentColor, hintColor,
                 theme, display.separators());
 
-        boolean hasLeft = leftNatural > 0.0f;
-        boolean hasCenter = centerNatural > 0.0f;
-        boolean hasRight = rightNatural > 0.0f;
-        float sideLimit = hasCenter ? 0.36f : 0.48f;
-        if (!hasCenter && hasLeft != hasRight) sideLimit = 0.90f;
-        float leftWidth = hasLeft
-                ? Math.min(leftNatural, contentWidth * sideLimit) : 0.0f;
-        float rightWidth = hasRight
-                ? Math.min(rightNatural, contentWidth * sideLimit) : 0.0f;
-
-        float centerLeft = contentLeft + leftWidth;
-        float centerRight = contentRight - rightWidth;
-        if (hasCenter && hasLeft) centerLeft += regionalGap;
-        if (hasCenter && hasRight) centerRight -= regionalGap;
-        float centerWidth = Math.max(0.0f, centerRight - centerLeft);
+        SoulKeysModeLine.SectionLayout sectionLayout =
+                SoulKeysModeLine.layoutSections(contentLeft, contentRight,
+                        leftNatural, centerNatural, rightNatural, regionalGap);
+        float leftWidth = sectionLayout.leftWidth;
+        float centerLeft = sectionLayout.centerLeft;
+        float centerWidth = sectionLayout.centerWidth;
+        float rightWidth = sectionLayout.rightWidth;
 
         canvas.save();
         String[] hitIds = new String[display.components().size()];
