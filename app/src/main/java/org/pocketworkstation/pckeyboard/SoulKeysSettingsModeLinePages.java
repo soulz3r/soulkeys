@@ -63,6 +63,7 @@ final class SoulKeysSettingsModeLinePages {
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page)) {
             addMotion(root);
         }
+        host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
     }
 
     private String modeLinePageTitle(String page) {
