@@ -14,6 +14,11 @@
 - Add the same pinned-preview host for appearance, motion and character-preview style pages. Page caching preserves each page's preview across navigation.
 - Scale settings typography against the current display's available dimensions while leaving Android dp touch-target dimensions intact. Let long option labels wrap and allow palette tiles to grow instead of clipping inside fixed-height parents.
 - Add prepared-source checks for the new page routes, sticky-preview lifecycle, responsive typography and dynamic text layout.
+- Add one shared outline around the complete visible Left / Center / Right mode-line, with selectable whole-row, per-component or no-border modes plus width, opacity, inset and color controls.
+- Add independent per-component label override, text scale, horizontal inset, text color and font-weight settings.
+- Expand the Right panel with its own component gap and edge inset, cursor position formats, globe-only / code-only / combined language display, globe scale and optional section divider.
+- Apply right-panel geometry to the live keyboard layout and pinned preview; retain the keyboard background as the mode-line surface.
+- Preserve the new border, component and right-panel options in named mode-line profiles and Settings backup/restore.
 
 ## 0.0.8.7 — Configurable mode-line system (development, not released)
 
