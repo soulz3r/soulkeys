@@ -187,6 +187,8 @@ public final class SoulKeysProfileStore {
         value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
         value.put("customText", preferences.getString(
                 SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
+        value.put("actions", SoulKeysModeLineActions.normalizeStorage(
+                preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, "")));
         return value;
     }
 
@@ -258,6 +260,8 @@ public final class SoulKeysProfileStore {
         String animation = value == null ? "glow" : value.optString("animation", "glow");
         String customText = value == null ? ""
                 : value.optString("customText", "");
+        String actions = value == null ? ""
+                : value.optString("actions", "");
         if ("phosphor".equals(preset)
                 && "brand,mode,status,detail,suggestions,position,language".equals(visible)) {
             order = SoulKeysModeLineConfig.DEFAULT_ORDER;
@@ -284,6 +288,8 @@ public final class SoulKeysProfileStore {
                         Math.max(50, Math.min(150, animationSpeed)))
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, animation)
                 .putString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, customText)
+                .putString(SoulKeysModeLineActions.STORAGE_KEY,
+                        SoulKeysModeLineActions.normalizeStorage(actions))
                 .apply();
     }
 
