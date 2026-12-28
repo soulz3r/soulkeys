@@ -121,18 +121,15 @@ final class SoulKeysModeLineKeyRenderer {
                 && (borderWidth > 0 || "outline".equals(surface))) {
             rim.setColor(borderColor);
             rim.setAlpha(borderOpacity * 255 / 100);
-            float inset = Math.max(0.5f * unit, rimWidth * 0.5f);
-            float leftArc = isFirst ? corner : 0.0f;
-            float rightArc = isLast ? corner : 0.0f;
-            canvas.drawLine(leftArc, inset, key.width - rightArc, inset, rim);
-            canvas.drawLine(leftArc, key.height - inset,
-                    key.width - rightArc, key.height - inset, rim);
-            if (isFirst) {
-                canvas.drawLine(inset, corner, inset, key.height - corner, rim);
-            }
-            if (isLast) {
-                canvas.drawLine(key.width - inset, corner,
-                        key.width - inset, key.height - corner, rim);
+            float borderStroke = Math.max(0.7f * unit, Math.max(1, borderWidth) * unit);
+            rim.setStrokeWidth(borderStroke);
+            RectF componentBorder = new RectF(segment);
+            componentBorder.inset(borderStroke * 0.5f + borderInset * unit,
+                    borderStroke * 0.5f + borderInset * unit);
+            if (componentBorder.width() > 0.0f && componentBorder.height() > 0.0f) {
+                Path outline = segmentPath(componentBorder,
+                        Math.max(0.0f, corner - borderInset * unit), true, true, shape);
+                canvas.drawPath(outline, rim);
             }
         } else if ("row".equals(borderScope) && borderWidth > 0 && lastDrawn) {
             RectF fullRow = new RectF(panelLeft, panelTop, panelRight, panelBottom);
