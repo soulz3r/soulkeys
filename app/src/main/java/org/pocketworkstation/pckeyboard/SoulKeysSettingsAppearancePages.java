@@ -396,7 +396,8 @@ final class SoulKeysSettingsAppearancePages {
             addAppearancePreview(root);
             LinearLayout typography = host.section(root, "PRIMARY KEY LABELS",
                     "Choose the typeface used for key legends. System preserves platform symbol fallback.");
-            host.addToggle(typography, "Show primary key labels", "soulkeys_key_labels_visible", true);
+            host.addToggle(typography, "Show primary key labels",
+                    "Hide the main character legend on every key.", "soulkeys_key_labels_visible", true);
             host.addOptionTiles(typography, "soulkeys_key_font", "system",
                     new String[] {"system", "sans", "serif", "monospace"},
                     new String[] {"System", "Sans", "Serif", "Monospace"});
@@ -425,7 +426,8 @@ final class SoulKeysSettingsAppearancePages {
             addAppearancePreview(root);
             LinearLayout hints = host.section(root, "SECONDARY LEGENDS",
                     "Small shift and alternate characters can use their own type, weight, color and alignment.");
-            host.addToggle(hints, "Show secondary legends", "soulkeys_hint_visible", true);
+            host.addToggle(hints, "Show secondary legends",
+                    "Hide the small alternate and corner legends.", "soulkeys_hint_visible", true);
             host.addOptionTiles(hints, "soulkeys_hint_font", "system",
                     new String[] {"system", "sans", "serif", "monospace"},
                     new String[] {"System", "Sans", "Serif", "Monospace"});
