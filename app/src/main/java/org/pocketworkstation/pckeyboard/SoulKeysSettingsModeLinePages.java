@@ -150,9 +150,15 @@ final class SoulKeysSettingsModeLinePages {
         labels[0] = "Use default · "
                 + SoulKeysModeLineActions.defaultFor(component).label;
         int selectedIndex = 0;
-        for (int i = 0; i < actions.length; i++) {
-            labels[i + 1] = actions[i].label;
-            if (actions[i] == current) selectedIndex = i + 1;
+        if (current != SoulKeysModeLineActions.defaultFor(component)) {
+            for (int i = 0; i < actions.length; i++) {
+                labels[i + 1] = actions[i].label;
+                if (actions[i] == current) selectedIndex = i + 1;
+            }
+        } else {
+            for (int i = 0; i < actions.length; i++) {
+                labels[i + 1] = actions[i].label;
+            }
         }
         new AlertDialog.Builder(host)
                 .setTitle("Tap action · " + modeLineComponentLabel(component))
