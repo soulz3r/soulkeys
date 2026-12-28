@@ -14,6 +14,8 @@ final class SoulKeysKeyPressPreviewRenderer {
     private final Paint effect = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bounds = new RectF();
+    private final RectF outlineBounds = new RectF();
+    private final RectF pulseBounds = new RectF();
 
     SoulKeysKeyPressPreviewRenderer(SoulKeysSettingsActivity host) {
         this.host = host;
@@ -22,13 +24,13 @@ final class SoulKeysKeyPressPreviewRenderer {
     }
 
     void draw(Canvas canvas, String theme, float width, float height,
-            float progress, String keyClass, String keyLabel) {
+            float progress, SoulKeysKeyStyleOverrides.Style keyStyle,
+            String keyClass, String keyLabel) {
+        if (keyStyle == null) return;
         android.content.SharedPreferences prefs = host.settingsPreferences();
-        SoulKeysKeyStyleOverrides.Style keyStyle =
-                SoulKeysKeyStyleOverrides.snapshot(prefs).resolve(keyClass, keyLabel);
         String animation = keyStyle.pressAnimation;
         long down = SoulKeysInteractionMotion.pressDurationMillis(animation, true);
-        long hold = 170L;
+        long hold = 180L;
         long up = SoulKeysInteractionMotion.pressDurationMillis(animation, false);
         long total = Math.max(1L, down + hold + up);
         long elapsed = Math.round(clamp(progress) * total);
@@ -101,10 +103,10 @@ final class SoulKeysKeyPressPreviewRenderer {
         if (keyStyle.borderWidth > 0) {
             border.setColor(keyStyle.borderColor);
             border.setStrokeWidth(host.dp(keyStyle.borderWidth));
-            RectF outline = new RectF(bounds);
+            outlineBounds.set(bounds);
             float inset = host.dp(keyStyle.borderWidth) * 0.5f;
-            outline.inset(inset, inset);
-            canvas.drawRoundRect(outline, Math.max(0.0f, radius - inset),
+            outlineBounds.inset(inset, inset);
+            canvas.drawRoundRect(outlineBounds, Math.max(0.0f, radius - inset),
                     Math.max(0.0f, radius - inset), border);
         }
 
@@ -112,15 +114,15 @@ final class SoulKeysKeyPressPreviewRenderer {
             int passes = frame.glow > 0.62f ? 3 : 1;
             effect.setColor(keyStyle.pressColor);
             for (int i = 0; i < passes; i++) {
-                RectF pulse = new RectF(bounds);
+                pulseBounds.set(bounds);
                 float spread = (frame.glow * 2.4f + frame.ripple * 3.2f
                         + i * 1.25f) * intensity * density;
-                pulse.inset(-density - spread, -density - spread);
+                pulseBounds.inset(-density - spread, -density - spread);
                 effect.setAlpha(Math.max(0, Math.min(190, Math.round(150.0f
                         * Math.max(frame.glow, frame.ripple * 0.65f)
                         * intensity * (1.0f - i * 0.22f)))));
                 effect.setStrokeWidth(density * Math.max(0.5f, 1.5f - i * 0.28f));
-                canvas.drawRoundRect(pulse, radius + density + spread,
+                canvas.drawRoundRect(pulseBounds, radius + density + spread,
                         radius + density + spread, effect);
             }
         }
