@@ -79,7 +79,8 @@ final class SoulKeysSettingsUiComponents {
         android.util.DisplayMetrics metrics = host.getResources().getDisplayMetrics();
         float density = metrics.density > 0.0f ? metrics.density : 1.0f;
         float shortestSideDp = Math.min(metrics.widthPixels, metrics.heightPixels) / density;
-        return Math.max(0.86f, Math.min(1.16f, shortestSideDp / 392.0f));
+        float widthScale = shortestSideDp / 400.0f;
+        return Math.max(0.80f, Math.min(1.12f, widthScale));
     }
 
     int dp(float value) {
@@ -152,6 +153,12 @@ final class SoulKeysSettingsUiComponents {
         view.setText(value);
         view.setTextSize(sp(size));
         view.setTextColor(color);
+        view.setIncludeFontPadding(true);
+        view.setHorizontallyScrolling(false);
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            view.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY);
+            view.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NORMAL);
+        }
         return view;
     }
 
@@ -188,6 +195,9 @@ final class SoulKeysSettingsUiComponents {
         button.setText(label);
         button.setTextSize(sp(14));
         button.setAllCaps(false);
+        button.setMaxLines(2);
+        button.setHorizontallyScrolling(false);
+        button.setGravity(Gravity.CENTER);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         styleSettingsButton(button, primary, 13);
         button.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -202,6 +212,8 @@ final class SoulKeysSettingsUiComponents {
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(14), dp(13), dp(14), dp(13));
         card.setBackground(surface(panelColor(), 18));
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
         card.setFocusable(true);
         card.setClickable(true);
         card.setContentDescription(title + ". " + detail + ". " + summary);
@@ -285,6 +297,10 @@ final class SoulKeysSettingsUiComponents {
             tile.setAllCaps(false);
             tile.setTextSize(sp(13));
             tile.setText(label + (selected ? "  ✓" : ""));
+            tile.setMaxLines(3);
+            tile.setHorizontallyScrolling(false);
+            tile.setGravity(Gravity.CENTER);
+            tile.setIncludeFontPadding(true);
             optionButtons[i] = tile;
             host.styleSettingsButton(tile, selected, 12);
             tile.setMinHeight(host.dp(52));
@@ -307,14 +323,15 @@ final class SoulKeysSettingsUiComponents {
                 }
             });
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
-                    0, host.dp(54), 1.0f);
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
             tileParams.leftMargin = host.dp(3);
             tileParams.rightMargin = host.dp(3);
             row.addView(tile, tileParams);
         }
         if (values.length % 2 != 0 && row != null) {
             View spacer = new View(host);
-            row.addView(spacer, new LinearLayout.LayoutParams(0, host.dp(54), 1.0f));
+            row.addView(spacer, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
         }
     }
 }
