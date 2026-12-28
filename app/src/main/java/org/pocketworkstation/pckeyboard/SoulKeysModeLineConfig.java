@@ -21,7 +21,7 @@ public final class SoulKeysModeLineConfig {
     public static final String DEFAULT_ORDER =
             "mode,status,engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,language";
     public static final String DEFAULT_VISIBLE =
-            "mode,status,position";
+            "mode,status,prefix,search,selection,suggestions,position,language";
     public static final String DEFAULT_LEFT =
             "mode,status,engine,layout,detail,selection,modifiers,custom,brand";
     public static final String DEFAULT_CENTER = "prefix,search,suggestions";
@@ -113,6 +113,7 @@ public final class SoulKeysModeLineConfig {
                 if (id != null) visible.add(id);
             }
         }
+        visible.add(SoulKeysModeLine.ComponentId.LANGUAGE);
         return new SoulKeysModeLineConfig(order, visible, density, alignment,
                 SoulKeysModeLineSections.migrateLegacyOrder(encode(order)));
     }
@@ -135,6 +136,7 @@ public final class SoulKeysModeLineConfig {
                 if (id != null) visible.add(id);
             }
         }
+        visible.add(SoulKeysModeLine.ComponentId.LANGUAGE);
         return new SoulKeysModeLineConfig(flatten(sections), visible, density,
                 DEFAULT_ALIGNMENT, sections);
     }
@@ -222,7 +224,8 @@ public final class SoulKeysModeLineConfig {
     }
 
     public boolean isVisible(SoulKeysModeLine.ComponentId id) {
-        return id != null && visible.contains(id);
+        return id == SoulKeysModeLine.ComponentId.LANGUAGE
+                || (id != null && visible.contains(id));
     }
 
     public int density() {
@@ -241,7 +244,8 @@ public final class SoulKeysModeLineConfig {
 
     public SoulKeysModeLineConfig withVisibility(
             SoulKeysModeLine.ComponentId id, boolean enabled) {
-        if (id == null || visible.contains(id) == enabled) return this;
+        if (id == null || id == SoulKeysModeLine.ComponentId.LANGUAGE
+                || visible.contains(id) == enabled) return this;
         HashSet<SoulKeysModeLine.ComponentId> updated =
                 new HashSet<SoulKeysModeLine.ComponentId>(visible);
         if (enabled) updated.add(id);
@@ -271,7 +275,7 @@ public final class SoulKeysModeLineConfig {
     public String visibilityStorage() {
         StringBuilder result = new StringBuilder();
         for (SoulKeysModeLine.ComponentId id : order) {
-            if (visible.contains(id)) {
+            if (id == SoulKeysModeLine.ComponentId.LANGUAGE || visible.contains(id)) {
                 if (result.length() > 0) result.append(',');
                 result.append(id.key);
             }
