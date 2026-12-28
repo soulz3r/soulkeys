@@ -124,10 +124,16 @@ public final class SoulKeysPreviewSettings {
             return oneOf(value, "rounded", "rounded", "pill", "square", "keycap");
         if ("soulkeys_preview_position".equals(key))
             return oneOf(value, "above_key", "above_key", "centered");
-        if ("soulkeys_preview_entry_animation".equals(key)
-                || "soulkeys_preview_exit_animation".equals(key))
-            return oneOf(value, defaultString(key, p),
-                    "bounce", "soft", "elastic", "fade", "slide", "off");
+        if ("soulkeys_preview_entry_animation".equals(key)) {
+            String migrated = "slide".equals(value) ? "slide-left" : value;
+            return oneOf(migrated, defaultString(key, p),
+                    withOff(SoulKeysInteractionMotion.popupEntryStyles()));
+        }
+        if ("soulkeys_preview_exit_animation".equals(key)) {
+            String migrated = "slide".equals(value) ? "slide-left" : value;
+            return oneOf(migrated, defaultString(key, p),
+                    withOff(SoulKeysInteractionMotion.popupExitStyles()));
+        }
         if ("soulkeys_preview_easing".equals(key))
             return oneOf(value, "system", "system", "decelerate", "accelerate",
                     "bounce", "overshoot", "linear");
@@ -135,6 +141,12 @@ public final class SoulKeysPreviewSettings {
                 || "soulkeys_preview_exit_direction".equals(key))
             return oneOf(value, "up", "up", "down", "left", "right", "center");
         return defaultString(key, p);
+    }
+
+    private static String[] withOff(String[] styles) {
+        String[] result = java.util.Arrays.copyOf(styles, styles.length + 1);
+        result[styles.length] = "off";
+        return result;
     }
 
     private static int clamp(int value, int min, int max) {
