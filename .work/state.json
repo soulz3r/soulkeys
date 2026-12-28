@@ -3,7 +3,7 @@
   "repository": "soulz3r/soulkeys",
   "authorized_branch": "0.0.8.8",
   "public_version_ceiling": "0.1.0",
-  "current_public_version": "0.0.8.7",
+  "current_public_version": "0.0.8.6",
   "status": "active_development",
   "requested_duration_hours": 12,
   "started_at": "2026-12-28T00:25:44+06:00",
@@ -21,5 +21,7 @@
     "Do not claim the target was met unless elapsed time is known.",
     "Physical-device testing must be performed on an actual device and reported separately.",
     "Branch 0.0.8.8 is a development branch based on 0.0.8.7; VERSION remains 0.0.8.7 until an explicitly approved release-ready version bump."
-  ]
+  ],
+  "branch_version": "0.0.8.8",
+  "release_status": "development_not_released"
 }
