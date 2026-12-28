@@ -53,6 +53,7 @@ for marker in (
     "contentLeft + alignmentOffset",
     "globeCenterX",
     "The globe is a fixed action, independent of the optional language label.",
+    "SoulKeysModeLineActions.resolve(actionOverrides)",
     "SoulKeysModeLineActions.actionFor",
     "new SoulKeysModeLine.HitTarget",
     "key.soulKeysModeLineHitTargets",
