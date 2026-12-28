@@ -372,7 +372,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             }
             if (clickable) {
                 hitTargets.add(new SoulKeysModeLine.HitTarget(
-                        component.id, key.x + cursorX, key.x + cursorX + width));
+                        component.id, key.x + paddingLeft + cursorX,
+                        key.x + paddingLeft + cursorX + width));
             }
             cursorX += width + gap;
         }
