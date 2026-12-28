@@ -29,6 +29,7 @@ public final class SoulKeysKeyboardSettings {
     };
 
     public static final String[] BOOLEAN_KEYS = {
+        "soulkeys_key_labels_visible", "soulkeys_hint_visible",
         "soulkeys_sound_characters", "soulkeys_sound_space",
         "soulkeys_sound_delete", "soulkeys_sound_enter",
         "soulkeys_sound_modifiers", "soulkeys_sound_function"
