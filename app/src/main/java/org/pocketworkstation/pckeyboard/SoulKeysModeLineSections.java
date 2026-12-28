@@ -236,6 +236,12 @@ public final class SoulKeysModeLineSections {
         return result;
     }
 
+    private static boolean contains(
+            List<SoulKeysModeLine.ComponentId> values,
+            SoulKeysModeLine.ComponentId id) {
+        return values != null && values.contains(id);
+    }
+
     private static void appendUnique(
             List<SoulKeysModeLine.ComponentId> target,
             List<SoulKeysModeLine.ComponentId> source,
