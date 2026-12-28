@@ -135,6 +135,9 @@ public final class SoulKeysSettingsBackup {
             if (values.has(key) && !values.isNull(key)) {
                 String value = values.optString(key, null);
                 if (value != null) {
+                    if (SoulKeysModeLineActions.STORAGE_KEY.equals(key)) {
+                        value = SoulKeysModeLineActions.normalizeStorage(value);
+                    }
                     editor.putString(key, value);
                     imported++;
                 }
