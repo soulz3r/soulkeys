@@ -2,24 +2,25 @@
 
 ## Current checkpoint
 
-- State: release candidate prepared, pending local and physical-device acceptance
+- State: updated release candidate prepared, pending workflow installation, local and physical-device acceptance
 - Authorized branch: `0.0.8.8`
 - Latest published pre-release: `0.0.8.6`
 - Branch VERSION: `0.0.8.8` (candidate, not released)
 - Android versionCode: `8008`
 - Public version ceiling: `0.1.0`
 - Current task: `0.0.8.8` release acceptance
-- Implementation status: section-based mode-line layout, borderless default, full-row/per-component border options, component tuning, right-panel controls, pinned responsive Settings previews, profile/backup persistence, release checklist and signed prerelease workflow are committed.
-- Verification status: source-level consistency checks were performed, but no local FreeBSD build or physical-device acceptance has been performed. The release tag has not been created and no APK has been published.
-- Next action: follow `RELEASING.md` on the FreeBSD PC, pass `./scripts/test-local.sh`, test the candidate APK on the Realme C71, then create and push `v0.0.8.8`. Begin the actual keyboard customization system on `0.0.8.9` after the prerelease is published.
+- Implementation status: section-based mode-line layout, minimal Neovim default, enabled muted whole-row border (1 dp / 65% opacity / 6 dp radius), per-component and Off options, component tuning, right-panel controls, pinned responsive Settings previews, profile/backup persistence, migration and release checklist are committed. Release workflow is prepared on the feature branch and requires a workflow-only PR to `main`.
+- Verification status: source-level consistency checks were performed, but no local FreeBSD build or physical-device acceptance has been performed. Tag `v0.0.8.8` was pushed prematurely to the pre-border-update commit; no GitHub Release exists because the workflow was absent from the default branch. The tag must be replaced only after all release gates pass.
+- Next action: merge the workflow-only PR to `main`, pull the updated `0.0.8.8` branch, pass `./scripts/test-local.sh`, test the candidate APK on the Realme C71, verify signing secrets, then replace the premature tag and trigger the prerelease. Begin keyboard customization on `0.0.8.9` only after publication.
 
 ## 2026-12-28 — 0.0.8.8 release-candidate preparation
 
-- Changed new presets and the Neovim default to borderless. Added a one-time migration that removes the previous preset-applied outline while preserving an explicitly customized border.
 - Added release identity and acceptance files for version 0.0.8.8 / versionCode 8008, plus the signed tag-triggered prerelease workflow.
 - Removed the stale CI workaround that treated the tracked 0.0.8.8 branch as version 0.0.8.7.
-- Rewrote `RELEASING.md` for the exact candidate, local FreeBSD gates and physical-device acceptance.
-- Release remains blocked on the user's local automated build and physical-device acceptance. No tag, APK, public release or merge to `main` has been created.
+- Added the muted enabled whole-row border default (1 dp, 65% opacity, muted palette color) and an independent 6 dp border-radius setting. Updated live rendering, pinned preview, preset application, one-time migration for old borderless defaults, profiles, backup/restore, and host regression coverage.
+- Updated prepared-source assertions and release documentation for the bordered default, separate radius, default-branch workflow PR, premature tag recovery and signing-secret checks.
+- Tag `v0.0.8.8` exists but points to the pre-border-update commit. GitHub has no Release for it because the workflow is missing from `main`. A workflow-only PR to `main` is the required infrastructure fix.
+- Release remains blocked on merging that PR, local FreeBSD automated build, physical-device acceptance and confirmation of the existing signing secrets. No APK was built in this session.
 
 ## 2026-12-28 — Mode-line border and panel refinement
 
