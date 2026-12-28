@@ -244,9 +244,9 @@ public final class SoulKeysModeLine {
             status = "MARK";
         }
 
-        String label = "STANDARD";
-        if ("readline".equals(mode)) label = "READLINE";
-        else if ("emacs".equals(mode)) label = "EMACS";
+        String label = "STD";
+        if ("readline".equals(mode)) label = "RL";
+        else if ("emacs".equals(mode)) label = "EM";
         else if ("vim".equals(mode)) label = "VIM";
         Display display = new Display(label, status, detail,
                 restricted || terminalOwned ? "" : cursorPosition,

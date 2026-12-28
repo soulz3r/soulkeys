@@ -1,15 +1,16 @@
 ## 0.0.8.7 — Configurable mode-line system (development)
 
-- Replace the old status-strip fields with immutable, stable-identity mode-line components and an explicit display snapshot.
-- Render a modern, responsive status surface on the dedicated seventh row across Terminal, Standard QWERTY and symbol layouts.
-- Keep SoulKeys identity, editing mode, live command state, context, cursor position and language as independent components.
-- Move the language/globe control to the far right; tap cycles enabled input languages or opens the language selector, while hold opens Android's system keyboard picker.
-- Remove the Spacebar mode-line layout and migrate its obsolete preference from profile storage and backup/restore.
-- Preserve privacy-aware status data: restricted fields and terminal-owned input never expose editor contents.
-- Add real Settings controls for component visibility, ordering, left/center/right alignment, row density and reset-to-defaults.
-- Render the configured component list with priority-aware overflow while keeping the globe action fixed at the trailing edge.
-- Persist mode-line settings per named profile and include them in JSON settings backup/restore.
-- Add regression coverage for config parsing, malformed values, privacy, profiles and prepared-source integration.
+- Replace the flat status strip with an immutable component model and three independently anchored, ordered regions: left, center and right.
+- Set the default to a restrained status line: compact engine indicator and conditional status on the left, an empty center, and cursor position plus the language/globe control on the right.
+- Add six real configuration presets: Soul Minimal, Neovim Classic, Lualine, Terminal, Developer and Bare. All presets share the same renderer.
+- Add controls to show or hide each component, reorder it within a region, move it between regions, choose its tap action, and configure custom text.
+- Add optional separators and compact, balanced or spacious density. Decorative effects remain absent from the default.
+- Replace priority-based component eviction with region-local width allocation and text truncation. Components never jump into another region to make space.
+- Draw the language/globe control as a normal component with a real hit target. Tap preserves language cycling/selection; long-press preserves the Android system keyboard picker.
+- Add useful, rebindable actions for engine settings, mode-line settings, bindings, search, selection, go-to-line, modifier clearing and language switching.
+- Migrate legacy flat-order preferences and profile snapshots into the new regions. Include region, action, separator, custom-text and layout-version values in profile and settings backup/restore.
+- Keep status data privacy-aware and provide engine-specific binding views for Standard, Readline, Emacs and Vim.
+- Expand host-JVM regression coverage and prepared-source structural checks for the region model, migration, presets, action dispatch and renderer hit targets.
 
 ## 0.0.8.6 — Input reliability and editor compatibility (published GitHub pre-release)
 

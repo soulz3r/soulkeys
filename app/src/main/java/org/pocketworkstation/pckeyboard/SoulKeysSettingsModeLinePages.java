@@ -137,8 +137,7 @@ final class SoulKeysSettingsModeLinePages {
             if (text.length() > 0) text.append("  ");
             text.append(previewLabel(id));
         }
-        TextView label = host.text(text.length() == 0 ? "·" : text.toString(),
-                9, host.mutedColor());
+        TextView label = host.text(text.toString(), 9, host.mutedColor());
         label.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
         label.setGravity(region == 1 ? Gravity.CENTER : (region == 2
                 ? Gravity.RIGHT | Gravity.CENTER_VERTICAL : Gravity.LEFT | Gravity.CENTER_VERTICAL));
@@ -198,27 +197,27 @@ final class SoulKeysSettingsModeLinePages {
             Button up = host.action("↑", false, view ->
                     saveModeLineConfig(currentModeLineConfig().move(componentId, -1)));
             up.setEnabled(componentIndex > 0);
-            row.addView(up, new LinearLayout.LayoutParams(host.dp(32), host.dp(34)));
+            row.addView(up, new LinearLayout.LayoutParams(host.dp(32), host.dp(40)));
 
             Button down = host.action("↓", false, view ->
                     saveModeLineConfig(currentModeLineConfig().move(componentId, 1)));
             down.setEnabled(componentIndex + 1 < ids.size());
             LinearLayout.LayoutParams downParams = new LinearLayout.LayoutParams(
-                    host.dp(32), host.dp(34));
+                    host.dp(32), host.dp(40));
             downParams.leftMargin = host.dp(3);
             row.addView(down, downParams);
 
             Button move = host.action("Move", false, view ->
                     showRegionPicker(componentId));
             LinearLayout.LayoutParams moveParams = new LinearLayout.LayoutParams(
-                    host.dp(54), host.dp(34));
+                    host.dp(50), host.dp(40));
             moveParams.leftMargin = host.dp(3);
             row.addView(move, moveParams);
 
             Button action = host.action("Tap: " + actionLabel(config.action(id)), false,
                     view -> showActionPicker(componentId));
             LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                    host.dp(104), host.dp(34));
+                    host.dp(92), host.dp(40));
             actionParams.leftMargin = host.dp(3);
             row.addView(action, actionParams);
 
@@ -289,14 +288,14 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private String actionLabel(String action) {
-        if ("open_mode_line_settings".equals(action)) return "Mode-line settings";
-        if ("open_engine_settings".equals(action)) return "Editor engine settings";
-        if ("show_bindings".equals(action)) return "Show key bindings";
-        if ("start_search".equals(action)) return "Start search";
-        if ("toggle_selection".equals(action)) return "Toggle selection mark";
-        if ("goto_line".equals(action)) return "Go to line";
-        if ("clear_modifiers".equals(action)) return "Clear modifiers";
-        if ("cycle_language".equals(action)) return "Next language";
+        if ("open_mode_line_settings".equals(action)) return "Settings";
+        if ("open_engine_settings".equals(action)) return "Engine";
+        if ("show_bindings".equals(action)) return "Bindings";
+        if ("start_search".equals(action)) return "Search";
+        if ("toggle_selection".equals(action)) return "Mark";
+        if ("goto_line".equals(action)) return "Go line";
+        if ("clear_modifiers".equals(action)) return "Clear mods";
+        if ("cycle_language".equals(action)) return "Next lang";
         return "No action";
     }
 

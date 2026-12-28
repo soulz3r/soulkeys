@@ -23,7 +23,7 @@ final class SoulKeysModeLineTest {
                 false, false, false, "Ln 4 · Col 12", "");
         check(SoulKeysModeLine.ComponentId.values().length == 12,
                 "the component registry exposes the complete mode-line component set");
-        check("READLINE".equals(display.label)
+        check("RL".equals(display.label)
                         && display.componentText(SoulKeysModeLine.ComponentId.BRAND).isEmpty()
                         && display.componentText(SoulKeysModeLine.ComponentId.STATUS).isEmpty(),
                 "minimal status line omits branding and an unhelpful READY status");
@@ -222,7 +222,7 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLine.Display searching = SoulKeysModeLine.describe(
                 "emacs", false, false, "", true, true, "needle",
                 false, false, false, "Ln 2 · Col 3", "HINTS");
-        check("EMACS".equals(searching.label)
+        check("EM".equals(searching.label)
                         && "REVERSE".equals(searching.hint)
                         && "needle".equals(searching.componentText(SoulKeysModeLine.ComponentId.SEARCH)),
                 "Emacs identity and reverse-search state are represented correctly");
