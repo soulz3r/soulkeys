@@ -89,7 +89,9 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
                 display, config, componentViewportWidth, mSoulKeysModeLineDensity,
                 preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100),
-                preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0));
+                preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0),
+                preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0),
+                preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         java.util.EnumMap<SoulKeysModeLine.ComponentId, SoulKeysModeLineLayout.Entry>
                 componentEntries =
                 new java.util.EnumMap<SoulKeysModeLine.ComponentId, SoulKeysModeLineLayout.Entry>(
