@@ -289,6 +289,6 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
     )
     base_text = base_text.replace(popup_fallback_anchor, popup_fallback_replacement)
 
-    # Animate the preview glyph itself so all six popup styles behave consistently.
+    # Animate the preview glyph itself so every popup motion style behaves consistently.
     # The motion helpers own popup entry, label handoff and delayed exit animation.
     return base_text
