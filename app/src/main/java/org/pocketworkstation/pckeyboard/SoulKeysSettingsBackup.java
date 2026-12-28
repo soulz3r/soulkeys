@@ -66,6 +66,7 @@ public final class SoulKeysSettingsBackup {
             SoulKeysModeLinePresets.OPACITY_KEY, SoulKeysModeLinePresets.TEXT_SCALE_KEY,
             SoulKeysModeLinePresets.BORDER_KEY,
             SoulKeysModeLinePresets.BORDER_OPACITY_KEY, SoulKeysModeLinePresets.BORDER_INSET_KEY,
+            SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
             SoulKeysModeLinePresets.RIGHT_GAP_KEY, SoulKeysModeLinePresets.RIGHT_INSET_KEY,
             SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY,
             SoulKeysModeLinePresets.ANIMATION_SPEED_KEY,
@@ -217,6 +218,7 @@ public final class SoulKeysSettingsBackup {
                     else if (SoulKeysModeLinePresets.BORDER_KEY.equals(key)) number = clamp(number, 0, 3);
                     else if (SoulKeysModeLinePresets.BORDER_OPACITY_KEY.equals(key)) number = clamp(number, 10, 100);
                     else if (SoulKeysModeLinePresets.BORDER_INSET_KEY.equals(key)) number = clamp(number, 0, 8);
+                    else if (SoulKeysModeLinePresets.BORDER_RADIUS_KEY.equals(key)) number = clamp(number, 0, 16);
                     else if (SoulKeysModeLinePresets.RIGHT_GAP_KEY.equals(key)) number = clamp(number, 0, 14);
                     else if (SoulKeysModeLinePresets.RIGHT_INSET_KEY.equals(key)) number = clamp(number, 0, 24);
                     else if (SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY.equals(key)) number = clamp(number, 70, 140);
