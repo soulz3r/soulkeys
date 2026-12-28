@@ -62,7 +62,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
 
 '''
     source = source.replace(draw_anchor, helper + draw_anchor)
-    color_anchor = "            paint.setAlpha(soulKeyLabelOpacity * 255 / 100);"
+    color_anchor = """            paint.setAlpha(soulPrefs.getBoolean("soulkeys_key_labels_visible", true)
+                    ? soulKeyStyle.labelOpacity * 255 / 100 : 0);"""
     if source.count(color_anchor) != 1:
         fail("Could not locate the renderer key-label setup for the mode-line branch")
     branch = r'''
