@@ -574,7 +574,6 @@ final class SoulKeysSettingsModeLinePages {
         addStepper(section, "Surface opacity", SoulKeysModeLinePresets.OPACITY_KEY, 20, 100, 5, 92, "%");
         addStepper(section, "Text scale", SoulKeysModeLinePresets.TEXT_SCALE_KEY, 75, 140, 5, 100, "%");
         addStepper(section, "Border width", SoulKeysModeLinePresets.BORDER_KEY, 0, 3, 1, 1, " dp");
-        addStepper(section, "Animation speed", SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 50, 150, 10, 100, "%");
     }
 
     private void addStepper(LinearLayout root, String label, String key,
@@ -639,9 +638,9 @@ final class SoulKeysSettingsModeLinePages {
                 "Choose how the mode-line panel separates from the keyboard. The minimal default uses the keyboard surface.");
         LinearLayout styles = new LinearLayout(host);
         styles.setOrientation(LinearLayout.HORIZONTAL);
-        String[] styleIds = {"flat", "solid", "outline", "glass"};
+        String[] styleIds = {"line", "solid", "outline", "glass"};
         String[] styleLabels = {"Flat", "Solid", "Outline", "Glass"};
-        String selectedStyle = host.prefs.getString(SoulKeysModeLinePresets.STYLE_KEY, "flat");
+        String selectedStyle = host.prefs.getString(SoulKeysModeLinePresets.STYLE_KEY, "line");
         for (int i = 0; i < styleIds.length; i++) {
             final String style = styleIds[i];
             Button choice = host.action(styleLabels[i], style.equals(selectedStyle), view -> {
@@ -660,6 +659,8 @@ final class SoulKeysSettingsModeLinePages {
     private void addMotion(LinearLayout root) {
         LinearLayout section = host.section(root, "LIVE MOTION",
                 "Effects animate continuously while the keyboard is visible. Choose Off to stop redraws.");
+        addStepper(section, "Animation speed", SoulKeysModeLinePresets.ANIMATION_SPEED_KEY,
+                50, 150, 10, 100, "%");
         String[] ids = {"none", "soft", "pulse", "glow", "breathe", "scan", "orbit", "ripple"};
         String[] labels = {"Off", "Soft", "Pulse", "Glow", "Breathe", "Scan", "Orbit", "Ripple"};
         String selected = host.prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none");
