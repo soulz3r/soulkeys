@@ -434,7 +434,11 @@ final class SoulKeysModeLineTest {
                 "narrow layout never extends beyond the configured row width");
 
         SoulKeysModeLineConfig centeredConfig = config
-                .withVisibility(SoulKeysModeLine.ComponentId.PREFIX, true);
+                .withVisibility(SoulKeysModeLine.ComponentId.PREFIX, true)
+                .withVisibility(SoulKeysModeLine.ComponentId.STATUS, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.SEARCH, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.SELECTION, false)
+                .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false);
         SoulKeysModeLine.Display centeredDisplay = display.with(
                 SoulKeysModeLine.ComponentId.PREFIX, "C-x")
                 .withConfiguration(centeredConfig);
@@ -475,7 +479,7 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineLayout.Result centerRight = SoulKeysModeLineLayout.arrange(
                 centeredDisplay, centerRightConfig, 420, 1.0f, 80, 0);
         SoulKeysModeLineLayout.Entry centerRightLast =
-                centerRight.find(SoulKeysModeLine.ComponentId.SELECTION);
+                centerRight.find(SoulKeysModeLine.ComponentId.PREFIX);
         int rightLaneEdge = centerRight.startX + centerRight.rowWidth
                 - Math.max(centerRight.leftWidth, centerRight.rightWidth);
         check(centerRightLast != null
