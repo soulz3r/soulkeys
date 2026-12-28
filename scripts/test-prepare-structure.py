@@ -599,7 +599,8 @@ for marker in ("soulKeysModeLineRegionNaturalWidth", "float compression",
     if marker not in mode_line_renderer:
         fail("mode-line regions must use content-sized lanes and local width fitting: " + marker)
 for marker in ("handleSoulKeysModeLineComponentAction", "cycle_language",
-               "show_bindings", "open_engine_settings"):
+               "show_bindings", "open_engine_settings", "open_settings",
+               "openSoulKeysSettingsHome"):
     if marker not in mode_line_actions:
         fail("mode-line component actions must be dispatched by the prepared IME: " + marker)
 if "priority" in mode_line_renderer:

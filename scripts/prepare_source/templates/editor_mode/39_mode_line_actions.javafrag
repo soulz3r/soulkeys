@@ -53,6 +53,14 @@
         return null;
     }
 
+    private void openSoulKeysSettingsHome() {
+        Intent settings = new Intent(this, SoulKeysSettingsActivity.class);
+        settings.putExtra(SoulKeysSettingsActivity.PAGE_EXTRA,
+                SoulKeysSettingsActivity.PAGE_HOME);
+        settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(settings);
+    }
+
     private void openSoulKeysModeLineSettings(boolean engineSettings) {
         Intent settings = new Intent(this, SoulKeysSettingsActivity.class);
         settings.putExtra(SoulKeysSettingsActivity.PAGE_EXTRA,
@@ -102,7 +110,9 @@
         SoulKeysModeLine.ComponentId id = soulKeysModeLineComponent(componentKey);
         if (id == null) return;
         String action = config.action(id);
-        if ("open_mode_line_settings".equals(action)) {
+        if ("open_settings".equals(action)) {
+            openSoulKeysSettingsHome();
+        } else if ("open_mode_line_settings".equals(action)) {
             openSoulKeysModeLineSettings(false);
         } else if ("open_engine_settings".equals(action)) {
             openSoulKeysModeLineSettings(true);

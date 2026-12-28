@@ -33,7 +33,7 @@ public final class SoulKeysModeLineConfig {
     public static final String DEFAULT_ACTIONS =
             "mode:open_engine_settings,status:open_mode_line_settings,prefix:show_bindings,"
             + "modifiers:clear_modifiers,search:start_search,selection:toggle_selection,"
-            + "suggestions:show_bindings,position:goto_line,language:cycle_language,"
+            + "suggestions:show_bindings,position:goto_line,language:open_settings,"
             + "custom:open_mode_line_settings,detail:show_bindings,brand:open_mode_line_settings";
     public static final int DEFAULT_DENSITY = 1;
     /** Kept for old backups and profiles. Sections replace the former global alignment. */
@@ -67,6 +67,7 @@ public final class SoulKeysModeLineConfig {
 
     private static final String[] ACTIONS = {
         "none",
+        "open_settings",
         "open_mode_line_settings",
         "open_engine_settings",
         "show_bindings",

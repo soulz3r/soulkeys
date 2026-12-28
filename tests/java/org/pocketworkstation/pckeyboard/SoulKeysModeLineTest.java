@@ -194,6 +194,10 @@ final class SoulKeysModeLineTest {
     }
 
     private static void testActionsAndCustomization() {
+        check("open_settings".equals(
+                        SoulKeysModeLineConfig.defaults().action(
+                                SoulKeysModeLine.ComponentId.LANGUAGE)),
+                "language tap opens SoulKeys settings by default");
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults()
                 .withAction(SoulKeysModeLine.ComponentId.MODE, "show_bindings")
                 .withAction(SoulKeysModeLine.ComponentId.POSITION, "goto_line")

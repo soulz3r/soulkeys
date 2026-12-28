@@ -172,7 +172,7 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 - [x] Let users show or hide each component, reorder within a region, move between regions and rebind each component's tap action.
 - [x] Add custom text, compact/balanced/spacious density and optional separators. Decorative effects are not part of the default.
 - [x] Use content-sized left and right regions with the center occupying the space between them. Compress and truncate within each region; components never jump to another region or disappear according to a priority score.
-- [x] Render the language/globe as a normal component with a real hit target. Its default tap cycles languages or opens language selection; long-press opens Android's system keyboard picker.
+- [x] Render the language/globe as a normal component with a real hit target. Its default tap opens SoulKeys settings and is rebindable; long-press opens Android's system keyboard picker.
 - [x] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
 - [x] Migrate legacy flat-order preferences and profile snapshots into the section model.
 - [x] Include region, visibility, action, density, separator, custom-text and layout-version values in profile and settings backup/restore.

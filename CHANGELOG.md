@@ -6,7 +6,7 @@
 - Add controls to show or hide each component, reorder it within a region, move it between regions, choose its tap action, and configure custom text.
 - Add optional separators and compact, balanced or spacious density. Decorative effects remain absent from the default.
 - Replace priority-based component eviction with region-local width allocation and text truncation. Components never jump into another region to make space.
-- Draw the language/globe control as a normal component with a real hit target. Tap preserves language cycling/selection; long-press preserves the Android system keyboard picker.
+- Draw the language/globe control as a normal component with a real hit target. Tap opens SoulKeys settings by default and remains rebindable; long-press opens Android's system keyboard picker.
 - Add useful, rebindable actions for engine settings, mode-line settings, bindings, search, selection, go-to-line, modifier clearing and language switching.
 - Migrate legacy flat-order preferences and profile snapshots into the new regions. Include region, action, separator, custom-text and layout-version values in profile and settings backup/restore.
 - Keep status data privacy-aware and provide engine-specific binding views for Standard, Readline, Emacs and Vim.

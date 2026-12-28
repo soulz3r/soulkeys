@@ -303,7 +303,8 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private String actionLabel(String action) {
-        if ("open_mode_line_settings".equals(action)) return "Settings";
+        if ("open_settings".equals(action)) return "SoulKeys settings";
+        if ("open_mode_line_settings".equals(action)) return "Mode-line settings";
         if ("open_engine_settings".equals(action)) return "Engine";
         if ("show_bindings".equals(action)) return "Bindings";
         if ("start_search".equals(action)) return "Search";
