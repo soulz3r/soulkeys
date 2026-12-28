@@ -138,7 +138,7 @@ def prepare_fn_layout_defaults(res_dir: Path) -> None:
             fail(f"Function layout has no rows: {source_name}")
         from .mode_line_layout import create_mode_line_row
         mode_line_row = create_mode_line_row()
-        root.insert(0, mode_line_row)
+        root.append(mode_line_row)
         try:
             original_rows = int(root.get(keyboard_attr("layoutRows"), str(len(rows))))
         except ValueError:
