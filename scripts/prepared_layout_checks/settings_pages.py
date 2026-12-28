@@ -194,7 +194,7 @@ for marker in (
         "KEY_OVERRIDES_KEY",
         "public Style resolve(Keyboard.Key key)",
         "classStyles.optJSONObject(role)",
-        "keyOverrides.optJSONObject(keyId(label))",
+        "keyOverrides.optJSONObject(keyId(key))",
         "keyOverrides.optJSONObject(keyId(key))",
         "paddingX", "paddingY", "labelScale", "borderCustomColor"):
     if marker not in key_style_source:
