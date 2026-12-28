@@ -218,7 +218,8 @@ final class SoulKeysSettingsFeedbackPages {
         String weight = host.prefs.getString("soulkeys_preview_weight", "medium");
         int style = "regular".equals(weight) ? Typeface.NORMAL : Typeface.BOLD;
         demo.setTypeface(Typeface.create(family, style));
-        demo.setTextSize(Math.max(20, Math.min(34, host.previewIntegerSetting("soulkeys_preview_size", 26))));
+        demo.setTextSize(host.sp(Math.max(20, Math.min(34,
+                host.previewIntegerSetting("soulkeys_preview_size", 26)))));
         String textChoice = host.prefs.getString("soulkeys_preview_text_color", "accent");
         int foreground = host.accentColor();
         if ("key".equals(textChoice)) foreground = host.textColor();
