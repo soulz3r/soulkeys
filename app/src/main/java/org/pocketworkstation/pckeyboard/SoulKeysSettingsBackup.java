@@ -15,7 +15,8 @@ public final class SoulKeysSettingsBackup {
     private static final Set<String> STRING_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
             SoulKeysModeLineConfig.ORDER_KEY, SoulKeysModeLineConfig.VISIBILITY_KEY,
-            SoulKeysModeLineConfig.PROFILE_MAP_KEY, SoulKeysModeLinePresets.PRESET_KEY,
+            SoulKeysModeLineConfig.LEFT_KEY, SoulKeysModeLineConfig.CENTER_KEY,
+            SoulKeysModeLineConfig.RIGHT_KEY, SoulKeysModeLineConfig.PROFILE_MAP_KEY, SoulKeysModeLinePresets.PRESET_KEY,
             SoulKeysModeLinePresets.ANIMATION_KEY, SoulKeysModeLinePresets.STYLE_KEY,
             SoulKeysModeLinePresets.PALETTE_KEY, SoulKeysModeLinePresets.SHAPE_KEY,
             SoulKeysModeLinePresets.TYPEFACE_KEY, SoulKeysModeLinePresets.SURFACE_KEY,
@@ -54,6 +55,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
             SoulKeysModeLineConfig.DENSITY_KEY, SoulKeysModeLineConfig.ALIGNMENT_KEY,
+            SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
             SoulKeysModeLinePresets.WIDTH_KEY, SoulKeysModeLinePresets.HEIGHT_KEY,
             SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
             SoulKeysModeLinePresets.GAP_KEY, SoulKeysModeLinePresets.RADIUS_KEY,
