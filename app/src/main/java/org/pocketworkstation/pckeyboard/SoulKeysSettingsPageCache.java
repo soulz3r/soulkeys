@@ -87,7 +87,6 @@ final class SoulKeysSettingsPageCache {
         host.motionPreview = target.motionPreview;
         host.homeSignalView = target.homeSignalView;
         host.themePreviewView = target.themePreviewView;
-        host.showPinnedPagePreview(target.pinnedPreview);
         host.setSettingsToolbarVisible(!SoulKeysSettingsActivity.PAGE_HOME.equals(page));
         updateBackgrounds();
         active = target;
