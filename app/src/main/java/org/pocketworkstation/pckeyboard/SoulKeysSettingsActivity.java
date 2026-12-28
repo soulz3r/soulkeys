@@ -97,6 +97,7 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_APPEARANCE = "appearance";
      static final String PAGE_APPEARANCE_COLORS = "appearance_colors";
      static final String PAGE_APPEARANCE_KEYS = "appearance_keys";
+     static final String PAGE_APPEARANCE_CLASSES = "appearance_classes";
      static final String PAGE_APPEARANCE_LABELS = "appearance_labels";
      static final String PAGE_APPEARANCE_HINTS = "appearance_hints";
      static final String PAGE_APPEARANCE_PALETTES = "appearance_palettes";
@@ -729,6 +730,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_APPEARANCE.equals(requestedPage)
                 || PAGE_APPEARANCE_COLORS.equals(requestedPage)
                 || PAGE_APPEARANCE_KEYS.equals(requestedPage)
+                || PAGE_APPEARANCE_CLASSES.equals(requestedPage)
                 || PAGE_APPEARANCE_LABELS.equals(requestedPage)
                 || PAGE_APPEARANCE_HINTS.equals(requestedPage)
                 || PAGE_APPEARANCE_PALETTES.equals(requestedPage)
@@ -829,7 +831,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_APPEARANCE_PALETTES.equals(page)
                 || PAGE_APPEARANCE_PRESETS.equals(page)
                 || PAGE_APPEARANCE_GEOMETRY.equals(page)
-                || PAGE_APPEARANCE_FILL.equals(page)) {
+                || PAGE_APPEARANCE_FILL.equals(page)
+                || PAGE_APPEARANCE_CLASSES.equals(page)) {
             buildAppearanceDetail(root, page);
         } else if (PAGE_MOTION.equals(page)) {
             buildMotion(root);
