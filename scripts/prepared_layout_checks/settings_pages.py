@@ -307,6 +307,17 @@ for marker in (
         "addPopupMotionPresets(root)"):
     if marker not in appearance_pages_source + motion_pages_source:
         sys.exit("A visual preset family is not exposed in Settings: " + marker)
+for marker in (
+        'remove("soulkeys_key_fill_opacity")',
+        'remove("soulkeys_key_labels_visible")',
+        'remove("soulkeys_hint_visible")',
+        "PAGE_APPEARANCE_CLASSES.equals(page)",
+        "SoulKeysPreviewSettings.resetPopupAppearance(editor)",
+        "SoulKeysPreviewSettings.resetMotion(editor)"):
+    if marker not in settings_source:
+        sys.exit("Visual customization reset path is incomplete: " + marker)
+if "public static void resetPopupAppearance(SharedPreferences.Editor editor)" not in preview_profile_source:
+    sys.exit("Popup appearance controls need an independent reset path.")
 if "resolvedStyle.set(role, fillMode, fillColor, fillOpacity" not in key_style_source:
     sys.exit("Per-key appearance resolution must reuse a style object per snapshot.")
 if "SoulKeysVisualPresetsTest.run()" not in foundation_test_source:
