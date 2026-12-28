@@ -12,6 +12,7 @@ final class SoulKeysInteractionMotionTest {
         verifyPressFrames();
         verifyPopupFrames();
         verifyEasingCurves();
+        verifyReusableFrames();
         verifyInputClamping();
     }
 
@@ -91,6 +92,25 @@ final class SoulKeysInteractionMotionTest {
                 "accelerate easing must start more slowly");
         check(SoulKeysInteractionMotion.applyEasing("decelerate", 0.5f) > 0.5f,
                 "decelerate easing must advance more quickly at the midpoint");
+    }
+
+    private static void verifyReusableFrames() {
+        SoulKeysInteractionMotion.Frame reusable =
+                SoulKeysInteractionMotion.reusableFrame();
+        SoulKeysInteractionMotion.Frame press =
+                SoulKeysInteractionMotion.evaluatePress("spring", 0.35f, reusable);
+        check(press == reusable, "press evaluation must reuse the supplied frame");
+        float firstScale = reusable.scaleX;
+        SoulKeysInteractionMotion.Frame entry =
+                SoulKeysInteractionMotion.evaluatePopupEntry("zoom", 0.6f, reusable);
+        check(entry == reusable, "popup entry evaluation must reuse the supplied frame");
+        check(reusable.scaleX != firstScale,
+                "reused frame values must be overwritten by the next evaluation");
+        SoulKeysInteractionMotion.Frame exit =
+                SoulKeysInteractionMotion.evaluatePopupExit("fade", 0.8f, reusable);
+        check(exit == reusable, "popup exit evaluation must reuse the supplied frame");
+        check(SoulKeysInteractionMotion.reusableFrame() == reusable,
+                "the UI thread reusable frame must keep a stable identity");
     }
 
     private static void verifyInputClamping() {
