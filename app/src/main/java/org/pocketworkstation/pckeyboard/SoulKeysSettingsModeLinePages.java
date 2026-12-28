@@ -258,71 +258,14 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addModeLineConfiguration(LinearLayout root) {
         SoulKeysModeLineConfig config = currentModeLineConfig();
-        LinearLayout components = host.section(root, "COMPONENTS",
-                "Show or hide elements, reorder them and assign a tap action. Globe and command hints keep their dedicated gestures.");
-        int index = 0;
-        for (SoulKeysModeLine.ComponentId id : config.order()) {
-            final SoulKeysModeLine.ComponentId componentId = id;
-            final int componentIndex = index++;
-            LinearLayout row = new LinearLayout(host);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(host.dp(8), host.dp(2), host.dp(4), host.dp(2));
-            Switch visible = new Switch(host);
-            visible.setText(modeLineComponentLabel(id));
-            visible.setTextColor(host.textColor());
-            visible.setTextSize(host.sp(14));
-            visible.setChecked(config.isVisible(id));
-            visible.setOnCheckedChangeListener((button, checked) ->
-                    saveModeLineConfig(currentModeLineConfig()
-                            .withVisibility(componentId, checked)));
-            row.addView(visible, new LinearLayout.LayoutParams(0, host.dp(48), 1.0f));
-            if (id == SoulKeysModeLine.ComponentId.LANGUAGE) {
-                TextView pinned = host.text("GLOBE", 9, host.mutedColor());
-                pinned.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-                row.addView(pinned, new LinearLayout.LayoutParams(host.dp(54), host.dp(40)));
-            } else {
-                Button up = host.action("↑", false, view ->
-                        saveModeLineConfig(currentModeLineConfig().move(componentId, -1)));
-                up.setEnabled(componentIndex > 0);
-                row.addView(up, new LinearLayout.LayoutParams(host.dp(38), host.dp(38)));
-                Button down = host.action("↓", false, view ->
-                        saveModeLineConfig(currentModeLineConfig().move(componentId, 1)));
-                down.setEnabled(componentIndex < config.order().size() - 2);
-                LinearLayout.LayoutParams downParams = new LinearLayout.LayoutParams(
-                        host.dp(38), host.dp(38));
-                downParams.leftMargin = host.dp(4);
-                row.addView(down, downParams);
-            }
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rowParams.topMargin = host.dp(4);
-            components.addView(row, rowParams);
-            if (SoulKeysModeLineActions.supportsTapAction(componentId)) {
-                LinearLayout actionRow = new LinearLayout(host);
-                actionRow.setGravity(Gravity.CENTER_VERTICAL);
-                TextView actionTitle = host.text("TAP", 9, host.mutedColor());
-                actionTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-                actionRow.addView(actionTitle, new LinearLayout.LayoutParams(
-                        host.dp(48), host.dp(34)));
-                SoulKeysModeLineActions.Action currentAction =
-                        SoulKeysModeLineActions.actionFor(
-                                host.prefs.getString(SoulKeysModeLineActions.STORAGE_KEY, ""),
-                                componentId);
-                Button actionChoice = host.action(currentAction.label, false,
-                        view -> chooseTapAction(componentId));
-                actionRow.addView(actionChoice, new LinearLayout.LayoutParams(
-                        0, host.dp(36), 1.0f));
-                LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38));
-                actionParams.leftMargin = host.dp(8);
-                actionParams.topMargin = host.dp(1);
-                actionParams.bottomMargin = host.dp(4);
-                components.addView(actionRow, actionParams);
-            }
-        }
+        LinearLayout sections = host.section(root, "LEFT / CENTER / RIGHT",
+                "Each region is anchored independently. Move components between regions, or reorder them inside a region.");
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.LEFT);
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.CENTER);
+        addModeLineSection(sections, config, SoulKeysModeLineSections.Region.RIGHT);
 
         LinearLayout custom = host.section(root, "CUSTOM ELEMENT",
-                "Add one short label to the mode line. Toggle Custom text above to show or hide it.");
+                "Add one short label. Place Custom text in any section and enable it to display.");
         EditText customText = new EditText(host);
         customText.setSingleLine(true);
         customText.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
@@ -345,7 +288,7 @@ final class SoulKeysSettingsModeLinePages {
         custom.addView(saveCustom, saveCustomParams);
 
         LinearLayout density = host.section(root, "CONTENT DENSITY",
-                "Controls text scale and spacing inside the mode line.");
+                "Controls component typography sizing. It does not change section alignment.");
         LinearLayout choices = new LinearLayout(host);
         choices.setOrientation(LinearLayout.HORIZONTAL);
         String[] labels = {"Compact", "Balanced", "Spacious"};
@@ -360,22 +303,104 @@ final class SoulKeysSettingsModeLinePages {
         }
         density.addView(choices, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+    }
 
-        LinearLayout alignment = host.section(root, "ALIGNMENT", "Align the component group within its surface.");
-        LinearLayout alignmentChoices = new LinearLayout(host);
-        alignmentChoices.setOrientation(LinearLayout.HORIZONTAL);
-        String[] alignments = {"Left", "Center", "Right"};
-        for (int value = 0; value < alignments.length; value++) {
-            final int selectedAlignment = value;
-            Button choice = host.action(alignments[value], config.alignment() == value,
-                    view -> saveModeLineConfig(currentModeLineConfig()
-                            .withAlignment(selectedAlignment)));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(42), 1.0f);
-            if (value > 0) params.leftMargin = host.dp(5);
-            alignmentChoices.addView(choice, params);
+    private void addModeLineSection(LinearLayout root, SoulKeysModeLineConfig config,
+            SoulKeysModeLineSections.Region region) {
+        String heading;
+        String description;
+        switch (region) {
+        case LEFT:
+            heading = "LEFT";
+            description = "Mode and persistent editor state. Items stay anchored to the left edge.";
+            break;
+        case CENTER:
+            heading = "CENTER";
+            description = "Temporary context. This group stays centered even when the side groups change width.";
+            break;
+        case RIGHT:
+        default:
+            heading = "RIGHT";
+            description = "Cursor position and language control. The globe stays pinned at the end.";
+            break;
         }
-        alignment.addView(alignmentChoices, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+        LinearLayout section = host.section(root, heading, description);
+        java.util.List<SoulKeysModeLine.ComponentId> ids = config.sections().in(region);
+        if (ids.isEmpty()) {
+            TextView empty = host.text("Empty section · hidden until you add a component.",
+                    12, host.mutedColor());
+            section.addView(empty, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38)));
+        }
+        for (int index = 0; index < ids.size(); index++) {
+            final SoulKeysModeLine.ComponentId component = ids.get(index);
+            final SoulKeysModeLineSections.Region targetRegion = region;
+            final int componentIndex = index;
+            LinearLayout row = new LinearLayout(host);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(host.dp(8), host.dp(2), host.dp(4), host.dp(2));
+            Switch visible = new Switch(host);
+            visible.setText(modeLineComponentLabel(component));
+            visible.setTextColor(host.textColor());
+            visible.setTextSize(host.sp(14));
+            visible.setChecked(config.isVisible(component));
+            visible.setOnCheckedChangeListener((button, checked) ->
+                    saveModeLineConfig(currentModeLineConfig()
+                            .withVisibility(component, checked)));
+            row.addView(visible, new LinearLayout.LayoutParams(0, host.dp(48), 1.0f));
+
+            if (component == SoulKeysModeLine.ComponentId.LANGUAGE) {
+                TextView pinned = host.text("PINNED", 9, host.mutedColor());
+                pinned.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                row.addView(pinned, new LinearLayout.LayoutParams(host.dp(58), host.dp(40)));
+            } else {
+                Button up = host.action("↑", false, view -> {
+                    SoulKeysModeLineConfig current = currentModeLineConfig();
+                    saveModeLineConfig(current.withSections(
+                            current.sections().move(component, -1)));
+                });
+                up.setEnabled(componentIndex > 0);
+                row.addView(up, new LinearLayout.LayoutParams(host.dp(38), host.dp(38)));
+                Button down = host.action("↓", false, view -> {
+                    SoulKeysModeLineConfig current = currentModeLineConfig();
+                    saveModeLineConfig(current.withSections(
+                            current.sections().move(component, 1)));
+                });
+                down.setEnabled(componentIndex < ids.size() - 1);
+                LinearLayout.LayoutParams downParams = new LinearLayout.LayoutParams(
+                        host.dp(38), host.dp(38));
+                downParams.leftMargin = host.dp(4);
+                row.addView(down, downParams);
+            }
+
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowParams.topMargin = host.dp(4);
+            section.addView(row, rowParams);
+
+            if (SoulKeysModeLineActions.supportsTapAction(component)) {
+                LinearLayout actionRow = new LinearLayout(host);
+                actionRow.setGravity(Gravity.CENTER_VERTICAL);
+                TextView actionTitle = host.text("TAP", 9, host.mutedColor());
+                actionTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                actionRow.addView(actionTitle, new LinearLayout.LayoutParams(
+                        host.dp(48), host.dp(34)));
+                SoulKeysModeLineActions.Action currentAction =
+                        SoulKeysModeLineActions.actionFor(
+                                host.prefs.getString(SoulKeysModeLineActions.STORAGE_KEY, ""),
+                                component);
+                Button actionChoice = host.action(currentAction.label, false,
+                        view -> chooseTapAction(component));
+                actionRow.addView(actionChoice, new LinearLayout.LayoutParams(
+                        0, host.dp(36), 1.0f));
+                LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38));
+                actionParams.leftMargin = host.dp(8);
+                actionParams.topMargin = host.dp(1);
+                actionParams.bottomMargin = host.dp(4);
+                section.addView(actionRow, actionParams);
+            }
+        }
     }
 
     private void addGeometry(LinearLayout root) {
