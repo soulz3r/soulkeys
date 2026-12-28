@@ -206,6 +206,41 @@ public final class SoulKeysKeyStyleOverrides {
         setValue(preferences, KEY_OVERRIDES_KEY, keyId(keyLabel), field, value, false);
     }
 
+    public static String classString(SharedPreferences preferences,
+            String keyClass, String field, String fallback) {
+        JSONObject style = readObject(preferences, CLASS_STYLES_KEY).optJSONObject(keyClass);
+        return style == null ? fallback : style.optString(field, fallback);
+    }
+
+    public static int classInteger(SharedPreferences preferences,
+            String keyClass, String field, int fallback) {
+        JSONObject style = readObject(preferences, CLASS_STYLES_KEY).optJSONObject(keyClass);
+        Object value = style == null ? null : style.opt(field);
+        return value instanceof Number ? ((Number) value).intValue() : fallback;
+    }
+
+    public static String keyString(SharedPreferences preferences,
+            String keyLabel, String field, String fallback) {
+        JSONObject style = readObject(preferences, KEY_OVERRIDES_KEY)
+                .optJSONObject(keyId(keyLabel));
+        return style == null ? fallback : style.optString(field, fallback);
+    }
+
+    public static int keyInteger(SharedPreferences preferences,
+            String keyLabel, String field, int fallback) {
+        JSONObject style = readObject(preferences, KEY_OVERRIDES_KEY)
+                .optJSONObject(keyId(keyLabel));
+        Object value = style == null ? null : style.opt(field);
+        return value instanceof Number ? ((Number) value).intValue() : fallback;
+    }
+
+    public static void clearClassOverride(SharedPreferences preferences, String keyClass) {
+        if (preferences == null || !contains(CLASSES, keyClass)) return;
+        JSONObject root = readObject(preferences, CLASS_STYLES_KEY);
+        root.remove(keyClass);
+        preferences.edit().putString(CLASS_STYLES_KEY, root.toString()).apply();
+    }
+
     public static void clearKeyOverride(SharedPreferences preferences, String keyLabel) {
         if (preferences == null) return;
         JSONObject root = readObject(preferences, KEY_OVERRIDES_KEY);
