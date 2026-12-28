@@ -48,6 +48,9 @@ mode_line_settings = source(
 renderer_java = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
 )
+preview_java = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreviewView.java"
+)
 keymap_api = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 )
@@ -69,8 +72,11 @@ if default_visible.intersection({"brand", "engine", "layout", "detail", "modifie
 if not {"mode", "status", "prefix", "search", "selection", "suggestions",
         "position", "language"}.issubset(default_visible):
     sys.exit("The default must show Mode and contextual components only when they have values.")
-if 'p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets:
-    sys.exit("Neovim must remain the canonical default preset.")
+if ('p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets
+        or 'case "neovim": case "lualine": return "theme";' not in mode_line_presets):
+    sys.exit("Neovim must remain the canonical theme-matched default preset.")
+if 'case "right-rail": case "minimal": case "mono": return "line";' not in mode_line_presets:
+    sys.exit("Minimal statusline presets must use the line surface.")
 if 'p("lualine", "Lualine"' not in mode_line_presets:
     sys.exit("The minimal preset gallery must include Lualine.")
 preset_count = sum(
@@ -89,6 +95,9 @@ for marker in ("LEFT_DEFAULTS", "CENTER_DEFAULTS", "RIGHT_DEFAULTS",
         sys.exit(f"Semantic section model is missing {marker}.")
 if "SoulKeysModeLineSections.Region.CENTER" not in mode_line_layout:
     sys.exit("The layout engine must assign components to semantic regions.")
+if ("config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT" not in mode_line_layout
+        or "config.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT" not in mode_line_layout):
+    sys.exit("Center must support independent left, center and right alignment.")
 for marker in (
     "config.sections().in(region)",
     "centerX = startX + (rowWidth - center.width) / 2",
@@ -102,8 +111,9 @@ if "priority" in mode_line_layout or "priority" in mode_line_renderer:
     sys.exit("Mode-line placement must not use priority eviction or a flat global order.")
 if "android.content.SharedPreferences" in mode_line_config:
     sys.exit("The pure mode-line configuration model must not depend on Android APIs.")
-if "SharedPreferences" not in mode_line_preference_reader:
-    sys.exit("Android preference access must remain in the platform adapter.")
+if ("SharedPreferences" not in mode_line_preference_reader
+        or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in mode_line_preference_reader):
+    sys.exit("The platform adapter must load saved center alignment.")
 
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
@@ -150,18 +160,24 @@ for marker in (
     "SoulKeysModeLinePresets.TEXT_SCALE_KEY",
     "drawSuggestions(",
     "drawGlobe(",
+    "SoulKeysTheme.keyboardBackground(theme)",
     "segmentPath(segment, corner, isFirst, isLast, shape)",
 ):
     if marker not in renderer_java:
         sys.exit(f"Component renderer is missing optional visual behavior: {marker}")
 if "HitTarget" in mode_line_api or "priority" in mode_line_api:
     sys.exit("The component model must not retain obsolete hit-target or priority metadata.")
+if ("SoulKeysTheme.keyboardBackground(theme)" not in preview_java
+        or "layout.startX + entry.x" not in preview_java
+        or "canvas.drawRoundRect(chip" in preview_java):
+    sys.exit("The preset preview must match the keyboard face and section geometry without component fills.")
 
 if ("LEFT / CENTER / RIGHT" not in mode_line_settings
         or "addModeLineSection" not in mode_line_settings
         or "chooseSection" not in mode_line_settings
         or "moveTo(component, regions[which])" not in mode_line_settings
         or "current.sections().move(component" not in mode_line_settings
+        or "addCenterAlignment" not in mode_line_settings
         or 'host.section(root, "ALIGNMENT"' in mode_line_settings):
     sys.exit("Settings must edit three sections directly and must not expose global alignment.")
 if ("host.sp(14)" not in mode_line_settings
