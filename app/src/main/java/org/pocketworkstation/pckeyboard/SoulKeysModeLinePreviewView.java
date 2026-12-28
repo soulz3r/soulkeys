@@ -10,7 +10,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
 
-/** Miniature keyboard-row preview built from independently drawn component keycaps. */
+/** Preview of one connected mode-line panel with individually divided controls. */
 final class SoulKeysModeLinePreviewView extends View {
     private final SharedPreferences preferences;
     private final SoulKeysModeLinePresets.Preset previewPreset;
@@ -123,7 +123,7 @@ final class SoulKeysModeLinePreviewView extends View {
 
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
                 display, config, Math.max(1, Math.round(deck.width() - 8.0f * unit)),
-                density, widthPercent, gapDp);
+                density, widthPercent, 0);
         int rowBase = Math.max(20, Math.round(30.0f * unit));
         float rowHeight = Math.min(deck.height() - 4.0f * unit,
                 rowBase * Math.max(100, Math.min(180, heightPercent)) / 100.0f);
@@ -141,38 +141,30 @@ final class SoulKeysModeLinePreviewView extends View {
             float top = rowTop;
             float bottom = rowTop + rowHeight;
             RectF key = new RectF(keyLeft, top, keyLeft + keyWidth, bottom);
-            float keyRadius = radius(shape, key, radiusDp * unit);
-            int keyColor = index % 4 == 0 ? colors[2] : colors[1];
-            Paint keyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            keyPaint.setColor(keyColor);
-            keyPaint.setAlpha("outline".equals(surface) || "line".equals(surface)
-                    ? 0 : opacity * 255 / 100);
-            if ("glass".equals(surface)) keyPaint.setAlpha(opacity * 170 / 100);
-            if ("underline".equals(shape) || "line".equals(surface)) {
-                RectF underline = new RectF(key.left, key.bottom - 2.0f * unit,
-                        key.right, key.bottom);
-                keyPaint.setColor(colors[5]);
-                canvas.drawRoundRect(underline, unit, unit, keyPaint);
-            } else if ("cut".equals(shape)) {
-                drawCut(canvas, key, keyPaint, 3.0f * unit);
-            } else {
-                canvas.drawRoundRect(key, keyRadius, keyRadius, keyPaint);
+            if (index > 0) {
+                Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
+                divider.setColor(colors[5]);
+                divider.setAlpha(74);
+                divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
+                canvas.drawLine(key.left, key.top + 5.0f * unit,
+                        key.left, key.bottom - 5.0f * unit, divider);
             }
-
-            Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
-            edge.setStyle(Paint.Style.STROKE);
-            edge.setStrokeWidth(Math.max(0.7f * unit, borderWidth * 0.7f * unit));
-            edge.setColor(colors[5]);
-            float edgeWave = 0.55f + 0.45f * (float) Math.sin(
-                    (phase + index * 0.045f) * Math.PI * 2.0);
-            int edgeAlpha = "none".equals(animation) ? 110
-                    : Math.round((65.0f + 170.0f * edgeWave) * opacity / 100.0f);
-            if ("pulse".equals(animation) || "breathe".equals(animation)) {
-                edge.setStrokeWidth((0.6f + 1.0f * edgeWave) * unit);
+            boolean highlighted = component.id == SoulKeysModeLine.ComponentId.MODE
+                    || component.id == SoulKeysModeLine.ComponentId.ENGINE
+                    || component.id == SoulKeysModeLine.ComponentId.LAYOUT
+                    || component.id == SoulKeysModeLine.ComponentId.SELECTION
+                    || component.id == SoulKeysModeLine.ComponentId.SEARCH
+                    || component.id == SoulKeysModeLine.ComponentId.PREFIX
+                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS;
+            if (highlighted) {
+                RectF chip = new RectF(key.left + 4.0f * unit, key.top + 5.0f * unit,
+                        key.right - 4.0f * unit, key.bottom - 5.0f * unit);
+                Paint chipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                chipPaint.setColor(colors[5]);
+                chipPaint.setAlpha(44);
+                float chipRadius = Math.min(5.0f * unit, chip.height() * 0.35f);
+                canvas.drawRoundRect(chip, chipRadius, chipRadius, chipPaint);
             }
-            edge.setAlpha(borderWidth == 0 && !"outline".equals(surface) ? 0 : edgeAlpha);
-            if ("cut".equals(shape)) drawCut(canvas, key, edge, 3.0f * unit);
-            else canvas.drawRoundRect(key, keyRadius, keyRadius, edge);
 
             String sample = previewValue(component.id, component.value);
             float size = (component.id == SoulKeysModeLine.ComponentId.BRAND ? 9.2f
@@ -213,11 +205,6 @@ final class SoulKeysModeLinePreviewView extends View {
                 orbit.setColor(colors[5]);
                 canvas.drawCircle(key.left + phase * key.width(), key.centerY(),
                         1.5f * unit, orbit);
-            }
-            if (keyGap > 0.0f) {
-                Paint spacer = new Paint(Paint.ANTI_ALIAS_FLAG);
-                spacer.setColor(colors[0]);
-                canvas.drawRect(key.right, key.top, key.right + keyGap, key.bottom, spacer);
             }
             index++;
         }

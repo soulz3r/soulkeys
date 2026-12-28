@@ -148,7 +148,7 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
         clone = ET.fromstring(ET.tostring(root, encoding="utf-8"))
         from .mode_line_layout import create_mode_line_row
         mode_row = create_mode_line_row()
-        clone.append(mode_row)
+        clone.insert(0, mode_row)
         clone.set(keyboard_attr("layoutRows"), str(row_count + 1))
         return clone
 

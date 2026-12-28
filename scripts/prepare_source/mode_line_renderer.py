@@ -452,8 +452,19 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     private void drawSoulKeysModeLineComponent(
             Canvas canvas, Key key, int paddingLeft, int paddingTop,
             int accentColor, int hintColor, float density, String theme) {
+        boolean first = true;
+        boolean last = true;
+        if (mKeyboard != null) {
+            for (Key candidate : mKeyboard.getKeys()) {
+                if (candidate == key || candidate.soulKeysModeLineComponentId == null
+                        || candidate.width <= 0 || candidate.height <= 0
+                        || candidate.y != key.y) continue;
+                if (candidate.x < key.x) first = false;
+                if (candidate.x > key.x) last = false;
+            }
+        }
         SoulKeysModeLineKeyRenderer.draw(this, canvas, key, paddingLeft, paddingTop,
-                accentColor, hintColor, density, theme);
+                accentColor, hintColor, density, theme, first, last);
     }
 
 '''

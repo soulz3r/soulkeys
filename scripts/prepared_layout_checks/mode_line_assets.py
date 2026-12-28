@@ -90,6 +90,21 @@ if ("int suggestionCount = Math.min(3, suggestionItems.length);" not in mode_lin
     sys.exit("Mode-line contextual chips and completion hit targets must use the same layout.")
 if "soulkeys_mode_line_text_scale" not in mode_line_renderer_source:
     sys.exit("Mode-line renderer is missing independent text scaling.")
+
+if ("boolean first = true;" not in mode_line_renderer_source
+        or "boolean last = true;" not in mode_line_renderer_source
+        or "theme, first, last" not in mode_line_renderer_source):
+    sys.exit("Mode-line keyboard segments must share one panel surface and preserve individual target edges.")
+renderer_java_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/"
+    "SoulKeysModeLineKeyRenderer.java"
+)
+renderer_java_source = renderer_java_path.read_text(encoding="utf-8")
+if ("segmentPath(segment, corner, isFirst, isLast, shape)" not in renderer_java_source
+        or "if (!isFirst)" not in renderer_java_source
+        or "if (key.pressed)" not in renderer_java_source):
+    sys.exit("Mode-line renderer must draw connected outer corners, dividers and segment press feedback.")
+
 profile_store_path = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
 )

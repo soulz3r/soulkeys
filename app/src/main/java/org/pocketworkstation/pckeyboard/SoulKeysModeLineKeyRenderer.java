@@ -12,14 +12,14 @@ import android.view.View;
 
 import java.util.Locale;
 
-/** Draws one mode-line component as one independent keyboard keycap. */
+/** Draws one independently tappable segment inside a continuous mode-line panel. */
 final class SoulKeysModeLineKeyRenderer {
     private SoulKeysModeLineKeyRenderer() {
     }
 
     static void draw(View host, Canvas canvas, Keyboard.Key key,
             int paddingLeft, int paddingTop, int themeAccent, int themeHint,
-            float density, String theme) {
+            float density, String theme, boolean isFirst, boolean isLast) {
         if (host == null || key == null || key.soulKeysModeLineComponentId == null
                 || key.soulKeysModeLineDisplay == null
                 || key.width <= 0 || key.height <= 0) return;
@@ -66,122 +66,130 @@ final class SoulKeysModeLineKeyRenderer {
         long duration = Math.max(320L, Math.min(1600L, 90000L / motionSpeed));
         float phase = (android.os.SystemClock.uptimeMillis() % duration) / (float) duration;
         float wave = 0.5f + 0.5f * (float) Math.sin(phase * Math.PI * 2.0);
-        float inset = Math.max(1.0f, 1.7f * unit);
-        RectF bounds = new RectF(inset, inset,
-                Math.max(inset + 1.0f, key.width - inset),
-                Math.max(inset + 1.0f, key.height - inset));
+        RectF segment = new RectF(0.0f, 0.0f, key.width, key.height);
         float corner = radius * unit;
-        if ("square".equals(shape)) corner = 1.0f * unit;
+        if ("square".equals(shape)) corner = unit;
         else if ("pill".equals(shape) || "capsule".equals(shape)) {
-            corner = bounds.height() * 0.5f;
+            corner = segment.height() * 0.5f;
         } else if ("cut".equals(shape)) {
-            corner = Math.min(5.0f * unit, bounds.height() * 0.22f);
-        } else if ("segmented".equals(shape)) {
-            corner = 2.0f * unit;
-        } else if ("underline".equals(shape)) {
+            corner = Math.min(5.0f * unit, segment.height() * 0.22f);
+        } else if ("segmented".equals(shape) || "underline".equals(shape)) {
             corner = 2.0f * unit;
         } else if ("rail".equals(shape)) {
-            corner = Math.min(4.0f * unit, bounds.height() * 0.18f);
+            corner = Math.min(4.0f * unit, segment.height() * 0.18f);
         }
 
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
 
-        if (key.pressed) {
-            bounds.offset(0.0f, 0.6f * unit);
-        }
-
+        Path panelShape = segmentPath(segment, corner, isFirst, isLast, shape);
         Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int baseSurface = key.pressed ? pressed : ("flat".equals(surface) ? fill : raised);
-        surfacePaint.setColor(baseSurface);
+        surfacePaint.setColor("flat".equals(surface) ? fill : raised);
         if ("outline".equals(surface) || "line".equals(surface)) {
             surfacePaint.setAlpha(0);
         } else if ("glass".equals(surface)) {
-            surfacePaint.setAlpha(Math.round(opacity * 1.45f));
-        } else if ("metal".equals(surface)) {
-            surfacePaint.setAlpha(opacity * 255 / 100);
+            surfacePaint.setAlpha(Math.min(255, Math.round(opacity * 2.15f)));
         } else {
             surfacePaint.setAlpha(opacity * 255 / 100);
         }
-        if ("underline".equals(shape) || "line".equals(surface)) {
-            RectF underline = new RectF(bounds.left, bounds.bottom - Math.max(2.0f, unit),
-                    bounds.right, bounds.bottom);
-            surfacePaint.setColor(key.pressed ? accent : raised);
-            canvas.drawRoundRect(underline, unit, unit, surfacePaint);
-        } else if ("cut".equals(shape)) {
-            drawCut(canvas, bounds, surfacePaint, 4.0f * unit);
-        } else {
-            canvas.drawRoundRect(bounds, corner, corner, surfacePaint);
-        }
+        canvas.drawPath(panelShape, surfacePaint);
 
-        Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
-        edge.setStyle(Paint.Style.STROKE);
-        edge.setStrokeWidth(Math.max(0.7f * unit, borderWidth * 0.75f * unit));
-        edge.setColor(accent);
-        int edgeAlpha = opacity;
+        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setColor(accent);
+        float rimWidth = Math.max(0.7f * unit, borderWidth * 0.75f * unit);
         if ("glow".equals(animation)) {
-            edgeAlpha = Math.round((68.0f + 185.0f * wave) * opacity / 100.0f);
-            edge.setShadowLayer((1.0f + 3.5f * wave) * unit, 0.0f, 0.0f, accent);
+            rimWidth += 0.25f * unit;
+            rim.setShadowLayer((1.0f + 3.0f * wave) * unit, 0.0f, 0.0f, accent);
+            rim.setAlpha(Math.round((62.0f + 160.0f * wave) * opacity / 100.0f));
         } else if ("pulse".equals(animation) || "breathe".equals(animation)) {
-            edgeAlpha = Math.round((45.0f + 195.0f * wave) * opacity / 100.0f);
-            edge.setStrokeWidth((0.7f + 1.1f * wave) * unit);
+            rimWidth = (0.7f + 1.0f * wave) * unit;
+            rim.setAlpha(Math.round((48.0f + 145.0f * wave) * opacity / 100.0f));
         } else if ("soft".equals(animation)) {
-            edgeAlpha = Math.round((50.0f + 100.0f * wave) * opacity / 100.0f);
+            rim.setAlpha(Math.round((54.0f + 100.0f * wave) * opacity / 100.0f));
+        } else {
+            rim.setAlpha(opacity * 255 / 100);
         }
-        if (key.pressed) edgeAlpha = Math.min(255, edgeAlpha + 50);
-        edge.setAlpha(edgeAlpha);
+        rim.setStrokeWidth(rimWidth);
         if (borderWidth > 0 || "outline".equals(surface)) {
-            if ("cut".equals(shape)) {
-                drawCut(canvas, bounds, edge, 4.0f * unit);
-            } else if ("underline".equals(shape) || "line".equals(surface)) {
-                canvas.drawLine(bounds.left, bounds.bottom - unit,
-                        bounds.right, bounds.bottom - unit, edge);
-            } else {
-                canvas.drawRoundRect(bounds, corner, corner, edge);
+            float inset = rimWidth * 0.5f;
+            float leftArc = isFirst ? corner : 0.0f;
+            float rightArc = isLast ? corner : 0.0f;
+            canvas.drawLine(leftArc, inset, key.width - rightArc, inset, rim);
+            canvas.drawLine(leftArc, key.height - inset,
+                    key.width - rightArc, key.height - inset, rim);
+            if (isFirst) {
+                canvas.drawLine(inset, corner, inset, key.height - corner, rim);
+            }
+            if (isLast) {
+                canvas.drawLine(key.width - inset, corner,
+                        key.width - inset, key.height - corner, rim);
             }
         }
-        edge.clearShadowLayer();
+        rim.clearShadowLayer();
 
-        if ("bevel".equals(shape) || "metal".equals(surface)) {
-            Paint highlight = new Paint(Paint.ANTI_ALIAS_FLAG);
-            highlight.setColor(Color.WHITE);
-            highlight.setAlpha(30);
-            canvas.drawLine(bounds.left + corner * 0.7f, bounds.top + 1.0f * unit,
-                    bounds.right - corner * 0.7f, bounds.top + 1.0f * unit, highlight);
-            Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
-            shade.setColor(Color.BLACK);
-            shade.setAlpha(35);
-            canvas.drawLine(bounds.left + corner * 0.7f, bounds.bottom - unit,
-                    bounds.right - corner * 0.7f, bounds.bottom - unit, shade);
+        if (!isFirst) {
+            Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
+            divider.setColor(accent);
+            divider.setAlpha(66);
+            divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
+            canvas.drawLine(0.0f, 5.0f * unit, 0.0f,
+                    Math.max(5.0f * unit, key.height - 5.0f * unit), divider);
         }
 
+        if (key.pressed) {
+            RectF active = new RectF(3.0f * unit, 3.0f * unit,
+                    Math.max(3.0f * unit, key.width - 3.0f * unit),
+                    Math.max(3.0f * unit, key.height - 3.0f * unit));
+            Paint activePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            activePaint.setColor(accent);
+            activePaint.setAlpha(76);
+            float activeRadius = Math.min(6.0f * unit, active.height() * 0.35f);
+            canvas.drawRoundRect(active, activeRadius, activeRadius, activePaint);
+            Paint activeEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+            activeEdge.setStyle(Paint.Style.STROKE);
+            activeEdge.setColor(accent);
+            activeEdge.setAlpha(175);
+            activeEdge.setStrokeWidth(0.9f * unit);
+            canvas.drawRoundRect(active, activeRadius, activeRadius, activeEdge);
+        }
+
+        if (!"none".equals(animation) && isFirst) {
+            host.postInvalidateOnAnimation();
+        }
         if ("scan".equals(animation)) {
-            Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
-            scan.setColor(accent);
-            scan.setAlpha(125);
-            float scanX = bounds.left + phase * bounds.width();
-            canvas.drawRoundRect(new RectF(scanX - unit, bounds.top,
-                    scanX + unit, bounds.bottom), unit, unit, scan);
+            float sweepX = phase * Math.max(host.getWidth(), key.width)
+                    - (key.x + paddingLeft);
+            if (sweepX >= 0.0f && sweepX <= key.width) {
+                Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
+                scan.setColor(accent);
+                scan.setAlpha(130);
+                canvas.drawRoundRect(new RectF(sweepX - unit, 1.0f * unit,
+                        sweepX + unit, key.height - 1.0f * unit),
+                        unit, unit, scan);
+            }
         } else if ("orbit".equals(animation)) {
-            Paint orbit = new Paint(Paint.ANTI_ALIAS_FLAG);
-            orbit.setColor(accent);
-            orbit.setAlpha(210);
-            float orbitX = bounds.left + phase * bounds.width();
-            canvas.drawCircle(orbitX, bounds.centerY(), Math.max(1.0f, unit * 1.5f), orbit);
-        } else if ("ripple".equals(animation)) {
+            float orbitX = phase * Math.max(host.getWidth(), key.width)
+                    - (key.x + paddingLeft);
+            if (orbitX >= -2.0f * unit && orbitX <= key.width + 2.0f * unit) {
+                Paint orbit = new Paint(Paint.ANTI_ALIAS_FLAG);
+                orbit.setColor(accent);
+                orbit.setAlpha(210);
+                canvas.drawCircle(orbitX, segment.centerY(), Math.max(1.0f, unit * 1.5f), orbit);
+            }
+        } else if ("ripple".equals(animation) && isFirst) {
             Paint ripple = new Paint(Paint.ANTI_ALIAS_FLAG);
             ripple.setColor(accent);
             ripple.setStyle(Paint.Style.STROKE);
             ripple.setStrokeWidth(unit);
-            ripple.setAlpha(Math.round(170.0f * (1.0f - wave)));
-            canvas.drawCircle(bounds.centerX(), bounds.centerY(),
-                    Math.min(bounds.width(), bounds.height()) * 0.45f * wave, ripple);
-        }
-        if (!"none".equals(animation)
-                && key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.LANGUAGE) {
-            host.postInvalidateOnAnimation();
+            ripple.setAlpha(Math.round(130.0f * (1.0f - wave)));
+            canvas.drawCircle(segment.centerX(), segment.centerY(),
+                    Math.min(segment.width(), segment.height()) * 0.36f * wave, ripple);
         }
 
+        RectF bounds = new RectF(5.0f * unit, 2.0f * unit,
+                Math.max(5.0f * unit, key.width - 5.0f * unit),
+                Math.max(2.0f * unit, key.height - 2.0f * unit));
         SoulKeysModeLine.Component component =
                 key.soulKeysModeLineDisplay.component(key.soulKeysModeLineComponentId);
         String value = component == null ? "" : component.value;
@@ -199,16 +207,39 @@ final class SoulKeysModeLineKeyRenderer {
             drawComponentValue(canvas, bounds, key.soulKeysModeLineComponentId,
                     value, textColor, muted, accent, unit, scale, typeface);
         }
-
-        if (key.pressed && ("pulse".equals(animation) || "glow".equals(animation))) {
-            Paint pressedEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
-            pressedEdge.setColor(accent);
-            pressedEdge.setStyle(Paint.Style.STROKE);
-            pressedEdge.setStrokeWidth(1.4f * unit);
-            pressedEdge.setAlpha(210);
-            canvas.drawRoundRect(bounds, corner, corner, pressedEdge);
-        }
         canvas.restore();
+    }
+
+    private static Path segmentPath(RectF bounds, float radius,
+            boolean first, boolean last, String shape) {
+        Path path = new Path();
+        if ("cut".equals(shape)) {
+            float cut = Math.min(radius, Math.min(bounds.height() * 0.22f,
+                    bounds.width() * 0.35f));
+            path.moveTo(bounds.left + (first ? cut : 0.0f), bounds.top);
+            path.lineTo(bounds.right - (last ? cut : 0.0f), bounds.top);
+            if (last) path.lineTo(bounds.right, bounds.top + cut);
+            else path.lineTo(bounds.right, bounds.top);
+            path.lineTo(bounds.right, bounds.bottom - (last ? cut : 0.0f));
+            if (last) path.lineTo(bounds.right - cut, bounds.bottom);
+            else path.lineTo(bounds.right, bounds.bottom);
+            path.lineTo(bounds.left + (first ? cut : 0.0f), bounds.bottom);
+            if (first) path.lineTo(bounds.left, bounds.bottom - cut);
+            else path.lineTo(bounds.left, bounds.bottom);
+            path.lineTo(bounds.left, bounds.top + (first ? cut : 0.0f));
+            if (first) path.lineTo(bounds.left + cut, bounds.top);
+            path.close();
+            return path;
+        }
+        float r = Math.min(radius, bounds.height() * 0.5f);
+        float[] radii = new float[] {
+            first ? r : 0.0f, first ? r : 0.0f,
+            last ? r : 0.0f, last ? r : 0.0f,
+            last ? r : 0.0f, last ? r : 0.0f,
+            first ? r : 0.0f, first ? r : 0.0f
+        };
+        path.addRoundRect(bounds, radii, Path.Direction.CW);
+        return path;
     }
 
     private static void drawComponentValue(Canvas canvas, RectF bounds,

@@ -72,8 +72,8 @@ for symbol_name in ("kbd_symbols_seventh.xml", "kbd_symbols_shift_seventh.xml"):
         sys.exit(f"Missing dedicated Terminal symbol mode-line resource: {symbol_name}")
     symbol_root = ET.parse(symbol_path).getroot()
     symbol_rows = [node for node in symbol_root if node.tag == "Row"]
-    symbol_bottom = symbol_rows[-1] if symbol_rows else None
-    require_mode_line_component_row(symbol_bottom, f"Terminal symbol page {symbol_name}")
+    symbol_top = symbol_rows[0] if symbol_rows else None
+    require_mode_line_component_row(symbol_top, f"Terminal symbol page {symbol_name}")
     if any(key.get(ns + "codes") in mode_line_component_codes
            or key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
            for key in ET.parse(root.parent / symbol_name.replace("_seventh", "")).getroot().iter("Key")):
@@ -85,16 +85,16 @@ for function_name in ("kbd_compact_fn_seventh.xml", "kbd_full_fn_seventh.xml"):
         sys.exit(f"Missing dedicated function-layer mode-line resource: {function_name}")
     function_root = ET.parse(function_path).getroot()
     function_rows = [node for node in function_root if node.tag == "Row"]
-    function_bottom = function_rows[-1] if function_rows else None
-    require_mode_line_component_row(function_bottom, f"Function layer {function_name}")
+    function_top = function_rows[0] if function_rows else None
+    require_mode_line_component_row(function_top, f"Function layer {function_name}")
 
 if not seventh_path.is_file():
     sys.exit("Missing the seventh-row mode-line layout.")
 seventh = ET.parse(seventh_path).getroot()
 seventh_rows = [node for node in seventh if node.tag == "Row"]
 if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "7":
-    sys.exit("Full mode-line layout must contain seven keyboard rows.")
-require_mode_line_component_row(seventh_rows[-1], "Terminal seventh row")
+    sys.exit("Mode-line layout must contain seven keyboard rows, with the panel above typing keys.")
+require_mode_line_component_row(seventh_rows[0], "Terminal top mode-line panel")
 
 full_terminal_path = root.parent / "kbd_full.xml"
 full_terminal_seventh_path = root.parent / "kbd_full_seventh.xml"
@@ -109,8 +109,8 @@ full_terminal_seventh_rows = [node for node in full_terminal_seventh if node.tag
 if (len(full_terminal_seventh_rows) != len(full_terminal_rows) + 1
         or int(full_terminal_seventh.get(ns + "layoutRows", "0"))
                 != int(full_terminal.get(ns + "layoutRows", "0")) + 1):
-    sys.exit("Full Terminal seventh-row layout must add exactly one measured keyboard row.")
-require_mode_line_component_row(full_terminal_seventh_rows[-1], "Full Terminal seventh row")
+    sys.exit("Full Terminal mode-line layout must add exactly one measured row above the typing keys.")
+require_mode_line_component_row(full_terminal_seventh_rows[0], "Full Terminal top mode-line panel")
 
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
@@ -262,9 +262,9 @@ standard_seventh_rows = [
     node for node in standard_seventh if node.tag == "Row"
 ]
 if standard_seventh.get(ns + "layoutRows") != "6" or len(standard_seventh_rows) != len(standard_rows) + 1:
-    sys.exit("Standard QWERTY seventh-row variant must add one physical row.")
+    sys.exit("Standard QWERTY mode-line variant must add one physical row above the typing keys.")
 require_mode_line_component_row(
-    standard_seventh_rows[-1], "Standard QWERTY seventh row")
+    standard_seventh_rows[0], "Standard QWERTY top mode-line panel")
 
 for name in (
     "soulkeys_standard_symbols.xml",
@@ -312,7 +312,7 @@ for name in (
     bottom_rows = symbol_root.findall("Row")
     if symbol_root.get(ns + "layoutRows") != "5" or not bottom_rows:
         sys.exit(f"Standard symbols seventh-row layout is invalid: {name}")
-    require_mode_line_component_row(bottom_rows[-1], f"Standard symbols seventh row {name}")
+    require_mode_line_component_row(bottom_rows[0], f"Standard symbols top mode-line panel {name}")
 
 
 icon_source = base / "assets/icons/app_icon.jpg"

@@ -144,7 +144,7 @@ def prepare_fn_layout_defaults(res_dir: Path) -> None:
     except ValueError:
         fail("Invalid layoutRows value in kbd_full.xml")
     from .mode_line_layout import create_mode_line_row
-    full_root.append(create_mode_line_row())
+    full_root.insert(0, create_mode_line_row())
     full_root.set(keyboard_attr("layoutRows"), str(full_layout_rows + 1))
     full_seventh = res_dir / "xml/kbd_full_seventh.xml"
     ET.ElementTree(full_root).write(
@@ -158,7 +158,7 @@ def prepare_fn_layout_defaults(res_dir: Path) -> None:
             fail(f"Function layout has no rows: {source_name}")
         from .mode_line_layout import create_mode_line_row
         mode_line_row = create_mode_line_row()
-        root.append(mode_line_row)
+        root.insert(0, mode_line_row)
         try:
             original_rows = int(root.get(keyboard_attr("layoutRows"), str(len(rows))))
         except ValueError:
