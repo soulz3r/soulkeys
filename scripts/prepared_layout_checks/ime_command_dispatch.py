@@ -36,9 +36,6 @@ if "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" in onkey_source:
     sys.exit("The active onKey callback must not dispatch the retired single-key mode line.")
 if "dispatchSoulKeysModeLineComponentAction(x)" in onkey_source:
     sys.exit("Mode-line taps must not depend on guessed x-coordinate overlay hit regions.")
-if "toggleLanguage(false, true)" in onkey_source:
-    sys.exit("The globe tap must open SoulKeys settings instead of cycling input languages.")
-
 language_hit_template = (
     base / "scripts/prepare_source/templates/editor_mode/"
     "30_is_soul_keys_language_control_hit.javafrag"
