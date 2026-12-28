@@ -1,51 +1,117 @@
-# SoulKeys Autonomous Work Plan
+# SoulKeys 0.1.0 Roadmap
 
-## Run configuration
+## Active development target
 
 - Repository: `soulz3r/soulkeys`
-- Authorized branch: `0.0.8.7`
-- Requested work window: 12 hours
-- Start condition: the user supplies the task list and explicitly starts the run
-- Current state: waiting for the user's task list
-- Public app version: do not change unless explicitly requested
+- Authorized working branch: `0.0.8.7`
+- Public app version currently on this branch: `0.0.8.7`
+- Public version ceiling: `0.1.0`
+- Do not use `0.1.0-development` as the active branch unless the user explicitly changes direction again.
+- Do not modify or merge to `main`.
+- This is an internal development roadmap toward one stable public `0.1.0` release. Milestones do not require public version bumps.
 
-The 12-hour duration is a target for the overall work window. It is not enforceable by repository files and does not override ChatGPT Work execution/session limits. If execution is interrupted, resume from `WORKLOG.md` and `.work/state.json`.
+The user explicitly returned development to branch `0.0.8.7` and asked to continue the roadmap there. The separate `0.1.0-development` branch is left untouched as an abandoned experiment/checkpoint; it is not merged or deleted.
 
-## User task list
+## Product goal
 
-_No task list has been supplied yet. Do not invent project requirements or begin feature work until the user provides the tasks._
+Deliver a complete, polished Android keyboard with a powerful editor-inspired mode-line, excellent Standard QWERTY, useful emoji/Unicode and clipboard systems, offline dictionary and word completion, a polished Settings experience, and deep customization. Standard and Terminal layouts should have feature parity wherever the feature makes sense.
 
-When tasks arrive, rewrite them here as an ordered checklist. Preserve the user's intent, resolve dependencies, and define observable acceptance criteria. If the user describes a broad outcome in informal language, translate it into the concrete implementation work needed across the relevant project surfaces.
+Quality is measured by working behavior, reliability, accessibility, privacy, test coverage, performance, and user acceptance. Do not inflate code volume to reach an arbitrary line count.
 
-## Task queue
+## Ordered roadmap
 
-- [ ] Await user task list.
+### 0.1.0-01 — Baseline and architecture audit
+- [ ] Inventory source overlays, prepared-source pipeline, runtime paths, settings, persistence, migrations, backup/restore, tests and build constraints.
+- [ ] Record existing features accurately and distinguish implemented, partial, missing and unverified behavior.
+- [ ] Confirm current branch/version consistency before every build or release operation.
+- Acceptance: feature matrix and worklog accurately identify connected surfaces, tests and outstanding risks.
 
-## Completion criteria
+### 0.1.0-02 — Mode-line interaction and action architecture
+- [ ] Define a stable action registry for visible mode-line components.
+- [ ] Every interactive component must have a real, accessible action; no decorative or inert buttons.
+- [ ] Globe tap opens SoulKeys keyboard settings; globe long-press opens Android's IME picker.
+- [ ] Preserve reliable hit targets, touch cancellation, press timing, keyboard lifecycle and restricted-field privacy.
+- [ ] Ensure the mode-line works on Standard, Terminal and symbol layouts.
+- Acceptance: action mapping tests, prepared-source checks, no overlapping hit targets, and physical-device verification.
 
-A task may be marked complete only when:
-- Its implementation is present on the authorized branch.
-- Relevant automated tests pass, or the exact reason they cannot run is documented.
-- Connected settings, navigation, guides, persistence, migrations, backups, build integration, and documentation have been checked where relevant.
-- The worklog records the files changed and exact verification results.
-- Any physical-device acceptance still required is clearly identified and is not represented as complete.
+### 0.1.0-03 — Mode-line builder, presets and profiles
+- [ ] Provide a rich collection of genuinely distinct editor-inspired presets.
+- [ ] Allow component visibility, order, placement, alignment, sizing, spacing, surface geometry, typography, colors and action configuration.
+- [ ] Make width and height affect actual keyboard geometry.
+- [ ] Add smooth animation controls and live previews without render flicker.
+- [ ] Persist named profiles and include them in backup/restore with migrations.
+- Acceptance: every setting changes rendered output, survives restart/profile restore, and is covered by tests.
 
-## After the task queue is empty
+### 0.1.0-04 — Optional mode-line pets
+- [ ] Add optional selectable/loadable pets with distinct animation states.
+- [ ] Keep pets opt-in, accessible, battery-conscious and within the APK size budget.
+- [ ] Define asset limits and graceful fallback behavior.
+- Acceptance: disable/enable, selection, animation and low-resource behavior verified.
 
-Do not stop just because the listed tasks are complete if meaningful work remains within the requested window. Perform a structured, non-destructive audit:
+### 0.1.0-05 — Standard QWERTY improvement
+- [ ] Audit key geometry, spacing, typography, touch targets, long-press alternatives, symbol layers and layouts.
+- [ ] Improve key feedback, sound/haptics, accessibility and customization.
+- [ ] Preserve fast, reliable typing and compatibility with editor modifiers.
+- Acceptance: automated layout/input tests and physical-device typing acceptance.
 
-1. Re-run relevant focused and broad test suites.
-2. Audit runtime paths and edge cases touched by the work.
-3. Check configuration defaults, migration behavior, persistence, and backup/restore.
-4. Check Settings navigation, help text, guides, labels, and documentation consistency.
-5. Check prepared-source/build integration and CI configuration.
-6. Review privacy, restricted editor behavior, accessibility, performance, and compatibility for affected features.
-7. Add regression tests for real uncovered defects.
-8. Fix only verified, in-scope issues. Do not create arbitrary features, cosmetic churn, or unnecessary refactors to consume time.
-9. If no meaningful work remains, record that the queue and audit are complete. Do not pretend to be busy or claim a 12-hour duration that did not occur.
+### 0.1.0-06 — Emoji and Unicode system
+- [ ] Build a searchable emoji/Unicode catalog with recent, favorite and pinned items.
+- [ ] Support user-managed favorites/sets and reliable insertion.
+- [ ] Make the panel usable in Standard and Terminal layouts.
+- Acceptance: search, pin/unpin, recents, persistence, insertion and layout parity tests.
 
-## Release and device restrictions
+### 0.1.0-07 — System clipboard and copy/paste
+- [ ] Integrate Android ClipboardManager with a keyboard-accessible clipboard UI.
+- [ ] Support copy, cut, paste and bounded clipboard history where Android permits.
+- [ ] Respect password/restricted fields, privacy, retention and Android clipboard access rules.
+- [ ] Keep snippets/macros distinct from actual system clipboard history.
+- Acceptance: editor integration tests, restricted-field tests, retention tests and device acceptance.
 
-- Do not merge to `main`, tag, publish, or change public version without explicit approval.
-- Do not build or distribute APKs unless explicitly requested.
-- Physical-device acceptance belongs to the user unless an actual device-testing facility is available and used. Record it as pending otherwise.
+### 0.1.0-08 — Offline dictionary and word completion
+- [ ] Implement an offline lexical dictionary and prefix-completion engine.
+- [ ] Add ranking, accept/dismiss behavior, language controls and user dictionary support where feasible.
+- [ ] Make suggestions available in Standard and Terminal layouts without confusing them with editor command-chord hints.
+- [ ] Keep operation local, fast and memory-bounded.
+- Acceptance: dictionary correctness, ranking, latency, memory, privacy and layout parity tests.
+
+### 0.1.0-09 — Settings UX overhaul
+- [ ] Audit navigation and reorganize settings into clear subpages.
+- [ ] Add previews, coherent controls, smooth transitions and accessibility support.
+- [ ] Ensure every control is persisted and connected to actual runtime behavior.
+- Acceptance: navigation/persistence tests and end-to-end settings verification.
+
+### 0.1.0-10 — Customization platform
+- [ ] Expand customization across themes, fonts, key shapes, colors, sounds, haptics, layouts and layers.
+- [ ] Add profile export/import and safe validation/migration.
+- [ ] Keep advanced customization discoverable without overwhelming defaults.
+- Acceptance: round-trip profile tests, malformed import handling and UI/runtime consistency.
+
+### 0.1.0-11 — Cross-feature integration
+- [ ] Verify Standard/Terminal feature parity for mode-line, emoji/Unicode, clipboard and completion.
+- [ ] Audit lifecycle transitions, editor privacy, profiles, backup/restore and settings dependencies.
+- [ ] Fix cross-feature regressions and stale documentation.
+- Acceptance: connected-surface regression suite and device scenarios.
+
+### 0.1.0-12 — QA, performance and release hardening
+- [ ] Run host tests, foundation tests, prepared-source checks and full local build.
+- [ ] Audit accessibility, privacy, performance, crash behavior, compatibility and upgrade migrations.
+- [ ] Keep final APK below 50 MiB.
+- [ ] Verify version consistency and set public version to exactly 0.1.0 only when release-ready.
+- [ ] Obtain physical-device acceptance; never infer it from a successful build.
+- Acceptance: all required tests pass, APK size is below budget, device scenarios pass, release docs are complete.
+
+### 0.1.0-13 — Release preparation
+- [ ] Prepare prerelease-style notes with features, fixes, known limitations and upgrade notes.
+- [ ] Verify checksums, artifacts, version metadata and repository cleanliness.
+- [ ] Do not tag, publish or merge to main without explicit approval.
+
+## Execution rules
+
+- Work on `0.0.8.7` only unless the user explicitly authorizes another branch.
+- Do not wait for GitHub Actions before continuing independent work.
+- Use the local PC build/test workflow and the user's physical phone for device acceptance.
+- Do not build or provide APKs unless explicitly requested.
+- Do not claim tests, builds, CI or device checks passed unless actually performed.
+- Keep each task's implementation, tests, docs, settings and persistence connected.
+- Checkpoint after meaningful changes in `WORKLOG.md` and `.work/state.json`.
+- The requested 12-hour target cannot override platform session limits or guarantee an uninterrupted background loop.
