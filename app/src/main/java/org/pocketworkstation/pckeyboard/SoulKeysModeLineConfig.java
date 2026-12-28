@@ -46,7 +46,8 @@ public final class SoulKeysModeLineConfig {
         SoulKeysModeLine.ComponentId.LANGUAGE
     };
 
-    private final List<SoulKeysModeLine.ComponentId> order;\n    private final SoulKeysModeLineSections sections;
+    private final List<SoulKeysModeLine.ComponentId> order;
+    private final SoulKeysModeLineSections sections;
     private final Set<SoulKeysModeLine.ComponentId> visible;
     private final int density;
     private final int alignment;
