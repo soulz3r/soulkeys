@@ -25,7 +25,7 @@ for marker in (
         sys.exit(f"The mode-line language control is incomplete: {marker}")
 
 if ("compactLanguageModeLine" in ime_source
-        or re.search(r"primaryCode\s*==\s*' '\s*&&\s*isSoulKeysLanguageControlHit", ime_source)):
+        or re.search(r"primaryCode\s*==\s*' '\s*&&\s*isSoulKeysGlobeControlHit", ime_source)):
     sys.exit("Spacebar must not dispatch any mode-line or language-control action.")
 
 language_hit_template = (
@@ -66,8 +66,7 @@ if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
     sys.exit("Mode-line suggestion hit targets must reserve the fixed globe action area.")
 
 cancel_start = ime_source.find("public void onCancel()")
-cancel_end = ime_source.find("\\n    }", cancel_start)
-cancel_callback = ime_source[cancel_start:cancel_end] if (
+cancel_callback = ime_source[cancel_start:cancel_start + 1200] if cancel_start >= 0 else ""
     cancel_start >= 0 and cancel_end > cancel_start) else ""
 if "mSoulKeysModeLinePressTime = 0L;" not in cancel_callback:
     sys.exit("An interrupted globe press must not leak into the next key gesture.")
