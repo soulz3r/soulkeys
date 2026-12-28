@@ -118,17 +118,18 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
 
     private void recordSoulKeysModeLineHit(
             Key key, SoulKeysModeLine.Component component, float left, float width,
-            String[] hitIds, float[] hitLefts, float[] hitRights, int[] hitCount) {
+            int hitOffsetX, String[] hitIds, float[] hitLefts, float[] hitRights,
+            int[] hitCount) {
         if (width <= 0.5f || hitCount[0] >= hitIds.length) return;
         int target = hitCount[0]++;
         hitIds[target] = component.id.key;
-        hitLefts[target] = key.x + left;
-        hitRights[target] = key.x + left + width;
+        hitLefts[target] = key.x + hitOffsetX + left;
+        hitRights[target] = key.x + hitOffsetX + left + width;
     }
 
     private void drawSoulKeysModeLineRegion(
             Canvas canvas, Key key, java.util.List<SoulKeysModeLine.Component> components,
-            int region, float laneLeft, float laneWidth, float centerY,
+            int region, float laneLeft, float laneWidth, float centerY, int hitOffsetX,
             float unit, float scale, int accentColor, int hintColor, String theme,
             String[] hitIds, float[] hitLefts, float[] hitRights, int[] hitCount,
             boolean separators) {
@@ -183,7 +184,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             }
             if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE) {
                 recordSoulKeysModeLineHit(key, component, cursorX, width,
-                        hitIds, hitLefts, hitRights, hitCount);
+                        hitOffsetX, hitIds, hitLefts, hitRights, hitCount);
                 float radius = Math.min(4.3f * unit * scale, width * 0.19f);
                 float globeX = cursorX + radius + 1.5f * unit;
                 Paint globePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -218,7 +219,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                     continue;
                 }
                 recordSoulKeysModeLineHit(key, component, cursorX, width,
-                        hitIds, hitLefts, hitRights, hitCount);
+                        hitOffsetX, hitIds, hitLefts, hitRights, hitCount);
                 canvas.drawText(fitted, cursorX, baseline, paint);
             }
 
@@ -237,7 +238,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     }
 
     private void drawSoulKeysModeLine(
-            Canvas canvas, Key key, int accentColor, int hintColor,
+            Canvas canvas, Key key, int hitOffsetX, int accentColor, int hintColor,
             float density, String theme) {
         SoulKeysModeLine.Display display = key.soulKeysModeLineDisplay;
         if (display == null) return;
@@ -283,15 +284,15 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         int[] hitCount = new int[] {0};
 
         drawSoulKeysModeLineRegion(canvas, key, display.leftComponents(), 0,
-                contentLeft, leftWidth, centerY, unit, scale,
+                contentLeft, leftWidth, centerY, hitOffsetX, unit, scale,
                 accentColor, hintColor, theme, hitIds, hitLefts, hitRights,
                 hitCount, display.separators());
         drawSoulKeysModeLineRegion(canvas, key, display.centerComponents(), 1,
-                centerLeft, centerWidth, centerY, unit, scale,
+                centerLeft, centerWidth, centerY, hitOffsetX, unit, scale,
                 accentColor, hintColor, theme, hitIds, hitLefts, hitRights,
                 hitCount, display.separators());
         drawSoulKeysModeLineRegion(canvas, key, display.rightComponents(), 2,
-                contentRight - rightWidth, rightWidth, centerY, unit, scale,
+                contentRight - rightWidth, rightWidth, centerY, hitOffsetX, unit, scale,
                 accentColor, hintColor, theme, hitIds, hitLefts, hitRights,
                 hitCount, display.separators());
 
@@ -315,7 +316,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     branch = r'''
             if (key.codes != null && key.codes.length > 0
                     && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
-                drawSoulKeysModeLine(canvas, key, soulAccentColor,
+                drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, soulAccentColor,
                         soulHintColor, soulDensity, soulTheme);
                 canvas.restore();
                 continue;

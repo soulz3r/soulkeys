@@ -182,6 +182,9 @@ public final class SoulKeysModeLineConfig {
         }
         Set<SoulKeysModeLine.ComponentId> visible = encodedVisibility == null
                 ? parseIdsSet(DEFAULT_VISIBLE) : parseIdsSet(encodedVisibility);
+        // Legacy layouts had no prefix component, so it was never user-disableable.
+        // Keep pending chords available after migration without overriding new layouts.
+        if (encodedVisibility != null) visible.add(SoulKeysModeLine.ComponentId.PREFIX);
         for (SoulKeysModeLine.ComponentId id : COMPONENTS) {
             if (!left.contains(id) && !center.contains(id) && !right.contains(id)) {
                 listFor(legacyRegion(id), left, center, right).add(id);

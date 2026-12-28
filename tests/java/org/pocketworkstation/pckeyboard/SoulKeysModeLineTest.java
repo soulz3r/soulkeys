@@ -173,6 +173,9 @@ final class SoulKeysModeLineTest {
                         && customLegacy.left().get(1) == SoulKeysModeLine.ComponentId.MODE
                         && customLegacy.center().get(0)
                                 == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        && customLegacy.center().get(1)
+                                == SoulKeysModeLine.ComponentId.PREFIX
+                        && customLegacy.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
                         && customLegacy.right().get(0)
                                 == SoulKeysModeLine.ComponentId.POSITION,
                 "custom legacy order is preserved while components are assigned to semantic regions");

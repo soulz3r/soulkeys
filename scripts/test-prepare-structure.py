@@ -589,6 +589,11 @@ for marker in ("leftComponents()", "centerComponents()", "rightComponents()"):
 for marker in ("moveTo(", "LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "ACTIONS_KEY"):
     if marker not in mode_line_config:
         fail("section configuration must support region reassignment and persistence: " + marker)
+if "drawSoulKeysModeLine(canvas, key, kbdPaddingLeft" not in mode_line_renderer:
+    fail("mode-line hit regions must account for keyboard view padding")
+for marker in ("int hitOffsetX", "key.x + hitOffsetX + left"):
+    if marker not in mode_line_renderer:
+        fail("component hit targets must use the same coordinates as pointer input: " + marker)
 for marker in ("drawSoulKeysModeLineRegion", "soulKeysModeLineHitIds",
                "recordSoulKeysModeLineHit"):
     if marker not in mode_line_renderer:
