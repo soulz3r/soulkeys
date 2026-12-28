@@ -8,10 +8,18 @@
 - Branch VERSION: `0.0.8.8` (development, not released)
 - Public version ceiling: `0.1.0`
 - Original requested work window: 2026-12-28 00:25:44 to 12:25:44 +06:00
-- Current task: `0.1.0-03` section-based mode-line builder, presets and profiles
-- Implementation status: section model, live renderer integration, anchored layout engine, section editor, minimal defaults, migration and profile/backup schema are implemented on `0.0.8.8`.
-- Verification status: source changes are committed, but no host tests, prepared-source checks, FreeBSD build or physical-device test has been run for this section redesign.
-- Next action: pull the branch on the user's FreeBSD PC, run local source/foundation checks and build, then verify the rendered layout and interactions on the physical Android device.
+- Current task: mode-line border, per-component styling and right-panel refinement
+- Implementation status: section model, full-row border renderer, component-specific visual settings, dedicated right-panel controls, live preview, profile persistence and backup/restore updates are committed on `0.0.8.8`.
+- Verification status: source changes and prepared-source assertions are committed, but no prepared-source checks, host tests, FreeBSD build or physical-device test has been run for this refinement.
+- Next action: pull the branch on the user's FreeBSD PC, run local source/foundation checks and build, then inspect the full-row border, component tuning, right-panel alignment and profile/backup behavior on the physical Android device.
+
+## 2026-12-28 — Mode-line border and panel refinement
+
+- Added a single full-row outline that spans the visible mode-line components, with row / per-component / off modes, adjustable width, opacity, inset and color.
+- Added per-component label, text scale, horizontal inset, color and weight options.
+- Added Right-panel spacing and edge inset, cursor formats, language control modes, globe scale and divider.
+- Updated the live preview, keyboard layout, named mode-line profile snapshots, settings backup/restore and prepared-source assertions.
+- Verification remains pending on the user's FreeBSD build host and physical Android device; no APK, tag, release or merge to `main`.
 
 ## 2026-12-28 12:14 +06:00 — returned to 0.0.8.7
 
