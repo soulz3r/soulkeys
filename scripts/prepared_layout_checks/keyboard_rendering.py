@@ -323,6 +323,7 @@ for marker in (
     "setMinWidth(exactPreviewWidth)",
     "setMaxWidth(exactPreviewWidth)",
     "popupWidth = fixedPreviewWidth > 0",
+    "SoulKeysPreviewSettings.borderColor(soulPreviewPrefs, soulPreviewTheme)",
 ):
     if marker not in view_source:
         sys.exit("Live keyboard customization/motion integration is missing: " + marker)
