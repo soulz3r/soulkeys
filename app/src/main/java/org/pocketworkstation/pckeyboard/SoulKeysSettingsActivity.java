@@ -688,7 +688,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
         settingsBackButton = new Button(this);
         settingsBackButton.setText("‹");
-        settingsBackButton.setTextSize(27);
+        settingsBackButton.setTextSize(sp(27));
         settingsBackButton.setAllCaps(false);
         settingsBackButton.setMinHeight(dp(48));
         settingsBackButton.setMinimumHeight(dp(48));
