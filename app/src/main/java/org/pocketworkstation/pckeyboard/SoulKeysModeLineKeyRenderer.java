@@ -117,11 +117,10 @@ final class SoulKeysModeLineKeyRenderer {
             rim.setAlpha(opacity * 255 / 100);
         }
         rim.setStrokeWidth(rimWidth);
-        if ("components".equals(borderScope)
-                && (borderWidth > 0 || "outline".equals(surface))) {
+        if ("components".equals(borderScope) && borderWidth > 0) {
             rim.setColor(borderColor);
             rim.setAlpha(borderOpacity * 255 / 100);
-            float borderStroke = Math.max(0.7f * unit, Math.max(1, borderWidth) * unit);
+            float borderStroke = Math.max(0.7f * unit, borderWidth * unit);
             rim.setStrokeWidth(borderStroke);
             RectF componentBorder = new RectF(segment);
             componentBorder.inset(borderStroke * 0.5f + borderInset * unit,
