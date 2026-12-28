@@ -303,6 +303,8 @@ for marker in (
     "soulKeyStyleSnapshot.resolve(key)",
     "SoulKeysInteractionMotion.evaluatePress(",
     "SoulKeysInteractionMotion.reusableFrame()",
+    'soulPrefs.getBoolean("soulkeys_reduce_motion", false) ? "off"',
+    "SoulKeysInteractionMotion.isAnimationEnabled(style,",
     "soulKeyDrawRadius",
     "soulKeyStyle.borderWidth",
     "soulKeyStyle.labelColor",
