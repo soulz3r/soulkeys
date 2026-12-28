@@ -26,18 +26,23 @@ public final class SoulKeysInteractionMotion {
     private SoulKeysInteractionMotion() { }
 
     public static final class Frame {
-        public final float scaleX;
-        public final float scaleY;
-        public final float rotation;
-        public final float translateX;
-        public final float translateY;
-        public final float alpha;
-        public final float colorMix;
-        public final float glow;
-        public final float ripple;
-        public final float lift;
+        public float scaleX;
+        public float scaleY;
+        public float rotation;
+        public float translateX;
+        public float translateY;
+        public float alpha;
+        public float colorMix;
+        public float glow;
+        public float ripple;
+        public float lift;
 
-        private Frame(float sx, float sy, float rotation, float tx, float ty,
+        private Frame() {
+            set(1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f,
+                    0.0f, 0.0f, 0.0f, 0.0f);
+        }
+
+        private Frame set(float sx, float sy, float rotation, float tx, float ty,
                 float alpha, float colorMix, float glow, float ripple, float lift) {
             this.scaleX = finite(sx, 1.0f);
             this.scaleY = finite(sy, 1.0f);
@@ -49,7 +54,19 @@ public final class SoulKeysInteractionMotion {
             this.glow = clamp(glow);
             this.ripple = clamp(ripple);
             this.lift = finite(lift, 0.0f);
+            return this;
         }
+    }
+
+    private static final ThreadLocal<Frame> REUSABLE_FRAME = new ThreadLocal<Frame>() {
+        @Override protected Frame initialValue() {
+            return new Frame();
+        }
+    };
+
+    /** Ephemeral frame storage for synchronous render paths; do not retain it. */
+    public static Frame reusableFrame() {
+        return REUSABLE_FRAME.get();
     }
 
     public static String[] pressStyles() {
@@ -126,6 +143,11 @@ public final class SoulKeysInteractionMotion {
     }
 
     public static Frame evaluatePress(String style, float progress) {
+        return evaluatePress(style, progress, new Frame());
+    }
+
+    public static Frame evaluatePress(String style, float progress, Frame target) {
+        Frame frame = target == null ? reusableFrame() : target;
         float p = clamp(progress);
         float eased = easeOut(p);
         float wave = wave(p);
@@ -239,19 +261,30 @@ public final class SoulKeysInteractionMotion {
             rotation = wave * 1.2f;
             glow = Math.max(0.0f, elastic - p) * 0.9f;
         }
-        return new Frame(sx, sy, rotation, tx, ty, 1.0f, color,
+        return frame.set(sx, sy, rotation, tx, ty, 1.0f, color,
                 glow, ripple, lift);
     }
 
     public static Frame evaluatePopupEntry(String style, float progress) {
-        return evaluatePopup(style, clamp(progress), false);
+        return evaluatePopup(style, progress, false, new Frame());
+    }
+
+    public static Frame evaluatePopupEntry(String style, float progress, Frame target) {
+        return evaluatePopup(style, progress, false, target);
     }
 
     public static Frame evaluatePopupExit(String style, float progress) {
-        return evaluatePopup(style, clamp(progress), true);
+        return evaluatePopup(style, progress, true, new Frame());
     }
 
-    private static Frame evaluatePopup(String style, float p, boolean exit) {
+    public static Frame evaluatePopupExit(String style, float progress, Frame target) {
+        return evaluatePopup(style, progress, true, target);
+    }
+
+    private static Frame evaluatePopup(String style, float progress,
+            boolean exit, Frame target) {
+        Frame frame = target == null ? reusableFrame() : target;
+        float p = clamp(progress);
         float e = easeOut(p);
         float wave = wave(p);
         float sx = 1.0f;
@@ -357,7 +390,7 @@ public final class SoulKeysInteractionMotion {
             alpha = exit ? 1.0f - spring : 0.68f + spring * 0.32f;
             glow = (float) Math.sin(spring * Math.PI) * 0.24f;
         }
-        return new Frame(sx, sy, rotation, tx, ty, alpha, color, glow, ripple, lift);
+        return frame.set(sx, sy, rotation, tx, ty, alpha, color, glow, ripple, lift);
     }
 
     private static boolean contains(String[] values, String sought) {
