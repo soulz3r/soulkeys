@@ -55,6 +55,29 @@ if ("toggleLanguage(false, true)" in mode_line_dispatch
         or "InputLanguageSelection.class" in mode_line_dispatch):
     sys.exit("The globe tap must not cycle or open input-language selection.")
 
+action_registry_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineActions.java"
+action_registry_source = action_registry_path.read_text(encoding="utf-8")
+action_dispatch_path = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "39_dispatch_soul_keys_mode_line_action.javafrag"
+)
+action_dispatch_source = action_dispatch_path.read_text(encoding="utf-8")
+supported_actions = (
+    "OPEN_HOME",
+    "SWITCH_EDITOR_ENGINE",
+    "OPEN_KEYBOARD_SETTINGS",
+    "OPEN_LAYOUT_SETTINGS",
+    "OPEN_ENGINE_SETTINGS",
+    "OPEN_MODE_LINE_SETTINGS",
+    "OPEN_APPEARANCE_SETTINGS",
+    "OPEN_KEYBOARD_PICKER",
+)
+for action in supported_actions:
+    if action not in action_registry_source or f"case {action}:" not in action_dispatch_source:
+        sys.exit(f"Mode-line tap action has no real runtime dispatcher: {action}")
+if "OPEN_CHARACTER_PANEL" in action_registry_source:
+    sys.exit("Do not expose character-panel actions before a runtime panel exists.")
+
 press_start = ime_source.find("public void onPress(int primaryCode)")
 press_end = ime_source.find("public void onRelease(int primaryCode)", press_start + 1)
 press_callback = ime_source[press_start:press_end] if (
