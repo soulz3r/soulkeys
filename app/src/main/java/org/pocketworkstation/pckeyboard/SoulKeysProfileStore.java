@@ -156,22 +156,51 @@ public final class SoulKeysProfileStore {
         }
     }
 
-    private static JSONObject currentModeLineProfile(SharedPreferences preferences)
-            throws JSONException {
-        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
-                preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ORDER),
-                preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
+    private static SoulKeysModeLineConfig currentModeLineConfig(
+            SharedPreferences preferences) {
+        if (preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY)) {
+            return SoulKeysModeLineConfig.fromSections(
+                    preferences.getString(SoulKeysModeLineConfig.LEFT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_LEFT),
+                    preferences.getString(SoulKeysModeLineConfig.CENTER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_CENTER),
+                    preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_RIGHT),
+                    preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_VISIBLE),
+                    preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                    preferences.getBoolean(SoulKeysModeLineConfig.SEPARATORS_KEY, false),
+                    preferences.getString(SoulKeysModeLineConfig.CUSTOM_TEXT_KEY, ""),
+                    preferences.getString(SoulKeysModeLineConfig.ACTIONS_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ACTIONS));
+        }
+        return SoulKeysModeLineConfig.fromStorage(
+                preferences.getString(SoulKeysModeLineConfig.ORDER_KEY, null),
+                preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY, null),
                 preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
                         SoulKeysModeLineConfig.DEFAULT_DENSITY),
                 preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
+    }
+
+    private static JSONObject currentModeLineProfile(SharedPreferences preferences)
+            throws JSONException {
+        SoulKeysModeLineConfig config = currentModeLineConfig(preferences);
         JSONObject value = new JSONObject();
         value.put("order", config.orderStorage());
         value.put("visible", config.visibilityStorage());
         value.put("density", config.density());
         value.put("alignment", config.alignment());
+        value.put("left", config.leftStorage());
+        value.put("center", config.centerStorage());
+        value.put("right", config.rightStorage());
+        value.put("separators", config.separators());
+        value.put("customText", config.customText());
+        value.put("actions", config.actionsStorage());
+        value.put("layoutVersion", SoulKeysModeLineConfig.CURRENT_LAYOUT_VERSION);
         return value;
     }
 
@@ -217,21 +246,40 @@ public final class SoulKeysProfileStore {
     private static void applyModeLineProfile(SharedPreferences preferences, String id) {
         if (preferences == null) return;
         JSONObject value = modeLineProfiles(preferences).optJSONObject(id);
-        String order = value == null ? SoulKeysModeLineConfig.DEFAULT_ORDER
-                : value.optString("order", SoulKeysModeLineConfig.DEFAULT_ORDER);
-        String visible = value == null ? SoulKeysModeLineConfig.DEFAULT_VISIBLE
-                : value.optString("visible", SoulKeysModeLineConfig.DEFAULT_VISIBLE);
-        int density = value == null ? SoulKeysModeLineConfig.DEFAULT_DENSITY
-                : value.optInt("density", SoulKeysModeLineConfig.DEFAULT_DENSITY);
-        int alignment = value == null ? SoulKeysModeLineConfig.DEFAULT_ALIGNMENT
-                : value.optInt("alignment", SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
-        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
-                order, visible, density, alignment);
+        SoulKeysModeLineConfig config;
+        if (value != null && value.has("left")) {
+            config = SoulKeysModeLineConfig.fromSections(
+                    value.optString("left", SoulKeysModeLineConfig.DEFAULT_LEFT),
+                    value.optString("center", SoulKeysModeLineConfig.DEFAULT_CENTER),
+                    value.optString("right", SoulKeysModeLineConfig.DEFAULT_RIGHT),
+                    value.optString("visible", SoulKeysModeLineConfig.DEFAULT_VISIBLE),
+                    value.optInt("density", SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                    value.optBoolean("separators", false),
+                    value.optString("customText", ""),
+                    value.optString("actions", SoulKeysModeLineConfig.DEFAULT_ACTIONS));
+        } else {
+            String order = value == null ? null : value.optString("order", null);
+            String visible = value == null ? null : value.optString("visible", null);
+            int density = value == null ? SoulKeysModeLineConfig.DEFAULT_DENSITY
+                    : value.optInt("density", SoulKeysModeLineConfig.DEFAULT_DENSITY);
+            int alignment = value == null ? SoulKeysModeLineConfig.DEFAULT_ALIGNMENT
+                    : value.optInt("alignment", SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
+            config = SoulKeysModeLineConfig.fromStorage(order, visible, density, alignment);
+        }
         preferences.edit()
+                .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
+                .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
+                .putString(SoulKeysModeLineConfig.RIGHT_KEY, config.rightStorage())
                 .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
+                .putString(SoulKeysModeLineConfig.ACTIONS_KEY, config.actionsStorage())
+                .putString(SoulKeysModeLineConfig.CUSTOM_TEXT_KEY, config.customText())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
-                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)
+                .putBoolean(SoulKeysModeLineConfig.SEPARATORS_KEY, config.separators())
+                .putInt(SoulKeysModeLineConfig.LAYOUT_VERSION_KEY,
+                        SoulKeysModeLineConfig.CURRENT_LAYOUT_VERSION)
                 .apply();
     }
 

@@ -574,6 +574,43 @@ mode_line_test = (ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysMo
     encoding="utf-8")
 if "SoulKeysModeLineTest.run();" not in foundation_runner or "testImmutableSnapshots();" not in mode_line_test:
     fail("the immutable mode-line component regression suite must be part of host-JVM acceptance")
+
+mode_line_model = (ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java").read_text(
+    encoding="utf-8")
+mode_line_config = (ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java").read_text(
+    encoding="utf-8")
+mode_line_renderer = (ROOT / "scripts/prepare_source/mode_line_renderer.py").read_text(
+    encoding="utf-8")
+mode_line_actions = (ROOT / "scripts/prepare_source/templates/editor_mode/39_mode_line_actions.javafrag").read_text(
+    encoding="utf-8")
+for marker in ("leftComponents()", "centerComponents()", "rightComponents()"):
+    if marker not in mode_line_model:
+        fail("the mode-line display model must expose independent anchored regions: " + marker)
+for marker in ("moveTo(", "LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "ACTIONS_KEY"):
+    if marker not in mode_line_config:
+        fail("section configuration must support region reassignment and persistence: " + marker)
+for marker in ("drawSoulKeysModeLineRegion", "soulKeysModeLineHitIds"):
+    if marker not in mode_line_renderer:
+        fail("the prepared renderer must draw and expose component hit regions: " + marker)
+for marker in ("handleSoulKeysModeLineComponentAction", "cycle_language",
+               "show_bindings", "open_engine_settings"):
+    if marker not in mode_line_actions:
+        fail("mode-line component actions must be dispatched by the prepared IME: " + marker)
+if "priority" in mode_line_renderer:
+    fail("mode-line layout must not evict components using priority ordering")
+
+mode_line_profile_store = (ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(
+    encoding="utf-8")
+mode_line_backup = (ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java").read_text(
+    encoding="utf-8")
+for marker in ("LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "ACTIONS_KEY",
+               "CUSTOM_TEXT_KEY", "SEPARATORS_KEY", "LAYOUT_VERSION_KEY"):
+    if marker not in mode_line_backup:
+        fail("settings backups must include every persisted mode-line region option: " + marker)
+for marker in ('value.put("left"', 'value.put("center"', 'value.put("right"',
+               'value.put("actions"', 'value.put("customText"'):
+    if marker not in mode_line_profile_store:
+        fail("keyboard profiles must round-trip the complete mode-line configuration: " + marker)
 if "ime_source.count(" in practice_check_source:
     fail("prepared IME behavior must not be defined by literal occurrence counts")
 

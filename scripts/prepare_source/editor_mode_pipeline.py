@@ -31,6 +31,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     field_add = field_anchor + '''
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
+    private long mSoulKeysModeLinePressTime;
     private String mSoulKeysInputIdentity = "";
     private String mSoulKeysKillBuffer = "";
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
@@ -160,6 +161,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
     soft_press_new = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
             playKeyClick(primaryCode);
+        }
+        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
+            mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();
         }
         mSoulKeysSoftInputAdapter.onPress(primaryCode, Integer.toString(primaryCode),
                 android.os.SystemClock.uptimeMillis(),
@@ -297,19 +301,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {
             long pressedAt = mSoulKeysModeLinePressTime;
             mSoulKeysModeLinePressTime = 0L;
-            if (isSoulKeysLanguageControlHit(x)) {
+            String componentHit = getSoulKeysModeLineComponentHit(x);
+            if ("language".equals(componentHit)) {
                 long pressDuration = pressedAt <= 0L ? 0L
                         : android.os.SystemClock.uptimeMillis() - pressedAt;
                 if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
                     showInputMethodPicker();
-                } else if (mLanguageSwitcher != null
-                        && mLanguageSwitcher.getLocaleCount() > 1) {
-                    toggleLanguage(false, true);
                 } else {
-                    Intent languages = new Intent(this, InputLanguageSelection.class);
-                    languages.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(languages);
+                    handleSoulKeysModeLineComponentAction(componentHit);
                 }
+            } else if (componentHit != null) {
+                handleSoulKeysModeLineComponentAction(componentHit);
             }
             updateSoulKeysModeLine();
             return;

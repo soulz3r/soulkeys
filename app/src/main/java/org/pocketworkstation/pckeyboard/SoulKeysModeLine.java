@@ -4,27 +4,40 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Live, renderer-independent editor status and key-hint model. */
+/** Live editor state and immutable display snapshots for the seventh row. */
 public final class SoulKeysModeLine {
-    /** Stable identities and overflow priorities for the seventh-row components. */
+    /** Stable component identities. The priority field remains only for old callers. */
     public enum ComponentId {
-        BRAND("brand", 100), MODE("mode", 95), STATUS("status", 100),
-        DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
-        POSITION("position", 30), LANGUAGE("language", 110);
+        BRAND("brand", 100),
+        MODE("mode", 95),
+        STATUS("status", 100),
+        DETAIL("detail", 65),
+        PREFIX("prefix", 70),
+        MODIFIERS("modifiers", 60),
+        SEARCH("search", 75),
+        SELECTION("selection", 55),
+        SUGGESTIONS("suggestions", 45),
+        POSITION("position", 30),
+        LANGUAGE("language", 110),
+        CUSTOM_TEXT("custom", 10);
 
         public final String key;
-        public final int priority;
+        /** @deprecated Layout no longer drops components by priority. */
+        @Deprecated public final int priority;
+
         ComponentId(String key, int priority) {
             this.key = key;
             this.priority = priority;
         }
     }
 
-    /** Immutable renderer-ready value for one independent mode-line component. */
+    /** Immutable, renderer-ready component value. */
     public static final class Component {
         public final ComponentId id;
         public final String value;
-        public final int priority;
+        /** @deprecated Layout no longer drops components by priority. */
+        @Deprecated public final int priority;
+
         private Component(ComponentId id, String value) {
             this.id = id;
             this.value = value == null ? "" : value;
@@ -32,61 +45,86 @@ public final class SoulKeysModeLine {
         }
     }
 
-    /** Immutable snapshot. Legacy fields remain read-only aliases for guide compatibility. */
+    /** Snapshot with independent, ordered left, center and right component regions. */
     public static final class Display {
         public final String label;
         public final String hint;
         public final String detail;
         public final String position;
         public final String suggestions;
-        private final List<Component> components;
         public final int density;
         public final int alignment;
+        public final boolean separators;
+
+        private final List<Component> allComponents;
+        private final List<Component> components;
+        private final List<Component> left;
+        private final List<Component> center;
+        private final List<Component> right;
 
         public Display(String label, String hint, String detail,
                 String position, String suggestions) {
             this(label, hint, detail, position, suggestions,
                     defaultComponents(label, hint, detail, position, suggestions),
-                    SoulKeysModeLineConfig.DEFAULT_DENSITY,
-                    SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
+                    null, null, null, null, DEFAULT_DENSITY, false);
         }
 
         private Display(String label, String hint, String detail,
-                String position, String suggestions, List<Component> components,
-                int density, int alignment) {
+                String position, String suggestions, List<Component> allComponents,
+                List<Component> components, List<Component> left,
+                List<Component> center, List<Component> right,
+                int density, boolean separators) {
             this.label = safe(label);
             this.hint = safe(hint);
             this.detail = safe(detail);
             this.position = safe(position);
             this.suggestions = safe(suggestions);
-            this.components = Collections.unmodifiableList(
-                    new ArrayList<Component>(components));
+            this.allComponents = immutable(allComponents);
+            this.components = components == null ? this.allComponents : immutable(components);
+            this.left = left == null ? Collections.<Component>emptyList() : immutable(left);
+            this.center = center == null ? Collections.<Component>emptyList() : immutable(center);
+            this.right = right == null ? Collections.<Component>emptyList() : immutable(right);
             this.density = Math.max(0, Math.min(2, density));
-            this.alignment = Math.max(0, Math.min(2, alignment));
+            this.alignment = SoulKeysModeLineConfig.DEFAULT_ALIGNMENT;
+            this.separators = separators;
+        }
+
+        private static List<Component> immutable(List<Component> value) {
+            return Collections.unmodifiableList(new ArrayList<Component>(value));
         }
 
         private static List<Component> defaultComponents(
                 String label, String hint, String detail,
                 String position, String suggestions) {
             ArrayList<Component> result = new ArrayList<Component>();
-            result.add(new Component(ComponentId.BRAND, ">_"));
+            result.add(new Component(ComponentId.BRAND, ""));
             result.add(new Component(ComponentId.MODE, label));
-            result.add(new Component(ComponentId.STATUS, hint));
+            String status = "READY".equalsIgnoreCase(safe(hint)) ? "" : hint;
+            result.add(new Component(ComponentId.STATUS, status));
             result.add(new Component(ComponentId.DETAIL, detail));
+            result.add(new Component(ComponentId.PREFIX, ""));
+            result.add(new Component(ComponentId.MODIFIERS, ""));
+            result.add(new Component(ComponentId.SEARCH, ""));
+            result.add(new Component(ComponentId.SELECTION, ""));
             result.add(new Component(ComponentId.SUGGESTIONS, suggestions));
             result.add(new Component(ComponentId.POSITION, position));
             result.add(new Component(ComponentId.LANGUAGE, ""));
+            result.add(new Component(ComponentId.CUSTOM_TEXT, ""));
             return result;
         }
 
-        /** Components are returned in the stable default visual order. */
+        /** Flattened visible components in their configured section order. */
         public List<Component> components() {
             return components;
         }
 
+        public List<Component> leftComponents() { return left; }
+        public List<Component> centerComponents() { return center; }
+        public List<Component> rightComponents() { return right; }
+
         public Component component(ComponentId id) {
             if (id == null) return null;
-            for (Component component : components) {
+            for (Component component : allComponents) {
                 if (component.id == id) return component;
             }
             return null;
@@ -97,25 +135,42 @@ public final class SoulKeysModeLine {
             return component == null ? "" : component.value;
         }
 
-        /** Applies the configured order, visibility set and density. */
+        /** Builds the three independent visual regions from the user's configuration. */
         public Display withConfiguration(SoulKeysModeLineConfig config) {
             if (config == null) return this;
-            ArrayList<Component> configured = new ArrayList<Component>();
-            for (ComponentId id : config.order()) {
-                if (!config.isVisible(id)) continue;
-                Component current = component(id);
-                if (current != null) configured.add(current);
-            }
+            ArrayList<Component> leftValues = configuredValues(config.left(), config);
+            ArrayList<Component> centerValues = configuredValues(config.center(), config);
+            ArrayList<Component> rightValues = configuredValues(config.right(), config);
+            ArrayList<Component> visibleValues = new ArrayList<Component>();
+            visibleValues.addAll(leftValues);
+            visibleValues.addAll(centerValues);
+            visibleValues.addAll(rightValues);
             return new Display(label, hint, detail, position, suggestions,
-                    configured, config.density(), config.alignment());
+                    allComponents, visibleValues, leftValues, centerValues, rightValues,
+                    config.density(), config.separators());
         }
 
-        /** Returns a new snapshot with one component value replaced. */
+        private ArrayList<Component> configuredValues(
+                List<ComponentId> order, SoulKeysModeLineConfig config) {
+            ArrayList<Component> result = new ArrayList<Component>();
+            for (ComponentId id : order) {
+                if (!config.isVisible(id)) continue;
+                if (id == ComponentId.CUSTOM_TEXT) {
+                    result.add(new Component(id, config.customText()));
+                    continue;
+                }
+                Component value = component(id);
+                if (value != null) result.add(value);
+            }
+            return result;
+        }
+
+        /** Copy-on-write value update, including legacy display aliases. */
         public Display with(ComponentId id, String value) {
             if (id == null) return this;
-            ArrayList<Component> updated = new ArrayList<Component>(components.size());
+            ArrayList<Component> updated = new ArrayList<Component>(allComponents.size());
             boolean replaced = false;
-            for (Component component : components) {
+            for (Component component : allComponents) {
                 if (component.id == id) {
                     updated.add(new Component(id, value));
                     replaced = true;
@@ -124,46 +179,35 @@ public final class SoulKeysModeLine {
                 }
             }
             if (!replaced) updated.add(new Component(id, value));
+
             String nextLabel = label;
             String nextHint = hint;
             String nextDetail = detail;
             String nextPosition = position;
             String nextSuggestions = suggestions;
             switch (id) {
-            case MODE:
-                nextLabel = safe(value);
-                break;
-            case STATUS:
-                nextHint = safe(value);
-                break;
-            case DETAIL:
-                nextDetail = safe(value);
-                break;
-            case POSITION:
-                nextPosition = safe(value);
-                break;
-            case SUGGESTIONS:
-                nextSuggestions = safe(value);
-                break;
-            case BRAND:
-            case LANGUAGE:
-            default:
-                break;
+            case MODE: nextLabel = safe(value); break;
+            case STATUS: nextHint = safe(value); break;
+            case DETAIL: nextDetail = safe(value); break;
+            case POSITION: nextPosition = safe(value); break;
+            case SUGGESTIONS: nextSuggestions = safe(value); break;
+            default: break;
             }
-            return new Display(nextLabel, nextHint, nextDetail,
-                    nextPosition, nextSuggestions, updated, density, alignment);
+            return new Display(nextLabel, nextHint, nextDetail, nextPosition,
+                    nextSuggestions, updated, null, null, null, null, density, separators);
         }
     }
-    private SoulKeysModeLine() {
-    }
+
+    private static final int DEFAULT_DENSITY = SoulKeysModeLineConfig.DEFAULT_DENSITY;
+
+    private SoulKeysModeLine() { }
 
     public static Display describe(
             String editorMode, boolean terminalOwned, boolean restricted,
             String pendingPrefix, boolean searching, boolean searchBackward,
             String searchQuery, boolean markSet, boolean controlHeld, boolean altHeld) {
         return describe(editorMode, terminalOwned, restricted, pendingPrefix,
-                searching, searchBackward, searchQuery, markSet, controlHeld,
-                altHeld, "", "");
+                searching, searchBackward, searchQuery, markSet, controlHeld, altHeld, "", "");
     }
 
     public static Display describe(
@@ -171,45 +215,56 @@ public final class SoulKeysModeLine {
             String pendingPrefix, boolean searching, boolean searchBackward,
             String searchQuery, boolean markSet, boolean controlHeld, boolean altHeld,
             String cursorPosition, String availableBindings) {
-        String engine = editorMode == null ? "default" : editorMode.trim().toLowerCase();
-        if ("emacs".equals(engine) || "vim".equals(engine)) engine = "readline";
-        String position = safe(cursorPosition);
-        String suggestions = safe(availableBindings);
-        if ("vim".equals(engine)) {
-            Display vim = vim("NORMAL", pendingPrefix);
-            return new Display(vim.label, vim.hint, vim.detail, position, "");
+        String engine = editorMode == null ? "default"
+                : editorMode.trim().toLowerCase(java.util.Locale.ROOT);
+        String mode = "standard";
+        if ("readline".equals(engine)) mode = "readline";
+        else if ("emacs".equals(engine)) mode = "emacs";
+        else if ("vim".equals(engine)) mode = "vim";
+        String status = "";
+        String detail = "";
+        if (restricted) {
+            status = "PRIVATE";
+            detail = "PROTECTED";
+        } else if (terminalOwned) {
+            status = "HOST";
+            detail = "TERMINAL";
+        } else if (searching) {
+            status = searchBackward ? "REVERSE" : "SEARCH";
+            detail = compact(searchQuery, 12);
+        } else if (pendingPrefix != null && !pendingPrefix.isEmpty()) {
+            status = "PREFIX";
+        } else if (controlHeld && altHeld) {
+            status = "CTRL+ALT";
+        } else if (controlHeld) {
+            status = "CTRL";
+        } else if (altHeld) {
+            status = "ALT";
+        } else if (markSet) {
+            status = "MARK";
         }
-        if ("readline".equals(engine)) {
-            if (restricted) return new Display("READLINE", "PRIVATE", "PROTECTED", "", "");
-            if (terminalOwned) return new Display("READLINE", "HOST", "TERMINAL", "", "");
-            if (searching) return new Display("READLINE",
-                    searchBackward ? "REVERSE" : "SEARCH", compact(searchQuery, 12),
-                    position, "");
-            if (pendingPrefix != null && !pendingPrefix.isEmpty())
-                return new Display("READLINE", pendingPrefix.toUpperCase(), "",
-                        "", suggestions);
-            if (controlHeld) return new Display("READLINE", "CTRL", "HELD", position, "");
-            if (altHeld) return new Display("READLINE", "ALT", "HELD", position, "");
-            return new Display("READLINE", "READY", "", position, "");
-        }
-        if ("emacs".equals(engine)) {
-            if (restricted) return new Display("EMACS", "PRIVATE", "PROTECTED", "", "");
-            if (terminalOwned) return new Display("EMACS", "HOST", "TERMINAL", "", "");
-            if (searching) return new Display("EMACS",
-                    searchBackward ? "REVERSE" : "SEARCH", compact(searchQuery, 12),
-                    position, "");
-            if (pendingPrefix != null && !pendingPrefix.isEmpty())
-                return new Display("EMACS", pendingPrefix.toUpperCase(), "",
-                        "", suggestions);
-            if (controlHeld) return new Display("EMACS", "CTRL", "HELD", position, "");
-            if (altHeld) return new Display("EMACS", "ALT", "HELD", position, "");
-            if (markSet) return new Display("EMACS", "MARK", "SET", position, "");
-            return new Display("EMACS", "READY", "", position, "");
-        }
-        return new Display("STANDARD", "HOST", "KEYS", "", "");
+
+        String label = "STANDARD";
+        if ("readline".equals(mode)) label = "READLINE";
+        else if ("emacs".equals(mode)) label = "EMACS";
+        else if ("vim".equals(mode)) label = "VIM";
+        Display display = new Display(label, status, detail,
+                restricted || terminalOwned ? "" : cursorPosition,
+                restricted || terminalOwned || searching ? "" : availableBindings);
+        display = display.with(ComponentId.PREFIX,
+                restricted || terminalOwned ? "" : safe(pendingPrefix).toUpperCase(java.util.Locale.ROOT));
+        display = display.with(ComponentId.SEARCH,
+                restricted || terminalOwned || !searching ? "" : compact(searchQuery, 18));
+        display = display.with(ComponentId.MODIFIERS,
+                restricted || terminalOwned ? ""
+                        : (controlHeld && altHeld ? "CTRL+ALT"
+                                : (controlHeld ? "CTRL" : (altHeld ? "ALT" : ""))));
+        display = display.with(ComponentId.SELECTION,
+                restricted || terminalOwned || !markSet ? "" : "MARK");
+        return display;
     }
 
-    /** Compact line/column position calculated only from a complete, permitted editor snapshot. */
+    /** Compact line/column position calculated from a complete permitted editor snapshot. */
     public static String cursorPosition(CharSequence text, int cursor) {
         if (text == null || cursor < 0 || cursor > text.length()) return "";
         int line = 1;
@@ -243,9 +298,7 @@ public final class SoulKeysModeLine {
                 || Character.isISOControl(codePoint)
                 || codePoint == 0x200D
                 || (codePoint >= 0xFE00 && codePoint <= 0xFE0F)
-                || (codePoint >= 0xE0100 && codePoint <= 0xE01EF)) {
-            return 0;
-        }
+                || (codePoint >= 0xE0100 && codePoint <= 0xE01EF)) return 0;
         if (codePoint >= 0x1100 && (
                 codePoint <= 0x115F
                 || codePoint == 0x2329 || codePoint == 0x232A
@@ -257,23 +310,22 @@ public final class SoulKeysModeLine {
                 || (codePoint >= 0xFF00 && codePoint <= 0xFF60)
                 || (codePoint >= 0xFFE0 && codePoint <= 0xFFE6)
                 || (codePoint >= 0x1F300 && codePoint <= 0x1FAFF)
-                || (codePoint >= 0x20000 && codePoint <= 0x3FFFD))) {
-            return 2;
-        }
+                || (codePoint >= 0x20000 && codePoint <= 0x3FFFD))) return 2;
         return 1;
     }
 
-    /** Shared renderer entry point for Vim's modal states when that engine is enabled. */
     public static Display vim(String modalState, String pendingSequence) {
-        String state = modalState == null ? "NORMAL" : modalState.trim().toUpperCase();
-        if ("NORMAL".equals(state) || "INSERT".equals(state) || "VISUAL".equals(state)
+        String state = modalState == null ? "NORMAL"
+                : modalState.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!("NORMAL".equals(state) || "INSERT".equals(state) || "VISUAL".equals(state)
                 || "OPERATOR".equals(state) || "REPLACE".equals(state)
-                || "COMMAND".equals(state)) {
-            if (pendingSequence != null && !pendingSequence.isEmpty())
-                return new Display("VIM", "NEXT", compact(pendingSequence, 6), "", "");
-            return new Display("VIM", state, "", "", "");
+                || "COMMAND".equals(state))) {
+            state = "NOT READY";
         }
-        return new Display("VIM", "NOT READY", "", "", "");
+        String detail = pendingSequence == null || pendingSequence.isEmpty()
+                ? "" : compact(pendingSequence, 6);
+        Display display = new Display("VIM", state, detail, "", "");
+        return display.with(ComponentId.PREFIX, detail);
     }
 
     private static String safe(String value) {

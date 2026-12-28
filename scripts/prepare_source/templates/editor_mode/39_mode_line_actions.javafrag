@@ -72,6 +72,30 @@
         }
     }
 
+    private void showSoulKeysGoToLineDialog() {
+        final android.widget.EditText lineInput = new android.widget.EditText(this);
+        lineInput.setSingleLine(true);
+        lineInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        lineInput.setHint("Line number");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Go to line")
+                .setView(lineInput)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    String raw = lineInput.getText().toString().trim();
+                    try {
+                        int line = Integer.parseInt(raw);
+                        if (line > 0 && goToSoulKeysLine(getCurrentInputConnection(), line)) {
+                            updateSoulKeysModeLine();
+                        }
+                    } catch (NumberFormatException ignored) {
+                        android.widget.Toast.makeText(this, "Enter a valid line number.",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void handleSoulKeysModeLineComponentAction(String componentKey) {
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
         SoulKeysModeLineConfig config = currentSoulKeysModeLineConfig(preferences);
@@ -96,12 +120,7 @@
             }
             updateSoulKeysModeLine();
         } else if ("goto_line".equals(action)) {
-            mSoulKeysGotoLinePromptActive = true;
-            mSoulKeysArgumentActive = true;
-            mSoulKeysArgumentHasDigits = false;
-            mSoulKeysArgumentNegative = false;
-            mSoulKeysArgumentValue = 0;
-            updateSoulKeysModeLine();
+            showSoulKeysGoToLineDialog();
         } else if ("clear_modifiers".equals(action)) {
             mSoulKeysInputController.resetSession();
             syncSoulKeysModifiers();

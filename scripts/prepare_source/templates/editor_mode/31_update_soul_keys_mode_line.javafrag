@@ -33,7 +33,11 @@
                 || mSoulKeysQuotedInsertActive || mSoulKeysArgumentActive
                 || mSoulKeysGotoLinePromptActive
                 ? "" : SoulKeysKeymap.availableBindings(emacsMode,
-                        SoulKeysKeymapStore.customBindings(modeLinePreferences), pendingPrefix);
+                        "readline".equals(mSoulKeysEditorMode)
+                                ? SoulKeysReadlineKeymap.defaultBindings()
+                                : SoulKeysKeymapStore.customBindings(modeLinePreferences),
+                        pendingPrefix);
+        String componentPrefix = pendingPrefix;
         SoulKeysModeLine.Display display;
         if ("vim".equals(mSoulKeysEditorMode)) {
             if (terminalOwned) {
@@ -81,6 +85,7 @@
                 }
                 SoulKeysModeLine.Display vimDisplay =
                         SoulKeysModeLine.vim(modalState, vimPending);
+                componentPrefix = vimPending == null ? "" : vimPending;
                 display = new SoulKeysModeLine.Display(vimDisplay.label,
                         vimDisplay.hint,
                         vimDisplay.detail.isEmpty() ? modalDetail : vimDisplay.detail,
@@ -98,20 +103,25 @@
         String languageCode = activeLanguage == null ? "??"
                 : activeLanguage.getLanguage().toUpperCase(java.util.Locale.ROOT);
         display = display.with(SoulKeysModeLine.ComponentId.LANGUAGE, languageCode);
-        display = display.withConfiguration(SoulKeysModeLineConfig.fromStorage(
-                modeLinePreferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ORDER),
-                modeLinePreferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
-                modeLinePreferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
-                modeLinePreferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)));
+        boolean exposeEditorContext = !restricted && !terminalOwned;
+        display = display.with(SoulKeysModeLine.ComponentId.PREFIX,
+                exposeEditorContext ? componentPrefix : "");
+        display = display.with(SoulKeysModeLine.ComponentId.SEARCH,
+                exposeEditorContext && mSoulKeysSearchActive ? mSoulKeysSearchQuery : "");
+        display = display.with(SoulKeysModeLine.ComponentId.MODIFIERS,
+                exposeEditorContext
+                        ? (mModCtrl && mModAlt ? "CTRL+ALT"
+                                : (mModCtrl ? "CTRL" : (mModAlt ? "ALT" : "")))
+                        : "");
+        display = display.with(SoulKeysModeLine.ComponentId.SELECTION,
+                exposeEditorContext && mSoulKeysMark >= 0 ? "MARK" : "");
+        display = display.withConfiguration(currentSoulKeysModeLineConfig(
+                modeLinePreferences));
         for (Keyboard.Key key : keyboard.getKeys()) {
             if (key.codes == null || key.codes.length == 0
                     || key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE) continue;
             key.soulKeysModeLineDisplay = display;
-            key.label = "Editor status. Tap globe to change input language; hold for keyboard picker.";
+            key.label = "Editor status line. Tap a component to run its configured action; hold the language control for the system keyboard picker.";
             key.hint = display.hint;
             key.altHint = display.detail;
             view.invalidateKey(key);

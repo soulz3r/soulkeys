@@ -15,7 +15,9 @@ public final class SoulKeysSettingsBackup {
     private static final Set<String> STRING_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
             SoulKeysModeLineConfig.ORDER_KEY, SoulKeysModeLineConfig.VISIBILITY_KEY,
-            SoulKeysModeLineConfig.PROFILE_MAP_KEY,
+            SoulKeysModeLineConfig.LEFT_KEY, SoulKeysModeLineConfig.CENTER_KEY,
+            SoulKeysModeLineConfig.RIGHT_KEY, SoulKeysModeLineConfig.ACTIONS_KEY,
+            SoulKeysModeLineConfig.CUSTOM_TEXT_KEY, SoulKeysModeLineConfig.PROFILE_MAP_KEY,
             "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
@@ -49,6 +51,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
             SoulKeysModeLineConfig.DENSITY_KEY, SoulKeysModeLineConfig.ALIGNMENT_KEY,
+            SoulKeysModeLineConfig.LAYOUT_VERSION_KEY,
             "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
             "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
             "soulkeys_hint_offset_x", "soulkeys_hint_offset_y",
@@ -60,7 +63,8 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible",
             "soulkeys_sound_characters", "soulkeys_sound_space",
             "soulkeys_sound_delete", "soulkeys_sound_enter",
-            "soulkeys_sound_modifiers", "soulkeys_sound_function"));
+            "soulkeys_sound_modifiers", "soulkeys_sound_function",
+            SoulKeysModeLineConfig.SEPARATORS_KEY));
 
     private SoulKeysSettingsBackup() {
     }

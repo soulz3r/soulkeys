@@ -1,17 +1,34 @@
     private void showSoulKeysBindings() {
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-        java.util.Map<String, String> bindings = SoulKeysKeymapStore.effectiveBindings(
-                preferences, "emacs".equals(mSoulKeysEditorMode));
+        String title;
         StringBuilder content = new StringBuilder();
-        for (java.util.Map.Entry<String, String> entry : bindings.entrySet()) {
-            String command = entry.getValue();
-            if (SoulKeysKeymap.DISABLED.equals(command)) continue;
-            content.append(entry.getKey())
-                    .append("    ")
-                    .append(SoulKeysKeymap.bindingLabel(command))
-                    .append('\n');
+        if ("vim".equals(mSoulKeysEditorMode)) {
+            title = "Vim motions and operators";
+            appendSoulKeysBindingSection(content, "MOTIONS", SoulKeysVimKeymap.motions());
+            appendSoulKeysBindingSection(content, "OPERATORS", SoulKeysVimKeymap.operators());
+            appendSoulKeysBindingSection(content, "TEXT OBJECTS", SoulKeysVimKeymap.textObjects());
+        } else {
+            java.util.Map<String, String> bindings;
+            if ("readline".equals(mSoulKeysEditorMode)) {
+                title = "Readline key bindings";
+                bindings = SoulKeysReadlineKeymap.defaultBindings();
+            } else if ("emacs".equals(mSoulKeysEditorMode)) {
+                title = "Emacs key bindings";
+                bindings = SoulKeysKeymapStore.effectiveBindings(preferences, true);
+            } else {
+                title = "Editor key bindings";
+                bindings = java.util.Collections.emptyMap();
+            }
+            java.util.ArrayList<String> keys = new java.util.ArrayList<String>(bindings.keySet());
+            java.util.Collections.sort(keys);
+            for (String key : keys) {
+                content.append(key)
+                        .append("    ")
+                        .append(SoulKeysKeymap.bindingLabel(bindings.get(key)))
+                        .append('\n');
+            }
         }
-        if (content.length() == 0) content.append("No active Emacs bindings.");
+        if (content.length() == 0) content.append("No active bindings for this editor mode.");
         float density = getResources().getDisplayMetrics().density;
         android.widget.TextView text = new android.widget.TextView(this);
         text.setText(content.toString());
@@ -25,8 +42,17 @@
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Emacs key bindings")
+                .setTitle(title)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+    }
+
+    private void appendSoulKeysBindingSection(
+            StringBuilder target, String heading, java.util.Set<String> values) {
+        java.util.ArrayList<String> sorted = new java.util.ArrayList<String>(values);
+        java.util.Collections.sort(sorted);
+        target.append(heading).append('\n');
+        for (String value : sorted) target.append(value).append('\n');
+        target.append('\n');
     }

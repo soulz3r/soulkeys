@@ -8,44 +8,54 @@ final class SoulKeysModeLineTest {
     private SoulKeysModeLineTest() { }
 
     static void run() {
-        testStableComponentContract();
+        testComponentRegistryAndDefaults();
         testImmutableSnapshots();
+        testThreeRegionConfiguration();
+        testLegacyMigration();
+        testBuiltInPresets();
+        testActionsAndCustomization();
         testContextAndPrivacy();
-        testUserConfiguration();
     }
 
-    private static void testStableComponentContract() {
+    private static void testComponentRegistryAndDefaults() {
         SoulKeysModeLine.Display display = SoulKeysModeLine.describe(
                 "readline", false, false, "", false, false, "",
                 false, false, false, "Ln 4 · Col 12", "");
-        List<SoulKeysModeLine.Component> components = display.components();
-        SoulKeysModeLine.ComponentId[] expected = {
-            SoulKeysModeLine.ComponentId.BRAND,
-            SoulKeysModeLine.ComponentId.MODE,
-            SoulKeysModeLine.ComponentId.STATUS,
-            SoulKeysModeLine.ComponentId.DETAIL,
-            SoulKeysModeLine.ComponentId.SUGGESTIONS,
-            SoulKeysModeLine.ComponentId.POSITION,
-            SoulKeysModeLine.ComponentId.LANGUAGE
-        };
-        check(components.size() == expected.length,
-                "mode line exposes the complete stable component set");
-        for (int i = 0; i < expected.length; i++) {
-            check(components.get(i).id == expected[i],
-                    "mode-line component order must remain stable at index " + i);
-            check(components.get(i).priority == expected[i].priority,
-                    "component priority must come from its stable identity");
-        }
-        check(">_".equals(display.componentText(SoulKeysModeLine.ComponentId.BRAND))
-                        && "READLINE".equals(display.componentText(SoulKeysModeLine.ComponentId.MODE))
-                        && "READY".equals(display.componentText(SoulKeysModeLine.ComponentId.STATUS))
-                        && "Ln 4 · Col 12".equals(
-                                display.componentText(SoulKeysModeLine.ComponentId.POSITION)),
-                "renderer-facing component values reflect the active editor snapshot");
-        check("language".equals(SoulKeysModeLine.ComponentId.LANGUAGE.key)
-                        && SoulKeysModeLine.ComponentId.LANGUAGE.priority
-                                > SoulKeysModeLine.ComponentId.POSITION.priority,
-                "the fixed language control has a stable identity and highest layout priority");
+        check(SoulKeysModeLine.ComponentId.values().length == 12,
+                "the component registry exposes the complete mode-line component set");
+        check("READLINE".equals(display.label)
+                        && display.componentText(SoulKeysModeLine.ComponentId.BRAND).isEmpty()
+                        && display.componentText(SoulKeysModeLine.ComponentId.STATUS).isEmpty(),
+                "minimal status line omits branding and an unhelpful READY status");
+        check("Ln 4 · Col 12".equals(
+                        display.componentText(SoulKeysModeLine.ComponentId.POSITION)),
+                "cursor position is exposed independently from the active mode");
+        check(SoulKeysModeLine.ComponentId.PREFIX.key.equals("prefix")
+                        && SoulKeysModeLine.ComponentId.MODIFIERS.key.equals("modifiers")
+                        && SoulKeysModeLine.ComponentId.SEARCH.key.equals("search")
+                        && SoulKeysModeLine.ComponentId.SELECTION.key.equals("selection")
+                        && SoulKeysModeLine.ComponentId.CUSTOM_TEXT.key.equals("custom"),
+                "all configurable components have stable identifiers");
+
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
+        SoulKeysModeLine.Display configured = display.withConfiguration(config);
+        check(configured.leftComponents().size() == 2
+                        && configured.leftComponents().get(0).id
+                                == SoulKeysModeLine.ComponentId.MODE
+                        && configured.leftComponents().get(1).id
+                                == SoulKeysModeLine.ComponentId.STATUS,
+                "default left region contains only mode and conditional status");
+        check(configured.centerComponents().isEmpty(),
+                "default center region remains genuinely empty");
+        check(configured.rightComponents().size() == 2
+                        && configured.rightComponents().get(0).id
+                                == SoulKeysModeLine.ComponentId.POSITION
+                        && configured.rightComponents().get(1).id
+                                == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "default right region contains cursor position and language control");
+        check(!config.isVisible(SoulKeysModeLine.ComponentId.BRAND)
+                        && !config.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS),
+                "legacy brand and suggestions are not enabled in the minimal default");
     }
 
     private static void testImmutableSnapshots() {
@@ -58,116 +68,191 @@ final class SoulKeysModeLineTest {
         } catch (UnsupportedOperationException expected) {
             immutable = true;
         }
-        check(immutable, "mode-line component snapshots cannot be modified by renderers");
+        check(immutable, "flattened component snapshots are immutable");
 
-        SoulKeysModeLine.Display statusUpdated = original.with(
-                SoulKeysModeLine.ComponentId.STATUS, "SEARCH");
-        check("SEARCH".equals(statusUpdated.componentText(SoulKeysModeLine.ComponentId.STATUS))
-                        && "SEARCH".equals(statusUpdated.hint)
-                        && "READY".equals(original.hint),
-                "copy-on-write component updates keep the compatibility alias synchronized");
+        boolean sectionImmutable = false;
+        try {
+            original.withConfiguration(SoulKeysModeLineConfig.defaults())
+                    .leftComponents().clear();
+        } catch (UnsupportedOperationException expected) {
+            sectionImmutable = true;
+        }
+        check(sectionImmutable, "region snapshots are immutable");
 
         SoulKeysModeLine.Display updated = original.with(
-                SoulKeysModeLine.ComponentId.LANGUAGE, "EN");
-        check("EN".equals(updated.componentText(SoulKeysModeLine.ComponentId.LANGUAGE))
-                        && original.componentText(SoulKeysModeLine.ComponentId.LANGUAGE).isEmpty(),
-                "component updates create a new snapshot without mutating the previous one");
+                SoulKeysModeLine.ComponentId.STATUS, "SEARCH");
+        check("SEARCH".equals(updated.componentText(SoulKeysModeLine.ComponentId.STATUS))
+                        && "SEARCH".equals(updated.hint)
+                        && original.hint.isEmpty(),
+                "copy-on-write updates keep compatibility aliases synchronized");
     }
 
-
-    private static void testUserConfiguration() {
+    private static void testThreeRegionConfiguration() {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
-        check(defaults.order().size() == 7
-                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE,
-                "default component order keeps language at the trailing edge");
+        check(defaults.left().size() == 9
+                        && defaults.center().size() == 1
+                        && defaults.right().size() == 2,
+                "the default component registry is partitioned into three real lists");
+
+        SoulKeysModeLineConfig moved = defaults.moveTo(
+                SoulKeysModeLine.ComponentId.POSITION,
+                SoulKeysModeLineConfig.Region.CENTER);
+        check(moved.region(SoulKeysModeLine.ComponentId.POSITION)
+                        == SoulKeysModeLineConfig.Region.CENTER
+                        && defaults.region(SoulKeysModeLine.ComponentId.POSITION)
+                                == SoulKeysModeLineConfig.Region.RIGHT,
+                "moving a component between regions does not mutate the prior configuration");
 
         SoulKeysModeLineConfig reordered = defaults
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1)
-                .move(SoulKeysModeLine.ComponentId.POSITION, -1);
-        check(reordered.order().get(0) == SoulKeysModeLine.ComponentId.POSITION
-                        && reordered.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE,
-                "component ordering is configurable while globe remains pinned");
-
-        SoulKeysModeLineConfig customized = reordered
-                .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
-                .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
-                .withDensity(2)
-                .withAlignment(2);
-        check(!customized.isVisible(SoulKeysModeLine.ComponentId.BRAND)
-                        && !customized.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
-                        && customized.isVisible(SoulKeysModeLine.ComponentId.MODE)
-                        && customized.density() == 2,
-                "visibility and density are independently configurable");
-
-        SoulKeysModeLine.Display configured = SoulKeysModeLine.describe(
-                "readline", false, false, "", false, false, "",
-                false, false, false, "Ln 1 · Col 1", "")
-                .withConfiguration(customized);
-        check(configured.density == 2
-                        && configured.component(SoulKeysModeLine.ComponentId.BRAND) == null
-                        && configured.component(SoulKeysModeLine.ComponentId.SUGGESTIONS) == null
-                        && configured.alignment == 2
-                        && configured.components().get(0).id
-                                == SoulKeysModeLine.ComponentId.POSITION,
-                "display snapshot applies order, visibility and density");
-
-        SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromStorage(
-                "status,mode,status,invalid", "mode,language", 99);
-        check(restored.order().get(0) == SoulKeysModeLine.ComponentId.STATUS
-                        && restored.order().get(1) == SoulKeysModeLine.ComponentId.MODE
-                        && restored.order().get(6) == SoulKeysModeLine.ComponentId.LANGUAGE
-                        && restored.isVisible(SoulKeysModeLine.ComponentId.MODE)
-                        && !restored.isVisible(SoulKeysModeLine.ComponentId.BRAND)
-                        && restored.density() == 2,
-                "stored config removes duplicates, ignores unknown IDs and clamps density");
-
-
-        SoulKeysModeLineConfig rightAligned = defaults.withAlignment(2);
-        check(rightAligned.alignment() == 2
-                        && defaults.alignment() == SoulKeysModeLineConfig.DEFAULT_ALIGNMENT,
-                "row alignment is independently configurable without mutating the default snapshot");
+                .move(SoulKeysModeLine.ComponentId.STATUS, -1);
+        check(reordered.left().get(0) == SoulKeysModeLine.ComponentId.STATUS
+                        && reordered.left().get(1) == SoulKeysModeLine.ComponentId.MODE,
+                "component order is independent within the selected region");
 
         SoulKeysModeLineConfig hidden = defaults
-                .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
                 .withVisibility(SoulKeysModeLine.ComponentId.MODE, false)
-                .withVisibility(SoulKeysModeLine.ComponentId.STATUS, false)
-                .withVisibility(SoulKeysModeLine.ComponentId.DETAIL, false)
-                .withVisibility(SoulKeysModeLine.ComponentId.SUGGESTIONS, false)
-                .withVisibility(SoulKeysModeLine.ComponentId.POSITION, false)
-                .withVisibility(SoulKeysModeLine.ComponentId.LANGUAGE, false);
-        check(hidden.visibilityStorage().isEmpty(),
-                "users can hide every component label while globe hit target remains independent");
+                .withVisibility(SoulKeysModeLine.ComponentId.POSITION, false);
+        check(!hidden.isVisible(SoulKeysModeLine.ComponentId.MODE)
+                        && !hidden.isVisible(SoulKeysModeLine.ComponentId.POSITION)
+                        && hidden.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE),
+                "visibility is independent from region assignment and ordering");
+
+        SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromSections(
+                "mode,status,mode", "suggestions", "position,language",
+                "mode,language", 99, true, "hello", null);
+        check(restored.left().get(0) == SoulKeysModeLine.ComponentId.MODE
+                        && restored.left().get(1) == SoulKeysModeLine.ComponentId.STATUS
+                        && restored.density() == 2
+                        && restored.separators()
+                        && "hello".equals(restored.customText()),
+                "section parser removes duplicate component IDs and clamps density");
+        check(restored.right().size() == 2
+                        && restored.actionsStorage().contains("language:cycle_language"),
+                "missing actions are restored to safe defaults");
+    }
+
+    private static void testLegacyMigration() {
+        SoulKeysModeLineConfig migrated = SoulKeysModeLineConfig.fromStorage(
+                "brand,mode,status,detail,suggestions,position,language",
+                "brand,mode,status,detail,suggestions,position,language", 1, 2);
+        check(migrated.left().get(0) == SoulKeysModeLine.ComponentId.MODE
+                        && migrated.left().get(1) == SoulKeysModeLine.ComponentId.STATUS
+                        && migrated.center().size() == 1
+                        && !migrated.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && migrated.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
+                        && migrated.right().get(1) == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "the old stock layout migrates to the new minimal three-region default");
+        check(!migrated.isVisible(SoulKeysModeLine.ComponentId.BRAND)
+                        && !migrated.isVisible(SoulKeysModeLine.ComponentId.DETAIL)
+                        && migrated.isVisible(SoulKeysModeLine.ComponentId.MODE),
+                "legacy default branding and decorative details are no longer forced visible");
+
+        SoulKeysModeLineConfig customLegacy = SoulKeysModeLineConfig.fromStorage(
+                "status,mode,detail,suggestions,position,language",
+                "mode,language", 2, 0);
+        check(customLegacy.left().get(0) == SoulKeysModeLine.ComponentId.STATUS
+                        && customLegacy.left().get(1) == SoulKeysModeLine.ComponentId.MODE
+                        && customLegacy.center().get(0)
+                                == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        && customLegacy.right().get(0)
+                                == SoulKeysModeLine.ComponentId.POSITION,
+                "custom legacy order is preserved while components are assigned to semantic regions");
+    }
+
+    private static void testBuiltInPresets() {
+        check(SoulKeysModeLineConfig.presetIds().length == 6,
+                "a small set of complete presets shares one renderer");
+        SoulKeysModeLineConfig neovim =
+                SoulKeysModeLineConfig.preset("neovim-classic");
+        check(neovim.center().contains(SoulKeysModeLine.ComponentId.PREFIX)
+                        && neovim.region(SoulKeysModeLine.ComponentId.PREFIX)
+                                == SoulKeysModeLineConfig.Region.CENTER,
+                "Neovim Classic places pending prefixes in the centered region");
+        SoulKeysModeLineConfig bare = SoulKeysModeLineConfig.preset("bare");
+        check(bare.isVisible(SoulKeysModeLine.ComponentId.MODE)
+                        && bare.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
+                        && !bare.isVisible(SoulKeysModeLine.ComponentId.POSITION),
+                "Bare preset removes optional context without removing the keyboard picker");
+        check(SoulKeysModeLineConfig.preset("soul-minimal").leftStorage()
+                        .equals(SoulKeysModeLineConfig.defaults().leftStorage()),
+                "Soul Minimal is the default configuration");
+    }
+
+    private static void testActionsAndCustomization() {
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults()
+                .withAction(SoulKeysModeLine.ComponentId.MODE, "show_bindings")
+                .withAction(SoulKeysModeLine.ComponentId.POSITION, "goto_line")
+                .withCustomText("dev mode")
+                .withVisibility(SoulKeysModeLine.ComponentId.CUSTOM_TEXT, true)
+                .withSeparators(true);
+        check("show_bindings".equals(
+                        config.action(SoulKeysModeLine.ComponentId.MODE))
+                        && "goto_line".equals(
+                                config.action(SoulKeysModeLine.ComponentId.POSITION))
+                        && config.separators()
+                        && "dev mode".equals(config.customText()),
+                "components support independent tap actions, separators and custom labels");
+
+        SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromSections(
+                config.leftStorage(), config.centerStorage(), config.rightStorage(),
+                config.visibilityStorage(), config.density(), config.separators(),
+                config.customText(), config.actionsStorage());
+        check("show_bindings".equals(
+                        restored.action(SoulKeysModeLine.ComponentId.MODE))
+                        && restored.isVisible(SoulKeysModeLine.ComponentId.CUSTOM_TEXT)
+                        && "dev mode".equals(restored.customText()),
+                "all mode-line customization survives storage round trips");
+
+        SoulKeysModeLineConfig invalidAction = config.withAction(
+                SoulKeysModeLine.ComponentId.MODE, "execute_arbitrary_code");
+        check(invalidAction == config,
+                "unknown actions are rejected instead of becoming executable configuration");
     }
 
     private static void testContextAndPrivacy() {
         SoulKeysModeLine.Display pending = SoulKeysModeLine.describe(
                 "readline", false, false, "C-x", false, false, "",
                 false, false, false, "Ln 2 · Col 3", "C-x C-f  ·  C-x u");
-        check("C-X".equals(pending.componentText(SoulKeysModeLine.ComponentId.STATUS))
+        check("C-X".equals(pending.componentText(SoulKeysModeLine.ComponentId.PREFIX))
+                        && "PREFIX".equals(pending.componentText(SoulKeysModeLine.ComponentId.STATUS))
                         && "C-x C-f  ·  C-x u".equals(
-                                pending.componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS))
-                        && pending.componentText(SoulKeysModeLine.ComponentId.POSITION).isEmpty(),
-                "pending commands prioritize actionable prefix hints over cursor position");
+                                pending.componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS)),
+                "pending prefixes and their suggestions are distinct display components");
+
+        SoulKeysModeLine.Display searching = SoulKeysModeLine.describe(
+                "emacs", false, false, "", true, true, "needle",
+                false, false, false, "Ln 2 · Col 3", "HINTS");
+        check("EMACS".equals(searching.label)
+                        && "REVERSE".equals(searching.hint)
+                        && "needle".equals(searching.componentText(SoulKeysModeLine.ComponentId.SEARCH)),
+                "Emacs identity and reverse-search state are represented correctly");
+
+        SoulKeysModeLine.Display modified = SoulKeysModeLine.describe(
+                "readline", false, false, "", false, false, "",
+                true, true, true, "Ln 2 · Col 3", "");
+        check("CTRL+ALT".equals(
+                        modified.componentText(SoulKeysModeLine.ComponentId.MODIFIERS))
+                        && "MARK".equals(
+                                modified.componentText(SoulKeysModeLine.ComponentId.SELECTION)),
+                "modifier and selection components report their own live state");
 
         SoulKeysModeLine.Display restricted = SoulKeysModeLine.describe(
-                "readline", false, true, "", false, false, "",
-                false, false, false, "SECRET POSITION", "SECRET HINTS");
+                "readline", false, true, "SECRET PREFIX", true, false, "SECRET SEARCH",
+                true, true, true, "SECRET POSITION", "SECRET HINTS");
         check("PRIVATE".equals(restricted.componentText(SoulKeysModeLine.ComponentId.STATUS))
-                        && "PROTECTED".equals(
-                                restricted.componentText(SoulKeysModeLine.ComponentId.DETAIL))
                         && restricted.componentText(SoulKeysModeLine.ComponentId.POSITION).isEmpty()
+                        && restricted.componentText(SoulKeysModeLine.ComponentId.PREFIX).isEmpty()
+                        && restricted.componentText(SoulKeysModeLine.ComponentId.SEARCH).isEmpty()
+                        && restricted.componentText(SoulKeysModeLine.ComponentId.MODIFIERS).isEmpty()
                         && restricted.componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS).isEmpty(),
-                "restricted fields never expose editor position or command suggestions");
+                "restricted fields never expose editor content or position");
 
         SoulKeysModeLine.Display terminal = SoulKeysModeLine.describe(
-                "readline", true, false, "", false, false, "",
+                "vim", true, false, "", false, false, "",
                 false, false, false, "HOST TEXT", "HOST HINTS");
-        check("HOST".equals(terminal.componentText(SoulKeysModeLine.ComponentId.STATUS))
-                        && terminal.componentText(SoulKeysModeLine.ComponentId.POSITION).isEmpty()
-                        && terminal.componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS).isEmpty(),
-                "terminal-owned editor state does not leak into the mode line");
+        check("VIM".equals(terminal.label)
+                        && "HOST".equals(terminal.componentText(SoulKeysModeLine.ComponentId.STATUS))
+                        && terminal.componentText(SoulKeysModeLine.ComponentId.POSITION).isEmpty(),
+                "terminal-owned editor state keeps Vim identity without reading host text");
     }
 }
