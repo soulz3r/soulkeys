@@ -154,6 +154,10 @@ final class SoulKeysSettingsControls {
                 } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE.equals(host.currentPage)) {
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
+                } else if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
+                        && host.motionPreview != null) {
+                    host.motionPreview.play(host.motionDemoKind,
+                            host.prefs.getString(host.motionDemoKind, "fade"));
                 }
             }
         });
