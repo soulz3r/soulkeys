@@ -57,6 +57,7 @@ for marker in (
     "standardSymbolsXml(boolean shifted)",
     "SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)",
     '"soulkeys_mode_line_height".equals(key)',
+    "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY.equals(key)",
     "mKeyboards.clear();",
     "setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);",
     "R.xml.soulkeys_standard_seventh",
@@ -85,6 +86,8 @@ for marker in (
     "mSoulKeysModeLineDensity",
     "SoulKeysModeLineLayout.arrange(",
     "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY",
+    "if (geometryChanged)",
+    "mGridNeighbors = null;",
     "lastRowIsModeLine",
     "mTotalHeight = actualHeight;",
 ):
