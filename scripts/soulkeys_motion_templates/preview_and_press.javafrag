@@ -31,7 +31,7 @@
         final String selectedStyle = style;
         ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
         animator.setDuration(soulMotionDuration("soulkeys_popup_speed", duration));
-        animator.setInterpolator(new LinearInterpolator());
+        animator.setInterpolator(new android.view.animation.LinearInterpolator());
         animator.addUpdateListener(value -> {
             float progress = (Float) value.getAnimatedValue();
             SoulKeysInteractionMotion.Frame frame =
