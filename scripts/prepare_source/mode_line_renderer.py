@@ -30,6 +30,10 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             int accentColor, int hintColor, float density, String theme) {
         boolean first = true;
         boolean last = true;
+        float panelLeft = key.x;
+        float panelTop = key.y;
+        float panelRight = key.x + key.width;
+        float panelBottom = key.y + key.height;
         if (mKeyboard != null) {
             for (Key candidate : mKeyboard.getKeys()) {
                 if (candidate == key || candidate.soulKeysModeLineComponentId == null
@@ -37,10 +41,16 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                         || candidate.y != key.y) continue;
                 if (candidate.x < key.x) first = false;
                 if (candidate.x > key.x) last = false;
+                panelLeft = Math.min(panelLeft, candidate.x);
+                panelTop = Math.min(panelTop, candidate.y);
+                panelRight = Math.max(panelRight, candidate.x + candidate.width);
+                panelBottom = Math.max(panelBottom, candidate.y + candidate.height);
             }
         }
         SoulKeysModeLineKeyRenderer.draw(this, canvas, key, paddingLeft, paddingTop,
-                accentColor, hintColor, density, theme, first, last);
+                accentColor, hintColor, density, theme, first, last,
+                panelLeft - key.x, panelTop - key.y,
+                panelRight - key.x, panelBottom - key.y);
     }
 
 '''
