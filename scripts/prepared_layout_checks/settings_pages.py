@@ -155,11 +155,19 @@ for marker in (
     "LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f",
     "view.setClipChildren(false)",
     "card.setClipToPadding(false)",
-    "demo.setTextSize(host.sp(",
-    "host.pinPagePreview(previewAppearance)",
 ):
     if marker not in ui_components_source:
         sys.exit("Responsive Settings text/layout is missing: " + marker)
+
+guide_demo_renderer_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideMotionDemoRenderer.java"
+guide_demo_renderer_source = guide_demo_renderer_path.read_text(encoding="utf-8")
+if "paint.setTextSize(host.dp(10))" not in guide_demo_renderer_source:
+    sys.exit("Animated guide demo typography must scale with display density.")
+
+appearance_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearancePages.java"
+appearance_pages_source = appearance_pages_path.read_text(encoding="utf-8")
+if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
+    sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
 if ('key.startsWith("soulkeys_guide_practice_v1_")' not in cache_source
         or "private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener =" in cache_source):
     sys.exit("Settings cache listener must ignore practice writes and initialize after host assignment.")
