@@ -133,6 +133,9 @@ final class SoulKeysModeLineKeyRenderer {
         if (borderWidth > 0 || "outline".equals(surface)) {
             if ("cut".equals(shape)) {
                 drawCut(canvas, bounds, edge, 4.0f * unit);
+            } else if ("underline".equals(shape) || "line".equals(surface)) {
+                canvas.drawLine(bounds.left, bounds.bottom - unit,
+                        bounds.right, bounds.bottom - unit, edge);
             } else {
                 canvas.drawRoundRect(bounds, corner, corner, edge);
             }
@@ -152,22 +155,20 @@ final class SoulKeysModeLineKeyRenderer {
                     bounds.right - corner * 0.7f, bounds.bottom - unit, shade);
         }
 
-        if ("scan".equals(animation) && key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.BRAND) {
+        if ("scan".equals(animation)) {
             Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
             scan.setColor(accent);
             scan.setAlpha(125);
             float scanX = bounds.left + phase * bounds.width();
             canvas.drawRoundRect(new RectF(scanX - unit, bounds.top,
                     scanX + unit, bounds.bottom), unit, unit, scan);
-        } else if ("orbit".equals(animation)
-                && key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.BRAND) {
+        } else if ("orbit".equals(animation)) {
             Paint orbit = new Paint(Paint.ANTI_ALIAS_FLAG);
             orbit.setColor(accent);
             orbit.setAlpha(210);
             float orbitX = bounds.left + phase * bounds.width();
             canvas.drawCircle(orbitX, bounds.centerY(), Math.max(1.0f, unit * 1.5f), orbit);
-        } else if ("ripple".equals(animation)
-                && key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.BRAND) {
+        } else if ("ripple".equals(animation)) {
             Paint ripple = new Paint(Paint.ANTI_ALIAS_FLAG);
             ripple.setColor(accent);
             ripple.setStyle(Paint.Style.STROKE);
@@ -177,7 +178,7 @@ final class SoulKeysModeLineKeyRenderer {
                     Math.min(bounds.width(), bounds.height()) * 0.45f * wave, ripple);
         }
         if (!"none".equals(animation)
-                && key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.BRAND) {
+                && key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.LANGUAGE) {
             host.postInvalidateOnAnimation();
         }
 
