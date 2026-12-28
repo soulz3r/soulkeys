@@ -72,9 +72,9 @@ public final class SoulKeysModeLineLayout {
     }
 
     /**
-     * Anchors Left and Right to the row edges and Center to the row's true midpoint.
-     * Overflow is deterministic: trailing optional components are omitted within
-     * their own section; the right-side language key is never removed.
+     * Anchors Left and Right to the row edges. Center occupies a symmetric safe lane
+     * between them and can align to that lane's left, midpoint or right edge.
+     * Overflow is deterministic and never evicts the pinned language control.
      */
     public static Result arrange(
             SoulKeysModeLine.Display display,
@@ -97,20 +97,21 @@ public final class SoulKeysModeLineLayout {
         int leftMinimum = minimumWidth(left.ids, density, gap);
         int rightMinimum = minimumWidth(right.ids, density, gap);
         int centerBudgetForAnchors = Math.max(0,
-                rowWidth - 2 * Math.max(leftMinimum, rightMinimum));
+                rowWidth - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
         trimToBudget(center, centerBudgetForAnchors, density, gap, false);
 
         if (center.ids.isEmpty()) {
             fitPair(left, right, rowWidth, density, gap);
         } else {
             int centerMinimum = minimumWidth(center.ids, density, gap);
-            int sideLimit = Math.max(0, (rowWidth - centerMinimum) / 2);
+            int sideLimit = Math.max(0, (rowWidth - centerMinimum - 2 * gap) / 2);
             int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(preferredWidth(right.ids, density, gap), sideLimit);
             allocate(left, leftBudget, density, gap);
             allocate(right, rightBudget, density, gap);
             int actualSideMaximum = Math.max(left.width, right.width);
-            int actualCenterBudget = Math.max(0, rowWidth - 2 * actualSideMaximum);
+            int actualCenterBudget = Math.max(0,
+                    rowWidth - 2 * (actualSideMaximum + gap));
             trimToBudget(center, actualCenterBudget, density, gap, false);
             allocate(center, actualCenterBudget, density, gap);
             if (center.ids.isEmpty()) {
@@ -122,6 +123,15 @@ public final class SoulKeysModeLineLayout {
         ArrayList<Entry> entries = new ArrayList<Entry>();
         append(entries, left, startX, gap);
         int centerX = startX + (rowWidth - center.width) / 2;
+        if (!center.ids.isEmpty()) {
+            int sideInset = Math.max(left.width, right.width);
+            if (sideInset > 0) sideInset += gap;
+            if (config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT) {
+                centerX = startX + sideInset;
+            } else if (config.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT) {
+                centerX = startX + rowWidth - sideInset - center.width;
+            }
+        }
         append(entries, center, centerX, gap);
         append(entries, right, startX + rowWidth - right.width, gap);
 
