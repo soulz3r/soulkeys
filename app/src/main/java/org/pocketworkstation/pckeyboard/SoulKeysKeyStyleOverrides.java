@@ -129,7 +129,6 @@ public final class SoulKeysKeyStyleOverrides {
 
         public Style resolve(Keyboard.Key key) {
             String role = classify(key);
-            String label = labelFor(key);
             JSONObject classValues = classStyles.optJSONObject(role);
             JSONObject keyValues = keyOverrides.optJSONObject(keyId(key));
             String fillMode = defaults.fillMode;
@@ -153,13 +152,12 @@ public final class SoulKeysKeyStyleOverrides {
             int paddingX = 0;
             int paddingY = 0;
 
-            JSONObject[] layers = {classValues, keyValues};
-            for (JSONObject layer : layers) {
+            for (int layerIndex = 0; layerIndex < 2; layerIndex++) {
+                JSONObject layer = layerIndex == 0 ? classValues : keyValues;
                 if (layer == null) continue;
                 fillMode = string(layer, "fill", fillMode,
                         "theme", "accent", "function", "custom");
-                fillColor = color(string(layer, "fillColor", String.format(Locale.ROOT,
-                        "#%06X", fillColor & 0xffffff), null), fillColor);
+                fillColor = color(layer.optString("fillColor", ""), fillColor);
                 fillOpacity = integer(layer, "fillOpacity", fillOpacity, 0, 100);
                 shape = string(layer, "shape", shape, "rounded", "square", "pill");
                 radius = integer(layer, "radius", radius, 0, 24);
