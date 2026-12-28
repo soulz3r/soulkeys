@@ -583,6 +583,12 @@ mode_line_renderer = (ROOT / "scripts/prepare_source/mode_line_renderer.py").rea
     encoding="utf-8")
 mode_line_actions = (ROOT / "scripts/prepare_source/templates/editor_mode/39_mode_line_actions.javafrag").read_text(
     encoding="utf-8")
+mode_line_pipeline = (ROOT / "scripts/prepare_source/editor_mode_pipeline.py").read_text(
+    encoding="utf-8")
+for marker in ("mSoulKeysModeLinePressTime", "getSoulKeysModeLineComponentHit(x)",
+               "getLongPressTimeout()", "showInputMethodPicker()"):
+    if marker not in mode_line_pipeline:
+        fail("the globe component must retain press timing and the system picker long-press: " + marker)
 for marker in ("leftComponents()", "centerComponents()", "rightComponents()"):
     if marker not in mode_line_model:
         fail("the mode-line display model must expose independent anchored regions: " + marker)
