@@ -141,6 +141,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
         String actionOverrides = modeLinePrefs.getString(
                 SoulKeysModeLineActions.STORAGE_KEY, "");
+        SoulKeysModeLineActions.Action[] tapActions =
+                SoulKeysModeLineActions.resolve(actionOverrides);
         java.util.ArrayList<SoulKeysModeLine.HitTarget> hitTargets =
                 new java.util.ArrayList<SoulKeysModeLine.HitTarget>();
         String accentOverride = modeLinePrefs.getString("soulkeys_mode_line_accent", "theme");
@@ -295,7 +297,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             float componentWidth = soulKeysModeLineNaturalWidth(
                     component, paint, unit, scale);
             boolean clickable = SoulKeysModeLineActions.actionFor(
-                    actionOverrides, component.id) != SoulKeysModeLineActions.Action.NONE;
+                    tapActions, component.id) != SoulKeysModeLineActions.Action.NONE;
             if (clickable && !soulKeysModeLineBasePill(component.id)) {
                 componentWidth += 12.0f * unit * scale;
             }
@@ -322,7 +324,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 float componentWidth = soulKeysModeLineNaturalWidth(
                         component, paint, unit, scale);
                 boolean clickable = SoulKeysModeLineActions.actionFor(
-                        actionOverrides, component.id) != SoulKeysModeLineActions.Action.NONE;
+                        tapActions, component.id) != SoulKeysModeLineActions.Action.NONE;
                 if (clickable && !soulKeysModeLineBasePill(component.id)) {
                     componentWidth += 12.0f * unit * scale;
                 }
@@ -340,7 +342,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                     component, unit, scale, accentColor, hintColor, theme);
             boolean basePill = soulKeysModeLineBasePill(component.id);
             boolean clickable = SoulKeysModeLineActions.actionFor(
-                    actionOverrides, component.id) != SoulKeysModeLineActions.Action.NONE;
+                    tapActions, component.id) != SoulKeysModeLineActions.Action.NONE;
             boolean pill = basePill || clickable;
             float naturalWidth = soulKeysModeLineNaturalWidth(
                     component, paint, unit, scale);
