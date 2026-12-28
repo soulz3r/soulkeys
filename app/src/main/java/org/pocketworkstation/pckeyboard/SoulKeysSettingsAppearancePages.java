@@ -388,6 +388,8 @@ final class SoulKeysSettingsAppearancePages {
                             LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
             host.addSlider(fill, "Function key emphasis", "soulkeys_function_key_tint",
                     0, 100, 100, "%");
+            host.addSlider(fill, "Keycap fill opacity", "soulkeys_key_fill_opacity",
+                    0, 100, 100, "%");
         } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)) {
             host.addPageHeader(root, "Key typography",
                     "Tune primary key legends independently from the smaller corner hints.");
