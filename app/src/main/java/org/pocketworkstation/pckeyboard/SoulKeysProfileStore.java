@@ -289,8 +289,9 @@ public final class SoulKeysProfileStore {
         String accent = value == null ? "theme" : value.optString("accent", "theme");
         if (!"theme".equals(accent) && !accent.matches("#[0-9A-Fa-f]{6}")) accent = "theme";
         int animationSpeed = value == null ? 100 : value.optInt("animationSpeed", 100);
-        if (!"glass".equals(style) && !"solid".equals(style) && !"outline".equals(style)) {
-            style = "glass";
+        if (!"flat".equals(style) && !"glass".equals(style)
+                && !"solid".equals(style) && !"outline".equals(style)) {
+            style = "flat";
         }
         String animation = value == null ? "none" : value.optString("animation", "none");
         String customText = value == null ? ""
