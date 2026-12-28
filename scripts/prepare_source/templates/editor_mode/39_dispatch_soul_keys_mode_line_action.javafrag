@@ -39,25 +39,6 @@
         syncSoulKeysModifiers();
     }
 
-    private boolean dispatchSoulKeysModeLineComponentAction(int x) {
-        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
-        if (view == null) return false;
-        Keyboard keyboard = view.getKeyboard();
-        if (keyboard == null) return false;
-        for (Keyboard.Key key : keyboard.getKeys()) {
-            if (key.codes == null || key.codes.length == 0
-                    || key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE
-                    || key.soulKeysModeLineHitTargets == null) continue;
-            for (SoulKeysModeLine.HitTarget target : key.soulKeysModeLineHitTargets) {
-                if (target != null && target.containsX(x)) {
-                    executeSoulKeysModeLineComponentAction(target.componentId);
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     private void executeSoulKeysModeLineComponentAction(
             SoulKeysModeLine.ComponentId component) {
         android.content.SharedPreferences preferences =
@@ -76,6 +57,15 @@
             break;
         case OPEN_LAYOUT_SETTINGS:
             openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT);
+            break;
+        case TOGGLE_LAYOUT:
+            SoulKeysModes.KeyboardLayout currentLayout =
+                    SoulKeysPreferences.getKeyboardLayout(preferences);
+            SoulKeysModes.KeyboardLayout nextLayout =
+                    currentLayout == SoulKeysModes.KeyboardLayout.STANDARD
+                            ? SoulKeysModes.KeyboardLayout.TERMINAL
+                            : SoulKeysModes.KeyboardLayout.STANDARD;
+            SoulKeysPreferences.setKeyboardLayout(preferences, nextLayout);
             break;
         case OPEN_ENGINE_SETTINGS:
             openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
