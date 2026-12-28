@@ -64,8 +64,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
         + "        final SoulKeysKeyStyleOverrides.Snapshot soulKeyStyleSnapshot = SoulKeysKeyStyleOverrides.snapshot(soulPrefs);\n"
         + "        paintHint.setColor(soulHintColor);\n"
-        + "        paintHint.setAlpha(soulPrefs.getBoolean("soulkeys_hint_visible", true)
-                ? Math.round(soulHintOpacity * 2.55f) : 0);\n"
+        + "        paintHint.setAlpha(soulPrefs.getBoolean(\"soulkeys_hint_visible\", true) ? Math.round(soulHintOpacity * 2.55f) : 0);\n"
         + "        String soulHintFont = soulHintPrefs.getString(\"soulkeys_hint_font\", \"system\");\n"
         + "        String soulHintFamily = \"monospace\".equals(soulHintFont) ? \"monospace\" : (\"serif\".equals(soulHintFont) ? \"serif\" : \"sans-serif\");\n"
         + "        paintHint.setTypeface(Typeface.create(soulHintFamily, Typeface.NORMAL));\n"
