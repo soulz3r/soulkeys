@@ -207,6 +207,24 @@ public final class SoulKeysProfileStore {
         value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
         value.put("textScale", preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100));
         value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1));
+        value.put("borderScope", preferences.getString(
+                SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "row"));
+        value.put("borderOpacity", preferences.getInt(
+                SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75));
+        value.put("borderInset", preferences.getInt(
+                SoulKeysModeLinePresets.BORDER_INSET_KEY, 0));
+        value.put("borderColor", preferences.getString(
+                SoulKeysModeLinePresets.BORDER_COLOR_KEY, "accent"));
+        value.put("rightGap", preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0));
+        value.put("rightInset", preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
+        value.put("rightPositionFormat", preferences.getString(
+                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column"));
+        value.put("rightLanguageStyle", preferences.getString(
+                SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code"));
+        value.put("rightGlobeScale", preferences.getInt(
+                SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 100));
+        value.put("rightDivider", preferences.getBoolean(
+                SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY, false));
         value.put("style", preferences.getString(SoulKeysModeLinePresets.STYLE_KEY, "glass"));
         value.put("accent", preferences.getString("soulkeys_mode_line_accent", "theme"));
         value.put("animationSpeed", preferences.getInt(
@@ -214,6 +232,16 @@ public final class SoulKeysProfileStore {
         value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
         value.put("customText", preferences.getString(
                 SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
+        JSONObject componentSettings = new JSONObject();
+        for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
+            if (!entry.getKey().startsWith("soulkeys_mode_line_component_")) continue;
+            Object setting = entry.getValue();
+            if (setting instanceof String || setting instanceof Integer
+                    || setting instanceof Boolean) {
+                componentSettings.put(entry.getKey(), setting);
+            }
+        }
+        value.put("componentSettings", componentSettings);
         value.put("actions", SoulKeysModeLineActions.normalizeStorage(
                 preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, "")));
         return value;
@@ -284,7 +312,36 @@ public final class SoulKeysProfileStore {
         int radius = value == null ? 0 : value.optInt("radius", 0);
         int opacity = value == null ? 100 : value.optInt("opacity", 100);
         int textScale = value == null ? 100 : value.optInt("textScale", 100);
-        int border = value == null ? 0 : value.optInt("border", 0);
+        int border = value == null ? 1 : value.optInt("border", 1);
+        String borderScope = value == null ? "row" : value.optString("borderScope", "row");
+        if (value != null && !value.has("borderScope")) border = Math.max(1, border);
+        if (!"row".equals(borderScope) && !"components".equals(borderScope)
+                && !"none".equals(borderScope)) borderScope = "row";
+        int borderOpacity = value == null ? 75 : value.optInt("borderOpacity", 75);
+        int borderInset = value == null ? 0 : value.optInt("borderInset", 0);
+        String borderColor = value == null ? "accent" : value.optString("borderColor", "accent");
+        if (!"accent".equals(borderColor) && !"muted".equals(borderColor)
+                && !"text".equals(borderColor)) borderColor = "accent";
+        int rightGap = value == null ? 0 : value.optInt("rightGap", 0);
+        int rightInset = value == null ? 0 : value.optInt("rightInset", 0);
+        String rightPositionFormat = value == null ? "line-column"
+                : value.optString("rightPositionFormat", "line-column");
+        if (!"line-column".equals(rightPositionFormat)
+                && !"compact".equals(rightPositionFormat)
+                && !"short".equals(rightPositionFormat)
+                && !"line-only".equals(rightPositionFormat)
+                && !"column-only".equals(rightPositionFormat)) {
+            rightPositionFormat = "line-column";
+        }
+        String rightLanguageStyle = value == null ? "globe-code"
+                : value.optString("rightLanguageStyle", "globe-code");
+        if (!"globe-code".equals(rightLanguageStyle)
+                && !"globe".equals(rightLanguageStyle)
+                && !"code".equals(rightLanguageStyle)) rightLanguageStyle = "globe-code";
+        int rightGlobeScale = value == null ? 100 : value.optInt("rightGlobeScale", 100);
+        boolean rightDivider = value != null && value.optBoolean("rightDivider", false);
+        JSONObject componentSettings = value == null ? null
+                : value.optJSONObject("componentSettings");
         String style = value == null ? "flat" : value.optString("style", "flat");
         String accent = value == null ? "theme" : value.optString("accent", "theme");
         if (!"theme".equals(accent) && !accent.matches("#[0-9A-Fa-f]{6}")) accent = "theme";
@@ -329,7 +386,7 @@ public final class SoulKeysProfileStore {
                 ? SoulKeysModeLineConfig.fromSectionStorage(
                         left, center, right, visible, density)
                 : SoulKeysModeLineConfig.fromStorage(order, visible, density, alignment);
-        preferences.edit()
+        SharedPreferences.Editor editor = preferences.edit()
                 .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
                 .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
                 .putString(SoulKeysModeLineConfig.RIGHT_KEY, config.rightStorage())
@@ -359,9 +416,50 @@ public final class SoulKeysProfileStore {
                         Math.max(50, Math.min(150, animationSpeed)))
                 .putString(SoulKeysModeLinePresets.ANIMATION_KEY, animation)
                 .putString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, customText)
+                .putInt(SoulKeysModeLinePresets.BORDER_KEY, Math.max(0, Math.min(3, border)))
+                .putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, borderScope)
+                .putInt(SoulKeysModeLinePresets.BORDER_OPACITY_KEY,
+                        Math.max(10, Math.min(100, borderOpacity)))
+                .putInt(SoulKeysModeLinePresets.BORDER_INSET_KEY,
+                        Math.max(0, Math.min(8, borderInset)))
+                .putString(SoulKeysModeLinePresets.BORDER_COLOR_KEY, borderColor)
+                .putInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY,
+                        Math.max(0, Math.min(14, rightGap)))
+                .putInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY,
+                        Math.max(0, Math.min(24, rightInset)))
+                .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY,
+                        rightPositionFormat)
+                .putString(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
+                        rightLanguageStyle)
+                .putInt(SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY,
+                        Math.max(70, Math.min(140, rightGlobeScale)))
+                .putBoolean(SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY, rightDivider)
                 .putString(SoulKeysModeLineActions.STORAGE_KEY,
-                        SoulKeysModeLineActions.normalizeStorage(actions))
-                .apply();
+                        SoulKeysModeLineActions.normalizeStorage(actions));
+        for (String key : preferences.getAll().keySet()) {
+            if (key.startsWith("soulkeys_mode_line_component_")) editor.remove(key);
+        }
+        if (componentSettings != null) {
+            for (SoulKeysModeLine.ComponentId component : SoulKeysModeLine.ComponentId.values()) {
+                String prefix = SoulKeysModeLinePresets.componentKey(component, "");
+                for (String setting : new String[] {"label", "scale", "padding", "color", "weight"}) {
+                    String key = prefix + setting;
+                    if (!componentSettings.has(key) || componentSettings.isNull(key)) continue;
+                    Object settingValue = componentSettings.opt(key);
+                    if ("scale".equals(setting) || "padding".equals(setting)) {
+                        if (settingValue instanceof Number) {
+                            int number = ((Number) settingValue).intValue();
+                            editor.putInt(key, "scale".equals(setting)
+                                    ? Math.max(75, Math.min(140, number))
+                                    : Math.max(0, Math.min(12, number)));
+                        }
+                    } else if (settingValue instanceof String) {
+                        editor.putString(key, (String) settingValue);
+                    }
+                }
+            }
+        }
+        editor.apply();
     }
 
     private static void deleteModeLineProfile(SharedPreferences preferences, String id) {
