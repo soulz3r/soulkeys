@@ -383,7 +383,7 @@ final class SoulKeysSettingsAppearancePages {
                     new String[] {"theme", "accent", "function", "custom"},
                     new String[] {"Theme", "Accent", "Function", "Custom"});
             fill.addView(host.action("Set custom keycap fill", false,
-                    view -> promptCustomColor("Custom keycap fill",
+                    view -> new SoulKeysSettingsKeyStylePages(host).promptCustomColor("Custom keycap fill",
                             "soulkeys_key_fill_custom_color", "soulkeys_key_fill",
                             "#202C24", SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL)),
                     new LinearLayout.LayoutParams(
@@ -516,4 +516,4 @@ final class SoulKeysSettingsAppearancePages {
         }
     }
 
-}\n
+}}
