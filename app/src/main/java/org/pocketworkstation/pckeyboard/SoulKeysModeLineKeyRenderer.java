@@ -28,22 +28,22 @@ final class SoulKeysModeLineKeyRenderer {
         SharedPreferences prefs = android.preference.PreferenceManager
                 .getDefaultSharedPreferences(context);
         SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find(
-                prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor"));
+                prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim"));
         String paletteId = prefs.getString(SoulKeysModeLinePresets.PALETTE_KEY,
                 preset == null ? "phosphor" : preset.palette);
         String shape = prefs.getString(SoulKeysModeLinePresets.SHAPE_KEY,
-                preset == null ? "bevel" : preset.shape);
+                preset == null ? "square" : preset.shape);
         String typeface = prefs.getString(SoulKeysModeLinePresets.TYPEFACE_KEY,
-                preset == null ? "sans" : preset.typeface);
+                preset == null ? "mono" : preset.typeface);
         String surface = prefs.getString(SoulKeysModeLinePresets.SURFACE_KEY,
-                preset == null ? "metal" : preset.surface);
+                preset == null ? "flat" : preset.surface);
         String animation = prefs.getBoolean("soulkeys_reduce_motion", false)
-                ? "none" : prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow");
+                ? "none" : prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none");
         int motionSpeed = clamp(prefs.getInt(
                 SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100), 50, 150);
-        int opacity = clamp(prefs.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92), 20, 100);
-        int borderWidth = clamp(prefs.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1), 0, 3);
-        int radius = clamp(prefs.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8), 0, 16);
+        int opacity = clamp(prefs.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100), 20, 100);
+        int borderWidth = clamp(prefs.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0), 0, 3);
+        int radius = clamp(prefs.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 0), 0, 16);
         float unit = Math.max(1.0f, density);
         float scale = clamp(prefs.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100),
                 75, 140) / 100.0f;
@@ -67,8 +67,10 @@ final class SoulKeysModeLineKeyRenderer {
         float phase = (android.os.SystemClock.uptimeMillis() % duration) / (float) duration;
         float wave = 0.5f + 0.5f * (float) Math.sin(phase * Math.PI * 2.0);
         RectF segment = new RectF(0.0f, 0.0f, key.width, key.height);
+        boolean plainStatusline = "square".equals(shape)
+                && "flat".equals(surface) && "none".equals(animation);
         float corner = radius * unit;
-        if ("square".equals(shape)) corner = unit;
+        if ("square".equals(shape)) corner = 0.0f;
         else if ("pill".equals(shape) || "capsule".equals(shape)) {
             corner = segment.height() * 0.5f;
         } else if ("cut".equals(shape)) {
@@ -84,7 +86,8 @@ final class SoulKeysModeLineKeyRenderer {
 
         Path panelShape = segmentPath(segment, corner, isFirst, isLast, shape);
         Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        surfacePaint.setColor("flat".equals(surface) ? fill : raised);
+        surfacePaint.setColor(key.pressed ? pressed
+                : ("flat".equals(surface) ? fill : raised));
         if ("outline".equals(surface) || "line".equals(surface)) {
             surfacePaint.setAlpha(0);
         } else if ("glass".equals(surface)) {
@@ -129,15 +132,23 @@ final class SoulKeysModeLineKeyRenderer {
         rim.clearShadowLayer();
 
         if (!isFirst) {
-            Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
-            divider.setColor(accent);
-            divider.setAlpha(66);
-            divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
-            canvas.drawLine(0.0f, 5.0f * unit, 0.0f,
-                    Math.max(5.0f * unit, key.height - 5.0f * unit), divider);
+            if (plainStatusline) {
+                Paint divider = textPaint(typeface, muted, 8.0f * unit * scale);
+                divider.setTextAlign(Paint.Align.CENTER);
+                float baseline = segment.centerY()
+                        - (divider.ascent() + divider.descent()) * 0.5f;
+                canvas.drawText("|", 2.8f * unit, baseline, divider);
+            } else {
+                Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
+                divider.setColor(accent);
+                divider.setAlpha(66);
+                divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
+                canvas.drawLine(0.0f, 5.0f * unit, 0.0f,
+                        Math.max(5.0f * unit, key.height - 5.0f * unit), divider);
+            }
         }
 
-        if (key.pressed) {
+        if (key.pressed && !plainStatusline) {
             RectF active = new RectF(3.0f * unit, 3.0f * unit,
                     Math.max(3.0f * unit, key.width - 3.0f * unit),
                     Math.max(3.0f * unit, key.height - 3.0f * unit));
@@ -202,10 +213,10 @@ final class SoulKeysModeLineKeyRenderer {
                     bounds.centerY() - (languagePaint.ascent() + languagePaint.descent()) * 0.5f,
                     languagePaint);
         } else if (key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            drawSuggestions(canvas, bounds, value, textColor, accent, muted, unit, scale, typeface);
+            drawSuggestions(canvas, bounds, value, textColor, accent, muted, unit, scale, typeface, plainStatusline);
         } else {
             drawComponentValue(canvas, bounds, key.soulKeysModeLineComponentId,
-                    value, textColor, muted, accent, unit, scale, typeface);
+                    value, textColor, muted, accent, unit, scale, typeface, plainStatusline);
         }
         canvas.restore();
     }
@@ -244,7 +255,8 @@ final class SoulKeysModeLineKeyRenderer {
 
     private static void drawComponentValue(Canvas canvas, RectF bounds,
             SoulKeysModeLine.ComponentId id, String value,
-            int textColor, int muted, int accent, float unit, float scale, String typeface) {
+            int textColor, int muted, int accent, float unit, float scale, String typeface,
+            boolean plainStatusline) {
         if (value == null || value.trim().isEmpty()) return;
         float labelSize = (id == SoulKeysModeLine.ComponentId.BRAND ? 11.0f
                 : (id == SoulKeysModeLine.ComponentId.MODE ? 9.6f : 8.2f)) * unit * scale;
@@ -260,13 +272,13 @@ final class SoulKeysModeLineKeyRenderer {
         String fitted = fit(value, paint, Math.max(0.0f, bounds.width() - 6.0f * unit));
         if (fitted.isEmpty()) return;
         float baseline = bounds.centerY() - (paint.ascent() + paint.descent()) * 0.5f;
-        if (id == SoulKeysModeLine.ComponentId.MODE
+        if (!plainStatusline && (id == SoulKeysModeLine.ComponentId.MODE
                 || id == SoulKeysModeLine.ComponentId.ENGINE
                 || id == SoulKeysModeLine.ComponentId.LAYOUT
                 || id == SoulKeysModeLine.ComponentId.SELECTION
                 || id == SoulKeysModeLine.ComponentId.SEARCH
                 || id == SoulKeysModeLine.ComponentId.PREFIX
-                || id == SoulKeysModeLine.ComponentId.MODIFIERS) {
+                || id == SoulKeysModeLine.ComponentId.MODIFIERS)) {
             Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
             marker.setColor(accent);
             marker.setAlpha(90);
@@ -281,7 +293,8 @@ final class SoulKeysModeLineKeyRenderer {
     }
 
     private static void drawSuggestions(Canvas canvas, RectF bounds, String encoded,
-            int textColor, int accent, int muted, float unit, float scale, String typeface) {
+            int textColor, int accent, int muted, float unit, float scale, String typeface,
+            boolean plainStatusline) {
         if (encoded == null || encoded.trim().isEmpty()) {
             Paint label = textPaint(typeface, muted, 7.0f * unit * scale);
             label.setTextAlign(Paint.Align.CENTER);
@@ -291,6 +304,20 @@ final class SoulKeysModeLineKeyRenderer {
         }
         String[] parts = encoded.split("\\s+·\\s+");
         int count = Math.min(3, parts.length);
+        if (plainStatusline) {
+            float cellWidth = bounds.width() / count;
+            Paint label = textPaint(typeface, textColor, 7.0f * unit * scale);
+            label.setTextAlign(Paint.Align.CENTER);
+            float baseline = bounds.centerY() - (label.ascent() + label.descent()) * 0.5f;
+            for (int i = 0; i < count; i++) {
+                String fitted = fit(parts[i].trim(), label,
+                        Math.max(0.0f, cellWidth - 3.0f * unit));
+                if (!fitted.isEmpty()) {
+                    canvas.drawText(fitted, bounds.left + cellWidth * (i + 0.5f), baseline, label);
+                }
+            }
+            return;
+        }
         float gap = 1.5f * unit;
         float width = (bounds.width() - gap * (count - 1)) / count;
         Paint label = textPaint(typeface, textColor, 6.6f * unit * scale);
@@ -414,14 +441,20 @@ final class SoulKeysModeLineKeyRenderer {
             text = Color.rgb(255, 225, 236);
             muted = Color.rgb(194, 151, 168);
             accent = "sunset".equals(id) ? Color.rgb(255, 145, 107) : Color.rgb(255, 160, 193);
-        } else if ("mint".equals(id) || "lime".equals(id) || "phosphor".equals(id)) {
+        } else if ("phosphor".equals(id)) {
+            background = Color.rgb(32, 42, 33);
+            raised = Color.rgb(52, 75, 50);
+            pressed = Color.rgb(52, 75, 50);
+            text = Color.rgb(154, 203, 120);
+            muted = Color.rgb(88, 115, 74);
+            accent = Color.rgb(214, 164, 93);
+        } else if ("mint".equals(id) || "lime".equals(id)) {
             background = Color.rgb(15, 28, 21);
             raised = Color.rgb(28, 48, 36);
             pressed = Color.rgb(44, 70, 48);
             text = Color.rgb(220, 244, 225);
             muted = Color.rgb(137, 174, 147);
-            accent = "lime".equals(id) ? Color.rgb(191, 242, 96)
-                    : ("phosphor".equals(id) ? Color.rgb(177, 231, 144) : Color.rgb(135, 222, 170));
+            accent = "lime".equals(id) ? Color.rgb(191, 242, 96) : Color.rgb(135, 222, 170);
         } else if ("matrix".equals(id)) {
             background = Color.rgb(5, 20, 10);
             raised = Color.rgb(8, 45, 20);

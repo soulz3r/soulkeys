@@ -184,7 +184,7 @@ final class SoulKeysModeLineTest {
 
     private static void testPresetCatalog() {
         SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
-        check(presets.length == 27, "mode line exposes the complete 27-preset catalogue");
+        check(presets.length == 28, "mode line exposes the complete 28-preset catalogue");
         java.util.HashSet<String> ids = new java.util.HashSet<String>();
         java.util.HashSet<String> layouts = new java.util.HashSet<String>();
         java.util.HashSet<String> palettes = new java.util.HashSet<String>();
@@ -214,6 +214,15 @@ final class SoulKeysModeLineTest {
         check(palettes.size() >= 10 && shapes.size() >= 8
                         && typefaces.size() >= 3 && surfaces.size() >= 5,
                 "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
+        SoulKeysModeLinePresets.Preset neovim = SoulKeysModeLinePresets.find("neovim");
+        check(neovim != null && "phosphor".equals(neovim.palette)
+                        && "square".equals(neovim.shape)
+                        && "mono".equals(neovim.typeface)
+                        && "flat".equals(neovim.surface)
+                        && "none".equals(neovim.animation)
+                        && neovim.gap == 0 && neovim.radius == 0
+                        && neovim.opacity == 100,
+                "Neovim preset matches a flat Minmax Phosphor statusline without animation");
         check(SoulKeysModeLinePresets.find("phosphor") != null
                         && SoulKeysModeLinePresets.find("developer-hud") != null
                         && SoulKeysModeLinePresets.find("command-flow") != null

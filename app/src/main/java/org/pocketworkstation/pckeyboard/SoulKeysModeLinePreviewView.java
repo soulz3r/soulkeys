@@ -37,7 +37,7 @@ final class SoulKeysModeLinePreviewView extends View {
         float density = getResources().getDisplayMetrics().density;
         String theme = preferences.getString("soulkeys_theme", "phosphor");
         String presetId = previewPreset == null
-                ? preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor")
+                ? preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim")
                 : previewPreset.id;
         SoulKeysModeLinePresets.Preset selected = previewPreset == null
                 ? SoulKeysModeLinePresets.find(presetId) : previewPreset;
@@ -45,16 +45,16 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor")
                 : selected.palette;
         String shape = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.SHAPE_KEY, "bevel")
+                ? preferences.getString(SoulKeysModeLinePresets.SHAPE_KEY, "square")
                 : selected.shape;
         String typeface = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.TYPEFACE_KEY, "sans")
+                ? preferences.getString(SoulKeysModeLinePresets.TYPEFACE_KEY, "mono")
                 : selected.typeface;
         String surface = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, "metal")
+                ? preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, "flat")
                 : selected.surface;
         String animation = selected == null
-                ? preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow")
+                ? preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")
                 : selected.animation;
         int widthPercent = selected == null
                 ? preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100)
@@ -63,13 +63,13 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, 100)
                 : selected.rowHeightScale;
         int gapDp = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 4)
+                ? preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0)
                 : selected.gap;
         int radiusDp = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8)
+                ? preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 0)
                 : selected.radius;
         int opacity = selected == null
-                ? preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92)
+                ? preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100)
                 : selected.opacity;
         int borderWidth = selected == null
                 ? preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1) : 1;
@@ -77,27 +77,32 @@ final class SoulKeysModeLinePreviewView extends View {
         if (reducedMotion) animation = "none";
 
         int[] colors = palette(paletteId, theme);
+        boolean plainStatusline = "square".equals(shape)
+                && "flat".equals(surface) && "none".equals(animation);
         float unit = Math.max(1.0f, density);
         canvas.drawColor(colors[0]);
         RectF deck = new RectF(3.0f * unit, 3.0f * unit,
                 getWidth() - 3.0f * unit, getHeight() - 3.0f * unit);
         Paint deckPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        deckPaint.setColor(colors[1]);
-        deckPaint.setAlpha("outline".equals(surface) ? 0 : Math.max(40, opacity * 155 / 100));
-        float deckRadius = Math.min(8.0f * unit, deck.height() * 0.35f);
+        deckPaint.setColor(plainStatusline ? colors[0] : colors[1]);
+        deckPaint.setAlpha(plainStatusline ? 255
+                : ("outline".equals(surface) ? 0 : Math.max(40, opacity * 155 / 100)));
+        float deckRadius = plainStatusline ? 0.0f
+                : Math.min(8.0f * unit, deck.height() * 0.35f);
         canvas.drawRoundRect(deck, deckRadius, deckRadius, deckPaint);
 
         int textScale = selected == null
                 ? preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100) : 100;
+        boolean neovimPreset = selected != null && "neovim".equals(selected.id);
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
-                "⌘", "ACTIVE", "TEXT", "Ln 12 · Col 4",
-                "C-x f  ·  C-x u")
+                "⌘", neovimPreset ? "" : "ACTIVE", "TEXT", "Ln 12 · Col 4",
+                neovimPreset ? "" : "C-x f  ·  C-x u")
                 .with(SoulKeysModeLine.ComponentId.ENGINE, "READLINE")
                 .with(SoulKeysModeLine.ComponentId.LAYOUT, "TERMINAL")
-                .with(SoulKeysModeLine.ComponentId.SELECTION, "MARK")
-                .with(SoulKeysModeLine.ComponentId.SEARCH, "SEARCH")
-                .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
-                .with(SoulKeysModeLine.ComponentId.MODIFIERS, "CTRL")
+                .with(SoulKeysModeLine.ComponentId.SELECTION, neovimPreset ? "" : "MARK")
+                .with(SoulKeysModeLine.ComponentId.SEARCH, neovimPreset ? "" : "SEARCH")
+                .with(SoulKeysModeLine.ComponentId.PREFIX, neovimPreset ? "" : "C-x")
+                .with(SoulKeysModeLine.ComponentId.MODIFIERS, neovimPreset ? "" : "CTRL")
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .with(SoulKeysModeLine.ComponentId.CUSTOM,
                         preferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
@@ -142,20 +147,31 @@ final class SoulKeysModeLinePreviewView extends View {
             float bottom = rowTop + rowHeight;
             RectF key = new RectF(keyLeft, top, keyLeft + keyWidth, bottom);
             if (index > 0) {
-                Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
-                divider.setColor(colors[5]);
-                divider.setAlpha(74);
-                divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
-                canvas.drawLine(key.left, key.top + 5.0f * unit,
-                        key.left, key.bottom - 5.0f * unit, divider);
+                if (plainStatusline) {
+                    Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    divider.setColor(colors[4]);
+                    divider.setTextSize(8.0f * unit);
+                    divider.setTypeface(Typeface.MONOSPACE);
+                    divider.setTextAlign(Paint.Align.CENTER);
+                    canvas.drawText("|", key.left + 2.8f * unit,
+                            key.centerY() - (divider.ascent() + divider.descent()) * 0.5f,
+                            divider);
+                } else {
+                    Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    divider.setColor(colors[5]);
+                    divider.setAlpha(74);
+                    divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
+                    canvas.drawLine(key.left, key.top + 5.0f * unit,
+                            key.left, key.bottom - 5.0f * unit, divider);
+                }
             }
-            boolean highlighted = component.id == SoulKeysModeLine.ComponentId.MODE
+            boolean highlighted = !plainStatusline && (component.id == SoulKeysModeLine.ComponentId.MODE
                     || component.id == SoulKeysModeLine.ComponentId.ENGINE
                     || component.id == SoulKeysModeLine.ComponentId.LAYOUT
                     || component.id == SoulKeysModeLine.ComponentId.SELECTION
                     || component.id == SoulKeysModeLine.ComponentId.SEARCH
                     || component.id == SoulKeysModeLine.ComponentId.PREFIX
-                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS;
+                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS);
             if (highlighted) {
                 RectF chip = new RectF(key.left + 4.0f * unit, key.top + 5.0f * unit,
                         key.right - 4.0f * unit, key.bottom - 5.0f * unit);
@@ -286,6 +302,10 @@ final class SoulKeysModeLinePreviewView extends View {
     }
 
     private static int[] palette(String id, String theme) {
+        if ("phosphor".equals(id)) return new int[] {
+            Color.rgb(32, 42, 33), Color.rgb(52, 75, 50), Color.rgb(52, 75, 50),
+            Color.rgb(154, 203, 120), Color.rgb(88, 115, 74), Color.rgb(214, 164, 93)
+        };
         if ("paper".equals(id)) return new int[] {
             Color.rgb(228, 233, 237), Color.rgb(250, 252, 254), Color.rgb(205, 218, 229),
             Color.rgb(39, 53, 66), Color.rgb(100, 115, 130), Color.rgb(53, 113, 160)

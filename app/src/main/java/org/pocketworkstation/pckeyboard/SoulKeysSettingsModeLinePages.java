@@ -77,7 +77,8 @@ final class SoulKeysSettingsModeLinePages {
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
                 .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
-                .putInt(SoulKeysModeLinePresets.BORDER_KEY, 1)
+                .putInt(SoulKeysModeLinePresets.BORDER_KEY,
+                        "neovim".equals(preset.id) ? 0 : 1)
                 .putString(SoulKeysModeLinePresets.STYLE_KEY, preset.surface)
                 .putString("soulkeys_mode_line_accent", "theme")
                 .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
@@ -96,9 +97,9 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addPresets(LinearLayout root) {
         LinearLayout section = host.section(root, "DESIGN PRESETS",
-                "Each preset is a complete keycap design. Preview its individual keys, shape, palette and motion before applying it.");
+                "Choose a complete mode-line layout. Neovim matches your Minmax Phosphor lualine setup; the other presets keep their own visual styles.");
         SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
-        String selected = host.prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor");
+        String selected = host.prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim");
         for (int i = 0; i < presets.length; i += 2) {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -454,7 +455,7 @@ final class SoulKeysSettingsModeLinePages {
             section.addView(choices, rowParams);
         }
         Button reset = host.action("Reset all mode-line settings", false, view -> {
-            SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("phosphor");
+            SoulKeysModeLinePresets.Preset preset = SoulKeysModeLinePresets.find("neovim");
             if (preset != null) applyPreset(preset);
             host.prefs.edit()
                     .remove(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY)

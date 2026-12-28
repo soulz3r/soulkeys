@@ -69,7 +69,7 @@ public final class SoulKeysModeLinePresets {
     private static final String ALL =
             "brand,mode,status,engine,layout,detail,suggestions,position,selection,search,prefix,modifiers,custom,language";
     private static final String DEFAULT_ORDER =
-            "engine,layout,detail,selection,search,prefix,modifiers,position,suggestions,custom,brand,mode,status,language";
+            "engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,mode,status,language";
     private static final String DEFAULT_VISIBLE =
             "engine,layout,detail,selection,search,prefix,modifiers,position,suggestions";
     private static final String EDITOR =
@@ -88,6 +88,7 @@ public final class SoulKeysModeLinePresets {
 
     private static String paletteFor(String id) {
         switch (id) {
+        case "neovim": return "phosphor";
         case "minimal": case "compact": case "mono": case "bare": return "graphite";
         case "vimline": case "utility": return "amber";
         case "emacs": case "pill": return "violet";
@@ -108,7 +109,7 @@ public final class SoulKeysModeLinePresets {
 
     private static String shapeFor(String id) {
         switch (id) {
-        case "minimal": case "compact": case "dense": case "mono": case "bare":
+        case "neovim": case "minimal": case "compact": case "dense": case "mono": case "bare":
             return "square";
         case "vimline": case "split": case "developer-hud":
             return "cut";
@@ -128,7 +129,7 @@ public final class SoulKeysModeLinePresets {
 
     private static String typefaceFor(String id) {
         switch (id) {
-        case "minimal": case "mono": case "developer-hud": case "command-flow":
+        case "neovim": case "minimal": case "mono": case "developer-hud": case "command-flow":
         case "cursor-first": return "mono";
         case "vimline": case "command-deck": case "status-strip":
         case "dense": return "condensed";
@@ -141,7 +142,7 @@ public final class SoulKeysModeLinePresets {
         case "outline": return "outline";
         case "bare": case "status-strip": case "cursor-first": return "line";
         case "soft": case "centered": case "language-accent": return "glass";
-        case "right-rail": case "minimal": case "mono": return "flat";
+        case "neovim": case "right-rail": case "minimal": case "mono": return "flat";
         case "utility": case "phosphor": return "metal";
         default: return "solid";
         }
@@ -149,6 +150,7 @@ public final class SoulKeysModeLinePresets {
 
     private static String descriptionFor(String id) {
         switch (id) {
+        case "neovim": return "Minmax Phosphor · lualine layout · plain pipe separators";
         case "phosphor": return "CRT phosphor · beveled keys · soft glow";
         case "minimal": return "Quiet monochrome · square keys · no motion";
         case "vimline": return "Amber modal rail · clipped caps · pulse";
@@ -181,6 +183,7 @@ public final class SoulKeysModeLinePresets {
     }
 
     private static final Preset[] PRESETS = {
+        p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE, 1, 0, 100, 24, 0, 0, 100, "none"),
         p("phosphor", "Phosphor", DEFAULT_ORDER, DEFAULT_VISIBLE, 1, 0, 100, 32, 7, 8, 92, "glow"),
         p("minimal", "Minimal", EDITOR, "mode,status,position", 0, 0, 88, 22, 4, 3, 72, "none"),
         p("vimline", "Vimline", ALL, "mode,status,detail,position,language", 1, 0, 96, 28, 5, 5, 100, "pulse"),

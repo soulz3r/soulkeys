@@ -38,23 +38,32 @@ public final class SoulKeysPreferences {
 
     private static void migrateModeLineDefaults(SharedPreferences preferences) {
         String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
-        String order = readString(preferences, SoulKeysModeLineConfig.ORDER_KEY);
-        String visible = readString(preferences, SoulKeysModeLineConfig.VISIBILITY_KEY);
-        String previousOrder =
-                "brand,mode,status,detail,suggestions,position,custom,language";
-        String previousVisible =
-                "brand,mode,status,detail,suggestions,position,language";
-        boolean defaultPreset = preset == null || "phosphor".equals(preset);
-        boolean defaultOrder = order == null || previousOrder.equals(order);
-        boolean defaultVisibility = visible == null || previousVisible.equals(visible);
-        if (defaultPreset && defaultOrder && defaultVisibility) {
-            preferences.edit()
-                    .putString(SoulKeysModeLineConfig.ORDER_KEY,
-                            SoulKeysModeLineConfig.DEFAULT_ORDER)
-                    .putString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                            SoulKeysModeLineConfig.DEFAULT_VISIBLE)
-                    .apply();
-        }
+        if (preset != null && !"phosphor".equals(preset)) return;
+        preferences.edit()
+                .putString(SoulKeysModeLinePresets.PRESET_KEY, "neovim")
+                .putString(SoulKeysModeLineConfig.ORDER_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_ORDER)
+                .putString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                        SoulKeysModeLinePresets.DEFAULT_VISIBLE)
+                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, 1)
+                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, 0)
+                .putInt(SoulKeysModeLinePresets.WIDTH_KEY, 100)
+                .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, 24)
+                .putInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, 100)
+                .putString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor")
+                .putString(SoulKeysModeLinePresets.SHAPE_KEY, "square")
+                .putString(SoulKeysModeLinePresets.TYPEFACE_KEY, "mono")
+                .putString(SoulKeysModeLinePresets.SURFACE_KEY, "flat")
+                .putInt(SoulKeysModeLinePresets.GAP_KEY, 0)
+                .putInt(SoulKeysModeLinePresets.RADIUS_KEY, 0)
+                .putInt(SoulKeysModeLinePresets.OPACITY_KEY, 100)
+                .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
+                .putInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
+                .putString(SoulKeysModeLinePresets.STYLE_KEY, "flat")
+                .putString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")
+                .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
+                .putString("soulkeys_mode_line_accent", "theme")
+                .apply();
     }
 
     public static void migrate(SharedPreferences preferences) {

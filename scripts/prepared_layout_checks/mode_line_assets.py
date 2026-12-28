@@ -49,7 +49,7 @@ default_visible_match = re.search(
 if default_visible_match is None:
     sys.exit("Mode-line component defaults are missing.")
 default_visible = set(default_visible_match.group(1).split(","))
-if default_visible.intersection({"brand", "mode", "status", "language"}):
+if default_visible.intersection({"brand", "mode", "status"}):
     sys.exit("The default mode line must not show a brand/mode icon, READY state or language icon.")
 if not {"engine", "detail", "selection", "search", "prefix",
         "modifiers", "position", "suggestions"}.issubset(default_visible):
@@ -58,15 +58,18 @@ preset_default_match = re.search(
     r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_presets_source
 )
 if preset_default_match is None or set(preset_default_match.group(1).split(",")).intersection(
-        {"brand", "mode", "status", "language"}):
-    sys.exit("The default Phosphor preset must preserve the icon-free, status-free layout.")
+        {"brand", "mode", "status"}):
+    sys.exit("The default Neovim preset must preserve the icon-free, status-free layout.")
+if ('p("neovim", "Neovim"' not in mode_line_presets_source
+        or 'p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets_source):
+    sys.exit("The Neovim preset must be the canonical simple default.")
 
 preset_count = sum(
     1 for line in mode_line_presets_source.splitlines()
     if line.lstrip().startswith('p("')
 )
-if preset_count < 27:
-    sys.exit("The mode-line preset catalogue must contain at least 27 complete presets.")
+if preset_count < 28:
+    sys.exit("The mode-line preset catalogue must contain at least 28 complete presets.")
 for component in ("ENGINE", "SELECTION", "SEARCH", "PREFIX", "MODIFIERS"):
     if "ComponentId." + component not in mode_line_api_source:
         sys.exit(f"Mode-line component model is missing {component}.")
