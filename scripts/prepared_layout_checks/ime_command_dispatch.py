@@ -67,7 +67,6 @@ if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
 
 cancel_start = ime_source.find("public void onCancel()")
 cancel_callback = ime_source[cancel_start:cancel_start + 1200] if cancel_start >= 0 else ""
-    cancel_start >= 0 and cancel_end > cancel_start) else ""
 if "mSoulKeysModeLinePressTime = 0L;" not in cancel_callback:
     sys.exit("An interrupted globe press must not leak into the next key gesture.")
 
