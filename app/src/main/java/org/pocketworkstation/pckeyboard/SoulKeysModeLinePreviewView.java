@@ -107,10 +107,6 @@ final class SoulKeysModeLinePreviewView extends View {
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .with(SoulKeysModeLine.ComponentId.CUSTOM,
                         preferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
-        String order = selected == null
-                ? preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ORDER)
-                : selected.order;
         String visible = selected == null
                 ? preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
                         SoulKeysModeLineConfig.DEFAULT_VISIBLE)
@@ -119,12 +115,34 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
                         SoulKeysModeLineConfig.DEFAULT_DENSITY)
                 : selected.density;
-        int alignment = selected == null
-                ? preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)
-                : selected.alignment;
-        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
-                order, visible, densityMode, alignment);
+        SoulKeysModeLineConfig config;
+        boolean hasSections = selected == null
+                && preferences.getInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0)
+                        >= SoulKeysModeLineConfig.CONFIG_VERSION
+                && preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                && preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                && preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
+        if (hasSections) {
+            config = SoulKeysModeLineConfig.fromSectionStorage(
+                    preferences.getString(SoulKeysModeLineConfig.LEFT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_LEFT),
+                    preferences.getString(SoulKeysModeLineConfig.CENTER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_CENTER),
+                    preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_RIGHT),
+                    visible, densityMode);
+        } else {
+            String order = selected == null
+                    ? preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ORDER)
+                    : selected.order;
+            int alignment = selected == null
+                    ? preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ALIGNMENT)
+                    : selected.alignment;
+            config = SoulKeysModeLineConfig.fromStorage(
+                    order, visible, densityMode, alignment);
+        }
         display = display.withConfiguration(config);
 
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
