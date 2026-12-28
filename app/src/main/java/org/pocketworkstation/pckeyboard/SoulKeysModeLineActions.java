@@ -1,0 +1,130 @@
+package org.pocketworkstation.pckeyboard;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/** Stable per-component tap actions for the customizable seventh-row mode line. */
+public final class SoulKeysModeLineActions {
+    public static final String STORAGE_KEY = "soulkeys_mode_line_actions";
+
+    public enum Action {
+        NONE("none", "No action"),
+        OPEN_HOME("open_home", "Open SoulKeys home"),
+        SWITCH_EDITOR_ENGINE("switch_engine", "Switch Standard / Readline"),
+        OPEN_KEYBOARD_SETTINGS("open_keyboard_settings", "Open keyboard settings"),
+        OPEN_LAYOUT_SETTINGS("open_layout_settings", "Open layout settings"),
+        OPEN_ENGINE_SETTINGS("open_engine_settings", "Open editing behaviour settings"),
+        OPEN_MODE_LINE_SETTINGS("open_mode_line_settings", "Open mode-line settings"),
+        OPEN_APPEARANCE_SETTINGS("open_appearance_settings", "Open appearance settings"),
+        OPEN_CHARACTER_PANEL("open_character_panel", "Open emoji / character panel"),
+        OPEN_KEYBOARD_PICKER("open_keyboard_picker", "Open Android keyboard picker");
+
+        public final String id;
+        public final String label;
+
+        Action(String id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        public static Action fromStorage(String value) {
+            if (value == null) return null;
+            for (Action action : values()) {
+                if (action.id.equals(value.trim())) return action;
+            }
+            return null;
+        }
+    }
+
+    private SoulKeysModeLineActions() {
+    }
+
+    /** Globe and completion chips own dedicated gesture handlers, not generic tap actions. */
+    public static boolean supportsTapAction(SoulKeysModeLine.ComponentId component) {
+        return component != null
+                && component != SoulKeysModeLine.ComponentId.LANGUAGE
+                && component != SoulKeysModeLine.ComponentId.SUGGESTIONS;
+    }
+
+    public static Action defaultFor(SoulKeysModeLine.ComponentId component) {
+        if (component == null) return Action.NONE;
+        switch (component) {
+        case BRAND:
+            return Action.OPEN_HOME;
+        case MODE:
+        case ENGINE:
+            return Action.SWITCH_EDITOR_ENGINE;
+        case LAYOUT:
+            return Action.OPEN_LAYOUT_SETTINGS;
+        default:
+            return Action.NONE;
+        }
+    }
+
+    private static EnumMap<SoulKeysModeLine.ComponentId, Action> parse(String encoded) {
+        EnumMap<SoulKeysModeLine.ComponentId, Action> result =
+                new EnumMap<SoulKeysModeLine.ComponentId, Action>(
+                        SoulKeysModeLine.ComponentId.class);
+        if (encoded == null || encoded.trim().isEmpty()) return result;
+        String[] entries = encoded.split(",");
+        for (String entry : entries) {
+            if (entry == null) continue;
+            int separator = entry.indexOf('=');
+            if (separator <= 0 || separator >= entry.length() - 1) continue;
+            SoulKeysModeLine.ComponentId component = component(entry.substring(0, separator));
+            Action action = Action.fromStorage(entry.substring(separator + 1));
+            if (supportsTapAction(component) && action != null) {
+                result.put(component, action);
+            }
+        }
+        return result;
+    }
+
+    private static SoulKeysModeLine.ComponentId component(String value) {
+        if (value == null) return null;
+        String key = value.trim();
+        for (SoulKeysModeLine.ComponentId component : SoulKeysModeLine.ComponentId.values()) {
+            if (component.key.equals(key)) return component;
+        }
+        return null;
+    }
+
+    private static String encode(Map<SoulKeysModeLine.ComponentId, Action> values) {
+        StringBuilder result = new StringBuilder();
+        for (SoulKeysModeLine.ComponentId component : SoulKeysModeLine.ComponentId.values()) {
+            Action action = values.get(component);
+            if (!supportsTapAction(component) || action == null
+                    || action == defaultFor(component)) {
+                continue;
+            }
+            if (result.length() > 0) result.append(',');
+            result.append(component.key).append('=').append(action.id);
+        }
+        return result.toString();
+    }
+
+    /** Drops malformed, unknown, duplicate and reserved-component entries. */
+    public static String normalizeStorage(String encoded) {
+        return encode(parse(encoded));
+    }
+
+    /** Returns the explicit override, or the component's built-in action. */
+    public static Action actionFor(
+            String encoded, SoulKeysModeLine.ComponentId component) {
+        if (!supportsTapAction(component)) return Action.NONE;
+        Action configured = parse(encoded).get(component);
+        return configured == null ? defaultFor(component) : configured;
+    }
+
+    /** Stores an override. Selecting the built-in default removes the override. */
+    public static String withAction(
+            String encoded, SoulKeysModeLine.ComponentId component, Action action) {
+        if (!supportsTapAction(component) || action == null) {
+            return normalizeStorage(encoded);
+        }
+        EnumMap<SoulKeysModeLine.ComponentId, Action> values = parse(encoded);
+        if (action == defaultFor(component)) values.remove(component);
+        else values.put(component, action);
+        return encode(values);
+    }
+}
