@@ -52,8 +52,6 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, soulPrefs.getInt(\"soulkeys_function_key_tint\", 100))) / 100.0f;\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
         + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
-        + "        final String soulPressAnimation = soulPrefs.getBoolean(\"soulkeys_reduce_motion\", false) ? \"off\" : soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
-        + "        final float soulPressIntensity = Math.max(50, Math.min(150, soulPrefs.getInt(\"soulkeys_press_intensity\", 100))) / 100.0f;\n"
         + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
         + "        canvas.drawColor(SoulKeysTheme.keyboardBackground(soulTheme));\n"
         + "        final int soulTextColor = SoulKeysTheme.text(soulTheme, mKeyTextColor);\n"
@@ -118,14 +116,20 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 else if (state == android.R.attr.state_checked) soulKeyChecked = true;
                 else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
+            final String soulKeyPressAnimation = soulKeyStyle.pressAnimation;
+            final float soulPressIntensity = Math.max(0.0f,
+                    Math.min(2.0f, soulKeyStyle.pressIntensity / 100.0f));
+            final int soulKeyPressColor = soulKeyStyle.pressColor;
             float soulPressRaw = getSoulPressProgress(key);
-            float soulPressVisual = "off".equals(soulPressAnimation)
+            boolean soulPressAnimationEnabled = SoulKeysInteractionMotion.isAnimationEnabled(
+                    soulKeyPressAnimation, soulPrefs.getBoolean("soulkeys_reduce_motion", false));
+            float soulPressVisual = !soulPressAnimationEnabled
                     ? (soulKeyPressed ? 1.0f : 0.0f)
                     : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
             SoulKeysInteractionMotion.Frame soulPressFrame =
-                    "off".equals(soulPressAnimation) ? null
+                    !soulPressAnimationEnabled ? null
                     : SoulKeysInteractionMotion.evaluatePress(
-                            soulPressAnimation, soulPressVisual,
+                            soulKeyPressAnimation, soulPressVisual,
                             SoulKeysInteractionMotion.reusableFrame());
             if (soulPressFrame != null) {
                 float scaleX = 1.0f
@@ -202,12 +206,12 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             }
             if (soulPressFrame != null && soulPressFrame.colorMix > 0.001f) {
                 soulKeyBackgroundColor = blendSoulMotionColor(
-                        soulKeyBackgroundColor, soulAccentColor,
+                        soulKeyBackgroundColor, soulKeyPressColor,
                         soulPressFrame.colorMix * soulPressIntensity);
             }
             if (soulPressFrame != null && (soulPressFrame.glow > 0.001f
                     || soulPressFrame.ripple > 0.001f)) {
-                soulKeyPulsePaint.setColor(soulAccentColor);
+                soulKeyPulsePaint.setColor(soulKeyPressColor);
                 int glowPasses = soulPressFrame.glow > 0.62f ? 3 : 1;
                 for (int glowPass = 0; glowPass < glowPasses; glowPass++) {
                     soulKeyPulseBounds.set(keyContentBounds);
