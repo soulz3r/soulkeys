@@ -43,8 +43,18 @@ public final class SoulKeysPreferences {
         String storedOrder = readString(preferences, SoulKeysModeLineConfig.ORDER_KEY);
         String storedVisibility = readString(preferences, SoulKeysModeLineConfig.VISIBILITY_KEY);
         boolean hasSectionLayout = preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
-                || preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
-                || preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
+                && preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                && preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
+        String storedLeft = readString(preferences, SoulKeysModeLineConfig.LEFT_KEY);
+        String storedCenter = readString(preferences, SoulKeysModeLineConfig.CENTER_KEY);
+        String storedRight = readString(preferences, SoulKeysModeLineConfig.RIGHT_KEY);
+        boolean defaultSectionLayout = hasSectionLayout
+                && (SoulKeysModeLineConfig.DEFAULT_LEFT.equals(storedLeft)
+                        || "mode,status,engine,layout,detail,selection,modifiers,custom,brand"
+                                .equals(storedLeft))
+                && (SoulKeysModeLineConfig.DEFAULT_CENTER.equals(storedCenter)
+                        || "prefix,search,suggestions".equals(storedCenter))
+                && SoulKeysModeLineConfig.DEFAULT_RIGHT.equals(storedRight);
         boolean legacyDefaultOrder = storedOrder == null
                 || SoulKeysModeLineConfig.DEFAULT_ORDER.equals(storedOrder)
                 || "mode,status,engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,language"
@@ -52,8 +62,8 @@ public final class SoulKeysPreferences {
         boolean legacyDefaultVisibility = storedVisibility == null
                 || "mode,status,position".equals(storedVisibility)
                 || SoulKeysModeLineConfig.DEFAULT_VISIBLE.equals(storedVisibility);
-        boolean existingCustomLayout = hasSectionLayout
-                || !legacyDefaultOrder || !legacyDefaultVisibility;
+        boolean existingCustomLayout = (hasSectionLayout && !defaultSectionLayout)
+                || (!hasSectionLayout && (!legacyDefaultOrder || !legacyDefaultVisibility));
         if ((preset != null && !"neovim".equals(preset)) || existingCustomLayout) {
             preferences.edit().putBoolean(migrationKey, true).apply();
             return;
