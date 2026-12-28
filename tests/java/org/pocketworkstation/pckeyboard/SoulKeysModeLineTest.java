@@ -155,10 +155,17 @@ final class SoulKeysModeLineTest {
                 "stored config removes duplicates, ignores unknown IDs and clamps density");
 
 
-        SoulKeysModeLineConfig rightAligned = defaults.withAlignment(2);
-        check(rightAligned.alignment() == 2
+        SoulKeysModeLineConfig rightAligned = defaults.withAlignment(
+                SoulKeysModeLineConfig.ALIGN_RIGHT);
+        check(rightAligned.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT
                         && defaults.alignment() == SoulKeysModeLineConfig.DEFAULT_ALIGNMENT,
-                "row alignment is independently configurable without mutating the default snapshot");
+                "center-region alignment is independently configurable without mutating the default snapshot");
+        SoulKeysModeLineConfig alignedStorage = SoulKeysModeLineConfig.fromSectionStorage(
+                defaults.leftStorage(), defaults.centerStorage(), defaults.rightStorage(),
+                defaults.visibilityStorage(), defaults.density(),
+                SoulKeysModeLineConfig.ALIGN_RIGHT);
+        check(alignedStorage.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT,
+                "section-based preferences preserve the selected center alignment");
 
         SoulKeysModeLineConfig hidden = defaults
                 .withVisibility(SoulKeysModeLine.ComponentId.BRAND, false)
@@ -308,14 +315,14 @@ final class SoulKeysModeLineTest {
         check(neovim != null && neovim.minimal
                         && "mode,status,prefix,search,selection,suggestions,position,language"
                                 .equals(neovim.visible)
-                        && "phosphor".equals(neovim.palette)
+                        && "theme".equals(neovim.palette)
                         && "square".equals(neovim.shape)
                         && "mono".equals(neovim.typeface)
-                        && "flat".equals(neovim.surface)
+                        && "line".equals(neovim.surface)
                         && "none".equals(neovim.animation)
                         && neovim.gap == 0 && neovim.radius == 0
                         && neovim.opacity == 100,
-                "Neovim preset is a minimal Minmax Phosphor mode/status/cursor line");
+                "Neovim preset is a minimal theme-matched, background-free mode/status/cursor line");
         SoulKeysModeLinePresets.Preset lualine = SoulKeysModeLinePresets.find("lualine");
         SoulKeysModeLinePresets.Preset cursorline = SoulKeysModeLinePresets.find("cursorline");
         check(lualine != null && lualine.minimal
@@ -452,6 +459,28 @@ final class SoulKeysModeLineTest {
         check(anchored.leftWidth + anchored.rightWidth <= anchored.rowWidth
                         && anchored.centerWidth <= anchored.rowWidth,
                 "three section widths fit without overlap");
+
+        SoulKeysModeLineConfig centerLeftConfig = centeredConfig.withAlignment(
+                SoulKeysModeLineConfig.ALIGN_LEFT);
+        SoulKeysModeLineLayout.Result centerLeft = SoulKeysModeLineLayout.arrange(
+                centeredDisplay, centerLeftConfig, 420, 1.0f, 80, 0);
+        int leftLaneEdge = centerLeft.startX
+                + Math.max(centerLeft.leftWidth, centerLeft.rightWidth);
+        check(centerLeft.find(SoulKeysModeLine.ComponentId.PREFIX) != null
+                        && centerLeft.find(SoulKeysModeLine.ComponentId.PREFIX).x == leftLaneEdge,
+                "Center can align to the left edge of its symmetric safe lane");
+
+        SoulKeysModeLineConfig centerRightConfig = centeredConfig.withAlignment(
+                SoulKeysModeLineConfig.ALIGN_RIGHT);
+        SoulKeysModeLineLayout.Result centerRight = SoulKeysModeLineLayout.arrange(
+                centeredDisplay, centerRightConfig, 420, 1.0f, 80, 0);
+        SoulKeysModeLineLayout.Entry centerRightLast =
+                centerRight.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        int rightLaneEdge = centerRight.startX + centerRight.rowWidth
+                - Math.max(centerRight.leftWidth, centerRight.rightWidth);
+        check(centerRightLast != null
+                        && centerRightLast.x + centerRightLast.width == rightLaneEdge,
+                "Center can align to the right edge of its symmetric safe lane");
         check(layout.find(SoulKeysModeLine.ComponentId.PREFIX) == null
                         && layout.centerWidth == 0,
                 "an empty Center section collapses without reserving space");
