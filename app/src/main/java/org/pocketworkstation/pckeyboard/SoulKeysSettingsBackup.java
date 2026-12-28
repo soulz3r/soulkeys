@@ -34,6 +34,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_font", "soulkeys_preview_weight", "soulkeys_preview_text_color",
             "soulkeys_preview_custom_text_color", "soulkeys_preview_background",
             "soulkeys_preview_background_color", "soulkeys_preview_background_custom_color",
+            "soulkeys_preview_border_color", "soulkeys_preview_border_custom_color",
             "soulkeys_preview_shape",
             "soulkeys_preview_position", "soulkeys_preview_entry_animation",
             "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
@@ -76,7 +77,7 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
             "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
             "soulkeys_hint_offset_x", "soulkeys_hint_offset_y",
-            "soulkeys_key_shadow", "soulkeys_key_label_opacity",
+            "soulkeys_key_shadow", "soulkeys_key_fill_opacity", "soulkeys_key_label_opacity",
             "soulkeys_key_label_offset_y", "soulkeys_repeat_start_delay",
             "soulkeys_repeat_interval"));
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
