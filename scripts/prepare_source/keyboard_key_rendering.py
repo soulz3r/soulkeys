@@ -83,6 +83,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         fail("Could not locate the key label color assignment")
     base_text = base_text.replace(
         paint_color_anchor,
+        "            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =\\n"
+        "                    soulKeyStyleSnapshot.resolve(key);\\n"
         "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
     )
 
@@ -117,8 +119,6 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 else if (state == android.R.attr.state_checked) soulKeyChecked = true;
                 else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
-            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =
-                    soulKeyStyleSnapshot.resolve(key);
             float soulPressRaw = getSoulPressProgress(key);
             float soulPressVisual = "off".equals(soulPressAnimation)
                     ? (soulKeyPressed ? 1.0f : 0.0f)
