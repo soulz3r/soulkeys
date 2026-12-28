@@ -192,7 +192,7 @@ public final class SoulKeysProfileStore {
         value.put("visible", config.visibilityStorage());
         value.put("density", config.density());
         value.put("alignment", config.alignment());
-        value.put("preset", preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor"));
+        value.put("preset", preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim"));
         value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100));
         value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 32));
         value.put("rowHeightScale", preferences.getInt(
@@ -269,45 +269,61 @@ public final class SoulKeysProfileStore {
                 : value.optInt("density", SoulKeysModeLineConfig.DEFAULT_DENSITY);
         int alignment = value == null ? SoulKeysModeLineConfig.DEFAULT_ALIGNMENT
                 : value.optInt("alignment", SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
-        String preset = value == null ? "phosphor" : value.optString("preset", "phosphor");
+        String preset = value == null ? "neovim" : value.optString("preset", "neovim");
         int width = value == null ? 100 : value.optInt("width", 100);
-        int height = value == null ? 32 : value.optInt("height", 32);
+        int height = value == null ? 24 : value.optInt("height", 24);
         int rowHeightScale = value == null
                 ? SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE
                 : value.optInt("rowHeightScale",
                         SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE);
         String palette = value == null ? "phosphor" : value.optString("palette", "phosphor");
-        String shape = value == null ? "bevel" : value.optString("shape", "bevel");
-        String typeface = value == null ? "sans" : value.optString("typeface", "sans");
-        String surface = value == null ? "metal" : value.optString("surface", "metal");
-        int gap = value == null ? 7 : value.optInt("gap", 7);
-        int radius = value == null ? 8 : value.optInt("radius", 8);
-        int opacity = value == null ? 92 : value.optInt("opacity", 92);
+        String shape = value == null ? "square" : value.optString("shape", "square");
+        String typeface = value == null ? "mono" : value.optString("typeface", "mono");
+        String surface = value == null ? "flat" : value.optString("surface", "flat");
+        int gap = value == null ? 0 : value.optInt("gap", 0);
+        int radius = value == null ? 0 : value.optInt("radius", 0);
+        int opacity = value == null ? 100 : value.optInt("opacity", 100);
         int textScale = value == null ? 100 : value.optInt("textScale", 100);
-        int border = value == null ? 1 : value.optInt("border", 1);
-        String style = value == null ? "glass" : value.optString("style", "glass");
+        int border = value == null ? 0 : value.optInt("border", 0);
+        String style = value == null ? "flat" : value.optString("style", "flat");
         String accent = value == null ? "theme" : value.optString("accent", "theme");
         if (!"theme".equals(accent) && !accent.matches("#[0-9A-Fa-f]{6}")) accent = "theme";
         int animationSpeed = value == null ? 100 : value.optInt("animationSpeed", 100);
         if (!"glass".equals(style) && !"solid".equals(style) && !"outline".equals(style)) {
             style = "glass";
         }
-        String animation = value == null ? "glow" : value.optString("animation", "glow");
+        String animation = value == null ? "none" : value.optString("animation", "none");
         String customText = value == null ? ""
                 : value.optString("customText", "");
         String actions = value == null ? ""
                 : value.optString("actions", "");
-        if ("phosphor".equals(preset)
-                && "brand,mode,status,detail,suggestions,position,language".equals(visible)) {
-            order = SoulKeysModeLineConfig.DEFAULT_ORDER;
-            visible = SoulKeysModeLineConfig.DEFAULT_VISIBLE;
-        }
+        boolean legacyDefaultPreset = "neovim".equals(preset)
+                || "phosphor".equals(preset);
+        boolean legacyDefaultVisibility = "mode,status,position".equals(visible)
+                || "brand,mode,status,detail,suggestions,position,language".equals(visible);
         String left = value == null ? null : value.optString("left", null);
         String center = value == null ? null : value.optString("center", null);
         String right = value == null ? null : value.optString("right", null);
         boolean hasSections = value != null
                 && value.optInt("sectionVersion", 0) >= SoulKeysModeLineConfig.CONFIG_VERSION
                 && left != null && center != null && right != null;
+        boolean legacyDefaultSections = hasSections
+                && legacyDefaultPreset && legacyDefaultVisibility
+                && "mode,status,engine,layout,detail,selection,modifiers,custom,brand".equals(left)
+                && "prefix,search,suggestions".equals(center)
+                && SoulKeysModeLineConfig.DEFAULT_RIGHT.equals(right);
+        if (legacyDefaultSections) {
+            left = SoulKeysModeLineConfig.DEFAULT_LEFT;
+            center = SoulKeysModeLineConfig.DEFAULT_CENTER;
+            right = SoulKeysModeLineConfig.DEFAULT_RIGHT;
+            order = SoulKeysModeLineConfig.DEFAULT_ORDER;
+            visible = SoulKeysModeLineConfig.DEFAULT_VISIBLE;
+        } else if (legacyDefaultPreset && legacyDefaultVisibility
+                && "mode,status,engine,layout,detail,selection,search,prefix,modifiers,suggestions,position,custom,brand,language"
+                        .equals(order)) {
+            order = SoulKeysModeLineConfig.DEFAULT_ORDER;
+            visible = SoulKeysModeLineConfig.DEFAULT_VISIBLE;
+        }
         SoulKeysModeLineConfig config = hasSections
                 ? SoulKeysModeLineConfig.fromSectionStorage(
                         left, center, right, visible, density)
