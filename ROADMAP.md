@@ -162,7 +162,7 @@ The archived prototype is a documented SoulKeys Vim subset, not a claim of full 
 
 The work sequence is deliberately strict: baseline and reproduce; write the behavior contract; add a failing regression test; fix the narrowest responsible layer; run host and prepared-source tests; then verify the exact APK on the phone. A failure that depends on an Android editor is recorded as a host capability or compatibility issue, not hidden behind a successful unit test.
 
-### 0.0.8.7 — Configurable mode-line system (active)
+### 0.0.8.7 — Initial configurable mode-line system (published baseline)
 
 **Goal:** deliver a genuinely configurable, animated component system on one dedicated seventh row. The spacebar remains a functional space key, never a mode-line surface.
 
