@@ -65,7 +65,7 @@ final class SoulKeysSettingsControls {
         select.setTag(new String[] {value, label});
         select.setAllCaps(false);
         select.setText(label + (selected ? "  ✓" : ""));
-        select.setTextSize(13);
+        select.setTextSize(host.sp(13));
         host.styleSettingsButton(select, selected, 12);
         select.setContentDescription(label + (selected ? ", selected" : ""));
         select.setOnClickListener(view -> {
@@ -79,7 +79,7 @@ final class SoulKeysSettingsControls {
         Button preview = new Button(host);
         preview.setAllCaps(false);
         preview.setText("Preview");
-        preview.setTextSize(12);
+        preview.setTextSize(host.sp(12));
         host.styleSettingsButton(preview, false, 12);
         preview.setOnClickListener(view -> {
             if (host.previewSounds != null) {
