@@ -108,6 +108,10 @@ if "SoulKeysModeLineConfig.fromPreferences(modeLinePreferences)" not in mode_lin
     sys.exit("The live IME display is not reading the canonical section configuration.")
 if "display = display.withConfiguration(" not in mode_line_template:
     sys.exit("The IME must apply the immutable configured display snapshot.")
+if "withConfiguration(\\n" in mode_line_template:
+    sys.exit("The IME template contains a literal escaped newline in generated Java.")
+if "SoulKeysModeLineConfig config =\\n" in keyboard_model:
+    sys.exit("The keyboard template contains a literal escaped newline in generated Java.")
 if "mSoulKeysSearchBackward ? \"?\" : \"/\"" not in mode_line_template:
     sys.exit("Search context must render its query in the Center section.")
 if "display = display.with(SoulKeysModeLine.ComponentId.STATUS, \"\")" not in mode_line_template:
