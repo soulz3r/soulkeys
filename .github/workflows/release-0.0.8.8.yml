@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v0.0.8.8"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -136,7 +137,7 @@ jobs:
             - Configure independent Left, Center and Right regions, per-region ordering, cross-region moves and Center alignment.
             - Keep a minimal Neovim-inspired default with Mode, meaningful live Status, cursor Position and the pinned language control.
             - Keep the complete mode-line on the dedicated seventh row across Terminal, Standard QWERTY and symbol layouts.
-            - Keep borders Off by default. Users can optionally outline the whole row or each component and tune border width, opacity, inset and color.
+            - Use a subtle muted whole-row border by default, with independent border radius, width, opacity, inset and color controls; users can select per-component outlines or Off.
             - Tune every component's label, text size, horizontal inset, text color and font weight.
             - Give the Right panel its own spacing and edge inset, multiple cursor formats, language-control presentation, globe sizing and optional divider.
             - Keep the globe pinned to the far right with its tap/hold actions intact.
