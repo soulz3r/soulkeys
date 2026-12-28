@@ -329,6 +329,14 @@ final class SoulKeysSettingsUiComponents {
                     choice.setSelected(active);
                     host.styleSettingsButton(choice, active, 12);
                 }
+                if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
+                        && host.motionPreview != null) {
+                    String selected = host.prefs.getString(host.motionDemoKind, "fade");
+                    host.motionPreview.play(host.motionDemoKind, selected);
+                }
+                if (host.isAppearancePage(host.currentPage) && host.themePreviewView != null) {
+                    host.themePreviewView.invalidate();
+                }
             });
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
