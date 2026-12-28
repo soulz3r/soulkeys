@@ -13,7 +13,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     keyboard_source = keyboard_source.replace(
         key_class_anchor,
         key_class_anchor + "\n"
-        + "        public SoulKeysModeLine.Display soulKeysModeLineDisplay;\n",
+        + "        public SoulKeysModeLine.Display soulKeysModeLineDisplay;\n"
+        + "        public java.util.List<SoulKeysModeLine.HitTarget> soulKeysModeLineHitTargets;\n",
     )
     keyboard_path.write_text(keyboard_source, encoding="utf-8")
 
@@ -119,13 +120,29 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         return Math.max(0.0f, width);
     }
 
+    private boolean soulKeysModeLineBasePill(SoulKeysModeLine.ComponentId id) {
+        return id == SoulKeysModeLine.ComponentId.MODE
+                || id == SoulKeysModeLine.ComponentId.STATUS
+                || id == SoulKeysModeLine.ComponentId.ENGINE
+                || id == SoulKeysModeLine.ComponentId.LAYOUT
+                || id == SoulKeysModeLine.ComponentId.SELECTION
+                || id == SoulKeysModeLine.ComponentId.SEARCH
+                || id == SoulKeysModeLine.ComponentId.PREFIX
+                || id == SoulKeysModeLine.ComponentId.MODIFIERS;
+    }
+
     private void drawSoulKeysModeLine(
             Canvas canvas, Key key, int paddingLeft, int paddingTop,
             int accentColor, int hintColor, float density, String theme) {
+        key.soulKeysModeLineHitTargets = java.util.Collections.emptyList();
         SoulKeysModeLine.Display display = key.soulKeysModeLineDisplay;
         if (display == null) return;
         android.content.SharedPreferences modeLinePrefs =
                 android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
+        String actionOverrides = modeLinePrefs.getString(
+                SoulKeysModeLineActions.STORAGE_KEY, "");
+        java.util.ArrayList<SoulKeysModeLine.HitTarget> hitTargets =
+                new java.util.ArrayList<SoulKeysModeLine.HitTarget>();
         String accentOverride = modeLinePrefs.getString("soulkeys_mode_line_accent", "theme");
         if (!"theme".equals(accentOverride)) {
             try {
@@ -275,7 +292,14 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         for (SoulKeysModeLine.Component component : components) {
             Paint paint = soulKeysModeLinePaint(
                     component, unit, scale, accentColor, hintColor, theme);
-            required += soulKeysModeLineNaturalWidth(component, paint, unit, scale);
+            float componentWidth = soulKeysModeLineNaturalWidth(
+                    component, paint, unit, scale);
+            boolean clickable = SoulKeysModeLineActions.actionFor(
+                    actionOverrides, component.id) != SoulKeysModeLineActions.Action.NONE;
+            if (clickable && !soulKeysModeLineBasePill(component.id)) {
+                componentWidth += 12.0f * unit * scale;
+            }
+            required += componentWidth;
         }
         if (components.size() > 1) required += gap * (components.size() - 1);
 
@@ -295,7 +319,14 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             for (SoulKeysModeLine.Component component : components) {
                 Paint paint = soulKeysModeLinePaint(
                         component, unit, scale, accentColor, hintColor, theme);
-                required += soulKeysModeLineNaturalWidth(component, paint, unit, scale);
+                float componentWidth = soulKeysModeLineNaturalWidth(
+                        component, paint, unit, scale);
+                boolean clickable = SoulKeysModeLineActions.actionFor(
+                        actionOverrides, component.id) != SoulKeysModeLineActions.Action.NONE;
+                if (clickable && !soulKeysModeLineBasePill(component.id)) {
+                    componentWidth += 12.0f * unit * scale;
+                }
+                required += componentWidth;
             }
             if (components.size() > 1) required += gap * (components.size() - 1);
         }
@@ -307,16 +338,13 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         for (SoulKeysModeLine.Component component : components) {
             Paint paint = soulKeysModeLinePaint(
                     component, unit, scale, accentColor, hintColor, theme);
-            boolean pill = component.id == SoulKeysModeLine.ComponentId.MODE
-                    || component.id == SoulKeysModeLine.ComponentId.STATUS
-                    || component.id == SoulKeysModeLine.ComponentId.ENGINE
-                    || component.id == SoulKeysModeLine.ComponentId.LAYOUT
-                    || component.id == SoulKeysModeLine.ComponentId.SELECTION
-                    || component.id == SoulKeysModeLine.ComponentId.SEARCH
-                    || component.id == SoulKeysModeLine.ComponentId.PREFIX
-                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS;
+            boolean basePill = soulKeysModeLineBasePill(component.id);
+            boolean clickable = SoulKeysModeLineActions.actionFor(
+                    actionOverrides, component.id) != SoulKeysModeLineActions.Action.NONE;
+            boolean pill = basePill || clickable;
             float naturalWidth = soulKeysModeLineNaturalWidth(
                     component, paint, unit, scale);
+            if (clickable && !basePill) naturalWidth += 12.0f * unit * scale;
             float remaining = Math.max(0.0f, contentRight - cursorX);
             if (remaining < 8.0f * unit) break;
             float width = Math.min(naturalWidth, remaining);
@@ -329,7 +357,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 RectF pillBounds = new RectF(cursorX, centerY - 8.0f * unit * scale,
                         cursorX + width, centerY + 8.0f * unit * scale);
                 Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                int alpha = component.id == SoulKeysModeLine.ComponentId.MODE ? 30 : 55;
+                int alpha = clickable ? 82
+                        : (component.id == SoulKeysModeLine.ComponentId.MODE ? 30 : 55);
                 pillPaint.setColor(Color.argb(alpha, Color.red(accentColor),
                         Color.green(accentColor), Color.blue(accentColor)));
                 canvas.drawRoundRect(pillBounds, 5.0f * unit, 5.0f * unit, pillPaint);
@@ -339,8 +368,14 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 paint.setTextAlign(Paint.Align.LEFT);
                 canvas.drawText(fitted, cursorX, textBaseline, paint);
             }
+            if (clickable) {
+                hitTargets.add(new SoulKeysModeLine.HitTarget(
+                        component.id, key.x + cursorX, key.x + cursorX + width));
+            }
             cursorX += width + gap;
         }
+        key.soulKeysModeLineHitTargets =
+                java.util.Collections.unmodifiableList(hitTargets);
 
         if (suggestionValue != null && !suggestionValue.isEmpty()
                 && suggestionRight > suggestionLeft + 18.0f * unit) {
