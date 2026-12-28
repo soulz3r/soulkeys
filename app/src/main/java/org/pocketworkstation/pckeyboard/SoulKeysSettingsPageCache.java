@@ -113,6 +113,7 @@ final class SoulKeysSettingsPageCache {
 
     private void updateBackgrounds() {
         host.settingsToolbar.setBackgroundColor(host.pageBackground());
+        host.settingsPreviewContainer.setBackgroundColor(host.pageBackground());
         host.settingsScrollView.setBackgroundColor(host.pageBackground());
         host.settingsPageContainer.setBackgroundColor(host.pageBackground());
         host.settingsRoot.setBackgroundColor(host.pageBackground());
