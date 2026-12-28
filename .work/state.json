@@ -12,8 +12,8 @@
   "current_task_id": "0.1.0-02",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Complete local FreeBSD verification and physical-device acceptance for the 0.0.8.8 mode-line interaction/action architecture. Do not mark task 0.1.0-02 complete until device behavior, persistence and accessibility have been tested.",
-  "last_checkpoint_at": "2026-12-28T12:30:00+06:00",
+  "next_action": "Run local FreeBSD verification and physical-device acceptance for the individual-key seventh-row mode-line on 0.0.8.8. Test key-equivalent default height, 100–180% scaling, compact/full Terminal, Standard, symbols and Fn layouts, component actions, presets, profile/backup persistence and TalkBack. Do not mark the task complete before the real device checks.",
+  "last_checkpoint_at": "2026-12-28T14:07:00+06:00",
   "session_continuation_required": false,
   "limitations": [
     "Repository files cannot keep a ChatGPT session alive or autonomously restart it.",
