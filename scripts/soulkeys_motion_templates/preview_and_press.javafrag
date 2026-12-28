@@ -21,7 +21,8 @@
             style = "bounce";
         }
         cancelSoulPreviewAnimator();
-        if ("off".equals(style)) {
+        if (!SoulKeysInteractionMotion.isAnimationEnabled(style,
+                prefs.getBoolean("soulkeys_reduce_motion", false))) {
             resetSoulPreviewTransform();
             return;
         }
@@ -199,7 +200,8 @@
                 PreferenceManager.getDefaultSharedPreferences(getContext());
         String style = prefs.getString("soulkeys_press_animation",
                 prefs.getBoolean("soulkeys_press_scale", true) ? "spring" : "off");
-        if ("off".equals(style)) {
+        if (!SoulKeysInteractionMotion.isAnimationEnabled(style,
+                prefs.getBoolean("soulkeys_reduce_motion", false))) {
             ValueAnimator active = mSoulPressAnimators.remove(key);
             if (active != null) active.cancel();
             mSoulPressProgress.put(key, 0.0f);
