@@ -76,6 +76,9 @@ public final class SoulKeysKeyStyleOverrides {
         private final JSONObject classStyles;
         private final JSONObject keyOverrides;
         private final String theme;
+        private final Style defaults;
+        private final String defaultLabelColorMode;
+        private final String defaultCustomLabelColor;
 
         private Snapshot(SharedPreferences preferences, JSONObject classStyles,
                 JSONObject keyOverrides, String theme) {
@@ -83,13 +86,6 @@ public final class SoulKeysKeyStyleOverrides {
             this.classStyles = classStyles;
             this.keyOverrides = keyOverrides;
             this.theme = theme;
-        }
-
-        public Style resolve(Keyboard.Key key) {
-            String role = classify(key);
-            String label = labelFor(key);
-            JSONObject classValues = classStyles.optJSONObject(role);
-            JSONObject keyValues = keyOverrides.optJSONObject(keyId(key));
             int baseFill = SoulKeysTheme.background(theme);
             String fillMode = preferencesString("soulkeys_key_fill", "theme");
             int fillColor = color(preferencesString("soulkeys_key_fill_custom_color",
@@ -100,15 +96,42 @@ public final class SoulKeysKeyStyleOverrides {
             int borderColor = SoulKeysTheme.functionBackground(theme);
             int shadow = clamp(preferencesInt("soulkeys_key_shadow", 0), 0, 12);
             int labelScale = clamp(preferencesInt("soulkeys_key_label_scale", 100), 60, 150);
-            String labelColorMode = preferencesString("soulkeys_key_label_color", "theme");
-            String customLabel = preferencesString("soulkeys_key_label_custom_color", "#C6CAD8");
-            int labelColor = resolveLabelColor(labelColorMode, customLabel);
-            String borderMode = "theme";
-            String customBorder = "#6B776E";
+            defaultLabelColorMode = preferencesString("soulkeys_key_label_color", "theme");
+            defaultCustomLabelColor = preferencesString(
+                    "soulkeys_key_label_custom_color", "#C6CAD8");
+            int labelColor = resolveLabelColor(
+                    defaultLabelColorMode, defaultCustomLabelColor);
             String labelWeight = preferencesString("soulkeys_key_label_weight", "medium");
             String alignment = preferencesString("soulkeys_key_label_alignment", "center");
             String font = preferencesString("soulkeys_key_font", "system");
             int labelOpacity = clamp(preferencesInt("soulkeys_key_label_opacity", 100), 0, 100);
+            defaults = new Style("", fillMode, fillColor, shape, radius, borderWidth,
+                    borderColor, shadow, labelScale, labelColor, labelWeight,
+                    alignment, font, labelOpacity, 0, 0);
+        }
+
+        public Style resolve(Keyboard.Key key) {
+            String role = classify(key);
+            String label = labelFor(key);
+            JSONObject classValues = classStyles.optJSONObject(role);
+            JSONObject keyValues = keyOverrides.optJSONObject(keyId(key));
+            String fillMode = defaults.fillMode;
+            int fillColor = defaults.fillColor;
+            String shape = defaults.shape;
+            int radius = defaults.radius;
+            int borderWidth = defaults.borderWidth;
+            int borderColor = defaults.borderColor;
+            int shadow = defaults.shadow;
+            int labelScale = defaults.labelScale;
+            int labelColor = defaults.labelColor;
+            String borderMode = "theme";
+            String customBorder = "#6B776E";
+            String labelColorMode = defaultLabelColorMode;
+            String customLabel = defaultCustomLabelColor;
+            String labelWeight = defaults.labelWeight;
+            String alignment = defaults.alignment;
+            String font = defaults.font;
+            int labelOpacity = defaults.labelOpacity;
             int paddingX = 0;
             int paddingY = 0;
 
