@@ -307,6 +307,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     branch = r'''
             if (key.codes != null && key.codes.length > 0
                     && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
+                canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);
                 drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
                         soulAccentColor, soulHintColor, soulDensity, soulTheme);
                 continue;

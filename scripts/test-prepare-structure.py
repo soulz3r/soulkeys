@@ -592,6 +592,8 @@ for marker in ("moveTo(", "LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "ACTIONS_KEY"):
 for marker in ("drawSoulKeysModeLineRegion", "soulKeysModeLineHitIds"):
     if marker not in mode_line_renderer:
         fail("the prepared renderer must draw and expose component hit regions: " + marker)
+if "canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);" not in mode_line_renderer:
+    fail("the mode-line draw branch must restore the outer per-key canvas transform")
 for marker in ("soulKeysModeLineRegionNaturalWidth", "float compression",
                "float centerWidth", "contentRight - rightWidth"):
     if marker not in mode_line_renderer:
@@ -602,6 +604,16 @@ for marker in ("handleSoulKeysModeLineComponentAction", "cycle_language",
         fail("mode-line component actions must be dispatched by the prepared IME: " + marker)
 if "priority" in mode_line_renderer:
     fail("mode-line layout must not evict components using priority ordering")
+
+mode_line_settings = (ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java").read_text(
+    encoding="utf-8")
+for marker in ("addPresets(root)", "addRegion(root", "showRegionPicker",
+               "showActionPicker", "withVisibility", "withDensity",
+               "withSeparators", "showCustomTextEditor"):
+    if marker not in mode_line_settings:
+        fail("mode-line Settings must expose the complete component editor: " + marker)
+if "ROW ALIGNMENT" in mode_line_settings:
+    fail("the section-based editor must not restore a global row alignment control")
 
 mode_line_profile_store = (ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(
     encoding="utf-8")

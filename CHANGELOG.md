@@ -1,7 +1,7 @@
 ## 0.0.8.7 — Configurable mode-line system (development)
 
 - Replace the flat status strip with an immutable component model and three independently anchored, ordered regions: left, center and right.
-- Set the default to a restrained status line: compact engine indicator and conditional status on the left, an empty center, and cursor position plus the language/globe control on the right.
+- Place the pending key prefix in the centered region only while a chord is active; keep the center genuinely empty at rest.\n- Set the default to a restrained status line: compact engine indicator and conditional status on the left, an empty center, and cursor position plus the language/globe control on the right.
 - Add six real configuration presets: Soul Minimal, Neovim Classic, Lualine, Terminal, Developer and Bare. All presets share the same renderer.
 - Add controls to show or hide each component, reorder it within a region, move it between regions, choose its tap action, and configure custom text.
 - Add optional separators and compact, balanced or spacious density. Decorative effects remain absent from the default.
