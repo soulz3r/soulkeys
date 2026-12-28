@@ -61,14 +61,21 @@ public final class SoulKeysPreferences {
                         .equals(storedOrder);
         boolean legacyDefaultVisibility = storedVisibility == null
                 || "mode,status,position".equals(storedVisibility)
+                || "brand,mode,status,detail,suggestions,position,language".equals(storedVisibility)
                 || SoulKeysModeLineConfig.DEFAULT_VISIBLE.equals(storedVisibility);
         boolean existingCustomLayout = (hasSectionLayout && !defaultSectionLayout)
                 || (!hasSectionLayout && (!legacyDefaultOrder || !legacyDefaultVisibility));
-        if ((preset != null && !"neovim".equals(preset)) || existingCustomLayout) {
+        boolean legacyPhosphorDefault = "phosphor".equals(preset)
+                && legacyDefaultVisibility
+                && (hasSectionLayout ? defaultSectionLayout : legacyDefaultOrder);
+        if ((preset != null && !"neovim".equals(preset) && !legacyPhosphorDefault)
+                || existingCustomLayout) {
             preferences.edit().putBoolean(migrationKey, true).apply();
             return;
         }
-        preferences.edit()
+
+        boolean oldPhosphorDefaults = legacyPhosphorDefault;
+        SharedPreferences.Editor editor = preferences.edit()
                 .putString(SoulKeysModeLinePresets.PRESET_KEY, "neovim")
                 .putString(SoulKeysModeLineConfig.ORDER_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ORDER)
@@ -76,24 +83,79 @@ public final class SoulKeysPreferences {
                         SoulKeysModeLineConfig.DEFAULT_VISIBLE)
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, 0)
                 .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, 0)
-                .putInt(SoulKeysModeLinePresets.WIDTH_KEY, 100)
-                .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, 24)
-                .putInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, 100)
-                .putString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor")
-                .putString(SoulKeysModeLinePresets.SHAPE_KEY, "square")
-                .putString(SoulKeysModeLinePresets.TYPEFACE_KEY, "mono")
-                .putString(SoulKeysModeLinePresets.SURFACE_KEY, "flat")
-                .putInt(SoulKeysModeLinePresets.GAP_KEY, 0)
-                .putInt(SoulKeysModeLinePresets.RADIUS_KEY, 0)
-                .putInt(SoulKeysModeLinePresets.OPACITY_KEY, 100)
-                .putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100)
-                .putInt(SoulKeysModeLinePresets.BORDER_KEY, 0)
-                .putString(SoulKeysModeLinePresets.STYLE_KEY, "flat")
-                .putString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")
-                .putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100)
-                .putString("soulkeys_mode_line_accent", "theme")
-                .putBoolean(migrationKey, true)
-                .apply();
+                .putBoolean(migrationKey, true);
+
+        if (!preferences.contains(SoulKeysModeLinePresets.WIDTH_KEY)
+                || (oldPhosphorDefaults && preferences.getInt(
+                        SoulKeysModeLinePresets.WIDTH_KEY, 100) == 100)) {
+            editor.putInt(SoulKeysModeLinePresets.WIDTH_KEY, 100);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.HEIGHT_KEY)
+                || (oldPhosphorDefaults && preferences.getInt(
+                        SoulKeysModeLinePresets.HEIGHT_KEY, 32) == 32)) {
+            editor.putInt(SoulKeysModeLinePresets.HEIGHT_KEY, 24);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY)) {
+            editor.putInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, 100);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.PALETTE_KEY)) {
+            editor.putString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor");
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.SHAPE_KEY)
+                || (oldPhosphorDefaults && "bevel".equals(readString(
+                        preferences, SoulKeysModeLinePresets.SHAPE_KEY)))) {
+            editor.putString(SoulKeysModeLinePresets.SHAPE_KEY, "square");
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.TYPEFACE_KEY)
+                || (oldPhosphorDefaults && "sans".equals(readString(
+                        preferences, SoulKeysModeLinePresets.TYPEFACE_KEY)))) {
+            editor.putString(SoulKeysModeLinePresets.TYPEFACE_KEY, "mono");
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.SURFACE_KEY)
+                || (oldPhosphorDefaults && "metal".equals(readString(
+                        preferences, SoulKeysModeLinePresets.SURFACE_KEY)))) {
+            editor.putString(SoulKeysModeLinePresets.SURFACE_KEY, "flat");
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.GAP_KEY)
+                || (oldPhosphorDefaults && preferences.getInt(
+                        SoulKeysModeLinePresets.GAP_KEY, 7) == 7)) {
+            editor.putInt(SoulKeysModeLinePresets.GAP_KEY, 0);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.RADIUS_KEY)
+                || (oldPhosphorDefaults && preferences.getInt(
+                        SoulKeysModeLinePresets.RADIUS_KEY, 8) == 8)) {
+            editor.putInt(SoulKeysModeLinePresets.RADIUS_KEY, 0);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.OPACITY_KEY)
+                || (oldPhosphorDefaults && preferences.getInt(
+                        SoulKeysModeLinePresets.OPACITY_KEY, 92) == 92)) {
+            editor.putInt(SoulKeysModeLinePresets.OPACITY_KEY, 100);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.TEXT_SCALE_KEY)) {
+            editor.putInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.BORDER_KEY)
+                || (oldPhosphorDefaults && preferences.getInt(
+                        SoulKeysModeLinePresets.BORDER_KEY, 1) == 1)) {
+            editor.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0);
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.STYLE_KEY)
+                || (oldPhosphorDefaults && "glass".equals(readString(
+                        preferences, SoulKeysModeLinePresets.STYLE_KEY)))) {
+            editor.putString(SoulKeysModeLinePresets.STYLE_KEY, "flat");
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.ANIMATION_KEY)
+                || (oldPhosphorDefaults && "glow".equals(readString(
+                        preferences, SoulKeysModeLinePresets.ANIMATION_KEY)))) {
+            editor.putString(SoulKeysModeLinePresets.ANIMATION_KEY, "none");
+        }
+        if (!preferences.contains(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY)) {
+            editor.putInt(SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100);
+        }
+        if (!preferences.contains("soulkeys_mode_line_accent")) {
+            editor.putString("soulkeys_mode_line_accent", "theme");
+        }
+        editor.apply();
     }
 
     private static void migrateModeLineSections(SharedPreferences preferences) {
