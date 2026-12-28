@@ -196,6 +196,7 @@ final class SoulKeysModeLineTest {
         check(bare.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && bare.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
                         && !bare.isVisible(SoulKeysModeLine.ComponentId.POSITION)
+                        && bare.center().contains(SoulKeysModeLine.ComponentId.PREFIX)
                         && bare.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
                         && bare.right().get(1) == SoulKeysModeLine.ComponentId.LANGUAGE,
                 "Bare preset removes optional context without removing the keyboard picker");

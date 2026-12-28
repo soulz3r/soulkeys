@@ -197,7 +197,8 @@ public final class SoulKeysModeLineConfig {
     private static Region legacyRegion(SoulKeysModeLine.ComponentId id) {
         if (id == SoulKeysModeLine.ComponentId.POSITION
                 || id == SoulKeysModeLine.ComponentId.LANGUAGE) return Region.RIGHT;
-        if (id == SoulKeysModeLine.ComponentId.SUGGESTIONS) return Region.CENTER;
+        if (id == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                || id == SoulKeysModeLine.ComponentId.PREFIX) return Region.CENTER;
         return Region.LEFT;
     }
 
