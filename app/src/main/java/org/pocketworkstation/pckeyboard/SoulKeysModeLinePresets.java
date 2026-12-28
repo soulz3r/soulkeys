@@ -106,7 +106,7 @@ public final class SoulKeysModeLinePresets {
 
     private static String paletteFor(String id) {
         switch (id) {
-        case "neovim": case "lualine": return "phosphor";
+        case "neovim": case "lualine": return "theme";
         case "cursorline": case "minimal": case "compact": case "mono": case "bare": return "graphite";
         case "vimline": case "utility": return "amber";
         case "emacs": case "pill": return "violet";
@@ -163,7 +163,7 @@ public final class SoulKeysModeLinePresets {
         case "bare": case "status-strip": case "cursor-first": return "line";
         case "soft": case "centered": case "language-accent": return "glass";
         case "neovim": case "lualine": case "cursorline":
-        case "right-rail": case "minimal": case "mono": return "flat";
+        case "right-rail": case "minimal": case "mono": return "line";
         case "utility": case "phosphor": return "metal";
         default: return "solid";
         }
@@ -171,7 +171,7 @@ public final class SoulKeysModeLinePresets {
 
     private static String descriptionFor(String id) {
         switch (id) {
-        case "neovim": return "Minmax Phosphor · mode, state and cursor · plain separators";
+        case "neovim": return "Neovim-style · mode left, context center, cursor and language right";
         case "lualine": return "Lualine-inspired · engine, layout and cursor · flat separators";
         case "cursorline": return "Cursor-first statusline · clean monochrome";
         case "phosphor": return "CRT phosphor · beveled keys · soft glow";
