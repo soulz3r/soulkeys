@@ -141,6 +141,8 @@ final class SoulKeysModeLineTest {
                         && "hello".equals(restored.customText()),
                 "section parser removes duplicate component IDs and clamps density");
         check(restored.right().size() == 2
+                        && restored.center().get(0) == SoulKeysModeLine.ComponentId.PREFIX
+                        && restored.center().get(1) == SoulKeysModeLine.ComponentId.SUGGESTIONS
                         && restored.actionsStorage().contains("language:open_settings")
                         && restored.region(SoulKeysModeLine.ComponentId.PREFIX)
                                 == SoulKeysModeLineConfig.Region.CENTER
@@ -172,9 +174,9 @@ final class SoulKeysModeLineTest {
         check(customLegacy.left().get(0) == SoulKeysModeLine.ComponentId.STATUS
                         && customLegacy.left().get(1) == SoulKeysModeLine.ComponentId.MODE
                         && customLegacy.center().get(0)
-                                == SoulKeysModeLine.ComponentId.SUGGESTIONS
-                        && customLegacy.center().get(1)
                                 == SoulKeysModeLine.ComponentId.PREFIX
+                        && customLegacy.center().get(1)
+                                == SoulKeysModeLine.ComponentId.SUGGESTIONS
                         && customLegacy.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
                         && customLegacy.right().get(0)
                                 == SoulKeysModeLine.ComponentId.POSITION,
@@ -193,7 +195,9 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineConfig bare = SoulKeysModeLineConfig.preset("bare");
         check(bare.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && bare.isVisible(SoulKeysModeLine.ComponentId.LANGUAGE)
-                        && !bare.isVisible(SoulKeysModeLine.ComponentId.POSITION),
+                        && !bare.isVisible(SoulKeysModeLine.ComponentId.POSITION)
+                        && bare.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
+                        && bare.right().get(1) == SoulKeysModeLine.ComponentId.LANGUAGE,
                 "Bare preset removes optional context without removing the keyboard picker");
         check(SoulKeysModeLineConfig.preset("soul-minimal").leftStorage()
                         .equals(SoulKeysModeLineConfig.defaults().leftStorage()),

@@ -131,7 +131,7 @@ public final class SoulKeysModeLineConfig {
         removeDuplicates(right, assigned);
         for (SoulKeysModeLine.ComponentId id : COMPONENTS) {
             if (!assigned.contains(id)) {
-                listFor(legacyRegion(id), left, center, right).add(id);
+                insertMissingComponent(id, left, center, right);
             }
         }
 
@@ -187,7 +187,7 @@ public final class SoulKeysModeLineConfig {
         if (encodedVisibility != null) visible.add(SoulKeysModeLine.ComponentId.PREFIX);
         for (SoulKeysModeLine.ComponentId id : COMPONENTS) {
             if (!left.contains(id) && !center.contains(id) && !right.contains(id)) {
-                listFor(legacyRegion(id), left, center, right).add(id);
+                insertMissingComponent(id, left, center, right);
             }
         }
         return new SoulKeysModeLineConfig(left, center, right, visible,
@@ -199,6 +199,30 @@ public final class SoulKeysModeLineConfig {
                 || id == SoulKeysModeLine.ComponentId.LANGUAGE) return Region.RIGHT;
         if (id == SoulKeysModeLine.ComponentId.SUGGESTIONS) return Region.CENTER;
         return Region.LEFT;
+    }
+
+    private static void insertMissingComponent(
+            SoulKeysModeLine.ComponentId id,
+            List<SoulKeysModeLine.ComponentId> left,
+            List<SoulKeysModeLine.ComponentId> center,
+            List<SoulKeysModeLine.ComponentId> right) {
+        List<SoulKeysModeLine.ComponentId> target =
+                listFor(legacyRegion(id), left, center, right);
+        int canonicalIndex = componentIndex(id);
+        for (int i = 0; i < target.size(); i++) {
+            if (componentIndex(target.get(i)) > canonicalIndex) {
+                target.add(i, id);
+                return;
+            }
+        }
+        target.add(id);
+    }
+
+    private static int componentIndex(SoulKeysModeLine.ComponentId id) {
+        for (int i = 0; i < COMPONENTS.length; i++) {
+            if (COMPONENTS[i] == id) return i;
+        }
+        return COMPONENTS.length;
     }
 
     private static void removeDuplicates(
