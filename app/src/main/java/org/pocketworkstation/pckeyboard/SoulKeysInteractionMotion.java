@@ -109,6 +109,22 @@ public final class SoulKeysInteractionMotion {
         return 145L;
     }
 
+    public static float applyEasing(String easing, float progress) {
+        float p = clamp(progress);
+        if ("linear".equals(easing)) return p;
+        if ("accelerate".equals(easing)) return p * p;
+        if ("decelerate".equals(easing)) {
+            float inverse = 1.0f - p;
+            return 1.0f - inverse * inverse;
+        }
+        if ("bounce".equals(easing)) return clamp(bounceOut(p));
+        if ("overshoot".equals(easing)) {
+            float oscillation = (float) Math.sin(p * Math.PI * 2.0f);
+            return clamp(p + oscillation * 0.12f * (1.0f - p));
+        }
+        return p;
+    }
+
     public static Frame evaluatePress(String style, float progress) {
         float p = clamp(progress);
         float eased = easeOut(p);
