@@ -53,8 +53,8 @@ public final class SoulKeysModeLineSections {
         ArrayList<SoulKeysModeLine.ComponentId> normalizedRight =
                 new ArrayList<SoulKeysModeLine.ComponentId>();
 
-        appendUnique(normalizedLeft, left, false);
-        appendUnique(normalizedCenter, center, false, normalizedLeft);
+        appendUnique(normalizedLeft, left, false, null, null);
+        appendUnique(normalizedCenter, center, false, normalizedLeft, null);
         appendUnique(normalizedRight, right, true, normalizedLeft, normalizedCenter);
 
         for (SoulKeysModeLine.ComponentId id : allComponents()) {
@@ -240,25 +240,18 @@ public final class SoulKeysModeLineSections {
             List<SoulKeysModeLine.ComponentId> target,
             List<SoulKeysModeLine.ComponentId> source,
             boolean allowLanguage,
-            List<SoulKeysModeLine.ComponentId>... prior) {
+            List<SoulKeysModeLine.ComponentId> priorOne,
+            List<SoulKeysModeLine.ComponentId> priorTwo) {
         if (source == null) return;
         for (SoulKeysModeLine.ComponentId id : source) {
-            if (id == null || target.contains(id) || contains(prior, id)
+            if (id == null || target.contains(id)
+                    || (priorOne != null && priorOne.contains(id))
+                    || (priorTwo != null && priorTwo.contains(id))
                     || (!allowLanguage && id == SoulKeysModeLine.ComponentId.LANGUAGE)) {
                 continue;
             }
             target.add(id);
         }
-    }
-
-    private static boolean contains(
-            List<SoulKeysModeLine.ComponentId>[] groups,
-            SoulKeysModeLine.ComponentId id) {
-        if (groups == null) return false;
-        for (List<SoulKeysModeLine.ComponentId> group : groups) {
-            if (group != null && group.contains(id)) return true;
-        }
-        return false;
     }
 
     private static List<SoulKeysModeLine.ComponentId> immutable(
