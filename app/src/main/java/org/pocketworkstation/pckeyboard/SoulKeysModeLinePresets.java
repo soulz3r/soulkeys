@@ -24,6 +24,14 @@ public final class SoulKeysModeLinePresets {
     public static final String BORDER_OPACITY_KEY = "soulkeys_mode_line_border_opacity";
     public static final String BORDER_INSET_KEY = "soulkeys_mode_line_border_inset";
     public static final String BORDER_COLOR_KEY = "soulkeys_mode_line_border_color";
+    public static final String BORDER_RADIUS_KEY = "soulkeys_mode_line_border_radius";
+
+    public static final int DEFAULT_BORDER_WIDTH = 1;
+    public static final String DEFAULT_BORDER_SCOPE = "row";
+    public static final int DEFAULT_BORDER_OPACITY = 65;
+    public static final int DEFAULT_BORDER_INSET = 0;
+    public static final String DEFAULT_BORDER_COLOR = "muted";
+    public static final int DEFAULT_BORDER_RADIUS = 6;
     public static final String RIGHT_GAP_KEY = "soulkeys_mode_line_right_gap";
     public static final String RIGHT_INSET_KEY = "soulkeys_mode_line_right_inset";
     public static final String RIGHT_POSITION_FORMAT_KEY = "soulkeys_mode_line_right_position_format";
