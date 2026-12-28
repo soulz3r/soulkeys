@@ -268,8 +268,15 @@ final class SoulKeysSettingsMotionSoundPages {
                     new String[] {"none", "solid", "translucent"},
                     new String[] {"None", "Solid", "Translucent"});
             host.addOptionTiles(appearance, "soulkeys_preview_background_color", "surface",
-                    new String[] {"surface", "key", "accent"},
-                    new String[] {"Surface", "Key", "Accent"});
+                    new String[] {"surface", "key", "accent", "custom"},
+                    new String[] {"Surface", "Key", "Accent", "Custom"});
+            appearance.addView(host.action("Set custom popup background color", false,
+                    view -> host.promptCustomColor("Custom popup background",
+                            "soulkeys_preview_background_custom_color",
+                            "soulkeys_preview_background_color", "#202C24",
+                            SoulKeysSettingsActivity.PAGE_MOTION_POPUP)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
             host.addOptionTiles(appearance, "soulkeys_preview_shape", "rounded",
                     new String[] {"rounded", "pill", "square", "keycap"},
                     new String[] {"Rounded", "Pill", "Square", "Keycap"});
