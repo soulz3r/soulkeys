@@ -172,23 +172,23 @@ final class SoulKeysSettingsUiComponents {
 
     LinearLayout section(LinearLayout parent, String heading, String description) {
         LinearLayout card = column();
-        card.setPadding(dp(16), dp(15), dp(16), dp(15));
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
         card.setBackground(surface(panelColor(), 18));
         card.setClipChildren(false);
         card.setClipToPadding(false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(14);
+        params.topMargin = dp(12);
         parent.addView(card, params);
 
-        TextView title = text(heading, 17, textColor());
+        TextView title = text(heading, 16, textColor());
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         card.addView(title);
 
-        TextView detail = text(description, 13, mutedColor());
+        TextView detail = text(description, 12, mutedColor());
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = dp(5);
+        detailParams.topMargin = dp(4);
         card.addView(detail, detailParams);
         return card;
     }
@@ -203,7 +203,11 @@ final class SoulKeysSettingsUiComponents {
         button.setGravity(Gravity.CENTER);
         button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         styleSettingsButton(button, primary, 13);
-        button.setPadding(dp(14), dp(4), dp(14), dp(4));
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(dp(48));
+        button.setMinimumHeight(dp(48));
+        button.setPadding(dp(12), dp(6), dp(12), dp(6));
         button.setOnClickListener(listener);
         return button;
     }
@@ -213,7 +217,8 @@ final class SoulKeysSettingsUiComponents {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(14), dp(13), dp(14), dp(13));
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        card.setMinimumHeight(dp(88));
         card.setBackground(surface(panelColor(), 18));
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -225,16 +230,16 @@ final class SoulKeysSettingsUiComponents {
         glyph.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         glyph.setGravity(Gravity.CENTER);
         glyph.setBackground(surface(pageBackground(), 13));
-        card.addView(glyph, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        card.addView(glyph, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         LinearLayout content = column();
         LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-        contentParams.leftMargin = dp(13);
+        contentParams.leftMargin = dp(12);
         contentParams.rightMargin = dp(8);
         card.addView(content, contentParams);
 
-        TextView name = text(title, 16, textColor());
+        TextView name = text(title, 15, textColor());
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         content.addView(name);
 
@@ -248,7 +253,7 @@ final class SoulKeysSettingsUiComponents {
         current.setTag("summary:" + page);
         LinearLayout.LayoutParams currentParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        currentParams.topMargin = dp(6);
+        currentParams.topMargin = dp(5);
         content.addView(current, currentParams);
 
         TextView arrow = text("›", 25, mutedColor());
@@ -257,7 +262,7 @@ final class SoulKeysSettingsUiComponents {
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(9);
+        params.topMargin = dp(8);
         parent.addView(card, params);
     }
 
@@ -290,7 +295,7 @@ final class SoulKeysSettingsUiComponents {
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                rowParams.topMargin = host.dp(7);
+                rowParams.topMargin = host.dp(8);
                 parent.addView(row, rowParams);
             }
             String value = values[i];
@@ -300,15 +305,15 @@ final class SoulKeysSettingsUiComponents {
             tile.setAllCaps(false);
             tile.setTextSize(sp(13));
             tile.setText(label + (selected ? "  ✓" : ""));
-            tile.setMaxLines(3);
+            tile.setMaxLines(2);
             tile.setHorizontallyScrolling(false);
             tile.setGravity(Gravity.CENTER);
             tile.setIncludeFontPadding(true);
             optionButtons[i] = tile;
             host.styleSettingsButton(tile, selected, 12);
-            tile.setMinHeight(host.dp(52));
-            tile.setMinimumHeight(host.dp(52));
-            tile.setPadding(host.dp(8), host.dp(7), host.dp(8), host.dp(7));
+            tile.setMinHeight(host.dp(56));
+            tile.setMinimumHeight(host.dp(56));
+            tile.setPadding(host.dp(8), host.dp(6), host.dp(8), host.dp(6));
             tile.setContentDescription(label + (selected ? ", selected" : ""));
             tile.setSelected(selected);
             final Button[] choices = optionButtons;
@@ -327,8 +332,8 @@ final class SoulKeysSettingsUiComponents {
             });
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-            tileParams.leftMargin = host.dp(3);
-            tileParams.rightMargin = host.dp(3);
+            tileParams.leftMargin = host.dp(4);
+            tileParams.rightMargin = host.dp(4);
             row.addView(tile, tileParams);
         }
         if (values.length % 2 != 0 && row != null) {
