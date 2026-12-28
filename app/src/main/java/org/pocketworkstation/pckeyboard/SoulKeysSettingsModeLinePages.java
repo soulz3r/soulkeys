@@ -33,15 +33,34 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private SoulKeysModeLineConfig currentModeLineConfig() {
-        return SoulKeysModeLineConfig.fromStorage(
+        boolean hasSections = host.prefs.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                && host.prefs.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                && host.prefs.contains(SoulKeysModeLineConfig.RIGHT_KEY)
+                && host.prefs.getInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0)
+                        >= SoulKeysModeLineConfig.CONFIG_VERSION;
+        String visibility = host.prefs.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                SoulKeysModeLineConfig.DEFAULT_VISIBLE);
+        int density = host.prefs.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
+                SoulKeysModeLineConfig.DEFAULT_DENSITY);
+        if (hasSections) {
+            return SoulKeysModeLineConfig.fromSectionStorage(
+                    host.prefs.getString(SoulKeysModeLineConfig.LEFT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_LEFT),
+                    host.prefs.getString(SoulKeysModeLineConfig.CENTER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_CENTER),
+                    host.prefs.getString(SoulKeysModeLineConfig.RIGHT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_RIGHT),
+                    visibility, density);
+        }
+
+        SoulKeysModeLineConfig migrated = SoulKeysModeLineConfig.fromStorage(
                 host.prefs.getString(SoulKeysModeLineConfig.ORDER_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ORDER),
-                host.prefs.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
-                host.prefs.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
+                visibility, density,
                 host.prefs.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
                         SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
+        configWrite(migrated).apply();
+        return migrated;
     }
 
     private void saveModeLineConfig(SoulKeysModeLineConfig config) {
@@ -52,6 +71,11 @@ final class SoulKeysSettingsModeLinePages {
     private android.content.SharedPreferences.Editor configWrite(
             SoulKeysModeLineConfig config) {
         return host.prefs.edit()
+                .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
+                .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
+                .putString(SoulKeysModeLineConfig.RIGHT_KEY, config.rightStorage())
+                .putInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
+                        SoulKeysModeLineConfig.CONFIG_VERSION)
                 .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
@@ -60,12 +84,10 @@ final class SoulKeysSettingsModeLinePages {
 
     private void applyPreset(SoulKeysModeLinePresets.Preset preset) {
         if (preset == null) return;
-        host.prefs.edit()
+        SoulKeysModeLineConfig presetConfig = SoulKeysModeLineConfig.fromStorage(
+                preset.order, preset.visible, preset.density, preset.alignment);
+        configWrite(presetConfig)
                 .putString(SoulKeysModeLinePresets.PRESET_KEY, preset.id)
-                .putString(SoulKeysModeLineConfig.ORDER_KEY, preset.order)
-                .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, preset.visible)
-                .putInt(SoulKeysModeLineConfig.DENSITY_KEY, preset.density)
-                .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, preset.alignment)
                 .putInt(SoulKeysModeLinePresets.WIDTH_KEY, preset.width)
                 .putInt(SoulKeysModeLinePresets.HEIGHT_KEY, preset.height)
                 .putInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY, preset.rowHeightScale)
