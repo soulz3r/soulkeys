@@ -29,18 +29,20 @@ Quality is measured by working behavior, reliability, accessibility, privacy, te
 ### 0.1.0-02 — Mode-line interaction and action architecture
 - [ ] Define a stable action registry for visible mode-line components.
 - [ ] Every interactive component must have a real, accessible action; no decorative or inert buttons.
-- [ ] Globe tap opens SoulKeys keyboard settings; globe long-press opens Android's IME picker.
+- [ ] Globe tap opens SoulKeys mode-line settings; globe long-press opens Android's IME picker.
 - [ ] Preserve reliable hit targets, touch cancellation, press timing, keyboard lifecycle and restricted-field privacy.
 - [ ] Ensure the mode-line works on Standard, Terminal and symbol layouts.
 - Acceptance: action mapping tests, prepared-source checks, no overlapping hit targets, and physical-device verification.
 
-### 0.1.0-03 — Mode-line builder, presets and profiles
-- [ ] Provide a rich collection of genuinely distinct editor-inspired presets.
-- [ ] Allow component visibility, order, placement, alignment, sizing, spacing, surface geometry, typography, colors and action configuration.
-- [ ] Make width and height affect actual keyboard geometry.
-- [ ] Add smooth animation controls and live previews without render flicker.
-- [ ] Persist named profiles and include them in backup/restore with migrations.
-- Acceptance: every setting changes rendered output, survives restart/profile restore, and is covered by tests.
+### 0.1.0-03 — Section-based mode-line builder, presets and profiles
+- [ ] Use one canonical section configuration for the live IME snapshot, keyboard geometry, preview, Settings, profiles and backup/restore.
+- [ ] Implement three independent regions: Left edge, true Center, and Right edge. Empty regions collapse; narrow-screen overflow must be deterministic and must never reorder components across regions.
+- [ ] Make the Settings editor show all three regions, with explicit cross-region moves, in-region ordering, visibility and real component tap actions.
+- [ ] Use a quiet Neovim-style default: Mode and conditional Status on the left, temporary Prefix/Search/Selection/Suggestions in Center only when populated, and Position plus the pinned globe on the right.
+- [ ] Keep advanced visual effects opt-in and separate from the minimal default. Preserve the advanced preset collection, but group it separately from minimal statuslines.
+- [ ] Allow component sizing, row height/width, spacing, surface geometry, typography, colors and action configuration to affect actual rendered keyboard geometry.
+- [ ] Persist named profiles and include section membership, order and appearance in backup/restore with idempotent legacy migration.
+- Acceptance: section layout and interaction tests, prepared-source checks, profile/backup round-trips, narrow-screen bounds, responsive Settings preview, local build and physical-device verification.
 
 ### 0.1.0-04 — Optional mode-line pets
 - [ ] Add optional selectable/loadable pets with distinct animation states.
