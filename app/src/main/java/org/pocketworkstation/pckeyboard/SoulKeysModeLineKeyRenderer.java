@@ -20,7 +20,8 @@ final class SoulKeysModeLineKeyRenderer {
     static void draw(View host, Canvas canvas, Keyboard.Key key,
             int paddingLeft, int paddingTop, int themeAccent, int themeHint,
             float density, String theme, boolean isFirst, boolean isLast,
-            float panelLeft, float panelTop, float panelRight, float panelBottom) {
+            boolean lastDrawn, float panelLeft, float panelTop,
+            float panelRight, float panelBottom) {
         if (host == null || key == null || key.soulKeysModeLineComponentId == null
                 || key.soulKeysModeLineDisplay == null
                 || key.width <= 0 || key.height <= 0) return;
@@ -131,7 +132,7 @@ final class SoulKeysModeLineKeyRenderer {
                 canvas.drawLine(key.width - inset, corner,
                         key.width - inset, key.height - corner, rim);
             }
-        } else if ("row".equals(borderScope) && borderWidth > 0) {
+        } else if ("row".equals(borderScope) && borderWidth > 0 && lastDrawn) {
             RectF fullRow = new RectF(panelLeft, panelTop, panelRight, panelBottom);
             float borderStroke = Math.max(0.7f * unit, borderWidth * unit);
             float inset = borderStroke * 0.5f + borderInset * unit;
