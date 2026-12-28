@@ -54,11 +54,30 @@ import android.widget.TextView;
         private String kind = "soulkeys_press_animation";
         private String style = "spring";
         private float progress;
+        private String keyStyleClass;
+        private String keyStyleLabel;
+        private int keyStyleSpeed = -1;
 
         SoulKeysMotionDemoView(SoulKeysSettingsActivity host) {
             super(host);
             this.host = host;
             this.renderer = new SoulKeysMotionDemoRenderer(host);
+            setClickable(true);
+            setOnClickListener(view -> {
+                if (keyStyleClass != null) playKeyStyle(keyStyleClass, keyStyleLabel);
+                else play(kind, style);
+            });
+        }
+
+        void playKeyStyle(String keyClass, String keyLabel) {
+            keyStyleClass = keyClass;
+            keyStyleLabel = keyLabel;
+            SoulKeysKeyStyleOverrides.Style resolved =
+                    SoulKeysKeyStyleOverrides.snapshot(host.settingsPreferences())
+                            .resolve(keyClass, keyLabel);
+            keyStyleSpeed = resolved.pressSpeed;
+            host.motionDemoKind = "soulkeys_press_animation";
+            play("soulkeys_press_animation", resolved.pressAnimation);
         }
 
         private long pressDownDuration(String selectedStyle) {
@@ -85,8 +104,12 @@ import android.widget.TextView;
             if ("soulkeys_shift_animation".equals(nextKind)) speedKey = "soulkeys_shift_speed";
             else if ("soulkeys_fn_animation".equals(nextKind)) speedKey = "soulkeys_fn_speed";
             else if ("soulkeys_press_animation".equals(nextKind)) speedKey = "soulkeys_press_speed";
-            int localSpeed = Math.max(50, Math.min(150, host.settingsPreferences().getInt(speedKey, 100)));
-            int speed = Math.max(25, Math.min(225, globalSpeed * localSpeed / 100));
+            int localSpeed = "soulkeys_press_animation".equals(nextKind)
+                    && keyStyleClass != null && keyStyleSpeed > 0
+                    ? Math.max(50, Math.min(200, keyStyleSpeed))
+                    : Math.max(50, Math.min(150,
+                            host.settingsPreferences().getInt(speedKey, 100)));
+            int speed = Math.max(25, Math.min(300, globalSpeed * localSpeed / 100));
             return Math.max(1L, duration * 100L / speed);
         }
 
@@ -120,6 +143,18 @@ import android.widget.TextView;
 
         void play(String nextKind, String nextStyle) {
             kind = nextKind;
+            if (!"soulkeys_press_animation".equals(nextKind)) {
+                keyStyleClass = null;
+                keyStyleLabel = null;
+                keyStyleSpeed = -1;
+            } else if (keyStyleClass == null) {
+                keyStyleClass = "letter";
+                SoulKeysKeyStyleOverrides.Style resolved =
+                        SoulKeysKeyStyleOverrides.snapshot(host.settingsPreferences())
+                                .resolve(keyStyleClass, null);
+                keyStyleSpeed = resolved.pressSpeed;
+                nextStyle = resolved.pressAnimation;
+            }
             style = nextStyle == null ? "off" : nextStyle;
             stop();
             progress = 0.0f;
@@ -182,7 +217,8 @@ import android.widget.TextView;
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            renderer.draw(canvas, host.currentTheme(), getWidth(), getHeight(), kind, style, progress);
+            renderer.draw(canvas, host.currentTheme(), getWidth(), getHeight(),
+                    kind, style, progress, keyStyleClass, keyStyleLabel);
         }
 
     }
