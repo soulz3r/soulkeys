@@ -94,32 +94,66 @@ final class SoulKeysSettingsModeLinePages {
     }
 
     private void addPresets(LinearLayout root) {
-        LinearLayout section = host.section(root, "LAYOUT PRESETS",
-                "27 distinct starting layouts. Apply one, then edit its components and geometry below.");
+        LinearLayout section = host.section(root, "DESIGN PRESETS",
+                "Each preset is a complete keycap design. Preview its individual keys, shape, palette and motion before applying it.");
         SoulKeysModeLinePresets.Preset[] presets = SoulKeysModeLinePresets.all();
         String selected = host.prefs.getString(SoulKeysModeLinePresets.PRESET_KEY, "phosphor");
         for (int i = 0; i < presets.length; i += 2) {
             LinearLayout row = new LinearLayout(host);
             row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.TOP);
             for (int j = i; j < Math.min(i + 2, presets.length); j++) {
                 final SoulKeysModeLinePresets.Preset preset = presets[j];
-                Button choice = host.action(preset.name,
-                        preset.id.equals(selected), view -> {
-                            applyPreset(preset);
-                            String profileId = SoulKeysProfileStore.activeId(host.prefs);
-                            if (profileId != null && !profileId.isEmpty()) {
-                                SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
-                            }
-                            host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
-                        });
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                        0, host.dp(42), 1.0f);
-                if (j > i) params.leftMargin = host.dp(6);
-                row.addView(choice, params);
+                boolean active = preset.id.equals(selected);
+                LinearLayout card = new LinearLayout(host);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(host.dp(7), host.dp(7), host.dp(7), host.dp(8));
+                card.setBackgroundColor(active ? 0xff26352d : 0xff1a202a);
+
+                SoulKeysModeLinePreviewView preview =
+                        new SoulKeysModeLinePreviewView(host, host.prefs, preset);
+                LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(66));
+                card.addView(preview, previewParams);
+
+                TextView title = host.text(preset.name, 14, host.textColor());
+                title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+                title.setPadding(0, host.dp(6), 0, host.dp(1));
+                card.addView(title, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                TextView description = host.text(preset.description, 10, host.mutedColor());
+                description.setMaxLines(2);
+                description.setMinHeight(host.dp(30));
+                card.addView(description, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                String actionLabel = active ? "SELECTED" : "APPLY DESIGN";
+                Button choice = host.action(actionLabel, active, view -> {
+                    applyPreset(preset);
+                    String profileId = SoulKeysProfileStore.activeId(host.prefs);
+                    if (profileId != null && !profileId.isEmpty()) {
+                        SoulKeysProfileStore.captureModeLineProfile(host.prefs, profileId);
+                    }
+                    host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+                });
+                LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(38));
+                buttonParams.topMargin = host.dp(5);
+                card.addView(choice, buttonParams);
+
+                LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+                cardParams.leftMargin = j == i ? 0 : host.dp(6);
+                row.addView(card, cardParams);
+            }
+            if (presets.length - i == 1) {
+                View spacer = new View(host);
+                row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
             }
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42));
-            rowParams.topMargin = host.dp(5);
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowParams.topMargin = host.dp(7);
             section.addView(row, rowParams);
         }
     }
