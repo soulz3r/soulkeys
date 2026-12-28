@@ -206,9 +206,9 @@ public final class SoulKeysProfileStore {
         value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
         value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
         value.put("textScale", preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100));
-        value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 1));
+        value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY, 0));
         value.put("borderScope", preferences.getString(
-                SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "row"));
+                SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none"));
         value.put("borderOpacity", preferences.getInt(
                 SoulKeysModeLinePresets.BORDER_OPACITY_KEY, 75));
         value.put("borderInset", preferences.getInt(
@@ -312,11 +312,14 @@ public final class SoulKeysProfileStore {
         int radius = value == null ? 0 : value.optInt("radius", 0);
         int opacity = value == null ? 100 : value.optInt("opacity", 100);
         int textScale = value == null ? 100 : value.optInt("textScale", 100);
-        int border = value == null ? 1 : value.optInt("border", 1);
-        String borderScope = value == null ? "row" : value.optString("borderScope", "row");
-        if (value != null && !value.has("borderScope")) border = Math.max(1, border);
+        int border = value == null ? 0 : value.optInt("border", 0);
+        String borderScope = value == null ? "none" : value.optString("borderScope", "none");
+        if (value != null && !value.has("borderScope")) {
+            border = 0;
+            borderScope = "none";
+        }
         if (!"row".equals(borderScope) && !"components".equals(borderScope)
-                && !"none".equals(borderScope)) borderScope = "row";
+                && !"none".equals(borderScope)) borderScope = "none";
         int borderOpacity = value == null ? 75 : value.optInt("borderOpacity", 75);
         int borderInset = value == null ? 0 : value.optInt("borderInset", 0);
         String borderColor = value == null ? "accent" : value.optString("borderColor", "accent");
