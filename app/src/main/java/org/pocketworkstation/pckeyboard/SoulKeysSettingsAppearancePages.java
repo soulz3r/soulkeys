@@ -613,9 +613,11 @@ final class SoulKeysSettingsAppearancePages {
                 host.prefs.getInt("soulkeys_key_label_opacity", 100), "%");
         addOverrideSlider(classStyle, selected, null, "paddingX", 0, 12, 0, " dp");
         addOverrideSlider(classStyle, selected, null, "paddingY", 0, 12, 0, " dp");
-        addOverrideColor(classStyle, selected, null, "fillColor", "Custom key background", "#202C24");
+        addOverrideColor(classStyle, selected, null, "fillColor", "Custom key background",
+                host.prefs.getString("soulkeys_key_fill_custom_color", "#202C24"));
         addOverrideColor(classStyle, selected, null, "borderCustomColor", "Custom border color", "#6B776E");
-        addOverrideColor(classStyle, selected, null, "labelCustomColor", "Custom label color", "#C6CAD8");
+        addOverrideColor(classStyle, selected, null, "labelCustomColor", "Custom label color",
+                host.prefs.getString("soulkeys_key_label_custom_color", "#C6CAD8"));
         classStyle.addView(host.action("Reset class overrides", false, view -> {
             SoulKeysKeyStyleOverrides.clearClassOverride(host.prefs, selected);
             host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
@@ -661,6 +663,10 @@ final class SoulKeysSettingsAppearancePages {
                     new String[] {"Rounded", "Square", "Pill"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "shape",
                             host.prefs.getString("soulkeys_key_shape", "rounded")));
+            addOverrideChoices(keyStyle, null, keyLabel, "borderColor",
+                    new String[] {"theme", "accent", "muted", "custom"},
+                    new String[] {"Theme", "Accent", "Muted", "Custom"},
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "borderColor", "theme"));
             addOverrideChoices(keyStyle, null, keyLabel, "labelColor",
                     new String[] {"theme", "accent", "muted", "custom"},
                     new String[] {"Theme", "Accent", "Muted", "Custom"},
@@ -675,6 +681,11 @@ final class SoulKeysSettingsAppearancePages {
                     new String[] {"left", "center", "right"},
                     new String[] {"Left", "Center", "Right"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "alignment", "center"));
+            addOverrideChoices(keyStyle, null, keyLabel, "font",
+                    new String[] {"system", "sans", "serif", "monospace"},
+                    new String[] {"System", "Sans", "Serif", "Mono"},
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "font",
+                            host.prefs.getString("soulkeys_key_font", "system")));
             addOverrideSlider(keyStyle, null, keyLabel, "radius", 0, 24,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "radius",
                             host.prefs.getInt("soulkeys_key_radius", 10)), " dp");
@@ -694,8 +705,14 @@ final class SoulKeysSettingsAppearancePages {
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "paddingX", 0), " dp");
             addOverrideSlider(keyStyle, null, keyLabel, "paddingY", 0, 12,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "paddingY", 0), " dp");
-            addOverrideColor(keyStyle, null, keyLabel, "fillColor", "Custom key background", "#202C24");
-            addOverrideColor(keyStyle, null, keyLabel, "labelCustomColor", "Custom label color", "#C6CAD8");
+            addOverrideColor(keyStyle, null, keyLabel, "fillColor", "Custom key background",
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "fillColor",
+                            host.prefs.getString("soulkeys_key_fill_custom_color", "#202C24")));
+            addOverrideColor(keyStyle, null, keyLabel, "borderCustomColor", "Custom border color",
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "borderCustomColor", "#6B776E"));
+            addOverrideColor(keyStyle, null, keyLabel, "labelCustomColor", "Custom label color",
+                    SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "labelCustomColor",
+                            host.prefs.getString("soulkeys_key_label_custom_color", "#C6CAD8")));
             keyStyle.addView(host.action("Remove this individual override", false, view -> {
                 SoulKeysKeyStyleOverrides.clearKeyOverride(host.prefs, keyLabel);
                 host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
@@ -792,7 +809,10 @@ final class SoulKeysSettingsAppearancePages {
             EditText input = new EditText(host);
             input.setSingleLine(true);
             input.setTextSize(14);
-            input.setText(fallback);
+            String initialValue = keyClass != null
+                    ? SoulKeysKeyStyleOverrides.classString(host.prefs, keyClass, field, fallback)
+                    : SoulKeysKeyStyleOverrides.keyString(host.prefs, keyLabel, field, fallback);
+            input.setText(initialValue);
             input.setHint("#RRGGBB");
             new AlertDialog.Builder(host)
                     .setTitle(title)
