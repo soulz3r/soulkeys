@@ -14,6 +14,7 @@ final class SoulKeysModeLineTest {
         testLegacyMigration();
         testBuiltInPresets();
         testActionsAndCustomization();
+        testThreeSectionGeometry();
         testContextAndPrivacy();
     }
 
@@ -39,12 +40,10 @@ final class SoulKeysModeLineTest {
 
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
         SoulKeysModeLine.Display configured = display.withConfiguration(config);
-        check(configured.leftComponents().size() == 2
+        check(configured.leftComponents().size() == 1
                         && configured.leftComponents().get(0).id
-                                == SoulKeysModeLine.ComponentId.MODE
-                        && configured.leftComponents().get(1).id
-                                == SoulKeysModeLine.ComponentId.STATUS,
-                "default left region contains only mode and conditional status");
+                                == SoulKeysModeLine.ComponentId.MODE,
+                "default left region contains only the mode component");
         check(configured.centerComponents().isEmpty(),
                 "default center region remains genuinely empty");
         check(config.isVisible(SoulKeysModeLine.ComponentId.PREFIX),
@@ -57,12 +56,19 @@ final class SoulKeysModeLineTest {
                                 == SoulKeysModeLine.ComponentId.PREFIX
                         && "C-x".equals(pending.centerComponents().get(0).value),
                 "the default center remains empty until a prefix becomes active");
-        check(configured.rightComponents().size() == 2
+        check(configured.rightComponents().size() == 1
                         && configured.rightComponents().get(0).id
-                                == SoulKeysModeLine.ComponentId.POSITION
-                        && configured.rightComponents().get(1).id
                                 == SoulKeysModeLine.ComponentId.LANGUAGE,
-                "default right region contains cursor position and language control");
+                "default right region contains only the language control");
+        check(!config.isVisible(SoulKeysModeLine.ComponentId.STATUS)
+                        && !config.isVisible(SoulKeysModeLine.ComponentId.POSITION)
+                        && "open_engine_settings".equals(
+                                config.action(SoulKeysModeLine.ComponentId.MODE))
+                        && "open_settings".equals(
+                                config.action(SoulKeysModeLine.ComponentId.LANGUAGE))
+                        && !java.util.Arrays.asList(SoulKeysModeLineConfig.actionIds())
+                                .contains("none"),
+                "all default visible components have real actions and no inert action is offered");
         boolean brandVisible = false;
         for (SoulKeysModeLine.Component component : configured.components()) {
             brandVisible |= component.id == SoulKeysModeLine.ComponentId.BRAND;
@@ -167,6 +173,9 @@ final class SoulKeysModeLineTest {
                         && !migrated.isVisible(SoulKeysModeLine.ComponentId.DETAIL)
                         && migrated.isVisible(SoulKeysModeLine.ComponentId.MODE),
                 "legacy default branding and decorative details are no longer forced visible");
+        check(!migrated.isVisible(SoulKeysModeLine.ComponentId.STATUS)
+                        && !migrated.isVisible(SoulKeysModeLine.ComponentId.POSITION),
+                "the previous stock status and position indicators migrate to the minimal profile");
 
         SoulKeysModeLineConfig customLegacy = SoulKeysModeLineConfig.fromStorage(
                 "status,mode,detail,suggestions,position,language",
@@ -244,6 +253,34 @@ final class SoulKeysModeLineTest {
                 SoulKeysModeLine.ComponentId.MODE, "execute_arbitrary_code");
         check(invalidAction == config,
                 "unknown actions are rejected instead of becoming executable configuration");
+    }
+
+    private static void testThreeSectionGeometry() {
+        SoulKeysModeLine.SectionLayout uneven =
+                SoulKeysModeLine.layoutSections(5.0f, 295.0f,
+                        80.0f, 42.0f, 30.0f, 6.0f);
+        float centerPoint = uneven.centerLeft + uneven.centerWidth * 0.5f;
+        check(Math.abs(centerPoint - 150.0f) < 0.001f,
+                "center remains fixed at the midpoint despite unequal side content");
+        check(5.0f + uneven.leftWidth <= uneven.centerLeft - 6.0f + 0.001f
+                        && 295.0f - uneven.rightWidth
+                                >= uneven.centerLeft + uneven.centerWidth + 6.0f - 0.001f,
+                "three section lanes remain separated and never overlap");
+
+        SoulKeysModeLine.SectionLayout sides =
+                SoulKeysModeLine.layoutSections(5.0f, 295.0f,
+                        80.0f, 0.0f, 30.0f, 6.0f);
+        check(Math.abs(sides.leftWidth - 80.0f) < 0.001f
+                        && Math.abs(sides.rightWidth - 30.0f) < 0.001f
+                        && Math.abs(sides.centerWidth) < 0.001f,
+                "empty center collapses while left and right remain edge anchored");
+
+        SoulKeysModeLine.SectionLayout onlyLeft =
+                SoulKeysModeLine.layoutSections(5.0f, 295.0f,
+                        55.0f, 0.0f, 0.0f, 6.0f);
+        check(Math.abs(onlyLeft.leftWidth - 55.0f) < 0.001f
+                        && Math.abs(onlyLeft.rightWidth) < 0.001f,
+                "a single populated section can use the available row without placeholders");
     }
 
     private static void testContextAndPrivacy() {
