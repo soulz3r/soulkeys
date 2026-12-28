@@ -9,6 +9,11 @@ import java.util.Set;
 /** Immutable user configuration for the built-in seventh-row components. */
 public final class SoulKeysModeLineConfig {
     public static final String ORDER_KEY = "soulkeys_mode_line_order";
+    public static final String LEFT_KEY = "soulkeys_mode_line_left";
+    public static final String CENTER_KEY = "soulkeys_mode_line_center";
+    public static final String RIGHT_KEY = "soulkeys_mode_line_right";
+    public static final String CONFIG_VERSION_KEY = "soulkeys_mode_line_config_version";
+    public static final int CONFIG_VERSION = 2;
     public static final String VISIBILITY_KEY = "soulkeys_mode_line_visible";
     public static final String DENSITY_KEY = "soulkeys_mode_line_density";
     public static final String ALIGNMENT_KEY = "soulkeys_mode_line_alignment";
@@ -37,7 +42,7 @@ public final class SoulKeysModeLineConfig {
         SoulKeysModeLine.ComponentId.LANGUAGE
     };
 
-    private final List<SoulKeysModeLine.ComponentId> order;
+    private final List<SoulKeysModeLine.ComponentId> order;\n    private final SoulKeysModeLineSections sections;
     private final Set<SoulKeysModeLine.ComponentId> visible;
     private final int density;
     private final int alignment;
@@ -45,16 +50,29 @@ public final class SoulKeysModeLineConfig {
     private SoulKeysModeLineConfig(
             List<SoulKeysModeLine.ComponentId> order,
             Set<SoulKeysModeLine.ComponentId> visible, int density, int alignment) {
+        this(order, visible, density, alignment,
+                SoulKeysModeLineSections.migrateLegacyOrder(encode(order)));
+    }
+
+    private SoulKeysModeLineConfig(
+            List<SoulKeysModeLine.ComponentId> order,
+            Set<SoulKeysModeLine.ComponentId> visible, int density, int alignment,
+            SoulKeysModeLineSections sections) {
         this.order = Collections.unmodifiableList(
                 new ArrayList<SoulKeysModeLine.ComponentId>(order));
         this.visible = Collections.unmodifiableSet(
                 new HashSet<SoulKeysModeLine.ComponentId>(visible));
         this.density = clamp(density, 0, 2);
         this.alignment = clamp(alignment, 0, 2);
+        this.sections = sections == null
+                ? SoulKeysModeLineSections.migrateLegacyOrder(encode(order)) : sections;
     }
 
     public static SoulKeysModeLineConfig defaults() {
-        return fromStorage(DEFAULT_ORDER, DEFAULT_VISIBLE, DEFAULT_DENSITY, DEFAULT_ALIGNMENT);
+        SoulKeysModeLineConfig legacy = fromStorage(
+                DEFAULT_ORDER, DEFAULT_VISIBLE, DEFAULT_DENSITY, DEFAULT_ALIGNMENT);
+        return new SoulKeysModeLineConfig(legacy.order, legacy.visible, legacy.density,
+                DEFAULT_ALIGNMENT, SoulKeysModeLineSections.defaults());
     }
 
     public static SoulKeysModeLineConfig fromStorage(
@@ -90,7 +108,49 @@ public final class SoulKeysModeLineConfig {
                 if (id != null) visible.add(id);
             }
         }
-        return new SoulKeysModeLineConfig(order, visible, density, alignment);
+        return new SoulKeysModeLineConfig(order, visible, density, alignment,
+                SoulKeysModeLineSections.migrateLegacyOrder(encode(order)));
+    }
+
+    /**
+     * Loads the current section-based configuration. The old flat-order key remains
+     * readable for backup compatibility, but is no longer needed by new callers.
+     */
+    public static SoulKeysModeLineConfig fromSectionStorage(
+            String left, String center, String right, String encodedVisibility, int density) {
+        SoulKeysModeLineSections sections =
+                SoulKeysModeLineSections.fromStorage(left, center, right);
+        HashSet<SoulKeysModeLine.ComponentId> visible =
+                new HashSet<SoulKeysModeLine.ComponentId>();
+        if (encodedVisibility == null) {
+            Collections.addAll(visible, COMPONENTS);
+        } else {
+            for (String item : encodedVisibility.split(",")) {
+                SoulKeysModeLine.ComponentId id = component(item);
+                if (id != null) visible.add(id);
+            }
+        }
+        return new SoulKeysModeLineConfig(flatten(sections), visible, density,
+                DEFAULT_ALIGNMENT, sections);
+    }
+
+    private static List<SoulKeysModeLine.ComponentId> flatten(
+            SoulKeysModeLineSections sections) {
+        ArrayList<SoulKeysModeLine.ComponentId> result =
+                new ArrayList<SoulKeysModeLine.ComponentId>();
+        result.addAll(sections.left());
+        result.addAll(sections.center());
+        result.addAll(sections.right());
+        return result;
+    }
+
+    private static String encode(List<SoulKeysModeLine.ComponentId> values) {
+        StringBuilder result = new StringBuilder();
+        for (SoulKeysModeLine.ComponentId id : values) {
+            if (result.length() > 0) result.append(',');
+            result.append(id.key);
+        }
+        return result.toString();
     }
 
     private static SoulKeysModeLine.ComponentId component(String value) {
@@ -110,6 +170,28 @@ public final class SoulKeysModeLineConfig {
         return order;
     }
 
+    public SoulKeysModeLineSections sections() {
+        return sections;
+    }
+
+    public SoulKeysModeLineConfig withSections(SoulKeysModeLineSections value) {
+        if (value == null || value == sections) return this;
+        return new SoulKeysModeLineConfig(flatten(value), visible, density,
+                DEFAULT_ALIGNMENT, value);
+    }
+
+    public String leftStorage() {
+        return sections.leftStorage();
+    }
+
+    public String centerStorage() {
+        return sections.centerStorage();
+    }
+
+    public String rightStorage() {
+        return sections.rightStorage();
+    }
+
     public boolean isVisible(SoulKeysModeLine.ComponentId id) {
         return id != null && visible.contains(id);
     }
@@ -125,7 +207,7 @@ public final class SoulKeysModeLineConfig {
     public SoulKeysModeLineConfig withAlignment(int value) {
         int next = clamp(value, 0, 2);
         return alignment == next ? this
-                : new SoulKeysModeLineConfig(order, visible, density, next);
+                : new SoulKeysModeLineConfig(order, visible, density, next, sections);
     }
 
     public SoulKeysModeLineConfig withVisibility(
@@ -135,7 +217,7 @@ public final class SoulKeysModeLineConfig {
                 new HashSet<SoulKeysModeLine.ComponentId>(visible);
         if (enabled) updated.add(id);
         else updated.remove(id);
-        return new SoulKeysModeLineConfig(order, updated, density, alignment);
+        return new SoulKeysModeLineConfig(order, updated, density, alignment, sections);
     }
 
     /** Move one display component while keeping the globe action pinned last. */
@@ -151,12 +233,13 @@ public final class SoulKeysModeLineConfig {
                 new ArrayList<SoulKeysModeLine.ComponentId>(order);
         updated.remove(from);
         updated.add(to, id);
-        return new SoulKeysModeLineConfig(updated, visible, density, alignment);
+        return new SoulKeysModeLineConfig(updated, visible, density, alignment,
+                SoulKeysModeLineSections.migrateLegacyOrder(encode(updated)));
     }
 
     public SoulKeysModeLineConfig withDensity(int value) {
         int next = clamp(value, 0, 2);
-        return density == next ? this : new SoulKeysModeLineConfig(order, visible, next, alignment);
+        return density == next ? this : new SoulKeysModeLineConfig(order, visible, next, alignment, sections);
     }
 
     public String orderStorage() {
