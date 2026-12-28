@@ -237,6 +237,19 @@ for key in ("LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "CONFIG_VERSION_KEY"):
     if key not in profile_store or key not in backup:
         sys.exit(f"Profiles and backup/restore must preserve {key}.")
 
+for key in (
+    "BORDER_SCOPE_KEY", "BORDER_OPACITY_KEY", "BORDER_INSET_KEY",
+    "BORDER_COLOR_KEY", "RIGHT_GAP_KEY", "RIGHT_INSET_KEY",
+    "RIGHT_POSITION_FORMAT_KEY", "RIGHT_LANGUAGE_STYLE_KEY",
+    "RIGHT_GLOBE_SCALE_KEY", "RIGHT_DIVIDER_KEY",
+):
+    if key not in mode_line_presets or key not in profile_store or key not in backup:
+        sys.exit(f"Profiles and backup/restore must preserve {key}.")
+if ("componentSettings" not in profile_store
+        or "isModeLineComponentPreference" not in backup
+        or "componentKey(component, setting)" not in mode_line_presets):
+    sys.exit("Per-component style overrides must survive profiles and settings backup.")
+
 if "static String cursorPosition(" not in mode_line_api:
     sys.exit("SoulKeysModeLine must own the cursor-position formatter.")
 if "static String availableBindings(" not in keymap_api:
