@@ -123,7 +123,7 @@ mode_line_host_test = source(
 )
 if ("testRightPanelGeometry();" not in mode_line_host_test
         or "position.gap == 8" not in mode_line_host_test
-        or "rightPanel" in mode_line_host_test):
+        or "narrow.rowWidth - 18" not in mode_line_host_test):
     sys.exit("Host tests must cover independent right-panel spacing and edge inset.")
 
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
