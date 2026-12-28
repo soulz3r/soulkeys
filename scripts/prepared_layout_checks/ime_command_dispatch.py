@@ -45,10 +45,8 @@ mode_line_end = ime_source.find("if (isSoulKeysSoftModifier(primaryCode))", mode
 mode_line_dispatch = ime_source[mode_line_start:mode_line_end] if (
     mode_line_start >= 0 and mode_line_end > mode_line_start) else ""
 for marker in (
-    "new Intent(this, SoulKeysSettingsActivity.class)",
+    "openSoulKeysSettingsPage(",
     "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
-    "Intent.FLAG_ACTIVITY_NEW_TASK",
-    "startActivity(settings);",
     "showInputMethodPicker();",
 ):
     if marker not in mode_line_dispatch:
