@@ -219,6 +219,7 @@ final class SoulKeysSettingsMotionSoundPages {
         replayParams.topMargin = host.dp(10);
         previewCard.addView(replay, replayParams);
         host.motionPreview.play(demoPreference, host.prefs.getString(demoPreference, demoFallback));
+        host.pinPagePreview(previewCard);
 
         if (!SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)) {
             LinearLayout choices = host.section(root, "CHOOSE A STYLE",
