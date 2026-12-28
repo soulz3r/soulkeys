@@ -158,16 +158,36 @@ public final class SoulKeysProfileStore {
 
     private static JSONObject currentModeLineProfile(SharedPreferences preferences)
             throws JSONException {
-        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
-                preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ORDER),
-                preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_VISIBLE),
-                preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_DENSITY),
-                preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
-                        SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
+        String visible = preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                SoulKeysModeLineConfig.DEFAULT_VISIBLE);
+        int density = preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
+                SoulKeysModeLineConfig.DEFAULT_DENSITY);
+        boolean hasSections = preferences.getInt(
+                SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0)
+                >= SoulKeysModeLineConfig.CONFIG_VERSION
+                && preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                && preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                && preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
+        SoulKeysModeLineConfig config = hasSections
+                ? SoulKeysModeLineConfig.fromSectionStorage(
+                        preferences.getString(SoulKeysModeLineConfig.LEFT_KEY,
+                                SoulKeysModeLineConfig.DEFAULT_LEFT),
+                        preferences.getString(SoulKeysModeLineConfig.CENTER_KEY,
+                                SoulKeysModeLineConfig.DEFAULT_CENTER),
+                        preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
+                                SoulKeysModeLineConfig.DEFAULT_RIGHT),
+                        visible, density)
+                : SoulKeysModeLineConfig.fromStorage(
+                        preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
+                                SoulKeysModeLineConfig.DEFAULT_ORDER),
+                        visible, density,
+                        preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                                SoulKeysModeLineConfig.DEFAULT_ALIGNMENT));
         JSONObject value = new JSONObject();
+        value.put("sectionVersion", SoulKeysModeLineConfig.CONFIG_VERSION);
+        value.put("left", config.leftStorage());
+        value.put("center", config.centerStorage());
+        value.put("right", config.rightStorage());
         value.put("order", config.orderStorage());
         value.put("visible", config.visibilityStorage());
         value.put("density", config.density());
@@ -282,9 +302,22 @@ public final class SoulKeysProfileStore {
             order = SoulKeysModeLineConfig.DEFAULT_ORDER;
             visible = SoulKeysModeLineConfig.DEFAULT_VISIBLE;
         }
-        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.fromStorage(
-                order, visible, density, alignment);
+        String left = value == null ? null : value.optString("left", null);
+        String center = value == null ? null : value.optString("center", null);
+        String right = value == null ? null : value.optString("right", null);
+        boolean hasSections = value != null
+                && value.optInt("sectionVersion", 0) >= SoulKeysModeLineConfig.CONFIG_VERSION
+                && left != null && center != null && right != null;
+        SoulKeysModeLineConfig config = hasSections
+                ? SoulKeysModeLineConfig.fromSectionStorage(
+                        left, center, right, visible, density)
+                : SoulKeysModeLineConfig.fromStorage(order, visible, density, alignment);
         preferences.edit()
+                .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
+                .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
+                .putString(SoulKeysModeLineConfig.RIGHT_KEY, config.rightStorage())
+                .putInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
+                        SoulKeysModeLineConfig.CONFIG_VERSION)
                 .putString(SoulKeysModeLineConfig.ORDER_KEY, config.orderStorage())
                 .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                 .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
