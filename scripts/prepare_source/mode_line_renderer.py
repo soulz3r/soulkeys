@@ -14,6 +14,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         key_class_anchor,
         key_class_anchor + "\n"
         + "        public SoulKeysModeLine.Display soulKeysModeLineDisplay;\n"
+        + "        public SoulKeysModeLine.ComponentId soulKeysModeLineComponentId;\n"
         + "        public java.util.List<SoulKeysModeLine.HitTarget> soulKeysModeLineHitTargets;\n",
     )
     keyboard_path.write_text(keyboard_source, encoding="utf-8")
@@ -454,10 +455,11 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     if source.count(color_anchor) != 1:
         fail("Could not locate the renderer key-label setup for the mode-line branch")
     branch = r'''
-            if (key.codes != null && key.codes.length > 0
-                    && key.codes[0] == SoulKeysModes.KEYCODE_MODE_LINE) {
-                drawSoulKeysModeLine(canvas, key, kbdPaddingLeft, kbdPaddingTop,
-                        soulAccentColor, soulHintColor, soulDensity, soulTheme);
+            if (key.soulKeysModeLineComponentId != null) {
+                if (key.width > 0 && key.height > 0) {
+                    drawSoulKeysModeLineComponent(canvas, key, kbdPaddingLeft, kbdPaddingTop,
+                            soulAccentColor, soulHintColor, soulDensity, soulTheme);
+                }
                 continue;
             }'''
     source = source.replace(color_anchor, color_anchor + "\n" + branch)
