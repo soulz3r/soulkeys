@@ -130,7 +130,7 @@ if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
 if ("SoulKeysModeLinePreferenceReader.fromPreferences(preferences)" not in keyboard_model
         or "SoulKeysModeLineLayout.arrange(" not in keyboard_model
-        or "SoulKeysModes.keyCodeForModeLineComponent" not in keyboard_model
+        or "SoulKeysModes.modeLineComponentForKeyCode" not in keyboard_model
         or "key.soulKeysModeLineComponentId" not in keyboard_model):
     sys.exit("Keyboard geometry must create real, section-positioned component keys.")
 if "SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences)" not in mode_line_template:

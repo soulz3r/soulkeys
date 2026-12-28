@@ -154,6 +154,7 @@ public final class SoulKeysSettingsActivity extends Activity {
      FrameLayout settingsPageContainer;
      FrameLayout settingsPreviewContainer;
      View pendingPagePreview;
+     final SoulKeysSettingsLayout settingsLayout = new SoulKeysSettingsLayout(this);
      final SoulKeysSettingsPageCache settingsPageCache =
             new SoulKeysSettingsPageCache(this);
      Button settingsBackButton;
@@ -677,77 +678,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void createSettingsLayout() {
-        settingsRoot = new LinearLayout(this);
-        settingsRoot.setOrientation(LinearLayout.VERTICAL);
-        settingsRoot.setBackgroundColor(pageBackground());
-
-        settingsToolbar = new LinearLayout(this);
-        settingsToolbar.setGravity(Gravity.CENTER_VERTICAL);
-        settingsToolbar.setMinimumHeight(dp(56));
-        settingsToolbar.setBackgroundColor(pageBackground());
-
-        settingsBackButton = new Button(this);
-        settingsBackButton.setText("‹");
-        settingsBackButton.setTextSize(sp(27));
-        settingsBackButton.setAllCaps(false);
-        settingsBackButton.setMinHeight(dp(48));
-        settingsBackButton.setMinimumHeight(dp(48));
-        settingsBackButton.setContentDescription("Navigate back");
-        styleSettingsButton(settingsBackButton, false, 14);
-        settingsBackButton.setOnClickListener(view -> navigateBack());
-        settingsToolbar.addView(settingsBackButton,
-                new LinearLayout.LayoutParams(dp(48), dp(48)));
-
-        TextView brand = text("soulkeys", 16, accentColor());
-        brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-        brandParams.leftMargin = dp(10);
-        settingsToolbar.addView(brand, brandParams);
-
-        TextView tag = text("SETTINGS", 10, mutedColor());
-        tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        settingsToolbar.addView(tag);
-        settingsRoot.addView(settingsToolbar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        settingsPreviewContainer = new FrameLayout(this);
-        settingsPreviewContainer.setBackgroundColor(pageBackground());
-        settingsPreviewContainer.setClipChildren(false);
-        settingsPreviewContainer.setClipToPadding(false);
-        settingsPreviewContainer.setVisibility(View.GONE);
-        settingsRoot.addView(settingsPreviewContainer, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        settingsScrollView = new ScrollView(this);
-        settingsScrollView.setFillViewport(true);
-        settingsScrollView.setClipToPadding(false);
-        settingsScrollView.setVerticalScrollBarEnabled(false);
-        settingsScrollView.setBackgroundColor(pageBackground());
-        settingsPageContainer = new FrameLayout(this);
-        settingsPageContainer.setBackgroundColor(pageBackground());
-        settingsScrollView.addView(settingsPageContainer, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        settingsScrollView.setOnScrollChangeListener((View view, int scrollX, int scrollY,
-                int oldScrollX, int oldScrollY) -> updateHomeSignalAnimation());
-        settingsRoot.addView(settingsScrollView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
-        settingsRoot.setOnApplyWindowInsetsListener((view, insets) -> {
-            int[] bars = SoulKeysWindow.systemBarInsets(insets);
-            settingsToolbar.setPadding(dp(16) + bars[0], bars[1],
-                    dp(16) + bars[2], dp(4));
-            settingsPreviewContainer.setPadding(dp(16) + bars[0], 0,
-                    dp(16) + bars[2], 0);
-            int topInset = PAGE_HOME.equals(currentPage) ? bars[1] : 0;
-            settingsScrollView.setPadding(dp(16) + bars[0], dp(12) + topInset,
-                    dp(16) + bars[2], dp(18) + bars[3]);
-            return insets;
-        });
-        settingsToolbar.setVisibility(View.GONE);
-        settingsRoot.setFocusableInTouchMode(true);
-        setContentView(settingsRoot);
+        settingsLayout.createSettingsLayout();
     }
-
     void setSettingsToolbarVisible(boolean visible) {
         settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE);
         settingsToolbar.setAlpha(1.0f);

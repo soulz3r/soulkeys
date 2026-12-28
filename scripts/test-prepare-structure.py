@@ -229,6 +229,9 @@ required_check_modules = {
     "keyboard_rendering.py",
     "readline_editor.py",
     "settings_pages.py",
+    "settings_guide_walkthrough.py",
+    "settings_controls.py",
+    "settings_defaults.py",
     "settings_guides.py",
     "practice_input.py",
 }
@@ -246,6 +249,7 @@ if line_count(runner) > 80:
 JAVA_SOURCE = ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard"
 JAVA_LIMITS = {
     "SoulKeysSettingsActivity.java": 1000,
+    "SoulKeysSettingsLayout.java": 150,
     "SoulKeysSettingsUiComponents.java": 420,
     "SoulKeysSettingsControls.java": 420,
     "SoulKeysSettingsNavigation.java": 420,
