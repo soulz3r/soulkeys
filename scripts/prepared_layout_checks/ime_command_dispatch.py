@@ -8,9 +8,9 @@ readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyb
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 for marker in (
     "isSoulKeysGlobeControlHit(x)",
-    "private long mSoulKeysModeLinePressTime = 0L;",
-    "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();",
-    "long pressedAt = mSoulKeysModeLinePressTime;",
+    "private long mSoulKeysGlobePressStartedAtMs = 0L;",
+    "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();",
+    "long pressedAt = mSoulKeysGlobePressStartedAtMs;",
     "getLongPressTimeout()",
     "showInputMethodPicker();",
     "new Intent(this, SoulKeysSettingsActivity.class)",
@@ -60,7 +60,7 @@ press_end = ime_source.find("public void onRelease(int primaryCode)", press_star
 press_callback = ime_source[press_start:press_end] if (
     press_start >= 0 and press_end > press_start) else ""
 if ("primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" not in press_callback
-        or "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();" not in press_callback):
+        or "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();" not in press_callback):
     sys.exit("Long-press duration must be measured from the real keyboard onPress callback.")
 
 
@@ -70,7 +70,7 @@ if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
 
 cancel_start = ime_source.find("public void onCancel()")
 cancel_callback = ime_source[cancel_start:cancel_start + 1200] if cancel_start >= 0 else ""
-if "mSoulKeysModeLinePressTime = 0L;" not in cancel_callback:
+if "mSoulKeysGlobePressStartedAtMs = 0L;" not in cancel_callback:
     sys.exit("An interrupted globe press must not leak into the next key gesture.")
 
 selection_start = ime_source.find("public void onUpdateSelection")
