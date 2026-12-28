@@ -1,3 +1,15 @@
+## 0.0.8.8 — Section-based mode-line architecture (development, not released)
+
+- Make Left, Center and Right first-class, persisted layout regions instead of treating section membership as metadata on a flat component list.
+- Route live IME snapshots and real keyboard-key geometry through the same section configuration and layout engine.
+- Anchor Left and Right to the row edges and Center to the true row midpoint; collapse empty sections and trim temporary context before persistent edge controls.
+- Replace the flat component list in Settings with a three-region editor, per-region ordering, explicit cross-region moves, visibility controls and per-component tap actions.
+- Keep Mode, live Status, cursor Position and the pinned globe as the minimal baseline. Prefix, Search, Selection and Suggestions are enabled as contextual components but render only while they contain relevant state.
+- Make the Neovim preset a quiet square, flat, monospaced, no-animation statusline. Keep the larger preset gallery under Advanced designs.
+- Persist section membership and order in profiles and settings backup/restore; migrate legacy flat order without discarding custom layouts.
+- Update section layout, empty-center, edge anchoring, action and migration regression coverage.
+- Source validation, host tests, FreeBSD build and physical-device acceptance for this section redesign are still pending. No public version bump, tag or release.
+
 ## 0.0.8.7 — Configurable mode-line system (development, not released)
 
 - Replace the fixed status strip with an independently configurable component renderer on the dedicated seventh row.
