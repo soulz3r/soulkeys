@@ -411,9 +411,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                     "monospace", Typeface.BOLD));
             suggestionTextPaint.setTextSize(6.5f * unit * scale);
             suggestionTextPaint.setTextAlign(Paint.Align.CENTER);
-            float suggestionBaseline = centerY
-                    - (suggestionTextPaint.ascent() + suggestionTextPaint.descent()) * 0.5f;
+            float suggestionTextSize = 6.5f * unit * scale;
             for (int i = 0; i < suggestionCount; i++) {
+                suggestionTextPaint.setTextSize(suggestionTextSize);
                 float left = suggestionLeft + i * (suggestionWidth + suggestionGap);
                 RectF chip = new RectF(left, centerY - 8.0f * unit * scale,
                         left + suggestionWidth, centerY + 8.0f * unit * scale);
@@ -425,6 +425,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                         suggestionItems[i].trim(), suggestionTextPaint,
                         Math.max(0.0f, suggestionWidth - 4.0f * unit));
                 if (!fitted.isEmpty()) {
+                    float suggestionBaseline = centerY
+                            - (suggestionTextPaint.ascent() + suggestionTextPaint.descent()) * 0.5f;
                     canvas.drawText(fitted, chip.centerX(), suggestionBaseline,
                             suggestionTextPaint);
                 }
@@ -437,11 +439,11 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
             languagePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             languagePaint.setTextAlign(Paint.Align.RIGHT);
             languagePaint.setTextSize(6.8f * unit * scale);
-            float languageBaseline = centerY
-                    - (languagePaint.ascent() + languagePaint.descent()) * 0.5f;
             String fittedLanguage = fitSoulKeysModeLineText(
                     language.value, languagePaint, languageWidth);
             if (!fittedLanguage.isEmpty()) {
+                float languageBaseline = centerY
+                        - (languagePaint.ascent() + languagePaint.descent()) * 0.5f;
                 canvas.drawText(fittedLanguage, languageRight, languageBaseline, languagePaint);
             }
         }

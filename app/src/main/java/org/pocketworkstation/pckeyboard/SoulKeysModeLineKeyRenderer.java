@@ -304,23 +304,29 @@ final class SoulKeysModeLineKeyRenderer {
         int count = Math.min(3, parts.length);
         if (plainStatusline) {
             float cellWidth = bounds.width() / count;
-            Paint label = textPaint(typeface, textColor, 7.0f * unit * scale);
+            float baseTextSize = 7.0f * unit * scale;
+            Paint label = textPaint(typeface, textColor, baseTextSize);
             label.setTextAlign(Paint.Align.CENTER);
-            float baseline = bounds.centerY() - (label.ascent() + label.descent()) * 0.5f;
             for (int i = 0; i < count; i++) {
+                label.setTextSize(baseTextSize);
                 String fitted = fit(parts[i].trim(), label,
                         Math.max(0.0f, cellWidth - 3.0f * unit));
                 if (!fitted.isEmpty()) {
-                    canvas.drawText(fitted, bounds.left + cellWidth * (i + 0.5f), baseline, label);
+                    float baseline = bounds.centerY()
+                            - (label.ascent() + label.descent()) * 0.5f;
+                    canvas.drawText(fitted, bounds.left + cellWidth * (i + 0.5f),
+                            baseline, label);
                 }
             }
             return;
         }
         float gap = 1.5f * unit;
         float width = (bounds.width() - gap * (count - 1)) / count;
-        Paint label = textPaint(typeface, textColor, 6.6f * unit * scale);
+        float baseTextSize = 6.6f * unit * scale;
+        Paint label = textPaint(typeface, textColor, baseTextSize);
         label.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < count; i++) {
+            label.setTextSize(baseTextSize);
             float left = bounds.left + i * (width + gap);
             RectF chip = new RectF(left, bounds.top + 3.0f * unit,
                     left + width, bounds.bottom - 3.0f * unit);

@@ -113,6 +113,7 @@ if ("segmentPath(segment, corner, isFirst, isLast, shape)" not in renderer_java_
         or "first ? r : 0.0f" not in renderer_java_source
         or "if (key.pressed && !plainStatusline)" not in renderer_java_source
         or "minimumSize = Math.max(5.0f, originalSize * 0.68f)" not in renderer_java_source
+        or "minimumSize = Math.max(5.0f, originalSize * 0.68f)" not in mode_line_renderer_source
         or 'if (encoded == null || encoded.trim().isEmpty()) return;' not in renderer_java_source):
     sys.exit("Mode-line renderer must fit labels without losing short values or inventing placeholders.")
 

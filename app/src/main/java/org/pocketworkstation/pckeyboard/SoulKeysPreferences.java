@@ -40,7 +40,7 @@ public final class SoulKeysPreferences {
         String migrationKey = "soulkeys_mode_line_statusline_default_migrated";
         if (preferences.getBoolean(migrationKey, false)) return;
         String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
-        if (preset != null && !"phosphor".equals(preset) && !"neovim".equals(preset)) {
+        if (preset != null && !"neovim".equals(preset)) {
             preferences.edit().putBoolean(migrationKey, true).apply();
             return;
         }
