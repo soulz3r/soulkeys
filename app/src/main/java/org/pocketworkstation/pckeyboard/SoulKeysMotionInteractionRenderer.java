@@ -45,7 +45,8 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
             press = 1.0f - clamp(release);
         }
         SoulKeysInteractionMotion.Frame frame =
-                SoulKeysInteractionMotion.evaluatePress(style, press);
+                SoulKeysInteractionMotion.evaluatePress(style, press,
+                        SoulKeysInteractionMotion.reusableFrame());
         float intensity = Math.max(50, Math.min(150,
                 host.settingsPreferences().getInt("soulkeys_press_intensity", 100))) / 100.0f;
         float centerX = width * 0.5f;
@@ -117,8 +118,10 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         phase = SoulKeysInteractionMotion.applyEasing(
                 host.settingsPreferences().getString("soulkeys_preview_easing", "system"), phase);
         SoulKeysInteractionMotion.Frame frame = exiting
-                ? SoulKeysInteractionMotion.evaluatePopupExit(activeStyle, phase)
-                : SoulKeysInteractionMotion.evaluatePopupEntry(activeStyle, phase);
+                ? SoulKeysInteractionMotion.evaluatePopupExit(activeStyle, phase,
+                        SoulKeysInteractionMotion.reusableFrame())
+                : SoulKeysInteractionMotion.evaluatePopupEntry(activeStyle, phase,
+                        SoulKeysInteractionMotion.reusableFrame());
 
         float movementIntensity = Math.max(0.0f, Math.min(200.0f,
                 host.settingsPreferences().getInt("soulkeys_preview_movement_intensity", 100))) / 100.0f;
