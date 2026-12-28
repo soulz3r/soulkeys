@@ -166,6 +166,12 @@ if "paint.setTextSize(host.dp(10))" not in guide_demo_renderer_source:
 
 appearance_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearancePages.java"
 appearance_pages_source = appearance_pages_path.read_text(encoding="utf-8")
+motion_pages_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsMotionSoundPages.java"
+).read_text(encoding="utf-8")
+foundation_test_source = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
+).read_text(encoding="utf-8")
 if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
     sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
 for marker in (
@@ -248,6 +254,53 @@ motion_model_source = (
 motion_test_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysInteractionMotionTest.java"
 ).read_text(encoding="utf-8")
+visual_presets_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresets.java"
+).read_text(encoding="utf-8")
+visual_applier_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresetApplier.java"
+).read_text(encoding="utf-8")
+visual_preset_test_source = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresetsTest.java"
+).read_text(encoding="utf-8")
+backup_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "keyOpacity", "fillOpacity", "soulkeys_key_fill_opacity",
+        "soulkeys_key_labels_visible", "soulkeys_hint_visible"):
+    if marker not in key_style_source + keyboard_profile_source + appearance_pages_source:
+        sys.exit("Key fill opacity and legend visibility are incomplete: " + marker)
+for marker in (
+        "soulkeys_preview_border_color", "soulkeys_preview_border_custom_color",
+        "public static int borderColor("):
+    if marker not in preview_profile_source:
+        sys.exit("Popup border color is missing from its typed settings model: " + marker)
+for marker in (
+        "soulkeys_preview_border_color", "soulkeys_preview_border_custom_color",
+        "soulkeys_key_fill_opacity", "soulkeys_key_labels_visible", "soulkeys_hint_visible"):
+    if marker not in backup_source:
+        sys.exit("Visual customization is missing from JSON backup: " + marker)
+for marker in (
+        "keyAppearances()", "popupAppearances()", "pressMotions()",
+        "popupMotions()", "complete()"):
+    if marker not in visual_presets_source:
+        sys.exit("An independent visual preset family is missing: " + marker)
+for marker in (
+        "applyKeyAppearance(", "applyPopupAppearance(", "applyPressMotion(",
+        "applyPopupMotion(", "applyComplete("):
+    if marker not in visual_applier_source:
+        sys.exit("Visual preset application is incomplete: " + marker)
+for marker in (
+        "addKeyAppearancePresetGrid(root)", "addCompletePresetGrid(root)",
+        "addPressMotionPresets(root)", "addPopupAppearancePresets(root)",
+        "addPopupMotionPresets(root)"):
+    if marker not in appearance_pages_source + motion_pages_source:
+        sys.exit("A visual preset family is not exposed in Settings: " + marker)
+if "resolvedStyle.set(role, fillMode, fillColor, fillOpacity" not in key_style_source:
+    sys.exit("Per-key appearance resolution must reuse a style object per snapshot.")
+if "SoulKeysVisualPresetsTest.run()" not in foundation_test_source:
+    sys.exit("Independent visual preset catalogs need foundation coverage.")
 if ("SoulKeysInteractionMotion.applyEasing(" not in motion_source
         or "public static float applyEasing(String easing, float progress)" not in motion_model_source
         or "verifyEasingCurves()" not in motion_test_source):
