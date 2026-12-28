@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
+import android.content.res.Configuration;
 
 /**
  * Renders a preview from the same parsed keyboard XML model used by the IME.
@@ -17,6 +18,7 @@ final class SoulKeysThemePreviewView extends View {
     private Keyboard keyboard;
     private int keyboardResource;
     private int displayWidthPixels;
+    private int keyboardHeightPercent;
 
     SoulKeysThemePreviewView(SoulKeysSettingsActivity host) {
         super(host);
@@ -30,14 +32,30 @@ final class SoulKeysThemePreviewView extends View {
                 ? R.xml.soulkeys_standard_seventh : R.xml.kbd_compact_seventh;
     }
 
+    private int selectedKeyboardHeightPercent() {
+        String key = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE
+                ? "settings_height_landscape" : "settings_height_portrait";
+        String raw = host.settingsPreferences().getString(key, "30");
+        try {
+            return Math.max(20, Math.min(45,
+                    Integer.parseInt(raw.replace("%", "").trim())));
+        } catch (RuntimeException ignored) {
+            return 30;
+        }
+    }
+
     private void ensureKeyboard() {
         int resource = selectedKeyboardResource();
         int displayWidth = getResources().getDisplayMetrics().widthPixels;
+        int heightPercent = selectedKeyboardHeightPercent();
         if (keyboard == null || keyboardResource != resource
-                || displayWidthPixels != displayWidth) {
-            keyboard = new Keyboard(host, resource);
+                || displayWidthPixels != displayWidth
+                || keyboardHeightPercent != heightPercent) {
+            keyboard = new LatinKeyboard(host, resource, 0, heightPercent);
             keyboardResource = resource;
             displayWidthPixels = displayWidth;
+            keyboardHeightPercent = heightPercent;
         }
     }
 
