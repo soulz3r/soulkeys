@@ -72,8 +72,8 @@ for symbol_name in ("kbd_symbols_seventh.xml", "kbd_symbols_shift_seventh.xml"):
         sys.exit(f"Missing dedicated Terminal symbol mode-line resource: {symbol_name}")
     symbol_root = ET.parse(symbol_path).getroot()
     symbol_rows = [node for node in symbol_root if node.tag == "Row"]
-    symbol_top = symbol_rows[0] if symbol_rows else None
-    require_mode_line_component_row(symbol_top, f"Terminal symbol page {symbol_name}")
+    symbol_bottom = symbol_rows[-1] if symbol_rows else None
+    require_mode_line_component_row(symbol_bottom, f"Terminal symbol page {symbol_name}")
     if any(key.get(ns + "codes") in mode_line_component_codes
            or key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
            for key in ET.parse(root.parent / symbol_name.replace("_seventh", "")).getroot().iter("Key")):
@@ -85,8 +85,8 @@ for function_name in ("kbd_compact_fn_seventh.xml", "kbd_full_fn_seventh.xml"):
         sys.exit(f"Missing dedicated function-layer mode-line resource: {function_name}")
     function_root = ET.parse(function_path).getroot()
     function_rows = [node for node in function_root if node.tag == "Row"]
-    function_top = function_rows[0] if function_rows else None
-    require_mode_line_component_row(function_top, f"Function layer {function_name}")
+    function_bottom = function_rows[-1] if function_rows else None
+    require_mode_line_component_row(function_bottom, f"Function layer {function_name}")
 
 if not seventh_path.is_file():
     sys.exit("Missing the seventh-row mode-line layout.")
@@ -94,7 +94,7 @@ seventh = ET.parse(seventh_path).getroot()
 seventh_rows = [node for node in seventh if node.tag == "Row"]
 if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "7":
     sys.exit("Full mode-line layout must contain seven keyboard rows.")
-require_mode_line_component_row(seventh_rows[0], "Terminal seventh row")
+require_mode_line_component_row(seventh_rows[-1], "Terminal seventh row")
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
@@ -247,7 +247,7 @@ standard_seventh_rows = [
 if standard_seventh.get(ns + "layoutRows") != "6" or len(standard_seventh_rows) != len(standard_rows) + 1:
     sys.exit("Standard QWERTY seventh-row variant must add one physical row.")
 require_mode_line_component_row(
-    standard_seventh_rows[0], "Standard QWERTY seventh row")
+    standard_seventh_rows[-1], "Standard QWERTY seventh row")
 
 for name in (
     "soulkeys_standard_symbols.xml",
@@ -292,10 +292,10 @@ for name in (
     if not symbol_path.is_file():
         sys.exit(f"Missing Standard symbols seventh-row page: {name}")
     symbol_root = ET.parse(symbol_path).getroot()
-    top_rows = symbol_root.findall("Row")
-    if symbol_root.get(ns + "layoutRows") != "5" or not top_rows:
+    bottom_rows = symbol_root.findall("Row")
+    if symbol_root.get(ns + "layoutRows") != "5" or not bottom_rows:
         sys.exit(f"Standard symbols seventh-row layout is invalid: {name}")
-    require_mode_line_component_row(top_rows[0], f"Standard symbols seventh row {name}")
+    require_mode_line_component_row(bottom_rows[-1], f"Standard symbols seventh row {name}")
 
 
 icon_source = base / "assets/icons/app_icon.jpg"
