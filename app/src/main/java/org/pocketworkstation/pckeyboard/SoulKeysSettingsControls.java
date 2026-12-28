@@ -239,11 +239,38 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_hint_weight")
                         .remove("soulkeys_hint_color")
                         .remove("soulkeys_hint_alignment")
-                        .remove("soulkeys_hint_custom_color");
+                        .remove("soulkeys_hint_custom_color")
+                        .remove("soulkeys_key_fill_opacity")
+                        .remove("soulkeys_key_labels_visible")
+                        .remove("soulkeys_hint_visible")
+                        .remove(SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY)
+                        .remove(SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY);
             } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)
-                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)
-                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)) {
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)) {
                 editor.remove("soulkeys_theme").remove("soulkeys_custom_palette");
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)) {
+                editor.remove("soulkeys_theme")
+                        .remove("soulkeys_custom_palette")
+                        .remove("soulkeys_key_radius")
+                        .remove("soulkeys_key_gap")
+                        .remove("soulkeys_key_border_width")
+                        .remove("soulkeys_function_key_tint")
+                        .remove("soulkeys_key_font")
+                        .remove("soulkeys_key_label_scale")
+                        .remove("soulkeys_key_shape")
+                        .remove("soulkeys_key_fill")
+                        .remove("soulkeys_key_fill_custom_color")
+                        .remove("soulkeys_key_fill_opacity")
+                        .remove("soulkeys_key_shadow")
+                        .remove("soulkeys_key_label_weight")
+                        .remove("soulkeys_key_label_opacity")
+                        .remove("soulkeys_press_animation")
+                        .remove("soulkeys_press_speed")
+                        .remove("soulkeys_press_intensity")
+                        .remove("soulkeys_popup_animation")
+                        .remove("soulkeys_popup_speed");
+                SoulKeysPreviewSettings.resetPopupAppearance(editor);
+                SoulKeysPreviewSettings.resetMotion(editor);
             } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)
                     || SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)
                     || SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL.equals(page)) {
@@ -254,7 +281,11 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_key_shape")
                         .remove("soulkeys_key_fill")
                         .remove("soulkeys_key_fill_custom_color")
+                        .remove("soulkeys_key_fill_opacity")
                         .remove("soulkeys_key_shadow");
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)) {
+                editor.remove(SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY)
+                        .remove(SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY);
             } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)) {
                 editor.remove("soulkeys_key_font")
                         .remove("soulkeys_key_label_scale")
@@ -263,6 +294,7 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_key_label_alignment")
                         .remove("soulkeys_key_label_custom_color")
                         .remove("soulkeys_key_label_opacity")
+                        .remove("soulkeys_key_labels_visible")
                         .remove("soulkeys_key_label_offset_y");
             } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS.equals(page)) {
                 editor.remove("soulkeys_hint_font")
@@ -273,6 +305,7 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_hint_weight")
                         .remove("soulkeys_hint_color")
                         .remove("soulkeys_hint_alignment")
+                        .remove("soulkeys_hint_visible")
                         .remove("soulkeys_hint_custom_color");
             } else if (SoulKeysSettingsActivity.PAGE_MOTION_SHIFT.equals(page)) {
                 editor.remove("soulkeys_shift_animation").remove("soulkeys_shift_speed");
@@ -283,6 +316,7 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_press_speed").remove("soulkeys_press_intensity");
             } else if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)) {
                 editor.remove("soulkeys_popup_animation").remove("soulkeys_popup_speed");
+                SoulKeysPreviewSettings.resetPopupAppearance(editor);
                 SoulKeysPreviewSettings.resetMotion(editor);
             } else if (SoulKeysSettingsActivity.PAGE_MOTION.equals(page)) {
                 SoulKeysPreviewSettings.resetMotion(editor);
