@@ -12,7 +12,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCharacterPanel.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysBackupIntegerValidator.java" \
-  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSections.java" \\
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSections.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineActions.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePresets.java" \
