@@ -6,19 +6,17 @@ import java.util.List;
 
 /** Live, renderer-independent editor status and key-hint model. */
 public final class SoulKeysModeLine {
-    /** Stable identities and overflow priorities for the seventh-row components. */
+    /** Stable identities for the seventh-row components. */
     public enum ComponentId {
-        BRAND("brand", 100), MODE("mode", 95), STATUS("status", 100),
-        ENGINE("engine", 90), LAYOUT("layout", 55), DETAIL("detail", 65), SUGGESTIONS("suggestions", 45),
-        POSITION("position", 30), SELECTION("selection", 75), SEARCH("search", 80),
-        PREFIX("prefix", 85), MODIFIERS("modifiers", 60),
-        CUSTOM("custom", 20), LANGUAGE("language", 110);
+        BRAND("brand"), MODE("mode"), STATUS("status"),
+        ENGINE("engine"), LAYOUT("layout"), DETAIL("detail"), SUGGESTIONS("suggestions"),
+        POSITION("position"), SELECTION("selection"), SEARCH("search"),
+        PREFIX("prefix"), MODIFIERS("modifiers"),
+        CUSTOM("custom"), LANGUAGE("language");
 
         public final String key;
-        public final int priority;
-        ComponentId(String key, int priority) {
+        ComponentId(String key) {
             this.key = key;
-            this.priority = priority;
         }
     }
 
@@ -44,11 +42,9 @@ public final class SoulKeysModeLine {
     public static final class Component {
         public final ComponentId id;
         public final String value;
-        public final int priority;
         private Component(ComponentId id, String value) {
             this.id = id;
             this.value = value == null ? "" : value;
-            this.priority = id.priority;
         }
     }
 
