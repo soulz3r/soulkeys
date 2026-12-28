@@ -8,12 +8,14 @@ readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyb
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 for marker in (
     "isSoulKeysLanguageControlHit(x)",
-    "mSoulKeysModeLinePressTime",
+    "private long mSoulKeysModeLinePressTime = 0L;",
+    "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();",
+    "long pressedAt = mSoulKeysModeLinePressTime;",
     "getLongPressTimeout()",
     "showInputMethodPicker();",
-    "toggleLanguage(false, true)",
-    "mLanguageSwitcher.getLocaleCount() > 1",
-    "new Intent(this, InputLanguageSelection.class)",
+    "new Intent(this, SoulKeysSettingsActivity.class)",
+    "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
+    "startActivity(settings);",
     "key.soulKeysModeLineDisplay = display",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE",
@@ -30,8 +32,34 @@ language_hit_template = (
     base / "scripts/prepare_source/templates/editor_mode/"
     "30_is_soul_keys_language_control_hit.javafrag"
 ).read_text(encoding="utf-8")
-if 'if (visible == null || !visible.contains("language")) return false;' not in language_hit_template:
-    sys.exit("The language hit target must disappear when its component is hidden.")
+if 'if (visible == null || !visible.contains("language")) return false;' in language_hit_template:
+    sys.exit("The fixed globe action must remain clickable when its language label is hidden.")
+
+mode_line_start = ime_source.find("if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE)")
+mode_line_end = ime_source.find("if (isSoulKeysSoftModifier(primaryCode))", mode_line_start + 1)
+mode_line_dispatch = ime_source[mode_line_start:mode_line_end] if (
+    mode_line_start >= 0 and mode_line_end > mode_line_start) else ""
+for marker in (
+    "new Intent(this, SoulKeysSettingsActivity.class)",
+    "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
+    "Intent.FLAG_ACTIVITY_NEW_TASK",
+    "startActivity(settings);",
+    "showInputMethodPicker();",
+):
+    if marker not in mode_line_dispatch:
+        sys.exit("The globe action must open SoulKeys settings on tap and the Android picker on hold.")
+if ("toggleLanguage(false, true)" in mode_line_dispatch
+        or "InputLanguageSelection.class" in mode_line_dispatch):
+    sys.exit("The globe tap must not cycle or open input-language selection.")
+
+press_start = ime_source.find("public void onPress(int primaryCode)")
+press_end = ime_source.find("public void onRelease(int primaryCode)", press_start + 1)
+press_callback = ime_source[press_start:press_end] if (
+    press_start >= 0 and press_end > press_start) else ""
+if ("primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" not in press_callback
+        or "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();" not in press_callback):
+    sys.exit("Long-press duration must be measured from the real keyboard onPress callback.")
+
 
 if ("int shown = Math.min(3, suggestions.length);" not in language_hit_template
         or "(showLanguage ? 47.3f : 7.0f) * density" not in language_hit_template):
