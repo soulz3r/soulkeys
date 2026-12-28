@@ -83,8 +83,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         fail("Could not locate the key label color assignment")
     base_text = base_text.replace(
         paint_color_anchor,
-        "            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =\\n"
-        "                    soulKeyStyleSnapshot.resolve(key);\\n"
+        "            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =\n"
+        "                    soulKeyStyleSnapshot.resolve(key);\n"
         "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
     )
 
