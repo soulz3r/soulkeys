@@ -187,7 +187,7 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 
 ### 0.0.8.8 — Section-based mode-line architecture
 
-**Status:** The section-based mode-line implementation and automated CI build validation are complete on the 0.0.8.8 candidate. Local FreeBSD acceptance, physical-device acceptance and signed prerelease publication remain pending. The old v0.0.8.8 tag still points to the earlier failed candidate and must not be treated as the validated source.
+**Status:** The section-based mode-line implementation and automated CI build validation are complete on candidate commit `540ce354f2d8fae1f3e439829c09955846b3c528`. Local FreeBSD acceptance and physical-device acceptance remain unconfirmed. The `v0.0.8.8` tag now points to this candidate, but signed release workflow run [52340388830](https://github.com/soulz3r/soulkeys/actions/runs/52340388830) failed at the persistent signing-key import step. No GitHub Release has been published; do not recreate or move the tag again.
 
 - [x] Make Left, Center and Right first-class persisted regions with independent ordering, cross-region moves and Center alignment.
 - [x] Keep the minimal Neovim-inspired default with Mode, live Status, cursor Position and a pinned language control.
