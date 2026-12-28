@@ -166,6 +166,9 @@ if "paint.setTextSize(host.dp(10))" not in guide_demo_renderer_source:
 
 appearance_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearancePages.java"
 appearance_pages_source = appearance_pages_path.read_text(encoding="utf-8")
+key_style_pages_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyStylePages.java"
+).read_text(encoding="utf-8")
 motion_pages_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsMotionSoundPages.java"
 ).read_text(encoding="utf-8")
@@ -181,7 +184,7 @@ for marker in (
         "SoulKeysKeyStyleOverrides.setKeyValue",
         "KEY CLASS",
         "INDIVIDUAL KEY OVERRIDE"):
-    if marker not in appearance_pages_source:
+    if marker not in appearance_pages_source + key_style_pages_source:
         sys.exit("Key appearance editor is missing customization support: " + marker)
 key_style_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java"
@@ -228,7 +231,7 @@ for marker in (
         'SoulKeysKeyStyleOverrides.keyString(host.prefs, keyLabel, field, fallback)',
         'input.setText(initialValue)',
     ):
-    if marker not in appearance_pages_source:
+    if marker not in key_style_pages_source:
         sys.exit("Individual-key editor is missing a style control: " + marker)
 for marker in (
         'borderMode = string(layer, "borderColor", borderMode',
