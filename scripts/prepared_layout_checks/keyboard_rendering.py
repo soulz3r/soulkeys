@@ -56,6 +56,7 @@ for marker in (
     "SoulKeysModeLineActions.resolve(actionOverrides)",
     "SoulKeysModeLineActions.actionFor",
     "new SoulKeysModeLine.HitTarget",
+    "key.x + paddingLeft + cursorX",
     "key.soulKeysModeLineHitTargets",
     "soulKeysModeLineBasePill",
     "canvas.drawCircle(globeCenterX",
