@@ -121,7 +121,7 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         "primary label vertical offset",
     )
 
-    hint_x_anchor = "int x = key.width - padding.right - Math.round(soulKeyStyle.paddingX * soulDensity) - hintEdgeInset;"
+    hint_x_anchor = "int x = key.width - padding.right - hintEdgeInset;"
     if source.count(hint_x_anchor) != 2:
         fail("Expected exactly two generated hint-label positions")
     source = source.replace(
