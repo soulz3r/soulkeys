@@ -27,8 +27,7 @@ for marker in (
     "SoulKeysModeLineKeyRenderer.draw",
     "key.soulKeysModeLineComponentId != null",
     "key.width > 0 && key.height > 0",
-    "key.soulKeysModeLineDisplay",
-    "postInvalidateOnAnimation()",
+        "postInvalidateOnAnimation()",
 ):
 
     if marker not in renderer_source:

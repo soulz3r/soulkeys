@@ -137,6 +137,8 @@ if "SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences)" not i
     sys.exit("The live IME display is not reading the canonical section configuration.")
 if "display = display.withConfiguration(" not in mode_line_template:
     sys.exit("The IME must apply the immutable configured display snapshot.")
+if "key.soulKeysModeLineDisplay = display;" not in mode_line_template:
+    sys.exit("Mode-line component keys must receive the immutable display snapshot.")
 if "withConfiguration(\\n" in mode_line_template:
     sys.exit("The IME template contains a literal escaped newline in generated Java.")
 if "SoulKeysModeLineConfig config =\\n" in keyboard_model:
