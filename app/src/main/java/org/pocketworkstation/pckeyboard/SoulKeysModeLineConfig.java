@@ -53,16 +53,16 @@ public final class SoulKeysModeLineConfig {
     private static final SoulKeysModeLine.ComponentId[] COMPONENTS = {
         SoulKeysModeLine.ComponentId.MODE,
         SoulKeysModeLine.ComponentId.STATUS,
-        SoulKeysModeLine.ComponentId.PREFIX,
         SoulKeysModeLine.ComponentId.MODIFIERS,
         SoulKeysModeLine.ComponentId.SEARCH,
         SoulKeysModeLine.ComponentId.SELECTION,
+        SoulKeysModeLine.ComponentId.DETAIL,
+        SoulKeysModeLine.ComponentId.BRAND,
+        SoulKeysModeLine.ComponentId.CUSTOM_TEXT,
+        SoulKeysModeLine.ComponentId.PREFIX,
         SoulKeysModeLine.ComponentId.SUGGESTIONS,
         SoulKeysModeLine.ComponentId.POSITION,
-        SoulKeysModeLine.ComponentId.LANGUAGE,
-        SoulKeysModeLine.ComponentId.CUSTOM_TEXT,
-        SoulKeysModeLine.ComponentId.DETAIL,
-        SoulKeysModeLine.ComponentId.BRAND
+        SoulKeysModeLine.ComponentId.LANGUAGE
     };
 
     private static final String[] ACTIONS = {
