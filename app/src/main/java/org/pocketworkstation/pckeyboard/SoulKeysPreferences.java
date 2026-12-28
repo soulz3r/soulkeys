@@ -40,7 +40,12 @@ public final class SoulKeysPreferences {
         String migrationKey = "soulkeys_mode_line_statusline_default_migrated";
         if (preferences.getBoolean(migrationKey, false)) return;
         String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
-        if (preset != null && !"neovim".equals(preset)) {
+        boolean hasSavedModeLineLayout = preferences.contains(SoulKeysModeLineConfig.ORDER_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.VISIBILITY_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                || preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
+        if ((preset != null && !"neovim".equals(preset)) || hasSavedModeLineLayout) {
             preferences.edit().putBoolean(migrationKey, true).apply();
             return;
         }
