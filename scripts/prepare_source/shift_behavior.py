@@ -19,7 +19,6 @@ def prepare_shift_behavior(java_dir: Path) -> None:
         "    private ModifierKeyState mShiftKeyState = new ModifierKeyState();\n",
         "    private long mSoulKeysLastShiftTapTime;\n"
         "    private long mSoulKeysShiftPressTime;\n"
-        "    private long mSoulKeysModeLinePressTime;\n"
         "    private ModifierKeyState mShiftKeyState = new ModifierKeyState();\n",
         "Shift state fields",
     )
@@ -143,7 +142,7 @@ def prepare_shift_behavior(java_dir: Path) -> None:
         "        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);",
         """        mSoulKeysLastShiftTapTime = 0L;
         mSoulKeysShiftPressTime = 0L;
-        mSoulKeysModeLinePressTime = 0L;
+        mSoulKeysGlobePressStartedAtMs = 0L;
         SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);""",
         "Shift double-tap lifecycle reset",
     )
@@ -162,16 +161,5 @@ def prepare_shift_behavior(java_dir: Path) -> None:
         "Shift tap timing",
     )
 
-    mode_line_press_anchor = "    public void onPress(int primaryCode) {\n"
-    if source.count(mode_line_press_anchor) != 1:
-        fail("Could not locate final LatinIME.onPress for mode-line display key")
-    source = source.replace(
-        mode_line_press_anchor,
-        mode_line_press_anchor
-        + "        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE) {\n"
-        + "            mSoulKeysModeLinePressTime = SystemClock.uptimeMillis();\n"
-        + "            return;\n"
-        + "        }\n",
-    )
 
     ime.write_text(source, encoding="utf-8")
