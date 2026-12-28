@@ -21,6 +21,7 @@
 - Updated prepared-source assertions and release documentation for the bordered default, separate radius, default-branch workflow PR, premature tag recovery and signing-secret checks.
 - Tag `v0.0.8.8` exists but points to the pre-border-update commit. GitHub has no Release for it because the workflow is missing from `main`. A workflow-only PR to `main` is the required infrastructure fix.
 - Workflow-only PR #13 is open: https://github.com/soulz3r/soulkeys/pull/13. It adds the missing release workflow to `main` without merging feature code.
+- Added migration for legacy named profiles that predate the border-scope field: non-custom profiles adopt the muted default, while custom profiles that had no border scope remain borderless.
 - Release remains blocked on merging PR #13, local FreeBSD automated build, physical-device acceptance and confirmation of the existing signing secrets. No APK was built in this session.
 
 ## 2026-12-28 — Mode-line border and panel refinement
