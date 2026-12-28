@@ -214,6 +214,65 @@ public final class SoulKeysModeLine {
         }
     }
 
+    /** Measured bounds for the three independently anchored mode-line sections. */
+    public static final class SectionLayout {
+        public final float leftWidth;
+        public final float centerLeft;
+        public final float centerWidth;
+        public final float rightWidth;
+
+        private SectionLayout(float leftWidth, float centerLeft,
+                float centerWidth, float rightWidth) {
+            this.leftWidth = leftWidth;
+            this.centerLeft = centerLeft;
+            this.centerWidth = centerWidth;
+            this.rightWidth = rightWidth;
+        }
+    }
+
+    /**
+     * Calculates non-overlapping section lanes while keeping Center on the
+     * midpoint of the complete content area, never in the leftover side lane.
+     */
+    public static SectionLayout layoutSections(
+            float contentLeft, float contentRight,
+            float leftNatural, float centerNatural, float rightNatural,
+            float sectionGap) {
+        float width = Math.max(0.0f, contentRight - contentLeft);
+        float leftRequested = finiteNonNegative(leftNatural);
+        float centerRequested = finiteNonNegative(centerNatural);
+        float rightRequested = finiteNonNegative(rightNatural);
+        float gap = finiteNonNegative(sectionGap);
+        float midpoint = contentLeft + width * 0.5f;
+
+        if (centerRequested > 0.0f) {
+            float centerWidth = Math.min(width, centerRequested);
+            float sideLimit = Math.max(0.0f, (width - centerWidth) * 0.5f - gap);
+            return new SectionLayout(
+                    Math.min(leftRequested, sideLimit),
+                    midpoint - centerWidth * 0.5f,
+                    centerWidth,
+                    Math.min(rightRequested, sideLimit));
+        }
+
+        float leftWidth;
+        float rightWidth;
+        if (leftRequested > 0.0f && rightRequested > 0.0f) {
+            float sideLimit = Math.max(0.0f, (width - gap) * 0.5f);
+            leftWidth = Math.min(leftRequested, sideLimit);
+            rightWidth = Math.min(rightRequested, sideLimit);
+        } else {
+            leftWidth = Math.min(leftRequested, width);
+            rightWidth = Math.min(rightRequested, width);
+        }
+        return new SectionLayout(leftWidth, midpoint, 0.0f, rightWidth);
+    }
+
+    private static float finiteNonNegative(float value) {
+        return Float.isNaN(value) || Float.isInfinite(value)
+                ? 0.0f : Math.max(0.0f, value);
+    }
+
     private static final int DEFAULT_DENSITY = SoulKeysModeLineConfig.DEFAULT_DENSITY;
 
     private SoulKeysModeLine() { }
