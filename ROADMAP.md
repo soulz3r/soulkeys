@@ -163,27 +163,28 @@ The work sequence is deliberately strict: baseline and reproduce; write the beha
 
 ### 0.0.8.7 — Configurable mode-line system (active)
 
-**Goal:** replace the old hard-coded status strip with a small, responsive component system on one dedicated seventh row. The spacebar is never a mode-line surface.
+**Goal:** replace the old hard-coded status strip with a compact, fully configurable component system on the dedicated seventh row. The spacebar is never a mode-line surface.
 
-- [x] Define stable component identifiers, immutable display snapshots, values and layout priorities.
-- [x] Keep mode/editor state providers separate from the drawing code; pass one immutable snapshot into the renderer.
-- [x] Render a modern hierarchy: SoulKeys identity, editing mode, live status, contextual detail, command hints, cursor position and active language.
-- [x] Use a responsive layout with explicit space priorities, truncation and safe omission when the keyboard becomes narrow.
-- [ ] Keep the language/globe control fixed at the far right. Tap cycles enabled input languages or opens the language selector; hold opens Android's system keyboard picker.
-- [ ] Use the dedicated seventh-row resource for Terminal, Standard QWERTY and symbol layouts. Remove every Spacebar mode-line dispatch path.
-- [ ] Migrate the obsolete Spacebar preference out of keyboard settings, profiles and backup/restore.
+- [x] Define stable component identifiers, immutable display snapshots and independent left, center and right component lists.
+- [x] Keep editor state providers separate from drawing; pass one immutable snapshot and one persisted layout configuration into the renderer.
+- [x] Use a restrained default: compact engine indicator and conditional status on the left, an empty center, cursor position and language/globe on the right.
+- [x] Provide six practical presets that all share the same renderer: Soul Minimal, Neovim Classic, Lualine, Terminal, Developer and Bare.
+- [x] Let users show or hide each component, reorder within a region, move between regions and rebind each component's tap action.
+- [x] Add custom text, compact/balanced/spacious density and optional separators. Decorative effects are not part of the default.
+- [x] Use predictable region-local slots and truncation. Components never jump to another region or disappear according to a priority score.
+- [x] Render the language/globe as a normal component with a real hit target. Its default tap cycles languages or opens language selection; long-press opens Android's system keyboard picker.
 - [x] Preserve privacy: restricted editor fields show only a protected state; terminal-owned input remains opaque to the provider.
+- [x] Migrate legacy flat-order preferences and profile snapshots into the section model.
+- [x] Include region, visibility, action, density, separator, custom-text and layout-version values in profile and settings backup/restore.
+- [x] Add JVM regression coverage for component identity, defaults, immutable snapshots, region movement, visibility, legacy migration, presets, actions and privacy.
+- [x] Add prepared-source checks for region rendering, component hit targets, action dispatch, profile/backup persistence and the absence of priority eviction.
+- [ ] Run local source, JVM, prepared-source and Android build checks on the development machine.
+- [ ] Verify language tap/hold, component taps, overflow, density and settings scaling on the physical Android device.
+- [ ] Confirm profile switching and settings backup/restore preserve every section and action on-device.
 
-- [ ] Let users independently show or hide built-in components, reorder the display components and align them left, center or right in Settings.
-- [ ] Provide compact, balanced and spacious density presets plus reset-to-defaults.
-- [ ] Keep the globe action pinned to the trailing edge even when the language text is hidden.
-- [ ] Persist configuration per named profile and include it in backup/restore.
-- [ ] Test malformed configuration migration, profile lifecycle and runtime integration.
-- [x] Add JVM tests for stable component identity/order, immutable snapshots, state mapping, priority and privacy.
-- [x] Add prepared-source checks for renderer wiring, dedicated row selection, globe hit testing and old-preference migration.
-- [ ] Complete local source/JVM/prepared-source/Android build checks, exact-commit CI and physical-device acceptance.
+**Acceptance rule:** implementation is in place, but this milestone is not complete until the local checks and physical-device items above pass.
 
-**Non-goals:** no arbitrary user-defined code modules, no suggestion/completion system, no new editing mode, and no mode-line editor selector.
+**Non-goals:** arbitrary executable user scripts, an embedded Lua runtime, a new editing mode, and a replacement for the keyboard's existing text-completion engine.
 
 
 ### 0.0.8.8 — Standard-mode suggestions and completion

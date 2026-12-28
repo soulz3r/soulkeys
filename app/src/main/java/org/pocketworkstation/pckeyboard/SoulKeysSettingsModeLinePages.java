@@ -180,51 +180,62 @@ final class SoulKeysSettingsModeLinePages {
             SoulKeysModeLine.ComponentId id = ids.get(index);
             final SoulKeysModeLine.ComponentId componentId = id;
             final int componentIndex = index;
-            LinearLayout row = new LinearLayout(host);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(host.dp(4), host.dp(2), 0, host.dp(2));
+            LinearLayout item = new LinearLayout(host);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setPadding(host.dp(4), host.dp(2), 0, host.dp(3));
 
             Switch visible = new Switch(host);
-            visible.setText(componentLabel(id));
+            visible.setText(componentLabel(id) + " · Tap: " + actionLabel(config.action(id)));
             visible.setTextColor(host.textColor());
             visible.setTextSize(13);
             visible.setChecked(config.isVisible(id));
             visible.setOnCheckedChangeListener((button, checked) ->
                     saveModeLineConfig(currentModeLineConfig()
                             .withVisibility(componentId, checked)));
-            row.addView(visible, new LinearLayout.LayoutParams(0, host.dp(46), 1.0f));
+            item.addView(visible, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+
+            LinearLayout controls = new LinearLayout(host);
+            controls.setOrientation(LinearLayout.HORIZONTAL);
+            controls.setGravity(Gravity.CENTER_VERTICAL);
 
             Button up = host.action("↑", false, view ->
                     saveModeLineConfig(currentModeLineConfig().move(componentId, -1)));
             up.setEnabled(componentIndex > 0);
-            row.addView(up, new LinearLayout.LayoutParams(host.dp(32), host.dp(40)));
+            LinearLayout.LayoutParams upParams = new LinearLayout.LayoutParams(
+                    0, host.dp(40), 1.0f);
+            controls.addView(up, upParams);
 
             Button down = host.action("↓", false, view ->
                     saveModeLineConfig(currentModeLineConfig().move(componentId, 1)));
             down.setEnabled(componentIndex + 1 < ids.size());
             LinearLayout.LayoutParams downParams = new LinearLayout.LayoutParams(
-                    host.dp(32), host.dp(40));
-            downParams.leftMargin = host.dp(3);
-            row.addView(down, downParams);
+                    0, host.dp(40), 1.0f);
+            downParams.leftMargin = host.dp(4);
+            controls.addView(down, downParams);
 
             Button move = host.action("Move", false, view ->
                     showRegionPicker(componentId));
             LinearLayout.LayoutParams moveParams = new LinearLayout.LayoutParams(
-                    host.dp(50), host.dp(40));
-            moveParams.leftMargin = host.dp(3);
-            row.addView(move, moveParams);
+                    0, host.dp(40), 1.0f);
+            moveParams.leftMargin = host.dp(4);
+            controls.addView(move, moveParams);
 
-            Button action = host.action("Tap: " + actionLabel(config.action(id)), false,
+            Button action = host.action("Tap", false,
                     view -> showActionPicker(componentId));
             LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                    host.dp(92), host.dp(40));
-            actionParams.leftMargin = host.dp(3);
-            row.addView(action, actionParams);
+                    0, host.dp(40), 1.0f);
+            actionParams.leftMargin = host.dp(4);
+            controls.addView(action, actionParams);
 
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams controlsParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(40));
+            item.addView(controls, controlsParams);
+
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            rowParams.topMargin = host.dp(2);
-            section.addView(row, rowParams);
+            itemParams.topMargin = host.dp(3);
+            section.addView(item, itemParams);
         }
     }
 
