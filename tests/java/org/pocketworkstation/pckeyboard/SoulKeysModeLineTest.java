@@ -14,6 +14,7 @@ final class SoulKeysModeLineTest {
         testUserConfiguration();
         testPresetCatalog();
         testEveryPresetProducesVisibleContent();
+        testIndividualComponentKeyLayout();
         testActionRegistry();
     }
 
@@ -185,6 +186,10 @@ final class SoulKeysModeLineTest {
         check(presets.length == 27, "mode line exposes the complete 27-preset catalogue");
         java.util.HashSet<String> ids = new java.util.HashSet<String>();
         java.util.HashSet<String> layouts = new java.util.HashSet<String>();
+        java.util.HashSet<String> palettes = new java.util.HashSet<String>();
+        java.util.HashSet<String> shapes = new java.util.HashSet<String>();
+        java.util.HashSet<String> typefaces = new java.util.HashSet<String>();
+        java.util.HashSet<String> surfaces = new java.util.HashSet<String>();
         for (SoulKeysModeLinePresets.Preset preset : presets) {
             check(ids.add(preset.id), "preset IDs are unique");
             check(preset.width >= 60 && preset.width <= 100
@@ -196,8 +201,18 @@ final class SoulKeysModeLineTest {
             layouts.add(preset.order + "|" + preset.visible + "|" + preset.density
                     + "|" + preset.alignment + "|" + preset.width + "|" + preset.height
                     + "|" + preset.gap + "|" + preset.radius + "|" + preset.opacity);
+            palettes.add(preset.palette);
+            shapes.add(preset.shape);
+            typefaces.add(preset.typeface);
+            surfaces.add(preset.surface);
+            check(preset.rowHeightScale >= 100 && preset.rowHeightScale <= 180
+                            && preset.description != null && !preset.description.isEmpty(),
+                    "preset " + preset.id + " defines a supported real row height and design description");
         }
         check(layouts.size() >= 20, "presets contain distinct layouts and geometry");
+        check(palettes.size() >= 10 && shapes.size() >= 8
+                        && typefaces.size() >= 3 && surfaces.size() >= 5,
+                "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
         check(SoulKeysModeLinePresets.find("phosphor") != null
                         && SoulKeysModeLinePresets.find("developer-hud") != null
                         && SoulKeysModeLinePresets.find("command-flow") != null
@@ -225,7 +240,8 @@ final class SoulKeysModeLineTest {
             int renderable = 0;
             int previousOrderIndex = -1;
             for (SoulKeysModeLine.Component component : display.components()) {
-                check(config.isVisible(component.id),
+                check(component.id == SoulKeysModeLine.ComponentId.LANGUAGE
+                                || config.isVisible(component.id),
                         "preset " + preset.id + " must not render hidden component " + component.id);
                 int orderIndex = config.order().indexOf(component.id);
                 check(orderIndex > previousOrderIndex,
@@ -249,6 +265,52 @@ final class SoulKeysModeLineTest {
         }
     }
 
+    private static void testIndividualComponentKeyLayout() {
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
+        SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
+                "⌘", "ACTIVE", "TEXT", "Ln 12 · Col 4", "C-x f  ·  C-x u")
+                .with(SoulKeysModeLine.ComponentId.ENGINE, "READLINE")
+                .with(SoulKeysModeLine.ComponentId.LAYOUT, "TERMINAL")
+                .with(SoulKeysModeLine.ComponentId.SELECTION, "MARK")
+                .with(SoulKeysModeLine.ComponentId.SEARCH, "SEARCH")
+                .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
+                .with(SoulKeysModeLine.ComponentId.MODIFIERS, "CTRL")
+                .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
+                .withConfiguration(config);
+        SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
+                display, config, 420, 1.0f, 100, 4);
+        check(layout.entries().size() > 1
+                        && layout.find(SoulKeysModeLine.ComponentId.LANGUAGE) != null,
+                "the mode line is built from multiple component keys and pins the globe key");
+        int previousRight = -1;
+        for (SoulKeysModeLineLayout.Entry entry : layout.entries()) {
+            check(entry.width > 0 && entry.x >= 0
+                            && entry.x + entry.width <= layout.startX + layout.rowWidth,
+                    "component key bounds fit inside the mode-line row");
+            check(entry.x >= previousRight,
+                    "independent component key hit regions never overlap");
+            previousRight = entry.x + entry.width + entry.gap;
+        }
+        check(layout.entries().get(layout.entries().size() - 1).componentId
+                        == SoulKeysModeLine.ComponentId.LANGUAGE,
+                "the globe remains the final pinned component key");
+
+        SoulKeysModeLineConfig narrowConfig = config.withVisibility(
+                SoulKeysModeLine.ComponentId.DETAIL, false);
+        SoulKeysModeLineLayout.Result narrow = SoulKeysModeLineLayout.arrange(
+                display, narrowConfig, 280, 1.0f, 82, 3);
+        check(narrow.find(SoulKeysModeLine.ComponentId.LANGUAGE) != null
+                        && narrow.find(SoulKeysModeLine.ComponentId.DETAIL) == null,
+                "hidden components are removed while the fixed globe remains present");
+        int narrowEnd = 0;
+        for (SoulKeysModeLineLayout.Entry entry : narrow.entries()) {
+            check(entry.x >= narrowEnd, "narrow component touch regions remain disjoint");
+            narrowEnd = entry.x + entry.width + entry.gap;
+        }
+        check(narrowEnd <= narrow.startX + narrow.rowWidth + narrow.gap,
+                "narrow layout never extends beyond the configured row width");
+    }
+
     private static void testActionRegistry() {
         SoulKeysModeLine.ComponentId brand = SoulKeysModeLine.ComponentId.BRAND;
         SoulKeysModeLine.ComponentId engine = SoulKeysModeLine.ComponentId.ENGINE;
@@ -265,12 +327,17 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineActions.defaultFor(engine)
                                 == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
                         && SoulKeysModeLineActions.defaultFor(layout)
-                                == SoulKeysModeLineActions.Action.OPEN_LAYOUT_SETTINGS,
-                "brand, engine and layout components have useful built-in tap actions");
+                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
+                        && SoulKeysModeLineActions.defaultFor(status)
+                                == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
+                        && SoulKeysModeLineActions.defaultFor(
+                                SoulKeysModeLine.ComponentId.CUSTOM)
+                                == SoulKeysModeLineActions.Action.OPEN_MODE_LINE_SETTINGS,
+                "visible component keys have useful, real built-in actions");
         check(SoulKeysModeLineActions.actionFor("", engine)
                         == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
                         && SoulKeysModeLineActions.actionFor("", status)
-                                == SoulKeysModeLineActions.Action.NONE,
+                                == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS,
                 "components fall back to their built-in action when no override is stored");
 
         String configured = SoulKeysModeLineActions.withAction("",
@@ -309,6 +376,8 @@ final class SoulKeysModeLineTest {
                 "storage normalization rejects invalid IDs and reserved component actions");
         check(SoulKeysModeLineActions.Action.fromStorage("switch_engine")
                         == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                        && SoulKeysModeLineActions.Action.fromStorage("toggle_layout")
+                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
                         && SoulKeysModeLineActions.Action.fromStorage("not-an-action") == null,
                 "action identifiers are stable and unknown values fail closed");
 
