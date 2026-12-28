@@ -17,7 +17,8 @@ final class SoulKeysMotionDemoRenderer {
     }
 
     void draw(Canvas canvas, String theme, float width, float height,
-            String kind, String style, float progress, String keyClass, String keyLabel) {
+            String kind, String style, float progress,
+            SoulKeysKeyStyleOverrides.Style keyStyle, String keyClass, String keyLabel) {
         int deck = SoulKeysTheme.keyboardBackground(theme);
         canvas.drawColor(deck);
         backgroundPaint.setStyle(Paint.Style.STROKE);
@@ -35,7 +36,7 @@ final class SoulKeysMotionDemoRenderer {
         boolean press = "soulkeys_press_animation".equals(kind);
         if (popup) interactions.drawPopup(canvas, theme, width, height, style, progress);
         else if (press) interactions.drawPress(canvas, theme, width, height,
-                style, progress, keyClass, keyLabel);
+                style, progress, keyStyle, keyClass, keyLabel);
         else transitions.draw(canvas, theme, width, height, fn, shift, style, progress);
     }
 }
