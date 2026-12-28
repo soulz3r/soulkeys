@@ -13,6 +13,7 @@ final class SoulKeysInteractionMotionTest {
         verifyPopupFrames();
         verifyEasingCurves();
         verifyReusableFrames();
+        verifyReducedMotion();
         verifyInputClamping();
     }
 
@@ -111,6 +112,17 @@ final class SoulKeysInteractionMotionTest {
         check(exit == reusable, "popup exit evaluation must reuse the supplied frame");
         check(SoulKeysInteractionMotion.reusableFrame() == reusable,
                 "the UI thread reusable frame must keep a stable identity");
+    }
+
+    private static void verifyReducedMotion() {
+        check(!SoulKeysInteractionMotion.isAnimationEnabled("spring", true),
+                "reduced motion must disable an otherwise valid animation");
+        check(!SoulKeysInteractionMotion.isAnimationEnabled("off", false),
+                "off must disable animation");
+        check(!SoulKeysInteractionMotion.isAnimationEnabled(null, false),
+                "missing style must not enable animation");
+        check(SoulKeysInteractionMotion.isAnimationEnabled("spring", false),
+                "normal motion must preserve valid styles");
     }
 
     private static void verifyInputClamping() {
