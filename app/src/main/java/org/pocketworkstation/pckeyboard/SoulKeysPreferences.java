@@ -150,6 +150,9 @@ public final class SoulKeysPreferences {
                         SoulKeysModeLinePresets.BORDER_KEY, 1) == 1)) {
             editor.putInt(SoulKeysModeLinePresets.BORDER_KEY, 0);
         }
+        if (!preferences.contains(SoulKeysModeLinePresets.BORDER_SCOPE_KEY)) {
+            editor.putString(SoulKeysModeLinePresets.BORDER_SCOPE_KEY, "none");
+        }
         if (!preferences.contains(SoulKeysModeLinePresets.STYLE_KEY)
                 || (oldPhosphorDefaults && ("glass".equals(readString(
                         preferences, SoulKeysModeLinePresets.STYLE_KEY))
