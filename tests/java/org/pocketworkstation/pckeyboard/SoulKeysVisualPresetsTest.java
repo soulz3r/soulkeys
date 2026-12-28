@@ -24,6 +24,8 @@ final class SoulKeysVisualPresetsTest {
         verifyUnique(motions);
 
         for (SoulKeysVisualPresets.KeyAppearance preset : keys) {
+            check(SoulKeysTheme.isValid(preset.theme),
+                    "key preset must reference a valid theme: " + preset.id);
             check(preset.fillOpacity >= 0 && preset.fillOpacity <= 100,
                     "key fill opacity must remain normalized");
             check(preset.radius >= 0 && preset.radius <= 24,
