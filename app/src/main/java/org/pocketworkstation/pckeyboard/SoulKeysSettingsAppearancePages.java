@@ -127,7 +127,7 @@ final class SoulKeysSettingsAppearancePages {
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                rowParams.topMargin = host.dp(7);
+                rowParams.topMargin = host.dp(8);
                 parent.addView(row, rowParams);
             }
 
@@ -139,8 +139,8 @@ final class SoulKeysSettingsAppearancePages {
             tile.setMaxLines(3);
             tile.setHorizontallyScrolling(false);
             tile.setIncludeFontPadding(true);
-            tile.setMinHeight(host.dp(58));
-            tile.setMinimumHeight(host.dp(58));
+            tile.setMinHeight(host.dp(56));
+            tile.setMinimumHeight(host.dp(56));
             tile.setPadding(host.dp(5), host.dp(6), host.dp(5), host.dp(6));
             tile.setText(palette[1] + (selected ? "\n✓ Selected" : ""));
             host.styleSettingsButton(tile,
@@ -176,8 +176,8 @@ final class SoulKeysSettingsAppearancePages {
 
             LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-            tileParams.leftMargin = host.dp(3);
-            tileParams.rightMargin = host.dp(3);
+            tileParams.leftMargin = host.dp(4);
+            tileParams.rightMargin = host.dp(4);
             row.addView(tile, tileParams);
             column = (column + 1) % 2;
         }
