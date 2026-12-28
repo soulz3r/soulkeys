@@ -52,12 +52,21 @@ for marker in (
     "display.alignment",
     "contentLeft + alignmentOffset",
     "globeCenterX",
+    "The globe is a fixed action, independent of the optional language label.",
     "canvas.drawCircle(globeCenterX",
     "canvas.drawOval",
     "panel.right - 12.0f * unit",
 ):
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
+globe_start = renderer_source.find("Paint globePaint =")
+globe_end = renderer_source.find("canvas.restore();", globe_start + 1)
+globe_source = renderer_source[max(0, globe_start - 160):globe_end] if (
+    globe_start >= 0 and globe_end > globe_start) else ""
+if (not globe_source or "if (language != null)" in globe_source
+        or "The globe is a fixed action" not in globe_source):
+    sys.exit("The globe must render independently from the optional language label.")
+
 mode_line_dispatch = renderer_source.find("drawSoulKeysModeLine(canvas")
 ordinary_key_render = renderer_source.find("boolean shouldDrawIcon = true;")
 if (mode_line_dispatch < 0 or ordinary_key_render < mode_line_dispatch
@@ -142,9 +151,11 @@ for marker in (
     "soulKeysModeLineSuggestions",
     "key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE",
     "key.soulKeysModeLineDisplay = display",
+    "private long mSoulKeysModeLinePressTime = 0L;",
+    "mSoulKeysModeLinePressTime = android.os.SystemClock.uptimeMillis();",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "SoulKeysModeLine.ComponentId.CUSTOM",
-    'key.label = "Editor status.',
+    'key.label = "Mode-line controls. Tap globe to open SoulKeys settings; hold to open the Android keyboard picker.",
     "scheduleSoulKeysPrefixExpiry",
     "KEYCODE_MODE_LINE",
     "KEYCODE_CHARACTER_PANEL",
