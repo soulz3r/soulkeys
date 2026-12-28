@@ -601,6 +601,8 @@ final class SoulKeysSettingsAppearancePages {
                 new String[] {"System", "Sans", "Serif", "Mono"},
                 host.prefs.getString("soulkeys_key_font", "system"));
 
+        addOverrideSlider(classStyle, selected, null, "fillOpacity", 0, 100,
+                host.prefs.getInt("soulkeys_key_fill_opacity", 100), "%");
         addOverrideSlider(classStyle, selected, null, "radius", 0, 24,
                 host.prefs.getInt("soulkeys_key_radius", 10), " dp");
         addOverrideSlider(classStyle, selected, null, "borderWidth", 0, 4,
@@ -686,6 +688,9 @@ final class SoulKeysSettingsAppearancePages {
                     new String[] {"System", "Sans", "Serif", "Mono"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, selected, "font",
                             host.prefs.getString("soulkeys_key_font", "system")));
+            addOverrideSlider(keyStyle, null, keyLabel, "fillOpacity", 0, 100,
+                    SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "fillOpacity",
+                            host.prefs.getInt("soulkeys_key_fill_opacity", 100)), "%");
             addOverrideSlider(keyStyle, null, keyLabel, "radius", 0, 24,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, selected, "radius",
                             host.prefs.getInt("soulkeys_key_radius", 10)), " dp");
