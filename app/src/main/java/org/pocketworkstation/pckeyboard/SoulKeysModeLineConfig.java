@@ -130,7 +130,9 @@ public final class SoulKeysModeLineConfig {
         removeDuplicates(center, assigned);
         removeDuplicates(right, assigned);
         for (SoulKeysModeLine.ComponentId id : COMPONENTS) {
-            if (!assigned.contains(id)) left.add(id);
+            if (!assigned.contains(id)) {
+                listFor(legacyRegion(id), left, center, right).add(id);
+            }
         }
 
         HashSet<SoulKeysModeLine.ComponentId> visible =

@@ -141,8 +141,12 @@ final class SoulKeysModeLineTest {
                         && "hello".equals(restored.customText()),
                 "section parser removes duplicate component IDs and clamps density");
         check(restored.right().size() == 2
-                        && restored.actionsStorage().contains("language:cycle_language"),
-                "missing actions are restored to safe defaults");
+                        && restored.actionsStorage().contains("language:open_settings")
+                        && restored.region(SoulKeysModeLine.ComponentId.PREFIX)
+                                == SoulKeysModeLineConfig.Region.CENTER
+                        && restored.region(SoulKeysModeLine.ComponentId.LANGUAGE)
+                                == SoulKeysModeLineConfig.Region.RIGHT,
+                "missing actions and component IDs are restored to safe defaults and semantic regions");
     }
 
     private static void testLegacyMigration() {
