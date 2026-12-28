@@ -53,20 +53,13 @@
         Keyboard keyboard = view.getKeyboard();
         if (keyboard == null) return -1;
         float density = getResources().getDisplayMetrics().density;
-        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-        float widthRatio = Math.max(0.60f, Math.min(1.0f,
-                preferences.getInt("soulkeys_mode_line_width", 100) / 100.0f));
-        float viewOffsetX = view.getPaddingLeft();
         for (Keyboard.Key key : keyboard.getKeys()) {
-            if (key.codes == null || key.codes.length == 0
-                    || key.codes[0] != SoulKeysModes.KEYCODE_MODE_LINE) continue;
-            float panelWidth = Math.max(0.0f, (key.width - 4.0f * density) * widthRatio);
-            float panelLeft = key.x + viewOffsetX
-                    + (key.width - panelWidth) * 0.5f;
-            float contentLeft = panelLeft + 9.0f * density;
-            float right = panelLeft + panelWidth - 47.3f * density;
-            float left = contentLeft + Math.max(0.0f, right - contentLeft) * 0.54f;
-            if (right <= left || x < left || x >= right) return -1;
+            if (key.soulKeysModeLineComponentId
+                    != SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    || key.width <= 0 || key.height <= 0) continue;
+            float left = key.x + view.getPaddingLeft();
+            float right = left + key.width;
+            if (x < left || x >= right) return -1;
             float chipGap = 2.0f * density;
             while (shown > 1
                     && (right - left - chipGap * (shown - 1)) / shown
@@ -74,12 +67,11 @@
                 shown--;
             }
             float chipWidth = (right - left - chipGap * (shown - 1)) / shown;
-            if (chipWidth < 18.0f * density) return -1;
+            if (chipWidth < 1.0f) return -1;
             float offset = x - left;
             int index = (int) (offset / (chipWidth + chipGap));
             if (index < 0 || index >= shown) return -1;
-            float withinChip = offset - index * (chipWidth + chipGap);
-            return withinChip <= chipWidth ? index : -1;
+            return offset - index * (chipWidth + chipGap) <= chipWidth ? index : -1;
         }
         return -1;
     }
