@@ -51,6 +51,7 @@ activity_source = activity_path.read_text(encoding="utf-8")
 ui_components_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
 ui_components_source = ui_components_path.read_text(encoding="utf-8")
 
+if settings_source.count("new Button(this)") + settings_source.count("new Button(host)") != 7:
     sys.exit("Every Settings button must be included in shared palette styling.")
 
 for marker in (
