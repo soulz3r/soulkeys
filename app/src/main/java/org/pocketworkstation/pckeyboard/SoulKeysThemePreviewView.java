@@ -63,14 +63,6 @@ final class SoulKeysThemePreviewView extends View {
         return host.previewIntegerSetting(key, fallback);
     }
 
-    private int parseColor(String key, int fallback) {
-        try {
-            return Color.parseColor(host.settingsPreferences().getString(key, ""));
-        } catch (RuntimeException ignored) {
-            return fallback;
-        }
-    }
-
     private int blend(int from, int to, float amount) {
         float p = Math.max(0.0f, Math.min(1.0f, amount));
         return Color.rgb(
@@ -85,12 +77,6 @@ final class SoulKeysThemePreviewView extends View {
         return key.codes[0] < 0;
     }
 
-    private float radiusFor(String shape, float width, float height, float configured) {
-        if ("square".equals(shape)) return 0.0f;
-        if ("pill".equals(shape)) return Math.min(width, height) * 0.5f;
-        return configured;
-    }
-
     private Typeface keyTypeface(String font, String weight) {
         String family = "monospace".equals(font) ? "monospace"
                 : ("serif".equals(font) ? "serif"
@@ -100,14 +86,6 @@ final class SoulKeysThemePreviewView extends View {
             return Typeface.create("sans-serif-medium", Typeface.NORMAL);
         }
         return Typeface.create(family, style);
-    }
-
-    private int keySurface(String theme, Keyboard.Key key, boolean function,
-            int base, int functionColor, int customFill, String fillMode, int functionTint) {
-        if ("accent".equals(fillMode)) return SoulKeysTheme.accent(theme);
-        if ("function".equals(fillMode)) return functionColor;
-        if ("custom".equals(fillMode)) return customFill;
-        return function ? blend(base, functionColor, functionTint / 100.0f) : base;
     }
 
     @Override
@@ -142,34 +120,10 @@ final class SoulKeysThemePreviewView extends View {
         int functionColor = SoulKeysTheme.functionBackground(theme);
         int pressed = SoulKeysTheme.pressedBackground(theme);
         int accent = SoulKeysTheme.accent(theme);
-        String fillMode = host.settingsPreferences().getString("soulkeys_key_fill", "theme");
-        int customFill = parseColor("soulkeys_key_fill_custom_color", base);
         int functionTint = Math.max(0, Math.min(100,
                 previewInt("soulkeys_function_key_tint", 100)));
-        int borderWidth = Math.max(0, Math.min(3,
-                previewInt("soulkeys_key_border_width", 0)));
-        int radius = Math.max(0, Math.min(24,
-                previewInt("soulkeys_key_radius", 10)));
         int gap = Math.max(0, Math.min(8,
                 previewInt("soulkeys_key_gap", 2)));
-        int shadow = Math.max(0, Math.min(12,
-                previewInt("soulkeys_key_shadow", 0)));
-        int labelScale = Math.max(60, Math.min(150,
-                previewInt("soulkeys_key_label_scale", 100)));
-        String shape = host.settingsPreferences().getString("soulkeys_key_shape", "rounded");
-        String font = host.settingsPreferences().getString("soulkeys_key_font", "system");
-        String weight = host.settingsPreferences().getString("soulkeys_key_label_weight", "medium");
-        String labelColorMode = host.settingsPreferences().getString("soulkeys_key_label_color", "theme");
-        String alignment = host.settingsPreferences().getString("soulkeys_key_label_alignment", "center");
-        int labelColor = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
-        if ("accent".equals(labelColorMode)) labelColor = accent;
-        else if ("muted".equals(labelColorMode)) {
-            labelColor = SoulKeysTheme.hint(theme, SoulKeysSettingsActivity.FALLBACK_MUTED);
-        } else if ("custom".equals(labelColorMode)) {
-            labelColor = parseColor("soulkeys_key_label_custom_color", labelColor);
-        }
-        int labelOpacity = Math.max(0, Math.min(100,
-                previewInt("soulkeys_key_label_opacity", 100)));
         int labelOffsetY = Math.max(-16, Math.min(16,
                 previewInt("soulkeys_key_label_offset_y", 0)));
         boolean primaryLabelsVisible = host.settingsPreferences().getBoolean(
@@ -178,7 +132,6 @@ final class SoulKeysThemePreviewView extends View {
                 "soulkeys_hint_visible", true);
         int hintOpacity = Math.max(10, Math.min(100,
                 previewInt("soulkeys_hint_opacity", 75)));
-        float configuredRadius = host.dp(radius);
         float keyInset = host.dp(gap * 0.5f);
         float border = host.dp(borderWidth);
         float modelDensity = getResources().getDisplayMetrics().density;
@@ -211,8 +164,10 @@ final class SoulKeysThemePreviewView extends View {
             float verticalPadding = host.dp(keyStyle.paddingY);
             bounds.inset(horizontalPadding, verticalPadding);
             if (bounds.width() <= 1.0f || bounds.height() <= 1.0f) continue;
-            float keyRadius = radiusFor(keyStyle.shape, bounds.width(), bounds.height(),
-                    host.dp(keyStyle.radius));
+            float keyRadius = "square".equals(keyStyle.shape) ? 0.0f
+                    : ("pill".equals(keyStyle.shape)
+                            ? Math.min(bounds.width(), bounds.height()) * 0.5f
+                            : host.dp(keyStyle.radius));
 
             if (keyStyle.shadow > 0) {
                 RectF shadowBounds = new RectF(bounds);
