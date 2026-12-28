@@ -68,11 +68,11 @@ final class SoulKeysSettingsAppearancePages {
     }
 
     void addAppearancePreview(LinearLayout root) {
-        LinearLayout previewCard = host.section(root, "LIVE KEYBOARD",
-                "Changes appear here immediately, using the same palette and key geometry as the keyboard.");
+        LinearLayout previewCard = host.section(root, "LIVE KEYBOARD LAYOUT",
+                "Uses the active Standard or Terminal seven-row keyboard layout and applies current key appearance settings.");
         host.themePreviewView = new SoulKeysThemePreviewView(host);
         host.themePreviewView.setContentDescription(
-                "Live six-row keyboard preview using the selected palette, keycap geometry and label styling.");
+                "Live preview rendered from the selected seven-row Standard or Terminal keyboard layout, using current palette, keycap geometry and label styling.");
         previewCard.addView(host.themePreviewView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(158)));
         host.pinPagePreview(previewCard);
