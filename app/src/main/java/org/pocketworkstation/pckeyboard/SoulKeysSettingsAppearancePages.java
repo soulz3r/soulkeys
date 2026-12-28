@@ -333,6 +333,8 @@ final class SoulKeysSettingsAppearancePages {
                     view -> applyAppearancePreset("terminal")),
                     new LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+            addKeyAppearancePresetGrid(root);
+            addCompletePresetGrid(root);
             LinearLayout custom = host.section(root, "CUSTOM PALETTE",
                     "Create a local seven-color palette for the keyboard deck, keycaps and labels.");
             custom.addView(host.action("Edit custom palette", true,
@@ -452,6 +454,64 @@ final class SoulKeysSettingsAppearancePages {
                     -12, 12, 0, " dp");
         }
         host.addResetButton(root, page);
+    }
+
+    private void addKeyAppearancePresetGrid(LinearLayout root) {
+        LinearLayout section = host.section(root, "KEY APPEARANCE PRESETS",
+                "These change global key styling only. Class and individual-key overrides remain intact.");
+        LinearLayout row = null;
+        int column = 0;
+        for (SoulKeysVisualPresets.KeyAppearance preset : SoulKeysVisualPresets.keyAppearances()) {
+            if (column == 0) {
+                row = host.row();
+                section.addView(row, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            Button button = host.action(preset.label, false, view -> {
+                SoulKeysVisualPresetApplier.applyKeyAppearance(host.prefs, preset);
+                if (host.themePreviewView != null) host.themePreviewView.invalidate();
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS);
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(46), 1.0f);
+            params.leftMargin = host.dp(4);
+            params.rightMargin = host.dp(4);
+            params.topMargin = host.dp(6);
+            row.addView(button, params);
+            column = (column + 1) % 2;
+        }
+        if (column == 1 && row != null) {
+            row.addView(new View(host), new LinearLayout.LayoutParams(
+                    0, host.dp(46), 1.0f));
+        }
+    }
+
+    private void addCompletePresetGrid(LinearLayout root) {
+        LinearLayout section = host.section(root, "COMPLETE KEYBOARD PRESETS",
+                "Apply a coordinated key appearance, keypress response, popup surface and popup motion set.");
+        LinearLayout row = null;
+        int column = 0;
+        for (SoulKeysVisualPresets.Complete preset : SoulKeysVisualPresets.complete()) {
+            if (column == 0) {
+                row = host.row();
+                section.addView(row, new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            Button button = host.action(preset.label, true, view -> {
+                SoulKeysVisualPresetApplier.applyComplete(host.prefs, preset);
+                if (host.themePreviewView != null) host.themePreviewView.invalidate();
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS);
+            });
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, host.dp(46), 1.0f);
+            params.leftMargin = host.dp(4);
+            params.rightMargin = host.dp(4);
+            params.topMargin = host.dp(6);
+            row.addView(button, params);
+            column = (column + 1) % 2;
+        }
+        if (column == 1 && row != null) {
+            row.addView(new View(host), new LinearLayout.LayoutParams(
+                    0, host.dp(46), 1.0f));
+        }
     }
 
     void applyAppearancePreset(String preset) {
