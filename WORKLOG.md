@@ -3,12 +3,12 @@
 ## Current checkpoint
 
 - State: active roadmap, returned to the user's requested branch
-- Authorized branch: `0.0.8.7`
+- Authorized branch: `0.0.8.8`
 - Public version: `0.0.8.7`
 - Public version ceiling: `0.1.0`
 - Original requested work window: 2026-12-28 00:25:44 to 12:25:44 +06:00
 - Current task: `0.1.0-01` baseline and architecture audit
-- Next action: continue auditing the baseline on `0.0.8.7`, then implement roadmap tasks in dependency order
+- Next action: continue the roadmap on `0.0.8.8`, then implement roadmap tasks in dependency order
 
 ## 2026-12-28 12:14 +06:00 — returned to 0.0.8.7
 
