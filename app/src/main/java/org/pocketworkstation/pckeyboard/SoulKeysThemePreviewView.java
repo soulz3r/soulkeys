@@ -133,7 +133,6 @@ final class SoulKeysThemePreviewView extends View {
         int hintOpacity = Math.max(10, Math.min(100,
                 previewInt("soulkeys_hint_opacity", 75)));
         float keyInset = host.dp(gap * 0.5f);
-        float border = host.dp(borderWidth);
         float textSize = host.dp(18.0f);
         RectF bounds = new RectF();
 
