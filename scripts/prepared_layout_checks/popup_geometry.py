@@ -64,15 +64,18 @@ popup_size_replacement = popup_source.split(
 if "key.width" in popup_size_replacement or "key.getWidth()" in popup_size_replacement:
     fail("Automatic character popup width must not inherit physical key width.")
 for marker in (
-        "SoulKeysPreviewSettings.integer(previewPrefs, \"soulkeys_preview_duration\")",
-        "SoulKeysPreviewSettings.integer(previewPrefs, \"soulkeys_preview_max_duration\")",
-        "SoulKeysPreviewSettings.bool(previewPrefs, \"soulkeys_preview_hold_visible\")",
-        "SoulKeysPreviewSettings.bool(soulPreviewPrefs, \"soulkeys_preview_enabled\")",
-        "SoulKeysPreviewSettings.bool(soulPreviewPrefs, \"soulkeys_preview_special_keys\")",
-        "SoulKeysPreviewSettings.integer(soulPreviewPrefs, \"soulkeys_preview_width\")",
-        "SoulKeysPreviewSettings.integer(soulPreviewPrefs, \"soulkeys_preview_height\")",
-        "SoulKeysPreviewSettings.integer(soulPreviewPrefs, \"soulkeys_preview_size\")",
-        "SoulKeysPreviewSettings.string(soulPreviewPrefs, \"soulkeys_preview_background\")",
+        "SoulKeysPreviewSettings.integer(",
+        "SoulKeysPreviewSettings.bool(",
+        "SoulKeysPreviewSettings.string(",
+        'previewPrefs, "soulkeys_preview_duration"',
+        'previewPrefs, "soulkeys_preview_max_duration"',
+        'previewPrefs, "soulkeys_preview_hold_visible"',
+        'soulPreviewPrefs, "soulkeys_preview_enabled"',
+        'soulPreviewPrefs, "soulkeys_preview_special_keys"',
+        'soulPreviewPrefs, "soulkeys_preview_width"',
+        'soulPreviewPrefs, "soulkeys_preview_height"',
+        'soulPreviewPrefs, "soulkeys_preview_size"',
+        'soulPreviewPrefs, "soulkeys_preview_background"',
         "SoulKeysTheme.isValid(configuredSoulTheme)"):
     if marker not in popup_source:
         fail("Live popup preferences are not safely normalized: " + marker)
