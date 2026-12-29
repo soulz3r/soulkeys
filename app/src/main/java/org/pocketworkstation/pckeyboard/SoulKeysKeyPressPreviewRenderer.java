@@ -163,7 +163,19 @@ final class SoulKeysKeyPressPreviewRenderer {
     private static String previewLabel(String keyClass, String keyLabel) {
         if (keyLabel != null && !keyLabel.trim().isEmpty()) {
             String value = keyLabel.trim();
-            if (value.startsWith("code:")) return "KEY";
+            if (value.startsWith("code:")) {
+                try {
+                    int code = Integer.parseInt(value.substring(5).trim());
+                    if (code == 10 || code == 13) return "↵";
+                    if (code == 32) return "Space";
+                    if (code == -1) return "⇧";
+                    if (code > 0 && Character.isValidCodePoint(code)
+                            && !Character.isISOControl(code)) {
+                        return new String(Character.toChars(code));
+                    }
+                } catch (NumberFormatException ignored) { }
+                return "KEY";
+            }
             return value.length() > 8 ? value.substring(0, 8) : value;
         }
         if ("space".equals(keyClass)) return "Space";
