@@ -16,8 +16,7 @@ public final class SoulKeysPreviewSettings {
         "soulkeys_preview_shape",
         "soulkeys_preview_position", "soulkeys_preview_entry_animation",
         "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
-        "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
-        "soulkeys_hint_font"
+        "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction"
     };
     public static final String[] INTEGER_KEYS = {
         "soulkeys_preview_radius", "soulkeys_preview_padding", "soulkeys_preview_border_width",
@@ -27,8 +26,7 @@ public final class SoulKeysPreviewSettings {
         "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
         "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
         "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
-        "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
-        "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"
+        "soulkeys_preview_shadow"
     };
     public static final String[] BOOLEAN_KEYS = {
         "soulkeys_preview_enabled", "soulkeys_preview_special_keys",
@@ -44,7 +42,6 @@ public final class SoulKeysPreviewSettings {
     }
 
     private static String defaultString(String key, SharedPreferences p) {
-        if ("soulkeys_hint_font".equals(key)) return "system";
         if ("soulkeys_preview_font".equals(key)) return "system";
         if ("soulkeys_preview_weight".equals(key)) return "medium";
         if ("soulkeys_preview_text_color".equals(key)) return "accent";
@@ -102,8 +99,6 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_movement_intensity".equals(key)) return 100;
         if ("soulkeys_preview_scale_intensity".equals(key)) return 100;
         if ("soulkeys_preview_shadow".equals(key)) return 0;
-        if ("soulkeys_hint_scale".equals(key)) return 100;
-        if ("soulkeys_hint_opacity".equals(key)) return 75;
         return 0;
     }
 
@@ -189,10 +184,6 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_movement_intensity".equals(key)) return clamp(value, 0, 200);
         if ("soulkeys_preview_scale_intensity".equals(key)) return clamp(value, 0, 150);
         if ("soulkeys_preview_shadow".equals(key)) return clamp(value, 0, 12);
-        if ("soulkeys_hint_scale".equals(key)) return clamp(value, 60, 140);
-        if ("soulkeys_hint_opacity".equals(key)) return clamp(value, 10, 100);
-        if ("soulkeys_hint_offset_x".equals(key)
-                || "soulkeys_hint_offset_y".equals(key)) return clamp(value, -12, 12);
         return defaultInt(key);
     }
 
