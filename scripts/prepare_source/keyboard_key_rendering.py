@@ -210,6 +210,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             }
             if (soulPressFrame != null && (soulPressFrame.glow > 0.001f
                     || soulPressFrame.ripple > 0.001f)) {
+                canvas.save();
+                canvas.clipRect(0.0f, 0.0f, key.width, key.height);
                 soulKeyPulsePaint.setColor(soulKeyPressColor);
                 int glowPasses = soulPressFrame.glow > 0.62f ? 3 : 1;
                 for (int glowPass = 0; glowPass < glowPasses; glowPass++) {
@@ -231,6 +233,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                             soulKeyDrawRadius + soulDensity + spread,
                             soulKeyDrawRadius + soulDensity + spread, soulKeyPulsePaint);
                 }
+                canvas.restore();
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
             soulKeyBackgroundPaint.setAlpha(Math.max(0, Math.min(255,
