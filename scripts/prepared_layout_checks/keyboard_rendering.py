@@ -137,7 +137,7 @@ for marker in (
     "mKeys.addAll(modeLineKeys);",
     "mShiftKeyIndex = mKeys.indexOf(mShiftKey);",
     "mLayoutRows++;",
-    "mTotalHeight = mKeyboardHeight + mSoulKeysModeLineRowExtent;",
+    "? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight",
 ):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
