@@ -51,7 +51,8 @@ for marker in (
         "final String inheritedKeyClass = resolvedKeyClass == null ? selected : resolvedKeyClass",
         "classString(host.prefs, inheritedKeyClass",
         "addPressAnimationControls(keyStyle, null, keyLabel, inheritedKeyClass)",
-        "host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel)"):
+        "addKeyStylePreview(root, inheritedKeyClass, keyLabel)",
+        "host.motionPreview.playKeyStyle(keyClass, keyLabel)"):
     if marker not in key_style_pages_source:
         sys.exit("Key customization controls are not immediately discoverable: " + marker)
 
