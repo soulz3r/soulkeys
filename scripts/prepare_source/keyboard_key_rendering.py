@@ -109,12 +109,12 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);
             boolean soulKeyPressed = false;
             boolean soulKeyChecked = false;
-            boolean soulKeyFunction = false;
             for (int state : drawableState) {
                 if (state == android.R.attr.state_pressed) soulKeyPressed = true;
                 else if (state == android.R.attr.state_checked) soulKeyChecked = true;
-                else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
+            boolean soulKeyFunction = key.modifier || key.sticky || key.repeatable
+                    || (key.codes != null && key.codes.length > 0 && key.codes[0] < 0);
             final String soulKeyPressAnimation = soulKeyStyle.pressAnimation;
             final float soulPressIntensity = Math.max(0.0f,
                     Math.min(2.0f, soulKeyStyle.pressIntensity / 100.0f));
