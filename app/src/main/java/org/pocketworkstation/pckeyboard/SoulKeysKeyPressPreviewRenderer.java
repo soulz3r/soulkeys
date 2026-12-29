@@ -153,7 +153,7 @@ final class SoulKeysKeyPressPreviewRenderer {
             }
         }
 
-        String labelText = previewLabel(keyClass, keyLabel);
+        String labelText = SoulKeysKeyboardPreviewModel.previewLabel(keyClass, keyLabel);
         String family = "monospace".equals(keyStyle.font) ? "monospace"
                 : ("serif".equals(keyStyle.font) ? "serif"
                         : ("sans".equals(keyStyle.font) ? "sans-serif" : "sans-serif-medium"));
@@ -193,32 +193,6 @@ final class SoulKeysKeyPressPreviewRenderer {
         String title = (keyClass == null ? "KEY" : keyClass.toUpperCase(java.util.Locale.ROOT))
                 + "  /  " + animation.toUpperCase(java.util.Locale.ROOT);
         canvas.drawText(title, width * 0.5f, height - host.dp(8), label);
-    }
-
-    private static String previewLabel(String keyClass, String keyLabel) {
-        if (keyLabel != null && !keyLabel.trim().isEmpty()) {
-            String value = keyLabel.trim();
-            if (value.startsWith("code:")) {
-                try {
-                    int code = Integer.parseInt(value.substring(5).trim());
-                    if (code == 10 || code == 13) return "↵";
-                    if (code == 32) return "Space";
-                    if (code == -1) return "⇧";
-                    if (code > 0 && Character.isValidCodePoint(code)
-                            && !Character.isISOControl(code)) {
-                        return new String(Character.toChars(code));
-                    }
-                } catch (NumberFormatException ignored) { }
-                return "KEY";
-            }
-            return value.length() > 8 ? value.substring(0, 8) : value;
-        }
-        if ("space".equals(keyClass)) return "Space";
-        if ("action".equals(keyClass)) return "↵";
-        if ("modifier".equals(keyClass)) return "Ctrl";
-        if ("utility".equals(keyClass)) return "Tab";
-        if ("symbol".equals(keyClass)) return "#";
-        return "Q";
     }
 
     private static float clamp(float value) {
