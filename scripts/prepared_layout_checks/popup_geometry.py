@@ -27,6 +27,12 @@ popup_layout_source = (
 preview_settings_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 ).read_text(encoding="utf-8")
+feedback_pages_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsFeedbackPages.java"
+).read_text(encoding="utf-8")
+motion_demo_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDemoView.java"
+).read_text(encoding="utf-8")
 
 popup_size_replacement = popup_source.split(
     'popup_dimensions_replacement = """', 1)[1].split('"""', 1)[0]
@@ -125,6 +131,37 @@ for marker in (
 
 if "autoPopupWidth" in popup_renderer_source or "host.dp(34) + popupPadding" in popup_renderer_source:
     fail("Motion Lab must not keep its old hard-coded popup width formula.")
+for marker in (
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_entry_duration\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_exit_duration\")",
+        "SoulKeysPreviewSettings.string(host.settingsPreferences(), \"soulkeys_preview_easing\")",
+        "centeredPopup",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_x\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_y\")"):
+    if marker not in popup_renderer_source:
+        fail("Motion Lab popup geometry/timing is not connected to the live settings: " + marker)
+if any(marker in popup_renderer_source for marker in (
+        '.getInt("soulkeys_preview_', '.getString("soulkeys_preview_',
+        '.getBoolean("soulkeys_preview_')):
+    fail("Motion Lab popup appearance must use typed, validated preference reads.")
+
+for marker in (
+        "SoulKeysPopupGeometry.resolveSize(",
+        "popupSize.paddingXPx", "popupSize.paddingYPx",
+        "SoulKeysPreviewSettings.borderColor(prefs, theme)",
+        'if ("custom".equals(colorMode))',
+        'if (!hasSurface && shadow == 0 && borderWidth == 0)',
+        "demo.setAlpha(1.0f)"):
+    if marker not in feedback_pages_source:
+        fail("Feedback popup sample does not match the live surface geometry: " + marker)
+if "demo.setAlpha(opacity / 100.0f)" in feedback_pages_source:
+    fail("Popup text opacity must not dim its border, surface shadow or whole view.")
+for marker in (
+        "SoulKeysPreviewSettings.integer(host.settingsPreferences(), \"soulkeys_preview_entry_duration\")",
+        "SoulKeysPreviewSettings.string(host.settingsPreferences(), \"soulkeys_preview_exit_animation\")"):
+    if marker not in motion_demo_source:
+        fail("Motion demo timing must use the typed popup settings schema: " + marker)
+
 if any(marker in popup_renderer_source for marker in (
         '.getInt("soulkeys_preview_', '.getString("soulkeys_preview_',
         '.getBoolean("soulkeys_preview_')):
