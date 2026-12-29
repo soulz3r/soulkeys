@@ -56,7 +56,7 @@ public final class SoulKeysKeyIdentity {
                 if (code == 32) return "space";
                 if (code == 10 || code == 13) return "action";
                 if (code == -1) return "modifier";
-                if (code < 0) return null;
+                if (code <= 0) return "utility";
                 if (code > 0 && Character.isValidCodePoint(code)) {
                     if (Character.isLetter(code)) return "letter";
                     if (!Character.isISOControl(code)) return "symbol";
