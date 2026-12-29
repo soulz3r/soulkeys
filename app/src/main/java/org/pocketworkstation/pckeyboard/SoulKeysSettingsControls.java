@@ -124,7 +124,8 @@ final class SoulKeysSettingsControls {
         SeekBar slider = new SeekBar(host);
         slider.setMax(max - min);
         slider.setMinimumHeight(host.dp(44));
-        int initial = Math.max(min, Math.min(max, host.prefs.getInt(key, fallback)));
+        int initial = Math.max(min, Math.min(max,
+                SoulKeysPreferences.getInt(host.prefs, key, fallback)));
         slider.setProgress(initial - min);
         slider.setProgressTintList(android.content.res.ColorStateList.valueOf(host.accentColor()));
         slider.setThumbTintList(android.content.res.ColorStateList.valueOf(host.accentColor()));
