@@ -126,6 +126,11 @@ public final class SoulKeysPopupGeometry {
         return Math.max(half, Math.min(maximum, Float.isNaN(center) ? half : center));
     }
 
+    private static float finiteNonNegative(float value) {
+        return Float.isNaN(value) || Float.isInfinite(value)
+                ? 0.0f : Math.max(0.0f, value);
+    }
+
     private static int dp(int value, float density) {
         return Math.max(0, Math.round(value * density));
     }
