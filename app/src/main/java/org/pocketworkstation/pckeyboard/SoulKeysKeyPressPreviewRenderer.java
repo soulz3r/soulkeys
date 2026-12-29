@@ -145,8 +145,8 @@ final class SoulKeysKeyPressPreviewRenderer {
                 pulseBounds.set(bounds);
                 float spread = (frame.glow * 2.4f + frame.ripple * 3.2f
                         + i * 1.25f) * intensity * density * geometryScale;
-                float effectInset = density * geometryScale + spread;
-                pulseBounds.inset(-effectInset, -effectInset);
+                pulseBounds.inset(-density * geometryScale - spread,
+                        -density * geometryScale - spread);
                 int effectOpacity = Math.max(0, Math.min(75, Math.round(150.0f
                         * Math.max(frame.glow, frame.ripple * 0.65f)
                         * intensity * (1.0f - i * 0.22f)) * 100 / 255));
