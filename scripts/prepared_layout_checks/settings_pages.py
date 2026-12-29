@@ -177,12 +177,26 @@ foundation_test_source = (
 ).read_text(encoding="utf-8")
 if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
     sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
+key_press_preview_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "horizontalPadding = Math.min(host.dp(keyStyle.paddingX)",
+        "verticalPadding = Math.min(host.dp(keyStyle.paddingY)",
+        "bounds.set(left + horizontalPadding, top + verticalPadding",
+        'if (code == 10 || code == 13) return "↵";',
+        'if (code == -1) return "⇧";'):
+    if marker not in key_press_preview_source:
+        sys.exit("Keypress preview is missing physical key geometry or code-label mapping: " + marker)
 if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" in key_style_pages_source:
     sys.exit("Key customization controls must not be displaced by the pinned full-keyboard preview.")
 for marker in (
         'getString("soulkeys_key_override_target", null)',
         "sampleKeyLabel(selected)",
-        'commonKeys = {"q", "a", "Enter", "Space", "Tab", "Shift"}',
+        'commonKeys = {"q", "a", "code:10", "Space", "Tab", "code:-1"}',
+        'commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"}',
+        'if ("modifier".equals(keyClass)) return "code:-1";',
+        'if ("action".equals(keyClass)) return "code:10";',
         '"KEY CLASS"',
         '"INDIVIDUAL KEY OVERRIDE"',
         '"Load individual key settings"',
