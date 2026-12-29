@@ -1,0 +1,110 @@
+name: Source and JVM validation
+
+on:
+  push:
+    branches: ['0.0.8.4', '0.0.8.5', '0.0.8.6', '0.0.8.7', '0.0.8.8', '0.0.8.9']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soulkeys-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Source preparation and host-JVM tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Validate branch and version
+        id: validate
+        # Expose the version-derived APK name so every branch uploads the correct build.
+        shell: bash
+        run: |
+          VERSION_NAME="$(scripts/version.sh --name)"
+          BUILD_REF="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-}}"
+          REPOSITORY_VERSION="$(cat VERSION)"
+          test "$VERSION_NAME" = "$REPOSITORY_VERSION"
+          bash scripts/check-build-ref.sh "$VERSION_NAME" "$BUILD_REF"
+          bash scripts/test-version.sh
+          printf 'apk_name=%s\n' "$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
+
+      - name: Validate shell and Python sources
+        run: |
+          bash -n setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/check-build-ref.sh scripts/test-version.sh scripts/test-foundation.sh scripts/test-local.sh scripts/smoke-settings-emulator.sh
+          python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py scripts/test-prepare-structure.py
+          python3 -m compileall -q scripts/prepare_source scripts/prepared_layout_checks
+          python3 scripts/test-prepare-structure.py
+
+      - name: Run host-JVM regression suite
+        run: bash scripts/test-foundation.sh
+
+      - name: Fetch pinned upstream source
+        run: ./setup.sh
+
+      - name: Prepare disposable application sources
+        run: |
+          rm -rf build/work
+          mkdir -p build/work
+          python3 scripts/prepare-source.py third_party/hackerskeyboard build/work com.soulz3r.soulkeys
+
+      - name: Verify prepared-source integration
+        run: python3 scripts/test-prepared-layout.py
+
+      - name: Install Android build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - name: Install pinned Android SDK components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Build debug-signed APK
+        run: ./build.sh --no-serve
+
+      - name: Verify APK and create checksum
+        run: |
+          set -euo pipefail
+          apk="build/$(scripts/version.sh --apk)"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" \
+            | grep -F "package: name='com.soulz3r.soulkeys' versionCode='$(scripts/version.sh --code)' versionName='$(scripts/version.sh --name)'"
+          python3 scripts/test-prepared-layout.py
+          apk_name="$(scripts/version.sh --apk)"
+          (cd build && sha256sum "$apk_name" > SHA256SUMS)
+          cat build/SHA256SUMS
+
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulkeys-${{ github.ref_name }}-${{ github.sha }}
+          path: |
+            build/${{ steps.validate.outputs.apk_name }}
+            build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

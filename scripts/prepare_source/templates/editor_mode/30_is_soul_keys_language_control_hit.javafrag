@@ -1,0 +1,99 @@
+    private String[] soulKeysModeLineSuggestions() {
+        String prefix = mSoulKeysEmacsEngine.pending();
+        if (prefix == null || prefix.isEmpty()) return new String[0];
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        String visible = preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                SoulKeysModeLineConfig.DEFAULT_VISIBLE);
+        if (visible == null || !visible.contains("suggestions")) return new String[0];
+        boolean emacsMode = "emacs".equals(mSoulKeysEditorMode);
+        java.util.Map<String, String> presetBindings = emacsMode
+                ? SoulKeysKeymap.defaultBindings()
+                : ("readline".equals(mSoulKeysEditorMode)
+                        ? SoulKeysReadlineKeymap.defaultBindings()
+                        : java.util.Collections.<String, String>emptyMap());
+        java.util.Map<String, String> customBindings = emacsMode
+                ? SoulKeysKeymapStore.customBindings(preferences)
+                : java.util.Collections.<String, String>emptyMap();
+        String encoded = SoulKeysKeymap.availableBindings(
+                presetBindings, customBindings, prefix);
+        if (encoded == null || encoded.isEmpty()) return new String[0];
+        String[] values = encoded.split("  ·  ");
+        return values;
+    }
+
+    private int getSoulKeysModeLineSuggestionIndex(int x) {
+        String[] suggestions = soulKeysModeLineSuggestions();
+        int shown = Math.min(3, suggestions.length);
+        if (shown == 0) return -1;
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null) return -1;
+        Keyboard keyboard = view.getKeyboard();
+        if (keyboard == null) return -1;
+        float density = getResources().getDisplayMetrics().density;
+        for (Keyboard.Key key : keyboard.getKeys()) {
+            if (key.soulKeysModeLineComponentId
+                    != SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    || key.width <= 0 || key.height <= 0) continue;
+            float left = key.x + view.getPaddingLeft();
+            float right = left + key.width;
+            if (x < left || x >= right) return -1;
+            float chipGap = 2.0f * density;
+            while (shown > 1
+                    && (right - left - chipGap * (shown - 1)) / shown
+                    < 18.0f * density) {
+                shown--;
+            }
+            float chipWidth = (right - left - chipGap * (shown - 1)) / shown;
+            if (chipWidth < 1.0f) return -1;
+            float offset = x - left;
+            int index = (int) (offset / (chipWidth + chipGap));
+            if (index < 0 || index >= shown) return -1;
+            return offset - index * (chipWidth + chipGap) <= chipWidth ? index : -1;
+        }
+        return -1;
+    }
+
+    private boolean executeSoulKeysModeLineSuggestion(int index) {
+        String[] suggestions = soulKeysModeLineSuggestions();
+        if (index < 0 || index >= Math.min(3, suggestions.length)) return false;
+        String[] chords = suggestions[index].trim().split("\\s+");
+        if (chords.length == 0) return false;
+        String chord = chords[chords.length - 1];
+        boolean control = chord.startsWith("C-");
+        boolean meta = chord.startsWith("M-");
+        String keyName = control || meta ? chord.substring(2) : chord;
+        int keyCode;
+        if ("Backspace".equals(keyName)) keyCode = Keyboard.KEYCODE_DELETE;
+        else if ("Space".equals(keyName)) keyCode = ' ';
+        else if ("Enter".equals(keyName)) keyCode = 10;
+        else if ("Tab".equals(keyName)) keyCode = 9;
+        else if ("Esc".equals(keyName)) keyCode = 27;
+        else if (keyName.codePointCount(0, keyName.length()) == 1) {
+            keyCode = keyName.codePointAt(0);
+        } else {
+            keyCode = 0;
+        }
+        if (keyCode == 0) return false;
+        if (control) {
+            mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_CTRL_LEFT,
+                    "Ctrl", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
+        } else if (meta) {
+            mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_ALT_LEFT,
+                    "Alt", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
+        }
+        boolean handled = handleSoulKeysEditorCommand(keyCode, keyName);
+        if (control) {
+            mSoulKeysSoftInputAdapter.onRelease(LatinKeyboardView.KEYCODE_CTRL_LEFT,
+                    "Ctrl", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
+        } else if (meta) {
+            mSoulKeysSoftInputAdapter.onRelease(LatinKeyboardView.KEYCODE_ALT_LEFT,
+                    "Alt", android.os.SystemClock.uptimeMillis(),
+                    android.view.ViewConfiguration.getDoubleTapTimeout());
+        }
+        mSoulKeysInputController.consumeLatchedModifiers();
+        syncSoulKeysModifiers();
+        return handled;
+    }

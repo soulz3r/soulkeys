@@ -1,0 +1,263 @@
+    private void animateSoulPreviewEntry(String label) {
+        animateSoulPreview(label, true);
+    }
+
+    private void animateSoulPreviewSwap(String label) {
+        animateSoulPreview(label, false);
+    }
+
+    private ValueAnimator mSoulPreviewAnimator;
+
+    private void animateSoulPreview(String label, boolean entering) {
+        if (mPreviewText == null || label == null) return;
+        if (!entering && label.equals(mSoulPreviewLabel)) return;
+        mSoulPreviewLabel = label;
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        String style = SoulKeysPreviewSettings.string(
+                prefs, "soulkeys_preview_entry_animation");
+        if ("slide".equals(style)) style = "slide-left";
+        if (!SoulKeysInteractionMotion.isPopupEntryStyle(style) && !"off".equals(style)) {
+            style = "bounce";
+        }
+        cancelSoulPreviewAnimator();
+        if (!SoulKeysInteractionMotion.isAnimationEnabled(style,
+                SoulKeysPreferences.getBoolean(prefs, "soulkeys_reduce_motion", false))) {
+            resetSoulPreviewTransform();
+            return;
+        }
+        long duration = Math.max(60L, Math.min(400L,
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_entry_duration")));
+        final String selectedStyle = style;
+        ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+        animator.setDuration(soulMotionDuration("soulkeys_popup_speed", duration));
+        animator.setInterpolator(new android.view.animation.LinearInterpolator());
+        animator.addUpdateListener(value -> {
+            float progress = (Float) value.getAnimatedValue();
+            float easedProgress = SoulKeysInteractionMotion.applyEasing(
+                    SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_easing"), progress);
+            SoulKeysInteractionMotion.Frame frame =
+                    SoulKeysInteractionMotion.evaluatePopupEntry(selectedStyle, easedProgress,
+                            SoulKeysInteractionMotion.reusableFrame());
+            applySoulPreviewMotion(frame, prefs, selectedStyle, easedProgress, true);
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                if (mSoulPreviewAnimator == animator) {
+                    mSoulPreviewAnimator = null;
+                    resetSoulPreviewTransform();
+                }
+            }
+        });
+        mSoulPreviewAnimator = animator;
+        animator.start();
+    }
+
+    private void dismissSoulPreview() {
+        if (mPreviewPopup == null || !mPreviewPopup.isShowing() || mPreviewText == null) {
+            resetSoulPreviewAnimation();
+            if (mPreviewPopup != null && mPreviewPopup.isShowing()) mPreviewPopup.dismiss();
+            return;
+        }
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        String style = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_exit_animation");
+        if ("slide".equals(style)) style = "slide-left";
+        if (!SoulKeysInteractionMotion.isPopupExitStyle(style) && !"off".equals(style)) {
+            style = "fade";
+        }
+        cancelSoulPreviewAnimator();
+        if ("off".equals(style) || SoulKeysPreferences.getBoolean(prefs, "soulkeys_reduce_motion", false)) {
+            resetSoulPreviewAnimation();
+            mPreviewPopup.dismiss();
+            return;
+        }
+        long configuredDuration = SoulKeysPreviewSettings.integer(
+                prefs, "soulkeys_preview_exit_duration");
+        long requestedDuration = Math.max(60L, Math.min(400L,
+                configuredDuration > 0 ? configuredDuration
+                        : SoulKeysInteractionMotion.popupExitDurationMillis(style)));
+        long scaledDuration = soulMotionDuration("soulkeys_popup_speed", requestedDuration);
+        boolean holdVisibleWhilePressed = SoulKeysPreviewSettings.bool(
+                prefs, "soulkeys_preview_hold_visible");
+        long deadlineAnchor = holdVisibleWhilePressed
+                && mSoulKeysPreviewDismissRequestedAt > 0L
+                ? mSoulKeysPreviewDismissRequestedAt : mSoulKeysPreviewShownAt;
+        long elapsedSinceDeadlineAnchor = Math.max(0L,
+                SystemClock.uptimeMillis() - deadlineAnchor);
+        long duration = SoulKeysPopupTiming.remainingExitDuration(
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_max_duration"),
+                elapsedSinceDeadlineAnchor, scaledDuration);
+        if (duration <= 0L) {
+            resetSoulPreviewAnimation();
+            mPreviewPopup.dismiss();
+            return;
+        }
+        final String selectedStyle = style;
+        ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+        animator.setDuration(duration);
+        animator.setInterpolator(new LinearInterpolator());
+        animator.addUpdateListener(value -> {
+            float progress = (Float) value.getAnimatedValue();
+            float easedProgress = SoulKeysInteractionMotion.applyEasing(
+                    SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_easing"), progress);
+            SoulKeysInteractionMotion.Frame frame =
+                    SoulKeysInteractionMotion.evaluatePopupExit(selectedStyle, easedProgress,
+                            SoulKeysInteractionMotion.reusableFrame());
+            applySoulPreviewMotion(frame, prefs, selectedStyle, easedProgress, false);
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                if (mSoulPreviewAnimator == animator) {
+                    mSoulPreviewAnimator = null;
+                    resetSoulPreviewAnimation();
+                    if (mPreviewPopup != null && mPreviewPopup.isShowing()) {
+                        mPreviewPopup.dismiss();
+                    }
+                }
+            }
+        });
+        mSoulPreviewAnimator = animator;
+        animator.start();
+    }
+
+    private void applySoulPreviewMotion(SoulKeysInteractionMotion.Frame frame,
+            SharedPreferences prefs, String style, float progress, boolean entering) {
+        if (mPreviewText == null || frame == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        float movement = Math.max(0.0f, Math.min(200.0f,
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_movement_intensity"))) / 100.0f;
+        float scale = Math.max(0.0f, Math.min(150.0f,
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_scale_intensity"))) / 100.0f;
+        String direction = SoulKeysPreviewSettings.string(prefs, entering
+                ? "soulkeys_preview_entry_direction" : "soulkeys_preview_exit_direction");
+        float directional = hostPreviewDirectionDistance(progress, entering, movement);
+        float directionX = 0.0f;
+        float directionY = 0.0f;
+        if ("up".equals(direction)) directionY = (entering ? 1.0f : -1.0f) * directional;
+        else if ("down".equals(direction)) directionY = (entering ? -1.0f : 1.0f) * directional;
+        else if ("left".equals(direction)) directionX = (entering ? 1.0f : -1.0f) * directional;
+        else if ("right".equals(direction)) directionX = (entering ? -1.0f : 1.0f) * directional;
+        mPreviewText.setAlpha(frame.alpha);
+        mPreviewText.setScaleX(1.0f + (frame.scaleX - 1.0f) * scale);
+        mPreviewText.setScaleY(1.0f + (frame.scaleY - 1.0f) * scale);
+        mPreviewText.setRotation(frame.rotation * scale);
+        mPreviewText.setTranslationX((frame.translateX * movement + directionX) * density);
+        mPreviewText.setTranslationY((frame.translateY * movement + directionY) * density);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            mPreviewText.setElevation(Math.max(0.0f, frame.glow * 8.0f + frame.lift) * density);
+        }
+        if (mPreviewText.getBackground() != null && frame.colorMix > 0.001f
+                && android.os.Build.VERSION.SDK_INT >= 21) {
+            String theme = prefs.getString("soulkeys_theme", "phosphor");
+            int color = blendSoulMotionColor(SoulKeysTheme.background(theme),
+                    SoulKeysTheme.accent(theme), frame.colorMix);
+            mPreviewText.setBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(color));
+        }
+    }
+
+    private float hostPreviewDirectionDistance(float progress, boolean entering,
+            float intensity) {
+        float remaining = entering ? 1.0f - progress : progress;
+        return 14.0f * intensity * remaining;
+    }
+
+    private void cancelSoulPreviewAnimator() {
+        ValueAnimator active = mSoulPreviewAnimator;
+        mSoulPreviewAnimator = null;
+        if (active != null) active.cancel();
+    }
+
+    private void configureSoulPopupAnimation() {
+        if (mPreviewPopup == null) return;
+        mPreviewPopup.setAnimationStyle(0);
+    }
+
+    private void resetSoulPreviewTransform() {
+        if (mPreviewText == null) return;
+        mPreviewText.setAlpha(1.0f);
+        mPreviewText.setScaleX(1.0f);
+        mPreviewText.setScaleY(1.0f);
+        mPreviewText.setRotation(0.0f);
+        mPreviewText.setTranslationX(0.0f);
+        mPreviewText.setTranslationY(0.0f);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            SharedPreferences prefs =
+                    PreferenceManager.getDefaultSharedPreferences(getContext());
+            mPreviewText.setElevation(Math.max(0, SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_shadow"))
+                    * getResources().getDisplayMetrics().density);
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 21) mPreviewText.setBackgroundTintList(null);
+    }
+
+    private void resetSoulPreviewAnimation() {
+        cancelSoulPreviewAnimator();
+        resetSoulPreviewTransform();
+        mSoulPreviewLabel = null;
+    }
+
+    private float getSoulPressProgress(Key key) {
+        Float value = mSoulPressProgress.get(key);
+        return value != null ? value : 0.0f;
+    }
+
+    private void animateSoulPressIfNeeded(final Key key) {
+        boolean pressed = key.pressed;
+        Boolean previousTarget = mSoulPressTargets.get(key);
+        if (previousTarget != null && previousTarget == pressed) return;
+        if (previousTarget == null && !pressed) {
+            mSoulPressProgress.put(key, 0.0f);
+            mSoulPressTargets.put(key, false);
+            return;
+        }
+
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        SoulKeysKeyStyleOverrides.Style keyStyle =
+                SoulKeysKeyStyleOverrides.snapshot(prefs).resolve(key);
+        String style = keyStyle.pressAnimation;
+        if (!SoulKeysInteractionMotion.isAnimationEnabled(style,
+                SoulKeysPreferences.getBoolean(prefs, "soulkeys_reduce_motion", false))) {
+            ValueAnimator active = mSoulPressAnimators.remove(key);
+            if (active != null) active.cancel();
+            mSoulPressProgress.put(key, 0.0f);
+            mSoulPressTargets.put(key, pressed);
+            return;
+        }
+        if (!SoulKeysInteractionMotion.isPressStyle(style)) style = "spring";
+        mSoulPressTargets.put(key, pressed);
+
+        ValueAnimator previous = mSoulPressAnimators.remove(key);
+        if (previous != null) previous.cancel();
+
+        float start = getSoulPressProgress(key);
+        final float settledProgress = pressed ? 1.0f : 0.0f;
+        ValueAnimator animator = ValueAnimator.ofFloat(start, settledProgress);
+        animator.setDuration(soulMotionDurationForSpeed(keyStyle.pressSpeed,
+                SoulKeysInteractionMotion.pressDurationMillis(style, pressed)));
+        animator.setInterpolator(new LinearInterpolator());
+        final ValueAnimator trackedAnimator = animator;
+        animator.addUpdateListener(value -> {
+            mSoulPressProgress.put(key, (Float) value.getAnimatedValue());
+            if (mKeyboard != null) invalidateKey(key);
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                if (mSoulPressAnimators.get(key) == trackedAnimator) {
+                    mSoulPressAnimators.remove(key);
+                    mSoulPressProgress.put(key, settledProgress);
+                    if (mKeyboard != null) invalidateKey(key);
+                }
+            }
+        });
+        mSoulPressAnimators.put(key, animator);
+        animator.start();
+    }
+
+    private void cancelSoulMotionAnimations() {
+        cancelSoulShiftAnimation();
+        cancelSoulLayerAnimation();
+        cancelSoulPressAnimations();
+        resetSoulPreviewAnimation();
+    }

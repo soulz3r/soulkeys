@@ -1,0 +1,191 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.os.SystemClock;
+import android.text.InputType;
+import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
+import android.view.inputmethod.InputConnection;
+
+/** Android host adapter. It is the only SoulKeys layer that inspects InputConnection capabilities. */
+public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor.Editor {
+    public static final String EXTRA_SUPPORTS_UNDO =
+            "com.soulz3r.soulkeys.extra.SUPPORTS_UNDO";
+    public static final String EXTRA_SUPPORTS_REDO =
+            "com.soulz3r.soulkeys.extra.SUPPORTS_REDO";
+
+    private final InputConnection connection;
+    private final EditorInfo editorInfo;
+
+    public SoulKeysEditorAdapter(InputConnection connection, EditorInfo editorInfo) {
+        this.connection = connection;
+        this.editorInfo = editorInfo;
+    }
+
+    @Override
+    public boolean isSafeForTextCommands() {
+        return mayReadText();
+    }
+
+    @Override
+    public SoulKeysEmacsCommandExecutor.Snapshot snapshot() {
+        ExtractedText extracted = completeText(65536);
+        if (extracted == null || extracted.selectionStart < 0 || extracted.selectionEnd < 0) {
+            return null;
+        }
+        return new SoulKeysEmacsCommandExecutor.Snapshot(
+                extracted.text.toString(), extracted.selectionStart, extracted.selectionEnd);
+    }
+
+    @Override
+    public boolean setSelection(int start, int end) {
+        if (!mayReadText() || start < 0 || end < 0) return false;
+        return connection.setSelection(start, end);
+    }
+
+    @Override
+    public boolean replace(int start, int end, String replacement) {
+        if (!mayReadText() || start < 0 || end < start || replacement == null) return false;
+        if (!connection.setSelection(start, end)) return false;
+        return connection.commitText(replacement, 1);
+    }
+
+    @Override
+    public boolean moveVertical(int direction, int count) {
+        return sendNavigationKey(direction < 0 ? KeyEvent.KEYCODE_DPAD_UP
+                : KeyEvent.KEYCODE_DPAD_DOWN, count);
+    }
+
+    @Override
+    public boolean movePage(int direction, int count) {
+        return sendNavigationKey(direction < 0 ? KeyEvent.KEYCODE_PAGE_UP
+                : KeyEvent.KEYCODE_PAGE_DOWN, count);
+    }
+
+    private boolean sendNavigationKey(int keyCode, int count) {
+        if (connection == null || count <= 0) return false;
+        int repetitions = Math.min(count, SoulKeysEmacsCommandExecutor.MAX_REPETITIONS);
+        for (int i = 0; i < repetitions; i++) {
+            long now = SystemClock.uptimeMillis();
+            KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0);
+            boolean downSent = connection.sendKeyEvent(down);
+            long upTime = Math.max(now, SystemClock.uptimeMillis());
+            KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, 0);
+            boolean upSent = connection.sendKeyEvent(up);
+            if (!downSent || !upSent) return false;
+        }
+        return true;
+    }
+
+    public boolean isTerminalOwned() {
+        return editorInfo != null && editorInfo.inputType == InputType.TYPE_NULL;
+    }
+
+    /** Password fields are a hard no-command boundary. */
+    public boolean isPasswordField() {
+        if (editorInfo == null) return false;
+        int inputClass = editorInfo.inputType & InputType.TYPE_MASK_CLASS;
+        int variation = editorInfo.inputType & InputType.TYPE_MASK_VARIATION;
+        if (inputClass == InputType.TYPE_CLASS_TEXT) {
+            return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+        }
+        return inputClass == InputType.TYPE_CLASS_NUMBER
+                && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
+    /** A no-personalized-learning field is editable, but its text must never be read. */
+    public boolean isSensitive() {
+        return isPasswordField() || (editorInfo != null
+                && (editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
+    }
+
+    public boolean mayReadText() {
+        return connection != null && editorInfo != null
+                && SoulKeysEditorCapabilities.allowsSurroundingText(
+                        true, isTerminalOwned(), isSensitive());
+    }
+
+    public String textBeforeCursor(int maximumCharacters) {
+        if (!mayReadText() || maximumCharacters <= 0) return "";
+        CharSequence value = connection.getTextBeforeCursor(maximumCharacters, 0);
+        return value == null ? "" : value.toString();
+    }
+
+    public String textAfterCursor(int maximumCharacters) {
+        if (!mayReadText() || maximumCharacters <= 0) return "";
+        CharSequence value = connection.getTextAfterCursor(maximumCharacters, 0);
+        return value == null ? "" : value.toString();
+    }
+
+    /** Returns text only when the host supplies the complete buffer, never a partial window. */
+    public ExtractedText completeText(int maximumCharacters) {
+        if (!mayReadText() || maximumCharacters <= 0) return null;
+        ExtractedTextRequest request = new ExtractedTextRequest();
+        request.hintMaxChars = maximumCharacters;
+        request.hintMaxLines = 10000;
+        ExtractedText extracted = connection.getExtractedText(request, 0);
+        boolean complete = extracted != null && extracted.text != null
+                && extracted.startOffset == 0
+                && extracted.partialStartOffset == -1
+                && extracted.partialEndOffset == -1
+                && extracted.text.length() <= maximumCharacters;
+        return SoulKeysEditorCapabilities.supportsIncrementalSearch(
+                isTerminalOwned(), isSensitive(), complete) ? extracted : null;
+    }
+
+    /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
+    @Override
+    public boolean supportsUndo() {
+        return editorInfo != null && mayReadText() && editorInfo.extras != null
+                && SoulKeysEditorCapabilities.supportsUndoRedo(
+                        editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false));
+    }
+
+    /** Host opt-in: generic redo shortcuts are sent only when explicitly advertised. */
+    @Override
+    public boolean supportsRedo() {
+        return editorInfo != null && mayReadText() && editorInfo.extras != null
+                && SoulKeysEditorCapabilities.supportsUndoRedo(
+                        editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false));
+    }
+
+    @Override
+    public boolean undo() {
+        return supportsUndo() && sendControlKey(KeyEvent.KEYCODE_Z, false);
+    }
+
+    public boolean performUndo() {
+        return undo();
+    }
+
+    @Override
+    public boolean redo() {
+        return supportsRedo() && sendControlKey(KeyEvent.KEYCODE_Z, true);
+    }
+
+    public boolean performRedo() {
+        return redo();
+    }
+
+    private boolean sendControlKey(int keyCode, boolean shift) {
+        long now = SystemClock.uptimeMillis();
+        int metaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+        if (shift) metaState |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState);
+        boolean downSent = connection.sendKeyEvent(down);
+        long upTime = Math.max(now, SystemClock.uptimeMillis());
+        KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, metaState);
+        boolean upSent = connection.sendKeyEvent(up);
+        return downSent && upSent;
+    }
+
+    /** Forwards only supported Ctrl/Meta sequences to a terminal-owned line editor. */
+    public boolean forwardTerminalChord(boolean control, boolean meta, String keyName) {
+        if (connection == null || !isTerminalOwned()) return false;
+        String sequence = SoulKeysTerminalForwarder.encode(control, meta, keyName);
+        return sequence != null && connection.commitText(sequence, 1);
+    }
+}

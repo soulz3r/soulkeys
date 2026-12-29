@@ -1,0 +1,144 @@
+    private Boolean handleSoulKeysEditorNavigationCommand(
+            InputConnection ic, String command, int argument, boolean hasNumericArgument,
+            boolean textRestricted, String before, String after) {
+        if ("scroll-up".equals(command) || "scroll-down".equals(command)) {
+            moveSoulKeysCursor("scroll-up".equals(command)
+                    ? KeyEvent.KEYCODE_PAGE_DOWN : KeyEvent.KEYCODE_PAGE_UP, argument);
+            return Boolean.TRUE;
+        }
+        if ("open-line".equals(command)) {
+            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
+                ic.commitText("\n", 1);
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
+            }
+            return Boolean.TRUE;
+        }
+        if ("newline".equals(command)) {
+            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) ic.commitText("\n", 1);
+            return Boolean.TRUE;
+        }
+        if ("quoted-insert".equals(command)) {
+            mSoulKeysQuotedInsertActive = true;
+            return Boolean.TRUE;
+        }
+        if ("newline-and-indent".equals(command)) {
+            int lineStart = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r')) + 1;
+            int indentEnd = lineStart;
+            while (indentEnd < before.length()
+                    && (before.charAt(indentEnd) == ' ' || before.charAt(indentEnd) == '\t')) {
+                indentEnd++;
+            }
+            String indent = before.substring(lineStart, indentEnd);
+            ic.commitText("\n" + indent, 1);
+            return Boolean.TRUE;
+        }
+        if ("indent-tab".equals(command)) {
+            ic.commitText("\t", 1);
+            return Boolean.TRUE;
+        }
+        if ("delete-horizontal-space".equals(command)) {
+            int left = 0;
+            for (int i = before.length() - 1; i >= 0; i--) {
+                char c = before.charAt(i);
+                if (c != ' ' && c != '\t') break;
+                left++;
+            }
+            int right = 0;
+            while (right < after.length()
+                    && (after.charAt(right) == ' ' || after.charAt(right) == '\t')) right++;
+            if (left + right > 0) ic.deleteSurroundingText(left, right);
+            return Boolean.TRUE;
+        }
+        if ("delete-indentation".equals(command)) {
+            SoulKeysReadline.Edit edit =
+                    SoulKeysReadline.deleteIndentation(before, after, 2048);
+            applySoulKeysEdit(ic, edit, false);
+            return Boolean.TRUE;
+        }
+        if ("backward-paragraph".equals(command) || "forward-paragraph".equals(command)) {
+            android.view.inputmethod.ExtractedText extracted =
+                    getSoulKeysCompleteExtractedText(ic);
+            if (extracted == null) return Boolean.FALSE;
+            String value = extracted.text.toString();
+            int point = extracted.selectionEnd >= 0
+                    ? extracted.selectionEnd : extracted.selectionStart;
+            if (point < 0 || point > value.length()) return Boolean.FALSE;
+            boolean backwards = "backward-paragraph".equals(command);
+            if (argument < 0) backwards = !backwards;
+            int target = point;
+            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
+                target = backwards
+                        ? SoulKeysReadline.paragraphStart(value, target)
+                        : SoulKeysReadline.paragraphEnd(value, target);
+            }
+            ic.setSelection(extracted.startOffset + target, extracted.startOffset + target);
+            return Boolean.TRUE;
+        }
+        if ("beginning-of-sentence".equals(command)) {
+            int target = SoulKeysReadline.beginningOfSentence(before);
+            int movement = before.codePointCount(target, before.length());
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, movement);
+            return Boolean.TRUE;
+        }
+        if ("end-of-sentence".equals(command)) {
+            int boundary = SoulKeysReadline.endOfSentence(after);
+            if (boundary >= 0) {
+                int movement = after.codePointCount(0, boundary);
+                moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, movement);
+            }
+            return Boolean.TRUE;
+        }
+        if ("goto-line".equals(command)) {
+            if (textRestricted) return Boolean.TRUE;
+            if (!hasNumericArgument) {
+                if (getSoulKeysCompleteExtractedText(ic) == null) return Boolean.TRUE;
+                mSoulKeysGotoLinePromptActive = true;
+                mSoulKeysArgumentActive = true;
+                mSoulKeysArgumentHasDigits = false;
+                mSoulKeysArgumentNegative = false;
+                mSoulKeysArgumentValue = 0;
+                return Boolean.TRUE;
+            }
+            goToSoulKeysLine(ic, Math.max(1, Math.abs(argument)));
+            return Boolean.TRUE;
+        }
+        if ("beginning-of-line".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(KeyEvent.KEYCODE_MOVE_HOME, argument);
+                return Boolean.TRUE;
+            }
+            if (!SoulKeysReadline.hasCompleteLineBefore(before, 2048)) return Boolean.TRUE;
+            int chars = charsToLineBoundary(before, true);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT,
+                    before.codePointCount(before.length() - chars, before.length()));
+            return Boolean.TRUE;
+        }
+        if ("end-of-line".equals(command)) {
+            if (textRestricted) {
+                moveSoulKeysCursor(KeyEvent.KEYCODE_MOVE_END, argument);
+                return Boolean.TRUE;
+            }
+            if (!SoulKeysReadline.hasCompleteLineAfter(after, 2048)) return Boolean.TRUE;
+            int chars = charsToLineBoundary(after, false);
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT,
+                    after.codePointCount(0, chars));
+            return Boolean.TRUE;
+        }
+        if ("backward-char".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, argument);
+            return Boolean.TRUE;
+        }
+        if ("forward-char".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_RIGHT, argument);
+            return Boolean.TRUE;
+        }
+        if ("previous-line".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_UP, argument);
+            return Boolean.TRUE;
+        }
+        if ("next-line".equals(command)) {
+            moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_DOWN, argument);
+            return Boolean.TRUE;
+        }
+        return null;
+    }

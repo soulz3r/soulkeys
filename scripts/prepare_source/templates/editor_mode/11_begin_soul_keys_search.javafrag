@@ -1,0 +1,17 @@
+    private boolean beginSoulKeysSearch(InputConnection ic, boolean backwards) {
+        android.view.inputmethod.ExtractedText extracted =
+                getSoulKeysCompleteExtractedText(ic);
+        if (extracted == null) return false;
+        int start = extracted.selectionStart;
+        int end = extracted.selectionEnd;
+        if (start < 0 || end < 0 || start > extracted.text.length()
+                || end > extracted.text.length()) return false;
+        mSoulKeysSearchActive = true;
+        mSoulKeysSearchBackward = backwards;
+        mSoulKeysSearchQuery = "";
+        mSoulKeysSearchOriginStart = start;
+        mSoulKeysSearchOriginEnd = end;
+        mSoulKeysSearchMatchStart = -1;
+        mSoulKeysSearchNoMatchShown = false;
+        return true;
+    }

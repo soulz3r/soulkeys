@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" role="img" aria-labelledby="title desc">
+  <title id="title">SoulKeys</title>
+  <desc id="desc">A phosphor-green terminal prompt above a compact keyboard, with the SoulKeys wordmark.</desc>
+  <defs>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8affc4"/>
+      <stop offset="1" stop-color="#32c987"/>
+    </linearGradient>
+    <linearGradient id="key" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c3428"/>
+      <stop offset="1" stop-color="#0d1c14"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="960" height="960" rx="150" fill="#050a07"/>
+  <rect x="28" y="28" width="904" height="904" rx="132" fill="none" stroke="#1c8e5d" stroke-width="5"/>
+  <path d="M170 250 A310 310 0 0 1 790 250" fill="none" stroke="#145d3e" stroke-width="4"/>
+  <g fill="none" stroke="url(#green)" stroke-width="32" stroke-linecap="square" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M382 164 L448 226 L382 288"/>
+    <path d="M502 288 H592"/>
+  </g>
+  <rect x="112" y="332" width="736" height="278" rx="54" fill="#07110b" stroke="url(#green)" stroke-width="13"/>
+  <g fill="url(#key)" stroke="#3f9d70" stroke-width="5">
+    <rect x="150" y="368" width="76" height="43" rx="10"/>
+    <rect x="244" y="368" width="76" height="43" rx="10"/>
+    <rect x="338" y="368" width="76" height="43" rx="10"/>
+    <rect x="432" y="368" width="76" height="43" rx="10"/>
+    <rect x="526" y="368" width="76" height="43" rx="10"/>
+    <rect x="620" y="368" width="76" height="43" rx="10"/>
+    <rect x="714" y="368" width="96" height="43" rx="10"/>
+    <rect x="150" y="438" width="110" height="43" rx="10"/>
+    <rect x="278" y="438" width="76" height="43" rx="10"/>
+    <rect x="372" y="438" width="76" height="43" rx="10"/>
+    <rect x="466" y="438" width="76" height="43" rx="10"/>
+    <rect x="560" y="438" width="76" height="43" rx="10"/>
+    <rect x="654" y="438" width="156" height="43" rx="10"/>
+    <rect x="150" y="508" width="130" height="43" rx="10"/>
+    <rect x="298" y="508" width="76" height="43" rx="10"/>
+    <rect x="392" y="508" width="76" height="43" rx="10"/>
+    <rect x="486" y="508" width="76" height="43" rx="10"/>
+    <rect x="580" y="508" width="76" height="43" rx="10"/>
+    <rect x="674" y="508" width="136" height="43" rx="10"/>
+  </g>
+  <text x="480" y="760" text-anchor="middle" fill="url(#green)" font-family="Inter,Arial,sans-serif" font-size="112" font-weight="650" letter-spacing="2">SoulKeys</text>
+  <path d="M260 820 H425 M535 820 H700" stroke="#26885b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M480 798 L496 820 L480 842 L464 820 Z" fill="#72f0b0"/>
+</svg>

@@ -1,0 +1,263 @@
+    private void cancelSoulLayerAnimation() {
+        ValueAnimator active = mSoulLayerAnimator;
+        mSoulLayerAnimator = null;
+        if (active != null) active.cancel();
+        mSoulLayerProgress = 1.0f;
+        mSoulLayerSources.clear();
+        mSoulLayerFromKeys = null;
+        mSoulLayerFromKeyboard = null;
+        mSoulLayerPending = false;
+    }
+
+    private void cancelSoulPressAnimations() {
+        for (ValueAnimator animator : new ArrayList<ValueAnimator>(
+                mSoulPressAnimators.values())) {
+            animator.cancel();
+        }
+        mSoulPressAnimators.clear();
+        mSoulPressProgress.clear();
+        mSoulPressTargets.clear();
+    }
+
+    private void prepareSoulKeyboardTransition(Keyboard nextKeyboard) {
+        cancelSoulShiftAnimation();
+        cancelSoulLayerAnimation();
+        cancelSoulPressAnimations();
+
+        if (mKeyboard != null && mKeys != null && nextKeyboard != mKeyboard && isShown()) {
+            mSoulLayerFromKeyboard = mKeyboard;
+            mSoulLayerFromKeys = mKeys.clone();
+            mSoulLayerPending = true;
+        }
+    }
+
+    private void startSoulLayerTransitionIfNeeded() {
+        if (!mSoulLayerPending) return;
+        mSoulLayerPending = false;
+
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        String style = SoulKeysPreferences.getString(prefs, "soulkeys_fn_animation", "morph");
+        if (!"morph".equals(style) && !"cascade".equals(style)
+                && !"crossfade".equals(style) && !"slide".equals(style)
+                && !"flip".equals(style) && !"ripple".equals(style)
+                && !"zoom".equals(style) && !"dissolve".equals(style)) {
+            style = "morph";
+        }
+        if ("off".equals(SoulKeysPreferences.getString(prefs, "soulkeys_fn_animation", "morph"))
+                || mSoulLayerFromKeyboard == null || mSoulLayerFromKeys == null
+                || mKeys == null || mSoulLayerFromKeys.length == 0 || mKeys.length == 0) {
+            cancelSoulLayerAnimation();
+            return;
+        }
+
+        mSoulLayerStyle = style;
+        mSoulLayerSources.clear();
+        float oldWidth = Math.max(1.0f, mSoulLayerFromKeyboard.getMinWidth());
+        float oldHeight = Math.max(1.0f, mSoulLayerFromKeyboard.getHeight());
+        float newWidth = Math.max(1.0f, mKeyboard.getMinWidth());
+        float newHeight = Math.max(1.0f, mKeyboard.getHeight());
+
+        // Match normalized key centers rather than array indexes: Fn and normal
+        // layers can have different row and key counts.
+        for (Key current : mKeys) {
+            Key best = null;
+            float bestDistance = Float.MAX_VALUE;
+            float currentX = (current.x + current.width * 0.5f) / newWidth;
+            float currentY = (current.y + current.height * 0.5f) / newHeight;
+            for (Key previous : mSoulLayerFromKeys) {
+                float oldX = (previous.x + previous.width * 0.5f) / oldWidth;
+                float oldY = (previous.y + previous.height * 0.5f) / oldHeight;
+                float dx = currentX - oldX;
+                float dy = currentY - oldY;
+                float distance = dx * dx * 1.15f + dy * dy;
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = previous;
+                }
+            }
+            if (best != null && bestDistance <= 0.045f) {
+                mSoulLayerSources.put(current, best);
+            }
+        }
+
+        if (mSoulLayerSources.isEmpty()) {
+            cancelSoulLayerAnimation();
+            return;
+        }
+
+        mSoulLayerProgress = 0.0f;
+        final ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
+        animator.setDuration(soulMotionDuration("soulkeys_fn_speed", "morph".equals(style) ? 360L
+                : ("cascade".equals(style) ? 420L
+                        : ("flip".equals(style) ? 270L : 300L))));
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
+        animator.addUpdateListener(value -> {
+            mSoulLayerProgress = (Float) value.getAnimatedValue();
+            invalidateAllKeys();
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                if (mSoulLayerAnimator == animator) {
+                    mSoulLayerAnimator = null;
+                    mSoulLayerProgress = 1.0f;
+                    mSoulLayerSources.clear();
+                    mSoulLayerFromKeys = null;
+                    mSoulLayerFromKeyboard = null;
+                    invalidateAllKeys();
+                }
+            }
+        });
+        mSoulLayerAnimator = animator;
+        animator.start();
+    }
+
+    private float getSoulLayerFrameProgress(Key key) {
+        if (mSoulLayerAnimator == null || mSoulLayerProgress >= 1.0f) return 1.0f;
+        float progress = mSoulLayerProgress;
+        if (mKeyboard == null) return progress;
+
+        float width = Math.max(1.0f, mKeyboard.getMinWidth());
+        float height = Math.max(1.0f, mKeyboard.getHeight());
+        float x = (key.x + key.width * 0.5f) / width;
+        float y = (key.y + key.height * 0.5f) / height;
+        float delay = 0.0f;
+        if ("cascade".equals(mSoulLayerStyle)) {
+            // A clear upper-left to lower-right wave, not the same motion as Ripple.
+            delay = 0.28f * (0.7f * x + 0.3f * y);
+        } else if ("ripple".equals(mSoulLayerStyle)) {
+            // Ripple starts in the middle and reaches distant keys last.
+            float dx = x - 0.5f;
+            float dy = y - 0.5f;
+            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+            delay = 0.30f * Math.min(1.0f, distance / 0.7072f);
+        } else if ("morph".equals(mSoulLayerStyle)) {
+            // Keep a subtle left-to-right handoff without turning Morph into Cascade.
+            delay = 0.08f * x;
+        }
+        return Math.max(0.0f, Math.min(1.0f,
+                (progress - delay) / (1.0f - delay)));
+    }
+
+    private void drawSoulMorphText(Canvas canvas, String value, Paint paint,
+            float centerX, float baseline, float textSize, float alpha,
+            int color, float scaleX, float scaleY) {
+        if (value == null || value.length() == 0) return;
+        int oldColor = paint.getColor();
+        int oldAlpha = paint.getAlpha();
+        float oldSize = paint.getTextSize();
+        Paint.Align oldAlign = paint.getTextAlign();
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setColor(color);
+        paint.setAlpha(Math.max(0, Math.min(255, Math.round(255.0f * alpha))));
+        paint.setTextSize(Math.max(1.0f, textSize));
+        canvas.save();
+        canvas.translate(centerX, baseline);
+        canvas.scale(Math.max(0.04f, scaleX), Math.max(0.04f, scaleY));
+        canvas.drawText(value, 0.0f, 0.0f, paint);
+        canvas.restore();
+        paint.setColor(oldColor);
+        paint.setAlpha(oldAlpha);
+        paint.setTextSize(oldSize);
+        paint.setTextAlign(oldAlign);
+    }
+
+    private boolean drawSoulLayerLabel(Canvas canvas, Key key, String newLabel,
+            int centerX, float baseline, int labelSize, Paint paint) {
+        if (mSoulLayerAnimator == null || newLabel == null || key.isDeadKey()
+                || key.isCursor) return false;
+        Key oldKey = mSoulLayerSources.get(key);
+        if (oldKey == null) return false;
+        String oldLabel = oldKey.getCaseLabel();
+        if (oldLabel == null || oldLabel.equals(newLabel)) return false;
+
+        float progress = getSoulLayerFrameProgress(key);
+        if (progress >= 1.0f) return false;
+        float lift = Math.max(2.0f, 5.0f * getResources().getDisplayMetrics().density);
+
+        if ("morph".equals(mSoulLayerStyle)) {
+            float split = 0.43f;
+            if (progress < split) {
+                float phase = Math.min(1.0f, progress / split);
+                float eased = (float) Math.sin(phase * Math.PI * 0.5);
+                drawSoulMorphText(canvas, oldLabel, paint, centerX,
+                        baseline - lift * eased, labelSize,
+                        1.0f - eased, paint.getColor(),
+                        1.0f - 0.92f * eased, 1.0f + 0.05f * eased);
+            } else {
+                float phase = Math.min(1.0f, (progress - split) / (1.0f - split));
+                float eased = 1.0f - (float) Math.pow(1.0f - phase, 3.0);
+                drawSoulMorphText(canvas, newLabel, paint, centerX,
+                        baseline + lift * (1.0f - eased), labelSize,
+                        eased, paint.getColor(),
+                        0.08f + 0.92f * eased, 0.88f + 0.12f * eased);
+            }
+            return true;
+        }
+
+        if ("slide".equals(mSoulLayerStyle)) {
+            float distance = 12.0f * getResources().getDisplayMetrics().density;
+            drawSoulMorphText(canvas, oldLabel, paint,
+                    centerX - distance * progress, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(), 1.0f, 1.0f);
+            drawSoulMorphText(canvas, newLabel, paint,
+                    centerX + distance * (1.0f - progress), baseline,
+                    labelSize, progress, paint.getColor(), 1.0f, 1.0f);
+            return true;
+        }
+        if ("ripple".equals(mSoulLayerStyle)) {
+            drawSoulMorphText(canvas, oldLabel, paint, centerX, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(),
+                    1.0f - 0.18f * progress, 1.0f - 0.18f * progress);
+            drawSoulMorphText(canvas, newLabel, paint, centerX, baseline,
+                    labelSize, progress, paint.getColor(),
+                    0.82f + 0.18f * progress, 0.82f + 0.18f * progress);
+            return true;
+        }
+        if ("zoom".equals(mSoulLayerStyle)) {
+            float phase = progress < 0.5f ? progress * 2.0f : (progress - 0.5f) * 2.0f;
+            String value = progress < 0.5f ? oldLabel : newLabel;
+            float alpha = progress < 0.5f ? 1.0f - phase : phase;
+            float scale = progress < 0.5f ? 1.0f - phase * 0.9f : 0.1f + phase * 0.9f;
+            drawSoulMorphText(canvas, value, paint, centerX, baseline,
+                    labelSize, alpha, paint.getColor(), scale, scale);
+            return true;
+        }
+        if ("dissolve".equals(mSoulLayerStyle)) {
+            drawSoulMotionText(canvas, oldLabel, paint, centerX, baseline,
+                    labelSize, 1.0f - progress, paint.getColor(), 1.0f);
+            drawSoulMotionText(canvas, newLabel, paint, centerX, baseline,
+                    labelSize, progress, paint.getColor(), 1.0f);
+            return true;
+        }
+        if ("flip".equals(mSoulLayerStyle)) {
+            if (progress < 0.5f) {
+                float phase = progress * 2.0f;
+                drawSoulMotionText(canvas, oldLabel, paint, centerX, baseline,
+                        labelSize, 1.0f - phase, paint.getColor(), 1.0f - phase);
+            } else {
+                float phase = (progress - 0.5f) * 2.0f;
+                drawSoulMotionText(canvas, newLabel, paint, centerX, baseline,
+                        labelSize, phase, paint.getColor(), phase);
+            }
+            return true;
+        }
+
+        if ("crossfade".equals(mSoulLayerStyle)) {
+            drawSoulMotionText(canvas, oldLabel, paint, centerX,
+                    baseline - 1.5f * progress, labelSize,
+                    1.0f - progress, paint.getColor(), 1.0f);
+            drawSoulMotionText(canvas, newLabel, paint, centerX,
+                    baseline + 1.5f * (1.0f - progress), labelSize,
+                    progress, paint.getColor(), 1.0f);
+        } else {
+            drawSoulMotionText(canvas, oldLabel, paint, centerX,
+                    baseline - lift * progress, labelSize,
+                    1.0f - progress, paint.getColor(), 1.0f - progress * 0.08f);
+            drawSoulMotionText(canvas, newLabel, paint, centerX,
+                    baseline + lift * (1.0f - progress), labelSize,
+                    progress, paint.getColor(), 0.92f + progress * 0.08f);
+        }
+        return true;
+    }
+

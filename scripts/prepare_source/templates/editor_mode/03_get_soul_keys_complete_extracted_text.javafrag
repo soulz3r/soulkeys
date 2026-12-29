@@ -1,0 +1,11 @@
+    private android.view.inputmethod.ExtractedText getSoulKeysCompleteExtractedText(
+            InputConnection ic) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        return adapter.completeText(65536);
+    }
+
+    /**
+     * Get the absolute cursor position without requiring the host to expose its
+     * entire document. ExtractedText is often only a window on mobile editors.
+     */

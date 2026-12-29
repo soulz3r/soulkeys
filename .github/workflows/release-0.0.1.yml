@@ -1,0 +1,95 @@
+name: Release SoulKeys 0.0.1
+
+on:
+  push:
+    branches:
+      - release/0.0.1
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build and publish SoulKeys 0.0.1
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install native build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - name: Install pinned Android SDK components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Validate release source and version
+        run: |
+          bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh
+          python3 -m py_compile scripts/prepare-source.py
+          test "$(scripts/version.sh --name)" = "0.0.1"
+          test "$(scripts/version.sh --code)" = "1"
+          test "$(scripts/version.sh --tag)" = "v0.0.1"
+
+      - name: Build signed APK
+        run: ./build.sh --no-serve
+
+      - name: Create checksum file
+        run: |
+          cd build
+          sha256sum soulkeys-0.0.1.apk > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish GitHub Foundation Preview
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.0.1
+          name: SoulKeys 0.0.1 - Foundation Preview
+          target_commitish: 7ac47b7f32e719414fc950f185b3ffc417378a3e
+          prerelease: true
+          draft: false
+          make_latest: false
+          body: |
+            ## SoulKeys 0.0.1 - Foundation Preview
+
+            First packaged SoulKeys foundation, retaining Hacker's Keyboard's five-row compact layout, Fn layer, keyboard model, touch tracking and Android IME integration.
+
+            ### Included
+            - SoulKeys setup launcher and IME registration flow.
+            - Fixed five-row compact layout and Fn layer.
+            - One retained Material Dark renderer as a temporary visual baseline.
+            - Legacy theme selection and alternate-key popups removed.
+            - Native ARM64 libraries built with 16 KB ELF page alignment.
+            - APK alignment and signature verification during CI.
+
+            ### Preview limitations
+            - The final Termux Launcher-inspired renderer and SoulKeys-owned C keyboard engine are not implemented yet.
+            - The launcher icon still uses the inherited upstream artwork.
+            - This build targets Android API 28 and is intended for direct sideload testing, not Google Play distribution.
+            - This GitHub Actions build uses an ephemeral preview signing key. Future preview builds may require uninstalling this one before installing a differently signed APK.
+            - CI verifies compilation, packaging, signing and alignment. Physical-device behavior still needs testing.
+
+            Hacker's Keyboard source is pinned and its Apache-2.0 notice is included in the APK. SoulKeys project files are MIT-licensed.
+          files: |
+            build/soulkeys-0.0.1.apk
+            build/SHA256SUMS
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,7 @@
+    private boolean canUseSoulKeysRestrictedFallback(String command) {
+        return "beginning-of-line".equals(command) || "end-of-line".equals(command)
+                || "backward-char".equals(command) || "forward-char".equals(command)
+                || "previous-line".equals(command) || "next-line".equals(command)
+                || "scroll-up".equals(command) || "scroll-down".equals(command)
+                || "delete-char".equals(command) || "backward-delete-char".equals(command);
+    }
