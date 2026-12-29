@@ -112,11 +112,16 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     replace_once(
         "final int centerX = (key.width + padding.left - padding.right) / 2;",
-        '''final int centerX = "left".equals(soulKeyStyle.alignment) ? padding.left + Math.round(soulKeyStyle.paddingX * soulDensity)
-                        : ("right".equals(soulKeyStyle.alignment) ? key.width - padding.right - Math.round(soulKeyStyle.paddingX * soulDensity)
+        '''final int centerX = "left".equals(soulKeyStyle.alignment)
+                        ? padding.left + Math.round(keyCapInset
+                                + soulDensity * soulKeyStyle.paddingX)
+                        : ("right".equals(soulKeyStyle.alignment)
+                                ? key.width - padding.right - Math.round(keyCapInset
+                                        + soulDensity * soulKeyStyle.paddingX)
                                 : (key.width + padding.left - padding.right) / 2);
                 paint.setTextAlign("left".equals(soulKeyStyle.alignment) ? Paint.Align.LEFT
-                        : ("right".equals(soulKeyStyle.alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));''',
+                        : ("right".equals(soulKeyStyle.alignment)
+                                ? Paint.Align.RIGHT : Paint.Align.CENTER));''',
         "primary label alignment",
     )
     replace_once(
@@ -132,8 +137,10 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     source = source.replace(
         hint_x_anchor,
         '''int x = "left".equals(soulHintAlignment)
-                            ? padding.left + Math.round(soulKeyStyle.paddingX * soulDensity) + hintEdgeInset
-                            : key.width - padding.right - Math.round(soulKeyStyle.paddingX * soulDensity) - hintEdgeInset;''',
+                            ? padding.left + Math.round(keyCapInset
+                                    + soulDensity * soulKeyStyle.paddingX) + hintEdgeInset
+                            : key.width - padding.right - Math.round(keyCapInset
+                                    + soulDensity * soulKeyStyle.paddingX) - hintEdgeInset;''',
     )
 
     replace_once(
@@ -151,11 +158,12 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
             float stylePaddingX = Math.min(soulDensity * soulKeyStyle.paddingX,
-                    keyContentBounds.width() * 0.35f);
+                    keyContentBounds.width() * 0.25f);
             float stylePaddingY = Math.min(soulDensity * soulKeyStyle.paddingY,
-                    keyContentBounds.height() * 0.35f);
+                    keyContentBounds.height() * 0.25f);
             keyContentBounds.inset(stylePaddingX, stylePaddingY);
-            float styleRadius = soulDensity * soulKeyStyle.radius;
+            float styleRadius = Math.min(soulDensity * soulKeyStyle.radius,
+                    Math.min(keyContentBounds.width(), keyContentBounds.height()) * 0.5f);
             float soulKeyDrawRadius = "square".equals(soulKeyStyle.shape) ? 0.0f
                     : ("pill".equals(soulKeyStyle.shape)
                             ? Math.min(keyContentBounds.width(), keyContentBounds.height()) * 0.5f
