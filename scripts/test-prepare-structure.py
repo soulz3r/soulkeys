@@ -369,7 +369,7 @@ for helper in (
 
 duration_contracts = {
     "SoulKeysMotionDemoView.java": (
-        "pressDurationMillis(", "popupEntryDurationMillis(", "popupExitDurationMillis()"),
+        "pressDurationMillis(", "popupEntryDurationMillis(", "popupExitDurationMillis("),
     "SoulKeysMotionInteractionRenderer.java": (
         "popupEntryDurationMillis(", "popupExitDurationMillis("),
     "SoulKeysKeyPressPreviewRenderer.java": ("pressDurationMillis(",),
