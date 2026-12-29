@@ -158,7 +158,8 @@ if "SoulKeysKeyIdentity.isFunctionClass(\"modifier\")" not in override_test_sour
     sys.exit("Function-key tint must have pure-Java regression coverage for printable vs special keys.")
 if "SoulKeysKeyIdentity.isFunctionClass(previewClass)" not in key_press_preview_source:
     sys.exit("Individual keypress preview must use the shared physical function-key classification.")
-if "SoulKeysKeyIdentity.isFunctionClass" not in key_style_source:
+if ("public static boolean isFunctionClass(String keyClass)" not in key_identity_source
+        or "SoulKeysKeyIdentity.isFunctionClass(previewClass)" not in key_press_preview_source):
     sys.exit("Key class inheritance and function-key tint must share one canonical key classifier.")
 
 for marker in (
