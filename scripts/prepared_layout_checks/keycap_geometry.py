@@ -37,6 +37,12 @@ for marker in (
 
 for marker in (
         "SoulKeysKeycapGeometry.textScale(",
+        "soulLabelFamily",
+        "soulLabelTypefaceStyle",
+        "paint.setTypeface(soulLabelTypeface)",
+        "padding.left + Math.round(keyCapInset + stylePaddingX)",
+        "key.width - padding.right - Math.round(keyCapInset + stylePaddingX)",
+        "keyCapInset + stylePaddingY",
         "keyContentBounds.width()",
         "keyContentBounds.height()",
         "soulKeyStyle.labelScale"):
