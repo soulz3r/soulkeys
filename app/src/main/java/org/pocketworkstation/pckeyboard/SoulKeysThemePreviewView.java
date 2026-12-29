@@ -260,7 +260,11 @@ final class SoulKeysThemePreviewView extends View {
                         : ("serif".equals(hintFont) ? "serif" : "sans-serif");
                 int hintStyle = "bold".equals(hintWeight) ? Typeface.BOLD
                         : ("regular".equals(hintWeight) ? Typeface.NORMAL : Typeface.BOLD);
-                paint.setTypeface(Typeface.create(hintFamily, hintStyle));
+                Typeface hintTypeface = Typeface.create(hintFamily, hintStyle);
+                if ("medium".equals(hintWeight) && "system".equals(hintFont)) {
+                    hintTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+                }
+                paint.setTypeface(hintTypeface);
                 paint.setTextAlign("left".equals(hintAlignment)
                         ? Paint.Align.LEFT : Paint.Align.RIGHT);
                 paint.setTextSize(Math.max(host.dp(4),
@@ -270,13 +274,16 @@ final class SoulKeysThemePreviewView extends View {
                 Paint.FontMetrics hintMetrics = paint.getFontMetrics();
                 float hintBaseX = "left".equals(hintAlignment)
                         ? bounds.left + host.dp(10 + hintOffsetX) / Math.max(0.5f, scale)
-                        : bounds.right - host.dp(10 - hintOffsetX) / Math.max(0.5f, scale);
-                float firstBaseline = bounds.top + host.dp(2 + hintOffsetY)
-                        / Math.max(0.5f, scale) - hintMetrics.ascent;
+                        : bounds.right - host.dp(10 + hintOffsetX) / Math.max(0.5f, scale);
+                float hintLineHeight = Math.max(1.0f,
+                        hintMetrics.descent - hintMetrics.ascent);
+                float firstBaseline = bounds.top
+                        + host.dp(2 + hintOffsetY) / Math.max(0.5f, scale)
+                        + hintLineHeight * 1.2f - hintMetrics.ascent;
                 if (!hint.isEmpty()) canvas.drawText(hint, hintBaseX, firstBaseline, paint);
                 if (!alternate.isEmpty()) {
                     float secondBaseline = firstBaseline
-                            + (hint.isEmpty() ? 0.0f : hintMetrics.descent - hintMetrics.ascent);
+                            + (hint.isEmpty() ? 0.0f : hintLineHeight * 1.4f);
                     canvas.drawText(alternate, hintBaseX, secondBaseline, paint);
                 }
                 paint.setAlpha(255);
