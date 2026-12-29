@@ -141,14 +141,18 @@ for marker in (
 if "key.width" in popup_source[popup_source.find("popup_dimensions_replacement"):popup_source.find("popup_position_anchor")]:
     fail("Popup size must not depend on a physical key's width.")
 
+if ("private int popupInt(android.content.SharedPreferences prefs, String key)" not in popup_renderer_source
+        or "host.previewIntegerSetting(key, SoulKeysPreviewSettings.integer(prefs, key))" not in popup_renderer_source):
+    fail("Motion Lab popup integers must use typed preferences and live preview overrides.")
+
 for marker in (
         "SoulKeysPopupGeometry.resolveSize(",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_width\")",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_height\")",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_padding\")",
+        "popupInt(prefs, \"soulkeys_preview_width\")",
+        "popupInt(prefs, \"soulkeys_preview_height\")",
+        "popupInt(prefs, \"soulkeys_preview_padding\")",
         "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_position\")",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_x\")",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_y\")",
+        "popupInt(prefs, \"soulkeys_preview_offset_x\")",
+        "popupInt(prefs, \"soulkeys_preview_offset_y\")",
         "boolean centeredPopup",
         "popupBaseCenterY",
         "configuredTextSize",
@@ -168,12 +172,12 @@ if 'paint.measureText("a")' not in popup_renderer_source or (
         'canvas.drawText("a", 0.0f, baseline, paint)' not in popup_renderer_source):
     fail("Motion Lab popup width must be measured from the exact preview glyph it draws.")
 for marker in (
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_entry_duration\")",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_exit_duration\")",
+        "popupInt(prefs, \"soulkeys_preview_entry_duration\")",
+        "popupInt(prefs, \"soulkeys_preview_exit_duration\")",
         "SoulKeysPreviewSettings.string(host.settingsPreferences(), \"soulkeys_preview_easing\")",
         "centeredPopup",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_x\")",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_y\")"):
+        "popupInt(prefs, \"soulkeys_preview_offset_x\")",
+        "popupInt(prefs, \"soulkeys_preview_offset_y\")"):
     if marker not in popup_renderer_source:
         fail("Motion Lab popup geometry/timing is not connected to the live settings: " + marker)
 if any(marker in popup_renderer_source for marker in (
@@ -292,7 +296,7 @@ if "SoulKeysPopupGeometry.java" not in foundation_script or (
 for marker in (
         "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_entry_animation\")",
         "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_exit_animation\")",
-        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_entry_duration\")",
+        "popupInt(prefs, \"soulkeys_preview_entry_duration\")",
         "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_easing\")",
         "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_movement_intensity\")",
         "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_scale_intensity\")",
