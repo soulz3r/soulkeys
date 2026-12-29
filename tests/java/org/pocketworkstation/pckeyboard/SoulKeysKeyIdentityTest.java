@@ -47,8 +47,9 @@ final class SoulKeysKeyIdentityTest {
                 "primary character codes must infer their physical class");
         check("modifier".equals(SoulKeysKeyIdentity.classForLabel("code:-1")),
                 "the Shift primary code must infer the modifier class");
-        check(SoulKeysKeyIdentity.classForLabel("code:-2") == null,
-                "unknown special negative primary codes must defer class choice to the selected class");
+        check("utility".equals(SoulKeysKeyIdentity.classForLabel("code:-2"))
+                        && "utility".equals(SoulKeysKeyIdentity.classForLabel("code:0")),
+                "unknown special primary codes must inherit the runtime utility class");
         check("action".equals(SoulKeysKeyIdentity.classForLabel("code:10")),
                 "the Enter primary code must infer the action class");
         check("action".equals(SoulKeysKeyIdentity.classForLabel("code:13")),
