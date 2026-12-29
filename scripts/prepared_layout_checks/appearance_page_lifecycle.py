@@ -181,7 +181,7 @@ for marker in (
     if marker not in direct_page_host_source:
         sys.exit("Appearance editors must attach directly to the visible scroll container: " + marker)
 for marker in (
-        "if (root.getParent() != host.settingsScrollView",
+        "root.getParent() != host.settingsScrollView",
         "host.directAppearanceEditorRoot != root"):
     if marker not in appearance_audit_source:
         sys.exit("Appearance layout audit must verify the directly attached editor root: " + marker)
