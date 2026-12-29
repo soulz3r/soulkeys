@@ -44,7 +44,8 @@ Planned development scope:
 - Use primary-code identities for Enter, Space and Shift shortcuts so icon labels do not change which key receives an individual override; unknown special codes defer to the selected class instead of guessing.
 - Keep the interactive keypress preview aligned with live key padding, shape and shadow geometry, and render readable glyphs for code-addressed keys.
 - Add pure-Java regression coverage for letter, symbol, action, space, modifier and utility class inference plus representative class samples.
-
+- Connect class and individual-key customization changes to a lifecycle-managed live-keyboard preference listener; refresh the full dirty drawing buffer on the UI queue and unregister cleanly when the keyboard view detaches.
+- Add a focused prepared-source regression suite for listener registration, full-buffer invalidation and detach cleanup.
 
 ## 0.0.8.7 — Configurable mode-line system (published prerelease)
 
