@@ -106,6 +106,13 @@ public final class SoulKeysKeyIdentity {
         return "q";
     }
 
+    /** Returns a printable label fallback for a primary key code, or null for controls. */
+    public static String labelForCode(int primaryCode) {
+        if (primaryCode <= 0 || !Character.isValidCodePoint(primaryCode)
+                || Character.isISOControl(primaryCode)) return null;
+        return new String(Character.toChars(primaryCode));
+    }
+
     public static String fromCode(int primaryCode) {
         return primaryCode == 0 ? "key:unknown" : "key:code-" + primaryCode;
     }
