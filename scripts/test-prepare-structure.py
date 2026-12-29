@@ -367,14 +367,23 @@ for helper in (
     if helper not in motion_catalog_source:
         fail("shared motion catalog is missing duration helper: " + helper)
 
-for filename in ("SoulKeysMotionDemoView.java", "SoulKeysMotionInteractionRenderer.java"):
+duration_contracts = {
+    "SoulKeysMotionDemoView.java": (
+        "pressDurationMillis(", "popupEntryDurationMillis(", "popupExitDurationMillis()"),
+    "SoulKeysMotionInteractionRenderer.java": (
+        "popupEntryDurationMillis(", "popupExitDurationMillis("),
+    "SoulKeysKeyPressPreviewRenderer.java": ("pressDurationMillis(",),
+}
+for filename, helpers in duration_contracts.items():
     renderer_source = (JAVA_SOURCE / filename).read_text(encoding="utf-8")
-    for helper in (
-            "pressDurationMillis(",
-            "popupEntryDurationMillis(",
-            "popupExitDurationMillis("):
+    for helper in helpers:
         if "SoulKeysInteractionMotion." + helper not in renderer_source:
             fail(filename + " must use shared duration helper: " + helper)
+
+interaction_renderer_source = (
+    JAVA_SOURCE / "SoulKeysMotionInteractionRenderer.java").read_text(encoding="utf-8")
+if "keyPressPreview.draw(" not in interaction_renderer_source:
+    fail("motion interaction renderer must delegate keypress previews to the shared key renderer")
 
 settings_activity_source = (JAVA_SOURCE / "SoulKeysSettingsActivity.java").read_text(
     encoding="utf-8")
