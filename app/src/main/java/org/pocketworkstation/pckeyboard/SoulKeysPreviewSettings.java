@@ -269,7 +269,12 @@ public final class SoulKeysPreviewSettings {
 
     public static void resetPopupAppearance(SharedPreferences.Editor editor) {
         if (editor == null) return;
-        editor.remove("soulkeys_preview_background")
+        editor.remove("soulkeys_preview_font")
+                .remove("soulkeys_preview_weight")
+                .remove("soulkeys_preview_text_color")
+                .remove("soulkeys_preview_custom_text_color")
+                .remove("soulkeys_preview_size")
+                .remove("soulkeys_preview_background")
                 .remove("soulkeys_preview_background_color")
                 .remove("soulkeys_preview_background_custom_color")
                 .remove("soulkeys_preview_border_color")
