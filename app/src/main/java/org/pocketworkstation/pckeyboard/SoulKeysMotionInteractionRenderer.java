@@ -119,7 +119,7 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         SoulKeysPopupGeometry.Size popupSize = SoulKeysPopupGeometry.resolveSize(
                 configuredPopupWidth, configuredPopupHeight, configuredPopupPadding,
                 host.getResources().getDisplayMetrics().density,
-                Math.max(1, Math.round(paint.measureText("A"))),
+                Math.max(1, Math.round(paint.measureText("a"))),
                 Math.max(1, Math.round(configuredMetrics.descent - configuredMetrics.ascent)),
                 Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
         float popupWidth = popupSize.widthPx;
