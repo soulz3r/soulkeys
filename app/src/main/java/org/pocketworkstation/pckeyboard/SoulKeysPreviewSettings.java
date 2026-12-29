@@ -77,11 +77,15 @@ public final class SoulKeysPreviewSettings {
     }
 
     public static boolean bool(SharedPreferences p, String key) {
-        boolean fallback = "soulkeys_preview_hold_visible".equals(key)
-                || "soulkeys_preview_enabled".equals(key);
+        boolean fallback = defaultBoolean(key);
         if (p == null) return fallback;
         try { return p.getBoolean(key, fallback); }
         catch (RuntimeException ignored) { return fallback; }
+    }
+
+    private static boolean defaultBoolean(String key) {
+        return "soulkeys_preview_enabled".equals(key)
+                || "soulkeys_preview_hold_visible".equals(key);
     }
 
     private static int defaultInt(String key) {
@@ -223,7 +227,8 @@ public final class SoulKeysPreviewSettings {
         }
         for (String key : BOOLEAN_KEYS) {
             Object raw = values == null ? null : values.opt(key);
-            editor.putBoolean(key, raw instanceof Boolean && (Boolean) raw);
+            editor.putBoolean(key, raw instanceof Boolean
+                    ? (Boolean) raw : defaultBoolean(key));
         }
         editor.apply();
     }
