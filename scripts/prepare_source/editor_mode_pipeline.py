@@ -35,6 +35,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private long mSoulKeysGlobePressStartedAtMs = 0L;
     private boolean mSoulKeysLayoutPressArmed;
     private boolean mSoulKeysLayoutLongPressTriggered;
+    private long mSoulKeysLayoutPressStartedAtMs;
     private final android.os.Handler mSoulKeysLayoutPressHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable mSoulKeysLayoutLongPressRunnable = new Runnable() {
@@ -172,6 +173,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
         mSoulKeysLayoutPressArmed = false;
         mSoulKeysLayoutLongPressTriggered = false;
+        mSoulKeysLayoutPressStartedAtMs = 0L;
         syncSoulKeysModifiers();
         updateSoulKeysModeLine();"""
     if text.count(finish_view_anchor) != 1:
@@ -197,6 +199,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 SoulKeysModeLine.ComponentId.LAYOUT)) {
             mSoulKeysLayoutPressArmed = true;
             mSoulKeysLayoutLongPressTriggered = false;
+            mSoulKeysLayoutPressStartedAtMs = android.os.SystemClock.uptimeMillis();
             mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
             mSoulKeysLayoutPressHandler.postDelayed(mSoulKeysLayoutLongPressRunnable,
                     android.view.ViewConfiguration.getLongPressTimeout());
@@ -268,6 +271,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
         mSoulKeysLayoutPressArmed = false;
         mSoulKeysLayoutLongPressTriggered = false;
+        mSoulKeysLayoutPressStartedAtMs = 0L;
         updateSoulKeysModeLine();
         mKeyboardSwitcher.onCancelInput();
     }"""
@@ -346,10 +350,18 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         if (modeLineComponent != null) {
             if (modeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT) {
-                boolean longPressTriggered = mSoulKeysLayoutLongPressTriggered;
+                long pressedAt = mSoulKeysLayoutPressStartedAtMs;
+                boolean longPressTriggered = mSoulKeysLayoutLongPressTriggered
+                        || (pressedAt > 0L
+                                && android.os.SystemClock.uptimeMillis() - pressedAt
+                                        >= android.view.ViewConfiguration.getLongPressTimeout());
+                if (longPressTriggered && !mSoulKeysLayoutLongPressTriggered) {
+                    showSoulKeysEditorEnginePicker();
+                }
                 mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
                 mSoulKeysLayoutPressArmed = false;
                 mSoulKeysLayoutLongPressTriggered = false;
+                mSoulKeysLayoutPressStartedAtMs = 0L;
                 if (!longPressTriggered) {
                     executeSoulKeysModeLineComponentAction(modeLineComponent);
                 }
