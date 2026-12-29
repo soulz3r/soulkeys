@@ -230,6 +230,7 @@ required_check_modules = {
     "live_appearance_refresh.py",
     "readline_editor.py",
     "settings_pages.py",
+    "appearance_page_lifecycle.py",
     "key_customization.py",
     "keycap_geometry.py",
     "popup_geometry.py",
@@ -551,6 +552,8 @@ for misplaced_test in (
              + misplaced_test)
 
 prepared_runner_source = runner.read_text(encoding="utf-8")
+if '"appearance_page_lifecycle"' not in prepared_runner_source:
+    fail("Appearance page lifecycle checks are not imported by the prepared-layout runner")
 if "from importlib import import_module" not in prepared_runner_source:
     fail("prepared-layout suites must be imported as isolated Python modules")
 if "import_module(f\".{module}\", package=\"prepared_layout_checks\")" not in prepared_runner_source:
@@ -590,6 +593,7 @@ for module_name in (
         "keyboard_rendering.py",
         "readline_editor.py",
         "settings_pages.py",
+        "appearance_page_lifecycle.py",
         "settings_guides.py",
         "practice_input.py"):
     module_source = (CHECK_PACKAGE / module_name).read_text(encoding="utf-8")

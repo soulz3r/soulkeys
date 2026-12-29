@@ -186,6 +186,9 @@ final class SoulKeysSettingsKeyStylePages {
             Log.e(SoulKeysSettingsActivity.TAG, "Keypress preview failed", error);
             if (host.motionPreview != null) {
                 host.motionPreview.stop();
+                if (host.motionPreview.getParent() == preview) {
+                    preview.removeView(host.motionPreview);
+                }
                 host.motionPreview = null;
             }
             preview.addView(host.text("Preview unavailable; editor controls are still usable.",
@@ -202,6 +205,11 @@ final class SoulKeysSettingsKeyStylePages {
             }
         } catch (RuntimeException error) {
             Log.e(SoulKeysSettingsActivity.TAG, "Failed to build Appearance page " + page, error);
+            if (host.motionPreview != null) {
+                host.motionPreview.stop();
+                host.motionPreview = null;
+            }
+            host.themePreviewView = null;
             while (root.getChildCount() > initialChildren) {
                 root.removeViewAt(initialChildren);
             }
