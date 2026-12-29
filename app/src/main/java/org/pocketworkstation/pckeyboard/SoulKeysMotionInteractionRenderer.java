@@ -101,14 +101,33 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
 
         int configuredPopupWidth = Math.max(0, Math.min(96,
                 prefs.getInt("soulkeys_preview_width", 0)));
-        float popupPadding = host.dp(Math.max(0, Math.min(16,
-                prefs.getInt("soulkeys_preview_padding", 5))));
-        float autoPopupWidth = Math.max(host.dp(44),
-                Math.min(host.dp(96), host.dp(34) + popupPadding * 2.0f));
-        float popupWidth = configuredPopupWidth > 0
-                ? host.dp(configuredPopupWidth) : autoPopupWidth;
-        float popupHeight = host.dp(Math.max(32, Math.min(72,
-                prefs.getInt("soulkeys_preview_height", 44))));
+        int configuredPopupHeight = Math.max(32, Math.min(72,
+                prefs.getInt("soulkeys_preview_height", 44)));
+        int configuredPopupPadding = Math.max(0, Math.min(16,
+                prefs.getInt("soulkeys_preview_padding", 5)));
+        String font = prefs.getString("soulkeys_preview_font", "system");
+        String family = "monospace".equals(font) ? "monospace"
+                : ("serif".equals(font) ? "serif" : "sans-serif");
+        String weight = prefs.getString("soulkeys_preview_weight", "medium");
+        paint.setStyle(Paint.Style.FILL);
+        paint.setTypeface(android.graphics.Typeface.create(family,
+                "regular".equals(weight) ? android.graphics.Typeface.NORMAL
+                        : android.graphics.Typeface.BOLD));
+        paint.setTextAlign(Paint.Align.CENTER);
+        float configuredTextSize = host.sp(Math.max(20, Math.min(34,
+                prefs.getInt("soulkeys_preview_size", 26))));
+        paint.setTextSize(configuredTextSize);
+        Paint.FontMetrics configuredMetrics = paint.getFontMetrics();
+        SoulKeysPopupGeometry.Size popupSize = SoulKeysPopupGeometry.resolveSize(
+                configuredPopupWidth, configuredPopupHeight, configuredPopupPadding,
+                host.getResources().getDisplayMetrics().density,
+                Math.max(1, Math.round(paint.measureText("A"))),
+                Math.max(1, Math.round(configuredMetrics.descent - configuredMetrics.ascent)),
+                Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+        float popupWidth = popupSize.widthPx;
+        float popupHeight = popupSize.heightPx;
+        float popupPaddingX = popupSize.paddingXPx;
+        float popupPaddingY = popupSize.paddingYPx;
         float centerX = width * 0.5f + offsetX;
         float centerY = host.dp(22) + popupHeight * 0.5f + offsetY;
         float scaleX = 1.0f + (frame.scaleX - 1.0f) * scaleIntensity;
@@ -119,6 +138,7 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         if ("pill".equals(shape)) radius = popupHeight * 0.5f;
         else if ("square".equals(shape)) radius = 0.0f;
         else if ("keycap".equals(shape)) radius = host.dp(5);
+        radius = Math.min(radius, Math.min(popupWidth, popupHeight) * 0.5f);
         int shadow = Math.max(0, Math.min(12,
                 prefs.getInt("soulkeys_preview_shadow", 0)));
         int border = Math.max(0, Math.min(3,
@@ -133,51 +153,37 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         float right = popupWidth * 0.5f;
         float bottom = popupHeight * 0.5f;
 
-        if (shadow > 0 && !"none".equals(backgroundMode)) {
+        boolean hasSurface = !"none".equals(backgroundMode);
+        if (shadow > 0) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(Color.argb(60, 0, 0, 0));
             float depth = host.dp(shadow * 0.25f);
             canvas.drawRoundRect(left, top + depth, right, bottom + depth,
                     radius, radius, paint);
         }
-        if (!"none".equals(backgroundMode)) {
+        if (hasSurface) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(surfaceColor);
             paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
             canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
-            if (border > 0) {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(host.dp(border));
-                paint.setColor(SoulKeysPreviewSettings.borderColor(
-                        host.settingsPreferences(), theme));
-                paint.setAlpha(Math.round(255.0f * frame.alpha));
-                RectF outline = new RectF(left, top, right, bottom);
-                float inset = host.dp(border) * 0.5f;
-                outline.inset(inset, inset);
-                canvas.drawRoundRect(outline, Math.max(0.0f, radius - inset),
-                        Math.max(0.0f, radius - inset), paint);
-            }
         }
-        String font = prefs.getString("soulkeys_preview_font", "system");
-        String family = "monospace".equals(font) ? "monospace"
-                : ("serif".equals(font) ? "serif" : "sans-serif");
-        String weight = prefs.getString("soulkeys_preview_weight", "medium");
+        if (border > 0) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(host.dp(border));
+            paint.setColor(SoulKeysPreviewSettings.borderColor(prefs, theme));
+            paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
+            RectF outline = new RectF(left, top, right, bottom);
+            float inset = host.dp(border) * 0.5f;
+            outline.inset(inset, inset);
+            canvas.drawRoundRect(outline, Math.max(0.0f, radius - inset),
+                    Math.max(0.0f, radius - inset), paint);
+        }
         paint.setStyle(Paint.Style.FILL);
-        paint.setTypeface(android.graphics.Typeface.create(family,
-                "regular".equals(weight) ? android.graphics.Typeface.NORMAL
-                        : android.graphics.Typeface.BOLD));
-        paint.setTextAlign(Paint.Align.CENTER);
-        float innerWidth = Math.max(host.dp(8), popupWidth - popupPadding * 2.0f);
-        float innerHeight = Math.max(host.dp(8), popupHeight - popupPadding * 2.0f);
-        float previewTextSize = host.sp(Math.max(20, Math.min(34,
-                prefs.getInt("soulkeys_preview_size", 26))));
-        previewTextSize = Math.min(previewTextSize, innerHeight * 0.72f);
+        float innerWidth = Math.max(host.dp(1), popupWidth - popupPaddingX * 2.0f);
+        float innerHeight = Math.max(host.dp(1), popupHeight - popupPaddingY * 2.0f);
+        float previewTextSize = configuredTextSize * popupSize.textScale;
+        previewTextSize = Math.min(previewTextSize, innerHeight * 0.82f);
         paint.setTextSize(previewTextSize);
-        float previewTextWidth = paint.measureText("A");
-        if (previewTextWidth > innerWidth * 0.82f) {
-            paint.setTextSize(previewTextSize * innerWidth * 0.82f
-                    / Math.max(1.0f, previewTextWidth));
-        }
         paint.setColor(textColor);
         paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
         Paint.FontMetrics metrics = paint.getFontMetrics();
