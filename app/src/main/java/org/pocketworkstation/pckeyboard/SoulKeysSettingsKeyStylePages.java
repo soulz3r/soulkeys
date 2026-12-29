@@ -114,6 +114,10 @@ final class SoulKeysSettingsKeyStylePages {
         host.addPageHeader(root, "Key classes & individual keys",
                 "Class styles are shared defaults. Individual keys inherit from their physical class, then apply their own overrides.");
         String selected = host.prefs.getString("soulkeys_key_class_editor_target", "letter");
+        if (!SoulKeysKeyStyleOverrides.CLASSES[classIndex(selected)].equals(selected)) {
+            selected = "letter";
+            host.prefs.edit().putString("soulkeys_key_class_editor_target", selected).apply();
+        }
         LinearLayout classes = host.section(root, "KEY CLASS", "Select the type of key to customize.");
         String[] ids = SoulKeysKeyStyleOverrides.CLASSES;
         String[] names = {"Letters", "Symbols", "Modifiers", "Space", "Actions", "Utility"};
