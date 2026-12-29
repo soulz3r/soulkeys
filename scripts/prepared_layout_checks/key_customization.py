@@ -22,6 +22,9 @@ key_identity_source = (
 key_press_preview_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
 ).read_text(encoding="utf-8")
+keyboard_preview_model_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardPreviewModel.java"
+).read_text(encoding="utf-8")
 activity_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 ).read_text(encoding="utf-8")
@@ -166,9 +169,13 @@ for marker in (
         'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap")',
         'bounds.set(left + globalGap, top + globalGap',
         "bounds.inset(horizontalPadding, verticalPadding)",
-        "SoulKeysKeycapGeometry.radius(bounds.width(), bounds.height(),",
+        "SoulKeysKeycapGeometry.radius(bounds.width(), bounds.height(),"):
+    if marker not in key_press_preview_source:
+        sys.exit("Keypress preview is missing physical key geometry: " + marker)
+for marker in (
+        "static String previewLabel(String keyClass, String keyLabel)",
         'if (code == 10 || code == 13) return "↵";',
         'if (code == 32) return "Space";',
         'if (code == -1) return "⇧";'):
-    if marker not in key_press_preview_source:
-        sys.exit("Keypress preview is missing physical key geometry or code-label mapping: " + marker)
+    if marker not in keyboard_preview_model_source:
+        sys.exit("Keyboard preview model is missing key-code label mapping: " + marker)
