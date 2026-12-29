@@ -250,7 +250,7 @@ for marker in ("handleSoulKeysVimText(CharSequence input)",
         sys.exit("Vim text input path is missing grapheme-aware handling: " + marker)
 
 engine_settings = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java").read_text(encoding="utf-8")
-for marker in ("Standard editing", "Readline editing  ·  default"):
+for marker in ("Standard editing", "Terminal editing (Readline)  ·  default"):
     if marker not in engine_settings:
         sys.exit("Supported editing behaviour is missing from Settings: " + marker)
 for hidden_label in ("Emacs editing", "Vim modal editing",
