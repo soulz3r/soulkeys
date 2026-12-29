@@ -336,15 +336,16 @@ if "nextShiftState(" in shift_ime_source or "getCapsOrShiftLockState()" in shift
     sys.exit("Legacy un-timed Shift state cycling is still present.")
 
 for marker in (
-    "hideSoulKeysImeNavigationBar",
-    "Build.VERSION.SDK_INT < 30",
+    "configureSoulKeysImeNavigationBar",
+    "if (Build.VERSION.SDK_INT < 29) return;",
+    "applySoulKeysImeGesturePadding()",
     "WindowInsets.Type.captionBar()",
     "WindowInsets.Type.navigationBars()",
     "BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE",
     "View.SYSTEM_UI_FLAG_HIDE_NAVIGATION",
     "View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY",
     "View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION",
-    "setSystemUiVisibility(navigationFlags)",
+    "imeDecor.setSystemUiVisibility(layoutFlags",
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared IME is missing Android navigation-bar handling: {marker}")
@@ -359,7 +360,7 @@ for marker in (
     if marker in ime_source:
         sys.exit(f"Prepared IME unexpectedly recreates a navigation control: {marker}")
 
-if ime_source.count("hideSoulKeysImeNavigationBar();") < 2:
+if ime_source.count("configureSoulKeysImeNavigationBar();") < 2:
     sys.exit("Prepared IME does not reapply navigation-bar hiding when shown.")
 
 switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
