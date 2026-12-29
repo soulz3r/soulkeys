@@ -20,6 +20,9 @@ geometry_source = (
 geometry_test_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeycapGeometryTest.java"
 ).read_text(encoding="utf-8")
+keyboard_model_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardPreviewModel.java"
+).read_text(encoding="utf-8")
 foundation_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
 ).read_text(encoding="utf-8")
@@ -108,3 +111,43 @@ for marker in (
         "if (!enabled) press = progress < 0.82f ? 1.0f : 0.0f"):
     if marker not in press_preview_source:
         fail("Interactive keypress preview diverges from the live keycap state: " + marker)
+for marker in (
+        "public static float fitScale(",
+        "availableWidth / keyWidth",
+        "availableHeight / keyHeight"):
+    if marker not in geometry_source:
+        fail("Real key preview fitting is missing a bounded aspect-ratio contract: " + marker)
+
+for marker in (
+        "SoulKeysKeyboardPreviewModel.resource(",
+        "SoulKeysKeyboardPreviewModel.heightPercent("):
+    if marker not in full_preview_source:
+        fail("Whole-keyboard preview must use the shared active layout selection: " + marker)
+for marker in (
+        "SoulKeysKeyboardPreviewModel keyboardModel",
+        "keyboardModel.fitKey(",
+        "keyboardModel.previewKeyWidthPx()",
+        "keyboardModel.previewKeyHeightPx()",
+        "canvas.clipRect(left, -keyHeight * 0.5f"):
+    if marker not in press_preview_source:
+        fail("Press preview must use actual key geometry and the live physical-key clip: " + marker)
+
+for marker in (
+        "R.xml.soulkeys_standard_seventh",
+        "R.xml.kbd_compact_seventh",
+        "new LatinKeyboard(context, resource(preferences), 0",
+        "keyboard.getKeys()",
+        "SoulKeysKeyStyleOverrides.classify(key)",
+        "SoulKeysKeyIdentity.fromLabel(key.shiftLabel.toString())",
+        "key.width",
+        "key.height",
+        "SoulKeysKeycapGeometry.fitScale("):
+    if marker not in keyboard_model_source:
+        fail("Press preview geometry must originate from the selected XML keyboard model: " + marker)
+for marker in (
+        "real key dimensions must not be enlarged",
+        "wide spacebar previews must preserve the real aspect ratio",
+        "tall utility keys must fit the actual preview viewport",
+        "invalid preview viewports or key dimensions"):
+    if marker not in geometry_test_source:
+        fail("Real-key press-preview fitting lacks regression coverage: " + marker)
