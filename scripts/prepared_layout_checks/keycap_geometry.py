@@ -163,10 +163,10 @@ for marker in (
         fail("Real key preview fitting is missing a bounded aspect-ratio contract: " + marker)
 
 for marker in (
-        "SoulKeysKeyboardPreviewModel.resource(",
-        "SoulKeysKeyboardPreviewModel.heightPercent("):
+        "keyboardModel.keyboard()",
+        "keyboardModel.keyTextSizePx()"):
     if marker not in full_preview_source:
-        fail("Whole-keyboard preview must use the shared active layout selection: " + marker)
+        fail("Whole-keyboard preview must use the shared active layout and text metrics: " + marker)
 for marker in (
         "SoulKeysKeyboardPreviewModel keyboardModel",
         "keyboardModel.fitKey(",
