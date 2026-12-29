@@ -171,8 +171,7 @@ final class SoulKeysThemePreviewView extends View {
             bounds.set(left, top, right, bottom);
 
             SoulKeysKeyStyleOverrides.Style keyStyle = styleSnapshot.resolve(key);
-            boolean function = "modifier".equals(keyStyle.keyClass)
-                    || "utility".equals(keyStyle.keyClass);
+            boolean function = SoulKeysKeyIdentity.isFunctionClass(keyStyle.keyClass);
             int surface = base;
             if ("accent".equals(keyStyle.fillMode)) surface = accent;
             else if ("function".equals(keyStyle.fillMode)) surface = functionColor;
