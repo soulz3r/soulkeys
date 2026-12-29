@@ -135,8 +135,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     # which runs before this appearance pass. Validate its output instead of
     # trying to patch the original upstream anchors a second time.
     prepared_hint_baselines = (
-        "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
-        'int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
+        "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
+        'float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
     )
     for marker in prepared_hint_baselines:
         if source.count(marker) != 1:
