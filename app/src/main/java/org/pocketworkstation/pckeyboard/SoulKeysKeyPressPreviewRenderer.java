@@ -145,7 +145,8 @@ final class SoulKeysKeyPressPreviewRenderer {
                 pulseBounds.set(bounds);
                 float spread = (frame.glow * 2.4f + frame.ripple * 3.2f
                         + i * 1.25f) * intensity * density * geometryScale;
-                pulseBounds.inset(-density - spread, -density - spread);
+                float effectInset = density * geometryScale + spread;
+                pulseBounds.inset(-effectInset, -effectInset);
                 int effectOpacity = Math.max(0, Math.min(75, Math.round(150.0f
                         * Math.max(frame.glow, frame.ripple * 0.65f)
                         * intensity * (1.0f - i * 0.22f)) * 100 / 255));
@@ -154,8 +155,8 @@ final class SoulKeysKeyPressPreviewRenderer {
                 effect.setAlpha(255);
                 effect.setStrokeWidth(density * geometryScale
                         * Math.max(0.5f, 1.5f - i * 0.28f));
-                canvas.drawRoundRect(pulseBounds, radius + density + spread,
-                        radius + density + spread, effect);
+                canvas.drawRoundRect(pulseBounds, radius + density * geometryScale + spread,
+                        radius + density * geometryScale + spread, effect);
             }
         }
 
