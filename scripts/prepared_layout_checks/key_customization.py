@@ -55,14 +55,22 @@ if not (key_style_pages_source.find('"KEY CLASS"')
 
 for marker in (
         "SoulKeysKeyIdentity.classForLabel(keyLabel)",
-        "mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(key.shiftLabel.toString())))",
-        "mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(key)))",
-        "mergeOverrideValues(keyValues, keyOverrides.optJSONObject(codeId))",
+        "keyOverrides.optJSONObject(key.shiftLabel.toString())",
+        "keyOverrides.optJSONObject(keyId(key))",
+        "keyOverrides.optJSONObject(codeId)",
         "private void mergeOverrideValues(JSONObject destination, JSONObject source)",
         "isActionLabel(label) || code == 10 || code == 13",
         '"⌫".equals(label)', '"↵".equals(label)', '"⏎".equals(label)'):
     if marker not in key_style_source:
         sys.exit("Individual-key override resolution is missing code/label inheritance: " + marker)
+
+shift_override_index = key_style_source.find(
+    "keyOverrides.optJSONObject(keyId(key.shiftLabel.toString()))")
+label_override_index = key_style_source.find(
+    "keyOverrides.optJSONObject(keyId(key))")
+code_override_index = key_style_source.find("keyOverrides.optJSONObject(codeId)")
+if not (0 <= shift_override_index < label_override_index < code_override_index):
+    sys.exit("Individual-key overrides must merge shifted label, current label, then primary-code values.")
 
 for marker in (
         "public static String classForLabel(String label)",
