@@ -86,7 +86,7 @@ final class SoulKeysSettingsFeedbackPages {
         host.addPageCard(root, "Aa", "Preview",
                 "Enable the enlarged key character and set its size and visibility.",
                 SoulKeysSettingsActivity.PAGE_FEEDBACK_PREVIEW,
-                host.prefs.getBoolean("soulkeys_preview_enabled", true) ? "VISIBLE" : "HIDDEN");
+                SoulKeysPreviewSettings.bool(host.prefs, "soulkeys_preview_enabled") ? "VISIBLE" : "HIDDEN");
         host.addPageCard(root, "◧", "Preview appearance",
                 "Typography, colors, background, shape, opacity and shadow.",
                 SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE, "STYLE");
@@ -337,7 +337,7 @@ final class SoulKeysSettingsFeedbackPages {
         EditText value = new EditText(host);
         value.setSingleLine(true);
         value.setHint("#B8E49B");
-        value.setText(host.prefs.getString("soulkeys_preview_custom_text_color", "#B8E49B"));
+        value.setText(SoulKeysPreviewSettings.string(host.prefs, "soulkeys_preview_custom_text_color"));
         value.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
