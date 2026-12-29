@@ -28,7 +28,7 @@ if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" i
     sys.exit("Key customization controls must not be displaced by the pinned full-keyboard preview.")
 
 for marker in (
-        'getString("soulkeys_key_override_target", null)',
+        'SoulKeysPreferences.getString(host.prefs, "soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
         '.remove("soulkeys_key_override_target").apply()',
         'commonKeys = {"code:113", "code:97", "@", "code:49", "code:10", "code:32", "Tab", "code:-1"}',
