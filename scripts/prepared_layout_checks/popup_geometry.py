@@ -3,10 +3,10 @@
 from .common import *
 
 popup_source = (
-    ROOT / "scripts/prepare_source/keyboard_popup_preview.py"
+    base / "scripts/prepare_source/keyboard_popup_preview.py"
 ).read_text(encoding="utf-8")
 geometry_source = (
-    JAVA_SOURCE / "SoulKeysPopupGeometry.java"
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard" / "SoulKeysPopupGeometry.java"
 ).read_text(encoding="utf-8")
 popup_renderer_source = (
     JAVA_SOURCE / "SoulKeysMotionInteractionRenderer.java"
