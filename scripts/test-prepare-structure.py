@@ -229,6 +229,7 @@ required_check_modules = {
     "keyboard_rendering.py",
     "readline_editor.py",
     "settings_pages.py",
+    "key_customization.py",
     "settings_guide_walkthrough.py",
     "settings_controls.py",
     "settings_defaults.py",
