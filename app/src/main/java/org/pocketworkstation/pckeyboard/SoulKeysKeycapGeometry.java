@@ -32,6 +32,21 @@ public final class SoulKeysKeycapGeometry {
         return Math.max(0.0f, Math.min(1.0f, Math.min(widthScale, heightScale)));
     }
 
+    /** Fits a real keyboard key into a preview without changing its aspect ratio or enlarging it. */
+    public static float fitScale(float keyWidthPx, float keyHeightPx,
+            float availableWidthPx, float availableHeightPx) {
+        float keyWidth = finiteNonNegative(keyWidthPx);
+        float keyHeight = finiteNonNegative(keyHeightPx);
+        float availableWidth = finiteNonNegative(availableWidthPx);
+        float availableHeight = finiteNonNegative(availableHeightPx);
+        if (keyWidth <= 0.0f || keyHeight <= 0.0f
+                || availableWidth <= 0.0f || availableHeight <= 0.0f) {
+            return 0.0f;
+        }
+        return Math.max(0.0f, Math.min(1.0f,
+                Math.min(availableWidth / keyWidth, availableHeight / keyHeight)));
+    }
+
     private static float safeDensity(float density) {
         return density > 0.0f && !Float.isNaN(density) && !Float.isInfinite(density)
                 ? density : 1.0f;
