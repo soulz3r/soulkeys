@@ -173,8 +173,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                 soulVisibleFrame.width(), soulVisibleFrame.height());
         int popupWidth = soulPopupSize.widthPx;
         final int popupHeight = soulPopupSize.heightPx;
-        mPreviewText.setPadding(soulPopupSize.paddingPx, soulPopupSize.paddingPx,
-                soulPopupSize.paddingPx, soulPopupSize.paddingPx);
+        mPreviewText.setPadding(soulPopupSize.paddingXPx, soulPopupSize.paddingYPx,
+                soulPopupSize.paddingXPx, soulPopupSize.paddingYPx);
         if (soulPopupSize.textScale < 0.999f) {
             mPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     Math.max(1.0f, mPreviewText.getTextSize() * soulPopupSize.textScale));
@@ -306,7 +306,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                         "centered".equals(soulPreviewPrefs.getString(
                                 "soulkeys_preview_position", "above_key")));
         popupPreviewX = soulPopupPosition.xInWindowPx;
-        popupPreviewY = soulPopupPosition.yInWindowPx;
+        popupPreviewY = soulPopupPosition.yInWindowPx;"""
     if base_text.count(popup_location_anchor) != 1:
         fail("Could not locate the preview parent-window coordinate block")
     base_text = base_text.replace(popup_location_anchor, popup_location_replacement)
