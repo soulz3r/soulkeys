@@ -60,7 +60,10 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     replace_once(
         "        paintHint.setColor(soulHintColor);",
-        "        paintHint.setColor(soulConfiguredHintColor);",
+        '''        paintHint.setColor(SoulKeysTheme.withOpacity(soulConfiguredHintColor,
+                SoulKeysKeyboardSettings.bool(soulHintPrefs, "soulkeys_hint_visible")
+                        ? soulHintOpacity : 0));
+        paintHint.setAlpha(255);''',
         "hint text color",
     )
     replace_once(
@@ -80,9 +83,10 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     replace_once(
         "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
-        '''            paint.setColor(key.isCursor ? soulCursorColor : soulKeyStyle.labelColor);
-            paint.setAlpha(soulPrimaryLabelsVisible
-                    ? soulKeyStyle.labelOpacity * 255 / 100 : 0);''',
+        '''            paint.setColor(SoulKeysTheme.withOpacity(
+                    key.isCursor ? soulCursorColor : soulKeyStyle.labelColor,
+                    soulPrimaryLabelsVisible ? soulKeyStyle.labelOpacity : 0));
+            paint.setAlpha(255);''',
         "primary label color and opacity",
     )
 
