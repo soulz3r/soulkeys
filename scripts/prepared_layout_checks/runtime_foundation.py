@@ -39,6 +39,30 @@ for page_module in (
     if not page_path.is_file():
         sys.exit(f"Missing Settings customization owner: {page_module}")
     activity += "\n" + page_path.read_text(encoding="utf-8")
+feedback_pages_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsFeedbackPages.java"
+)
+feedback_pages_source = feedback_pages_path.read_text(encoding="utf-8")
+for marker in (
+    "host.getResources().getDisplayMetrics().density",
+    "android.util.DisplayMetrics display = host.getResources().getDisplayMetrics()",
+):
+    if marker not in feedback_pages_source:
+        sys.exit("Feedback preview geometry must resolve display metrics through its Settings host.")
+for obsolete in (
+    "float density = getResources().getDisplayMetrics().density;",
+    "android.util.DisplayMetrics display = getResources().getDisplayMetrics();",
+):
+    if obsolete in feedback_pages_source:
+        sys.exit("Feedback page helper must not call Activity methods without its host.")
+
+key_press_preview_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
+)
+key_press_preview_source = key_press_preview_path.read_text(encoding="utf-8")
+if "import android.graphics.Color;" not in key_press_preview_source or "Color.argb(" not in key_press_preview_source:
+    sys.exit("Keypress preview renderer must import the Android Color API it uses.")
+
 for marker in ("PAGE_FEEDBACK_APPEARANCE", "Preview appearance",
                "PAGE_FEEDBACK_POSITION", "POSITION & SIZE",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
