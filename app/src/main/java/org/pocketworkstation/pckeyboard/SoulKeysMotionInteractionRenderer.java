@@ -139,8 +139,10 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                 popupInt(prefs, "soulkeys_preview_offset_x"));
         float popupOffsetY = host.dp(
                 popupInt(prefs, "soulkeys_preview_offset_y"));
-        float centerX = width * 0.5f + popupOffsetX + offsetX;
-        float centerY = popupBaseCenterY + popupOffsetY + offsetY;
+        float centerX = SoulKeysPopupGeometry.clampCenter(
+                width * 0.5f + popupOffsetX + offsetX, popupWidth, width);
+        float centerY = SoulKeysPopupGeometry.clampCenter(
+                popupBaseCenterY + popupOffsetY + offsetY, popupHeight, height);
         float scaleX = 1.0f + (frame.scaleX - 1.0f) * scaleIntensity;
         float scaleY = 1.0f + (frame.scaleY - 1.0f) * scaleIntensity;
         String shape = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_shape");
