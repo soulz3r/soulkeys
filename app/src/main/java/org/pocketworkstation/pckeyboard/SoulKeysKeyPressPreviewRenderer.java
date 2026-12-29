@@ -155,11 +155,14 @@ final class SoulKeysKeyPressPreviewRenderer {
 
         String labelText = SoulKeysKeyboardPreviewModel.previewLabel(keyClass, keyLabel);
         String family = "monospace".equals(keyStyle.font) ? "monospace"
-                : ("serif".equals(keyStyle.font) ? "serif"
-                        : ("sans".equals(keyStyle.font) ? "sans-serif" : "sans-serif-medium"));
-        int weight = "bold".equals(keyStyle.labelWeight) ? Typeface.BOLD
-                : ("regular".equals(keyStyle.labelWeight) ? Typeface.NORMAL : Typeface.BOLD);
-        label.setTypeface(Typeface.create(family, weight));
+                : ("serif".equals(keyStyle.font) ? "serif" : "sans-serif");
+        int weight = "bold".equals(keyStyle.labelWeight) ? Typeface.BOLD : Typeface.NORMAL;
+        if ("medium".equals(keyStyle.labelWeight) && "system".equals(keyStyle.font)) {
+            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        } else {
+            label.setTypeface(Typeface.create(family,
+                    "medium".equals(keyStyle.labelWeight) ? Typeface.BOLD : weight));
+        }
         float requestedTextSize = host.sp(18) * keyStyle.labelScale / 100.0f;
         label.setTextSize(requestedTextSize);
         Paint.FontMetrics labelMetrics = label.getFontMetrics();
@@ -173,6 +176,8 @@ final class SoulKeysKeyPressPreviewRenderer {
         Paint.FontMetrics fittedMetrics = label.getFontMetrics();
         float labelBaseline = -(fittedMetrics.ascent + fittedMetrics.descent) * 0.5f
                 + host.dp(SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_label_offset_y"));
+        canvas.save();
+        canvas.clipRect(bounds);
         if ("left".equals(keyStyle.alignment)) {
             label.setTextAlign(Paint.Align.LEFT);
             canvas.drawText(labelText, bounds.left + host.dp(3), labelBaseline, label);
@@ -184,13 +189,14 @@ final class SoulKeysKeyPressPreviewRenderer {
             canvas.drawText(labelText, 0.0f, labelBaseline, label);
         }
         canvas.restore();
+        canvas.restore();
 
         label.setTextAlign(Paint.Align.CENTER);
         label.setTypeface(Typeface.create("monospace", Typeface.BOLD));
         label.setTextSize(host.sp(10));
         label.setAlpha(210);
         label.setColor(SoulKeysTheme.accent(theme));
-        String title = (keyClass == null ? "KEY" : keyClass.toUpperCase(java.util.Locale.ROOT))
+        String title = (previewClass == null ? "KEY" : previewClass.toUpperCase(java.util.Locale.ROOT))
                 + "  /  " + animation.toUpperCase(java.util.Locale.ROOT);
         canvas.drawText(title, width * 0.5f, height - host.dp(8), label);
     }
