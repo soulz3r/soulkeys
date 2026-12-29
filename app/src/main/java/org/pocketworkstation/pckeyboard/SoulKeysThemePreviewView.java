@@ -90,6 +90,8 @@ final class SoulKeysThemePreviewView extends View {
                 previewInt("soulkeys_key_gap", 2)));
         int labelOffsetY = Math.max(-10, Math.min(10,
                 previewInt("soulkeys_key_label_offset_y", 0)));
+        float globalLabelScale = Math.max(0.80f, Math.min(1.20f,
+                previewInt("soulkeys_key_label_scale", 100) / 100.0f));
         boolean primaryLabelsVisible = SoulKeysKeyboardSettings.bool(
                 host.settingsPreferences(), "soulkeys_key_labels_visible");
         boolean secondaryHintsVisible = SoulKeysKeyboardSettings.bool(
@@ -197,19 +199,21 @@ final class SoulKeysThemePreviewView extends View {
                 float labelSize = textSize * (compactLegend ? 0.75f : 1.0f)
                         * keyStyle.labelScale / 100.0f;
                 paint.setTextSize(labelSize);
-                Paint.FontMetrics metrics = paint.getFontMetrics();
+                paint.setFakeBoldText(key.isCursor);
+                android.graphics.Rect labelHeightBounds = new android.graphics.Rect();
+                paint.getTextBounds("H", 0, 1, labelHeightBounds);
+                float measuredLabelHeight = Math.max(1.0f, labelHeightBounds.height());
                 float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
-                        paint.measureText(text), metrics.descent - metrics.ascent);
+                        paint.measureText(text), measuredLabelHeight);
                 paint.setTextSize(Math.max(1.0f, labelSize * fit));
+                paint.getTextBounds("H", 0, 1, labelHeightBounds);
+                float labelHeight = Math.max(1.0f, labelHeightBounds.height());
                 paint.setTextAlign("left".equals(keyStyle.alignment) ? Paint.Align.LEFT
                         : ("right".equals(keyStyle.alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));
                 int primaryColor = key.isCursor
                         ? SoulKeysTheme.cursor(theme, keyStyle.labelColor) : keyStyle.labelColor;
                 paint.setColor(SoulKeysTheme.withOpacity(primaryColor, keyStyle.labelOpacity));
                 paint.setAlpha(255);
-                android.graphics.Rect labelHeightBounds = new android.graphics.Rect();
-                paint.getTextBounds("H", 0, 1, labelHeightBounds);
-                float labelHeight = Math.max(1.0f, labelHeightBounds.height());
                 float baseline = key.y + key.height * 0.5f
                         + labelHeight * SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT
                         + host.dp(labelOffsetY) / Math.max(0.5f, scale);
@@ -222,6 +226,7 @@ final class SoulKeysThemePreviewView extends View {
                 canvas.clipRect(bounds);
                 canvas.drawText(text, labelX, baseline, paint);
                 canvas.restore();
+                paint.setFakeBoldText(false);
                 paint.setAlpha(255);
             }
 
@@ -241,7 +246,7 @@ final class SoulKeysThemePreviewView extends View {
                 paint.setTextAlign("left".equals(hintAlignment)
                         ? Paint.Align.LEFT : Paint.Align.RIGHT);
                 paint.setTextSize(Math.max(host.dp(4),
-                        textSize * 0.6f * hintScale));
+                        textSize * 0.6f * globalLabelScale * hintScale));
                 paint.setColor(SoulKeysTheme.withOpacity(hintColor, hintOpacity));
                 paint.setAlpha(255);
                 Paint.FontMetrics hintMetrics = paint.getFontMetrics();
