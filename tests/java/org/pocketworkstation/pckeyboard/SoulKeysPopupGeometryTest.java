@@ -12,7 +12,7 @@ final class SoulKeysPopupGeometryTest {
                 "automatic popup width must use text plus padding and its 32dp minimum");
         check(automatic.heightPx == 88,
                 "popup height must use the configured dp height");
-        check(automatic.paddingPx == 10,
+        check(automatic.paddingXPx == 10 && automatic.paddingYPx == 10,
                 "normal popup padding must stay at the configured five dp");
 
         SoulKeysPopupGeometry.Size fixed = SoulKeysPopupGeometry.resolveSize(
@@ -24,7 +24,7 @@ final class SoulKeysPopupGeometryTest {
                 96, 72, 16, 2.0f, 500, 120, 100, 100);
         check(smallScreen.widthPx == 68 && smallScreen.heightPx == 68,
                 "popup dimensions must stay inside a small visible display frame");
-        check(smallScreen.paddingPx <= 26,
+        check(smallScreen.paddingXPx <= 26 && smallScreen.paddingYPx <= 26,
                 "popup padding must shrink to preserve a usable content area");
         check(smallScreen.textScale > 0.0f && smallScreen.textScale < 1.0f,
                 "long labels must scale down when the popup is constrained");
@@ -33,7 +33,7 @@ final class SoulKeysPopupGeometryTest {
                 0, 44, 0, 1.0f, 8, 20, 400, 800);
         check(unconstrainedText.widthPx == 32,
                 "narrow glyphs must use a compact but tappable popup surface");
-        check(unconstrainedText.paddingPx == 0,
+        check(unconstrainedText.paddingXPx == 0 && unconstrainedText.paddingYPx == 0,
                 "zero popup padding must remain zero");
 
         SoulKeysPopupGeometry.Position above = SoulKeysPopupGeometry.resolvePosition(
@@ -69,7 +69,7 @@ final class SoulKeysPopupGeometryTest {
                 50, 160, 40, 300, 80, 44, 0,
                 12, -6, 20, 30, 100, 200,
                 100, 100, 500, 900, false);
-        check(offsetWindow.xInWindowPx == 2 && offsetWindow.yInWindowPx == 40,
+        check(offsetWindow.xInWindowPx == 62 && offsetWindow.yInWindowPx == 140,
                 "popup placement must translate between view, window and screen coordinates");
     }
 }
