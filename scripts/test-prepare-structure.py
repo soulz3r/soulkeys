@@ -281,6 +281,7 @@ JAVA_LIMITS = {
     "SoulKeysKeycapGeometry.java": 120,
     "SoulKeysKeyboardPreviewModel.java": 250,
     "SoulKeysThemePreviewView.java": 350,
+    "SoulKeysThemePreviewModeLineRenderer.java": 90,
     "SoulKeysSettingsKeyStylePages.java": 540,
     "SoulKeysGuideCatalog.java": 300,
     "SoulKeysGuideCommandReference.java": 350,
