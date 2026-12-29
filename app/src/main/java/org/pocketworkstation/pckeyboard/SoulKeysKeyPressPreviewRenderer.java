@@ -72,9 +72,6 @@ final class SoulKeysKeyPressPreviewRenderer {
             surface = blend(surface, keyStyle.pressColor, frame.colorMix * intensity);
         }
 
-        float radius = host.dp(keyStyle.radius);
-        if ("pill".equals(keyStyle.shape)) radius = keyHeight * 0.5f;
-        else if ("square".equals(keyStyle.shape)) radius = 0.0f;
         float density = host.getResources().getDisplayMetrics().density;
 
         canvas.save();
@@ -85,14 +82,23 @@ final class SoulKeysKeyPressPreviewRenderer {
         float top = -keyHeight * 0.5f;
         float right = keyWidth * 0.5f;
         float bottom = keyHeight * 0.5f;
-        bounds.set(left, top, right, bottom);
+        float horizontalPadding = Math.min(host.dp(keyStyle.paddingX), keyWidth * 0.35f);
+        float verticalPadding = Math.min(host.dp(keyStyle.paddingY), keyHeight * 0.35f);
+        bounds.set(left + horizontalPadding, top + verticalPadding,
+                right - horizontalPadding, bottom - verticalPadding);
+        float radius = host.dp(keyStyle.radius);
+        if ("pill".equals(keyStyle.shape)) {
+            radius = Math.min(bounds.width(), bounds.height()) * 0.5f;
+        } else if ("square".equals(keyStyle.shape)) {
+            radius = 0.0f;
+        }
 
         if (keyStyle.shadow > 0) {
             fill.setStyle(Paint.Style.FILL);
             fill.setColor(Color.argb(70, 0, 0, 0));
             float depth = host.dp(keyStyle.shadow * 0.28f);
-            canvas.drawRoundRect(left, top + depth, right, bottom + depth,
-                    radius, radius, fill);
+            canvas.drawRoundRect(bounds.left, bounds.top + depth,
+                    bounds.right, bounds.bottom + depth, radius, radius, fill);
         }
         fill.setStyle(Paint.Style.FILL);
         fill.setColor(surface);
@@ -140,10 +146,10 @@ final class SoulKeysKeyPressPreviewRenderer {
                 Math.round(keyStyle.labelOpacity * 2.55f))));
         if ("left".equals(keyStyle.alignment)) {
             label.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(labelText, left + host.dp(8 + keyStyle.paddingX), 0.0f, label);
+            canvas.drawText(labelText, bounds.left + host.dp(8), 0.0f, label);
         } else if ("right".equals(keyStyle.alignment)) {
             label.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(labelText, right - host.dp(8 + keyStyle.paddingX), 0.0f, label);
+            canvas.drawText(labelText, bounds.right - host.dp(8), 0.0f, label);
         } else {
             label.setTextAlign(Paint.Align.CENTER);
             canvas.drawText(labelText, 0.0f, 0.0f, label);
