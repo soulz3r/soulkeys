@@ -44,8 +44,8 @@ for widget_name in (
     if not widget_path.is_file():
         sys.exit(f"Missing extracted Settings UI module: {widget_name}")
     settings_source += "\n" + widget_path.read_text(encoding="utf-8")
-if '"Readline editing  ·  default"' not in settings_source:
-    sys.exit("Settings must identify Readline as the default editing profile.")
+if '"Terminal editing (Readline)  ·  default"' not in settings_source:
+    sys.exit("Settings must identify Terminal (Readline) as the default editing profile.")
 guide_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePages.java"
 guide_pages_source = guide_pages_path.read_text(encoding="utf-8")
 guide_curriculum_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysGuideCurriculum.java"
