@@ -29,6 +29,10 @@ final class SoulKeysKeyIdentityTest {
                 "individual punctuation overrides must inherit the symbol class");
         check("action".equals(SoulKeysKeyIdentity.classForLabel("Enter")),
                 "Enter overrides must inherit the action class");
+        check("action".equals(SoulKeysKeyIdentity.classForLabel("⌫"))
+                        && "action".equals(SoulKeysKeyIdentity.classForLabel("↵"))
+                        && "action".equals(SoulKeysKeyIdentity.classForLabel("⏎")),
+                "action glyphs must inherit the action class");
         check("space".equals(SoulKeysKeyIdentity.classForLabel("Space")),
                 "Space overrides must inherit the space class");
         check("modifier".equals(SoulKeysKeyIdentity.classForLabel("Shift")),
