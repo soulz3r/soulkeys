@@ -298,7 +298,8 @@ if "SoulKeysPopupGeometry.java" not in foundation_script or (
     fail("The foundation javac invocation must compile the popup geometry model and tests.")
 
 for marker in (
-        "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_entry_animation\")",
+        "SoulKeysPreviewSettings.string(",
+        'prefs, "soulkeys_preview_entry_animation"',
         "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_exit_animation\")",
         "popupInt(prefs, \"soulkeys_preview_entry_duration\")",
         "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_easing\")",
