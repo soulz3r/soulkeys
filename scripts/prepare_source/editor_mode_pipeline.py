@@ -185,8 +185,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 SoulKeysModeLine.ComponentId.LANGUAGE)) {
             mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();
         }
-        if (primaryCode == SoulKeysModes.keyCodeForModeLineComponent(
-                SoulKeysModeLine.ComponentId.LAYOUT)) {
+        SoulKeysModeLine.ComponentId pressedModeLineComponent =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (pressedModeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
+                || pressedModeLineComponent == SoulKeysModeLine.ComponentId.MODE
+                || pressedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
             mSoulKeysLayoutPressArmed = true;
             mSoulKeysLayoutLongPressTriggered = false;
             mSoulKeysLayoutPressStartedAtMs = android.os.SystemClock.uptimeMillis();
@@ -217,8 +220,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
         InputConnection ic = getCurrentInputConnection();"""
     soft_release_new = """        ((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())
                 .keyReleased();
-        if (primaryCode == SoulKeysModes.keyCodeForModeLineComponent(
-                SoulKeysModeLine.ComponentId.LAYOUT)) {
+        SoulKeysModeLine.ComponentId releasedModeLineComponent =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (releasedModeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
+                || releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE
+                || releasedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
             mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
             mSoulKeysLayoutPressArmed = false;
         }
@@ -342,7 +348,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
         SoulKeysModeLine.ComponentId modeLineComponent =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         if (modeLineComponent != null) {
-            if (modeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT) {
+            if (modeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
+                    || modeLineComponent == SoulKeysModeLine.ComponentId.MODE
+                    || modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
                 long pressedAt = mSoulKeysLayoutPressStartedAtMs;
                 boolean longPressTriggered = mSoulKeysLayoutLongPressTriggered
                         || (pressedAt > 0L
