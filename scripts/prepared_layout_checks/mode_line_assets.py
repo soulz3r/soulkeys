@@ -156,6 +156,13 @@ if ("drawSoulKeysModeLineComponent" not in mode_line_renderer
 
 for marker in (
     "modeLineComponentForKeyCode(primaryCode)",
+    "pressedModeLineComponent == SoulKeysModeLine.ComponentId.MODE",
+    "pressedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE",
+    "releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE",
+    "releasedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE",
+    "modeLineComponent == SoulKeysModeLine.ComponentId.MODE",
+    "modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE",
+    "toggleSoulKeysKeyboardLayout()",
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",
     "getSoulKeysModeLineSuggestionIndex(x)",
     "executeSoulKeysModeLineSuggestion(suggestionIndex)",
