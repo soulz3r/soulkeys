@@ -1,0 +1,103 @@
+"""Contracts for popup dimensions, placement and preview/runtime parity."""
+
+from .common import *
+
+popup_source = (
+    ROOT / "scripts/prepare_source/keyboard_popup_preview.py"
+).read_text(encoding="utf-8")
+geometry_source = (
+    JAVA_SOURCE / "SoulKeysPopupGeometry.java"
+).read_text(encoding="utf-8")
+popup_renderer_source = (
+    JAVA_SOURCE / "SoulKeysMotionInteractionRenderer.java"
+).read_text(encoding="utf-8")
+popup_view_source = (
+    JAVA_SOURCE / "SoulKeysMotionDemoView.java"
+).read_text(encoding="utf-8")
+popup_test_source = (
+    ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometryTest.java"
+).read_text(encoding="utf-8")
+foundation_source = (
+    ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
+).read_text(encoding="utf-8")
+foundation_script = (ROOT / "scripts/test-foundation.sh").read_text(encoding="utf-8")
+popup_layout_source = (
+    ROOT / "app/src/main/res/layout/key_preview.xml"
+).read_text(encoding="utf-8")
+
+if "key.width +" in popup_source or "Math.max(mPreviewText.getMeasuredWidth(), key.width" in popup_source:
+    fail("Automatic character popup width must not inherit physical key width.")
+for marker in (
+        "SoulKeysPopupGeometry.resolveSize(",
+        "soulPreviewMeasuredTextWidth",
+        "soulPopupSize.paddingXPx",
+        "soulPopupSize.paddingYPx",
+        "mPreviewText.setWidth(popupWidth)",
+        "mPreviewText.setHeight(popupHeight)",
+        "getWindowVisibleDisplayFrame(soulVisibleFrame)",
+        "getLocationInWindow(mOffsetInWindow)",
+        "getLocationOnScreen(soulWindowLocation)",
+        "SoulKeysPopupGeometry.resolvePosition(",
+        "soulVisibleFrame.left",
+        "soulVisibleFrame.bottom"):
+    if marker not in popup_source:
+        fail("Live popup sizing/placement is missing shared geometry contract: " + marker)
+
+for marker in (
+        "public static Size resolveSize(",
+        "public static Position resolvePosition(",
+        "MIN_AUTO_WIDTH_DP",
+        "MAX_WIDTH_DP",
+        "EDGE_INSET_DP",
+        "configuredWidthDp > 0",
+        "measuredTextWidthPx",
+        "availableWidthPx",
+        "paddingXPx",
+        "paddingYPx",
+        "textScale",
+        "visibleTop",
+        "visibleBottom",
+        "windowScreenX",
+        "windowScreenY",
+        "movedBesideKey"):
+    if marker not in geometry_source:
+        fail("Popup geometry model is missing a boundary or measurement contract: " + marker)
+
+if "key.width" in popup_source[popup_source.find("popup_dimensions_replacement"):popup_source.find("popup_position_anchor")]:
+    fail("Popup size must not depend on a physical key's width.")
+
+for marker in (
+        "SoulKeysPopupGeometry.resolveSize(",
+        "configuredTextSize",
+        "popupSize.paddingXPx",
+        "popupSize.paddingYPx",
+        "popupSize.textScale",
+        "boolean hasSurface",
+        "if (shadow > 0)",
+        "if (border > 0)"):
+    if marker not in popup_renderer_source:
+        fail("Motion Lab popup appearance is not derived from live popup geometry: " + marker)
+
+if "autoPopupWidth" in popup_renderer_source or "host.dp(34) + popupPadding" in popup_renderer_source:
+    fail("Motion Lab must not keep its old hard-coded popup width formula.")
+if 'android:layout_height="wrap_content"' not in popup_layout_source:
+    fail("Popup TextView resource must not impose a fixed height before runtime sizing.")
+
+for marker in (
+        "automatic popup width must use text plus padding",
+        "fixed popup width and height",
+        "popup dimensions must stay inside a small visible display frame",
+        "long labels must scale down",
+        "above-key popup placement",
+        "centered popup mode",
+        "visible top inset",
+        "visible right edge",
+        "window and screen coordinates"):
+    if marker not in popup_test_source:
+        fail("Popup geometry regression coverage is missing: " + marker)
+
+if "SoulKeysPopupGeometryTest.run();" not in foundation_source:
+    fail("Popup geometry tests must run in the foundation suite.")
+if "SoulKeysPopupGeometry.java" not in foundation_script or (
+        "SoulKeysPopupGeometryTest.java" not in foundation_script):
+    fail("The foundation javac invocation must compile the popup geometry model and tests.")
