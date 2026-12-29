@@ -158,6 +158,7 @@ public final class SoulKeysSettingsActivity extends Activity {
      LinearLayout settingsRoot;
      LinearLayout settingsToolbar;
      FrameLayout settingsPageContainer;
+     View directAppearanceEditorRoot;
      FrameLayout settingsPreviewContainer;
      View pendingPagePreview;
      final SoulKeysSettingsLayout settingsLayout = new SoulKeysSettingsLayout(this);
@@ -770,6 +771,22 @@ public final class SoulKeysSettingsActivity extends Activity {
         if (settingsScrollView != null) {
             pageScrollPositions.put(currentPage, currentScrollY);
         }
+        if (directAppearanceEditorRoot != null) {
+            if (directAppearanceEditorRoot.getParent() == settingsScrollView) {
+                settingsScrollView.removeView(directAppearanceEditorRoot);
+            }
+            directAppearanceEditorRoot = null;
+        }
+        if (settingsPageContainer != null
+                && settingsPageContainer.getParent() != settingsScrollView) {
+            if (settingsPageContainer.getParent() instanceof ViewGroup) {
+                ((ViewGroup) settingsPageContainer.getParent()).removeView(settingsPageContainer);
+            }
+            settingsScrollView.removeAllViews();
+            settingsScrollView.addView(settingsPageContainer, new ScrollView.LayoutParams(
+                    ScrollView.LayoutParams.MATCH_PARENT,
+                    ScrollView.LayoutParams.WRAP_CONTENT));
+        }
         if (recordHistory && !samePage && settingsPageContainer != null) {
             if (pageHistory.size() >= 32) pageHistory.remove(0);
             pageHistory.add(currentPage);
@@ -878,8 +895,28 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildHome(root);
         }
 
-        settingsPageCache.install(page, root, restoreScrollY);
-        if (appearanceEditorPage) appearanceLayoutAudit.auditAppearanceEditorLayout(page, root);
+        if (appearanceEditorPage) {
+            settingsPageContainer.setVisibility(View.GONE);
+            if (settingsPageContainer.getParent() == settingsScrollView) {
+                settingsScrollView.removeView(settingsPageContainer);
+            }
+            settingsScrollView.removeAllViews();
+            settingsScrollView.addView(root, new ScrollView.LayoutParams(
+                    ScrollView.LayoutParams.MATCH_PARENT,
+                    ScrollView.LayoutParams.WRAP_CONTENT));
+            directAppearanceEditorRoot = root;
+            root.setVisibility(View.VISIBLE);
+            root.setAlpha(1.0f);
+            root.setTranslationY(0.0f);
+            settingsScrollView.setVisibility(View.VISIBLE);
+            settingsScrollView.requestLayout();
+            settingsScrollView.scrollTo(0, Math.max(0, restoreScrollY));
+            settingsRoot.requestApplyInsets();
+            appearanceLayoutAudit.auditAppearanceEditorLayout(page, root);
+        } else {
+            settingsPageContainer.setVisibility(View.VISIBLE);
+            settingsPageCache.install(page, root, restoreScrollY);
+        }
     }
 
     @Override protected void onCreate(Bundle state) {
