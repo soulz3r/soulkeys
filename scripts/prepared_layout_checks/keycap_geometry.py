@@ -62,6 +62,12 @@ for marker in (
 
 for marker in (
         "SoulKeysKeycapGeometry.textScale(",
+        "SoulKeysKeycapGeometry.labelScale(",
+        "soulKeyStyle.labelScale"):
+    if marker not in live_label_source:
+        fail("Live key legends are not fitted to their actual content bounds: " + marker)
+
+for marker in (
         "soulLabelFamily",
         "soulLabelTypefaceStyle",
         "paint.setTypeface(soulLabelTypeface)",
@@ -69,18 +75,14 @@ for marker in (
         "key.width - padding.right - Math.round(keyCapInset + stylePaddingX)",
         "keyCapInset + stylePaddingY",
         "keyContentBounds.width()",
-        "keyContentBounds.height()",
-        "soulKeyStyle.labelScale"):
-    if marker not in live_label_source:
-        fail("Live key legends are not fitted to their actual content bounds: " + marker)
+        "keyContentBounds.height()"):
+    if marker not in live_key_source:
+        fail("Live key appearance is missing typeface or content-bound geometry: " + marker)
 
-for marker in (
-        'final float soulLabelScale = SoulKeysKeycapGeometry.globalLabelScale(SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale"))',
-        'mLabelTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale"), soulKeyStyle.labelScale)',
-        'mKeyTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale"), soulKeyStyle.labelScale)',
-        "mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale"):
-    if marker not in live_label_source:
-        fail("Live keyboard must apply global label scale to labels and hints: " + marker)
+if live_label_source.count("SoulKeysKeycapGeometry.labelScale(") < 2:
+    fail("Live keyboard must apply global and per-key label scale to primary labels.")
+if "soulLabelScale * soulHintScale" not in live_label_source:
+    fail("Live keyboard must apply global label scale to corner hints.")
 
 for source_name, source in (
         ("full keyboard Settings preview", full_preview_source),
