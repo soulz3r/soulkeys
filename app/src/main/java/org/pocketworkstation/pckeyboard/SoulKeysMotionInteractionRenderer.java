@@ -126,8 +126,21 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         float popupHeight = popupSize.heightPx;
         float popupPaddingX = popupSize.paddingXPx;
         float popupPaddingY = popupSize.paddingYPx;
-        float centerX = width * 0.5f + offsetX;
-        float centerY = host.dp(22) + popupHeight * 0.5f + offsetY;
+        float keyWidth = Math.min(host.dp(98), width * 0.28f);
+        float keyHeight = height * 0.32f;
+        float keyCenterY = height * 0.73f;
+        float keyTop = keyCenterY - keyHeight * 0.5f;
+        boolean centeredPopup = "centered".equals(
+                SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_position"));
+        float popupBaseCenterY = centeredPopup
+                ? host.dp(22) + popupHeight * 0.5f
+                : keyTop - popupHeight * 0.5f - host.dp(4);
+        float popupOffsetX = host.dp(
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_offset_x"));
+        float popupOffsetY = host.dp(
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_offset_y"));
+        float centerX = width * 0.5f + popupOffsetX + offsetX;
+        float centerY = popupBaseCenterY + popupOffsetY + offsetY;
         float scaleX = 1.0f + (frame.scaleX - 1.0f) * scaleIntensity;
         float scaleY = 1.0f + (frame.scaleY - 1.0f) * scaleIntensity;
         String shape = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_shape");
@@ -182,13 +195,10 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
         Paint.FontMetrics metrics = paint.getFontMetrics();
         float baseline = -(metrics.ascent + metrics.descent) * 0.5f;
-        canvas.drawText("A", 0.0f, baseline, paint);
+        canvas.drawText("a", 0.0f, baseline, paint);
         paint.setAlpha(255);
         canvas.restore();
 
-        float keyWidth = Math.min(host.dp(98), width * 0.28f);
-        float keyHeight = height * 0.32f;
-        float keyCenterY = height * 0.73f;
         keycap(canvas, width * 0.5f, keyCenterY, keyWidth, keyHeight,
                 key, host.dp(11), 1.0f, 1.0f, 0.0f);
         label(canvas, "a", width * 0.5f, keyCenterY + host.dp(6),
