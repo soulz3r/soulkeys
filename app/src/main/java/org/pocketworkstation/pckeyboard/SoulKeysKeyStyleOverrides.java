@@ -154,7 +154,8 @@ public final class SoulKeysKeyStyleOverrides {
         }
 
         public Style resolve(String keyClass, String keyLabel) {
-            String role = contains(CLASSES, keyClass) ? keyClass : "letter";
+            String role = SoulKeysKeyIdentity.classForLabel(keyLabel);
+            if (role == null) role = contains(CLASSES, keyClass) ? keyClass : "letter";
             JSONObject keyValues = keyLabel == null || keyLabel.trim().isEmpty()
                     ? null : keyOverrides.optJSONObject(keyId(keyLabel.trim()));
             return resolveValues(role, keyValues);
