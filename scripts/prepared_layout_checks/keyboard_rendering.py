@@ -449,9 +449,11 @@ for marker in (
     "cancelSoulPreviewAnimator()",
     "mSoulPressAnimators",
     "SoulKeysInteractionMotion.applyEasing(",
-    "setMinWidth(exactPreviewWidth)",
-    "setMaxWidth(exactPreviewWidth)",
-    "popupWidth = fixedPreviewWidth > 0",
+    "SoulKeysPopupGeometry.resolveSize(",
+    "popupWidth = soulPopupSize.widthPx;",
+    "mPreviewText.setWidth(popupWidth);",
+    "mPreviewText.setHeight(popupHeight);",
+    "soulPreviewLayoutParams.width = popupWidth;",
     "SoulKeysPreviewSettings.borderColor(soulPreviewPrefs, soulPreviewTheme)",
 ):
     if marker not in view_source:
