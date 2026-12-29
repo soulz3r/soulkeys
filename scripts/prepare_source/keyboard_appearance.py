@@ -59,11 +59,6 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     )
 
     replace_once(
-        '        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt("soulkeys_key_radius", 10)));\n',
-        "",
-        "legacy global key radius",
-    )
-    replace_once(
         "        paintHint.setColor(soulHintColor);",
         "        paintHint.setColor(soulConfiguredHintColor);",
         "hint text color",
