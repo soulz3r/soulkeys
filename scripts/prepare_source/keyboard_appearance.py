@@ -87,6 +87,21 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     )
 
     replace_once(
+        "                int soulFittedLabelSize = labelSize;",
+        """                if ("monospace".equals(soulKeyStyle.font)) {
+                    paint.setTypeface(Typeface.MONOSPACE);
+                } else if ("sans".equals(soulKeyStyle.font)) {
+                    paint.setTypeface(Typeface.SANS_SERIF);
+                } else if ("serif".equals(soulKeyStyle.font)) {
+                    paint.setTypeface(Typeface.SERIF);
+                } else {
+                    paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+                }
+                int soulFittedLabelSize = labelSize;""",
+        "primary label font before text fitting",
+    )
+
+    replace_once(
         '''                paint.setFakeBoldText(key.isCursor);
 ''',
         '''                int soulLabelTypefaceStyle = "bold".equals(soulKeyStyle.labelWeight)
