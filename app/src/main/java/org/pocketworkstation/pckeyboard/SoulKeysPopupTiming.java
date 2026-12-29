@@ -7,7 +7,7 @@ public final class SoulKeysPopupTiming {
     /** Delay before exit starts so the complete exit transition fits inside the visibility budget. */
     public static long dismissStartDelay(long maximumVisibleMillis, long exitDurationMillis) {
         long maximum = Math.max(0L, Math.min(2000L, maximumVisibleMillis));
-        long exit = Math.max(0L, Math.min(400L, exitDurationMillis));
+        long exit = Math.max(0L, Math.min(2000L, exitDurationMillis));
         return Math.max(0L, maximum - Math.min(maximum, exit));
     }
 
@@ -16,7 +16,7 @@ public final class SoulKeysPopupTiming {
             long elapsedSinceAnchorMillis, long requestedExitDurationMillis) {
         long maximum = Math.max(0L, Math.min(2000L, maximumVisibleMillis));
         long elapsed = Math.max(0L, elapsedSinceAnchorMillis);
-        long requested = Math.max(0L, Math.min(400L, requestedExitDurationMillis));
+        long requested = Math.max(0L, Math.min(2000L, requestedExitDurationMillis));
         long remaining = Math.max(0L, maximum - Math.min(maximum, elapsed));
         return Math.min(requested, remaining);
     }
