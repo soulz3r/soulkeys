@@ -17,6 +17,9 @@ press_preview_source = (
 geometry_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeycapGeometry.java"
 ).read_text(encoding="utf-8")
+theme_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java"
+).read_text(encoding="utf-8")
 geometry_test_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeycapGeometryTest.java"
 ).read_text(encoding="utf-8")
@@ -37,6 +40,19 @@ for marker in (
         "Math.round(keyCapInset"):
     if marker not in live_key_source:
         fail("Live keycap renderer is missing the shared geometry rule: " + marker)
+
+for marker in (
+        "SoulKeysTheme.withOpacity(",
+        "soulKeyBackgroundColor",
+        "soulKeyStyle.fillOpacity",
+        "soulKeyStyle.borderColor",
+        "soulKeyStyle.pressColor",
+        "pulseAlpha = pulseAlpha * Color.alpha(soulKeyPressColor) / 255"):
+    if marker not in live_label_source:
+        fail("Live key surface and press effects must preserve ARGB alpha: " + marker)
+
+if "Color.alpha(color) * percent / 100" not in theme_source:
+    fail("Shared opacity composition must preserve the source color's ARGB alpha.")
 
 for marker in (
         "SoulKeysKeycapGeometry.textScale(",
@@ -103,6 +119,15 @@ for marker in (
         "labelOffsetY"):
     if marker not in full_preview_source:
         fail("Full keyboard preview is missing live key labels or hints: " + marker)
+for marker in (
+        "keyboardModel.keyboard()",
+        "keyboardModel.keyTextSizePx()",
+        "SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT",
+        'paint.getTextBounds("H", 0, 1, labelHeightBounds)',
+        "host.dp(hintOffsetY)",
+        "SoulKeysTheme.withOpacity(surface, keyStyle.fillOpacity)"):
+    if marker not in full_preview_source:
+        fail("Full keyboard preview must use live keyboard text metrics and alpha rules: " + marker)
 
 for marker in (
         'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap")',
@@ -134,6 +159,18 @@ for marker in (
         "previewClass.toUpperCase"):
     if marker not in press_preview_source:
         fail("Press preview must use actual key geometry and the live physical-key clip: " + marker)
+for marker in (
+        "keyboardModel.keyTextSizePx()",
+        "keyboardModel.previewKeyScale()",
+        "keyStyle.paddingX * geometryScale",
+        "keyStyle.radius * geometryScale",
+        "host.dp(keyStyle.borderWidth) * geometryScale",
+        "intensity * density * geometryScale",
+        "compactLegend ? 0.75f : 1.0f",
+        "SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT",
+        "SoulKeysKeyboardPreviewModel.previewLabel(previewClass, keyLabel)"):
+    if marker not in press_preview_source:
+        fail("Press preview must use the live key typography and scaled geometry: " + marker)
 
 for marker in (
         "R.xml.soulkeys_standard_seventh",
@@ -147,6 +184,13 @@ for marker in (
         "SoulKeysKeycapGeometry.fitScale("):
     if marker not in keyboard_model_source:
         fail("Press preview geometry must originate from the selected XML keyboard model: " + marker)
+for marker in (
+        "float keyTextSizePx = 18.0f",
+        "Math.min(widths[count / 2], heights[count / 2]) * 0.6f",
+        "float previewKeyScale = 1.0f",
+        "float previewKeyScale()"):
+    if marker not in keyboard_model_source:
+        fail("Shared keyboard preview model must expose real key typography and fit scale: " + marker)
 for marker in (
         "real key dimensions must not be enlarged",
         "wide spacebar previews must preserve the real aspect ratio",
