@@ -126,8 +126,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         mPreviewText.setMaxWidth(Integer.MAX_VALUE);
         mPreviewText.setMinHeight(0);
         mPreviewText.setMaxHeight(Integer.MAX_VALUE);
-        String soulPreviewTextColor = soulPreviewPrefs.getString(
-                "soulkeys_preview_text_color", "accent");
+        String soulPreviewTextColor = SoulKeysPreviewSettings.string(
+                soulPreviewPrefs, "soulkeys_preview_text_color");
         String soulPreviewTheme = "phosphor";
         try {
             String configuredSoulTheme = soulPreviewPrefs.getString("soulkeys_theme", "phosphor");
@@ -318,8 +318,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                         soulWindowOriginScreenX, soulWindowOriginScreenY,
                         soulVisibleFrame.left, soulVisibleFrame.top,
                         soulVisibleFrame.right, soulVisibleFrame.bottom,
-                        "centered".equals(soulPreviewPrefs.getString(
-                                "soulkeys_preview_position", "above_key")));
+                        "centered".equals(SoulKeysPreviewSettings.string(
+                                soulPreviewPrefs, "soulkeys_preview_position")));
         popupPreviewX = soulPopupPosition.xInWindowPx;
         popupPreviewY = soulPopupPosition.yInWindowPx;"""
     if base_text.count(popup_location_anchor) != 1:
