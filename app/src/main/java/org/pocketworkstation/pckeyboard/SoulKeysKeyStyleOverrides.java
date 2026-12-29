@@ -303,14 +303,16 @@ public final class SoulKeysKeyStyleOverrides {
         String label = labelFor(key).trim().toLowerCase(Locale.ROOT);
         int code = key == null || key.codes == null || key.codes.length == 0
                 ? 0 : key.codes[0];
-        if (code == 32 || "space".equals(label)) return "space";
-        if (isActionLabel(label) || code == 10 || code == 13) return "action";
+        if (code <= 0 || code == 9 || code == 10 || code == 13 || code == 32) {
+            return SoulKeysKeyIdentity.classForPrimaryCode(code);
+        }
+        if ("space".equals(label)) return "space";
+        if (isActionLabel(label)) return "action";
         if (isUtilityLabel(label)) return "utility";
         if (key != null && (key.modifier || key.sticky
                 || code == Keyboard.KEYCODE_SHIFT)) return "modifier";
-        if (code > 0 && Character.isLetter(code)) return "letter";
-        if (code > 0 && !Character.isISOControl(code)) return "symbol";
-        return "utility";
+        String role = SoulKeysKeyIdentity.classForPrimaryCode(code);
+        return role == null ? "utility" : role;
     }
 
     public static String keyId(String label) {
