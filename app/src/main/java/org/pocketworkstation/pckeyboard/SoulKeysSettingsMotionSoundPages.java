@@ -242,8 +242,7 @@ final class SoulKeysSettingsMotionSoundPages {
         host.addPageCard(root, "Aa", "Character preview",
                 "Entry, exit, direction, scale and movement controls.",
                 SoulKeysSettingsActivity.PAGE_MOTION_POPUP,
-                host.prefs.getString("soulkeys_preview_entry_animation",
-                        host.prefs.getString("soulkeys_popup_animation", "bounce")));
+                SoulKeysPreviewSettings.string(host.prefs, "soulkeys_preview_entry_animation"));
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_MOTION);
     }
 
@@ -305,7 +304,7 @@ final class SoulKeysSettingsMotionSoundPages {
         String demoPreference = SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)
                 ? "soulkeys_preview_entry_animation" : preference;
         String demoFallback = SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)
-                ? host.prefs.getString("soulkeys_popup_animation", "bounce") : fallback;
+                ? SoulKeysPreviewSettings.string(host.prefs, "soulkeys_preview_entry_animation") : fallback;
         host.motionDemoKind = demoPreference;
         host.addPageHeader(root, title, description);
         LinearLayout timing = host.section(root, "TRANSITION TIMING",
