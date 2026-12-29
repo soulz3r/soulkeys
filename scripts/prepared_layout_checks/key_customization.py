@@ -18,6 +18,9 @@ key_identity_source = (
 key_press_preview_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
 ).read_text(encoding="utf-8")
+activity_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+).read_text(encoding="utf-8")
 
 if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
     sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
@@ -27,11 +30,8 @@ if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" i
 for marker in (
         'getString("soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
-        "public static String sampleLabelForClass(String keyClass)",
         'commonKeys = {"q", "a", "code:10", "code:32", "Tab", "code:-1"}',
         'commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"}',
-        'if ("modifier".equals(keyClass)) return "code:-1";',
-        'if ("action".equals(keyClass)) return "code:10";',
         '"KEY CLASS"',
         '"INDIVIDUAL KEY OVERRIDE"',
         '"Load individual key settings"',
@@ -57,8 +57,23 @@ for marker in (
     if marker not in key_style_source:
         sys.exit("Individual-key override resolution is missing code/label inheritance: " + marker)
 
-if "public static String classForLabel(String label)" not in key_identity_source:
-    sys.exit("Individual-key class inheritance needs a pure key-label classifier.")
+for marker in (
+        "public static String classForLabel(String label)",
+        "public static String sampleLabelForClass(String keyClass)",
+        'if ("modifier".equals(keyClass)) return "code:-1";',
+        'if ("action".equals(keyClass)) return "code:10";',
+        'if ("space".equals(keyClass)) return "code:32";'):
+    if marker not in key_identity_source:
+        sys.exit("Individual-key class inference or sample selection is incomplete: " + marker)
+
+for marker in (
+        "PAGE_APPEARANCE_CLASSES.equals(requestedPage)",
+        "PAGE_APPEARANCE_CLASSES.equals(page)",
+        "buildAppearanceDetail(root, page);"):
+    if marker not in activity_source:
+        sys.exit("Key customization Settings navigation is missing: " + marker)
+if "new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);" not in appearance_pages_source:
+    sys.exit("Appearance page does not render the key-class customization editor.")
 
 for marker in (
         "horizontalPadding = Math.min(host.dp(keyStyle.paddingX)",
@@ -66,6 +81,7 @@ for marker in (
         "bounds.set(left + horizontalPadding, top + verticalPadding",
         "host.dp(keyStyle.shadow * 0.35f)",
         'if (code == 10 || code == 13) return "↵";',
+        'if (code == 32) return "Space";',
         'if (code == -1) return "⇧";'):
     if marker not in key_press_preview_source:
         sys.exit("Keypress preview is missing physical key geometry or code-label mapping: " + marker)
