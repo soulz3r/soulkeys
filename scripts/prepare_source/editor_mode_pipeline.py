@@ -258,10 +258,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
         mSoulKeysGlobePressStartedAtMs = 0L;
+        boolean layoutLongPressConsumed = mSoulKeysLayoutLongPressTriggered;
         mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
         mSoulKeysLayoutPressArmed = false;
-        mSoulKeysLayoutLongPressTriggered = false;
-        mSoulKeysLayoutPressStartedAtMs = 0L;
+        if (!layoutLongPressConsumed) {
+            mSoulKeysLayoutLongPressTriggered = false;
+            mSoulKeysLayoutPressStartedAtMs = 0L;
+        }
         updateSoulKeysModeLine();
         mKeyboardSwitcher.onCancelInput();
     }"""
