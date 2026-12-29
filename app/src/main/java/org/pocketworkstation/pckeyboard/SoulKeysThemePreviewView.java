@@ -207,9 +207,11 @@ final class SoulKeysThemePreviewView extends View {
                         ? SoulKeysTheme.cursor(theme, keyStyle.labelColor) : keyStyle.labelColor;
                 paint.setColor(SoulKeysTheme.withOpacity(primaryColor, keyStyle.labelOpacity));
                 paint.setAlpha(255);
-                metrics = paint.getFontMetrics();
+                android.graphics.Rect labelHeightBounds = new android.graphics.Rect();
+                paint.getTextBounds("H", 0, 1, labelHeightBounds);
+                float labelHeight = Math.max(1.0f, labelHeightBounds.height());
                 float baseline = key.y + key.height * 0.5f
-                        - (metrics.ascent + metrics.descent) * 0.5f
+                        + labelHeight * 0.55f
                         + host.dp(labelOffsetY) / Math.max(0.5f, scale);
                 float labelX = "left".equals(keyStyle.alignment)
                         ? bounds.left + host.dp(3) / Math.max(0.5f, scale)
@@ -247,10 +249,10 @@ final class SoulKeysThemePreviewView extends View {
                         ? bounds.left + host.dp(10 + hintOffsetX) / Math.max(0.5f, scale)
                         : bounds.right - host.dp(10 + hintOffsetX) / Math.max(0.5f, scale);
                 android.graphics.Rect hintBounds = new android.graphics.Rect();
-                paint.getTextBounds("A", 0, 1, hintBounds);
+                paint.getTextBounds("H", 0, 1, hintBounds);
                 float hintLabelHeight = Math.max(1.0f, hintBounds.height());
                 float hintTop = bounds.top
-                        + host.dp(2 + hintOffsetY) / Math.max(0.5f, scale);
+                        + host.dp(hintOffsetY) / Math.max(0.5f, scale);
                 float firstBaseline = hintTop + hintLabelHeight * 1.2f;
                 canvas.save();
                 canvas.clipRect(bounds);
