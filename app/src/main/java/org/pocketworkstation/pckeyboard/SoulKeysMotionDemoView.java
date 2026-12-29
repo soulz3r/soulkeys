@@ -94,7 +94,7 @@ import android.widget.TextView;
         }
 
         private long scaledMotionDuration(String nextKind, long duration) {
-            if (host.settingsPreferences().getBoolean("soulkeys_reduce_motion", false)) return 1L;
+            if (SoulKeysPreferences.getBoolean(host.settingsPreferences(), "soulkeys_reduce_motion", false)) return 1L;
             int globalSpeed = Math.max(50, Math.min(150,
                     host.settingsPreferences().getInt("soulkeys_motion_speed", 100)));
             String speedKey = "soulkeys_popup_speed";
