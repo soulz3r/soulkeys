@@ -92,7 +92,7 @@ public final class SoulKeysPopupGeometry {
             int visibleRight, int visibleBottom, boolean centered) {
         int localX = centered ? (keyboardWidth - popupWidth) / 2
                 : keyX - (popupWidth - keyWidth) / 2;
-        int localY = keyY - popupHeight + previewOffsetY;
+        int localY = (centered ? -popupHeight : keyY - popupHeight) + previewOffsetY;
         int xInWindow = localX + viewWindowX + userOffsetX;
         int yInWindow = localY + viewWindowY + userOffsetY;
         int screenX = xInWindow + windowScreenX;
