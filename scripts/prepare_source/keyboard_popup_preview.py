@@ -128,13 +128,12 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                 : SoulKeysTheme.accent(soulPreviewTheme);
         if ("custom".equals(soulPreviewTextColor)) {
             try {
-                soulPreviewForeground = Color.parseColor(soulPreviewPrefs.getString(
-                        "soulkeys_preview_custom_text_color", "#B8E49B"));
+                soulPreviewForeground = Color.parseColor(SoulKeysPreviewSettings.string(
+                        soulPreviewPrefs, "soulkeys_preview_custom_text_color"));
             } catch (IllegalArgumentException ignored) { }
         }
-        soulPreviewForeground = Color.argb(Math.round(soulPreviewOpacity * 2.55f),
-                Color.red(soulPreviewForeground), Color.green(soulPreviewForeground),
-                Color.blue(soulPreviewForeground));
+        soulPreviewForeground = SoulKeysTheme.withOpacity(
+                soulPreviewForeground, soulPreviewOpacity);
         mPreviewText.setTextColor(soulPreviewForeground);
         float soulPreviewDensity = getResources().getDisplayMetrics().density;
         int soulPreviewPadding = Math.max(0, Math.min(16,
@@ -193,8 +192,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
             mPreviewText.setLayoutParams(soulPreviewLayoutParams);
         }
 
-        String soulPreviewBackground = soulPreviewPrefs.getString(
-                "soulkeys_preview_background", "none");
+        String soulPreviewBackground = SoulKeysPreviewSettings.string(
+                soulPreviewPrefs, "soulkeys_preview_background");
         int soulPreviewBorder = Math.max(0, Math.min(3,
                 SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_border_width")));
         int soulPreviewShadow = Math.max(0, Math.min(12,
@@ -203,8 +202,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         if (soulPreviewHasSurface || soulPreviewBorder > 0 || soulPreviewShadow > 0) {
             int soulPreviewFill = Color.TRANSPARENT;
             if (soulPreviewHasSurface) {
-                String soulPreviewBackgroundColor = soulPreviewPrefs.getString(
-                        "soulkeys_preview_background_color", "surface");
+                String soulPreviewBackgroundColor = SoulKeysPreviewSettings.string(
+                        soulPreviewPrefs, "soulkeys_preview_background_color");
                 soulPreviewFill = "accent".equals(soulPreviewBackgroundColor)
                         ? SoulKeysTheme.accent(soulPreviewTheme)
                         : ("key".equals(soulPreviewBackgroundColor)
@@ -212,23 +211,22 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                                 : SoulKeysTheme.background(soulPreviewTheme));
                 if ("custom".equals(soulPreviewBackgroundColor)) {
                     try {
-                        soulPreviewFill = Color.parseColor(soulPreviewPrefs.getString(
-                                "soulkeys_preview_background_custom_color", "#202C24"));
+                        soulPreviewFill = Color.parseColor(SoulKeysPreviewSettings.string(
+                                soulPreviewPrefs, "soulkeys_preview_background_custom_color"));
                     } catch (IllegalArgumentException ignored) { }
                 }
                 int soulPreviewBackgroundOpacity = soulPreviewOpacity;
                 if ("translucent".equals(soulPreviewBackground)) {
                     soulPreviewBackgroundOpacity = Math.min(soulPreviewBackgroundOpacity, 65);
                 }
-                soulPreviewFill = Color.argb(Math.round(soulPreviewBackgroundOpacity * 2.55f),
-                        Color.red(soulPreviewFill), Color.green(soulPreviewFill),
-                        Color.blue(soulPreviewFill));
+                soulPreviewFill = SoulKeysTheme.withOpacity(
+                        soulPreviewFill, soulPreviewBackgroundOpacity);
             }
             android.graphics.drawable.GradientDrawable soulPreviewSurface =
                     new android.graphics.drawable.GradientDrawable();
             soulPreviewSurface.setColor(soulPreviewFill);
-            String soulPreviewShape = soulPreviewPrefs.getString(
-                    "soulkeys_preview_shape", "rounded");
+            String soulPreviewShape = SoulKeysPreviewSettings.string(
+                    soulPreviewPrefs, "soulkeys_preview_shape");
             float soulPreviewRadius = Math.max(0, Math.min(24,
                     SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_radius"))) * soulPreviewDensity;
             if ("pill".equals(soulPreviewShape)) {
@@ -244,10 +242,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
             if (soulPreviewBorder > 0) {
                 int soulPreviewBorderColor = SoulKeysPreviewSettings.borderColor(
                         soulPreviewPrefs, soulPreviewTheme);
-                soulPreviewBorderColor = Color.argb(
-                        Color.alpha(soulPreviewBorderColor) * soulPreviewOpacity / 100,
-                        Color.red(soulPreviewBorderColor), Color.green(soulPreviewBorderColor),
-                        Color.blue(soulPreviewBorderColor));
+                soulPreviewBorderColor = SoulKeysTheme.withOpacity(
+                        soulPreviewBorderColor, soulPreviewOpacity);
                 soulPreviewSurface.setStroke(Math.max(1,
                         Math.round(soulPreviewBorder * soulPreviewDensity)),
                         soulPreviewBorderColor);
