@@ -56,10 +56,26 @@ for marker in (
     if marker not in key_style_pages_source:
         sys.exit("Key customization controls are not immediately discoverable: " + marker)
 
-if not (key_style_pages_source.find('"KEY CLASS"')
-        < key_style_pages_source.find('"INDIVIDUAL KEY OVERRIDE"')
-        < key_style_pages_source.find('"LIVE KEYPRESS PREVIEW"')):
-    sys.exit("Key-class, individual-key and live-preview sections must render in a stable order.")
+class_builder_start = key_style_pages_source.find(
+    "private void buildKeyClassEditorContent(LinearLayout root)")
+individual_builder_start = key_style_pages_source.find(
+    "private void buildIndividualKeyEditorContent(LinearLayout root)")
+individual_builder_end = key_style_pages_source.find(
+    "private int classIndex(", individual_builder_start)
+class_builder_source = key_style_pages_source[class_builder_start:individual_builder_start]
+individual_builder_source = key_style_pages_source[individual_builder_start:individual_builder_end]
+if (class_builder_start < 0 or individual_builder_start <= class_builder_start
+        or "addClassSelector(root, selected," not in class_builder_source
+        or class_builder_source.find("addKeyStylePreview(root, selected, null)")
+                <= class_builder_source.find("addClassSelector(root, selected,")):
+    sys.exit("Key-class selector must be added before its live keyboard and keypress previews.")
+if (individual_builder_end < 0
+        or "addClassSelector(root, selected," not in individual_builder_source
+        or individual_builder_source.find('"INDIVIDUAL KEY OVERRIDE"')
+                < individual_builder_source.find("addClassSelector(root, selected,")
+        or individual_builder_source.find("addKeyStylePreview(root, inheritedKeyClass, keyLabel)")
+                < individual_builder_source.find('"INDIVIDUAL KEY OVERRIDE"')):
+    sys.exit("Individual-key selector and override controls must render before their live previews.")
 
 for marker in (
         "SoulKeysKeyIdentity.classForLabel(keyLabel)",
