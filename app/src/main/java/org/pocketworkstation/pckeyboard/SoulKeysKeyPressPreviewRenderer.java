@@ -1,5 +1,6 @@
 package org.pocketworkstation.pckeyboard;
 
+import android.graphics.Color;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
