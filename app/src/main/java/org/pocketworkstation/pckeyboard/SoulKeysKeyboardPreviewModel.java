@@ -58,8 +58,9 @@ final class SoulKeysKeyboardPreviewModel {
         int selectedResource = resource(preferences);
         int selectedHeight = heightPercent(context, preferences);
         int selectedWidth = context.getResources().getDisplayMetrics().widthPixels;
-        int selectedModeLineHeight = SoulKeysKeyboardSettings.integer(
-                preferences, SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY);
+        int selectedModeLineHeight = SoulKeysPreferences.getInt(preferences,
+                SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
+                SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE);
         if (keyboard != null && keyboardResource == selectedResource
                 && keyboardHeightPercent == selectedHeight
                 && displayWidthPixels == selectedWidth
