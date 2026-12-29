@@ -46,7 +46,7 @@ final class SoulKeysKeyPressPreviewRenderer {
         }
 
         boolean enabled = SoulKeysInteractionMotion.isAnimationEnabled(animation,
-                prefs.getBoolean("soulkeys_reduce_motion", false));
+                SoulKeysPreferences.getBoolean(prefs, "soulkeys_reduce_motion", false));
         SoulKeysInteractionMotion.Frame frame = enabled
                 ? SoulKeysInteractionMotion.evaluatePress(animation, press,
                         SoulKeysInteractionMotion.reusableFrame()) : null;
