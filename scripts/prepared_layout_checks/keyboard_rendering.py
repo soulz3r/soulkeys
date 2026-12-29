@@ -350,6 +350,8 @@ for marker in (
     "soulFittedLabelSize",
     "soulKeyStyle.fillOpacity",
     "soulKeyStyle.paddingX",
+    "boolean soulKeyFunction = key.modifier || key.sticky || key.repeatable",
+    "key.codes[0] < 0",
     "canvas.clipPath(keyContentClip)",
     "animateSoulPreviewEntry(",
     "animateSoulPreviewSwap(",
@@ -368,6 +370,8 @@ for marker in (
 
 if "keyCapRadius" in view_source:
     sys.exit("Prepared keyboard renderer retained the legacy, unbounded key radius.")
+if "android.R.attr.state_single" in view_source:
+    sys.exit("Prepared key renderer references a drawable state not provided by Android.")
 preview_renderer_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
 if not preview_renderer_path.is_file():
     sys.exit("Missing the live-keypress Settings preview renderer.")
