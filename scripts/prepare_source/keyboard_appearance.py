@@ -171,12 +171,17 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     replace_once(
         "            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);",
         '''            if (soulKeyStyle.shadow > 0) {
+                canvas.save();
+                canvas.clipRect(0.0f, 0.0f, key.width, key.height);
                 RectF soulShadowBounds = new RectF(keyContentBounds);
                 float soulShadowOffset = soulKeyStyle.shadow * soulDensity * 0.35f;
                 soulShadowBounds.offset(0.0f, soulShadowOffset);
                 soulKeyShadowPaint.setColor(Color.argb(72, 0, 0, 0));
+                soulKeyShadowPaint.setAlpha(Math.max(0, Math.min(72,
+                        Math.round(72.0f * mBackgroundAlpha / 255.0f))));
                 canvas.drawRoundRect(soulShadowBounds, soulKeyDrawRadius,
                         soulKeyDrawRadius, soulKeyShadowPaint);
+                canvas.restore();
             }
             soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);''',
         "keycap shadow drawing",
