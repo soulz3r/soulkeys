@@ -82,8 +82,8 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                         ? SoulKeysTheme.pressedBackground(theme) : SoulKeysTheme.background(theme));
         if ("custom".equals(backgroundColor)) {
             try {
-                surfaceColor = Color.parseColor(prefs.getString(
-                        "soulkeys_preview_background_custom_color", "#202C24"));
+                surfaceColor = Color.parseColor(SoulKeysPreviewSettings.string(
+                        prefs, "soulkeys_preview_background_custom_color"));
             } catch (IllegalArgumentException ignored) { }
         }
         int opacity = popupInt(prefs, "soulkeys_preview_opacity");
