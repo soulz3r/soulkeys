@@ -47,7 +47,7 @@ public final class SoulKeysKeyIdentity {
 
     /** Returns the physical key class implied by a user-entered key label. */
     public static String classForLabel(String label) {
-        if (label == null) return null;
+        if (label == null || label.isEmpty()) return null;
         String value = label.trim();
         if (value.isEmpty() || "space".equalsIgnoreCase(value)) return "space";
         if (value.startsWith("code:")) {
