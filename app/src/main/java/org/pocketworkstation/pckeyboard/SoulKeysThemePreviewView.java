@@ -28,22 +28,11 @@ final class SoulKeysThemePreviewView extends View {
     }
 
     private int selectedKeyboardResource() {
-        return SoulKeysPreferences.getKeyboardLayout(host.settingsPreferences())
-                == SoulKeysModes.KeyboardLayout.STANDARD
-                ? R.xml.soulkeys_standard_seventh : R.xml.kbd_compact_seventh;
+        return SoulKeysKeyboardPreviewModel.resource(host.settingsPreferences());
     }
 
     private int selectedKeyboardHeightPercent() {
-        String key = getResources().getConfiguration().orientation
-                == Configuration.ORIENTATION_LANDSCAPE
-                ? "settings_height_landscape" : "settings_height_portrait";
-        String raw = host.settingsPreferences().getString(key, "30");
-        try {
-            return Math.max(20, Math.min(45,
-                    Integer.parseInt(raw.replace("%", "").trim())));
-        } catch (RuntimeException ignored) {
-            return 30;
-        }
+        return SoulKeysKeyboardPreviewModel.heightPercent(host, host.settingsPreferences());
     }
 
     private void ensureKeyboard() {
