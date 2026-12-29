@@ -180,7 +180,8 @@ if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
 if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" in key_style_pages_source:
     sys.exit("Key customization controls must not be displaced by the pinned full-keyboard preview.")
 for marker in (
-        'getString("soulkeys_key_override_target", "q")',
+        'getString("soulkeys_key_override_target", null)',
+        "sampleKeyLabel(selected)",
         'commonKeys = {"q", "a", "Enter", "Space", "Tab", "Shift"}',
         '"KEY CLASS"',
         '"INDIVIDUAL KEY OVERRIDE"',
@@ -265,6 +266,8 @@ for marker in (
 key_identity_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentity.java"
 ).read_text(encoding="utf-8")
+if "public static String classForLabel(String label)" not in key_identity_source:
+    sys.exit("Individual-key class inheritance needs a pure key-label classifier.")
 if ("public static String fromLabel(String label)" not in key_identity_source
         or "public static String fromCode(int primaryCode)" not in key_identity_source
         or "public static String keyId(Keyboard.Key key)" not in key_style_source):
