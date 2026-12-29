@@ -55,6 +55,9 @@ if not (key_style_pages_source.find('"KEY CLASS"')
 
 for marker in (
         "SoulKeysKeyIdentity.classForLabel(keyLabel)",
+        "SoulKeysKeyIdentity.labelForCode(primaryCode.intValue())",
+        "mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(printableLabel)))",
+        "SoulKeysKeyIdentity.fromCode(primaryCode.intValue())",
         "keyOverrides.optJSONObject(keyId(key.shiftLabel.toString()))",
         "keyOverrides.optJSONObject(keyId(key))",
         "keyOverrides.optJSONObject(codeId)",
@@ -75,6 +78,7 @@ if not (0 <= shift_override_index < label_override_index < code_override_index):
 for marker in (
         "public static String classForLabel(String label)",
         "public static String sampleLabelForClass(String keyClass)",
+        "public static String labelForCode(int primaryCode)",
         "public static boolean isFunctionClass(String keyClass)",
         'return "modifier".equals(keyClass) || "utility".equals(keyClass);',
         'if ("modifier".equals(keyClass)) return "code:-1";',
