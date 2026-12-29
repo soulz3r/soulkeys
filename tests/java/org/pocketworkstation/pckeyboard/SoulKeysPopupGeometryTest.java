@@ -78,5 +78,13 @@ final class SoulKeysPopupGeometryTest {
                 "popup preview clamp must contain extreme offsets inside the canvas");
         check(SoulKeysPopupGeometry.clampCenter(0.0f, 240.0f, 100.0f) == 120.0f,
                 "oversized popup preview must use a stable center rather than invert bounds");
+        check(SoulKeysPopupGeometry.clampCenter(Float.NaN, 60.0f, 200.0f) == 30.0f,
+                "NaN preview centers must resolve to a safe edge-contained center");
+        check(SoulKeysPopupGeometry.clampCenter(Float.POSITIVE_INFINITY, 60.0f, 200.0f)
+                        == 170.0f,
+                "infinite preview centers must clamp without propagating non-finite values");
+        check(SoulKeysPopupGeometry.clampCenter(150.0f, Float.NaN, 200.0f) == 150.0f
+                        && SoulKeysPopupGeometry.clampCenter(150.0f, 60.0f, Float.NaN) == 30.0f,
+                "invalid popup or canvas extents must fall back to finite dimensions");
     }
 }
