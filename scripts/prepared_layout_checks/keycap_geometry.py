@@ -54,8 +54,11 @@ for marker in (
     if marker not in live_label_source:
         fail("Live key surface and press effects must preserve ARGB alpha: " + marker)
 
-if "Color.alpha(color) * percent / 100" not in theme_source:
-    fail("Shared opacity composition must preserve the source color's ARGB alpha.")
+for marker in (
+        "int alpha = ((color >>> 24) & 0xff) * percent / 100;",
+        "return (color & 0x00ffffff) | (alpha << 24);"):
+    if marker not in theme_source:
+        fail("Shared opacity composition must preserve the source color's ARGB alpha: " + marker)
 
 for marker in (
         "SoulKeysKeycapGeometry.textScale(",
