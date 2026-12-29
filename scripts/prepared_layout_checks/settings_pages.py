@@ -292,6 +292,11 @@ for marker in (
     if marker not in backup_source:
         sys.exit("Visual customization is missing from JSON backup: " + marker)
 for marker in (
+        "SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY",
+        "SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY"):
+    if marker not in backup_source:
+        sys.exit("Key class and individual overrides must survive backup/restore: " + marker)
+for marker in (
         "keyAppearances()", "popupAppearances()", "pressMotions()",
         "popupMotions()", "complete()"):
     if marker not in visual_presets_source:
