@@ -91,6 +91,16 @@ public final class SoulKeysKeyIdentity {
         return null;
     }
 
+    /** Returns a useful editable sample target for a key class. */
+    public static String sampleLabelForClass(String keyClass) {
+        if ("symbol".equals(keyClass)) return "@";
+        if ("modifier".equals(keyClass)) return "code:-1";
+        if ("space".equals(keyClass)) return "Space";
+        if ("action".equals(keyClass)) return "code:10";
+        if ("utility".equals(keyClass)) return "Tab";
+        return "q";
+    }
+
     public static String fromCode(int primaryCode) {
         return primaryCode == 0 ? "key:unknown" : "key:code-" + primaryCode;
     }
