@@ -211,7 +211,7 @@ final class SoulKeysThemePreviewView extends View {
                 paint.getTextBounds("H", 0, 1, labelHeightBounds);
                 float labelHeight = Math.max(1.0f, labelHeightBounds.height());
                 float baseline = key.y + key.height * 0.5f
-                        + labelHeight * 0.55f
+                        + labelHeight * SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT
                         + host.dp(labelOffsetY) / Math.max(0.5f, scale);
                 float labelX = "left".equals(keyStyle.alignment)
                         ? bounds.left + host.dp(3) / Math.max(0.5f, scale)
