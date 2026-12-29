@@ -13,6 +13,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresets.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTheme.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentity.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometry.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCharacterPanel.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysBackupIntegerValidator.java" \
@@ -78,6 +79,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysInteractionMotionTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresetsTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentityTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometryTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysProfileThemeSoundTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVimEngineTest.java" \
