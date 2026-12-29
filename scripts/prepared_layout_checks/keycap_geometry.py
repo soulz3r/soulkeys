@@ -175,7 +175,8 @@ for marker in (
 for marker in (
         'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap")',
         'SoulKeysKeyboardSettings.bool(prefs, "soulkeys_key_labels_visible")',
-        'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_label_offset_y")',
+        "host.dp(SoulKeysKeyboardSettings.integer(",
+        'prefs, "soulkeys_key_label_offset_y")) * geometryScale',
         "if (!enabled) press = progress < 0.82f ? 1.0f : 0.0f"):
     if marker not in press_preview_source:
         fail("Interactive keypress preview diverges from the live keycap state: " + marker)
