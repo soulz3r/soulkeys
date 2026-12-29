@@ -117,6 +117,15 @@ public final class SoulKeysPopupGeometry {
         return new Position(screenX - windowScreenX, screenY - windowScreenY, besideKey);
     }
 
+    /** Keeps a popup surface fully inside a preview canvas after applying user offsets. */
+    public static float clampCenter(float center, float extent, float available) {
+        float safeExtent = Math.max(0.0f, finiteNonNegative(extent));
+        float safeAvailable = Math.max(0.0f, finiteNonNegative(available));
+        float half = safeExtent * 0.5f;
+        float maximum = Math.max(half, safeAvailable - half);
+        return Math.max(half, Math.min(maximum, Float.isNaN(center) ? half : center));
+    }
+
     private static int dp(int value, float density) {
         return Math.max(0, Math.round(value * density));
     }
