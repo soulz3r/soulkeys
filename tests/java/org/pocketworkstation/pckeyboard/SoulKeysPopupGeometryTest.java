@@ -46,9 +46,9 @@ final class SoulKeysPopupGeometryTest {
 
         SoulKeysPopupGeometry.Position centered = SoulKeysPopupGeometry.resolvePosition(
                 100, 200, 50, 400, 60, 40, 0,
-                0, 0, 0, 0, 0, 0,
+                0, 0, 0, 300, 0, 0,
                 0, 0, 500, 800, true);
-        check(centered.xInWindowPx == 170 && centered.yInWindowPx == -40,
+        check(centered.xInWindowPx == 170 && centered.yInWindowPx == 260,
                 "centered popup mode must center in the keyboard above its top edge");
 
         SoulKeysPopupGeometry.Position topFallback = SoulKeysPopupGeometry.resolvePosition(
