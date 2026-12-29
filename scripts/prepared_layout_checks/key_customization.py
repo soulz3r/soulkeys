@@ -166,7 +166,7 @@ for marker in (
         'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap")',
         'bounds.set(left + globalGap, top + globalGap',
         "bounds.inset(horizontalPadding, verticalPadding)",
-        "Math.min(host.dp(keyStyle.radius)",
+        "SoulKeysKeycapGeometry.radius(bounds.width(), bounds.height(),",
         'if (code == 10 || code == 13) return "↵";',
         'if (code == 32) return "Space";',
         'if (code == -1) return "⇧";'):
