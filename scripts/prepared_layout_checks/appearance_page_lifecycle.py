@@ -66,9 +66,43 @@ for marker in (
         "PAGE DIAGNOSTIC",
         "host.renderPage(page)",
         "addAppearancePreviewSafely(root)",
-        "Preview unavailable; editor controls are still usable."):
+        "Preview unavailable; editor controls are still usable.",
+        "void buildKeyClassEditorContent(LinearLayout root)",
+        "addClassSelector(root, selected, SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES)",
+        'controls.addOverrideChoices(classStyle, selected, null, "fill"',
+        'controls.addOverrideSlider(classStyle, selected, null, "fillOpacity"',
+        "Reset class overrides",
+        "controls.addPressAnimationControls(classStyle, selected, null, selected)",
+        "void buildIndividualKeyEditorContent(LinearLayout root)",
+        'commonKeys = {"code:113", "code:97", "@", "code:49", "code:10"',
+        "Load individual key settings",
+        'controls.addOverrideChoices(keyStyle, null, keyLabel, "fill"',
+        "Remove this individual override",
+        "addKeyStylePreview(root, inheritedKeyClass, keyLabel)"):
     if marker not in key_style_pages_source:
-        sys.exit("Key appearance editor must fail visibly and isolate optional previews: " + marker)
+        sys.exit("Key appearance editor is missing a required control surface: " + marker)
+
+key_style_controls_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyStyleControls.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "void addOverrideChoices(",
+        "void addOverrideSlider(",
+        "void addOverrideColor(",
+        "void addPressAnimationControls("):
+    if marker not in key_style_controls_source:
+        sys.exit("Key-style control factory is missing: " + marker)
+
+ui_components_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
+).read_text(encoding="utf-8")
+if "card.setOnClickListener(view -> host.openPage(page));" not in ui_components_source:
+    sys.exit("Appearance cards must dispatch taps to the requested page ID.")
+for marker in (
+        "PAGE_APPEARANCE_CLASS_STYLES, \"6 KEY CLASSES\"",
+        "PAGE_APPEARANCE_INDIVIDUAL,"):
+    if marker not in appearance_source:
+        sys.exit("Appearance overview is missing an editor entry card: " + marker)
 
 for marker in (
         'host.addPageHeader(root, "Appearance"',
