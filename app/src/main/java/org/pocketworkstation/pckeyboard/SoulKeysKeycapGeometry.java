@@ -2,6 +2,8 @@ package org.pocketworkstation.pckeyboard;
 
 /** Shared, allocation-free keycap bounds and label-fit calculations for IME and previews. */
 public final class SoulKeysKeycapGeometry {
+    public static final float LABEL_VERTICAL_ADJUSTMENT = 0.55f;
+
     private SoulKeysKeycapGeometry() { }
 
     public static float contentInset(float availablePx, float requestedDp, float density) {
