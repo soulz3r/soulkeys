@@ -213,7 +213,7 @@ for marker in (
         "view instanceof SoulKeysMotionDemoView",
         "metrics[6] == 1 && metrics[7] > 0 && metrics[8] > 0",
         "keypressPreview="):
-    if marker not in activity_source:
+    if marker not in appearance_audit_source:
         sys.exit("Both appearance editors must attach a measured live keypress preview: " + marker)
 for marker in (
         "visible-to-user",
