@@ -28,6 +28,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.TypedValue;
 import android.widget.HorizontalScrollView;
 import android.preference.PreferenceManager;
 import android.view.Gravity;
@@ -212,71 +213,107 @@ final class SoulKeysSettingsFeedbackPages {
 
     void stylePreviewDemo(TextView demo) {
         if (demo == null) return;
-        String font = host.prefs.getString("soulkeys_preview_font", "system");
+        SharedPreferences prefs = host.settingsPreferences();
+        String theme = host.currentTheme();
+        String font = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_font");
         String family = "monospace".equals(font) ? "monospace"
                 : ("serif".equals(font) ? "serif" : "sans-serif");
-        String weight = host.prefs.getString("soulkeys_preview_weight", "medium");
-        int style = "regular".equals(weight) ? Typeface.NORMAL : Typeface.BOLD;
-        demo.setTypeface(Typeface.create(family, style));
-        demo.setTextSize(host.sp(Math.max(20, Math.min(34,
-                host.previewIntegerSetting("soulkeys_preview_size", 26)))));
-        String textChoice = host.prefs.getString("soulkeys_preview_text_color", "accent");
-        int foreground = host.accentColor();
-        if ("key".equals(textChoice)) foreground = host.textColor();
-        else if ("custom".equals(textChoice)) {
+        String weight = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_weight");
+        int typefaceStyle = "regular".equals(weight) ? Typeface.NORMAL : Typeface.BOLD;
+        demo.setTypeface(Typeface.create(family, typefaceStyle));
+        int configuredTextSize = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_size");
+        demo.setTextSize(TypedValue.COMPLEX_UNIT_PX, host.sp(configuredTextSize));
+        demo.setSingleLine(true);
+        demo.setEllipsize(android.text.TextUtils.TruncateAt.END);
+
+        String textMode = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_text_color");
+        int foreground = "key".equals(textMode)
+                ? SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT)
+                : SoulKeysTheme.accent(theme);
+        if ("custom".equals(textMode)) {
             try {
-                foreground = Color.parseColor(
-                        host.prefs.getString("soulkeys_preview_custom_text_color", "#B8E49B"));
-            } catch (IllegalArgumentException ignored) {
-                foreground = host.accentColor();
-            }
+                foreground = Color.parseColor(SoulKeysPreviewSettings.string(
+                        prefs, "soulkeys_preview_custom_text_color"));
+            } catch (RuntimeException ignored) { }
         }
-        demo.setTextColor(foreground);
-        int opacity = Math.max(20, Math.min(100,
-                host.previewIntegerSetting("soulkeys_preview_opacity", 100)));
-        demo.setAlpha(opacity / 100.0f);
-        int demoWidth = host.previewTypedIntegerSetting("soulkeys_preview_width");
-        int demoHeight = host.previewTypedIntegerSetting("soulkeys_preview_height");
-        LinearLayout.LayoutParams demoParams = (LinearLayout.LayoutParams) demo.getLayoutParams();
-        if (demoParams != null) {
-            demoParams.width = demoWidth > 0 ? host.dp(demoWidth) : LinearLayout.LayoutParams.WRAP_CONTENT;
-            demoParams.height = host.dp(demoHeight);
-            demoParams.gravity = Gravity.CENTER;
-            demoParams.leftMargin = host.dp(Math.max(-48, Math.min(48,
-                    host.previewIntegerSetting("soulkeys_preview_offset_x", 0))));
-            demoParams.topMargin = host.dp(Math.max(-48, Math.min(48,
-                    host.previewIntegerSetting("soulkeys_preview_offset_y", 0))));
-            demo.setLayoutParams(demoParams);
+        int opacity = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_opacity");
+        demo.setTextColor(Color.argb(Math.round(opacity * 2.55f),
+                Color.red(foreground), Color.green(foreground), Color.blue(foreground)));
+        demo.setAlpha(1.0f);
+
+        int configuredWidth = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_width");
+        int configuredHeight = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_height");
+        int configuredPadding = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_padding");
+        float density = getResources().getDisplayMetrics().density;
+        Paint textPaint = demo.getPaint();
+        Paint.FontMetrics metrics = textPaint.getFontMetrics();
+        android.util.DisplayMetrics display = getResources().getDisplayMetrics();
+        SoulKeysPopupGeometry.Size popupSize = SoulKeysPopupGeometry.resolveSize(
+                configuredWidth, configuredHeight, configuredPadding, density,
+                Math.max(1, Math.round(textPaint.measureText(demo.getText().toString()))),
+                Math.max(1, Math.round(metrics.descent - metrics.ascent)),
+                display.widthPixels, display.heightPixels);
+        demo.setPadding(popupSize.paddingXPx, popupSize.paddingYPx,
+                popupSize.paddingXPx, popupSize.paddingYPx);
+        if (popupSize.textScale < 0.999f) {
+            demo.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    Math.max(host.sp(7), demo.getTextSize() * popupSize.textScale));
         }
-        demo.setMinWidth(host.dp(44));
-        if (Build.VERSION.SDK_INT >= 21) {
-            demo.setElevation(host.dp(host.previewTypedIntegerSetting("soulkeys_preview_shadow")));
+        demo.setWidth(popupSize.widthPx);
+        demo.setHeight(popupSize.heightPx);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) demo.getLayoutParams();
+        if (params != null) {
+            params.width = popupSize.widthPx;
+            params.height = popupSize.heightPx;
+            params.gravity = Gravity.CENTER;
+            params.leftMargin = 0;
+            params.topMargin = 0;
+            demo.setLayoutParams(params);
         }
-        int padding = host.dp(Math.max(0, Math.min(16,
-                host.previewIntegerSetting("soulkeys_preview_padding", 5))));
-        demo.setPadding(padding, padding, padding, padding);
-        String background = host.prefs.getString("soulkeys_preview_background", "none");
-        if ("none".equals(background)) {
+
+        String backgroundMode = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_background");
+        boolean hasSurface = !"none".equals(backgroundMode);
+        int shadow = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_shadow");
+        int borderWidth = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_border_width");
+        if (!hasSurface && shadow == 0 && borderWidth == 0) {
             demo.setBackground(null);
-            return;
+        } else {
+            int fill = Color.TRANSPARENT;
+            if (hasSurface) {
+                String colorMode = SoulKeysPreviewSettings.string(
+                        prefs, "soulkeys_preview_background_color");
+                fill = "accent".equals(colorMode) ? SoulKeysTheme.accent(theme)
+                        : ("key".equals(colorMode) ? SoulKeysTheme.pressedBackground(theme)
+                                : SoulKeysTheme.background(theme));
+                if ("custom".equals(colorMode)) {
+                    try {
+                        fill = Color.parseColor(SoulKeysPreviewSettings.string(
+                                prefs, "soulkeys_preview_background_custom_color"));
+                    } catch (RuntimeException ignored) { }
+                }
+                int fillOpacity = "translucent".equals(backgroundMode)
+                        ? Math.min(opacity, 65) : opacity;
+                fill = Color.argb(Math.round(fillOpacity * 2.55f),
+                        Color.red(fill), Color.green(fill), Color.blue(fill));
+            }
+            GradientDrawable surface = new GradientDrawable();
+            surface.setColor(fill);
+            String shape = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_shape");
+            float radius = host.dp(SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_radius"));
+            if ("pill".equals(shape)) radius = popupSize.heightPx * 0.5f;
+            else if ("square".equals(shape)) radius = 0.0f;
+            else if ("keycap".equals(shape)) radius = host.dp(5);
+            radius = Math.min(radius, Math.min(popupSize.widthPx, popupSize.heightPx) * 0.5f);
+            surface.setCornerRadius(radius);
+            if (borderWidth > 0) {
+                int borderColor = SoulKeysPreviewSettings.borderColor(prefs, theme);
+                borderColor = Color.argb(Color.alpha(borderColor) * opacity / 100,
+                        Color.red(borderColor), Color.green(borderColor), Color.blue(borderColor));
+                surface.setStroke(Math.max(1, host.dp(borderWidth)), borderColor);
+            }
+            demo.setBackground(surface);
         }
-        String colorChoice = host.prefs.getString("soulkeys_preview_background_color", "surface");
-        int fill = "accent".equals(colorChoice) ? host.accentColor()
-                : ("key".equals(colorChoice) ? host.pageBackground() : host.panelColor());
-        if ("translucent".equals(background)) fill = (fill & 0x00ffffff) | 0x99000000;
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(fill);
-        String kind = host.prefs.getString("soulkeys_preview_shape", "rounded");
-        float radius = host.dp(Math.max(0, Math.min(24,
-                host.previewIntegerSetting("soulkeys_preview_radius", 8))));
-        if ("pill".equals(kind)) radius = host.dp(36);
-        else if ("square".equals(kind)) radius = 0;
-        else if ("keycap".equals(kind)) radius = host.dp(5);
-        shape.setCornerRadius(radius);
-        int border = Math.max(0, Math.min(3,
-                host.previewIntegerSetting("soulkeys_preview_border_width", 0)));
-        if (border > 0) shape.setStroke(host.dp(border), host.accentColor());
-        demo.setBackground(shape);
+        if (Build.VERSION.SDK_INT >= 21) demo.setElevation(host.dp(shadow));
     }
 
     void promptPreviewTextColor() {
