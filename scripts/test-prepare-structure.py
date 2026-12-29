@@ -276,6 +276,7 @@ JAVA_LIMITS = {
     "SoulKeysPopupGeometry.java": 150,
     "SoulKeysPopupTiming.java": 80,
     "SoulKeysKeycapGeometry.java": 120,
+    "SoulKeysKeyboardPreviewModel.java": 170,
     "SoulKeysSettingsKeyStylePages.java": 540,
     "SoulKeysGuideCatalog.java": 300,
     "SoulKeysGuideCommandReference.java": 350,
