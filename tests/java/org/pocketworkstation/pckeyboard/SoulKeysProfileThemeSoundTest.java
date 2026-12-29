@@ -5,6 +5,12 @@ import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
 
 final class SoulKeysProfileThemeSoundTest {
     static void runBody() {
+            check(SoulKeysTheme.withOpacity(0x80ffffff, 50) == 0x40ffffff,
+                    "opacity must multiply, not replace, an ARGB color's alpha channel");
+            check(SoulKeysTheme.withOpacity(0x40abcdef, 0) == 0x00abcdef,
+                    "zero opacity must preserve RGB while clearing alpha");
+            check(SoulKeysTheme.withOpacity(0xffabcdef, 100) == 0xffabcdef,
+                    "full opacity must preserve the original color");
             SoulKeysProfile defaults = SoulKeysProfile.terminalDefault();
             check(defaults.getLayout() == SoulKeysModes.KeyboardLayout.TERMINAL,
                     "Terminal default layout");
