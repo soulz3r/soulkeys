@@ -187,11 +187,13 @@ for marker in (
         "INDIVIDUAL KEY OVERRIDE", "LIVE KEYPRESS PREVIEW"):
     if marker not in appearance_pages_source + key_style_pages_source:
         sys.exit("Key appearance editor is missing customization support: " + marker)
-if ("PAGE_APPEARANCE_CLASS_STYLES.equals(requestedPage)" not in settings_source
-        or "PAGE_APPEARANCE_INDIVIDUAL.equals(requestedPage)" not in settings_source
+if ("isAppearancePage(requestedPage)" not in settings_source
         or "PAGE_APPEARANCE_CLASS_STYLES.equals(page)" not in settings_source
         or "PAGE_APPEARANCE_INDIVIDUAL.equals(page)" not in settings_source):
     sys.exit("Focused key-appearance editors are not connected to Settings navigation.")
+for page_id in ("PAGE_APPEARANCE_CLASS_STYLES", "PAGE_APPEARANCE_INDIVIDUAL"):
+    if page_id + ".equals(page)" not in appearance_pages_source:
+        sys.exit("Appearance destination is missing from its shared page registry: " + page_id)
 key_style_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java"
 ).read_text(encoding="utf-8")
