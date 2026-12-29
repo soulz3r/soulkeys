@@ -186,9 +186,14 @@ for marker in (
         '"INDIVIDUAL KEY OVERRIDE"',
         '"Load individual key settings"',
         '"LIVE KEYPRESS PREVIEW"',
-        "host.motionPreview.playKeyStyle(selected, keyLabel)"):
+        "String inheritedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel)",
+        "classString(host.prefs, inheritedKeyClass",
+        "addPressAnimationControls(keyStyle, null, keyLabel, inheritedKeyClass)",
+        "host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel)"):
     if marker not in key_style_pages_source:
         sys.exit("Key customization controls are not immediately discoverable: " + marker)
+if "SoulKeysKeyIdentity.classForLabel(keyLabel)" not in key_style_source:
+    sys.exit("Individual-key preview must inherit from the actual physical key class.")
 if not (key_style_pages_source.find('"KEY CLASS"')
         < key_style_pages_source.find('"INDIVIDUAL KEY OVERRIDE"')
         < key_style_pages_source.find('"LIVE KEYPRESS PREVIEW"')):
