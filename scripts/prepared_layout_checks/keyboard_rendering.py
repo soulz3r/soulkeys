@@ -7,13 +7,15 @@ settings_activity = base / "app/src/main/java/org/pocketworkstation/pckeyboard/S
 settings_source = settings_activity.read_text(encoding="utf-8")
 
 for marker in (
-    "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
-    'int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
+    "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
+    'float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
 ):
     if marker not in renderer_source:
         sys.exit("Prepared key renderer is missing the shared hint-baseline geometry: " + marker)
 if renderer_source.count("Math.round(soulHintOffsetY * soulHintDensity)") != 2:
     sys.exit("Primary and alternate key hints must each apply the vertical-offset preference.")
+if "int baseline = padding.top + keyCapInset + stylePaddingY" in renderer_source:
+    sys.exit("Hint baselines must retain fractional keycap inset and padding geometry.")
 
 for marker in (
     "final Paint soulKeyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
