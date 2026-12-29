@@ -6,6 +6,8 @@ final class SoulKeysKeycapGeometryTest {
     private SoulKeysKeycapGeometryTest() { }
 
     static void run() {
+        check(SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT == 0.55f,
+                "live and preview key labels must use the same vertical baseline adjustment");
         check(SoulKeysKeycapGeometry.contentInset(48.0f, 12.0f, 2.0f) == 12.0f,
                 "per-key padding must never consume more than one quarter of the visible cap");
         check(SoulKeysKeycapGeometry.contentInset(8.0f, 12.0f, 2.0f) == 2.0f,
