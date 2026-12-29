@@ -45,6 +45,51 @@ public final class SoulKeysKeyIdentity {
         return "key:h" + Long.toHexString(hash64(normalized));
     }
 
+    /** Returns the physical key class implied by a user-entered key label. */
+    public static String classForLabel(String label) {
+        if (label == null) return null;
+        String value = label.trim();
+        if (value.isEmpty() || "space".equalsIgnoreCase(value)) return "space";
+        if (value.startsWith("code:")) {
+            try {
+                int code = Integer.parseInt(value.substring(5).trim());
+                if (code == 32) return "space";
+                if (code == 10 || code == 13) return "action";
+                if (code == -1) return "modifier";
+                if (code > 0 && Character.isValidCodePoint(code)) {
+                    if (Character.isLetter(code)) return "letter";
+                    if (!Character.isISOControl(code)) return "symbol";
+                }
+                return null;
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+
+        String normalized = value.toLowerCase(Locale.ROOT);
+        if ("enter".equals(normalized) || "return".equals(normalized)
+                || "done".equals(normalized) || "go".equals(normalized)
+                || "send".equals(normalized) || "search".equals(normalized)
+                || "delete".equals(normalized) || "backspace".equals(normalized)
+                || "⌫".equals(normalized) || "↵".equals(normalized)
+                || "⏎".equals(normalized)) return "action";
+        if ("esc".equals(normalized) || "escape".equals(normalized)
+                || "tab".equals(normalized) || "ctrl".equals(normalized)
+                || "control".equals(normalized) || "alt".equals(normalized)
+                || "fn".equals(normalized) || "globe".equals(normalized)
+                || "settings".equals(normalized) || "←".equals(normalized)
+                || "→".equals(normalized) || "↑".equals(normalized)
+                || "↓".equals(normalized)) return "utility";
+        if ("shift".equals(normalized) || "⇧".equals(normalized)) return "modifier";
+
+        if (normalized.codePointCount(0, normalized.length()) == 1) {
+            int codePoint = normalized.codePointAt(0);
+            if (Character.isLetter(codePoint)) return "letter";
+            if (!Character.isISOControl(codePoint)) return "symbol";
+        }
+        return null;
+    }
+
     public static String fromCode(int primaryCode) {
         return primaryCode == 0 ? "key:unknown" : "key:code-" + primaryCode;
     }
