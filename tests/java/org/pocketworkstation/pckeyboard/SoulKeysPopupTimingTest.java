@@ -8,6 +8,10 @@ final class SoulKeysPopupTimingTest {
     static void run() {
         check(SoulKeysPopupTiming.dismissStartDelay(900L, 130L) == 770L,
                 "exit animation must fit before the maximum popup deadline");
+        check(SoulKeysPopupTiming.dismissStartDelay(900L, 1600L) == 0L,
+                "slow-motion exits must reserve the entire remaining popup deadline");
+        check(SoulKeysPopupTiming.remainingExitDuration(900L, 0L, 1600L) == 900L,
+                "a scaled exit may use the full remaining deadline without exceeding it");
         check(SoulKeysPopupTiming.dismissStartDelay(200L, 400L) == 0L,
                 "an exit longer than the visibility budget must begin immediately");
         check(SoulKeysPopupTiming.dismissStartDelay(900L, 0L) == 900L,
