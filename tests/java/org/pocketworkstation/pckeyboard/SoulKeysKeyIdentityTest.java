@@ -39,6 +39,14 @@ final class SoulKeysKeyIdentityTest {
                 "Shift overrides must inherit the modifier class");
         check("utility".equals(SoulKeysKeyIdentity.classForLabel("Tab")),
                 "Tab overrides must inherit the utility class");
+        check(SoulKeysKeyIdentity.isFunctionClass("modifier")
+                        && SoulKeysKeyIdentity.isFunctionClass("utility"),
+                "modifier and utility keys must receive function-key styling");
+        check(!SoulKeysKeyIdentity.isFunctionClass("letter")
+                        && !SoulKeysKeyIdentity.isFunctionClass("symbol")
+                        && !SoulKeysKeyIdentity.isFunctionClass("space")
+                        && !SoulKeysKeyIdentity.isFunctionClass("action"),
+                "printable, space and action keys must not receive utility tint");
         check(SoulKeysKeyIdentity.classForLabel("") == null,
                 "an empty key label must not be mistaken for Space");
         check("space".equals(SoulKeysKeyIdentity.classForLabel(" ")),
