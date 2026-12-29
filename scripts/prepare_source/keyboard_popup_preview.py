@@ -48,14 +48,6 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         fail("Could not locate the preview dismissal timer")
     base_text = base_text.replace(dismiss_preview_anchor, dismiss_preview_replacement)
 
-    preview_typeface_anchor = "mPreviewText.setTypeface(mKeyTextStyle);"
-    if base_text.count(preview_typeface_anchor) != 1:
-        fail("Could not locate the preview typeface assignment")
-    base_text = base_text.replace(
-        preview_typeface_anchor,
-        'mPreviewText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));\n'
-        '        mPreviewText.setTextSize(Math.max(20, Math.min(34, soulPreviewPrefs.getInt("soulkeys_preview_size", 26))));',
-    )
     # The pinned upstream showKey() method lives in LatinKeyboardBaseView.
     # Hide all non-printable previews before any label/icon rendering.
     preview_key_anchor = """        if (key == null)
@@ -104,14 +96,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         fail("Could not locate the preview measurement point")
     preview_style = """        int fixedPreviewWidth = Math.max(0, Math.min(96,
                 soulPreviewPrefs.getInt("soulkeys_preview_width", 0)));
-        if (fixedPreviewWidth > 0) {
-            int exactPreviewWidth = Math.round(fixedPreviewWidth * getResources().getDisplayMetrics().density);
-            mPreviewText.setMinWidth(exactPreviewWidth);
-            mPreviewText.setMaxWidth(exactPreviewWidth);
-        } else {
-            mPreviewText.setMinWidth(0);
-            mPreviewText.setMaxWidth(Integer.MAX_VALUE);
-        }
+        int configuredPreviewHeight = Math.max(32, Math.min(72,
+                soulPreviewPrefs.getInt("soulkeys_preview_height", 44)));
         String soulPreviewFont = soulPreviewPrefs.getString("soulkeys_preview_font", "system");
         String soulPreviewFamily = "monospace".equals(soulPreviewFont) ? "monospace"
                 : ("serif".equals(soulPreviewFont) ? "serif" : "sans-serif");
@@ -121,24 +107,27 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         mPreviewText.setTypeface(Typeface.create(soulPreviewFamily, soulPreviewTypefaceStyle));
         int soulPreviewTextSize = Math.max(20, Math.min(34,
                 soulPreviewPrefs.getInt("soulkeys_preview_size", 26)));
-        if (key.label.length() > 1) {
-            soulPreviewTextSize = Math.max(12,
-                    soulPreviewTextSize - (key.label.length() - 1) * 2);
-        }
         mPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_SP, soulPreviewTextSize);
-        String soulPreviewTextColor = soulPreviewPrefs.getString("soulkeys_preview_text_color", "accent");
+        mPreviewText.setSingleLine(true);
+        mPreviewText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mPreviewText.setMinWidth(0);
+        mPreviewText.setMaxWidth(Integer.MAX_VALUE);
+        mPreviewText.setMinHeight(0);
+        mPreviewText.setMaxHeight(Integer.MAX_VALUE);
+        String soulPreviewTextColor = soulPreviewPrefs.getString(
+                "soulkeys_preview_text_color", "accent");
         String soulPreviewTheme = soulPreviewPrefs.getString("soulkeys_theme", "phosphor");
+        int soulPreviewOpacity = Math.max(20, Math.min(100,
+                soulPreviewPrefs.getInt("soulkeys_preview_opacity", 100)));
         int soulPreviewForeground = "key".equals(soulPreviewTextColor)
                 ? SoulKeysTheme.text(soulPreviewTheme, mKeyTextColor)
                 : SoulKeysTheme.accent(soulPreviewTheme);
         if ("custom".equals(soulPreviewTextColor)) {
             try {
-                soulPreviewForeground = Color.parseColor(
-                        soulPreviewPrefs.getString("soulkeys_preview_custom_text_color", "#B8E49B"));
+                soulPreviewForeground = Color.parseColor(soulPreviewPrefs.getString(
+                        "soulkeys_preview_custom_text_color", "#B8E49B"));
             } catch (IllegalArgumentException ignored) { }
         }
-        int soulPreviewOpacity = Math.max(20, Math.min(100,
-                soulPreviewPrefs.getInt("soulkeys_preview_opacity", 100)));
         soulPreviewForeground = Color.argb(Math.round(soulPreviewOpacity * 2.55f),
                 Color.red(soulPreviewForeground), Color.green(soulPreviewForeground),
                 Color.blue(soulPreviewForeground));
@@ -149,62 +138,6 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         int soulPreviewPaddingPx = Math.round(soulPreviewPadding * soulPreviewDensity);
         mPreviewText.setPadding(soulPreviewPaddingPx, soulPreviewPaddingPx,
                 soulPreviewPaddingPx, soulPreviewPaddingPx);
-        String soulPreviewBackground = soulPreviewPrefs.getString("soulkeys_preview_background", "none");
-        int soulPreviewShadow = Math.max(0, Math.min(12,
-                soulPreviewPrefs.getInt("soulkeys_preview_shadow", 0)));
-        if ("none".equals(soulPreviewBackground)) {
-            if (soulPreviewShadow > 0) {
-                android.graphics.drawable.GradientDrawable transparentSurface =
-                        new android.graphics.drawable.GradientDrawable();
-                transparentSurface.setColor(Color.TRANSPARENT);
-                mPreviewText.setBackgroundDrawable(transparentSurface);
-            } else {
-                mPreviewText.setBackgroundDrawable(null);
-            }
-        } else {
-            String soulPreviewBackgroundColor = soulPreviewPrefs.getString(
-                    "soulkeys_preview_background_color", "surface");
-            int soulPreviewFill = "accent".equals(soulPreviewBackgroundColor)
-                    ? SoulKeysTheme.accent(soulPreviewTheme)
-                    : ("key".equals(soulPreviewBackgroundColor)
-                        ? SoulKeysTheme.pressedBackground(soulPreviewTheme)
-                        : SoulKeysTheme.background(soulPreviewTheme));
-            if ("custom".equals(soulPreviewBackgroundColor)) {
-                try {
-                    soulPreviewFill = Color.parseColor(soulPreviewPrefs.getString(
-                            "soulkeys_preview_background_custom_color", "#202C24"));
-                } catch (IllegalArgumentException ignored) { }
-            }
-            int soulPreviewBackgroundOpacity = Math.max(20, Math.min(100,
-                    soulPreviewPrefs.getInt("soulkeys_preview_opacity", 100)));
-            if ("translucent".equals(soulPreviewBackground)) {
-                soulPreviewBackgroundOpacity = Math.min(soulPreviewBackgroundOpacity, 65);
-            }
-            soulPreviewFill = Color.argb(Math.round(soulPreviewBackgroundOpacity * 2.55f),
-                    Color.red(soulPreviewFill), Color.green(soulPreviewFill),
-                    Color.blue(soulPreviewFill));
-            android.graphics.drawable.GradientDrawable soulPreviewSurface =
-                    new android.graphics.drawable.GradientDrawable();
-            soulPreviewSurface.setColor(soulPreviewFill);
-            String soulPreviewShape = soulPreviewPrefs.getString("soulkeys_preview_shape", "rounded");
-            float soulPreviewRadius = Math.max(0, Math.min(24,
-                    soulPreviewPrefs.getInt("soulkeys_preview_radius", 8))) * soulPreviewDensity;
-            if ("pill".equals(soulPreviewShape)) soulPreviewRadius = 36 * soulPreviewDensity;
-            else if ("square".equals(soulPreviewShape)) soulPreviewRadius = 0;
-            else if ("keycap".equals(soulPreviewShape)) soulPreviewRadius = 5 * soulPreviewDensity;
-            soulPreviewSurface.setCornerRadius(soulPreviewRadius);
-            int soulPreviewBorder = Math.max(0, Math.min(3,
-                    soulPreviewPrefs.getInt("soulkeys_preview_border_width", 0)));
-            if (soulPreviewBorder > 0) {
-                soulPreviewSurface.setStroke(Math.max(1,
-                        Math.round(soulPreviewBorder * soulPreviewDensity)),
-                        SoulKeysPreviewSettings.borderColor(soulPreviewPrefs, soulPreviewTheme));
-            }
-            mPreviewText.setBackgroundDrawable(soulPreviewSurface);
-        }
-        if (android.os.Build.VERSION.SDK_INT >= 21) {
-            mPreviewText.setElevation(soulPreviewShadow * soulPreviewDensity);
-        }
         """ + preview_style_anchor
     base_text = base_text.replace(preview_style_anchor, preview_style)
 
@@ -221,46 +154,151 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
     popup_dimensions_anchor = """        int popupWidth = Math.max(mPreviewText.getMeasuredWidth(), key.width
                 + mPreviewText.getPaddingLeft() + mPreviewText.getPaddingRight());
         final int popupHeight = mPreviewHeight;"""
-    popup_dimensions_replacement = """        int popupWidth = fixedPreviewWidth > 0
-                ? Math.round(fixedPreviewWidth * soulPreviewDensity)
-                : Math.max(mPreviewText.getMeasuredWidth(), key.width
-                        + mPreviewText.getPaddingLeft() + mPreviewText.getPaddingRight());
-        final int popupHeight = Math.round(Math.max(32, Math.min(72,
-                soulPreviewPrefs.getInt("soulkeys_preview_height", 44)))
-                * soulPreviewDensity);"""
+    popup_dimensions_replacement = """        int displayWidth = getResources().getDisplayMetrics().widthPixels;
+        int displayHeight = getResources().getDisplayMetrics().heightPixels;
+        android.graphics.Rect soulVisibleFrame = new android.graphics.Rect();
+        getWindowVisibleDisplayFrame(soulVisibleFrame);
+        if (soulVisibleFrame.width() <= 0 || soulVisibleFrame.height() <= 0) {
+            soulVisibleFrame.set(0, 0, displayWidth, displayHeight);
+        }
+        android.graphics.Paint.FontMetrics soulPreviewMetrics =
+                mPreviewText.getPaint().getFontMetrics();
+        int soulPreviewMeasuredTextWidth = Math.max(0, Math.round(
+                mPreviewText.getPaint().measureText(mPreviewText.getText().toString())));
+        int soulPreviewMeasuredTextHeight = Math.max(1, Math.round(
+                soulPreviewMetrics.descent - soulPreviewMetrics.ascent));
+        SoulKeysPopupGeometry.Size soulPopupSize = SoulKeysPopupGeometry.resolveSize(
+                fixedPreviewWidth, configuredPreviewHeight, soulPreviewPadding,
+                soulPreviewDensity, soulPreviewMeasuredTextWidth, soulPreviewMeasuredTextHeight,
+                soulVisibleFrame.width(), soulVisibleFrame.height());
+        int popupWidth = soulPopupSize.widthPx;
+        final int popupHeight = soulPopupSize.heightPx;
+        mPreviewText.setPadding(soulPopupSize.paddingPx, soulPopupSize.paddingPx,
+                soulPopupSize.paddingPx, soulPopupSize.paddingPx);
+        if (soulPopupSize.textScale < 0.999f) {
+            mPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    Math.max(1.0f, mPreviewText.getTextSize() * soulPopupSize.textScale));
+        }
+        mPreviewText.setWidth(popupWidth);
+        mPreviewText.setHeight(popupHeight);
+        android.view.ViewGroup.LayoutParams soulPreviewLayoutParams =
+                mPreviewText.getLayoutParams();
+        if (soulPreviewLayoutParams != null) {
+            soulPreviewLayoutParams.width = popupWidth;
+            soulPreviewLayoutParams.height = popupHeight;
+            mPreviewText.setLayoutParams(soulPreviewLayoutParams);
+        }
+
+        String soulPreviewBackground = soulPreviewPrefs.getString(
+                "soulkeys_preview_background", "none");
+        int soulPreviewBorder = Math.max(0, Math.min(3,
+                soulPreviewPrefs.getInt("soulkeys_preview_border_width", 0)));
+        int soulPreviewShadow = Math.max(0, Math.min(12,
+                soulPreviewPrefs.getInt("soulkeys_preview_shadow", 0)));
+        boolean soulPreviewHasSurface = !"none".equals(soulPreviewBackground);
+        if (soulPreviewHasSurface || soulPreviewBorder > 0 || soulPreviewShadow > 0) {
+            int soulPreviewFill = Color.TRANSPARENT;
+            if (soulPreviewHasSurface) {
+                String soulPreviewBackgroundColor = soulPreviewPrefs.getString(
+                        "soulkeys_preview_background_color", "surface");
+                soulPreviewFill = "accent".equals(soulPreviewBackgroundColor)
+                        ? SoulKeysTheme.accent(soulPreviewTheme)
+                        : ("key".equals(soulPreviewBackgroundColor)
+                                ? SoulKeysTheme.pressedBackground(soulPreviewTheme)
+                                : SoulKeysTheme.background(soulPreviewTheme));
+                if ("custom".equals(soulPreviewBackgroundColor)) {
+                    try {
+                        soulPreviewFill = Color.parseColor(soulPreviewPrefs.getString(
+                                "soulkeys_preview_background_custom_color", "#202C24"));
+                    } catch (IllegalArgumentException ignored) { }
+                }
+                int soulPreviewBackgroundOpacity = soulPreviewOpacity;
+                if ("translucent".equals(soulPreviewBackground)) {
+                    soulPreviewBackgroundOpacity = Math.min(soulPreviewBackgroundOpacity, 65);
+                }
+                soulPreviewFill = Color.argb(Math.round(soulPreviewBackgroundOpacity * 2.55f),
+                        Color.red(soulPreviewFill), Color.green(soulPreviewFill),
+                        Color.blue(soulPreviewFill));
+            }
+            android.graphics.drawable.GradientDrawable soulPreviewSurface =
+                    new android.graphics.drawable.GradientDrawable();
+            soulPreviewSurface.setColor(soulPreviewFill);
+            String soulPreviewShape = soulPreviewPrefs.getString(
+                    "soulkeys_preview_shape", "rounded");
+            float soulPreviewRadius = Math.max(0, Math.min(24,
+                    soulPreviewPrefs.getInt("soulkeys_preview_radius", 8))) * soulPreviewDensity;
+            if ("pill".equals(soulPreviewShape)) {
+                soulPreviewRadius = popupHeight * 0.5f;
+            } else if ("square".equals(soulPreviewShape)) {
+                soulPreviewRadius = 0.0f;
+            } else if ("keycap".equals(soulPreviewShape)) {
+                soulPreviewRadius = 5.0f * soulPreviewDensity;
+            }
+            soulPreviewRadius = Math.min(soulPreviewRadius,
+                    Math.min(popupWidth, popupHeight) * 0.5f);
+            soulPreviewSurface.setCornerRadius(soulPreviewRadius);
+            if (soulPreviewBorder > 0) {
+                int soulPreviewBorderColor = SoulKeysPreviewSettings.borderColor(
+                        soulPreviewPrefs, soulPreviewTheme);
+                soulPreviewBorderColor = Color.argb(
+                        Color.alpha(soulPreviewBorderColor) * soulPreviewOpacity / 100,
+                        Color.red(soulPreviewBorderColor), Color.green(soulPreviewBorderColor),
+                        Color.blue(soulPreviewBorderColor));
+                soulPreviewSurface.setStroke(Math.max(1,
+                        Math.round(soulPreviewBorder * soulPreviewDensity)),
+                        soulPreviewBorderColor);
+            }
+            mPreviewText.setBackgroundDrawable(soulPreviewSurface);
+        } else {
+            mPreviewText.setBackgroundDrawable(null);
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            mPreviewText.setElevation(soulPreviewShadow * soulPreviewDensity);
+        }
+        """ 
     if base_text.count(popup_dimensions_anchor) != 1:
         fail("Could not locate popup width and height calculation")
     base_text = base_text.replace(popup_dimensions_anchor, popup_dimensions_replacement)
 
     popup_position_anchor = """        int popupPreviewX = key.x - (popupWidth - key.width) / 2;
         int popupPreviewY = key.y - popupHeight + mPreviewOffset;"""
-    popup_position_replacement = """        int popupPreviewX;
-        int popupPreviewY;
-        if ("centered".equals(soulPreviewPrefs.getString("soulkeys_preview_position", "above_key"))) {
-            popupPreviewX = (getWidth() - popupWidth) / 2;
-            popupPreviewY = -popupHeight + mPreviewOffset;
-        } else {
-            popupPreviewX = key.x - (popupWidth - key.width) / 2;
-            popupPreviewY = key.y - popupHeight + mPreviewOffset;
-        }"""
+    popup_position_replacement = """        mHandler.cancelDismissPreview();
+        if (mOffsetInWindow == null) mOffsetInWindow = new int[2];
+        // Refresh offsets for every key popup. A single cached location becomes stale after
+        // orientation changes, window moves, and setPopupOffset() calls.
+        getLocationInWindow(mOffsetInWindow);
+        mOffsetInWindow[0] += mPopupPreviewOffsetX;
+        mOffsetInWindow[1] += mPopupPreviewOffsetY;
+        int[] soulWindowLocation = new int[2];
+        getLocationOnScreen(soulWindowLocation);
+        mWindowY = soulWindowLocation[1];
+        int soulPreviewOffsetX = Math.round(Math.max(-48, Math.min(48,
+                soulPreviewPrefs.getInt("soulkeys_preview_offset_x", 0))) * soulPreviewDensity);
+        int soulPreviewOffsetY = Math.round(Math.max(-48, Math.min(48,
+                soulPreviewPrefs.getInt("soulkeys_preview_offset_y", 0))) * soulPreviewDensity);
+        SoulKeysPopupGeometry.Position soulPopupPosition =
+                SoulKeysPopupGeometry.resolvePosition(
+                        key.x, key.y, key.width, getWidth(), popupWidth, popupHeight,
+                        mPreviewOffset, soulPreviewOffsetX, soulPreviewOffsetY,
+                        mOffsetInWindow[0], mOffsetInWindow[1],
+                        soulWindowLocation[0], soulWindowLocation[1],
+                        soulVisibleFrame.left, soulVisibleFrame.top,
+                        soulVisibleFrame.right, soulVisibleFrame.bottom,
+                        "centered".equals(soulPreviewPrefs.getString(
+                                "soulkeys_preview_position", "above_key")));
+        int popupPreviewX = soulPopupPosition.xInWindowPx;
+        int popupPreviewY = soulPopupPosition.yInWindowPx;
+
+        if (mPreviewPopup.isShowing()) {"""
     if base_text.count(popup_position_anchor) != 1:
         fail("Could not locate popup position calculation")
     base_text = base_text.replace(popup_position_anchor, popup_position_replacement)
 
-    popup_offset_anchor = """        popupPreviewX += mOffsetInWindow[0];
-        popupPreviewY += mOffsetInWindow[1];"""
-    popup_offset_replacement = """        popupPreviewX += mOffsetInWindow[0]
-                + Math.round(Math.max(-48, Math.min(48,
-                        soulPreviewPrefs.getInt("soulkeys_preview_offset_x", 0))) * soulPreviewDensity);
-        popupPreviewY += mOffsetInWindow[1]
-                + Math.round(Math.max(-48, Math.min(48,
-                        soulPreviewPrefs.getInt("soulkeys_preview_offset_y", 0))) * soulPreviewDensity);
-        int displayWidth = getResources().getDisplayMetrics().widthPixels;
-        popupPreviewX = Math.max(0, Math.min(popupPreviewX,
-                Math.max(0, displayWidth - popupWidth)));"""
+    # Replace the old offset and top-edge fallback block with the shared, screen-aware position.
+    popup_offset_anchor = "        popupPreviewX += mOffsetInWindow[0];\n        popupPreviewY += mOffsetInWindow[1];"
     if base_text.count(popup_offset_anchor) != 1:
         fail("Could not locate popup window offset calculation")
-    base_text = base_text.replace(popup_offset_anchor, popup_offset_replacement)
+    base_text = base_text.replace(popup_offset_anchor, "        // Popup coordinates were resolved in the current parent-window frame.")
 
     popup_fallback_anchor = """        if (popupPreviewY + mWindowY < 0) {
             // If the key you're pressing is on the left side of the keyboard, show the popup on
@@ -274,6 +312,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         }
 
         if (mPreviewPopup.isShowing()) {"""
+    popup_fallback_replacement = """        if (mPreviewPopup.isShowing()) {"""
     if base_text.count(popup_fallback_anchor) != 1:
         fail("Could not locate popup fallback for final screen-edge clamping")
     popup_fallback_replacement = popup_fallback_anchor.replace(
