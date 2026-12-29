@@ -84,12 +84,11 @@ final class SoulKeysThemePreviewView extends View {
 
     private Typeface keyTypeface(String font, String weight) {
         String family = "monospace".equals(font) ? "monospace"
-                : ("serif".equals(font) ? "serif"
-                        : ("sans".equals(font) ? "sans-serif" : "sans-serif"));
-        int style = "bold".equals(weight) ? Typeface.BOLD : Typeface.NORMAL;
+                : ("serif".equals(font) ? "serif" : "sans-serif");
         if ("medium".equals(weight) && "system".equals(font)) {
             return Typeface.create("sans-serif-medium", Typeface.NORMAL);
         }
+        int style = "regular".equals(weight) ? Typeface.NORMAL : Typeface.BOLD;
         return Typeface.create(family, style);
     }
 
