@@ -25,10 +25,13 @@ override_test_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentityTest.java"
 ).read_text(encoding="utf-8")
 
-if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
-    sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
-if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" in key_style_pages_source:
-    sys.exit("Key customization controls must not be displaced by the pinned full-keyboard preview.")
+if ("previewCard.addView(host.themePreviewView" not in appearance_pages_source
+        or "host.pinPagePreview(previewCard)" in appearance_pages_source):
+    sys.exit("Appearance keyboard preview must be visible inside the page's scrolling content.")
+if ("addAppearancePreviewSafely(root)" not in key_style_pages_source
+        or "host.addAppearancePreview(root)" not in key_style_pages_source
+        or "pinPagePreview(" in key_style_pages_source):
+    sys.exit("Both key-customization editors must include their live keyboard preview inline.")
 
 for marker in (
         'SoulKeysPreferences.getString(host.prefs, "soulkeys_key_override_target", null)',
