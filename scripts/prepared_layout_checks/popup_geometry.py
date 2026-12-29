@@ -24,11 +24,45 @@ foundation_script = (base / "scripts/test-foundation.sh").read_text(encoding="ut
 popup_layout_source = (
     base / "app/src/main/res/layout/key_preview.xml"
 ).read_text(encoding="utf-8")
+preview_settings_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
+).read_text(encoding="utf-8")
 
 popup_size_replacement = popup_source.split(
     'popup_dimensions_replacement = """', 1)[1].split('"""', 1)[0]
 if "key.width" in popup_size_replacement or "key.getWidth()" in popup_size_replacement:
     fail("Automatic character popup width must not inherit physical key width.")
+for marker in (
+        "SoulKeysPreviewSettings.integer(previewPrefs, \"soulkeys_preview_duration\")",
+        "SoulKeysPreviewSettings.integer(previewPrefs, \"soulkeys_preview_max_duration\")",
+        "SoulKeysPreviewSettings.bool(previewPrefs, \"soulkeys_preview_hold_visible\")",
+        "SoulKeysPreviewSettings.bool(soulPreviewPrefs, \"soulkeys_preview_enabled\")",
+        "SoulKeysPreviewSettings.bool(soulPreviewPrefs, \"soulkeys_preview_special_keys\")",
+        "SoulKeysPreviewSettings.integer(soulPreviewPrefs, \"soulkeys_preview_width\")",
+        "SoulKeysPreviewSettings.integer(soulPreviewPrefs, \"soulkeys_preview_height\")",
+        "SoulKeysPreviewSettings.integer(soulPreviewPrefs, \"soulkeys_preview_size\")",
+        "SoulKeysPreviewSettings.string(soulPreviewPrefs, \"soulkeys_preview_background\")",
+        "SoulKeysTheme.isValid(configuredSoulTheme)"):
+    if marker not in popup_source:
+        fail("Live popup preferences are not safely normalized: " + marker)
+if any((".getInt(\"soulkeys_preview_" in popup_source,
+        ".getBoolean(\"soulkeys_preview_" in popup_source,
+        ".getString(\"soulkeys_preview_" in popup_source)):
+    fail("Live popup rendering must use typed preference readers, not raw SharedPreferences casts.")
+
+for marker in (
+        '"soulkeys_preview_enabled"',
+        '"soulkeys_preview_size"',
+        '"soulkeys_preview_duration"',
+        '"soulkeys_preview_max_duration"',
+        '"soulkeys_preview_hide_delay"',
+        'if ("soulkeys_preview_size".equals(key)) return 26;',
+        'if ("soulkeys_preview_duration".equals(key)) return 180;',
+        'if ("soulkeys_preview_size".equals(key)) return clamp(value, 20, 34);',
+        'if ("soulkeys_preview_duration".equals(key)) return clamp(value, 120, 360);'):
+    if marker not in preview_settings_source:
+        fail("Typed popup preference schema is incomplete: " + marker)
+
 for marker in (
         "SoulKeysPopupGeometry.resolveSize(",
         "soulPreviewMeasuredTextWidth",
