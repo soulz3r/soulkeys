@@ -77,6 +77,9 @@ if not (0 <= shift_override_index < label_override_index < code_override_index):
 
 for marker in (
         "public static String classForLabel(String label)",
+        "public static String classForPrimaryCode(int code)",
+        "if (code == 10 || code == 13 || code == -5 || code == -112) return \"action\";",
+        "if (code == -1 || code == -115 || code == -116 || code == -117) return \"modifier\";",
         "public static String sampleLabelForClass(String keyClass)",
         "public static String labelForCode(int primaryCode)",
         "public static boolean isFunctionClass(String keyClass)",
