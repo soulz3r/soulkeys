@@ -254,6 +254,7 @@ for marker in (
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "SoulKeysModeLine.ComponentId.CUSTOM",
     "mSoulKeysLayoutPressHandler.postDelayed(mSoulKeysLayoutLongPressRunnable",
+    "mSoulKeysLayoutPressStartedAtMs = android.os.SystemClock.uptimeMillis()",
     "ViewConfiguration.getLongPressTimeout()",
     "showSoulKeysEditorEnginePicker()",
     "boolean longPressTriggered = mSoulKeysLayoutLongPressTriggered",
