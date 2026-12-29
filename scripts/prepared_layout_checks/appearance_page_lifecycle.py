@@ -184,10 +184,14 @@ for marker in (
         'scroll_page_until_visible "Visible key label or code"'):
     if marker not in smoke_source:
         sys.exit("Appearance UI smoke test must interact with visible on-screen controls: " + marker)
+if smoke_source.count('assert_visible_text "Live keypress preview"') != 2:
+    sys.exit("Android UI smoke test must verify both accessible keypress previews.")
+
 for marker in (
         "private RuntimeException renderFailure;",
         "private void drawRenderFailure(Canvas canvas)",
         "Unable to render the keypress appearance preview",
-        "Keypress preview unavailable: "):
+        "Keypress preview unavailable: ",
+        "Live keypress preview. Tap to replay the current keypress effect."):
     if marker not in motion_demo_source:
         sys.exit("Animated keypress preview must report drawing failures visibly: " + marker)
