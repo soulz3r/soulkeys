@@ -262,10 +262,29 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
 
     popup_position_anchor = """        int popupPreviewX = key.x - (popupWidth - key.width) / 2;
         int popupPreviewY = key.y - popupHeight + mPreviewOffset;"""
-    popup_position_replacement = """        mHandler.cancelDismissPreview();
+    popup_position_replacement = """        int popupPreviewX;
+        int popupPreviewY;"""
+    if base_text.count(popup_position_anchor) != 1:
+        fail("Could not locate popup position calculation")
+    base_text = base_text.replace(popup_position_anchor, popup_position_replacement)
+
+    popup_location_anchor = """        mHandler.cancelDismissPreview();
+        if (mOffsetInWindow == null) {
+            mOffsetInWindow = new int[2];
+            getLocationInWindow(mOffsetInWindow);
+            mOffsetInWindow[0] += mPopupPreviewOffsetX; // Offset may be zero
+            mOffsetInWindow[1] += mPopupPreviewOffsetY; // Offset may be zero
+            int[] windowLocation = new int[2];
+            getLocationOnScreen(windowLocation);
+            mWindowY = windowLocation[1];
+        }
+        // The appearance is already supplied by the independent SoulKeys preview preferences.
+        popupPreviewX += mOffsetInWindow[0];
+        popupPreviewY += mOffsetInWindow[1];"""
+    popup_location_replacement = """        mHandler.cancelDismissPreview();
+        // Re-read the keyboard's current window position for every popup. A cached location
+        // becomes stale after orientation changes, window moves and popup-offset updates.
         if (mOffsetInWindow == null) mOffsetInWindow = new int[2];
-        // Refresh offsets for every key popup. A single cached location becomes stale after
-        // orientation changes, window moves, and setPopupOffset() calls.
         getLocationInWindow(mOffsetInWindow);
         mOffsetInWindow[0] += mPopupPreviewOffsetX;
         mOffsetInWindow[1] += mPopupPreviewOffsetY;
@@ -286,19 +305,11 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                         soulVisibleFrame.right, soulVisibleFrame.bottom,
                         "centered".equals(soulPreviewPrefs.getString(
                                 "soulkeys_preview_position", "above_key")));
-        int popupPreviewX = soulPopupPosition.xInWindowPx;
-        int popupPreviewY = soulPopupPosition.yInWindowPx;
-
-        if (mPreviewPopup.isShowing()) {"""
-    if base_text.count(popup_position_anchor) != 1:
-        fail("Could not locate popup position calculation")
-    base_text = base_text.replace(popup_position_anchor, popup_position_replacement)
-
-    # Replace the old offset and top-edge fallback block with the shared, screen-aware position.
-    popup_offset_anchor = "        popupPreviewX += mOffsetInWindow[0];\n        popupPreviewY += mOffsetInWindow[1];"
-    if base_text.count(popup_offset_anchor) != 1:
-        fail("Could not locate popup window offset calculation")
-    base_text = base_text.replace(popup_offset_anchor, "        // Popup coordinates were resolved in the current parent-window frame.")
+        popupPreviewX = soulPopupPosition.xInWindowPx;
+        popupPreviewY = soulPopupPosition.yInWindowPx;
+    if base_text.count(popup_location_anchor) != 1:
+        fail("Could not locate the preview parent-window coordinate block")
+    base_text = base_text.replace(popup_location_anchor, popup_location_replacement)
 
     popup_fallback_anchor = """        if (popupPreviewY + mWindowY < 0) {
             // If the key you're pressing is on the left side of the keyboard, show the popup on
@@ -309,25 +320,13 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                 popupPreviewX -= (int) (key.width * 2.5);
             }
             popupPreviewY += popupHeight;
-        }
-
-        if (mPreviewPopup.isShowing()) {"""
-    popup_fallback_replacement = """        if (mPreviewPopup.isShowing()) {"""
+        }"""
     if base_text.count(popup_fallback_anchor) != 1:
-        fail("Could not locate popup fallback for final screen-edge clamping")
-    popup_fallback_replacement = popup_fallback_anchor.replace(
-        "        if (mPreviewPopup.isShowing()) {",
-        """        // Clamp after fallback placement so the final popup never crosses screen edges.
-        popupPreviewX = Math.max(0, Math.min(popupPreviewX,
-                Math.max(0, getWidth() - popupWidth)));
-        int displayHeight = getResources().getDisplayMetrics().heightPixels;
-        popupPreviewY = Math.max(-mWindowY, Math.min(popupPreviewY,
-                displayHeight - popupHeight - mWindowY));
-
-        if (mPreviewPopup.isShowing()) {""",
-    )
-    base_text = base_text.replace(popup_fallback_anchor, popup_fallback_replacement)
-
+        fail("Could not locate the legacy popup fallback block")
+    base_text = base_text.replace(
+        popup_fallback_anchor,
+        "        // SoulKeysPopupGeometry has applied the visible-frame fallback and bounds.")
+    
     # Animate the preview glyph itself so every popup motion style behaves consistently.
     # The motion helpers own popup entry, label handoff and delayed exit animation.
     return base_text
