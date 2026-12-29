@@ -113,9 +113,8 @@ final class SoulKeysKeyPressPreviewRenderer {
                     bounds.right, bounds.bottom + depth, radius, radius, fill);
         }
         fill.setStyle(Paint.Style.FILL);
-        fill.setColor(surface);
-        fill.setAlpha(Math.max(0, Math.min(255,
-                Math.round(keyStyle.fillOpacity * 2.55f))));
+        fill.setColor(SoulKeysTheme.withOpacity(surface, keyStyle.fillOpacity));
+        fill.setAlpha(255);
         canvas.drawRoundRect(bounds, radius, radius, fill);
 
         if (keyStyle.borderWidth > 0) {
@@ -136,9 +135,12 @@ final class SoulKeysKeyPressPreviewRenderer {
                 float spread = (frame.glow * 2.4f + frame.ripple * 3.2f
                         + i * 1.25f) * intensity * density;
                 pulseBounds.inset(-density - spread, -density - spread);
-                effect.setAlpha(Math.max(0, Math.min(190, Math.round(150.0f
+                int effectOpacity = Math.max(0, Math.min(75, Math.round(150.0f
                         * Math.max(frame.glow, frame.ripple * 0.65f)
-                        * intensity * (1.0f - i * 0.22f)))));
+                        * intensity * (1.0f - i * 0.22f)) * 100 / 255));
+                effect.setColor(SoulKeysTheme.withOpacity(
+                        keyStyle.pressColor, effectOpacity));
+                effect.setAlpha(255);
                 effect.setStrokeWidth(density * Math.max(0.5f, 1.5f - i * 0.28f));
                 canvas.drawRoundRect(pulseBounds, radius + density + spread,
                         radius + density + spread, effect);
@@ -158,9 +160,10 @@ final class SoulKeysKeyPressPreviewRenderer {
         float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
                 label.measureText(labelText), labelMetrics.descent - labelMetrics.ascent);
         label.setTextSize(Math.max(1.0f, requestedTextSize * fit));
-        label.setColor(keyStyle.labelColor);
-        label.setAlpha(SoulKeysKeyboardSettings.bool(prefs, "soulkeys_key_labels_visible")
-                ? Math.max(0, Math.min(255, Math.round(keyStyle.labelOpacity * 2.55f))) : 0);
+        label.setColor(SoulKeysTheme.withOpacity(keyStyle.labelColor,
+                SoulKeysKeyboardSettings.bool(prefs, "soulkeys_key_labels_visible")
+                        ? keyStyle.labelOpacity : 0));
+        label.setAlpha(255);
         Paint.FontMetrics fittedMetrics = label.getFontMetrics();
         float labelBaseline = -(fittedMetrics.ascent + fittedMetrics.descent) * 0.5f
                 + host.dp(SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_label_offset_y"));
@@ -224,9 +227,10 @@ final class SoulKeysKeyPressPreviewRenderer {
 
     private static int blend(int from, int to, float amount) {
         float p = clamp(amount, 0.0f, 1.0f);
+        int alpha = Math.round(Color.alpha(from) + (Color.alpha(to) - Color.alpha(from)) * p);
         int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
         int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
         int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
-        return Color.rgb(red, green, blue);
+        return Color.argb(alpha, red, green, blue);
     }
 }
