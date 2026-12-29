@@ -137,16 +137,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
         fail("Could not locate LatinIME input-view lifecycle callback")
     text = text.replace(input_start_anchor, input_start_method + input_start_anchor)
 
-    input_view_super_anchor = "        super.onStartInputView(attribute, restarting);"
-    if text.count(input_view_super_anchor) != 1:
-        fail("Could not refresh the statusline when the IME becomes visible")
-    text = text.replace(
-        input_view_super_anchor,
-        input_view_super_anchor + "\n"
-        "        syncSoulKeysModifiers();\n"
-        "        updateSoulKeysModeLine();",
-    )
-
     finish_input_anchor = """    public void onFinishInput() {
         super.onFinishInput();"""
     finish_input_new = """    public void onFinishInput() {
