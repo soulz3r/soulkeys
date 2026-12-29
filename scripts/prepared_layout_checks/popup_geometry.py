@@ -5,6 +5,9 @@ from .common import *
 popup_source = (
     base / "scripts/prepare_source/keyboard_popup_preview.py"
 ).read_text(encoding="utf-8")
+motion_prepare_source = (
+    base / "scripts/soulkeys_motion.py"
+).read_text(encoding="utf-8")
 geometry_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard" / "SoulKeysPopupGeometry.java"
 ).read_text(encoding="utf-8")
@@ -193,12 +196,27 @@ if 'android:layout_height="wrap_content"' not in popup_layout_source:
 
 for marker in (
         "mSoulKeysPreviewDismissRequestedAt",
+        "SoulKeysPreviewSettings.bool(previewPrefs, \"soulkeys_preview_hold_visible\")",
+        "SoulKeysPopupTiming.dismissStartDelay("):
+    if marker not in popup_source:
+        fail("Popup visibility deadline is not connected to the live dismiss path: " + marker)
+for marker in (
+        "final boolean soulPreviewWasShowing = mPreviewPopup.isShowing();",
         "mHandler.scheduleMaximumPreviewDismiss(",
-        "SoulKeysPopupTiming.dismissStartDelay(",
-        "SoulKeysPreviewSettings.bool(soulPreviewPrefs, \"soulkeys_preview_hold_visible\")",
-        "SoulKeysPopupTiming.remainingExitDuration("):
-    if marker not in popup_source and marker not in popup_timing_template:
-        fail("Popup visibility deadline is not connected to the live show/dismiss path: " + marker)
+        "SoulKeysPreviewSettings.bool(",
+        "soulkeys_preview_max_duration",
+        "soulkeys_preview_exit_duration",
+        "SoulKeysPopupTiming.dismissStartDelay("):
+    if marker not in motion_prepare_source:
+        fail("Popup lifecycle preparation is missing its single live scheduling owner: " + marker)
+if "boolean soulPreviewWasShowing" in popup_source:
+    fail("Popup and motion overlays must not declare duplicate show-state locals.")
+if motion_prepare_source.count("final boolean soulPreviewWasShowing = mPreviewPopup.isShowing();") != 1:
+    fail("The generated showKey method must have exactly one popup show-state local.")
+if motion_prepare_source.count("mHandler.scheduleMaximumPreviewDismiss(") != 1:
+    fail("The maximum popup visibility timer must have exactly one scheduling owner.")
+if "SoulKeysPopupTiming.remainingExitDuration(" not in popup_timing_template:
+    fail("The popup exit animation must be bounded by the visibility deadline.")
 
 for marker in (
         "public static long dismissStartDelay(",
