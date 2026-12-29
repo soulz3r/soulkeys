@@ -1,0 +1,42 @@
+package org.pocketworkstation.pckeyboard;
+
+import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
+
+final class SoulKeysKeycapGeometryTest {
+    private SoulKeysKeycapGeometryTest() { }
+
+    static void run() {
+        check(SoulKeysKeycapGeometry.contentInset(48.0f, 12.0f, 2.0f) == 12.0f,
+                "per-key padding must never consume more than one quarter of the visible cap");
+        check(SoulKeysKeycapGeometry.contentInset(8.0f, 12.0f, 2.0f) == 2.0f,
+                "very small utility keys must preserve a usable text region");
+        check(SoulKeysKeycapGeometry.contentInset(40.0f, 0.0f, 2.0f) == 0.0f,
+                "zero style padding must preserve the keycap bounds");
+        check(SoulKeysKeycapGeometry.contentInset(40.0f, 12.0f, Float.NaN) == 10.0f,
+                "invalid density must use a safe deterministic fallback");
+
+        check(SoulKeysKeycapGeometry.radius(36.0f, 24.0f, 20.0f,
+                "rounded", 2.0f) == 12.0f,
+                "rounded corners must not exceed half the smaller cap dimension");
+        check(SoulKeysKeycapGeometry.radius(36.0f, 24.0f, 20.0f,
+                "pill", 2.0f) == 12.0f,
+                "pill corners must fit the cap's actual smaller dimension");
+        check(SoulKeysKeycapGeometry.radius(36.0f, 24.0f, 20.0f,
+                "square", 2.0f) == 0.0f,
+                "square keys must have zero corner radius");
+
+        check(SoulKeysKeycapGeometry.textScale(40.0f, 32.0f,
+                30.0f, 20.0f) == 1.0f,
+                "labels that already fit must not be scaled up or down");
+        float longLabel = SoulKeysKeycapGeometry.textScale(20.0f, 24.0f,
+                60.0f, 40.0f);
+        check(longLabel > 0.0f && longLabel < 1.0f,
+                "long labels must shrink to the usable content bounds");
+        check(SoulKeysKeycapGeometry.textScale(0.0f, 0.0f,
+                20.0f, 20.0f) == 0.0f,
+                "zero-sized content must not produce a non-finite text scale");
+        check(SoulKeysKeycapGeometry.textScale(40.0f, 30.0f,
+                Float.NaN, Float.POSITIVE_INFINITY) == 1.0f,
+                "invalid measured text metrics must fall back without NaN propagation");
+    }
+}
