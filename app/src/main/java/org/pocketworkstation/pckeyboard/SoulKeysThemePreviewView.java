@@ -90,8 +90,8 @@ final class SoulKeysThemePreviewView extends View {
                 previewInt("soulkeys_key_gap", 2)));
         int labelOffsetY = Math.max(-10, Math.min(10,
                 previewInt("soulkeys_key_label_offset_y", 0)));
-        float globalLabelScale = Math.max(0.80f, Math.min(1.20f,
-                previewInt("soulkeys_key_label_scale", 100) / 100.0f));
+        float globalLabelScale = SoulKeysKeycapGeometry.globalLabelScale(
+                previewInt("soulkeys_key_label_scale", 100));
         boolean primaryLabelsVisible = SoulKeysKeyboardSettings.bool(
                 host.settingsPreferences(), "soulkeys_key_labels_visible");
         boolean secondaryHintsVisible = SoulKeysKeyboardSettings.bool(
