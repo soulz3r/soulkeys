@@ -96,7 +96,7 @@ final class SoulKeysKeyPressPreviewRenderer {
         if (keyStyle.shadow > 0) {
             fill.setStyle(Paint.Style.FILL);
             fill.setColor(Color.argb(70, 0, 0, 0));
-            float depth = host.dp(keyStyle.shadow * 0.28f);
+            float depth = host.dp(keyStyle.shadow * 0.35f);
             canvas.drawRoundRect(bounds.left, bounds.top + depth,
                     bounds.right, bounds.bottom + depth, radius, radius, fill);
         }
