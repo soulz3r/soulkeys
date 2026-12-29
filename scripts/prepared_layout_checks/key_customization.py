@@ -27,6 +27,7 @@ if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" i
 for marker in (
         'getString("soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
+        "public static String sampleLabelForClass(String keyClass)",
         'commonKeys = {"q", "a", "code:10", "Space", "Tab", "code:-1"}',
         'commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"}',
         'if ("modifier".equals(keyClass)) return "code:-1";',
@@ -35,7 +36,8 @@ for marker in (
         '"INDIVIDUAL KEY OVERRIDE"',
         '"Load individual key settings"',
         '"LIVE KEYPRESS PREVIEW"',
-        "String inheritedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel)",
+        "String resolvedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel)",
+        "final String inheritedKeyClass = resolvedKeyClass == null ? selected : resolvedKeyClass",
         "classString(host.prefs, inheritedKeyClass",
         "addPressAnimationControls(keyStyle, null, keyLabel, inheritedKeyClass)",
         "host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel)"):
@@ -61,6 +63,7 @@ for marker in (
         "horizontalPadding = Math.min(host.dp(keyStyle.paddingX)",
         "verticalPadding = Math.min(host.dp(keyStyle.paddingY)",
         "bounds.set(left + horizontalPadding, top + verticalPadding",
+        "host.dp(keyStyle.shadow * 0.35f)",
         'if (code == 10 || code == 13) return "↵";',
         'if (code == -1) return "⇧";'):
     if marker not in key_press_preview_source:
