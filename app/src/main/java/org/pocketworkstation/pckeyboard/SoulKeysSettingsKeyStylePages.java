@@ -82,7 +82,7 @@ final class SoulKeysSettingsKeyStylePages {
         EditText value = new EditText(host);
         value.setSingleLine(true);
         value.setHint(fallback);
-        value.setText(host.prefs.getString(storageKey, fallback));
+        value.setText(SoulKeysPreferences.getString(host.prefs, storageKey, fallback));
         value.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -113,7 +113,7 @@ final class SoulKeysSettingsKeyStylePages {
     void buildKeyClassEditor(LinearLayout root) {
         host.addPageHeader(root, "Key classes & individual keys",
                 "Class styles are shared defaults. Individual keys inherit from their physical class, then apply their own overrides.");
-        String storedClass = host.prefs.getString("soulkeys_key_class_editor_target", "letter");
+        String storedClass = SoulKeysPreferences.getString(host.prefs, "soulkeys_key_class_editor_target", "letter");
         final String selected = SoulKeysKeyStyleOverrides.CLASSES[classIndex(storedClass)]
                 .equals(storedClass) ? storedClass : "letter";
         if (!selected.equals(storedClass)) {
@@ -152,50 +152,50 @@ final class SoulKeysSettingsKeyStylePages {
         addOverrideChoices(classStyle, selected, null, "fill",
                 new String[] {"theme", "accent", "function", "custom"},
                 new String[] {"Theme", "Accent", "Function", "Custom"},
-                host.prefs.getString("soulkeys_key_fill", "theme"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_fill"));
         addOverrideChoices(classStyle, selected, null, "shape",
                 new String[] {"rounded", "square", "pill"},
                 new String[] {"Rounded", "Square", "Pill"},
-                host.prefs.getString("soulkeys_key_shape", "rounded"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_shape"));
         addOverrideChoices(classStyle, selected, null, "borderColor",
                 new String[] {"theme", "accent", "muted", "custom"},
                 new String[] {"Theme", "Accent", "Muted", "Custom"}, "theme");
         addOverrideChoices(classStyle, selected, null, "labelColor",
                 new String[] {"theme", "accent", "muted", "custom"},
                 new String[] {"Theme", "Accent", "Muted", "Custom"},
-                host.prefs.getString("soulkeys_key_label_color", "theme"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_color"));
         addOverrideChoices(classStyle, selected, null, "labelWeight",
                 new String[] {"regular", "medium", "bold"},
                 new String[] {"Regular", "Medium", "Bold"},
-                host.prefs.getString("soulkeys_key_label_weight", "medium"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_weight"));
         addOverrideChoices(classStyle, selected, null, "alignment",
                 new String[] {"left", "center", "right"},
                 new String[] {"Left", "Center", "Right"},
-                host.prefs.getString("soulkeys_key_label_alignment", "center"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_alignment"));
         addOverrideChoices(classStyle, selected, null, "font",
                 new String[] {"system", "sans", "serif", "monospace"},
                 new String[] {"System", "Sans", "Serif", "Mono"},
-                host.prefs.getString("soulkeys_key_font", "system"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_font"));
 
         addOverrideSlider(classStyle, selected, null, "fillOpacity", 0, 100,
-                host.prefs.getInt("soulkeys_key_fill_opacity", 100), "%");
+                SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_fill_opacity"), "%");
         addOverrideSlider(classStyle, selected, null, "radius", 0, 24,
-                host.prefs.getInt("soulkeys_key_radius", 10), " dp");
+                SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_radius"), " dp");
         addOverrideSlider(classStyle, selected, null, "borderWidth", 0, 4,
-                host.prefs.getInt("soulkeys_key_border_width", 0), " dp");
+                SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_border_width"), " dp");
         addOverrideSlider(classStyle, selected, null, "shadow", 0, 12,
-                host.prefs.getInt("soulkeys_key_shadow", 0), " dp");
+                SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_shadow"), " dp");
         addOverrideSlider(classStyle, selected, null, "labelScale", 60, 150,
-                host.prefs.getInt("soulkeys_key_label_scale", 100), "%");
+                SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_label_scale"), "%");
         addOverrideSlider(classStyle, selected, null, "labelOpacity", 0, 100,
-                host.prefs.getInt("soulkeys_key_label_opacity", 100), "%");
+                SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_label_opacity"), "%");
         addOverrideSlider(classStyle, selected, null, "paddingX", 0, 12, 0, " dp");
         addOverrideSlider(classStyle, selected, null, "paddingY", 0, 12, 0, " dp");
         addOverrideColor(classStyle, selected, null, "fillColor", "Custom key background",
-                host.prefs.getString("soulkeys_key_fill_custom_color", "#202C24"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_fill_custom_color"));
         addOverrideColor(classStyle, selected, null, "borderCustomColor", "Custom border color", "#6B776E");
         addOverrideColor(classStyle, selected, null, "labelCustomColor", "Custom label color",
-                host.prefs.getString("soulkeys_key_label_custom_color", "#C6CAD8"));
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_custom_color"));
         classStyle.addView(host.action("Reset class overrides", false, view -> {
             SoulKeysKeyStyleOverrides.clearClassOverride(host.prefs, selected);
             host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
@@ -205,7 +205,7 @@ final class SoulKeysSettingsKeyStylePages {
 
         LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
                 "Individual-key controls are visible immediately with a sample key for the selected class. Choose a common key or enter any visible label. Use code:<primary key code> for icon-only keys or duplicate labels.");
-        String storedKeyLabel = host.prefs.getString("soulkeys_key_override_target", null);
+        String storedKeyLabel = SoulKeysPreferences.getString(host.prefs, "soulkeys_key_override_target", null);
         String candidateKeyLabel = storedKeyLabel == null || storedKeyLabel.trim().isEmpty()
                 ? SoulKeysKeyIdentity.sampleLabelForClass(selected) : storedKeyLabel.trim();
         final String keyLabel = SoulKeysKeyIdentity.fromLabel(candidateKeyLabel).equals("key:unknown")
@@ -270,12 +270,12 @@ final class SoulKeysSettingsKeyStylePages {
                     new String[] {"theme", "accent", "function", "custom"},
                     new String[] {"Theme", "Accent", "Function", "Custom"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "fill",
-                            host.prefs.getString("soulkeys_key_fill", "theme")));
+                            SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_fill")));
             addOverrideChoices(keyStyle, null, keyLabel, "shape",
                     new String[] {"rounded", "square", "pill"},
                     new String[] {"Rounded", "Square", "Pill"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "shape",
-                            host.prefs.getString("soulkeys_key_shape", "rounded")));
+                            SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_shape")));
             addOverrideChoices(keyStyle, null, keyLabel, "borderColor",
                     new String[] {"theme", "accent", "muted", "custom"},
                     new String[] {"Theme", "Accent", "Muted", "Custom"},
@@ -284,12 +284,12 @@ final class SoulKeysSettingsKeyStylePages {
                     new String[] {"theme", "accent", "muted", "custom"},
                     new String[] {"Theme", "Accent", "Muted", "Custom"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "labelColor",
-                            host.prefs.getString("soulkeys_key_label_color", "theme")));
+                            SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_color")));
             addOverrideChoices(keyStyle, null, keyLabel, "labelWeight",
                     new String[] {"regular", "medium", "bold"},
                     new String[] {"Regular", "Medium", "Bold"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "labelWeight",
-                            host.prefs.getString("soulkeys_key_label_weight", "medium")));
+                            SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_weight")));
             addOverrideChoices(keyStyle, null, keyLabel, "alignment",
                     new String[] {"left", "center", "right"},
                     new String[] {"Left", "Center", "Right"},
@@ -298,37 +298,37 @@ final class SoulKeysSettingsKeyStylePages {
                     new String[] {"system", "sans", "serif", "monospace"},
                     new String[] {"System", "Sans", "Serif", "Mono"},
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "font",
-                            host.prefs.getString("soulkeys_key_font", "system")));
+                            SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_font")));
             addOverrideSlider(keyStyle, null, keyLabel, "fillOpacity", 0, 100,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "fillOpacity",
-                            host.prefs.getInt("soulkeys_key_fill_opacity", 100)), "%");
+                            SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_fill_opacity")), "%");
             addOverrideSlider(keyStyle, null, keyLabel, "radius", 0, 24,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "radius",
-                            host.prefs.getInt("soulkeys_key_radius", 10)), " dp");
+                            SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_radius")), " dp");
             addOverrideSlider(keyStyle, null, keyLabel, "borderWidth", 0, 4,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "borderWidth",
-                            host.prefs.getInt("soulkeys_key_border_width", 0)), " dp");
+                            SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_border_width")), " dp");
             addOverrideSlider(keyStyle, null, keyLabel, "shadow", 0, 12,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "shadow",
-                            host.prefs.getInt("soulkeys_key_shadow", 0)), " dp");
+                            SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_shadow")), " dp");
             addOverrideSlider(keyStyle, null, keyLabel, "labelScale", 60, 150,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "labelScale",
-                            host.prefs.getInt("soulkeys_key_label_scale", 100)), "%");
+                            SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_label_scale")), "%");
             addOverrideSlider(keyStyle, null, keyLabel, "labelOpacity", 0, 100,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "labelOpacity",
-                            host.prefs.getInt("soulkeys_key_label_opacity", 100)), "%");
+                            SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_label_opacity")), "%");
             addOverrideSlider(keyStyle, null, keyLabel, "paddingX", 0, 12,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "paddingX", 0), " dp");
             addOverrideSlider(keyStyle, null, keyLabel, "paddingY", 0, 12,
                     SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedKeyClass, "paddingY", 0), " dp");
             addOverrideColor(keyStyle, null, keyLabel, "fillColor", "Custom key background",
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "fillColor",
-                            host.prefs.getString("soulkeys_key_fill_custom_color", "#202C24")));
+                            SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_fill_custom_color")));
             addOverrideColor(keyStyle, null, keyLabel, "borderCustomColor", "Custom border color",
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "borderCustomColor", "#6B776E"));
             addOverrideColor(keyStyle, null, keyLabel, "labelCustomColor", "Custom label color",
                     SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedKeyClass, "labelCustomColor",
-                            host.prefs.getString("soulkeys_key_label_custom_color", "#C6CAD8")));
+                            SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_custom_color")));
             addPressAnimationControls(keyStyle, null, keyLabel, inheritedKeyClass);
             keyStyle.addView(host.action("Remove this individual override", false, view -> {
                 SoulKeysKeyStyleOverrides.clearKeyOverride(host.prefs, keyLabel);
@@ -353,7 +353,7 @@ final class SoulKeysSettingsKeyStylePages {
 
     private void addPressAnimationControls(LinearLayout parent, String keyClass,
             String keyLabel, String inheritedClass) {
-        String globalStyle = host.prefs.getString("soulkeys_press_animation", "spring");
+        String globalStyle = SoulKeysPreferences.getString(host.prefs, "soulkeys_press_animation", "spring");
         String styleFallback = keyClass != null ? globalStyle
                 : SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedClass,
                         "pressAnimation", globalStyle);
@@ -361,13 +361,13 @@ final class SoulKeysSettingsKeyStylePages {
                 : SoulKeysKeyStyleOverrides.classString(host.prefs, inheritedClass,
                         "pressColor", "accent");
         int intensityFallback = keyClass != null
-                ? host.prefs.getInt("soulkeys_press_intensity", 100)
+                ? SoulKeysPreferences.getInt(host.prefs, "soulkeys_press_intensity", 100)
                 : SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedClass,
-                        "pressIntensity", host.prefs.getInt("soulkeys_press_intensity", 100));
+                        "pressIntensity", SoulKeysPreferences.getInt(host.prefs, "soulkeys_press_intensity", 100));
         int speedFallback = keyClass != null
-                ? host.prefs.getInt("soulkeys_press_speed", 100)
+                ? SoulKeysPreferences.getInt(host.prefs, "soulkeys_press_speed", 100)
                 : SoulKeysKeyStyleOverrides.classInteger(host.prefs, inheritedClass,
-                        "pressSpeed", host.prefs.getInt("soulkeys_press_speed", 100));
+                        "pressSpeed", SoulKeysPreferences.getInt(host.prefs, "soulkeys_press_speed", 100));
 
         String[] styles = SoulKeysInteractionMotion.pressStyles();
         String[] values = new String[styles.length + 1];
