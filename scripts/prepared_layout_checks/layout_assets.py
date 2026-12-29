@@ -87,8 +87,9 @@ for symbol_name in ("kbd_symbols_seventh.xml", "kbd_symbols_shift_seventh.xml"):
         root.parent / symbol_name.replace("_seventh", "")
     ).getroot()
     base_symbol_rows = [node for node in base_symbol_root if node.tag == "Row"]
+    base_symbol_layout_rows = base_symbol_root.get(ns + "layoutRows", "4")
     if (len(symbol_rows) != len(base_symbol_rows) + 1
-            or symbol_root.get(ns + "layoutRows") != base_symbol_root.get(ns + "layoutRows")):
+            or symbol_root.get(ns + "layoutRows") != base_symbol_layout_rows):
         sys.exit(f"Terminal symbol page must add a measured row without shrinking its typing-row budget: {symbol_name}")
     require_mode_line_component_row(
         symbol_rows[-1] if symbol_rows else None, f"Terminal symbol page {symbol_name}")
