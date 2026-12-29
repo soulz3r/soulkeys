@@ -242,11 +242,23 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         }
         SharedPreferences previewPrefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        long elapsed = android.os.SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
-        long maximumVisible = Math.max(200L, Math.min(2000L,
-                previewPrefs.getInt("soulkeys_preview_max_duration", 900)));
-        if (!previewPrefs.getBoolean("soulkeys_preview_hold_visible", true)) {
-            mHandler.scheduleMaximumPreviewDismiss(Math.max(0L, maximumVisible - elapsed));
+        long elapsed = Math.max(0L,
+                android.os.SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt);
+        if (!SoulKeysPreviewSettings.bool(
+                previewPrefs, "soulkeys_preview_hold_visible")) {
+            long maximumRemaining = Math.max(0L,
+                    SoulKeysPreviewSettings.integer(
+                            previewPrefs, "soulkeys_preview_max_duration") - elapsed);
+            String exitStyle = SoulKeysPreviewSettings.string(
+                    previewPrefs, "soulkeys_preview_exit_animation");
+            long exitDuration = "off".equals(exitStyle)
+                    || SoulKeysPreferences.getBoolean(
+                            previewPrefs, "soulkeys_reduce_motion", false)
+                    ? 0L : soulMotionDuration("soulkeys_popup_speed",
+                            SoulKeysPreviewSettings.integer(
+                                    previewPrefs, "soulkeys_preview_exit_duration"));
+            mHandler.scheduleMaximumPreviewDismiss(
+                    SoulKeysPopupTiming.dismissStartDelay(maximumRemaining, exitDuration));
         }
     }""",
                           "preview content handoff animation")
