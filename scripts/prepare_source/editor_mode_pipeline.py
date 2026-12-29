@@ -462,12 +462,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         updateSoulKeysModeLine();
     }""")
 
-    keyboard_ready_anchor = """        mKeyboardSwitcher.makeKeyboards(false);"""
-    if text.count(keyboard_ready_anchor) != 1:
-        fail("Could not locate generated input-view keyboard initialization")
-    text = text.replace(keyboard_ready_anchor, """        mKeyboardSwitcher.makeKeyboards(false);
+    input_view_ready_anchor = """        checkReCorrectionOnStart();"""
+    if text.count(input_view_ready_anchor) != 1:
+        fail("Could not locate completed input-view setup before rendering the mode line")
+    text = text.replace(
+        input_view_ready_anchor,
+        input_view_ready_anchor + """
         syncSoulKeysModifiers();
-        updateSoulKeysModeLine();""")
+        updateSoulKeysModeLine();""",
+    )
 
     expiry_anchor = "        mSoulKeysEmacsEngine.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);"
     if text.count(expiry_anchor) != 1:
