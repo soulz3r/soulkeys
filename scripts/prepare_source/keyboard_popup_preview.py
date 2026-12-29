@@ -289,11 +289,14 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         // Re-read the keyboard's current window position for every popup. A cached location
         // becomes stale after orientation changes, window moves and popup-offset updates.
         if (mOffsetInWindow == null) mOffsetInWindow = new int[2];
-        getLocationInWindow(mOffsetInWindow);
-        mOffsetInWindow[0] += mPopupPreviewOffsetX;
-        mOffsetInWindow[1] += mPopupPreviewOffsetY;
+        int[] soulViewWindowLocation = new int[2];
+        getLocationInWindow(soulViewWindowLocation);
+        mOffsetInWindow[0] = soulViewWindowLocation[0] + mPopupPreviewOffsetX;
+        mOffsetInWindow[1] = soulViewWindowLocation[1] + mPopupPreviewOffsetY;
         int[] soulWindowLocation = new int[2];
         getLocationOnScreen(soulWindowLocation);
+        int soulWindowOriginScreenX = soulWindowLocation[0] - soulViewWindowLocation[0];
+        int soulWindowOriginScreenY = soulWindowLocation[1] - soulViewWindowLocation[1];
         mWindowY = soulWindowLocation[1];
         int soulPreviewOffsetX = Math.round(Math.max(-48, Math.min(48,
                 SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_offset_x"))) * soulPreviewDensity);
@@ -304,7 +307,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                         key.x, key.y, key.width, getWidth(), popupWidth, popupHeight,
                         mPreviewOffset, soulPreviewOffsetX, soulPreviewOffsetY,
                         mOffsetInWindow[0], mOffsetInWindow[1],
-                        soulWindowLocation[0], soulWindowLocation[1],
+                        soulWindowOriginScreenX, soulWindowOriginScreenY,
                         soulVisibleFrame.left, soulVisibleFrame.top,
                         soulVisibleFrame.right, soulVisibleFrame.bottom,
                         "centered".equals(soulPreviewPrefs.getString(
