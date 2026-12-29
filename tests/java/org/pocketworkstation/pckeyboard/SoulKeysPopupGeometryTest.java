@@ -71,5 +71,12 @@ final class SoulKeysPopupGeometryTest {
                 100, 100, 500, 900, false);
         check(offsetWindow.xInWindowPx == 62 && offsetWindow.yInWindowPx == 140,
                 "popup placement must translate between view, window and screen coordinates");
+        check(SoulKeysPopupGeometry.clampCenter(150.0f, 60.0f, 200.0f) == 150.0f,
+                "popup preview clamp must preserve an already-valid center");
+        check(SoulKeysPopupGeometry.clampCenter(-40.0f, 60.0f, 200.0f) == 30.0f
+                        && SoulKeysPopupGeometry.clampCenter(240.0f, 60.0f, 200.0f) == 170.0f,
+                "popup preview clamp must contain extreme offsets inside the canvas");
+        check(SoulKeysPopupGeometry.clampCenter(0.0f, 240.0f, 100.0f) == 120.0f,
+                "oversized popup preview must use a stable center rather than invert bounds");
     }
 }
