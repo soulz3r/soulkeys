@@ -103,7 +103,7 @@
         int globalSpeed = Math.max(50, Math.min(150,
                 SoulKeysPreferences.getInt(prefs, "soulkeys_motion_speed", 100)));
         int localSpeed = Math.max(50, Math.min(150,
-                prefs.getInt(speedPreference, 100)));
+                SoulKeysPreferences.getInt(prefs, speedPreference, 100)));
         int speed = Math.max(25, Math.min(225, globalSpeed * localSpeed / 100));
         return Math.max(1L, duration * 100L / speed);
     }
