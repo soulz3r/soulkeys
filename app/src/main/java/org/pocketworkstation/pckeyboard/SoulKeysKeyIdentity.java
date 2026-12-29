@@ -91,6 +91,11 @@ public final class SoulKeysKeyIdentity {
         return null;
     }
 
+    /** True for physical modifier and utility keys, never merely repeatable text keys. */
+    public static boolean isFunctionClass(String keyClass) {
+        return "modifier".equals(keyClass) || "utility".equals(keyClass);
+    }
+
     /** Returns a useful editable sample target for a key class. */
     public static String sampleLabelForClass(String keyClass) {
         if ("symbol".equals(keyClass)) return "@";
