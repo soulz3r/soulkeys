@@ -6,6 +6,15 @@ public final class SoulKeysKeycapGeometry {
 
     private SoulKeysKeycapGeometry() { }
 
+    public static float globalLabelScale(int percent) {
+        return Math.max(80, Math.min(120, percent)) / 100.0f;
+    }
+
+    public static float labelScale(int globalPercent, int localPercent) {
+        int local = Math.max(60, Math.min(150, localPercent));
+        return globalLabelScale(globalPercent) * local / 100.0f;
+    }
+
     public static float contentInset(float availablePx, float requestedDp, float density) {
         float safeDensity = safeDensity(density);
         float available = finiteNonNegative(availablePx);
