@@ -143,6 +143,10 @@ final class SoulKeysSettingsControls {
                     host.previewIntegerOverrides.put(key, selected);
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(host.currentPage)
+                        && host.motionPreview != null) {
+                    host.previewIntegerOverrides.put(key, selected);
+                    host.motionPreview.invalidate();
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
@@ -155,10 +159,11 @@ final class SoulKeysSettingsControls {
                 } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE.equals(host.currentPage)) {
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
-                } else if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
+                } else if ((SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
+                        || SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(host.currentPage))
                         && host.motionPreview != null) {
                     host.motionPreview.play(host.motionDemoKind,
-                            host.prefs.getString(host.motionDemoKind, "fade"));
+                            SoulKeysPreviewSettings.string(host.prefs, "soulkeys_preview_entry_animation"));
                 }
             }
         });
