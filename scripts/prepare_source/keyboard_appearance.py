@@ -131,26 +131,16 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         "primary label vertical offset",
     )
 
-    hint_baseline_anchor = "int baseline = padding.top + hintLabelHeight * 12/10;"
-    if source.count(hint_baseline_anchor) != 1:
-        fail("Could not locate the primary key hint baseline")
-    source = source.replace(
-        hint_baseline_anchor,
-        """int baseline = padding.top + keyCapInset + stylePaddingY
-                            + hintLabelHeight * 12/10
-                            + Math.round(soulHintOffsetY * soulHintDensity);""",
+    # Hint-baseline geometry is owned by prepare_keyboard_key_rendering,
+    # which runs before this appearance pass. Validate its output instead of
+    # trying to patch the original upstream anchors a second time.
+    prepared_hint_baselines = (
+        "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
+        'int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
     )
-    alt_hint_baseline_anchor = (
-        "int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10;"
-    )
-    if source.count(alt_hint_baseline_anchor) != 1:
-        fail("Could not locate the alternate key hint baseline")
-    source = source.replace(
-        alt_hint_baseline_anchor,
-        """int baseline = padding.top + keyCapInset + stylePaddingY
-                            + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10
-                            + Math.round(soulHintOffsetY * soulHintDensity);""",
-    )
+    for marker in prepared_hint_baselines:
+        if source.count(marker) != 1:
+            fail("Could not locate the prepared key hint baseline")
 
     hint_x_anchor = "int x = key.width - padding.right - hintEdgeInset;"
     if source.count(hint_x_anchor) != 2:
