@@ -226,6 +226,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                             Math.round(150.0f * strength * soulPressIntensity
                                     * (mBackgroundAlpha / 255.0f)
                                     * (1.0f - glowPass * 0.22f))));
+                    pulseAlpha = pulseAlpha * Color.alpha(soulKeyPressColor) / 255;
                     soulKeyPulsePaint.setAlpha(pulseAlpha);
                     soulKeyPulsePaint.setStrokeWidth(soulDensity
                             * Math.max(0.5f, 1.5f - glowPass * 0.28f));
@@ -235,14 +236,17 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 }
                 canvas.restore();
             }
-            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
-            soulKeyBackgroundPaint.setAlpha(Math.max(0, Math.min(255,
-                    Math.round(mBackgroundAlpha * soulKeyStyle.fillOpacity / 100.0f))));
+            soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(
+                    soulKeyBackgroundColor, Math.max(0, Math.min(100,
+                            Math.round(mBackgroundAlpha * soulKeyStyle.fillOpacity / 255.0f)))));
+            soulKeyBackgroundPaint.setAlpha(255);
             canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
                     soulKeyBackgroundPaint);
             if (soulKeyStyle.borderWidth > 0) {
-                soulKeyBorderPaint.setColor(soulKeyStyle.borderColor);
-                soulKeyBorderPaint.setAlpha(Math.max(0, Math.min(255, mBackgroundAlpha)));
+                soulKeyBorderPaint.setColor(SoulKeysTheme.withOpacity(
+                        soulKeyStyle.borderColor, Math.max(0, Math.min(100,
+                                Math.round(mBackgroundAlpha * 100.0f / 255.0f)))));
+                soulKeyBorderPaint.setAlpha(255);
                 soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyStyle.borderWidth);
                 float borderInset = soulDensity * soulKeyStyle.borderWidth * 0.5f;
                 RectF borderBounds = new RectF(keyContentBounds);
