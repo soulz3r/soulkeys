@@ -268,7 +268,7 @@ public final class SoulKeysKeyStyleOverrides {
         int code = key == null || key.codes == null || key.codes.length == 0
                 ? 0 : key.codes[0];
         if (code == 32 || "space".equals(label)) return "space";
-        if (isActionLabel(label) || code == 10) return "action";
+        if (isActionLabel(label) || code == 10 || code == 13) return "action";
         if (isUtilityLabel(label)) return "utility";
         if (key != null && (key.modifier || key.sticky
                 || code == Keyboard.KEYCODE_SHIFT)) return "modifier";
