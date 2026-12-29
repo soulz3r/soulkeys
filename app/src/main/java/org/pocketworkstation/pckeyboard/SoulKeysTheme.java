@@ -120,4 +120,14 @@ public final class SoulKeysTheme {
     public static int hint(String id, int fallback) { return isValid(id) ? palette(id)[4] : fallback; }
     public static int accent(String id) { return palette(id)[5]; }
     public static int cursor(String id, int fallback) { return isValid(id) ? palette(id)[6] : fallback; }
+
+    /** Multiplies a color's own ARGB alpha by an independent 0..100 opacity control. */
+    public static int withOpacity(int color, int opacityPercent) {
+        int percent = Math.max(0, Math.min(100, opacityPercent));
+        int alpha = android.graphics.Color.alpha(color) * percent / 100;
+        return android.graphics.Color.argb(alpha,
+                android.graphics.Color.red(color),
+                android.graphics.Color.green(color),
+                android.graphics.Color.blue(color));
+    }
 }
