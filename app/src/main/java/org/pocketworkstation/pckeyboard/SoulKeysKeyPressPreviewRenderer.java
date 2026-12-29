@@ -1,7 +1,6 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -82,13 +81,13 @@ final class SoulKeysKeyPressPreviewRenderer {
         boolean functionKey = SoulKeysKeyIdentity.isFunctionClass(previewClass);
         if (functionKey && !"function".equals(keyStyle.fillMode)) {
             int functionTint = SoulKeysKeyboardSettings.integer(prefs, "soulkeys_function_key_tint");
-            baseColor = blend(baseColor, SoulKeysTheme.functionBackground(theme),
+            baseColor = SoulKeysTheme.blend(baseColor, SoulKeysTheme.functionBackground(theme),
                     functionTint / 100.0f);
         }
         int pressedColor = SoulKeysTheme.pressedBackground(theme);
-        int surface = blend(baseColor, pressedColor, press);
+        int surface = SoulKeysTheme.blend(baseColor, pressedColor, press);
         if (frame != null && frame.colorMix > 0.001f) {
-            surface = blend(surface, keyStyle.pressColor, frame.colorMix * intensity);
+            surface = SoulKeysTheme.blend(surface, keyStyle.pressColor, frame.colorMix * intensity);
         }
 
         float density = host.getResources().getDisplayMetrics().density;
@@ -232,12 +231,4 @@ final class SoulKeysKeyPressPreviewRenderer {
         return Math.max(min, Math.min(max, value));
     }
 
-    private static int blend(int from, int to, float amount) {
-        float p = clamp(amount, 0.0f, 1.0f);
-        int alpha = Math.round(Color.alpha(from) + (Color.alpha(to) - Color.alpha(from)) * p);
-        int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
-        int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
-        int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
-        return Color.argb(alpha, red, green, blue);
-    }
 }
