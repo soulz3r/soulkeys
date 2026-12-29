@@ -78,10 +78,10 @@ if "new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);" not in a
     sys.exit("Appearance page does not render the key-class customization editor.")
 
 for marker in (
-        "horizontalPadding = Math.min(host.dp(keyStyle.paddingX)",
-        "verticalPadding = Math.min(host.dp(keyStyle.paddingY)",
-        "bounds.set(left + horizontalPadding, top + verticalPadding",
-        "host.dp(keyStyle.shadow * 0.35f)",
+        'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap")',
+        'bounds.set(left + globalGap, top + globalGap',
+        "bounds.inset(horizontalPadding, verticalPadding)",
+        "Math.min(host.dp(keyStyle.radius)",
         'if (code == 10 || code == 13) return "↵";',
         'if (code == 32) return "Space";',
         'if (code == -1) return "⇧";'):
