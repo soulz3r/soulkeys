@@ -92,36 +92,24 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     replace_once(
         "                int soulFittedLabelSize = labelSize;",
-        """                if ("monospace".equals(soulKeyStyle.font)) {
-                    paint.setTypeface(Typeface.MONOSPACE);
-                } else if ("sans".equals(soulKeyStyle.font)) {
-                    paint.setTypeface(Typeface.SANS_SERIF);
-                } else if ("serif".equals(soulKeyStyle.font)) {
-                    paint.setTypeface(Typeface.SERIF);
-                } else {
-                    paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-                }
-                int soulFittedLabelSize = labelSize;""",
-        "primary label font before text fitting",
-    )
-
-    replace_once(
-        '''                paint.setFakeBoldText(key.isCursor);
-''',
-        '''                int soulLabelTypefaceStyle = "bold".equals(soulKeyStyle.labelWeight)
+        """                String soulLabelFamily = "monospace".equals(soulKeyStyle.font)
+                        ? "monospace" : ("serif".equals(soulKeyStyle.font)
+                                ? "serif" : ("sans".equals(soulKeyStyle.font)
+                                        ? "sans-serif" : "sans-serif"));
+                int soulLabelTypefaceStyle = "bold".equals(soulKeyStyle.labelWeight)
+                        || ("medium".equals(soulKeyStyle.labelWeight)
+                                && !"system".equals(soulKeyStyle.font))
                         ? Typeface.BOLD : Typeface.NORMAL;
-                if ("medium".equals(soulKeyStyle.labelWeight) && !"system".equals(soulKeyStyle.font)) {
-                    soulLabelTypefaceStyle = Typeface.BOLD;
-                }
                 Typeface soulLabelTypeface = Typeface.create(
-                        paint.getTypeface(), soulLabelTypefaceStyle);
-                if ("medium".equals(soulKeyStyle.labelWeight) && "system".equals(soulKeyStyle.font)) {
+                        soulLabelFamily, soulLabelTypefaceStyle);
+                if ("medium".equals(soulKeyStyle.labelWeight)
+                        && "system".equals(soulKeyStyle.font)) {
                     soulLabelTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
                 }
                 paint.setTypeface(soulLabelTypeface);
                 paint.setFakeBoldText(key.isCursor);
-''',
-        "primary label font weight",
+                int soulFittedLabelSize = labelSize;""",
+        "primary label family and weight before text fitting",
     )
 
     replace_once(
@@ -143,6 +131,27 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         "final float baseline = centerY + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR\n"
         "                        + Math.round(soulKeyLabelOffsetY * soulDensity);",
         "primary label vertical offset",
+    )
+
+    hint_baseline_anchor = "int baseline = padding.top + hintLabelHeight * 12/10;"
+    if source.count(hint_baseline_anchor) != 1:
+        fail("Could not locate the primary key hint baseline")
+    source = source.replace(
+        hint_baseline_anchor,
+        """int baseline = padding.top + keyCapInset + stylePaddingY
+                            + hintLabelHeight * 12/10
+                            + Math.round(soulHintOffsetY * soulHintDensity);""",
+    )
+    alt_hint_baseline_anchor = (
+        "int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10;"
+    )
+    if source.count(alt_hint_baseline_anchor) != 1:
+        fail("Could not locate the alternate key hint baseline")
+    source = source.replace(
+        alt_hint_baseline_anchor,
+        """int baseline = padding.top + keyCapInset + stylePaddingY
+                            + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10
+                            + Math.round(soulHintOffsetY * soulHintDensity);""",
     )
 
     hint_x_anchor = "int x = key.width - padding.right - hintEdgeInset;"
