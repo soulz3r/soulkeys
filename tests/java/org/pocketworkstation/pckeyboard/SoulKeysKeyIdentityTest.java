@@ -45,6 +45,15 @@ final class SoulKeysKeyIdentityTest {
                 "the Enter primary code must infer the action class");
         check(SoulKeysKeyIdentity.classForLabel("code:not-a-number") == null,
                 "invalid primary codes must not invent a key class");
+        check("code:10".equals(SoulKeysKeyIdentity.sampleLabelForClass("action")),
+                "action class sample must use the primary Enter code");
+        check("code:-1".equals(SoulKeysKeyIdentity.sampleLabelForClass("modifier")),
+                "modifier class sample must use the primary Shift code");
+        check("@".equals(SoulKeysKeyIdentity.sampleLabelForClass("symbol"))
+                        && "Space".equals(SoulKeysKeyIdentity.sampleLabelForClass("space"))
+                        && "Tab".equals(SoulKeysKeyIdentity.sampleLabelForClass("utility"))
+                        && "q".equals(SoulKeysKeyIdentity.sampleLabelForClass("letter")),
+                "each key class must open with a representative editable key sample");
 
         String[] symbols = {"@", "#", "$", "%", "^", "&", "*", ".", ",",
                 "/", "\\", "-", "_", "+", "=", "[", "]", ";", "'", "`"};
