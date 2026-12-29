@@ -107,6 +107,21 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     private final HashMap<Key, ValueAnimator> mSoulPressAnimators =
             new HashMap<Key, ValueAnimator>();
     private String mSoulPreviewLabel;
+    private final SharedPreferences mSoulAppearancePreferences =
+            PreferenceManager.getDefaultSharedPreferences(getContext());
+    private final SharedPreferences.OnSharedPreferenceChangeListener
+            mSoulAppearancePreferenceListener = (preferences, key) -> {
+        if (key == null || key.startsWith("soulkeys_key_")
+                || key.startsWith("soulkeys_hint_")
+                || key.startsWith("soulkeys_press_")
+                || "soulkeys_theme".equals(key)
+                || "soulkeys_function_key_tint".equals(key)
+                || "soulkeys_reduce_motion".equals(key)) {
+            post(() -> {
+                if (isAttachedToWindow()) invalidateAllKeys();
+            });
+        }
+    };
 """
     source = replace_once(source, field_anchor, fields, "keyboard view motion fields")
 
@@ -210,13 +225,29 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     break;""",
                           "preview animation dismissal cleanup")
 
+    attach_anchor = """    @Override
+    public void onDetachedFromWindow() {"""
+    attach_hook = """    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mSoulAppearancePreferences.registerOnSharedPreferenceChangeListener(
+                mSoulAppearancePreferenceListener);
+        invalidateAllKeys();
+    }
+
+"""
+    source = replace_once(source, attach_anchor, attach_hook + attach_anchor,
+                          "appearance preference listener attach hook")
+
     detach_anchor = """    public void onDetachedFromWindow() {
         super.onDetachedFromWindow();"""
     source = replace_once(source, detach_anchor,
                           """    public void onDetachedFromWindow() {
+        mSoulAppearancePreferences.unregisterOnSharedPreferenceChangeListener(
+                mSoulAppearancePreferenceListener);
         cancelSoulMotionAnimations();
         super.onDetachedFromWindow();""",
-                          "view detach animation cleanup")
+                          "view detach animation and preference-listener cleanup")
 
     preview_anchor = """        //Log.i(TAG, "showKey() for " + this);"""
     source = replace_once(source, preview_anchor,
