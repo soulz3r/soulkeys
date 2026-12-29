@@ -6,7 +6,18 @@ import android.content.res.Configuration;
 
 /** Shared selection and key lookup for Settings previews that render the real keyboard model. */
 final class SoulKeysKeyboardPreviewModel {
-    private SoulKeysKeyboardPreviewModel() { }
+    private final Context context;
+    private LatinKeyboard keyboard;
+    private int keyboardResource = -1;
+    private int keyboardHeightPercent = -1;
+    private int displayWidthPixels = -1;
+    private String cachedKeyClass;
+    private String cachedKeyLabel;
+    private Keyboard.Key cachedKey;
+
+    SoulKeysKeyboardPreviewModel(Context context) {
+        this.context = context;
+    }
 
     static int resource(SharedPreferences preferences) {
         return SoulKeysPreferences.getKeyboardLayout(preferences)
@@ -36,7 +47,33 @@ final class SoulKeysKeyboardPreviewModel {
                 heightPercent(context, preferences));
     }
 
-    static Keyboard.Key representativeKey(Keyboard keyboard,
+    Keyboard.Key representativeKey(String keyClass, String keyLabel) {
+        SharedPreferences preferences = android.preference.PreferenceManager
+                .getDefaultSharedPreferences(context);
+        int selectedResource = resource(preferences);
+        int selectedHeight = heightPercent(context, preferences);
+        int selectedWidth = context.getResources().getDisplayMetrics().widthPixels;
+        if (keyboard == null || keyboardResource != selectedResource
+                || keyboardHeightPercent != selectedHeight
+                || displayWidthPixels != selectedWidth) {
+            keyboard = create(context, preferences);
+            keyboardResource = selectedResource;
+            keyboardHeightPercent = selectedHeight;
+            displayWidthPixels = selectedWidth;
+            cachedKeyClass = null;
+            cachedKeyLabel = null;
+            cachedKey = null;
+        }
+        if (same(keyClass, cachedKeyClass) && same(keyLabel, cachedKeyLabel)) {
+            return cachedKey;
+        }
+        cachedKeyClass = keyClass;
+        cachedKeyLabel = keyLabel;
+        cachedKey = findRepresentativeKey(keyboard, keyClass, keyLabel);
+        return cachedKey;
+    }
+
+    private static Keyboard.Key findRepresentativeKey(Keyboard keyboard,
             String keyClass, String keyLabel) {
         if (keyboard == null || keyboard.getKeys() == null) return null;
         String role = SoulKeysKeyIdentity.classForLabel(keyLabel);
@@ -61,6 +98,10 @@ final class SoulKeysKeyboardPreviewModel {
             if (fallback == null) fallback = key;
         }
         return fallback;
+    }
+
+    private static boolean same(String first, String second) {
+        return first == null ? second == null : first.equals(second);
     }
 
     private static Integer parsePrimaryCode(String keyLabel) {
