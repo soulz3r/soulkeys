@@ -127,12 +127,11 @@ import android.widget.TextView;
             if ("soulkeys_popup_animation".equals(nextKind)
                     || "soulkeys_preview_entry_animation".equals(nextKind)) {
                 long entry = Math.max(60L, Math.min(400L,
-                        host.settingsPreferences().getInt("soulkeys_preview_entry_duration",
-                                (int) popupEntryDuration(selectedStyle))));
-                String exitStyle = host.settingsPreferences().getString("soulkeys_preview_exit_animation", "fade");
+                        SoulKeysPreviewSettings.integer(host.settingsPreferences(), "soulkeys_preview_entry_duration")));
+                String exitStyle = SoulKeysPreviewSettings.string(
+                        host.settingsPreferences(), "soulkeys_preview_exit_animation");
                 long exit = Math.max(60L, Math.min(400L,
-                        host.settingsPreferences().getInt("soulkeys_preview_exit_duration",
-                                (int) popupExitDuration(exitStyle))));
+                        SoulKeysPreviewSettings.integer(host.settingsPreferences(), "soulkeys_preview_exit_duration")));
                 return entry + 180L + exit;
             }
             return 760L;
