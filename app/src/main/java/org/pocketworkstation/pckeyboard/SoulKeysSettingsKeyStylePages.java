@@ -206,9 +206,9 @@ final class SoulKeysSettingsKeyStylePages {
                 "Individual-key controls are visible immediately with a sample key for the selected class. Choose a common key or enter any visible label. Use code:<primary key code> for icon-only keys or duplicate labels.");
         String storedKeyLabel = host.prefs.getString("soulkeys_key_override_target", null);
         String candidateKeyLabel = storedKeyLabel == null || storedKeyLabel.trim().isEmpty()
-                ? sampleKeyLabel(selected) : storedKeyLabel.trim();
+                ? SoulKeysKeyIdentity.sampleLabelForClass(selected) : storedKeyLabel.trim();
         final String keyLabel = SoulKeysKeyIdentity.fromLabel(candidateKeyLabel).equals("key:unknown")
-                ? sampleKeyLabel(selected) : candidateKeyLabel;
+                ? SoulKeysKeyIdentity.sampleLabelForClass(selected) : candidateKeyLabel;
         String resolvedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel);
         final String inheritedKeyClass = resolvedKeyClass == null ? selected : resolvedKeyClass;
         EditText input = new EditText(host);
@@ -400,15 +400,6 @@ final class SoulKeysSettingsKeyStylePages {
                         "pressCustomColor", "#B8E49B");
         addOverrideColor(section, keyClass, keyLabel, "pressCustomColor",
                 "Custom keypress effect color", customColorFallback);
-    }
-
-    private String sampleKeyLabel(String keyClass) {
-        if ("symbol".equals(keyClass)) return "@";
-        if ("modifier".equals(keyClass)) return "code:-1";
-        if ("space".equals(keyClass)) return "Space";
-        if ("action".equals(keyClass)) return "code:10";
-        if ("utility".equals(keyClass)) return "Tab";
-        return "q";
     }
 
     private int classIndex(String id) {
