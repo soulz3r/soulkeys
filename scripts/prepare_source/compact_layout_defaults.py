@@ -176,8 +176,8 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
     seventh_root = ET.fromstring(ET.tostring(compact_root, encoding="utf-8"))
     from .mode_line_layout import create_mode_line_row
     mode_line_row = create_mode_line_row()
-    seventh_root.insert(0, mode_line_row)
-    seventh_root.set(keyboard_attr("layoutRows"), "7")
+    seventh_root.append(mode_line_row)
+    seventh_root.set(keyboard_attr("layoutRows"), "6")
     seventh_layout = res_dir / "xml/kbd_compact_seventh.xml"
     ET.ElementTree(seventh_root).write(
         seventh_layout, encoding="utf-8", xml_declaration=True)
@@ -200,8 +200,8 @@ def prepare_compact_layout_defaults(res_dir: Path) -> None:
             fail(f"Invalid layoutRows value in {symbol_path}: {original_rows}")
         from .mode_line_layout import create_mode_line_row
         symbol_mode_row = create_mode_line_row()
-        symbol_root.insert(0, symbol_mode_row)
-        symbol_root.set(keyboard_attr("layoutRows"), str(row_count + 1))
+        symbol_root.append(symbol_mode_row)
+        symbol_root.set(keyboard_attr("layoutRows"), str(row_count))
         output_path = res_dir / "xml" / output_name
         ET.ElementTree(symbol_root).write(
             output_path, encoding="utf-8", xml_declaration=True)
