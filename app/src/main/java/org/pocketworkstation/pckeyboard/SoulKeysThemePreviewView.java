@@ -122,16 +122,43 @@ final class SoulKeysThemePreviewView extends View {
         int accent = SoulKeysTheme.accent(theme);
         int functionTint = Math.max(0, Math.min(100,
                 previewInt("soulkeys_function_key_tint", 100)));
-        int gap = Math.max(0, Math.min(8,
+        int gap = Math.max(0, Math.min(6,
                 previewInt("soulkeys_key_gap", 2)));
-        int labelOffsetY = Math.max(-16, Math.min(16,
+        int labelOffsetY = Math.max(-10, Math.min(10,
                 previewInt("soulkeys_key_label_offset_y", 0)));
-        boolean primaryLabelsVisible = host.settingsPreferences().getBoolean(
-                "soulkeys_key_labels_visible", true);
-        boolean secondaryHintsVisible = host.settingsPreferences().getBoolean(
-                "soulkeys_hint_visible", true);
+        boolean primaryLabelsVisible = SoulKeysKeyboardSettings.bool(
+                host.settingsPreferences(), "soulkeys_key_labels_visible");
+        boolean secondaryHintsVisible = SoulKeysKeyboardSettings.bool(
+                host.settingsPreferences(), "soulkeys_hint_visible");
         int hintOpacity = Math.max(10, Math.min(100,
                 previewInt("soulkeys_hint_opacity", 75)));
+        float hintScale = Math.max(0.60f, Math.min(1.40f,
+                previewInt("soulkeys_hint_scale", 100) / 100.0f));
+        int hintOffsetX = Math.max(-12, Math.min(12,
+                previewInt("soulkeys_hint_offset_x", 0)));
+        int hintOffsetY = Math.max(-12, Math.min(12,
+                previewInt("soulkeys_hint_offset_y", 0)));
+        String hintFont = SoulKeysKeyboardSettings.string(
+                host.settingsPreferences(), "soulkeys_hint_font");
+        String hintWeight = SoulKeysKeyboardSettings.string(
+                host.settingsPreferences(), "soulkeys_hint_weight");
+        String hintColorMode = SoulKeysKeyboardSettings.string(
+                host.settingsPreferences(), "soulkeys_hint_color");
+        String hintAlignment = SoulKeysKeyboardSettings.string(
+                host.settingsPreferences(), "soulkeys_hint_alignment");
+        int hintColor = SoulKeysTheme.hint(theme, host.mutedColor());
+        if ("accent".equals(hintColorMode)) hintColor = SoulKeysTheme.accent(theme);
+        else if ("custom".equals(hintColorMode)) {
+            try {
+                hintColor = Color.parseColor(SoulKeysKeyboardSettings.string(
+                        host.settingsPreferences(), "soulkeys_hint_custom_color"));
+            } catch (RuntimeException ignored) { }
+        }
+        int hintMode = 1;
+        try {
+            hintMode = Math.max(0, Math.min(2, Integer.parseInt(
+                    host.settingsPreferences().getString("pref_hint_mode", "1"))));
+        } catch (RuntimeException ignored) { }
         float keyInset = host.dp(gap * 0.5f);
         float textSize = host.dp(18.0f);
         RectF bounds = new RectF();
@@ -157,14 +184,18 @@ final class SoulKeysThemePreviewView extends View {
             else if ("custom".equals(keyStyle.fillMode)) surface = keyStyle.fillColor;
             else if (function) surface = blend(base, functionColor, functionTint);
             if (key.isCursor) surface = pressed;
-            float horizontalPadding = host.dp(keyStyle.paddingX);
-            float verticalPadding = host.dp(keyStyle.paddingY);
+            float horizontalPadding = Math.min(host.dp(keyStyle.paddingX),
+                    bounds.width() * 0.25f);
+            float verticalPadding = Math.min(host.dp(keyStyle.paddingY),
+                    bounds.height() * 0.25f);
             bounds.inset(horizontalPadding, verticalPadding);
             if (bounds.width() <= 1.0f || bounds.height() <= 1.0f) continue;
-            float keyRadius = "square".equals(keyStyle.shape) ? 0.0f
-                    : ("pill".equals(keyStyle.shape)
-                            ? Math.min(bounds.width(), bounds.height()) * 0.5f
-                            : host.dp(keyStyle.radius));
+            float keyRadius = Math.min(host.dp(keyStyle.radius),
+                    Math.min(bounds.width(), bounds.height()) * 0.5f);
+            if ("square".equals(keyStyle.shape)) keyRadius = 0.0f;
+            else if ("pill".equals(keyStyle.shape)) {
+                keyRadius = Math.min(bounds.width(), bounds.height()) * 0.5f;
+            }
 
             if (keyStyle.shadow > 0) {
                 RectF shadowBounds = new RectF(bounds);
@@ -192,47 +223,67 @@ final class SoulKeysThemePreviewView extends View {
                         Math.max(0.0f, keyRadius - inset), paint);
             }
 
-            CharSequence labelValue = key.label;
-            if (labelValue == null && key.text != null) labelValue = key.text;
-            if (primaryLabelsVisible && labelValue != null && labelValue.length() > 0) {
-                String label = labelValue.toString();
+            CharSequence labelValue = key.label != null ? key.label : key.text;
+            if (primaryLabelsVisible && key.icon == null
+                    && labelValue != null && labelValue.length() > 0) {
+                String text = labelValue.toString();
                 paint.setStyle(Paint.Style.FILL);
                 paint.setTypeface(keyTypeface(keyStyle.font, keyStyle.labelWeight));
+                float labelSize = textSize * keyStyle.labelScale / 100.0f;
+                paint.setTextSize(labelSize);
+                Paint.FontMetrics metrics = paint.getFontMetrics();
+                float fit = Math.min(1.0f, Math.min(
+                        bounds.width() * 0.88f / Math.max(1.0f, paint.measureText(text)),
+                        bounds.height() * 0.78f / Math.max(1.0f, metrics.descent - metrics.ascent)));
+                paint.setTextSize(Math.max(host.dp(7), labelSize * fit));
                 paint.setTextAlign("left".equals(keyStyle.alignment) ? Paint.Align.LEFT
                         : ("right".equals(keyStyle.alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));
-                float labelSize = textSize * keyStyle.labelScale / 100.0f
-                        * (label.length() > 3 ? 0.76f : 1.0f);
-                paint.setTextSize(labelSize);
                 paint.setColor(key.isCursor
                         ? SoulKeysTheme.cursor(theme, keyStyle.labelColor) : keyStyle.labelColor);
                 paint.setAlpha(Math.round(keyStyle.labelOpacity * 2.55f));
-                Paint.FontMetrics metrics = paint.getFontMetrics();
+                metrics = paint.getFontMetrics();
                 float baseline = key.y + key.height * 0.5f
                         - (metrics.ascent + metrics.descent) * 0.5f
                         + host.dp(labelOffsetY) / Math.max(0.5f, scale);
                 float labelX = "left".equals(keyStyle.alignment)
-                        ? left + host.dp(3 + keyStyle.paddingX) / Math.max(0.5f, scale)
+                        ? bounds.left + host.dp(3) / Math.max(0.5f, scale)
                         : ("right".equals(keyStyle.alignment)
-                                ? right - host.dp(3 + keyStyle.paddingX) / Math.max(0.5f, scale)
+                                ? bounds.right - host.dp(3) / Math.max(0.5f, scale)
                                 : key.x + key.width * 0.5f);
                 canvas.save();
                 canvas.clipRect(bounds);
-                canvas.drawText(label, labelX, baseline, paint);
+                canvas.drawText(text, labelX, baseline, paint);
                 canvas.restore();
                 paint.setAlpha(255);
             }
 
-            CharSequence hintValue = key.shiftLabel;
-            if (secondaryHintsVisible && hintValue != null && hintValue.length() > 0) {
+            String hint = hintMode >= 1 ? key.getHintLabel(true, hintMode >= 2) : "";
+            String alternate = hintMode >= 1 ? key.getAltHintLabel(true, hintMode >= 2) : "";
+            if (secondaryHintsVisible && (!hint.isEmpty() || !alternate.isEmpty())) {
                 paint.setStyle(Paint.Style.FILL);
-                paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-                paint.setTextAlign(Paint.Align.RIGHT);
-                paint.setTextSize(Math.max(host.dp(4), textSize * 0.46f));
-                paint.setColor(SoulKeysTheme.hint(theme, host.mutedColor()));
+                String hintFamily = "monospace".equals(hintFont) ? "monospace"
+                        : ("serif".equals(hintFont) ? "serif" : "sans-serif");
+                int hintStyle = "bold".equals(hintWeight) ? Typeface.BOLD
+                        : ("regular".equals(hintWeight) ? Typeface.NORMAL : Typeface.BOLD);
+                paint.setTypeface(Typeface.create(hintFamily, hintStyle));
+                paint.setTextAlign("left".equals(hintAlignment)
+                        ? Paint.Align.LEFT : Paint.Align.RIGHT);
+                paint.setTextSize(Math.max(host.dp(4),
+                        textSize * 0.6f * hintScale));
+                paint.setColor(hintColor);
                 paint.setAlpha(Math.round(hintOpacity * 2.55f));
-                canvas.drawText(hintValue.toString(),
-                        right - host.dp(2) / Math.max(0.5f, scale),
-                        top + host.dp(7) / Math.max(0.5f, scale), paint);
+                Paint.FontMetrics hintMetrics = paint.getFontMetrics();
+                float hintBaseX = "left".equals(hintAlignment)
+                        ? bounds.left + host.dp(10 + hintOffsetX) / Math.max(0.5f, scale)
+                        : bounds.right - host.dp(10 - hintOffsetX) / Math.max(0.5f, scale);
+                float firstBaseline = bounds.top + host.dp(2 + hintOffsetY)
+                        / Math.max(0.5f, scale) - hintMetrics.ascent;
+                if (!hint.isEmpty()) canvas.drawText(hint, hintBaseX, firstBaseline, paint);
+                if (!alternate.isEmpty()) {
+                    float secondBaseline = firstBaseline
+                            + (hint.isEmpty() ? 0.0f : hintMetrics.descent - hintMetrics.ascent);
+                    canvas.drawText(alternate, hintBaseX, secondBaseline, paint);
+                }
                 paint.setAlpha(255);
             }
         }
