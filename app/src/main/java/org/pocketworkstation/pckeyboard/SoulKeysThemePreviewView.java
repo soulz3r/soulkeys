@@ -184,18 +184,14 @@ final class SoulKeysThemePreviewView extends View {
             else if ("custom".equals(keyStyle.fillMode)) surface = keyStyle.fillColor;
             else if (function) surface = blend(base, functionColor, functionTint);
             if (key.isCursor) surface = pressed;
-            float horizontalPadding = Math.min(host.dp(keyStyle.paddingX),
-                    bounds.width() * 0.25f);
-            float verticalPadding = Math.min(host.dp(keyStyle.paddingY),
-                    bounds.height() * 0.25f);
+            float horizontalPadding = SoulKeysKeycapGeometry.contentInset(
+                    bounds.width(), keyStyle.paddingX, getResources().getDisplayMetrics().density);
+            float verticalPadding = SoulKeysKeycapGeometry.contentInset(
+                    bounds.height(), keyStyle.paddingY, getResources().getDisplayMetrics().density);
             bounds.inset(horizontalPadding, verticalPadding);
             if (bounds.width() <= 1.0f || bounds.height() <= 1.0f) continue;
-            float keyRadius = Math.min(host.dp(keyStyle.radius),
-                    Math.min(bounds.width(), bounds.height()) * 0.5f);
-            if ("square".equals(keyStyle.shape)) keyRadius = 0.0f;
-            else if ("pill".equals(keyStyle.shape)) {
-                keyRadius = Math.min(bounds.width(), bounds.height()) * 0.5f;
-            }
+            float keyRadius = SoulKeysKeycapGeometry.radius(bounds.width(), bounds.height(),
+                    keyStyle.radius, keyStyle.shape, getResources().getDisplayMetrics().density);
 
             if (keyStyle.shadow > 0) {
                 RectF shadowBounds = new RectF(bounds);
@@ -232,9 +228,8 @@ final class SoulKeysThemePreviewView extends View {
                 float labelSize = textSize * keyStyle.labelScale / 100.0f;
                 paint.setTextSize(labelSize);
                 Paint.FontMetrics metrics = paint.getFontMetrics();
-                float fit = Math.min(1.0f, Math.min(
-                        bounds.width() * 0.88f / Math.max(1.0f, paint.measureText(text)),
-                        bounds.height() * 0.78f / Math.max(1.0f, metrics.descent - metrics.ascent)));
+                float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
+                        paint.measureText(text), metrics.descent - metrics.ascent);
                 paint.setTextSize(Math.max(host.dp(7), labelSize * fit));
                 paint.setTextAlign("left".equals(keyStyle.alignment) ? Paint.Align.LEFT
                         : ("right".equals(keyStyle.alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));
