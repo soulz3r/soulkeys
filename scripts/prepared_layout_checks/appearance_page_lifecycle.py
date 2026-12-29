@@ -160,6 +160,14 @@ appearance_audit_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearanceLayoutAudit.java"
 ).read_text(encoding="utf-8")
 for marker in (
+        "View directAppearanceEditorRoot;",
+        "settingsScrollView.addView(root, new ScrollView.LayoutParams(",
+        "directAppearanceEditorRoot = root;",
+        "if (root.getParent() != host.settingsScrollView"):
+    if marker not in activity_source + appearance_audit_source:
+        sys.exit("Appearance editors must attach directly to the visible scroll container: " + marker)
+
+for marker in (
         "settingsPageCache.install(page, root, restoreScrollY);",
         "final boolean appearanceEditorPage = appearanceLayoutAudit.isAppearanceEditorPage(page)",
         "if (appearanceEditorPage) appearanceLayoutAudit.auditAppearanceEditorLayout(page, root)",
