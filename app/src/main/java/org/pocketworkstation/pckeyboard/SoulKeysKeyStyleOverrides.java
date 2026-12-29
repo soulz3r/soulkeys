@@ -150,6 +150,10 @@ public final class SoulKeysKeyStyleOverrides {
             String codeId = keyCodeId(key);
             JSONObject keyValues = codeId == null ? null : keyOverrides.optJSONObject(codeId);
             if (keyValues == null) keyValues = keyOverrides.optJSONObject(keyId(key));
+            if (keyValues == null && key != null && key.shiftLabel != null
+                    && !key.shiftLabel.toString().trim().isEmpty()) {
+                keyValues = keyOverrides.optJSONObject(keyId(key.shiftLabel.toString()));
+            }
             return resolveValues(role, keyValues);
         }
 
