@@ -267,7 +267,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
     # Scale primary labels and corner hints from SoulKeys appearance preferences.
     label_scales = (
         ("labelSize = (int)(mLabelTextSize * mLabelScale);",
-         "labelSize = (int)(mLabelTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
+         "labelSize = (int)(mLabelTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"), soulKeyStyle.labelScale));", 1),
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
          "labelSize = (int)(mKeyTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
