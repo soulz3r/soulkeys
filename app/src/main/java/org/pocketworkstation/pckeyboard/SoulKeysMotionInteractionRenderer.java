@@ -39,11 +39,12 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         String entryStyle = style;
         if ("slide".equals(entryStyle)) entryStyle = "slide-left";
         if ("slide".equals(exitStyle)) exitStyle = "slide-left";
-        long entryDuration = Math.max(60L, Math.min(400L,
-                SoulKeysPreviewSettings.integer(host.settingsPreferences(), "soulkeys_preview_entry_duration")));
+        android.content.SharedPreferences prefs = host.settingsPreferences();
+        long entryDuration = SoulKeysInteractionMotion.popupEntryDurationMillis(
+                entryStyle, popupInt(prefs, "soulkeys_preview_entry_duration"));
         long holdDuration = 180L;
-        long exitDuration = Math.max(60L, Math.min(400L,
-                SoulKeysPreviewSettings.integer(host.settingsPreferences(), "soulkeys_preview_exit_duration")));
+        long exitDuration = SoulKeysInteractionMotion.popupExitDurationMillis(
+                exitStyle, popupInt(prefs, "soulkeys_preview_exit_duration"));
         long totalDuration = Math.max(1L, entryDuration + holdDuration + exitDuration);
         long elapsed = Math.round(clamp(progress) * totalDuration);
         boolean exiting = elapsed >= entryDuration + holdDuration;
@@ -72,7 +73,6 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         else if ("left".equals(direction)) offsetX += (exiting ? -1.0f : 1.0f) * directional;
         else if ("right".equals(direction)) offsetX += (exiting ? 1.0f : -1.0f) * directional;
 
-        android.content.SharedPreferences prefs = host.settingsPreferences();
         String backgroundMode = SoulKeysPreviewSettings.string(
                 prefs, "soulkeys_preview_background");
         String backgroundColor = SoulKeysPreviewSettings.string(
