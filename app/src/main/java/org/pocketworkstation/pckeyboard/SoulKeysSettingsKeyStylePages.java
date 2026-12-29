@@ -113,8 +113,6 @@ final class SoulKeysSettingsKeyStylePages {
     void buildKeyClassEditor(LinearLayout root) {
         host.addPageHeader(root, "Key classes & individual keys",
                 "Class styles are shared defaults. An individual key override takes priority over its class.");
-        new SoulKeysSettingsAppearancePages(host).addAppearancePreview(root);
-
         String selected = host.prefs.getString("soulkeys_key_class_editor_target", "letter");
         LinearLayout classes = host.section(root, "KEY CLASS", "Select the type of key to customize.");
         String[] ids = SoulKeysKeyStyleOverrides.CLASSES;
@@ -200,30 +198,57 @@ final class SoulKeysSettingsKeyStylePages {
         addPressAnimationControls(classStyle, selected, null, selected);
 
         LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
-                "Enter a visible key label such as q, Enter, Space or Tab. Use code:<primary key code> for icon-only keys or to distinguish duplicate labels. Code-specific overrides take priority.");
+                "Individual-key controls are visible immediately for Q. Choose a common key or enter any visible label. Use code:<primary key code> for icon-only keys or duplicate labels.");
+        String keyLabel = host.prefs.getString("soulkeys_key_override_target", "q").trim();
+        if (SoulKeysKeyIdentity.fromLabel(keyLabel).equals("key:unknown")) keyLabel = "q";
         EditText input = new EditText(host);
         input.setSingleLine(true);
         input.setTextSize(14);
-        input.setHint("Visible key label");
-        input.setText(host.prefs.getString("soulkeys_key_override_target", ""));
+        input.setHint("Visible key label or code:29");
+        input.setText(keyLabel);
         input.setTextColor(host.textColor());
         input.setHintTextColor(host.mutedColor());
         input.setPadding(host.dp(12), host.dp(8), host.dp(12), host.dp(8));
         input.setBackground(host.surface(host.panelColor(), 12));
         individual.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
-        individual.addView(host.action("Load individual key", true, view -> {
+        LinearLayout quickKeys = new LinearLayout(host);
+        quickKeys.setOrientation(LinearLayout.HORIZONTAL);
+        String[] commonKeys = {"q", "a", "Enter", "Space", "Tab", "Shift"};
+        for (int i = 0; i < commonKeys.length; i++) {
+            if (i % 3 == 0) {
+                quickKeys = new LinearLayout(host);
+                quickKeys.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams quickRowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                quickRowParams.topMargin = host.dp(6);
+                individual.addView(quickKeys, quickRowParams);
+            }
+            final String commonKey = commonKeys[i];
+            boolean activeKey = commonKey.equalsIgnoreCase(keyLabel);
+            Button quickKey = host.action(commonKey.toUpperCase(java.util.Locale.ROOT),
+                    activeKey, view -> {
+                        host.prefs.edit().putString("soulkeys_key_override_target", commonKey).apply();
+                        host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                    });
+            host.styleSettingsButton(quickKey, activeKey, 12);
+            LinearLayout.LayoutParams quickKeyParams = new LinearLayout.LayoutParams(
+                    0, host.dp(42), 1.0f);
+            quickKeyParams.leftMargin = host.dp(3);
+            quickKeyParams.rightMargin = host.dp(3);
+            quickKeys.addView(quickKey, quickKeyParams);
+        }
+        individual.addView(host.action("Load individual key settings", true, view -> {
             String label = input.getText().toString().trim();
-            if (label.isEmpty()) {
-                Toast.makeText(host, "Enter a visible key label first.", Toast.LENGTH_SHORT).show();
+            if (SoulKeysKeyIdentity.fromLabel(label).equals("key:unknown")) {
+                Toast.makeText(host, "Enter a key label or a valid code:<number> value.",
+                        Toast.LENGTH_SHORT).show();
                 return;
             }
             host.prefs.edit().putString("soulkeys_key_override_target", label).apply();
             host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
         }), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
-
-        String keyLabel = host.prefs.getString("soulkeys_key_override_target", "").trim();
         if (!keyLabel.isEmpty()) {
             LinearLayout keyStyle = host.section(root,
                     "KEY: " + keyLabel.toUpperCase(java.util.Locale.ROOT),
@@ -304,10 +329,9 @@ final class SoulKeysSettingsKeyStylePages {
         host.motionPreview = new SoulKeysMotionDemoView(host);
         preview.addView(host.motionPreview, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
-        host.motionPreview.playKeyStyle(selected, keyLabel.isEmpty() ? null : keyLabel);
+        host.motionPreview.playKeyStyle(selected, keyLabel);
         Button replay = host.action("Replay keypress  ↻", true,
-                view -> host.motionPreview.playKeyStyle(selected,
-                        keyLabel.isEmpty() ? null : keyLabel));
+                view -> host.motionPreview.playKeyStyle(selected, keyLabel));
         LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
         replayParams.topMargin = host.dp(8);
