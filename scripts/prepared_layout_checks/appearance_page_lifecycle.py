@@ -143,17 +143,24 @@ for marker in (
         sys.exit("The live keyboard preview must fail visibly instead of drawing a blank surface: "
                  + marker)
 
+appearance_audit_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearanceLayoutAudit.java"
+).read_text(encoding="utf-8")
 for marker in (
-        "private boolean isAppearanceEditorPage(String page)",
-        "private void collectAppearanceEditorLayout(",
-        "private void auditAppearanceEditorLayout(",
-        "Appearance editor layout OK page=",
-        "Appearance editor layout incomplete page=",
         "settingsPageCache.install(page, root, restoreScrollY);",
-        "if (appearanceEditorPage) auditAppearanceEditorLayout(page, root)",
+        "final boolean appearanceEditorPage = appearanceLayoutAudit.isAppearanceEditorPage(page)",
+        "if (appearanceEditorPage) appearanceLayoutAudit.auditAppearanceEditorLayout(page, root)",
         "final int restoreScrollY = appearanceEditorPage && !samePage ? 0"):
     if marker not in activity_source:
-        sys.exit("Appearance editor visibility/lifecycle audit is missing: " + marker)
+        sys.exit("Appearance editor visibility/lifecycle integration is missing: " + marker)
+for marker in (
+        "boolean isAppearanceEditorPage(String page)",
+        "private void collectAppearanceEditorLayout(",
+        "void auditAppearanceEditorLayout(",
+        "Appearance editor layout OK page=",
+        "Appearance editor layout incomplete page="):
+    if marker not in appearance_audit_source:
+        sys.exit("Appearance editor layout audit is missing: " + marker)
 
 smoke_source = (base / "scripts/smoke-settings-emulator.sh").read_text(encoding="utf-8")
 for marker in (
