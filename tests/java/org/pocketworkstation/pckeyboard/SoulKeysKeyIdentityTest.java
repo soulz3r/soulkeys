@@ -39,8 +39,8 @@ final class SoulKeysKeyIdentityTest {
                 "primary character codes must infer their physical class");
         check("modifier".equals(SoulKeysKeyIdentity.classForLabel("code:-1")),
                 "the Shift primary code must infer the modifier class");
-        check("utility".equals(SoulKeysKeyIdentity.classForLabel("code:-2")),
-                "other special negative primary codes must infer the utility class");
+        check(SoulKeysKeyIdentity.classForLabel("code:-2") == null,
+                "unknown special negative primary codes must defer class choice to the selected class");
         check("action".equals(SoulKeysKeyIdentity.classForLabel("code:10")),
                 "the Enter primary code must infer the action class");
         check(SoulKeysKeyIdentity.classForLabel("code:not-a-number") == null,
@@ -50,7 +50,7 @@ final class SoulKeysKeyIdentityTest {
         check("code:-1".equals(SoulKeysKeyIdentity.sampleLabelForClass("modifier")),
                 "modifier class sample must use the primary Shift code");
         check("@".equals(SoulKeysKeyIdentity.sampleLabelForClass("symbol"))
-                        && "Space".equals(SoulKeysKeyIdentity.sampleLabelForClass("space"))
+                        && "code:32".equals(SoulKeysKeyIdentity.sampleLabelForClass("space"))
                         && "Tab".equals(SoulKeysKeyIdentity.sampleLabelForClass("utility"))
                         && "q".equals(SoulKeysKeyIdentity.sampleLabelForClass("letter")),
                 "each key class must open with a representative editable key sample");
