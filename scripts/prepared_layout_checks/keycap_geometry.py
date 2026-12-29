@@ -132,6 +132,9 @@ for marker in (
         "SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT",
         'paint.getTextBounds("H", 0, 1, labelHeightBounds)',
         "host.dp(hintOffsetY)",
+        "globalLabelScale * hintScale",
+        "paint.setFakeBoldText(key.isCursor)",
+        "paint.setFakeBoldText(false)",
         "SoulKeysTheme.withOpacity(surface, keyStyle.fillOpacity)",
         'paint.getTextBounds("H", 0, 1, hintBounds)'):
     if marker not in full_preview_source:
