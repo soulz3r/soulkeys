@@ -31,7 +31,7 @@ for marker in (
         'getString("soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
         '.remove("soulkeys_key_override_target").apply()',
-        'commonKeys = {"q", "a", "@", "1", "code:10", "code:32", "Tab", "code:-1"}',
+        'commonKeys = {"code:113", "code:97", "@", "code:49", "code:10", "code:32", "Tab", "code:-1"}',
         'commonKeyLabels = {"Q", "A", "@", "1", "Enter", "Space", "Tab", "Shift"}',
         '"KEY CLASS"',
         '"INDIVIDUAL KEY OVERRIDE"',
@@ -54,6 +54,7 @@ for marker in (
         "SoulKeysKeyIdentity.classForLabel(keyLabel)",
         "keyOverrides.optJSONObject(codeId)",
         "keyOverrides.optJSONObject(keyId(key))",
+        "keyOverrides.optJSONObject(keyId(key.shiftLabel.toString()))",
         "isActionLabel(label) || code == 10 || code == 13",
         '"⌫".equals(label)', '"↵".equals(label)', '"⏎".equals(label)'):
     if marker not in key_style_source:
