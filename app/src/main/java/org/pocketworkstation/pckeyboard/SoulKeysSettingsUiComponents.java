@@ -300,7 +300,7 @@ final class SoulKeysSettingsUiComponents {
             }
             String value = values[i];
             String label = labels[i];
-            boolean selected = value.equals(host.prefs.getString(preference, defaultValue));
+            boolean selected = value.equals(SoulKeysPreferences.getString(host.prefs, preference, defaultValue));
             Button tile = new Button(host);
             tile.setAllCaps(false);
             tile.setTextSize(sp(13));
@@ -323,15 +323,17 @@ final class SoulKeysSettingsUiComponents {
                     Button choice = choices[choiceIndex];
                     if (choice == null) continue;
                     boolean active = values[choiceIndex].equals(
-                            host.prefs.getString(preference, defaultValue));
+                            SoulKeysPreferences.getString(host.prefs, preference, defaultValue));
                     choice.setText(labels[choiceIndex] + (active ? "  ✓" : ""));
                     choice.setContentDescription(labels[choiceIndex] + (active ? ", selected" : ""));
                     choice.setSelected(active);
                     host.styleSettingsButton(choice, active, 12);
                 }
-                if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
+                if ((SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
+                        || SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(host.currentPage))
                         && host.motionPreview != null) {
-                    String selectedMotion = host.prefs.getString(host.motionDemoKind, "fade");
+                    String selectedMotion = SoulKeysPreviewSettings.string(
+                            host.prefs, "soulkeys_preview_entry_animation");
                     host.motionPreview.play(host.motionDemoKind, selectedMotion);
                 }
                 if (host.isAppearancePage(host.currentPage) && host.themePreviewView != null) {
