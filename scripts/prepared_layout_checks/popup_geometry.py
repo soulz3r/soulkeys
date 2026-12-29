@@ -214,7 +214,8 @@ if 'android:layout_height="wrap_content"' not in popup_layout_source:
 
 for marker in (
         "mSoulKeysPreviewDismissRequestedAt",
-        "SoulKeysPreviewSettings.bool(previewPrefs, \"soulkeys_preview_hold_visible\")",
+        "SoulKeysPreviewSettings.bool(",
+        'previewPrefs, "soulkeys_preview_hold_visible"',
         "SoulKeysPopupTiming.dismissStartDelay("):
     if marker not in popup_source:
         fail("Popup visibility deadline is not connected to the live dismiss path: " + marker)
