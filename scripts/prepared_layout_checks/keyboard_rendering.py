@@ -122,6 +122,7 @@ for marker in (
         "modeLineRowHeightApplied",
     "int baseRowExtent = Math.max(1, Math.round(",
     "mSoulKeysModeLineRowHeight",
+    "Math.round(currentRow.defaultHeight - mVerticalPad)",
     "mSoulKeysModeLineRowExtent",
     "mSoulKeysModeLineDensity",
     "SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0])",
