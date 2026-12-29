@@ -2,6 +2,9 @@
 
 from .common import *
 
+def fail(message: str) -> None:
+    sys.exit(message)
+
 popup_source = (
     base / "scripts/prepare_source/keyboard_popup_preview.py"
 ).read_text(encoding="utf-8")
