@@ -231,6 +231,7 @@ required_check_modules = {
     "settings_pages.py",
     "key_customization.py",
     "popup_geometry.py",
+    "popup_geometry.py",
     "settings_guide_walkthrough.py",
     "settings_controls.py",
     "settings_defaults.py",
