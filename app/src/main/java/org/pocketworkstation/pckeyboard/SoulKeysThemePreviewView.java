@@ -188,12 +188,15 @@ final class SoulKeysThemePreviewView extends View {
                     keyStyle.radius, keyStyle.shape, getResources().getDisplayMetrics().density);
 
             if (keyStyle.shadow > 0) {
+                canvas.save();
+                canvas.clipRect(key.x, key.y, key.x + key.width, key.y + key.height);
                 RectF shadowBounds = new RectF(bounds);
                 float shadowOffset = host.dp(keyStyle.shadow * 0.35f) / Math.max(0.5f, scale);
                 shadowBounds.offset(0.0f, shadowOffset);
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(Color.argb(68, 0, 0, 0));
                 canvas.drawRoundRect(shadowBounds, keyRadius, keyRadius, paint);
+                canvas.restore();
             }
 
             paint.setStyle(Paint.Style.FILL);
@@ -275,12 +278,15 @@ final class SoulKeysThemePreviewView extends View {
                 float hintTop = bounds.top
                         + host.dp(2 + hintOffsetY) / Math.max(0.5f, scale);
                 float firstBaseline = hintTop + hintLabelHeight * 1.2f;
+                canvas.save();
+                canvas.clipRect(bounds);
                 if (!hint.isEmpty()) canvas.drawText(hint, hintBaseX, firstBaseline, paint);
                 if (!alternate.isEmpty()) {
                     float secondBaseline = hintTop
                             + hintLabelHeight * (hint.isEmpty() ? 1.2f : 2.6f);
                     canvas.drawText(alternate, hintBaseX, secondBaseline, paint);
                 }
+                canvas.restore();
                 paint.setAlpha(255);
             }
         }
