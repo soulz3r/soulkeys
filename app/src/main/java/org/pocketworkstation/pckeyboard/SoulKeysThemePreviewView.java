@@ -197,7 +197,8 @@ final class SoulKeysThemePreviewView extends View {
                 boolean compactLegend = text.length() > 1
                         && (key.codes == null || key.codes.length < 2);
                 float labelSize = textSize * (compactLegend ? 0.75f : 1.0f)
-                        * keyStyle.labelScale / 100.0f;
+                        * SoulKeysKeycapGeometry.labelScale(
+                                previewInt("soulkeys_key_label_scale", 100), keyStyle.labelScale);
                 paint.setTextSize(labelSize);
                 paint.setFakeBoldText(key.isCursor);
                 android.graphics.Rect labelHeightBounds = new android.graphics.Rect();
