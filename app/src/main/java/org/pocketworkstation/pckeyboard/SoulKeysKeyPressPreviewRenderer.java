@@ -144,7 +144,7 @@ final class SoulKeysKeyPressPreviewRenderer {
             for (int i = 0; i < passes; i++) {
                 pulseBounds.set(bounds);
                 float spread = (frame.glow * 2.4f + frame.ripple * 3.2f
-                        + i * 1.25f) * intensity * density;
+                        + i * 1.25f) * intensity * density * geometryScale;
                 pulseBounds.inset(-density - spread, -density - spread);
                 int effectOpacity = Math.max(0, Math.min(75, Math.round(150.0f
                         * Math.max(frame.glow, frame.ripple * 0.65f)
@@ -159,7 +159,7 @@ final class SoulKeysKeyPressPreviewRenderer {
             }
         }
 
-        String labelText = SoulKeysKeyboardPreviewModel.previewLabel(keyClass, keyLabel);
+        String labelText = SoulKeysKeyboardPreviewModel.previewLabel(previewClass, keyLabel);
         String family = "monospace".equals(keyStyle.font) ? "monospace"
                 : ("serif".equals(keyStyle.font) ? "serif" : "sans-serif");
         int weight = "bold".equals(keyStyle.labelWeight) ? Typeface.BOLD : Typeface.NORMAL;
