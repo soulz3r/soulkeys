@@ -178,8 +178,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     )
 
     replace_once(
-        "            soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(\\n",
-        ```            if (soulKeyStyle.shadow > 0) {
+        "            soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(",
+        '''            if (soulKeyStyle.shadow > 0) {
                 canvas.save();
                 canvas.clipRect(0.0f, 0.0f, key.width, key.height);
                 RectF soulShadowBounds = new RectF(keyContentBounds);
@@ -193,7 +193,7 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
                 canvas.restore();
             }
             soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(
-```,
+''',
         "keycap shadow drawing",
     )
     replace_once(
