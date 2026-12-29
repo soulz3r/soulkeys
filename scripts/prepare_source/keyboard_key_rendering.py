@@ -113,8 +113,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 if (state == android.R.attr.state_pressed) soulKeyPressed = true;
                 else if (state == android.R.attr.state_checked) soulKeyChecked = true;
             }
-            boolean soulKeyFunction = key.modifier || key.sticky || key.repeatable
-                    || (key.codes != null && key.codes.length > 0 && key.codes[0] < 0);
+            boolean soulKeyFunction = "modifier".equals(soulKeyStyle.keyClass)
+                    || "utility".equals(soulKeyStyle.keyClass);
             final String soulKeyPressAnimation = soulKeyStyle.pressAnimation;
             final float soulPressIntensity = Math.max(0.0f,
                     Math.min(2.0f, soulKeyStyle.pressIntensity / 100.0f));
