@@ -14,13 +14,15 @@ for marker in (
     if marker not in view_source:
         sys.exit("Live keyboard does not refresh saved appearance settings: " + marker)
 appearance_attach_start = view_source.find("protected void onAttachedToWindow()")
+appearance_register_call = view_source.find(
+    "registerOnSharedPreferenceChangeListener", appearance_attach_start)
 appearance_register = view_source.find(
-    "registerOnSharedPreferenceChangeListener(mSoulAppearancePreferenceListener)",
-    appearance_attach_start)
+    "mSoulAppearancePreferenceListener", appearance_register_call)
 appearance_detach_start = view_source.find("public void onDetachedFromWindow()")
+appearance_unregister_call = view_source.find(
+    "unregisterOnSharedPreferenceChangeListener", appearance_detach_start)
 appearance_unregister = view_source.find(
-    "unregisterOnSharedPreferenceChangeListener(mSoulAppearancePreferenceListener)",
-    appearance_detach_start)
+    "mSoulAppearancePreferenceListener", appearance_unregister_call)
 appearance_detach_super = view_source.find(
     "super.onDetachedFromWindow();", appearance_detach_start)
 if not (0 <= appearance_attach_start < appearance_register
