@@ -166,13 +166,30 @@ final class SoulKeysSettingsFeedbackPages {
                     new String[] {"none", "solid", "translucent"},
                     new String[] {"None", "Solid", "Translucent"});
             host.addOptionTiles(appearanceSettings, "soulkeys_preview_background_color", "surface",
-                    new String[] {"surface", "key", "accent"},
-                    new String[] {"Surface", "Key", "Accent"});
+                    new String[] {"surface", "key", "accent", "custom"},
+                    new String[] {"Surface", "Key", "Accent", "Custom"});
+            appearanceSettings.addView(host.action("Set custom popup background color", false,
+                    view -> host.promptCustomColor("Custom popup background",
+                            "soulkeys_preview_background_custom_color",
+                            "soulkeys_preview_background_color", "#202C24",
+                            SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
             host.addOptionTiles(appearanceSettings, "soulkeys_preview_shape", "rounded",
                     new String[] {"rounded", "pill", "square", "keycap"},
                     new String[] {"Rounded", "Pill", "Square", "Keycap"});
             host.addSlider(appearanceSettings, "Corner radius", "soulkeys_preview_radius", 0, 24, 8, " dp");
             host.addSlider(appearanceSettings, "Inner padding", "soulkeys_preview_padding", 0, 16, 5, " dp");
+            host.addOptionTiles(appearanceSettings, "soulkeys_preview_border_color", "accent",
+                    new String[] {"accent", "text", "muted", "custom"},
+                    new String[] {"Accent", "Text", "Muted", "Custom"});
+            appearanceSettings.addView(host.action("Set custom popup border color", false,
+                    view -> host.promptCustomColor("Custom popup border",
+                            "soulkeys_preview_border_custom_color",
+                            "soulkeys_preview_border_color", "#B8E49B",
+                            SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE)),
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
             host.addSlider(appearanceSettings, "Border width", "soulkeys_preview_border_width", 0, 3, 0, " dp");
             host.addSlider(appearanceSettings, "Opacity", "soulkeys_preview_opacity", 20, 100, 100, "%");
             host.addSlider(appearanceSettings, "Shadow depth", "soulkeys_preview_shadow",
