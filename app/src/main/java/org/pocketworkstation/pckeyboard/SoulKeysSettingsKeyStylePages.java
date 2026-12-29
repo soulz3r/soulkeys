@@ -384,8 +384,11 @@ final class SoulKeysSettingsKeyStylePages {
             labels[i + 1] = label.toString();
         }
 
-        LinearLayout section = host.section(parent, "KEYPRESS BEHAVIOUR",
-                "Animation overrides inherit through the selected class. Individual keys can have their own style, speed, intensity and effect color.");
+        String description = keyClass == null
+                ? "This key inherits from its physical class: " + inheritedClass
+                        + ". It can override the class animation, speed, intensity and effect color."
+                : "This class defines the default animation, speed, intensity and effect color for its keys.";
+        LinearLayout section = host.section(parent, "KEYPRESS BEHAVIOUR", description);
         addOverrideChoices(section, keyClass, keyLabel, "pressAnimation",
                 values, labels, styleFallback);
         addOverrideSlider(section, keyClass, keyLabel, "pressIntensity",
