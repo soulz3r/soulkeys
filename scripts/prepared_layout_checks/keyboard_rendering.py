@@ -5,6 +5,15 @@ from .common import *
 
 settings_activity = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 settings_source = settings_activity.read_text(encoding="utf-8")
+
+for marker in (
+    "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
+    'int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
+):
+    if marker not in renderer_source:
+        sys.exit("Prepared key renderer is missing the shared hint-baseline geometry: " + marker)
+if renderer_source.count("Math.round(soulHintOffsetY * soulHintDensity)") != 2:
+    sys.exit("Primary and alternate key hints must each apply the vertical-offset preference.")
 for obsolete in ("Function and navigation keys", "Fn, arrows and other utility keys"):
     if obsolete in settings_source:
         sys.exit(f"Obsolete Fn-layer setting is still exposed: {obsolete}")
