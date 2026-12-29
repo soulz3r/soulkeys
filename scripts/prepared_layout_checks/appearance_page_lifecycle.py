@@ -166,3 +166,10 @@ for marker in (
         'assert_visible_text "Replay keypress"'):
     if marker not in smoke_source:
         sys.exit("Android UI smoke test does not exercise both key-style editors: " + marker)
+
+for marker in (
+        "view instanceof SoulKeysMotionDemoView",
+        "metrics[6] == 1 && metrics[7] > 0 && metrics[8] > 0",
+        "keypressPreview="):
+    if marker not in activity_source:
+        sys.exit("Both appearance editors must attach a measured live keypress preview: " + marker)

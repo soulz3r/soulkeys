@@ -736,6 +736,11 @@ public final class SoulKeysSettingsActivity extends Activity {
             metrics[4] = view.getWidth();
             metrics[5] = view.getHeight();
         }
+        if (view instanceof SoulKeysMotionDemoView) {
+            metrics[6]++;
+            metrics[7] = view.getWidth();
+            metrics[8] = view.getHeight();
+        }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -758,18 +763,20 @@ public final class SoulKeysSettingsActivity extends Activity {
                     return;
                 }
 
-                int[] metrics = new int[6];
+                int[] metrics = new int[9];
                 collectAppearanceEditorLayout(root, expectedTitle, metrics);
                 boolean visible = root.getWidth() > 0 && root.getHeight() > 0
                         && settingsScrollView != null && settingsScrollView.getHeight() > 0
                         && metrics[0] >= 8 && metrics[1] >= 6
                         && metrics[2] == 1 && metrics[3] == 1
-                        && metrics[4] > 0 && metrics[5] > 0;
+                        && metrics[4] > 0 && metrics[5] > 0
+                        && metrics[6] == 1 && metrics[7] > 0 && metrics[8] > 0;
                 if (visible) {
                     Log.i(TAG, "Appearance editor layout OK page=" + page
                             + " root=" + root.getWidth() + "x" + root.getHeight()
                             + " text=" + metrics[0] + " controls=" + metrics[1]
-                            + " preview=" + metrics[4] + "x" + metrics[5]);
+                            + " keyboardPreview=" + metrics[4] + "x" + metrics[5]
+                            + " keypressPreview=" + metrics[7] + "x" + metrics[8]);
                     return;
                 }
 
@@ -778,7 +785,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                                 : settingsScrollView.getWidth() + "x" + settingsScrollView.getHeight())
                         + ", text=" + metrics[0] + ", controls=" + metrics[1]
                         + ", themePreview=" + metrics[2]
-                        + ", preview=" + metrics[4] + "x" + metrics[5]
+                        + ", keyboardPreview=" + metrics[4] + "x" + metrics[5]
+                        + ", keypressPreview=" + metrics[6] + " (" + metrics[7] + "x" + metrics[8] + ")"
                         + ", titleFound=" + (metrics[3] == 1);
                 Log.e(TAG, "Appearance editor layout incomplete page=" + page + " " + diagnostic);
 

@@ -51,7 +51,7 @@ Planned development scope:
 - Add a focused prepared-source regression suite for listener registration, full-buffer invalidation and detach cleanup.
 
 Implementation and rendering-audit additions:
-- Added a post-layout visibility audit for the Key classes and Individual keys editors. It verifies the page root, title, interactive controls, and measured live keyboard preview; on failure it replaces an empty/incomplete screen with an actionable diagnostic.
+- Added a post-layout visibility audit for the Key classes and Individual keys editors. It verifies the page root, title, interactive controls, and measured keyboard-layout and animated keypress previews; on failure it replaces an empty/incomplete screen with an actionable diagnostic.
 - New editor visits start at the top so stale saved scroll positions cannot hide the preview and controls.
 - The live keyboard preview catches drawing/model failures and renders an on-canvas diagnostic instead of silently remaining blank.
 - Expanded the Android emulator smoke test to open both editors and verify their keyboard previews, controls, and keypress-preview sections.
