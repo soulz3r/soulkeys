@@ -25,7 +25,9 @@ popup_layout_source = (
     base / "app/src/main/res/layout/key_preview.xml"
 ).read_text(encoding="utf-8")
 
-if "key.width +" in popup_source or "Math.max(mPreviewText.getMeasuredWidth(), key.width" in popup_source:
+popup_size_replacement = popup_source.split(
+    'popup_dimensions_replacement = """', 1)[1].split('"""', 1)[0]
+if "key.width" in popup_size_replacement or "key.getWidth()" in popup_size_replacement:
     fail("Automatic character popup width must not inherit physical key width.")
 for marker in (
         "SoulKeysPopupGeometry.resolveSize(",
@@ -74,7 +76,8 @@ for marker in (
         "popupSize.textScale",
         "boolean hasSurface",
         "if (shadow > 0)",
-        "if (border > 0)"):
+        "if (border > 0)",
+        "int surfaceOpacity = \"translucent\".equals(backgroundMode)"):
     if marker not in popup_renderer_source:
         fail("Motion Lab popup appearance is not derived from live popup geometry: " + marker)
 
