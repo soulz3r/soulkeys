@@ -121,7 +121,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             final int soulKeyPressColor = soulKeyStyle.pressColor;
             float soulPressRaw = getSoulPressProgress(key);
             boolean soulPressAnimationEnabled = SoulKeysInteractionMotion.isAnimationEnabled(
-                    soulKeyPressAnimation, soulPrefs.getBoolean("soulkeys_reduce_motion", false));
+                    soulKeyPressAnimation, SoulKeysPreferences.getBoolean(soulPrefs, "soulkeys_reduce_motion", false));
             float soulPressVisual = !soulPressAnimationEnabled
                     ? (soulKeyPressed ? 1.0f : 0.0f)
                     : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
