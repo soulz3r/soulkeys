@@ -36,12 +36,10 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         if ("slide".equals(entryStyle)) entryStyle = "slide-left";
         if ("slide".equals(exitStyle)) exitStyle = "slide-left";
         long entryDuration = Math.max(60L, Math.min(400L,
-                host.settingsPreferences().getInt("soulkeys_preview_entry_duration",
-                        (int) SoulKeysInteractionMotion.popupEntryDurationMillis(entryStyle))));
+                SoulKeysPreviewSettings.integer(host.settingsPreferences(), "soulkeys_preview_entry_duration")));
         long holdDuration = 180L;
         long exitDuration = Math.max(60L, Math.min(400L,
-                host.settingsPreferences().getInt("soulkeys_preview_exit_duration",
-                        (int) SoulKeysInteractionMotion.popupExitDurationMillis(exitStyle))));
+                SoulKeysPreviewSettings.integer(host.settingsPreferences(), "soulkeys_preview_exit_duration")));
         long totalDuration = Math.max(1L, entryDuration + holdDuration + exitDuration);
         long elapsed = Math.round(clamp(progress) * totalDuration);
         boolean exiting = elapsed >= entryDuration + holdDuration;
@@ -50,7 +48,7 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                 : clamp(Math.min(elapsed, entryDuration) / (float) entryDuration);
         String activeStyle = exiting ? exitStyle : entryStyle;
         phase = SoulKeysInteractionMotion.applyEasing(
-                host.settingsPreferences().getString("soulkeys_preview_easing", "system"), phase);
+                SoulKeysPreviewSettings.string(host.settingsPreferences(), "soulkeys_preview_easing"), phase);
         SoulKeysInteractionMotion.Frame frame = exiting
                 ? SoulKeysInteractionMotion.evaluatePopupExit(activeStyle, phase,
                         SoulKeysInteractionMotion.reusableFrame())
