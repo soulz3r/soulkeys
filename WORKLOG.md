@@ -109,3 +109,13 @@
 - **Responsive layout:** Typography scales using current display metrics, while layout dimensions and touch targets continue to use Android density-independent pixels. Long option tiles and palette labels wrap, their height is content-driven, and shared settings columns/cards no longer clip children. Character-preview sizing and palette controls use the same responsive text scale.
 - **Regression checks:** Updated prepared-source checks to assert the focused mode-line routes, pinned-preview lifecycle, responsive text sizing and wrapping rather than expecting the former one-page editor.
 - **Not verified:** GitHub source updates are committed on `0.0.8.8`, but these prepared checks have not been executed, and no local host tests, FreeBSD build or physical-device test has been run. Preview positioning, caching, narrow-screen wrapping and touch-target behavior still require the local build and phone acceptance loop.
+
+
+## 2026-12-29 — 0.0.8.9 whole-keyboard customization audit started
+
+- User requested an end-to-end project pass: each customization must match the real Android keyboard, including actual key sizes, popup geometry, all edge cases and complete testing.
+- Confirmed branch `0.0.8.9`, tracked VERSION `0.0.8.9`, current branch HEAD before audit `2e5d329680085a6c07a6f142b78e84e85dd30b16`. No main/release/tag operations are authorized.
+- Corrected stale project workplan/state that still described `0.0.8.8` as active. Added an ordered checklist from source-of-truth through runtime geometry, press states, popup placement, preview parity, persistence, integration, tests and device acceptance.
+- Initial source trace: `scripts/prepare_source/keyboard_popup_preview.py` injects the real character popup sizing/positioning into the prepared `LatinKeyboardBaseView`; keycap drawing and per-key press effects are injected by `keyboard_key_rendering.py`, `keyboard_appearance.py` and the motion templates.
+- Confirmed source-level defect candidate: automatic popup width currently takes `max(mPreviewText.getMeasuredWidth(), key.width + horizontal text padding)`. This couples the popup surface width to the physical pressed key width, even though the popup is a separately customizable text surface. It can make the popup surface as wide as or wider than a wide physical key before custom padding/border is considered. Fix and add regression coverage before assessing further popup edge cases.
+- Verification status at checkpoint: repository/source inspection only. No local FreeBSD build, Android build, full test suite or physical-device test has been run for this audit. Continue to record exact test outcomes and do not claim device acceptance.
