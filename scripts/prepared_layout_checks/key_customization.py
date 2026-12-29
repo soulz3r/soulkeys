@@ -26,7 +26,7 @@ if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" i
 
 for marker in (
         'getString("soulkeys_key_override_target", null)',
-        "sampleKeyLabel(selected)",
+        "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
         'commonKeys = {"q", "a", "code:10", "Space", "Tab", "code:-1"}',
         'commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"}',
         'if ("modifier".equals(keyClass)) return "code:-1";',
