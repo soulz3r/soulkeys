@@ -173,3 +173,11 @@ for marker in (
         "keypressPreview="):
     if marker not in activity_source:
         sys.exit("Both appearance editors must attach a measured live keypress preview: " + marker)
+for marker in (
+        "visible-to-user",
+        'node.get("hint", "")',
+        'scroll_page_until_visible "Key classes & individual keys"',
+        'scroll_page_until_visible "Key classes"',
+        'scroll_page_until_visible "Visible key label or code"'):
+    if marker not in smoke_source:
+        sys.exit("Appearance UI smoke test must interact with visible on-screen controls: " + marker)

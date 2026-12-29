@@ -105,17 +105,42 @@ for node in candidates:
 visible_text_exists() {
     local target="$1"
     adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
+    read -r screen_width screen_height < <(adb shell wm size | python3 -c '
+import re
+import sys
+sizes = re.findall(r"(\d+)x(\d+)", sys.stdin.read())
+if not sizes:
+    raise SystemExit("Could not determine display size")
+print(*map(int, sizes[-1]))
+')
     adb shell cat /sdcard/soulkeys-window.xml | tr -d '\r' | python3 -c '
+import re
 import sys
 import xml.etree.ElementTree as ET
+
 target = sys.argv[1]
+screen_width = int(sys.argv[2])
+screen_height = int(sys.argv[3])
 root = ET.fromstring(sys.stdin.read())
 for node in root.iter("node"):
-    if target in node.get("text", "") or target in node.get("content-desc", ""):
+    value = node.get("text", "")
+    description = node.get("content-desc", "")
+    hint = node.get("hint", "")
+    if target not in value and target not in description and target not in hint:
+        continue
+    if node.get("visible-to-user", "true") != "true":
+        continue
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if not bounds:
+        continue
+    left, top, right, bottom = map(int, bounds.groups())
+    if (left >= 0 and top >= 0 and right <= screen_width and bottom <= screen_height
+            and right > left and bottom > top):
         raise SystemExit(0)
 raise SystemExit(1)
-' "$target"
+' "$target" "$screen_width" "$screen_height"
 }
+
 
 assert_visible_text() {
     local target="$1"
@@ -309,7 +334,9 @@ assert_active "$SETTINGS"
 
 # Both key-appearance editors must show real controls and the two live previews.
 tap_text "Appearance"
+scroll_page_until_visible "Key classes & individual keys"
 tap_text "Key classes & individual keys"
+scroll_page_until_visible "Key classes"
 tap_text "Key classes"
 assert_active "$SETTINGS"
 assert_visible_text "Key classes"
@@ -321,11 +348,13 @@ scroll_page_until_visible "LIVE KEYPRESS PREVIEW"
 assert_visible_text "Replay keypress"
 tap_text "Navigate back"
 assert_active "$SETTINGS"
+scroll_page_until_visible "Individual keys"
 tap_text "Individual keys"
 assert_active "$SETTINGS"
 assert_visible_text "Individual keys"
 assert_visible_text "LIVE KEYBOARD LAYOUT"
 assert_visible_text "INDIVIDUAL KEY OVERRIDE"
+scroll_page_until_visible "Visible key label or code"
 assert_visible_text "Visible key label or code"
 scroll_page_until_visible "Load individual key settings"
 assert_visible_text "Load individual key settings"
