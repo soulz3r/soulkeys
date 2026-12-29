@@ -38,7 +38,10 @@ for marker in (
         '"soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
         '.remove("soulkeys_key_override_target").apply()',
-        'commonKeys = {"code:113", "code:97", "@", "code:49", "code:10", "code:32", "Tab", "code:-1"}',
+        "String[] commonKeys = {",
+        '"code:113", "code:97", "@", "code:49", "code:10",',
+        '"code:32", "Tab", "code:-1"};',
+
         'commonKeyLabels = {"Q", "A", "@", "1", "Enter", "Space", "Tab", "Shift"}',
         '"KEY CLASS"',
         '"INDIVIDUAL KEY OVERRIDE"',
