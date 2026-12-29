@@ -60,8 +60,6 @@ public final class SoulKeysModeLineActions {
         case SEARCH:
         case PREFIX:
             return Action.OPEN_ENGINE_SETTINGS;
-        case LAYOUT:
-            return Action.TOGGLE_LAYOUT;
         case DETAIL:
         case CUSTOM:
             return Action.OPEN_MODE_LINE_SETTINGS;
