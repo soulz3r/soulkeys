@@ -73,11 +73,11 @@ final class SoulKeysSettingsSystemPages {
         host.addPageCard(root, "Aa", "Key legibility & contrast",
                 "Adjust key-label size and open high-contrast palette choices.",
                 SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_LEGIBILITY,
-                host.prefs.getInt("soulkeys_key_label_scale", 100) + "%");
+                SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_label_scale") + "%");
         host.addPageCard(root, "◌", "Motion sensitivity",
                 "Reduce decorative movement while preserving essential key-state feedback.",
                 SoulKeysSettingsActivity.PAGE_ACCESSIBILITY_MOTION,
-                host.prefs.getBoolean("soulkeys_reduce_motion", false) ? "REDUCED" : "NORMAL");
+                SoulKeysPreferences.getBoolean(host.prefs, "soulkeys_reduce_motion", false) ? "REDUCED" : "NORMAL");
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_ACCESSIBILITY);
     }
 
