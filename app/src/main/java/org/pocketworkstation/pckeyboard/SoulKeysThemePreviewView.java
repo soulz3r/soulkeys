@@ -134,7 +134,6 @@ final class SoulKeysThemePreviewView extends View {
                 SoulKeysKeyStyleOverrides.snapshot(host.settingsPreferences());
         int base = SoulKeysTheme.background(theme);
         int functionColor = SoulKeysTheme.functionBackground(theme);
-        int pressed = SoulKeysTheme.pressedBackground(theme);
         int accent = SoulKeysTheme.accent(theme);
         int functionTint = Math.max(0, Math.min(100,
                 previewInt("soulkeys_function_key_tint", 100)));
