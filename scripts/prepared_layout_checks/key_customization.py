@@ -34,7 +34,8 @@ if ("addAppearancePreviewSafely(root)" not in key_style_pages_source
     sys.exit("Both key-customization editors must include their live keyboard preview inline.")
 
 for marker in (
-        'SoulKeysPreferences.getString(host.prefs, "soulkeys_key_override_target", null)',
+        "String storedKeyLabel = SoulKeysPreferences.getString(",
+        '"soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
         '.remove("soulkeys_key_override_target").apply()',
         'commonKeys = {"code:113", "code:97", "@", "code:49", "code:10", "code:32", "Tab", "code:-1"}',
