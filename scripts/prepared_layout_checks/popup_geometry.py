@@ -17,6 +17,12 @@ popup_view_source = (
 popup_test_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometryTest.java"
 ).read_text(encoding="utf-8")
+popup_timing_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPopupTiming.java"
+).read_text(encoding="utf-8")
+popup_timing_test_source = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysPopupTimingTest.java"
+).read_text(encoding="utf-8")
 foundation_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
 ).read_text(encoding="utf-8")
@@ -41,6 +47,9 @@ settings_controls_source = (
 ).read_text(encoding="utf-8")
 settings_option_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
+).read_text(encoding="utf-8")
+popup_timing_template = (
+    base / "scripts/soulkeys_motion_templates/preview_and_press.javafrag"
 ).read_text(encoding="utf-8")
 
 popup_size_replacement = popup_source.split(
@@ -181,6 +190,34 @@ if any(marker in popup_renderer_source for marker in (
     fail("Motion Lab popup appearance must use typed, validated preference reads.")
 if 'android:layout_height="wrap_content"' not in popup_layout_source:
     fail("Popup TextView resource must not impose a fixed height before runtime sizing.")
+
+for marker in (
+        "mSoulKeysPreviewDismissRequestedAt",
+        "mHandler.scheduleMaximumPreviewDismiss(",
+        "SoulKeysPopupTiming.dismissStartDelay(",
+        "SoulKeysPreviewSettings.bool(soulPreviewPrefs, \"soulkeys_preview_hold_visible\")",
+        "SoulKeysPopupTiming.remainingExitDuration("):
+    if marker not in popup_source and marker not in popup_timing_template:
+        fail("Popup visibility deadline is not connected to the live show/dismiss path: " + marker)
+
+for marker in (
+        "public static long dismissStartDelay(",
+        "public static long remainingExitDuration(",
+        "maximum - Math.min(maximum, exit)",
+        "Math.min(requested, remaining)"):
+    if marker not in popup_timing_source:
+        fail("Popup timing model is missing a bounded deadline rule: " + marker)
+for marker in (
+        "exit animation must fit before the maximum popup deadline",
+        "exit animations must be shortened to the remaining visibility budget",
+        "expired popup deadlines must dismiss without an extra exit delay"):
+    if marker not in popup_timing_test_source:
+        fail("Popup timing regression coverage is missing: " + marker)
+if "SoulKeysPopupTimingTest.run();" not in foundation_source:
+    fail("Popup timing tests must run in the foundation suite.")
+if "SoulKeysPopupTiming.java" not in foundation_script or (
+        "SoulKeysPopupTimingTest.java" not in foundation_script):
+    fail("The foundation javac invocation must compile popup timing tests.")
 
 for marker in (
         "automatic popup width must use text plus padding",
