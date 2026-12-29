@@ -14,6 +14,20 @@ for marker in (
         sys.exit("Prepared key renderer is missing the shared hint-baseline geometry: " + marker)
 if renderer_source.count("Math.round(soulHintOffsetY * soulHintDensity)") != 2:
     sys.exit("Primary and alternate key hints must each apply the vertical-offset preference.")
+
+for marker in (
+    "final Paint soulKeyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
+    "if (soulKeyStyle.shadow > 0)",
+    "canvas.drawRoundRect(soulShadowBounds, soulKeyDrawRadius,",
+    "soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(",
+):
+    if marker not in renderer_source:
+        sys.exit("Prepared key renderer is missing keycap shadow drawing: " + marker)
+shadow_start = renderer_source.find("if (soulKeyStyle.shadow > 0)")
+shadow_draw = renderer_source.find("canvas.drawRoundRect(soulShadowBounds, soulKeyDrawRadius,")
+key_fill = renderer_source.find("soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(")
+if not (0 <= shadow_start < shadow_draw < key_fill):
+    sys.exit("Keycap shadow must be drawn before the key fill.")
 for obsolete in ("Function and navigation keys", "Fn, arrows and other utility keys"):
     if obsolete in settings_source:
         sys.exit(f"Obsolete Fn-layer setting is still exposed: {obsolete}")
