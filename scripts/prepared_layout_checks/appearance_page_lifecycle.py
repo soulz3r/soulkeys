@@ -126,6 +126,9 @@ for marker in (
         sys.exit("Live keyboard appearance preview must be accessible and have a measurable size: "
                  + marker)
 
+motion_demo_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDemoView.java"
+).read_text(encoding="utf-8")
 theme_preview_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysThemePreviewView.java"
 ).read_text(encoding="utf-8")
@@ -181,3 +184,10 @@ for marker in (
         'scroll_page_until_visible "Visible key label or code"'):
     if marker not in smoke_source:
         sys.exit("Appearance UI smoke test must interact with visible on-screen controls: " + marker)
+for marker in (
+        "private RuntimeException renderFailure;",
+        "private void drawRenderFailure(Canvas canvas)",
+        "Unable to render the keypress appearance preview",
+        "Keypress preview unavailable: "):
+    if marker not in motion_demo_source:
+        sys.exit("Animated keypress preview must report drawing failures visibly: " + marker)

@@ -50,7 +50,9 @@ import android.widget.TextView;
     final class SoulKeysMotionDemoView extends View {
     private final SoulKeysSettingsActivity host;
         private final SoulKeysMotionDemoRenderer renderer;
+        private final Paint failurePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private ValueAnimator animator;
+        private RuntimeException renderFailure;
         private String kind = "soulkeys_press_animation";
         private String style = "spring";
         private float progress;
@@ -63,6 +65,7 @@ import android.widget.TextView;
             super(host);
             this.host = host;
             this.renderer = new SoulKeysMotionDemoRenderer(host);
+            setContentDescription("Live keypress preview. Tap to replay the current keypress effect.");
             setClickable(true);
             setOnClickListener(view -> {
                 if (keyStyleClass != null) playKeyStyle(keyStyleClass, keyStyleLabel);
@@ -138,6 +141,8 @@ import android.widget.TextView;
         }
 
         void play(String nextKind, String nextStyle) {
+            renderFailure = null;
+            setContentDescription("Live keypress preview. Tap to replay the current keypress effect.");
             kind = nextKind;
             if (!"soulkeys_press_animation".equals(nextKind)) {
                 keyStyleClass = null;
@@ -216,8 +221,49 @@ import android.widget.TextView;
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            renderer.draw(canvas, host.currentTheme(), getWidth(), getHeight(),
-                    kind, style, progress, resolvedKeyStyle, keyStyleClass, keyStyleLabel);
+            if (renderFailure != null) {
+                drawRenderFailure(canvas);
+                return;
+            }
+            int initialSaveCount = canvas.getSaveCount();
+            try {
+                renderer.draw(canvas, host.currentTheme(), getWidth(), getHeight(),
+                        kind, style, progress, resolvedKeyStyle, keyStyleClass, keyStyleLabel);
+            } catch (RuntimeException error) {
+                renderFailure = error;
+                setContentDescription("Keypress preview unavailable: "
+                        + error.getClass().getSimpleName());
+                stop();
+                Log.e(SoulKeysSettingsActivity.TAG,
+                        "Unable to render the keypress appearance preview", error);
+                if (canvas.getSaveCount() > initialSaveCount) {
+                    canvas.restoreToCount(initialSaveCount);
+                }
+                drawRenderFailure(canvas);
+            }
+        }
+
+        private void drawRenderFailure(Canvas canvas) {
+            int background = Color.BLACK;
+            try {
+                background = SoulKeysTheme.keyboardBackground(host.currentTheme());
+            } catch (RuntimeException ignored) { }
+            canvas.drawColor(background);
+            failurePaint.setStyle(Paint.Style.FILL);
+            failurePaint.setColor(host.textColor());
+            failurePaint.setTextSize(host.sp(13));
+            failurePaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            canvas.drawText("Keypress preview unavailable",
+                    host.dp(14), host.dp(28), failurePaint);
+            failurePaint.setColor(host.mutedColor());
+            failurePaint.setTextSize(host.sp(11));
+            String detail = renderFailure == null ? "Unknown preview error"
+                    : renderFailure.getClass().getSimpleName() + ": "
+                            + String.valueOf(renderFailure.getMessage());
+            if (detail.length() > 76) detail = detail.substring(0, 73) + "...";
+            canvas.drawText(detail, host.dp(14), host.dp(48), failurePaint);
+            canvas.drawText("The appearance controls remain available.",
+                    host.dp(14), host.dp(68), failurePaint);
         }
 
     }
