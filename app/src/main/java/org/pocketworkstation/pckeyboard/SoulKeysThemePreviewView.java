@@ -86,7 +86,8 @@ final class SoulKeysThemePreviewView extends View {
 
     private int blend(int from, int to, float amount) {
         float p = Math.max(0.0f, Math.min(1.0f, amount));
-        return Color.rgb(
+        return Color.argb(
+                Math.round(Color.alpha(from) + (Color.alpha(to) - Color.alpha(from)) * p),
                 Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p),
                 Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p),
                 Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p));
@@ -221,10 +222,9 @@ final class SoulKeysThemePreviewView extends View {
             }
 
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(surface);
-            paint.setAlpha(Math.round(keyStyle.fillOpacity * 2.55f));
-            canvas.drawRoundRect(bounds, keyRadius, keyRadius, paint);
+            paint.setColor(SoulKeysTheme.withOpacity(surface, keyStyle.fillOpacity));
             paint.setAlpha(255);
+            canvas.drawRoundRect(bounds, keyRadius, keyRadius, paint);
             if (keyStyle.borderWidth > 0) {
                 RectF outline = new RectF(bounds);
                 float outlineWidth = host.dp(keyStyle.borderWidth);
@@ -254,9 +254,10 @@ final class SoulKeysThemePreviewView extends View {
                 paint.setTextSize(Math.max(1.0f, labelSize * fit));
                 paint.setTextAlign("left".equals(keyStyle.alignment) ? Paint.Align.LEFT
                         : ("right".equals(keyStyle.alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));
-                paint.setColor(key.isCursor
-                        ? SoulKeysTheme.cursor(theme, keyStyle.labelColor) : keyStyle.labelColor);
-                paint.setAlpha(Math.round(keyStyle.labelOpacity * 2.55f));
+                int primaryColor = key.isCursor
+                        ? SoulKeysTheme.cursor(theme, keyStyle.labelColor) : keyStyle.labelColor;
+                paint.setColor(SoulKeysTheme.withOpacity(primaryColor, keyStyle.labelOpacity));
+                paint.setAlpha(255);
                 metrics = paint.getFontMetrics();
                 float baseline = key.y + key.height * 0.5f
                         - (metrics.ascent + metrics.descent) * 0.5f
@@ -290,8 +291,8 @@ final class SoulKeysThemePreviewView extends View {
                         ? Paint.Align.LEFT : Paint.Align.RIGHT);
                 paint.setTextSize(Math.max(host.dp(4),
                         textSize * 0.6f * hintScale));
-                paint.setColor(hintColor);
-                paint.setAlpha(Math.round(hintOpacity * 2.55f));
+                paint.setColor(SoulKeysTheme.withOpacity(hintColor, hintOpacity));
+                paint.setAlpha(255);
                 Paint.FontMetrics hintMetrics = paint.getFontMetrics();
                 float hintBaseX = "left".equals(hintAlignment)
                         ? bounds.left + host.dp(10 + hintOffsetX) / Math.max(0.5f, scale)
