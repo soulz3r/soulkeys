@@ -37,14 +37,14 @@
 
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        String style = prefs.getString("soulkeys_fn_animation", "morph");
+        String style = SoulKeysPreferences.getString(prefs, "soulkeys_fn_animation", "morph");
         if (!"morph".equals(style) && !"cascade".equals(style)
                 && !"crossfade".equals(style) && !"slide".equals(style)
                 && !"flip".equals(style) && !"ripple".equals(style)
                 && !"zoom".equals(style) && !"dissolve".equals(style)) {
             style = "morph";
         }
-        if ("off".equals(prefs.getString("soulkeys_fn_animation", "morph"))
+        if ("off".equals(SoulKeysPreferences.getString(prefs, "soulkeys_fn_animation", "morph"))
                 || mSoulLayerFromKeyboard == null || mSoulLayerFromKeys == null
                 || mKeys == null || mSoulLayerFromKeys.length == 0 || mKeys.length == 0) {
             cancelSoulLayerAnimation();
