@@ -404,9 +404,9 @@ final class SoulKeysSettingsKeyStylePages {
 
     private String sampleKeyLabel(String keyClass) {
         if ("symbol".equals(keyClass)) return "@";
-        if ("modifier".equals(keyClass)) return "Shift";
+        if ("modifier".equals(keyClass)) return "code:-1";
         if ("space".equals(keyClass)) return "Space";
-        if ("action".equals(keyClass)) return "Enter";
+        if ("action".equals(keyClass)) return "code:10";
         if ("utility".equals(keyClass)) return "Tab";
         return "q";
     }
