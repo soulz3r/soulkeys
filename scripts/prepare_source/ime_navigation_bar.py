@@ -58,6 +58,7 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         imeDecor.setSystemUiVisibility(layoutFlags);
         if (imeDecor != mSoulKeysImeInsetsDecor) {
             mSoulKeysImeInsetsDecor = imeDecor;
+            mSoulKeysImeNavigationModeInitialized = false;
             imeDecor.setOnApplyWindowInsetsListener((view, insets) -> {
                 int gestureBottom = 0;
                 boolean gestureNavigation = false;
