@@ -121,6 +121,32 @@ final class SoulKeysKeyboardPreviewModel {
         return first == null ? second == null : first.equals(second);
     }
 
+    static String previewLabel(String keyClass, String keyLabel) {
+        if (keyLabel != null && !keyLabel.trim().isEmpty()) {
+            String value = keyLabel.trim();
+            if (value.startsWith("code:")) {
+                try {
+                    int code = Integer.parseInt(value.substring(5).trim());
+                    if (code == 10 || code == 13) return "↵";
+                    if (code == 32) return "Space";
+                    if (code == -1) return "⇧";
+                    if (code > 0 && Character.isValidCodePoint(code)
+                            && !Character.isISOControl(code)) {
+                        return new String(Character.toChars(code));
+                    }
+                } catch (NumberFormatException ignored) { }
+                return "KEY";
+            }
+            return value.length() > 8 ? value.substring(0, 8) : value;
+        }
+        if ("space".equals(keyClass)) return "Space";
+        if ("action".equals(keyClass)) return "↵";
+        if ("modifier".equals(keyClass)) return "Ctrl";
+        if ("utility".equals(keyClass)) return "Tab";
+        if ("symbol".equals(keyClass)) return "#";
+        return "Q";
+    }
+
     private static Integer parsePrimaryCode(String keyLabel) {
         if (keyLabel == null || !keyLabel.startsWith("code:")) return null;
         try { return Integer.valueOf(keyLabel.substring(5).trim()); }
