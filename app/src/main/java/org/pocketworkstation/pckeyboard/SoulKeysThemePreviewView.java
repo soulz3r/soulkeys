@@ -167,7 +167,7 @@ final class SoulKeysThemePreviewView extends View {
                 float shadowOffset = host.dp(keyStyle.shadow * 0.35f) / Math.max(0.5f, scale);
                 shadowBounds.offset(0.0f, shadowOffset);
                 paint.setStyle(Paint.Style.FILL);
-                paint.setColor(Color.argb(68, 0, 0, 0));
+                paint.setColor(Color.argb(72, 0, 0, 0));
                 canvas.drawRoundRect(shadowBounds, keyRadius, keyRadius, paint);
                 canvas.restore();
             }
