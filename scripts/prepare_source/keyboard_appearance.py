@@ -157,17 +157,14 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         '''            keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
-            float stylePaddingX = Math.min(soulDensity * soulKeyStyle.paddingX,
-                    keyContentBounds.width() * 0.25f);
-            float stylePaddingY = Math.min(soulDensity * soulKeyStyle.paddingY,
-                    keyContentBounds.height() * 0.25f);
+            float stylePaddingX = SoulKeysKeycapGeometry.contentInset(
+                    keyContentBounds.width(), soulKeyStyle.paddingX, soulDensity);
+            float stylePaddingY = SoulKeysKeycapGeometry.contentInset(
+                    keyContentBounds.height(), soulKeyStyle.paddingY, soulDensity);
             keyContentBounds.inset(stylePaddingX, stylePaddingY);
-            float styleRadius = Math.min(soulDensity * soulKeyStyle.radius,
-                    Math.min(keyContentBounds.width(), keyContentBounds.height()) * 0.5f);
-            float soulKeyDrawRadius = "square".equals(soulKeyStyle.shape) ? 0.0f
-                    : ("pill".equals(soulKeyStyle.shape)
-                            ? Math.min(keyContentBounds.width(), keyContentBounds.height()) * 0.5f
-                            : styleRadius);''',
+            float soulKeyDrawRadius = SoulKeysKeycapGeometry.radius(
+                    keyContentBounds.width(), keyContentBounds.height(),
+                    soulKeyStyle.radius, soulKeyStyle.shape, soulDensity);''',
         "keycap shape calculation",
     )
 
