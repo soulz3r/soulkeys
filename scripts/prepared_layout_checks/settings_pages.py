@@ -327,7 +327,7 @@ for marker in (
         'getBoolean("soulkeys_hint_visible", true)',
         "if (primaryLabelsVisible && labelValue != null",
         "if (secondaryHintsVisible && hintValue != null",
-        "previewInt("soulkeys_hint_opacity", 75)"):
+        'previewInt("soulkeys_hint_opacity", 75)'):
     if marker not in theme_preview_source:
         sys.exit("Keyboard layout preview is missing a visibility/opacity setting: " + marker)
 motion_interaction_source = (
