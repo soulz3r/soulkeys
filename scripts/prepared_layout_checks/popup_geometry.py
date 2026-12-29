@@ -197,8 +197,11 @@ for marker in (
 if "demo.setAlpha(opacity / 100.0f)" in feedback_pages_source:
     fail("Popup text opacity must not dim its border, surface shadow or whole view.")
 for marker in (
-        "SoulKeysPreviewSettings.integer(host.settingsPreferences(), \"soulkeys_preview_entry_duration\")",
-        "SoulKeysPreviewSettings.string(host.settingsPreferences(), \"soulkeys_preview_exit_animation\")"):
+        "SoulKeysPreviewSettings.integer(",
+        'host.settingsPreferences(), "soulkeys_preview_entry_duration"',
+        "SoulKeysPreviewSettings.string(",
+        'host.settingsPreferences(), "soulkeys_preview_exit_animation"',
+        'host.settingsPreferences(), "soulkeys_preview_exit_duration"'):
     if marker not in motion_demo_source:
         fail("Motion demo timing must use the typed popup settings schema: " + marker)
 
