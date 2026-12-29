@@ -238,6 +238,9 @@ for marker in (
         "SoulKeysKeyIdentity.fromLabel(key.shiftLabel.toString())",
         "key.width",
         "key.height",
+        "displayHeightPixels",
+        "displayDensityDpi",
+        "modeLineRowHeightScale",
         "SoulKeysKeycapGeometry.fitScale("):
     if marker not in keyboard_model_source:
         fail("Press preview geometry must originate from the selected XML keyboard model: " + marker)
