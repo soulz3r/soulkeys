@@ -275,15 +275,16 @@ final class SoulKeysThemePreviewView extends View {
                 float hintBaseX = "left".equals(hintAlignment)
                         ? bounds.left + host.dp(10 + hintOffsetX) / Math.max(0.5f, scale)
                         : bounds.right - host.dp(10 + hintOffsetX) / Math.max(0.5f, scale);
-                float hintLineHeight = Math.max(1.0f,
-                        hintMetrics.descent - hintMetrics.ascent);
-                float firstBaseline = bounds.top
-                        + host.dp(2 + hintOffsetY) / Math.max(0.5f, scale)
-                        + hintLineHeight * 1.2f - hintMetrics.ascent;
+                android.graphics.Rect hintBounds = new android.graphics.Rect();
+                paint.getTextBounds("A", 0, 1, hintBounds);
+                float hintLabelHeight = Math.max(1.0f, hintBounds.height());
+                float hintTop = bounds.top
+                        + host.dp(2 + hintOffsetY) / Math.max(0.5f, scale);
+                float firstBaseline = hintTop + hintLabelHeight * 1.2f;
                 if (!hint.isEmpty()) canvas.drawText(hint, hintBaseX, firstBaseline, paint);
                 if (!alternate.isEmpty()) {
-                    float secondBaseline = firstBaseline
-                            + (hint.isEmpty() ? 0.0f : hintLineHeight * 1.4f);
+                    float secondBaseline = hintTop
+                            + hintLabelHeight * (hint.isEmpty() ? 1.2f : 2.6f);
                     canvas.drawText(alternate, hintBaseX, secondBaseline, paint);
                 }
                 paint.setAlpha(255);
