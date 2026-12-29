@@ -364,7 +364,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysLayoutLongPressTriggered = false;
                 mSoulKeysLayoutPressStartedAtMs = 0L;
                 if (!longPressTriggered) {
-                    executeSoulKeysModeLineComponentAction(modeLineComponent);
+                    if (modeLineComponent == SoulKeysModeLine.ComponentId.MODE
+                            || modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+                        toggleSoulKeysKeyboardLayout();
+                    } else {
+                        executeSoulKeysModeLineComponentAction(modeLineComponent);
+                    }
                 }
             } else if (modeLineComponent == SoulKeysModeLine.ComponentId.LANGUAGE) {
                 long pressedAt = mSoulKeysGlobePressStartedAtMs;
