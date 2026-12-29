@@ -23,6 +23,7 @@ public final class SoulKeysPreviewSettings {
         "soulkeys_preview_radius", "soulkeys_preview_padding", "soulkeys_preview_border_width",
         "soulkeys_preview_opacity", "soulkeys_preview_width", "soulkeys_preview_height",
         "soulkeys_preview_offset_x", "soulkeys_preview_offset_y",
+        "soulkeys_preview_size", "soulkeys_preview_duration",
         "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
         "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
         "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
@@ -30,7 +31,8 @@ public final class SoulKeysPreviewSettings {
         "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"
     };
     public static final String[] BOOLEAN_KEYS = {
-        "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible"
+        "soulkeys_preview_enabled", "soulkeys_preview_special_keys",
+        "soulkeys_preview_hold_visible"
     };
 
     private SoulKeysPreviewSettings() { }
@@ -78,7 +80,8 @@ public final class SoulKeysPreviewSettings {
     }
 
     public static boolean bool(SharedPreferences p, String key) {
-        boolean fallback = "soulkeys_preview_hold_visible".equals(key);
+        boolean fallback = "soulkeys_preview_hold_visible".equals(key)
+                || "soulkeys_preview_enabled".equals(key);
         if (p == null) return fallback;
         try { return p.getBoolean(key, fallback); }
         catch (RuntimeException ignored) { return fallback; }
@@ -91,6 +94,8 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_opacity".equals(key)) return 100;
         if ("soulkeys_preview_width".equals(key)) return 0;
         if ("soulkeys_preview_height".equals(key)) return 44;
+        if ("soulkeys_preview_size".equals(key)) return 26;
+        if ("soulkeys_preview_duration".equals(key)) return 180;
         if ("soulkeys_preview_max_duration".equals(key)) return 900;
         if ("soulkeys_preview_entry_duration".equals(key)) return 210;
         if ("soulkeys_preview_exit_duration".equals(key)) return 130;
@@ -173,6 +178,8 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_opacity".equals(key)) return clamp(value, 20, 100);
         if ("soulkeys_preview_width".equals(key)) return clamp(value, 0, 96);
         if ("soulkeys_preview_height".equals(key)) return clamp(value, 32, 72);
+        if ("soulkeys_preview_size".equals(key)) return clamp(value, 20, 34);
+        if ("soulkeys_preview_duration".equals(key)) return clamp(value, 120, 360);
         if ("soulkeys_preview_offset_x".equals(key)
                 || "soulkeys_preview_offset_y".equals(key)) return clamp(value, -48, 48);
         if ("soulkeys_preview_max_duration".equals(key)) return clamp(value, 200, 2000);
