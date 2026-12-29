@@ -8,6 +8,16 @@ final class SoulKeysKeycapGeometryTest {
     static void run() {
         check(SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT == 0.55f,
                 "live and preview key labels must use the same vertical baseline adjustment");
+        check(SoulKeysKeycapGeometry.globalLabelScale(80) == 0.8f
+                        && SoulKeysKeycapGeometry.globalLabelScale(100) == 1.0f
+                        && SoulKeysKeycapGeometry.globalLabelScale(120) == 1.2f,
+                "global label scale must cover the supported minimum, default and maximum");
+        check(SoulKeysKeycapGeometry.globalLabelScale(0) == 0.8f
+                        && SoulKeysKeycapGeometry.globalLabelScale(1000) == 1.2f,
+                "global label scale must safely clamp malformed values");
+        check(Math.abs(SoulKeysKeycapGeometry.labelScale(120, 150) - 1.8f) < 0.0001f
+                        && Math.abs(SoulKeysKeycapGeometry.labelScale(80, 60) - 0.48f) < 0.0001f,
+                "global and per-key label scales must compose independently");
         check(SoulKeysKeycapGeometry.contentInset(48.0f, 12.0f, 2.0f) == 12.0f,
                 "per-key padding must never consume more than one quarter of the visible cap");
         check(SoulKeysKeycapGeometry.contentInset(8.0f, 12.0f, 2.0f) == 2.0f,
