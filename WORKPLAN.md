@@ -3,21 +3,41 @@
 ## Active development target
 
 - Repository: `soulz3r/soulkeys`
-- Authorized working branch: `0.0.8.8` (created from `0.0.8.7`)
-- Tracked VERSION on this branch: `0.0.8.8` (development, not released)
+- Authorized working branch: `0.0.8.9` (keyboard customization audit)
+- Tracked VERSION on this branch: `0.0.8.9` (development, not released)
 - Latest published pre-release: `v0.0.8.6`
 - Public version ceiling: `0.1.0`
 - The prior `0.1.0-development` branch is inactive and must not be used unless the user explicitly changes direction again.
 - Do not modify or merge to `main`.
 - This is an internal development roadmap toward one stable public `0.1.0` release. Milestones do not require public version bumps.
 
-Development currently proceeds on `0.0.8.8`, created from `0.0.8.7`, following the user's latest direction. `0.0.8.7` remains the baseline/release candidate branch; `main` is untouched. The separate `0.1.0-development` branch remains inactive and untouched.
+Development currently proceeds on `0.0.8.9` for the full keyboard customization and runtime consistency audit. `main` and all release tags remain untouched. The separate `0.1.0-development` branch remains inactive and untouched.
 
 ## Product goal
 
 Deliver a complete, polished Android keyboard with a powerful editor-inspired mode-line, excellent Standard QWERTY, useful emoji/Unicode and clipboard systems, offline dictionary and word completion, a polished Settings experience, and deep customization. Standard and Terminal layouts should have feature parity wherever the feature makes sense.
 
 Quality is measured by working behavior, reliability, accessibility, privacy, test coverage, performance, and user acceptance. Do not inflate code volume to reach an arbitrary line count.
+
+## Active task — 0.0.8.9 whole-keyboard consistency and QA
+
+The user's complete request is authoritative: audit from the source/preparation stage through the real Android keyboard, make Settings and every preview accurately represent runtime output, cover realistic use and edge cases for every connected feature, fix confirmed defects, and test each layer. Do not stop after a visual-only change or claim perfection without evidence.
+
+### Ordered audit and implementation queue
+
+- [ ] **0.8.9-A — Establish source-of-truth and baseline.** Inventory all preparation inputs, generated Java substitutions, runtime renderers, key layouts, Settings pages, preview views, profile/backup paths, migration/default/reset behavior, docs and tests. Confirm branch/version identity and inspect current changes before edits. Build a feature-to-runtime matrix marking each item implemented, partial, missing or unverified.
+- [ ] **0.8.9-B — Canonical key geometry and keycap rendering.** Define and verify one consistent geometry contract for key bounds, keycap inset, fill, opacity, radius, shape, border, shadow, clipping, primary labels, secondary hints and padding. Check every key class and individual key; long labels, Unicode, icons, dead keys, action keys, modifiers, cursor keys, shifted symbols; portrait/landscape, compact/terminal/function/symbol layouts; narrow widths, small and large density, font scale, and theme changes. Prevent styles from shrinking hit targets or overflowing neighboring keys.
+- [ ] **0.8.9-C — Press states and animation behavior.** Trace down, hold, repeat, release, cancel, pointer handoff, multi-touch, key invalidation, layout/theme changes while active, animation replacement, off/reduced-motion, and destruction/recreation. Make per-key animation style/speed/intensity/effect color match the live key and the Settings preview. Bound glow/ripple to visible safe regions and avoid clipping, overdraw, stale animators, allocations per frame or unbounded work.
+- [ ] **0.8.9-D — Character/key-press popup sizing and placement.** Treat the popup as its own component, not as a miniature physical key. Derive automatic width from text plus configured surface padding, never from the pressed key's full width. Respect optional fixed width, height, content inset, font/weight, shape/radius, fill, border, shadow, opacity and colors without inflating the glyph or popup. Fit long printable/special labels. Verify above/center positions, fallback below/adjacent placement, offsets, left/right/top/bottom clamping, system bars, keyboard edge keys, landscape, large font scale and small screens. Settings/Motion Lab preview must reproduce the runtime's content and geometry or state clearly which environment-specific placement cannot be previewed.
+- [ ] **0.8.9-E — Full preview/runtime parity.** Compare the live keyboard renderer, theme/whole-keyboard preview, keypress animation preview, character popup preview and Motion Lab. Every shared setting must use the same normalized value, clamping, font metrics, geometry and color semantics. Do not let previews silently use unrelated hard-coded dimensions or placeholder styling.
+- [ ] **0.8.9-F — Controls, persistence and compatibility.** Audit every advertised customization control, option, slider, picker, preset, reset and individual-key selector. Verify defaults, limits, labels, inheritance precedence, validation, malformed/old values, profile create/duplicate/update/apply/delete, backup export/import, old backup migration and upgrade behavior. Confirm immediate runtime updates and no stale page-cache/rendered snapshots.
+- [ ] **0.8.9-G — Whole-keyboard integration.** Exercise all visible layouts and layers, modifiers, mode-line row, hints, key previews/popups, sound and haptics interactions, accessibility descriptions/touch targets, reduced motion, input-method lifecycle, orientation/window resize and theme switching. Audit performance and memory on repeated presses and rapid layout changes.
+- [ ] **0.8.9-H — Regression coverage and verification.** Add focused host-JVM tests for pure geometry/size/placement calculations, state transitions and normalization; prepared-source assertions for every generated contract; tests for persistence and migrations. Run syntax, source-structure, foundation, prepared-source and full Android build checks where execution is available. Record actual results. Physical device typing/visual acceptance remains a separate required gate; never infer it from source checks or CI.
+- [ ] **0.8.9-I — Final defect sweep and checkpoint.** Revisit the feature matrix, search for stale/duplicate constants and dead controls, inspect every changed path, check diff/module limits and version consistency, update docs/worklog/state, and leave explicit unresolved blockers rather than claiming zero issues without complete verification.
+
+### Acceptance contract
+
+A customization is complete only when its value is normalized, displayed correctly in Settings, persisted, restored, applied to the intended physical key/popup, compatible with all applicable keyboard layouts/orientations, safe at bounds, accessible, and covered by regression checks. For geometry, distinguish physical key dimensions from popup surface/content dimensions. If Android/device behavior cannot be verified in this environment, mark it unverified and provide the exact device scenario needed.
 
 ## Ordered roadmap
 
@@ -110,7 +130,7 @@ Quality is measured by working behavior, reliability, accessibility, privacy, te
 
 ## Execution rules
 
-- Work on `0.0.8.8` only unless the user explicitly authorizes another branch.
+- Work on `0.0.8.9` only unless the user explicitly authorizes another branch.
 - Do not wait for GitHub Actions before continuing independent work.
 - Use the local PC build/test workflow and the user's physical phone for device acceptance.
 - Do not build or provide APKs unless explicitly requested.
