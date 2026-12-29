@@ -264,7 +264,7 @@ if not all(marker in feedback_position_pages_source for marker in (
         '"LIVE POSITION PREVIEW"',
         'host.motionDemoKind = "soulkeys_preview_entry_animation"',
         "new SoulKeysMotionDemoView(host)",
-        "SoulKeysPreviewSettings.string(host.prefs, \"soulkeys_preview_entry_animation\")')):
+        "SoulKeysPreviewSettings.string(host.prefs, \"soulkeys_preview_entry_animation\")")):
     fail("Popup position Settings page must render a live motion preview.")
 for marker in (
         "PAGE_FEEDBACK_POSITION.equals(host.currentPage)",
