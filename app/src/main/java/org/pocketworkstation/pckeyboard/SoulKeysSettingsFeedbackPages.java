@@ -197,6 +197,14 @@ final class SoulKeysSettingsFeedbackPages {
         } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(page)) {
             host.addPageHeader(root, "Preview position & size",
                     "Move and resize the popup without changing keyboard key hitboxes.");
+            LinearLayout livePosition = host.section(root, "LIVE POSITION PREVIEW",
+                    "The sample uses the current popup dimensions, placement and offsets. Tap it to replay.");
+            host.motionDemoKind = "soulkeys_preview_entry_animation";
+            host.motionPreview = new SoulKeysMotionDemoView(host);
+            host.motionPreview.play(host.motionDemoKind,
+                    SoulKeysPreviewSettings.string(host.prefs, "soulkeys_preview_entry_animation"));
+            livePosition.addView(host.motionPreview, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(176)));
             LinearLayout position = host.section(root, "POSITION & SIZE",
                     "Positioning only moves the popup surface. It never changes key hitboxes.");
             host.addOptionTiles(position, "soulkeys_preview_position", "above_key",
