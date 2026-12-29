@@ -145,7 +145,6 @@ final class SoulKeysKeyboardPreviewModel {
         float sourceHeight = key == null ? fallbackHeightPx : key.height;
         float scale = SoulKeysKeycapGeometry.fitScale(sourceWidth, sourceHeight,
                 availableWidthPx, availableHeightPx);
-        if (scale <= 0.0f) scale = 1.0f;
         previewKeyScale = scale;
         previewKeyWidth = sourceWidth * scale;
         previewKeyHeight = sourceHeight * scale;
