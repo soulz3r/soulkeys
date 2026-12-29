@@ -113,9 +113,10 @@ final class SoulKeysSettingsKeyStylePages {
     void buildKeyClassEditor(LinearLayout root) {
         host.addPageHeader(root, "Key classes & individual keys",
                 "Class styles are shared defaults. Individual keys inherit from their physical class, then apply their own overrides.");
-        String selected = host.prefs.getString("soulkeys_key_class_editor_target", "letter");
-        if (!SoulKeysKeyStyleOverrides.CLASSES[classIndex(selected)].equals(selected)) {
-            selected = "letter";
+        String storedClass = host.prefs.getString("soulkeys_key_class_editor_target", "letter");
+        final String selected = SoulKeysKeyStyleOverrides.CLASSES[classIndex(storedClass)]
+                .equals(storedClass) ? storedClass : "letter";
+        if (!selected.equals(storedClass)) {
             host.prefs.edit().putString("soulkeys_key_class_editor_target", selected).apply();
         }
         LinearLayout classes = host.section(root, "KEY CLASS", "Select the type of key to customize.");
@@ -203,14 +204,13 @@ final class SoulKeysSettingsKeyStylePages {
 
         LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
                 "Individual-key controls are visible immediately with a sample key for the selected class. Choose a common key or enter any visible label. Use code:<primary key code> for icon-only keys or duplicate labels.");
-        String keyLabel = host.prefs.getString("soulkeys_key_override_target", null);
-        if (keyLabel == null || keyLabel.trim().isEmpty()) keyLabel = sampleKeyLabel(selected);
-        keyLabel = keyLabel.trim();
-        if (SoulKeysKeyIdentity.fromLabel(keyLabel).equals("key:unknown")) {
-            keyLabel = sampleKeyLabel(selected);
-        }
-        String inheritedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel);
-        if (inheritedKeyClass == null) inheritedKeyClass = selected;
+        String storedKeyLabel = host.prefs.getString("soulkeys_key_override_target", null);
+        String candidateKeyLabel = storedKeyLabel == null || storedKeyLabel.trim().isEmpty()
+                ? sampleKeyLabel(selected) : storedKeyLabel.trim();
+        final String keyLabel = SoulKeysKeyIdentity.fromLabel(candidateKeyLabel).equals("key:unknown")
+                ? sampleKeyLabel(selected) : candidateKeyLabel;
+        String resolvedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel);
+        final String inheritedKeyClass = resolvedKeyClass == null ? selected : resolvedKeyClass;
         EditText input = new EditText(host);
         input.setSingleLine(true);
         input.setTextSize(14);
