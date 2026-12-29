@@ -57,13 +57,12 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                 : SoulKeysInteractionMotion.evaluatePopupEntry(activeStyle, phase,
                         SoulKeysInteractionMotion.reusableFrame());
 
-        float movementIntensity = Math.max(0.0f, Math.min(200.0f,
-                host.settingsPreferences().getInt("soulkeys_preview_movement_intensity", 100))) / 100.0f;
-        float scaleIntensity = Math.max(0.0f, Math.min(150.0f,
-                host.settingsPreferences().getInt("soulkeys_preview_scale_intensity", 100))) / 100.0f;
-        String direction = host.settingsPreferences().getString(exiting
-                ? "soulkeys_preview_exit_direction"
-                : "soulkeys_preview_entry_direction", exiting ? "down" : "up");
+        float movementIntensity = SoulKeysPreviewSettings.integer(
+                host.settingsPreferences(), "soulkeys_preview_movement_intensity") / 100.0f;
+        float scaleIntensity = SoulKeysPreviewSettings.integer(
+                host.settingsPreferences(), "soulkeys_preview_scale_intensity") / 100.0f;
+        String direction = SoulKeysPreviewSettings.string(host.settingsPreferences(),
+                exiting ? "soulkeys_preview_exit_direction" : "soulkeys_preview_entry_direction");
         float remaining = exiting ? phase : 1.0f - phase;
         float directional = host.dp(14) * movementIntensity * remaining;
         float offsetX = frame.translateX * host.dp(1) * movementIntensity;
@@ -74,8 +73,10 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         else if ("right".equals(direction)) offsetX += (exiting ? 1.0f : -1.0f) * directional;
 
         android.content.SharedPreferences prefs = host.settingsPreferences();
-        String backgroundMode = prefs.getString("soulkeys_preview_background", "none");
-        String backgroundColor = prefs.getString("soulkeys_preview_background_color", "surface");
+        String backgroundMode = SoulKeysPreviewSettings.string(
+                prefs, "soulkeys_preview_background");
+        String backgroundColor = SoulKeysPreviewSettings.string(
+                prefs, "soulkeys_preview_background_color");
         int surfaceColor = "accent".equals(backgroundColor) ? accent
                 : ("key".equals(backgroundColor)
                         ? SoulKeysTheme.pressedBackground(theme) : SoulKeysTheme.background(theme));
@@ -85,38 +86,34 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                         "soulkeys_preview_background_custom_color", "#202C24"));
             } catch (IllegalArgumentException ignored) { }
         }
-        int opacity = Math.max(20, Math.min(100,
-                prefs.getInt("soulkeys_preview_opacity", 100)));
+        int opacity = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_opacity");
         int surfaceOpacity = "translucent".equals(backgroundMode)
                 ? Math.min(opacity, 65) : opacity;
         int textColor = accent;
-        String textMode = prefs.getString("soulkeys_preview_text_color", "accent");
+        String textMode = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_text_color");
         if ("key".equals(textMode)) {
             textColor = SoulKeysTheme.text(theme, SoulKeysSettingsActivity.FALLBACK_TEXT);
         } else if ("custom".equals(textMode)) {
             try {
-                textColor = Color.parseColor(prefs.getString(
-                        "soulkeys_preview_custom_text_color", "#B8E49B"));
+                textColor = Color.parseColor(SoulKeysPreviewSettings.string(
+                        prefs, "soulkeys_preview_custom_text_color"));
             } catch (IllegalArgumentException ignored) { }
         }
 
-        int configuredPopupWidth = Math.max(0, Math.min(96,
-                prefs.getInt("soulkeys_preview_width", 0)));
-        int configuredPopupHeight = Math.max(32, Math.min(72,
-                prefs.getInt("soulkeys_preview_height", 44)));
-        int configuredPopupPadding = Math.max(0, Math.min(16,
-                prefs.getInt("soulkeys_preview_padding", 5)));
-        String font = prefs.getString("soulkeys_preview_font", "system");
+        int configuredPopupWidth = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_width");
+        int configuredPopupHeight = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_height");
+        int configuredPopupPadding = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_padding");
+        String font = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_font");
         String family = "monospace".equals(font) ? "monospace"
                 : ("serif".equals(font) ? "serif" : "sans-serif");
-        String weight = prefs.getString("soulkeys_preview_weight", "medium");
+        String weight = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_weight");
         paint.setStyle(Paint.Style.FILL);
         paint.setTypeface(android.graphics.Typeface.create(family,
                 "regular".equals(weight) ? android.graphics.Typeface.NORMAL
                         : android.graphics.Typeface.BOLD));
         paint.setTextAlign(Paint.Align.CENTER);
-        float configuredTextSize = host.sp(Math.max(20, Math.min(34,
-                prefs.getInt("soulkeys_preview_size", 26))));
+        float configuredTextSize = host.sp(
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_size"));
         paint.setTextSize(configuredTextSize);
         Paint.FontMetrics configuredMetrics = paint.getFontMetrics();
         SoulKeysPopupGeometry.Size popupSize = SoulKeysPopupGeometry.resolveSize(
@@ -133,17 +130,14 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         float centerY = host.dp(22) + popupHeight * 0.5f + offsetY;
         float scaleX = 1.0f + (frame.scaleX - 1.0f) * scaleIntensity;
         float scaleY = 1.0f + (frame.scaleY - 1.0f) * scaleIntensity;
-        float radius = host.dp(Math.max(0, Math.min(24,
-                prefs.getInt("soulkeys_preview_radius", 8))));
-        String shape = prefs.getString("soulkeys_preview_shape", "rounded");
+        String shape = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_shape");
+        float radius = host.dp(SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_radius"));
         if ("pill".equals(shape)) radius = popupHeight * 0.5f;
         else if ("square".equals(shape)) radius = 0.0f;
         else if ("keycap".equals(shape)) radius = host.dp(5);
         radius = Math.min(radius, Math.min(popupWidth, popupHeight) * 0.5f);
-        int shadow = Math.max(0, Math.min(12,
-                prefs.getInt("soulkeys_preview_shadow", 0)));
-        int border = Math.max(0, Math.min(3,
-                prefs.getInt("soulkeys_preview_border_width", 0)));
+        int shadow = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_shadow");
+        int border = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_border_width");
 
         canvas.save();
         canvas.translate(centerX, centerY);
