@@ -177,6 +177,22 @@ foundation_test_source = (
 ).read_text(encoding="utf-8")
 if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
     sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
+if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" in key_style_pages_source:
+    sys.exit("Key customization controls must not be displaced by the pinned full-keyboard preview.")
+for marker in (
+        'getString("soulkeys_key_override_target", "q")',
+        'commonKeys = {"q", "a", "Enter", "Space", "Tab", "Shift"}',
+        '"KEY CLASS"',
+        '"INDIVIDUAL KEY OVERRIDE"',
+        '"Load individual key settings"',
+        '"LIVE KEYPRESS PREVIEW"',
+        "host.motionPreview.playKeyStyle(selected, keyLabel)"):
+    if marker not in key_style_pages_source:
+        sys.exit("Key customization controls are not immediately discoverable: " + marker)
+if not (key_style_pages_source.find('"KEY CLASS"')
+        < key_style_pages_source.find('"INDIVIDUAL KEY OVERRIDE"')
+        < key_style_pages_source.find('"LIVE KEYPRESS PREVIEW"')):
+    sys.exit("Key-class, individual-key and live-preview sections must render in a stable order.")
 for marker in (
         "PAGE_APPEARANCE_CLASSES",
         "buildKeyClassEditor(root)",
