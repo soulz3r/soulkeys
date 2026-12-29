@@ -65,8 +65,17 @@ for marker in (
         "keyContentBounds.width()",
         "keyContentBounds.height()",
         "soulKeyStyle.labelScale"):
+    pass
     if marker not in live_label_source:
         fail("Live key legends are not fitted to their actual content bounds: " + marker)
+
+for marker in (
+        'final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale") / 100.0f))',
+        "mLabelTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f",
+        "mKeyTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f",
+        "mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale"):
+    if marker not in live_label_source:
+        fail("Live keyboard must apply global label scale to labels and hints: " + marker)
 
 for source_name, source in (
         ("full keyboard Settings preview", full_preview_source),
@@ -173,6 +182,8 @@ for marker in (
 for marker in (
         "keyboardModel.keyTextSizePx()",
         "keyboardModel.previewKeyScale()",
+        "float globalLabelScale = Math.max(0.80f, Math.min(1.20f,",
+        "* globalLabelScale * (compactLegend ? 0.75f : 1.0f)",
         "keyStyle.paddingX * geometryScale",
         "keyStyle.radius * geometryScale",
         "host.dp(keyStyle.borderWidth) * geometryScale",
