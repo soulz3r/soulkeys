@@ -174,9 +174,27 @@ public final class SoulKeysKeyStyleOverrides {
         public Style resolve(String keyClass, String keyLabel) {
             String role = SoulKeysKeyIdentity.classForLabel(keyLabel);
             if (role == null) role = contains(CLASSES, keyClass) ? keyClass : "letter";
-            JSONObject keyValues = keyLabel == null || keyLabel.trim().isEmpty()
-                    ? null : keyOverrides.optJSONObject(keyId(keyLabel.trim()));
-            return resolveValues(role, keyValues);
+            JSONObject keyValues = new JSONObject();
+            String printableLabel = keyLabel == null ? null : keyLabel.trim();
+            Integer primaryCode = null;
+            if (printableLabel != null && printableLabel.startsWith("code:")) {
+                try {
+                    primaryCode = Integer.valueOf(printableLabel.substring(5).trim());
+                    printableLabel = SoulKeysKeyIdentity.labelForCode(primaryCode.intValue());
+                } catch (NumberFormatException ignored) {
+                    printableLabel = null;
+                }
+            }
+            if (printableLabel != null && !printableLabel.isEmpty()) {
+                mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(printableLabel)));
+            }
+            if (primaryCode != null) {
+                mergeOverrideValues(keyValues,
+                        keyOverrides.optJSONObject(SoulKeysKeyIdentity.fromCode(primaryCode.intValue())));
+            } else if (keyLabel != null && keyLabel.startsWith("code:")) {
+                mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(keyLabel.trim())));
+            }
+            return resolveValues(role, keyValues.length() == 0 ? null : keyValues);
         }
 
         private Style resolveValues(String role, JSONObject keyValues) {
