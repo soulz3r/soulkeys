@@ -434,7 +434,7 @@ for marker in (
     "soulKeyStyle.borderWidth",
     "soulKeyStyle.labelColor",
     'final boolean soulPrimaryLabelsVisible = SoulKeysKeyboardSettings.bool(soulPrefs, "soulkeys_key_labels_visible")',
-    "paint.setAlpha(soulPrimaryLabelsVisible",
+    "soulPrimaryLabelsVisible ? soulKeyStyle.labelOpacity : 0",
     'SoulKeysKeyboardSettings.bool(soulHintPrefs, "soulkeys_hint_visible")',
     "SoulKeysKeycapGeometry.textScale(",
     "soulFittedLabelSize",
