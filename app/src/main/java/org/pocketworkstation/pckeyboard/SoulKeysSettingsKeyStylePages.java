@@ -198,9 +198,13 @@ final class SoulKeysSettingsKeyStylePages {
         addPressAnimationControls(classStyle, selected, null, selected);
 
         LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
-                "Individual-key controls are visible immediately for Q. Choose a common key or enter any visible label. Use code:<primary key code> for icon-only keys or duplicate labels.");
-        String keyLabel = host.prefs.getString("soulkeys_key_override_target", "q").trim();
-        if (SoulKeysKeyIdentity.fromLabel(keyLabel).equals("key:unknown")) keyLabel = "q";
+                "Individual-key controls are visible immediately with a sample key for the selected class. Choose a common key or enter any visible label. Use code:<primary key code> for icon-only keys or duplicate labels.");
+        String keyLabel = host.prefs.getString("soulkeys_key_override_target", null);
+        if (keyLabel == null || keyLabel.trim().isEmpty()) keyLabel = sampleKeyLabel(selected);
+        keyLabel = keyLabel.trim();
+        if (SoulKeysKeyIdentity.fromLabel(keyLabel).equals("key:unknown")) {
+            keyLabel = sampleKeyLabel(selected);
+        }
         String inheritedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel);
         if (inheritedKeyClass == null) inheritedKeyClass = selected;
         EditText input = new EditText(host);
@@ -389,6 +393,15 @@ final class SoulKeysSettingsKeyStylePages {
                         "pressCustomColor", "#B8E49B");
         addOverrideColor(section, keyClass, keyLabel, "pressCustomColor",
                 "Custom keypress effect color", customColorFallback);
+    }
+
+    private String sampleKeyLabel(String keyClass) {
+        if ("symbol".equals(keyClass)) return "@";
+        if ("modifier".equals(keyClass)) return "Shift";
+        if ("space".equals(keyClass)) return "Space";
+        if ("action".equals(keyClass)) return "Enter";
+        if ("utility".equals(keyClass)) return "Tab";
+        return "q";
     }
 
     private int classIndex(String id) {
