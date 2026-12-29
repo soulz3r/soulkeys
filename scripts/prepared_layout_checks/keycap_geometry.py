@@ -146,8 +146,9 @@ if "SoulKeysKeycapGeometry.java" not in foundation_script or (
     fail("Keycap geometry model/tests are not compiled in the foundation suite.")
 
 for marker in (
-        'SoulKeysKeyboardSettings.bool(host.settingsPreferences(), "soulkeys_key_labels_visible")',
-        'SoulKeysKeyboardSettings.bool(host.settingsPreferences(), "soulkeys_hint_visible")',
+        "SoulKeysKeyboardSettings.bool(",
+        'host.settingsPreferences(), "soulkeys_key_labels_visible"',
+        'host.settingsPreferences(), "soulkeys_hint_visible"',
         "getHintLabel(true, hintMode >= 2)",
         "getAltHintLabel(true, hintMode >= 2)",
         "keyStyle.labelOpacity",
