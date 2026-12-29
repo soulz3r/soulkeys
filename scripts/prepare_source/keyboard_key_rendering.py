@@ -60,7 +60,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        final SoulKeysKeyStyleOverrides.Snapshot soulKeyStyleSnapshot = SoulKeysKeyStyleOverrides.snapshot(soulPrefs);\n"
         + "        final boolean soulPrimaryLabelsVisible = SoulKeysKeyboardSettings.bool(soulPrefs, \"soulkeys_key_labels_visible\");\n"
         + "        paintHint.setColor(soulHintColor);\n"
-        + "        paintHint.setAlpha(SoulKeysKeyboardSettings.bool(soulHintPrefs, \"soulkeys_hint_visible\") ? Math.round(soulHintOpacity * 2.55f) : 0);\n"
+        + "        paintHint.setAlpha(255);\n"
         + "        String soulHintFont = SoulKeysKeyboardSettings.string(soulHintPrefs, \"soulkeys_hint_font\");\n"
         + "        String soulHintFamily = \"monospace\".equals(soulHintFont) ? \"monospace\" : (\"serif\".equals(soulHintFont) ? \"serif\" : \"sans-serif\");\n"
         + "        paintHint.setTypeface(Typeface.create(soulHintFamily, Typeface.NORMAL));\n"
