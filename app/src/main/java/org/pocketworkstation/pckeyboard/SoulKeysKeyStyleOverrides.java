@@ -147,14 +147,28 @@ public final class SoulKeysKeyStyleOverrides {
 
         public Style resolve(Keyboard.Key key) {
             String role = classify(key);
-            String codeId = keyCodeId(key);
-            JSONObject keyValues = codeId == null ? null : keyOverrides.optJSONObject(codeId);
-            if (keyValues == null) keyValues = keyOverrides.optJSONObject(keyId(key));
-            if (keyValues == null && key != null && key.shiftLabel != null
+            JSONObject keyValues = new JSONObject();
+            if (key != null && key.shiftLabel != null
                     && !key.shiftLabel.toString().trim().isEmpty()) {
-                keyValues = keyOverrides.optJSONObject(keyId(key.shiftLabel.toString()));
+                mergeOverrideValues(keyValues,
+                        keyOverrides.optJSONObject(keyId(key.shiftLabel.toString())));
             }
-            return resolveValues(role, keyValues);
+            mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(key)));
+            String codeId = keyCodeId(key);
+            if (codeId != null) {
+                mergeOverrideValues(keyValues, keyOverrides.optJSONObject(codeId));
+            }
+            return resolveValues(role, keyValues.length() == 0 ? null : keyValues);
+        }
+
+        private void mergeOverrideValues(JSONObject destination, JSONObject source) {
+            if (destination == null || source == null) return;
+            Iterator<String> fields = source.keys();
+            while (fields.hasNext()) {
+                String field = fields.next();
+                try { destination.put(field, source.opt(field)); }
+                catch (JSONException ignored) { }
+            }
         }
 
         public Style resolve(String keyClass, String keyLabel) {
