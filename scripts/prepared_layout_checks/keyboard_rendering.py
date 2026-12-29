@@ -305,6 +305,28 @@ if ('color_anchor = """            paint.setAlpha(soulPrimaryLabelsVisible'
         in mode_line_prepare_source):
     sys.exit("Mode-line preparation must use the cached primary-label visibility value.")
 
+appearance_prepare_path = base / "scripts/prepare_source/keyboard_appearance.py"
+appearance_prepare_source = appearance_prepare_path.read_text(encoding="utf-8")
+prepare_entry_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
+keyboard_view_prepare_source = (
+    base / "scripts/prepare_source/keyboard_view.py"
+).read_text(encoding="utf-8")
+for marker in (
+        'paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);',
+        "SoulKeysKeycapGeometry.radius(",
+        "SoulKeysKeycapGeometry.contentInset("):
+    if marker not in appearance_prepare_source:
+        sys.exit("Appearance transformation is disconnected from the transformed key renderer: " + marker)
+if "legacy global key radius" in appearance_prepare_source:
+    sys.exit("Appearance transformation still expects the removed legacy keyCapRadius declaration.")
+if 'paint.setColor(key.isCursor ? mKeyCursorColor : mKeyTextColor);' in appearance_prepare_source:
+    sys.exit("Appearance transformation still targets the pre-key-style renderer label color line.")
+if prepare_entry_source.find("prepare_keyboard_view(work / \"java\")") > prepare_entry_source.find(
+        "prepare_keyboard_appearance(work / \"java\")"):
+    sys.exit("Keyboard appearance overlay must run after the key renderer and popup transformations.")
+if "prepare_keyboard_base_view(java_dir)" not in keyboard_view_prepare_source:
+    sys.exit("Keyboard view preparation must run its base-view renderer before appearance overlays.")
+
 for marker in (
     "import android.view.animation.LinearInterpolator;",
     "SoulKeysKeyStyleOverrides.snapshot(soulPrefs)",
@@ -317,11 +339,15 @@ for marker in (
     "soulKeyStyle.pressColor",
     "SoulKeysInteractionMotion.isAnimationEnabled(style,",
     "soulKeyDrawRadius",
+    "SoulKeysKeycapGeometry.radius(",
+    "SoulKeysKeycapGeometry.contentInset(",
     "soulKeyStyle.borderWidth",
     "soulKeyStyle.labelColor",
-    'final boolean soulPrimaryLabelsVisible = soulPrefs.getBoolean("soulkeys_key_labels_visible", true)',
+    'final boolean soulPrimaryLabelsVisible = SoulKeysKeyboardSettings.bool(soulPrefs, "soulkeys_key_labels_visible")',
     "paint.setAlpha(soulPrimaryLabelsVisible",
-    'soulPrefs.getBoolean("soulkeys_hint_visible", true)',
+    'SoulKeysKeyboardSettings.bool(soulHintPrefs, "soulkeys_hint_visible")',
+    "SoulKeysKeycapGeometry.textScale(",
+    "soulFittedLabelSize",
     "soulKeyStyle.fillOpacity",
     "soulKeyStyle.paddingX",
     "canvas.clipPath(keyContentClip)",
@@ -340,6 +366,8 @@ for marker in (
     if marker not in view_source:
         sys.exit("Live keyboard customization/motion integration is missing: " + marker)
 
+if "keyCapRadius" in view_source:
+    sys.exit("Prepared keyboard renderer retained the legacy, unbounded key radius.")
 preview_renderer_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
 if not preview_renderer_path.is_file():
     sys.exit("Missing the live-keypress Settings preview renderer.")
