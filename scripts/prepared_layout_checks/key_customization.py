@@ -115,11 +115,13 @@ for marker in (
         sys.exit("Individual-key class inference or sample selection is incomplete: " + marker)
 
 for marker in (
-        "PAGE_APPEARANCE_CLASSES.equals(requestedPage)",
-        "PAGE_APPEARANCE_CLASSES.equals(page)",
+        "isAppearancePage(requestedPage)",
+        "isAppearancePage(page)",
         "buildAppearanceDetail(root, page);"):
     if marker not in activity_source:
         sys.exit("Key customization Settings navigation is missing: " + marker)
+if "SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)" not in appearance_pages_source:
+    sys.exit("Appearance registry is missing the key-class overview destination.")
 if "new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);" not in appearance_pages_source:
     sys.exit("Appearance page does not render the key-class customization editor.")
 for marker in (
