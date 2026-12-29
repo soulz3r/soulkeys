@@ -201,14 +201,14 @@ public final class SoulKeysKeyStyleOverrides {
                 borderWidth = integer(layer, "borderWidth", borderWidth, 0, 4);
                 borderMode = string(layer, "borderColor", borderMode,
                         "theme", "accent", "muted", "custom");
-                customBorder = string(layer, "borderCustomColor", customBorder, null);
+                customBorder = string(layer, "borderCustomColor", customBorder);
                 borderColor = resolveColor(borderMode, customBorder, theme,
                         SoulKeysTheme.functionBackground(theme));
                 shadow = integer(layer, "shadow", shadow, 0, 12);
                 labelScale = integer(layer, "labelScale", labelScale, 60, 150);
                 labelColorMode = string(layer, "labelColor",
                         labelColorMode, "theme", "accent", "muted", "custom");
-                customLabel = string(layer, "labelCustomColor", customLabel, null);
+                customLabel = string(layer, "labelCustomColor", customLabel);
                 labelColor = resolveLabelColor(labelColorMode, customLabel);
                 labelWeight = string(layer, "labelWeight", labelWeight,
                         "regular", "medium", "bold");
@@ -226,7 +226,7 @@ public final class SoulKeysKeyStyleOverrides {
                 pressSpeed = integer(layer, "pressSpeed", pressSpeed, 50, 200);
                 pressColorMode = string(layer, "pressColor", pressColorMode,
                         "accent", "muted", "custom");
-                pressCustomColor = string(layer, "pressCustomColor", pressCustomColor, null);
+                pressCustomColor = string(layer, "pressCustomColor", pressCustomColor);
             }
             pressColor = resolveColor(pressColorMode, pressCustomColor, theme,
                     SoulKeysTheme.accent(theme));
