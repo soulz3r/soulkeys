@@ -9,20 +9,20 @@ geometry_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard" / "SoulKeysPopupGeometry.java"
 ).read_text(encoding="utf-8")
 popup_renderer_source = (
-    JAVA_SOURCE / "SoulKeysMotionInteractionRenderer.java"
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard" / "SoulKeysMotionInteractionRenderer.java"
 ).read_text(encoding="utf-8")
 popup_view_source = (
-    JAVA_SOURCE / "SoulKeysMotionDemoView.java"
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard" / "SoulKeysMotionDemoView.java"
 ).read_text(encoding="utf-8")
 popup_test_source = (
-    ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometryTest.java"
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometryTest.java"
 ).read_text(encoding="utf-8")
 foundation_source = (
-    ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
 ).read_text(encoding="utf-8")
-foundation_script = (ROOT / "scripts/test-foundation.sh").read_text(encoding="utf-8")
+foundation_script = (base / "scripts/test-foundation.sh").read_text(encoding="utf-8")
 popup_layout_source = (
-    ROOT / "app/src/main/res/layout/key_preview.xml"
+    base / "app/src/main/res/layout/key_preview.xml"
 ).read_text(encoding="utf-8")
 
 if "key.width +" in popup_source or "Math.max(mPreviewText.getMeasuredWidth(), key.width" in popup_source:
