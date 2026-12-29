@@ -90,6 +90,13 @@ for marker in (
         "finiteNonNegative("):
     if marker not in geometry_source:
         fail("Shared keycap geometry is missing a safe bound: " + marker)
+if "LABEL_VERTICAL_ADJUSTMENT = 0.55f" not in geometry_source:
+    fail("Key drawing and Settings previews must share one label baseline adjustment.")
+for marker in (
+        "SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT",
+        "soulKeyLabelOffsetY * soulDensity"):
+    if marker not in live_key_source:
+        fail("The live key renderer is missing shared baseline positioning: " + marker)
 
 for marker in (
         "per-key padding must never consume more than one quarter",
@@ -125,7 +132,8 @@ for marker in (
         "SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT",
         'paint.getTextBounds("H", 0, 1, labelHeightBounds)',
         "host.dp(hintOffsetY)",
-        "SoulKeysTheme.withOpacity(surface, keyStyle.fillOpacity)"):
+        "SoulKeysTheme.withOpacity(surface, keyStyle.fillOpacity)",
+        'paint.getTextBounds("H", 0, 1, hintBounds)'):
     if marker not in full_preview_source:
         fail("Full keyboard preview must use live keyboard text metrics and alpha rules: " + marker)
 
@@ -168,7 +176,10 @@ for marker in (
         "intensity * density * geometryScale",
         "compactLegend ? 0.75f : 1.0f",
         "SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT",
-        "SoulKeysKeyboardPreviewModel.previewLabel(previewClass, keyLabel)"):
+        "SoulKeysKeyboardPreviewModel.previewLabel(previewClass, keyLabel)",
+        "float spread = (frame.glow * 2.4f + frame.ripple * 3.2f",
+        "intensity * density * geometryScale",
+        "labelBaseline = fittedLabelHeight"):
     if marker not in press_preview_source:
         fail("Press preview must use the live key typography and scaled geometry: " + marker)
 
