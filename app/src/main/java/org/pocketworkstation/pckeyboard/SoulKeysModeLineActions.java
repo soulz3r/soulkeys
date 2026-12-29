@@ -53,7 +53,7 @@ public final class SoulKeysModeLineActions {
             return Action.OPEN_HOME;
         case MODE:
         case ENGINE:
-            return Action.SWITCH_EDITOR_ENGINE;
+
         case STATUS:
         case SELECTION:
         case SEARCH:
