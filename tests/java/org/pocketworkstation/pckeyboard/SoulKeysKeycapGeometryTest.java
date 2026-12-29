@@ -38,5 +38,19 @@ final class SoulKeysKeycapGeometryTest {
         check(SoulKeysKeycapGeometry.textScale(40.0f, 30.0f,
                 Float.NaN, Float.POSITIVE_INFINITY) == 1.0f,
                 "invalid measured text metrics must fall back without NaN propagation");
+        check(SoulKeysKeycapGeometry.fitScale(80.0f, 60.0f,
+                100.0f, 90.0f) == 1.0f,
+                "real key dimensions must not be enlarged in the preview");
+        check(Math.abs(SoulKeysKeycapGeometry.fitScale(240.0f, 60.0f,
+                120.0f, 90.0f) - 0.5f) < 0.0001f,
+                "wide spacebar previews must preserve the real aspect ratio when fitted");
+        check(Math.abs(SoulKeysKeycapGeometry.fitScale(60.0f, 180.0f,
+                100.0f, 45.0f) - 0.25f) < 0.0001f,
+                "tall utility keys must fit the actual preview viewport without distortion");
+        check(SoulKeysKeycapGeometry.fitScale(0.0f, 60.0f,
+                100.0f, 90.0f) == 0.0f
+                && SoulKeysKeycapGeometry.fitScale(60.0f, 60.0f,
+                        Float.NaN, 90.0f) == 0.0f,
+                "invalid preview viewports or key dimensions must produce a safe empty fit");
     }
 }
