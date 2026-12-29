@@ -330,6 +330,17 @@ for marker in (
         'previewInt("soulkeys_hint_opacity", 75)'):
     if marker not in theme_preview_source:
         sys.exit("Keyboard layout preview is missing a visibility/opacity setting: " + marker)
+if ("host.dp(borderWidth)" in theme_preview_source
+        or "float border = host.dp(borderWidth);" in theme_preview_source):
+    sys.exit("Keyboard layout preview must resolve border width from the selected key style.")
+if "float outlineWidth = host.dp(keyStyle.borderWidth);" not in theme_preview_source:
+    sys.exit("Keyboard layout preview must render each key's configured border width.")
+for nullable_varargs in (
+        'string(layer, "borderCustomColor", customBorder, null)',
+        'string(layer, "labelCustomColor", customLabel, null)',
+        'string(layer, "pressCustomColor", pressCustomColor, null)'):
+    if nullable_varargs in key_style_source:
+        sys.exit("Key style parsing must not pass null as a varargs array: " + nullable_varargs)
 motion_interaction_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionInteractionRenderer.java"
 ).read_text(encoding="utf-8")
