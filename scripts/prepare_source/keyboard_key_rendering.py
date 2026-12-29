@@ -13,10 +13,10 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        // Read hint controls once per keyboard redraw.\n"
         + "        final SharedPreferences soulHintPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulHintDensity = getResources().getDisplayMetrics().density;\n"
-        + "        final float soulHintScale = Math.max(0.60f, Math.min(1.40f, soulHintPrefs.getInt(\"soulkeys_hint_scale\", 100) / 100.0f));\n"
-        + "        final int soulHintOpacity = Math.max(10, Math.min(100, soulHintPrefs.getInt(\"soulkeys_hint_opacity\", 75)));\n"
-        + "        final int soulHintOffsetX = Math.max(-12, Math.min(12, soulHintPrefs.getInt(\"soulkeys_hint_offset_x\", 0)));\n"
-        + "        final int soulHintOffsetY = Math.max(-12, Math.min(12, soulHintPrefs.getInt(\"soulkeys_hint_offset_y\", 0)));\n"
+        + "        final float soulHintScale = Math.max(0.60f, Math.min(1.40f, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_scale\") / 100.0f));\n"
+        + "        final int soulHintOpacity = Math.max(10, Math.min(100, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_opacity\")));\n"
+        + "        final int soulHintOffsetX = Math.max(-12, Math.min(12, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_offset_x\")));\n"
+        + "        final int soulHintOffsetY = Math.max(-12, Math.min(12, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_offset_y\")));\n"
         + "        final int hintEdgeInset = Math.round((10.0f + soulHintOffsetX) * soulHintDensity);\n",
     )
 
@@ -48,18 +48,17 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        // Read visual preferences once per redraw, never once per key.\n"
         + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
-        + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, soulPrefs.getInt(\"soulkeys_key_label_scale\", 100) / 100.0f));\n"
-        + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, soulPrefs.getInt(\"soulkeys_function_key_tint\", 100))) / 100.0f;\n"
-        + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
-        + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
-        + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
+        + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_function_key_tint\"))) / 100.0f;\n"
+        + "        final float keyCapInset = soulDensity * Math.max(0, Math.min(6, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_gap\"))) * 0.5f;\n"
+        + "        String soulTheme = \"phosphor\";\n"
+        + "        try { String configuredSoulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\"); if (SoulKeysTheme.isValid(configuredSoulTheme)) soulTheme = configuredSoulTheme; } catch (RuntimeException ignored) { }\n"
         + "        canvas.drawColor(SoulKeysTheme.keyboardBackground(soulTheme));\n"
         + "        final int soulTextColor = SoulKeysTheme.text(soulTheme, mKeyTextColor);\n"
         + "        final int soulHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);\n"
         + "        final int soulAccentColor = SoulKeysTheme.accent(soulTheme);\n"
         + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
         + "        final SoulKeysKeyStyleOverrides.Snapshot soulKeyStyleSnapshot = SoulKeysKeyStyleOverrides.snapshot(soulPrefs);\n"
-        + "        final boolean soulPrimaryLabelsVisible = soulPrefs.getBoolean(\"soulkeys_key_labels_visible\", true);\n"
+        + "        final boolean soulPrimaryLabelsVisible = SoulKeysKeyboardSettings.bool(soulPrefs, \"soulkeys_key_labels_visible\");\n"
         + "        paintHint.setColor(soulHintColor);\n"
         + "        paintHint.setAlpha(soulPrefs.getBoolean(\"soulkeys_hint_visible\", true) ? Math.round(soulHintOpacity * 2.55f) : 0);\n"
         + "        String soulHintFont = soulHintPrefs.getString(\"soulkeys_hint_font\", \"system\");\n"
@@ -264,7 +263,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
          "labelSize = (int)(mKeyTextSize * mLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
-         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale);", 2),
+         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulKeyStyle.labelScale / 100.0f * soulHintScale);", 2),
     )
     for old_label, new_label, expected_count in label_scales:
         if base_text.count(old_label) != expected_count:
