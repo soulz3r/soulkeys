@@ -2,6 +2,9 @@
 
 from .common import *
 
+def fail(message: str) -> None:
+    sys.exit(message)
+
 live_key_source = (
     base / "scripts/prepare_source/keyboard_appearance.py"
 ).read_text(encoding="utf-8")
