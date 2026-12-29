@@ -434,6 +434,7 @@ required_foundation_sources = {
     "SoulKeysEmacsLineNavigation.java",
     "SoulKeysGuideScenarioCatalog.java",
     "SoulKeysTestSupport.java",
+    "SoulKeysPopupGeometryTest.java",
     "SoulKeysGuidePracticeTest.java",
     "SoulKeysConfigurationTest.java",
     "SoulKeysEditorOperationsTest.java",
