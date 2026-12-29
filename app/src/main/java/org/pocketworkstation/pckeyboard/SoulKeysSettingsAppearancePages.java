@@ -439,7 +439,7 @@ final class SoulKeysSettingsAppearancePages {
                     10, 100, 100, "%");
             host.addSlider(typography, "Vertical label position", "soulkeys_key_label_offset_y",
                     -10, 10, 0, " dp");
-        } else {
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS.equals(page)) {
             host.addPageHeader(root, "Shift & alternate hints",
                     "Control the small secondary legends shown in key corners.");
             addAppearancePreview(root);
@@ -469,6 +469,13 @@ final class SoulKeysSettingsAppearancePages {
                     -12, 12, 0, " dp");
             host.addSlider(hints, "Vertical position", "soulkeys_hint_offset_y",
                     -12, 12, 0, " dp");
+        } else {
+            host.addPageHeader(root, "Appearance page unavailable",
+                    "This destination is not registered with an Appearance page builder.");
+            LinearLayout diagnostic = host.section(root, "PAGE DIAGNOSTIC",
+                    "An unrecognized page ID must never silently render an empty settings screen.");
+            diagnostic.addView(host.text("Destination: " + String.valueOf(page),
+                    12, host.textColor()));
         }
         host.addResetButton(root, page);
     }

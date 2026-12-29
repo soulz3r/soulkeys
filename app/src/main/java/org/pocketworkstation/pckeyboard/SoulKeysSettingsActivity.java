@@ -817,6 +817,12 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_KEYBOARD_SIZE.equals(page) || PAGE_KEYBOARD_REPEAT.equals(page)
                 || PAGE_KEYBOARD_TEST.equals(page) || PAGE_KEYBOARD_GUIDES.equals(page)) {
             buildKeyboardDetail(root, page);
+        } else if (PAGE_APPEARANCE_CLASS_STYLES.equals(page)) {
+            Log.i(TAG, "Rendering key-class appearance editor");
+            settingsKeyStylePages.buildKeyClassEditor(root);
+        } else if (PAGE_APPEARANCE_INDIVIDUAL.equals(page)) {
+            Log.i(TAG, "Rendering individual-key appearance editor");
+            settingsKeyStylePages.buildIndividualKeyEditor(root);
         } else if (isAppearancePage(page)) {
             if (PAGE_APPEARANCE.equals(page)) buildAppearance(root);
             else buildAppearanceDetail(root, page);

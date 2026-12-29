@@ -28,12 +28,34 @@ if "|| isAppearancePage(requestedPage)" not in activity_source:
     sys.exit("The Settings router whitelist must accept every registered Appearance page.")
 if "} else if (isAppearancePage(page)) {" not in activity_source:
     sys.exit("All Appearance destinations must dispatch through the same page registry.")
+class_route = activity_source.find(
+    "} else if (PAGE_APPEARANCE_CLASS_STYLES.equals(page)) {")
+individual_route = activity_source.find(
+    "} else if (PAGE_APPEARANCE_INDIVIDUAL.equals(page)) {")
+appearance_fallback = activity_source.find("} else if (isAppearancePage(page)) {")
+if min(class_route, individual_route, appearance_fallback) < 0 or not (
+        class_route < appearance_fallback and individual_route < appearance_fallback):
+    sys.exit("Key-class and individual-key editors must have first-class direct routes.")
+for marker in (
+        "settingsKeyStylePages.buildKeyClassEditor(root)",
+        "settingsKeyStylePages.buildIndividualKeyEditor(root)",
+        'Log.i(TAG, "Rendering key-class appearance editor")',
+        'Log.i(TAG, "Rendering individual-key appearance editor")'):
+    if marker not in activity_source:
+        sys.exit("Direct Appearance editor route is missing its owner or runtime trace: " + marker)
+
 for page_id in (
         "PAGE_APPEARANCE_CLASS_STYLES",
         "PAGE_APPEARANCE_INDIVIDUAL"):
     if page_id + ".equals(page)" not in appearance_source:
         sys.exit("Appearance registry does not include the editor destination: " + page_id)
 
+for marker in (
+        'else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS.equals(page))',
+        '"Appearance page unavailable"',
+        '"Destination: " + String.valueOf(page)'):
+    if marker not in appearance_source:
+        sys.exit("Appearance page dispatch must show a diagnostic for unregistered IDs: " + marker)
 key_style_pages_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyStylePages.java"
 ).read_text(encoding="utf-8")
