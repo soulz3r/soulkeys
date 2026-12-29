@@ -297,6 +297,14 @@ for callback in ("mSoulKeysSoftInputAdapter.onPress(", "mSoulKeysSoftInputAdapte
 
 
 # SoulKeys 0.0.8.9 must transform the prepared renderer, not only Settings demos.
+mode_line_prepare_path = base / "scripts/prepare_source/mode_line_renderer.py"
+mode_line_prepare_source = mode_line_prepare_path.read_text(encoding="utf-8")
+if ('color_anchor = """            paint.setAlpha(soulPrimaryLabelsVisible'
+        not in mode_line_prepare_source or
+        'soulPrefs.getBoolean("soulkeys_key_labels_visible", true)'
+        in mode_line_prepare_source):
+    sys.exit("Mode-line preparation must use the cached primary-label visibility value.")
+
 for marker in (
     "import android.view.animation.LinearInterpolator;",
     "SoulKeysKeyStyleOverrides.snapshot(soulPrefs)",
