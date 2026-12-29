@@ -96,7 +96,7 @@ import android.widget.TextView;
         private long scaledMotionDuration(String nextKind, long duration) {
             if (SoulKeysPreferences.getBoolean(host.settingsPreferences(), "soulkeys_reduce_motion", false)) return 1L;
             int globalSpeed = Math.max(50, Math.min(150,
-                    host.settingsPreferences().getInt("soulkeys_motion_speed", 100)));
+                    SoulKeysPreferences.getInt(host.settingsPreferences(), "soulkeys_motion_speed", 100)));
             String speedKey = "soulkeys_popup_speed";
             if ("soulkeys_shift_animation".equals(nextKind)) speedKey = "soulkeys_shift_speed";
             else if ("soulkeys_fn_animation".equals(nextKind)) speedKey = "soulkeys_fn_speed";
@@ -105,7 +105,7 @@ import android.widget.TextView;
                     && keyStyleClass != null && keyStyleSpeed > 0
                     ? Math.max(50, Math.min(200, keyStyleSpeed))
                     : Math.max(50, Math.min(150,
-                            host.settingsPreferences().getInt(speedKey, 100)));
+                            SoulKeysPreferences.getInt(host.settingsPreferences(), speedKey, 100)));
             int speed = Math.max(25, Math.min(300, globalSpeed * localSpeed / 100));
             return Math.max(1L, duration * 100L / speed);
         }
