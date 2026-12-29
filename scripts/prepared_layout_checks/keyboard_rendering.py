@@ -238,7 +238,7 @@ for marker in (
     "updateSoulKeysModeLine",
     "public void updateSoulKeysModeLine()",
     "super.onStartInputView(attribute, restarting)",
-    "syncSoulKeysModifiers();\\n        updateSoulKeysModeLine();",
+    "syncSoulKeysModifiers();\n        updateSoulKeysModeLine();",
     "getSoulKeysModeLineSuggestionIndex",
     "executeSoulKeysModeLineSuggestion",
     "modeLinePresetBindings",
