@@ -439,7 +439,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     String currentEditorLabel() {
         return SoulKeysPreferences.getEditorEngine(prefs)
-                == SoulKeysModes.EditorEngine.READLINE ? "READLINE" : "STANDARD";
+                == SoulKeysModes.EditorEngine.READLINE ? "TERMINAL" : "STANDARD";
     }
 
     String motionSummary() {

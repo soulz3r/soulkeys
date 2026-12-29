@@ -22,7 +22,7 @@ final class SoulKeysSettingsModeLinePages {
     void build(LinearLayout root, String page) {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
             host.addPageHeader(root, "Mode line",
-                    "Configure the dedicated seventh row. Each part now has its own focused screen.");
+                    "Configure the dedicated seventh row. Layout controls use consistent tap and hold gestures; other components remain customizable.");
             addLivePreview(root);
             LinearLayout summary = host.section(root, "ACTIVE DESIGN",
                     "The selected preset is the starting point. Every section, component and visual detail remains editable.");
@@ -82,7 +82,7 @@ final class SoulKeysSettingsModeLinePages {
             return "Build the row from three independent regions. The center remains geometrically centered.";
         }
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)) {
-            return "Visibility and tap behaviour are configured independently from placement.";
+            return "Choose visible components. Mode, Editor engine and Keyboard layout keep fixed tap/hold gestures; other supported components can have custom tap actions.";
         }
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) {
             return "Tune dimensions and visual treatment without changing component placement.";
@@ -529,7 +529,7 @@ final class SoulKeysSettingsModeLinePages {
     private void addModeLineComponents(LinearLayout root) {
         SoulKeysModeLineConfig config = currentModeLineConfig();
         LinearLayout sections = host.section(root, "COMPONENT VISIBILITY & ACTIONS",
-                "Enable only the information you need. Configure tap actions on supported components.");
+                "Enable the information you need. Layout controls keep fixed gestures; other supported components can be assigned custom actions.");
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.LEFT, false, true);
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.CENTER, false, true);
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.RIGHT, false, true);
@@ -583,7 +583,7 @@ final class SoulKeysSettingsModeLinePages {
         switch (region) {
         case LEFT:
             heading = "LEFT";
-            description = "Mode and persistent editor state. Items stay anchored to the left edge.";
+            description = "Mode, physical layout and persistent editor state. Items stay anchored to the left edge.";
             break;
         case CENTER:
             heading = "CENTER";
@@ -711,6 +711,27 @@ final class SoulKeysSettingsModeLinePages {
                 actionParams.topMargin = host.dp(1);
                 actionParams.bottomMargin = host.dp(4);
                 section.addView(actionRow, actionParams);
+            } else if (showComponents
+                    && SoulKeysModeLineActions.usesLayoutGesture(component)) {
+                LinearLayout gestureRow = new LinearLayout(host);
+                gestureRow.setGravity(Gravity.CENTER_VERTICAL);
+                TextView gestureTitle = host.text("GESTURE", 9, host.mutedColor());
+                gestureTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+                gestureRow.addView(gestureTitle, new LinearLayout.LayoutParams(
+                        host.dp(58), host.dp(38)));
+                TextView gestureHint = host.text(
+                        "Tap: switch layout  ·  Hold: choose editing engine",
+                        11, host.mutedColor());
+                gestureHint.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+                gestureHint.setMaxLines(2);
+                gestureRow.addView(gestureHint, new LinearLayout.LayoutParams(
+                        0, host.dp(38), 1.0f));
+                LinearLayout.LayoutParams gestureParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(40));
+                gestureParams.leftMargin = host.dp(8);
+                gestureParams.topMargin = host.dp(1);
+                gestureParams.bottomMargin = host.dp(4);
+                section.addView(gestureRow, gestureParams);
             }
         }
         if (showLayout && region == SoulKeysModeLineSections.Region.CENTER) {

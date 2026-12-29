@@ -114,7 +114,7 @@
                 + (mModAlt ? "ALT" : "");
         display = display.with(SoulKeysModeLine.ComponentId.ENGINE, engineName);
         String layoutName = SoulKeysPreferences.getKeyboardLayout(modeLinePreferences)
-                == SoulKeysModes.KeyboardLayout.STANDARD ? "STANDARD" : "TERMINAL";
+                == SoulKeysModes.KeyboardLayout.STANDARD ? "STD" : "TERM";
         display = display.with(SoulKeysModeLine.ComponentId.LAYOUT, layoutName);
         display = display.with(SoulKeysModeLine.ComponentId.SELECTION,
                 !restricted && !terminalOwned && mSoulKeysMark >= 0 ? "MARK" : "");
@@ -157,7 +157,7 @@
         if (component == SoulKeysModeLine.ComponentId.LAYOUT
                 || component == SoulKeysModeLine.ComponentId.MODE
                 || component == SoulKeysModeLine.ComponentId.ENGINE) {
-            return "Tap to switch Standard / Terminal layout. Hold to choose the editing engine.";
+            return "Tap to switch keyboard layout (Standard / Terminal). Hold to choose the editing engine.";
         }
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
             return "Tap a command hint to execute that editor command.";

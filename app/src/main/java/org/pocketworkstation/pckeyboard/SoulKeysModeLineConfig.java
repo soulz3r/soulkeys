@@ -21,7 +21,7 @@ public final class SoulKeysModeLineConfig {
     public static final String DEFAULT_ORDER =
             "mode,status,engine,layout,detail,modifiers,custom,brand,prefix,search,selection,suggestions,position,language";
     public static final String DEFAULT_VISIBLE =
-            "mode,status,prefix,search,selection,suggestions,position,language";
+            "mode,status,layout,prefix,search,selection,suggestions,position,language";
     public static final String DEFAULT_LEFT =
             "mode,status,engine,layout,detail,modifiers,custom,brand";
     public static final String DEFAULT_CENTER = "prefix,search,selection,suggestions";

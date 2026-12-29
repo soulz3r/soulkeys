@@ -10,13 +10,13 @@ public final class SoulKeysModeLineActions {
     public enum Action {
         NONE("none", "No action"),
         OPEN_HOME("open_home", "Open SoulKeys home"),
-        SWITCH_EDITOR_ENGINE("switch_engine", "Switch Standard / Terminal"),
+        SWITCH_EDITOR_ENGINE("switch_engine", "Switch editing engine (Standard / Terminal)"),
         OPEN_KEYBOARD_SETTINGS("open_keyboard_settings", "Open keyboard settings"),
         OPEN_LAYOUT_SETTINGS("open_layout_settings", "Open layout settings"),
         OPEN_ENGINE_SETTINGS("open_engine_settings", "Open editing behaviour settings"),
         OPEN_MODE_LINE_SETTINGS("open_mode_line_settings", "Open mode-line settings"),
         OPEN_APPEARANCE_SETTINGS("open_appearance_settings", "Open appearance settings"),
-        TOGGLE_LAYOUT("toggle_layout", "Switch Standard / Terminal layout"),
+        TOGGLE_LAYOUT("toggle_layout", "Switch keyboard layout (Standard / Terminal)"),
         OPEN_KEYBOARD_PICKER("open_keyboard_picker", "Open Android keyboard picker");
 
         public final String id;
@@ -39,9 +39,17 @@ public final class SoulKeysModeLineActions {
     private SoulKeysModeLineActions() {
     }
 
-    /** Globe and completion chips own dedicated gesture handlers, not generic tap actions. */
+    /** Components with tap/hold semantics must never expose a competing generic tap action. */
+    public static boolean usesLayoutGesture(SoulKeysModeLine.ComponentId component) {
+        return component == SoulKeysModeLine.ComponentId.MODE
+                || component == SoulKeysModeLine.ComponentId.ENGINE
+                || component == SoulKeysModeLine.ComponentId.LAYOUT;
+    }
+
+    /** Globe, completion chips and fixed layout gestures own dedicated handlers. */
     public static boolean supportsTapAction(SoulKeysModeLine.ComponentId component) {
         return component != null
+                && !usesLayoutGesture(component)
                 && component != SoulKeysModeLine.ComponentId.LANGUAGE
                 && component != SoulKeysModeLine.ComponentId.SUGGESTIONS;
     }
@@ -54,7 +62,7 @@ public final class SoulKeysModeLineActions {
         case MODE:
         case ENGINE:
         case LAYOUT:
-            return Action.TOGGLE_LAYOUT;
+            return Action.NONE;
         case STATUS:
         case SELECTION:
         case SEARCH:

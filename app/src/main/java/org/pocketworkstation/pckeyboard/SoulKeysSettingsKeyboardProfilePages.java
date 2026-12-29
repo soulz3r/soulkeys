@@ -108,7 +108,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT,
                 SoulKeysPreferences.getKeyboardLayout(host.prefs).storageValue());
         host.addPageCard(root, "⌘", "Editing behaviour",
-                "Choose Standard or Readline text editing.",
+                "Choose Standard or Terminal text editing.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE,
                 host.currentEditorLabel());
         host.addPageCard(root, "▤", "Mode line",
@@ -125,7 +125,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 "Try the active layout and editing engine in a local field.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_TEST, "LOCAL");
         host.addPageCard(root, "▣", "Learning guides",
-                "Learn the supported Readline commands.",
+                "Learn the supported Terminal (Readline) commands.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_GUIDES, "1 GUIDE");
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD);
     }

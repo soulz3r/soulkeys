@@ -398,7 +398,12 @@ public final class SoulKeysProfileStore {
         boolean legacyDefaultPreset = "neovim".equals(preset)
                 || "phosphor".equals(preset);
         boolean legacyDefaultVisibility = "mode,status,position".equals(visible)
-                || "brand,mode,status,detail,suggestions,position,language".equals(visible);
+                || "brand,mode,status,detail,suggestions,position,language".equals(visible)
+                || "mode,status,prefix,search,selection,suggestions,position,language"
+                        .equals(visible);
+        if (legacyDefaultPreset && legacyDefaultVisibility) {
+            visible = SoulKeysModeLineConfig.DEFAULT_VISIBLE;
+        }
         String left = value == null ? null : value.optString("left", null);
         String center = value == null ? null : value.optString("center", null);
         String right = value == null ? null : value.optString("right", null);

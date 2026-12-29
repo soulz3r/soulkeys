@@ -27,6 +27,12 @@ mode_line_template = source(
 mode_line_api = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java"
 )
+mode_line_actions = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineActions.java"
+)
+mode_line_profile_store = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
+)
 mode_line_config = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java"
 )
@@ -67,11 +73,11 @@ default_visible_match = re.search(
 if default_visible_match is None:
     sys.exit("Mode-line component defaults are missing.")
 default_visible = set(default_visible_match.group(1).split(","))
-if default_visible.intersection({"brand", "engine", "layout", "detail", "modifiers", "custom"}):
+if default_visible.intersection({"brand", "engine", "detail", "modifiers", "custom"}):
     sys.exit("The default statusline must not expose optional developer metadata.")
-if not {"mode", "status", "prefix", "search", "selection", "suggestions",
+if not {"mode", "status", "layout", "prefix", "search", "selection", "suggestions",
         "position", "language"}.issubset(default_visible):
-    sys.exit("The default must show Mode and contextual components only when they have values.")
+    sys.exit("The default must show the physical layout and contextual components only when they have values.")
 if ('p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets
         or 'case "neovim": case "lualine": return "theme";' not in mode_line_presets):
     sys.exit("Neovim must remain the canonical theme-matched default preset.")
@@ -148,6 +154,8 @@ if "mSoulKeysSearchBackward ? \"?\" : \"/\"" not in mode_line_template:
 if "display = display.with(SoulKeysModeLine.ComponentId.STATUS, \"\")" not in mode_line_template:
     sys.exit("Temporary context must not be duplicated in both Status and Center.")
 
+if ('? "STD" : "TERM"' not in mode_line_template):
+    sys.exit("The default mode-line must expose a compact physical keyboard-layout value.")
 if ("drawSoulKeysModeLineComponent" not in mode_line_renderer
         or "SoulKeysModeLineKeyRenderer.draw" not in mode_line_renderer
         or "lowestPriority" in mode_line_renderer
@@ -155,6 +163,8 @@ if ("drawSoulKeysModeLineComponent" not in mode_line_renderer
     sys.exit("Prepared renderer must use the component-key renderer, not the removed flat renderer.")
 
 for marker in (
+    "mSoulKeysLayoutPressReleasedAtMs",
+    "completedAt - pressedAt",
     "modeLineComponentForKeyCode(primaryCode)",
     "pressedModeLineComponent == SoulKeysModeLine.ComponentId.MODE",
     "pressedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE",
@@ -248,6 +258,14 @@ if ("showComponentSettings" not in mode_line_settings
         or "addRightPanelSettings" not in mode_line_settings
         or "RIGHT PANEL" not in mode_line_settings):
     sys.exit("Settings must expose component-level tuning, full-row border and right-panel controls.")
+if ("usesLayoutGesture" not in mode_line_actions
+        or "Tap: switch layout  ·  Hold: choose editing engine" not in mode_line_settings
+        or "fixed tap/hold gestures" not in mode_line_settings):
+    sys.exit("Settings must explain fixed Mode / Engine / Layout gestures instead of offering ignored actions.")
+if ("!usesLayoutGesture(component)" not in mode_line_actions
+        or "normalizeStorage(storedModeLineActions)" not in preferences
+        or "legacyDefaultVisibility" not in mode_line_profile_store):
+    sys.exit("Fixed gestures must reject custom actions and normalize stored settings and profiles.")
 
 if "HitTarget" in mode_line_api or "priority" in mode_line_api:
     sys.exit("The component model must not retain obsolete hit-target or priority metadata.")

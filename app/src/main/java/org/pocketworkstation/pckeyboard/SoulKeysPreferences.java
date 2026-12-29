@@ -140,6 +140,8 @@ public final class SoulKeysPreferences {
         boolean legacyDefaultVisibility = storedVisibility == null
                 || "mode,status,position".equals(storedVisibility)
                 || "brand,mode,status,detail,suggestions,position,language".equals(storedVisibility)
+                || "mode,status,prefix,search,selection,suggestions,position,language"
+                        .equals(storedVisibility)
                 || SoulKeysModeLineConfig.DEFAULT_VISIBLE.equals(storedVisibility);
         boolean existingCustomLayout = hasSectionLayout
                 ? (!defaultSectionLayout || !legacyDefaultVisibility)
@@ -291,6 +293,30 @@ public final class SoulKeysPreferences {
         editor.apply();
     }
 
+    private static void migrateModeLineLayoutIndicatorDefault(
+            SharedPreferences preferences) {
+        String migrationKey = "soulkeys_mode_line_layout_indicator_migrated_v1";
+        if (preferences.getBoolean(migrationKey, false)) return;
+
+        String preset = readString(preferences, SoulKeysModeLinePresets.PRESET_KEY);
+        String visibility = readString(preferences, SoulKeysModeLineConfig.VISIBILITY_KEY);
+        boolean defaultPreset = preset == null || "neovim".equals(preset);
+        boolean defaultVisibility = visibility == null
+                || "mode,status,position".equals(visibility)
+                || "brand,mode,status,detail,suggestions,position,language".equals(visibility)
+                || "mode,status,prefix,search,selection,suggestions,position,language"
+                        .equals(visibility)
+                || SoulKeysModeLineConfig.DEFAULT_VISIBLE.equals(visibility);
+
+        SharedPreferences.Editor editor = preferences.edit()
+                .putBoolean(migrationKey, true);
+        if (defaultPreset && defaultVisibility) {
+            editor.putString(SoulKeysModeLineConfig.VISIBILITY_KEY,
+                    SoulKeysModeLineConfig.DEFAULT_VISIBLE);
+        }
+        editor.apply();
+    }
+
     private static void migrateModeLineSections(SharedPreferences preferences) {
         boolean current = preferences.getInt(
                 SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0)
@@ -317,6 +343,7 @@ public final class SoulKeysPreferences {
     public static void migrate(SharedPreferences preferences) {
         if (preferences == null) return;
         migrateModeLineDefaults(preferences);
+        migrateModeLineLayoutIndicatorDefault(preferences);
         migrateModeLineSections(preferences);
         SoulKeysKeyboardSettings.migrateDefaults(preferences);
         SoulKeysModes.KeyboardLayout layout = getKeyboardLayout(preferences);
@@ -324,15 +351,29 @@ public final class SoulKeysPreferences {
         String storedLayout = readString(preferences, KEYBOARD_LAYOUT);
         String storedEngine = readString(preferences, EDITOR_ENGINE);
         String storedLegacy = readString(preferences, LEGACY_EDITOR_MODE);
+        boolean hasStoredModeLineActions =
+                preferences.contains(SoulKeysModeLineActions.STORAGE_KEY);
+        String storedModeLineActions =
+                readString(preferences, SoulKeysModeLineActions.STORAGE_KEY);
+        String normalizedModeLineActions =
+                SoulKeysModeLineActions.normalizeStorage(storedModeLineActions);
+        boolean modeLineActionsNeedCleanup = hasStoredModeLineActions
+                && (storedModeLineActions == null
+                        || !normalizedModeLineActions.equals(storedModeLineActions));
         boolean changed = !layout.storageValue().equals(storedLayout)
                 || !engine.storageValue().equals(storedEngine)
-                || !engine.legacyPreferenceValue().equals(storedLegacy);
+                || !engine.legacyPreferenceValue().equals(storedLegacy)
+                || modeLineActionsNeedCleanup;
         if (!changed) return;
-        preferences.edit()
+        SharedPreferences.Editor editor = preferences.edit()
                 .putString(KEYBOARD_LAYOUT, layout.storageValue())
                 .putString(EDITOR_ENGINE, engine.storageValue())
-                .putString(LEGACY_EDITOR_MODE, engine.legacyPreferenceValue())
-                .apply();
+                .putString(LEGACY_EDITOR_MODE, engine.legacyPreferenceValue());
+        if (modeLineActionsNeedCleanup) {
+            editor.putString(SoulKeysModeLineActions.STORAGE_KEY,
+                    normalizedModeLineActions);
+        }
+        editor.apply();
     }
 
     public static void setKeyboardLayout(

@@ -102,7 +102,7 @@ final class SoulKeysModeLineTest {
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.POSITION)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.DETAIL)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
@@ -573,20 +573,28 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLine.ComponentId status = SoulKeysModeLine.ComponentId.STATUS;
         check(SoulKeysModeLineActions.supportsTapAction(brand)
                         && !SoulKeysModeLineActions.supportsTapAction(
+                                SoulKeysModeLine.ComponentId.MODE)
+                        && !SoulKeysModeLineActions.supportsTapAction(engine)
+                        && !SoulKeysModeLineActions.supportsTapAction(layout)
+                        && !SoulKeysModeLineActions.supportsTapAction(
                                 SoulKeysModeLine.ComponentId.LANGUAGE)
                         && !SoulKeysModeLineActions.supportsTapAction(
-                                SoulKeysModeLine.ComponentId.SUGGESTIONS),
-                "globe and completion chips retain their dedicated gesture handlers");
+                                SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && SoulKeysModeLineActions.usesLayoutGesture(
+                                SoulKeysModeLine.ComponentId.MODE)
+                        && SoulKeysModeLineActions.usesLayoutGesture(engine)
+                        && SoulKeysModeLineActions.usesLayoutGesture(layout),
+                "Mode, Engine and Layout share fixed tap/hold gestures without generic action overrides");
         check(SoulKeysModeLineActions.defaultFor(brand)
                         == SoulKeysModeLineActions.Action.OPEN_HOME
                         && SoulKeysModeLineActions.defaultFor(engine)
-                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
+                                == SoulKeysModeLineActions.Action.NONE
                         && SoulKeysModeLineActions.defaultFor(layout)
-                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
+                                == SoulKeysModeLineActions.Action.NONE
                         && SoulKeysModeLineActions.defaultFor(status)
                                 == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
                         && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.MODE)
-                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
+                                == SoulKeysModeLineActions.Action.NONE
                         && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.PREFIX)
                                 == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
                         && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.SEARCH)
@@ -600,10 +608,15 @@ final class SoulKeysModeLineTest {
                                 == SoulKeysModeLineActions.Action.OPEN_MODE_LINE_SETTINGS,
                 "every visible default component has a useful built-in tap action");
         check(SoulKeysModeLineActions.actionFor("", engine)
-                        == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
+                        == SoulKeysModeLineActions.Action.NONE
+                        && SoulKeysModeLineActions.actionFor("", layout)
+                                == SoulKeysModeLineActions.Action.NONE
+                        && SoulKeysModeLineActions.actionFor("mode=switch_engine",
+                                SoulKeysModeLine.ComponentId.MODE)
+                                == SoulKeysModeLineActions.Action.NONE
                         && SoulKeysModeLineActions.actionFor("", status)
                                 == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS,
-                "components fall back to their built-in action when no override is stored");
+                "fixed gesture components bypass the generic tap-action registry");
 
         String configured = SoulKeysModeLineActions.withAction("",
                 status, SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS);
@@ -630,15 +643,20 @@ final class SoulKeysModeLineTest {
                 "selecting the built-in action restores the canonical default");
 
         String malformed = "status=bad,status=open_home,unknown=open_home,"
-                + "language=open_home,suggestions=switch_engine,engine=invalid";
+                + "language=open_home,suggestions=switch_engine,engine=switch_engine,"
+                + "mode=switch_engine,layout=switch_engine";
         check("status=open_home".equals(
                         SoulKeysModeLineActions.normalizeStorage(malformed))
                         && SoulKeysModeLineActions.actionFor(malformed, status)
                                 == SoulKeysModeLineActions.Action.OPEN_HOME
                         && SoulKeysModeLineActions.actionFor(malformed,
                                 SoulKeysModeLine.ComponentId.LANGUAGE)
+                                == SoulKeysModeLineActions.Action.NONE
+                        && SoulKeysModeLineActions.actionFor(malformed, engine)
+                                == SoulKeysModeLineActions.Action.NONE
+                        && SoulKeysModeLineActions.actionFor(malformed, layout)
                                 == SoulKeysModeLineActions.Action.NONE,
-                "storage normalization rejects invalid IDs and reserved component actions");
+                "storage normalization removes stale actions from every fixed-gesture component");
         check(SoulKeysModeLineActions.Action.fromStorage("switch_engine")
                         == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
                         && SoulKeysModeLineActions.Action.fromStorage("toggle_layout")

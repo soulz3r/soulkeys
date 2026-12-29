@@ -36,6 +36,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private boolean mSoulKeysLayoutPressArmed;
     private boolean mSoulKeysLayoutLongPressTriggered;
     private long mSoulKeysLayoutPressStartedAtMs;
+    private long mSoulKeysLayoutPressReleasedAtMs;
     private final android.os.Handler mSoulKeysLayoutPressHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable mSoulKeysLayoutLongPressRunnable = new Runnable() {
@@ -164,6 +165,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysLayoutPressArmed = false;
         mSoulKeysLayoutLongPressTriggered = false;
         mSoulKeysLayoutPressStartedAtMs = 0L;
+        mSoulKeysLayoutPressReleasedAtMs = 0L;
         syncSoulKeysModifiers();
         updateSoulKeysModeLine();"""
     if text.count(finish_view_anchor) != 1:
@@ -193,6 +195,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysLayoutPressArmed = true;
             mSoulKeysLayoutLongPressTriggered = false;
             mSoulKeysLayoutPressStartedAtMs = android.os.SystemClock.uptimeMillis();
+            mSoulKeysLayoutPressReleasedAtMs = 0L;
             mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
             mSoulKeysLayoutPressHandler.postDelayed(mSoulKeysLayoutLongPressRunnable,
                     android.view.ViewConfiguration.getLongPressTimeout());
@@ -225,6 +228,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (releasedModeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
                 || releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE
                 || releasedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+            mSoulKeysLayoutPressReleasedAtMs = android.os.SystemClock.uptimeMillis();
             mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
             mSoulKeysLayoutPressArmed = false;
         }
@@ -270,6 +274,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (!layoutLongPressConsumed) {
             mSoulKeysLayoutLongPressTriggered = false;
             mSoulKeysLayoutPressStartedAtMs = 0L;
+            mSoulKeysLayoutPressReleasedAtMs = 0L;
         }
         updateSoulKeysModeLine();
         mKeyboardSwitcher.onCancelInput();
@@ -352,9 +357,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     || modeLineComponent == SoulKeysModeLine.ComponentId.MODE
                     || modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
                 long pressedAt = mSoulKeysLayoutPressStartedAtMs;
+                long completedAt = mSoulKeysLayoutPressReleasedAtMs > 0L
+                        ? mSoulKeysLayoutPressReleasedAtMs
+                        : android.os.SystemClock.uptimeMillis();
                 boolean longPressTriggered = mSoulKeysLayoutLongPressTriggered
                         || (pressedAt > 0L
-                                && android.os.SystemClock.uptimeMillis() - pressedAt
+                                && completedAt - pressedAt
                                         >= android.view.ViewConfiguration.getLongPressTimeout());
                 if (longPressTriggered && !mSoulKeysLayoutLongPressTriggered) {
                     showSoulKeysEditorEnginePicker();
@@ -363,13 +371,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysLayoutPressArmed = false;
                 mSoulKeysLayoutLongPressTriggered = false;
                 mSoulKeysLayoutPressStartedAtMs = 0L;
+                mSoulKeysLayoutPressReleasedAtMs = 0L;
                 if (!longPressTriggered) {
-                    if (modeLineComponent == SoulKeysModeLine.ComponentId.MODE
-                            || modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
-                        toggleSoulKeysKeyboardLayout();
-                    } else {
-                        executeSoulKeysModeLineComponentAction(modeLineComponent);
-                    }
+                    toggleSoulKeysKeyboardLayout();
                 }
             } else if (modeLineComponent == SoulKeysModeLine.ComponentId.LANGUAGE) {
                 long pressedAt = mSoulKeysGlobePressStartedAtMs;
