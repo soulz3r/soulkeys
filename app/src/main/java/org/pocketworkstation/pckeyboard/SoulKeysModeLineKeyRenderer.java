@@ -14,7 +14,48 @@ import java.util.Locale;
 
 /** Draws one independently tappable segment inside a continuous mode-line panel. */
 final class SoulKeysModeLineKeyRenderer {
+    private static final class RenderScratch {
+        final RectF segment = new RectF();
+        final RectF componentBorder = new RectF();
+        final RectF fullRow = new RectF();
+        final RectF bounds = new RectF();
+        final RectF selected = new RectF();
+        final RectF scan = new RectF();
+        final RectF globeOval = new RectF();
+        final float[] cornerRadii = new float[8];
+        final int[] palette = new int[6];
+        final Path path = new Path();
+        final Paint surface = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint activeEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint scanPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint orbit = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint ripple = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint sectionDivider = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint globe = new Paint(Paint.ANTI_ALIAS_FLAG);
+    }
+
+    private static final ThreadLocal<RenderScratch> SCRATCH =
+            new ThreadLocal<RenderScratch>() {
+                @Override protected RenderScratch initialValue() {
+                    return new RenderScratch();
+                }
+            };
+
     private SoulKeysModeLineKeyRenderer() {
+    }
+
+    private static RenderScratch scratch() {
+        return SCRATCH.get();
+    }
+
+    private static Paint resetPaint(Paint paint) {
+        paint.reset();
+        paint.setAntiAlias(true);
+        return paint;
     }
 
     static void draw(View host, Canvas canvas, Keyboard.Key key,
@@ -26,6 +67,7 @@ final class SoulKeysModeLineKeyRenderer {
                 || key.soulKeysModeLineDisplay == null
                 || key.width <= 0 || key.height <= 0) return;
 
+        RenderScratch scratch = scratch();
         Context context = host.getContext();
         SharedPreferences prefs = android.preference.PreferenceManager
                 .getDefaultSharedPreferences(context);
@@ -65,7 +107,8 @@ final class SoulKeysModeLineKeyRenderer {
         float unit = Math.max(1.0f, density);
         float scale = clamp(prefs.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100),
                 75, 140) / 100.0f;
-        int[] palette = palette(paletteId, theme, themeAccent, themeHint);
+        int[] palette = scratch.palette;
+        palette(paletteId, theme, themeAccent, themeHint, palette);
         int textColor = palette[3];
         int muted = palette[4];
         int accent = palette[5];
@@ -82,7 +125,8 @@ final class SoulKeysModeLineKeyRenderer {
         long duration = Math.max(320L, Math.min(1600L, 90000L / motionSpeed));
         float phase = (android.os.SystemClock.uptimeMillis() % duration) / (float) duration;
         float wave = 0.5f + 0.5f * (float) Math.sin(phase * Math.PI * 2.0);
-        RectF segment = new RectF(0.0f, 0.0f, key.width, key.height);
+        RectF segment = scratch.segment;
+        segment.set(0.0f, 0.0f, key.width, key.height);
         boolean plainStatusline = "square".equals(shape)
                 && ("flat".equals(surface) || "line".equals(surface))
                 && "none".equals(animation);
@@ -101,13 +145,14 @@ final class SoulKeysModeLineKeyRenderer {
         canvas.save();
         canvas.translate(key.x + paddingLeft, key.y + paddingTop);
 
-        Path panelShape = segmentPath(segment, corner, isFirst, isLast, shape);
-        Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Path panelShape = segmentPath(segment, corner, isFirst, isLast,
+                shape, scratch.path, scratch.cornerRadii);
+        Paint surfacePaint = resetPaint(scratch.surface);
         surfacePaint.setColor(SoulKeysTheme.keyboardBackground(theme));
         surfacePaint.setAlpha(255);
         canvas.drawPath(panelShape, surfacePaint);
 
-        Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint rim = resetPaint(scratch.rim);
         rim.setStyle(Paint.Style.STROKE);
         rim.setColor(accent);
         float rimWidth = Math.max(0.7f * unit, borderWidth * 0.75f * unit);
@@ -129,17 +174,19 @@ final class SoulKeysModeLineKeyRenderer {
             rim.setAlpha(borderOpacity * 255 / 100);
             float borderStroke = Math.max(0.7f * unit, borderWidth * unit);
             rim.setStrokeWidth(borderStroke);
-            RectF componentBorder = new RectF(segment);
+            RectF componentBorder = scratch.componentBorder;
+            componentBorder.set(segment);
             componentBorder.inset(borderStroke * 0.5f + borderInset * unit,
                     borderStroke * 0.5f + borderInset * unit);
             if (componentBorder.width() > 0.0f && componentBorder.height() > 0.0f) {
                 Path outline = segmentPath(componentBorder,
                         Math.max(0.0f, borderRadius * unit - borderInset * unit),
-                        true, true, shape);
+                        true, true, shape, scratch.path, scratch.cornerRadii);
                 canvas.drawPath(outline, rim);
             }
         } else if ("row".equals(borderScope) && borderWidth > 0 && lastDrawn) {
-            RectF fullRow = new RectF(panelLeft, panelTop, panelRight, panelBottom);
+            RectF fullRow = scratch.fullRow;
+            fullRow.set(panelLeft, panelTop, panelRight, panelBottom);
             float borderStroke = Math.max(0.7f * unit, borderWidth * unit);
             float inset = borderStroke * 0.5f + borderInset * unit;
             fullRow.inset(inset, inset);
@@ -149,7 +196,7 @@ final class SoulKeysModeLineKeyRenderer {
             if (fullRow.width() > 0.0f && fullRow.height() > 0.0f) {
                 Path outline = segmentPath(fullRow,
                         Math.max(0.0f, borderRadius * unit - borderInset * unit),
-                        true, true, shape);
+                        true, true, shape, scratch.path, scratch.cornerRadii);
                 canvas.drawPath(outline, rim);
             }
         }
@@ -163,7 +210,7 @@ final class SoulKeysModeLineKeyRenderer {
                         - (divider.ascent() + divider.descent()) * 0.5f;
                 canvas.drawText("|", 2.8f * unit, baseline, divider);
             } else {
-                Paint divider = new Paint(Paint.ANTI_ALIAS_FLAG);
+                Paint divider = resetPaint(scratch.divider);
                 divider.setColor(accent);
                 divider.setAlpha(66);
                 divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
@@ -173,7 +220,7 @@ final class SoulKeysModeLineKeyRenderer {
         }
 
         if (key.pressed) {
-            Paint activeEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint activeEdge = resetPaint(scratch.activeEdge);
             activeEdge.setColor(accent);
             activeEdge.setAlpha(210);
             activeEdge.setStrokeWidth(Math.max(1.0f, 1.2f * unit));
@@ -189,24 +236,24 @@ final class SoulKeysModeLineKeyRenderer {
             float sweepX = phase * Math.max(host.getWidth(), key.width)
                     - (key.x + paddingLeft);
             if (sweepX >= 0.0f && sweepX <= key.width) {
-                Paint scan = new Paint(Paint.ANTI_ALIAS_FLAG);
+                Paint scan = resetPaint(scratch.scanPaint);
                 scan.setColor(accent);
                 scan.setAlpha(130);
-                canvas.drawRoundRect(new RectF(sweepX - unit, 1.0f * unit,
-                        sweepX + unit, key.height - 1.0f * unit),
-                        unit, unit, scan);
+                scratch.scan.set(sweepX - unit, 1.0f * unit,
+                        sweepX + unit, key.height - 1.0f * unit);
+                canvas.drawRoundRect(scratch.scan, unit, unit, scan);
             }
         } else if ("orbit".equals(animation)) {
             float orbitX = phase * Math.max(host.getWidth(), key.width)
                     - (key.x + paddingLeft);
             if (orbitX >= -2.0f * unit && orbitX <= key.width + 2.0f * unit) {
-                Paint orbit = new Paint(Paint.ANTI_ALIAS_FLAG);
+                Paint orbit = resetPaint(scratch.orbit);
                 orbit.setColor(accent);
                 orbit.setAlpha(210);
                 canvas.drawCircle(orbitX, segment.centerY(), Math.max(1.0f, unit * 1.5f), orbit);
             }
         } else if ("ripple".equals(animation) && isFirst) {
-            Paint ripple = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint ripple = resetPaint(scratch.ripple);
             ripple.setColor(accent);
             ripple.setStyle(Paint.Style.STROKE);
             ripple.setStrokeWidth(unit);
@@ -217,7 +264,7 @@ final class SoulKeysModeLineKeyRenderer {
         if (prefs.getBoolean(SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY, false)
                 && isFirstVisibleRight(prefs, key.soulKeysModeLineDisplay,
                         key.soulKeysModeLineComponentId)) {
-            Paint sectionDivider = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint sectionDivider = resetPaint(scratch.sectionDivider);
             sectionDivider.setColor(muted);
             sectionDivider.setAlpha(180);
             sectionDivider.setStrokeWidth(Math.max(0.7f * unit, 1.0f));
@@ -247,7 +294,8 @@ final class SoulKeysModeLineKeyRenderer {
         boolean componentBold = !"medium".equals(prefs.getString(
                 SoulKeysModeLinePresets.componentKey(componentId, "weight"), "bold"));
         float componentTextScale = scale * componentScale / 100.0f;
-        RectF bounds = new RectF((5.0f + componentPadding) * unit, 2.0f * unit,
+        RectF bounds = scratch.bounds;
+        bounds.set((5.0f + componentPadding) * unit, 2.0f * unit,
                 Math.max((5.0f + componentPadding) * unit,
                         key.width - (5.0f + componentPadding) * unit),
                 Math.max(2.0f * unit, key.height - 2.0f * unit));
@@ -295,8 +343,8 @@ final class SoulKeysModeLineKeyRenderer {
     }
 
     private static Path segmentPath(RectF bounds, float radius,
-            boolean first, boolean last, String shape) {
-        Path path = new Path();
+            boolean first, boolean last, String shape, Path path, float[] radii) {
+        path.reset();
         if ("cut".equals(shape)) {
             float cut = Math.min(radius, Math.min(bounds.height() * 0.22f,
                     bounds.width() * 0.35f));
@@ -316,12 +364,14 @@ final class SoulKeysModeLineKeyRenderer {
             return path;
         }
         float r = Math.min(radius, bounds.height() * 0.5f);
-        float[] radii = new float[] {
-            first ? r : 0.0f, first ? r : 0.0f,
-            last ? r : 0.0f, last ? r : 0.0f,
-            last ? r : 0.0f, last ? r : 0.0f,
-            first ? r : 0.0f, first ? r : 0.0f
-        };
+        radii[0] = first ? r : 0.0f;
+        radii[1] = first ? r : 0.0f;
+        radii[2] = last ? r : 0.0f;
+        radii[3] = last ? r : 0.0f;
+        radii[4] = last ? r : 0.0f;
+        radii[5] = last ? r : 0.0f;
+        radii[6] = first ? r : 0.0f;
+        radii[7] = first ? r : 0.0f;
         path.addRoundRect(bounds, radii, Path.Direction.CW);
         return path;
     }
@@ -355,12 +405,13 @@ final class SoulKeysModeLineKeyRenderer {
                 || id == SoulKeysModeLine.ComponentId.SEARCH
                 || id == SoulKeysModeLine.ComponentId.PREFIX
                 || id == SoulKeysModeLine.ComponentId.MODIFIERS)) {
-            Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint marker = resetPaint(scratch().marker);
             marker.setColor(accent);
             marker.setAlpha(90);
             float markerWidth = Math.min(bounds.width() - 3.0f * unit,
                     Math.max(8.0f * unit, paint.measureText(fitted) + 8.0f * unit));
-            RectF selected = new RectF(bounds.centerX() - markerWidth * 0.5f,
+            RectF selected = scratch().selected;
+            selected.set(bounds.centerX() - markerWidth * 0.5f,
                     bounds.bottom - 3.2f * unit, bounds.centerX() + markerWidth * 0.5f,
                     bounds.bottom - 1.4f * unit);
             canvas.drawRoundRect(selected, unit, unit, marker);
@@ -397,7 +448,7 @@ final class SoulKeysModeLineKeyRenderer {
 
     private static Paint textPaint(
             String typeface, int color, float size, boolean bold) {
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint paint = resetPaint(scratch().text);
         paint.setColor(color);
         paint.setTextSize(size);
         int weight = bold ? Typeface.BOLD : Typeface.NORMAL;
@@ -417,13 +468,15 @@ final class SoulKeysModeLineKeyRenderer {
                 : bounds.centerX() - bounds.width() * 0.19f;
         float centerY = bounds.centerY();
         float radius = Math.min(bounds.height() * 0.24f, bounds.width() * 0.18f) * scale;
-        Paint globe = new Paint(Paint.ANTI_ALIAS_FLAG);
+        RenderScratch scratch = scratch();
+        Paint globe = resetPaint(scratch.globe);
         globe.setColor(accent);
         globe.setStyle(Paint.Style.STROKE);
         globe.setStrokeWidth(Math.max(1.0f, unit));
         canvas.drawCircle(centerX, centerY, radius, globe);
-        canvas.drawOval(new RectF(centerX - radius * 0.44f, centerY - radius,
-                centerX + radius * 0.44f, centerY + radius), globe);
+        scratch.globeOval.set(centerX - radius * 0.44f, centerY - radius,
+                centerX + radius * 0.44f, centerY + radius);
+        canvas.drawOval(scratch.globeOval, globe);
         canvas.drawLine(centerX - radius * 0.9f, centerY,
                 centerX + radius * 0.9f, centerY, globe);
     }
@@ -467,7 +520,8 @@ final class SoulKeysModeLineKeyRenderer {
     }
 
     private static void drawCut(Canvas canvas, RectF rect, Paint paint, float cut) {
-        Path path = new Path();
+        Path path = scratch().path;
+        path.reset();
         path.moveTo(rect.left + cut, rect.top);
         path.lineTo(rect.right - cut, rect.top);
         path.lineTo(rect.right, rect.top + cut);
@@ -507,7 +561,8 @@ final class SoulKeysModeLineKeyRenderer {
         return "";
     }
 
-    private static int[] palette(String id, String theme, int themeAccent, int themeHint) {
+    private static void palette(
+            String id, String theme, int themeAccent, int themeHint, int[] result) {
         int background = Color.rgb(22, 26, 34);
         int raised = Color.rgb(34, 41, 52);
         int pressed = Color.rgb(48, 58, 72);
@@ -593,7 +648,12 @@ final class SoulKeysModeLineKeyRenderer {
             muted = SoulKeysTheme.hint(theme, themeHint);
             accent = themeAccent;
         }
-        return new int[]{background, raised, pressed, text, muted, accent};
+        result[0] = background;
+        result[1] = raised;
+        result[2] = pressed;
+        result[3] = text;
+        result[4] = muted;
+        result[5] = accent;
     }
 
     private static int clamp(int value, int min, int max) {
