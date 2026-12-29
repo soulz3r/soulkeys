@@ -11,6 +11,7 @@ modules = (
     "keyboard_rendering",
     "readline_editor",
     "settings_pages",
+    "key_customization",
     "settings_guide_walkthrough",
     "settings_controls",
     "settings_defaults",
