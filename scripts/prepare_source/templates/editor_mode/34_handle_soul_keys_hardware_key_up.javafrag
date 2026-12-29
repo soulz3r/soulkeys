@@ -1,3 +1,0 @@
-    private boolean handleSoulKeysHardwareKeyUp(int keyCode) {
-        return mSoulKeysConsumedHardwareKeys.remove(keyCode);
-    }

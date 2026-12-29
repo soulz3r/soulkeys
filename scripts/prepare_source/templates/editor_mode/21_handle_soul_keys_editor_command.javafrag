@@ -1,3 +1,0 @@
-    private boolean handleSoulKeysEditorCommand(int primaryCode) {
-        return handleSoulKeysEditorCommand(primaryCode, null);
-    }

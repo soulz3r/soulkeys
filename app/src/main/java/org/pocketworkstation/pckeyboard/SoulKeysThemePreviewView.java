@@ -112,14 +112,10 @@ final class SoulKeysThemePreviewView extends View {
         if (keyboard == null || keyboard.getKeys() == null || keyboard.getKeys().isEmpty()) {
             throw new IllegalStateException("Keyboard preview model returned no keys.");
         }
-String theme = host.currentTheme();
+        String theme = host.currentTheme();
         float width = getWidth();
         float height = getHeight();
         canvas.drawColor(SoulKeysTheme.keyboardBackground(theme));
-
-        if (keyboard == null || keyboard.getKeys() == null || keyboard.getKeys().isEmpty()) {
-            return;
-        }
 
         float modelWidth = Math.max(1.0f, keyboard.getMinWidth());
         float modelHeight = Math.max(1.0f, keyboard.getHeight());

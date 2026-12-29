@@ -1,3 +1,0 @@
-    private int previousWordLength(String value) {
-        return SoulKeysReadline.previousWordLength(value);
-    }

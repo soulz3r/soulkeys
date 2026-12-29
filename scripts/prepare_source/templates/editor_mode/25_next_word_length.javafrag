@@ -1,3 +1,0 @@
-    private int nextWordLength(String value) {
-        return SoulKeysReadline.nextWordLength(value);
-    }

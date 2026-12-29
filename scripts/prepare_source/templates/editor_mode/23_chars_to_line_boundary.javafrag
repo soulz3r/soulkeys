@@ -1,3 +1,0 @@
-    private int charsToLineBoundary(String value, boolean backwards) {
-        return SoulKeysReadline.charsToLineBoundary(value, backwards);
-    }
