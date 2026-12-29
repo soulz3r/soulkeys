@@ -38,7 +38,9 @@ Planned development scope:
 - Keep key-class and individual-key controls directly in the scrollable editor instead of displacing them with a pinned full-keyboard preview; open individual customization with a representative key selected for the active class, offer common-key shortcuts, and retain the resolved live keypress preview.
 - Add prepared-layout regression guards for visible key-class, individual-key and live-preview sections.
 - Resolve individual-key inheritance from the key's actual label/code class rather than the currently selected class tab, keeping the editor values and live preview aligned with the physical keyboard renderer.
-- Add pure-Java regression coverage for letter, symbol, action, space, modifier and utility class inference.
+- Use primary-code identities for Enter, Space and Shift shortcuts so icon labels do not change which key receives an individual override; unknown special codes defer to the selected class instead of guessing.
+- Keep the interactive keypress preview aligned with live key padding, shape and shadow geometry, and render readable glyphs for code-addressed keys.
+- Add pure-Java regression coverage for letter, symbol, action, space, modifier and utility class inference plus representative class samples.
 
 
 ## 0.0.8.7 — Configurable mode-line system (published prerelease)
