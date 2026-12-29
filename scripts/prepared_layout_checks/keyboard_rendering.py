@@ -120,8 +120,9 @@ keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
         "modeLineRowHeightApplied",
-    "currentRow.defaultHeight * heightScale / 100.0f",
+    "int baseRowExtent = Math.max(1, Math.round(",
     "mSoulKeysModeLineRowHeight",
+    "mSoulKeysModeLineRowExtent",
     "mSoulKeysModeLineDensity",
     "SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0])",
     "SoulKeysModeLineLayout.arrange(",
@@ -129,7 +130,13 @@ for marker in (
     "if (geometryChanged)",
     "mGridNeighbors = null;",
     "lastRowIsModeLine",
-    "mTotalHeight = actualHeight;",
+    "ArrayList<Key> modeLineKeys = new ArrayList<Key>();",
+    "candidate.y = Math.round(mVerticalPad * 0.5f);",
+    "candidate.y += mSoulKeysModeLineRowExtent;",
+    "mKeys.addAll(modeLineKeys);",
+    "mShiftKeyIndex = mKeys.indexOf(mShiftKey);",
+    "mLayoutRows++;",
+    "mTotalHeight = mKeyboardHeight + mSoulKeysModeLineRowExtent;",
 ):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
@@ -168,6 +175,20 @@ for marker in (
 
 if "key.soulKeysModeLineComponentId" not in renderer_source:
     sys.exit("The renderer must draw and identify independent component keys.")
+if "mKeyboard.getHeight() + getPaddingTop() + getPaddingBottom()" not in view_source:
+    sys.exit("The keyboard view must include bottom gesture padding without resizing key geometry.")
+for marker in (
+    "mSoulKeysGestureBottomInset",
+    "getSystemGestureInsets()",
+    "getMandatorySystemGestureInsets()",
+    "WindowInsets.Type.systemGestures()",
+    "WindowInsets.Type.mandatorySystemGestures()",
+    "applySoulKeysImeGesturePadding()",
+    "inputView.setPadding(",
+    "imeWindow.setNavigationBarColor(android.graphics.Color.TRANSPARENT)",
+):
+    if marker not in ime_source:
+        sys.exit("IME gesture-area background integration is missing: " + marker)
 
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
