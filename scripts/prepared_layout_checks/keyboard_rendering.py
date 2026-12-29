@@ -177,15 +177,24 @@ if "key.soulKeysModeLineComponentId" not in renderer_source:
     sys.exit("The renderer must draw and identify independent component keys.")
 if "mKeyboard.getHeight() + getPaddingTop() + getPaddingBottom()" not in view_source:
     sys.exit("The keyboard view must include bottom gesture padding without resizing key geometry.")
+if "hideSoulKeysImeNavigationBar" in ime_source:
+    sys.exit("The IME must not unconditionally hide gesture navigation.")
 for marker in (
     "mSoulKeysGestureBottomInset",
+    "mSoulKeysGestureNavigation",
     "getSystemGestureInsets()",
     "getMandatorySystemGestureInsets()",
     "WindowInsets.Type.systemGestures()",
     "WindowInsets.Type.mandatorySystemGestures()",
     "applySoulKeysImeGesturePadding()",
+    "configureSoulKeysImeNavigationBar()",
+    "setOnApplyWindowInsetsListener",
     "inputView.setPadding(",
+    "getPaddingRight(), bottom",
     "imeWindow.setNavigationBarColor(android.graphics.Color.TRANSPARENT)",
+    "imeWindow.setDecorFitsSystemWindows(false)",
+    "android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS",
+    "controller.show(WindowInsets.Type.navigationBars())",
 ):
     if marker not in ime_source:
         sys.exit("IME gesture-area background integration is missing: " + marker)
