@@ -52,16 +52,7 @@ public final class SoulKeysKeyIdentity {
         if (value.isEmpty() || "space".equalsIgnoreCase(value)) return "space";
         if (value.startsWith("code:")) {
             try {
-                int code = Integer.parseInt(value.substring(5).trim());
-                if (code == 32) return "space";
-                if (code == 10 || code == 13) return "action";
-                if (code == -1) return "modifier";
-                if (code <= 0) return "utility";
-                if (code > 0 && Character.isValidCodePoint(code)) {
-                    if (Character.isLetter(code)) return "letter";
-                    if (!Character.isISOControl(code)) return "symbol";
-                }
-                return null;
+                return classForPrimaryCode(Integer.parseInt(value.substring(5).trim()));
             } catch (NumberFormatException ignored) {
                 return null;
             }
@@ -81,7 +72,14 @@ public final class SoulKeysKeyIdentity {
                 || "settings".equals(normalized) || "←".equals(normalized)
                 || "→".equals(normalized) || "↑".equals(normalized)
                 || "↓".equals(normalized)) return "utility";
-        if ("shift".equals(normalized) || "⇧".equals(normalized)) return "modifier";
+        if ("shift".equals(normalized) || "⇧".equals(normalized)
+                || "caps".equals(normalized) || "caps lock".equals(normalized)
+                || "scroll lock".equals(normalized) || "meta".equals(normalized)) return "modifier";
+        if ("ins".equals(normalized) || "insert".equals(normalized)
+                || "pgup".equals(normalized) || "page up".equals(normalized)
+                || "pgdn".equals(normalized) || "page down".equals(normalized)
+                || "◁".equals(normalized) || "▷".equals(normalized)
+                || "△".equals(normalized) || "▽".equals(normalized)) return "utility";
 
         if (normalized.codePointCount(0, normalized.length()) == 1) {
             int codePoint = normalized.codePointAt(0);
@@ -89,6 +87,21 @@ public final class SoulKeysKeyIdentity {
             if (!Character.isISOControl(codePoint)) return "symbol";
         }
         return null;
+    }
+
+    /**
+     * Maps Hacker's Keyboard primary codes to their physical key role.
+     * Special negative codes are not Unicode code points even when their numeric values
+     * overlap printable characters.
+     */
+    public static String classForPrimaryCode(int code) {
+        if (code == 32) return "space";
+        if (code == 9) return "utility";
+        if (code == 10 || code == 13 || code == -5 || code == -112) return "action";
+        if (code == -1 || code == -115 || code == -116 || code == -117) return "modifier";
+        if (code <= 0) return "utility";
+        if (!Character.isValidCodePoint(code) || Character.isISOControl(code)) return null;
+        return Character.isLetter(code) ? "letter" : "symbol";
     }
 
     /** True for physical modifier and utility keys, never merely repeatable text keys. */
