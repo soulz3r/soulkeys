@@ -34,8 +34,8 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         int deck = SoulKeysTheme.keyboardBackground(theme);
         int key = SoulKeysTheme.background(theme);
         int accent = SoulKeysTheme.accent(theme);
-        String exitStyle = host.settingsPreferences().getString(
-                "soulkeys_preview_exit_animation", "fade");
+        String exitStyle = SoulKeysPreviewSettings.string(
+                host.settingsPreferences(), "soulkeys_preview_exit_animation");
         String entryStyle = style;
         if ("slide".equals(entryStyle)) entryStyle = "slide-left";
         if ("slide".equals(exitStyle)) exitStyle = "slide-left";
