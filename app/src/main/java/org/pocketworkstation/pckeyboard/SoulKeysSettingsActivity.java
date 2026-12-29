@@ -35,7 +35,6 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
@@ -141,6 +140,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     final SoulKeysSettingsNavigation settingsNavigation = new SoulKeysSettingsNavigation(this);
      final SoulKeysSettingsAppearancePages settingsAppearance = new SoulKeysSettingsAppearancePages(this);
      final SoulKeysSettingsKeyStylePages settingsKeyStylePages = new SoulKeysSettingsKeyStylePages(this);
+     final SoulKeysSettingsAppearanceLayoutAudit appearanceLayoutAudit =
+            new SoulKeysSettingsAppearanceLayoutAudit(this);
      final SoulKeysSettingsMotionSoundPages settingsMotionSound = new SoulKeysSettingsMotionSoundPages(this);
      final SoulKeysSettingsFeedbackPages settingsFeedback = new SoulKeysSettingsFeedbackPages(this);
      final SoulKeysSettingsHomePages settingsHome = new SoulKeysSettingsHomePages(this);
@@ -711,110 +712,6 @@ public final class SoulKeysSettingsActivity extends Activity {
         renderPage(requestedPage, true);
     }
 
-    private boolean isAppearanceEditorPage(String page) {
-        return PAGE_APPEARANCE_CLASS_STYLES.equals(page)
-                || PAGE_APPEARANCE_INDIVIDUAL.equals(page);
-    }
-
-    private void collectAppearanceEditorLayout(View view, String expectedTitle,
-            int[] metrics) {
-        if (view == null || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0.01f) {
-            return;
-        }
-        if (view instanceof TextView) {
-            CharSequence value = ((TextView) view).getText();
-            if (value != null && value.length() > 0) {
-                metrics[0]++;
-                if (expectedTitle.contentEquals(value)) metrics[3] = 1;
-            }
-        }
-        if (view instanceof Button || view instanceof EditText || view instanceof SeekBar) {
-            metrics[1]++;
-        }
-        if (view instanceof SoulKeysThemePreviewView) {
-            metrics[2]++;
-            metrics[4] = view.getWidth();
-            metrics[5] = view.getHeight();
-        }
-        if (view instanceof SoulKeysMotionDemoView) {
-            metrics[6]++;
-            metrics[7] = view.getWidth();
-            metrics[8] = view.getHeight();
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                collectAppearanceEditorLayout(group.getChildAt(i), expectedTitle, metrics);
-            }
-        }
-    }
-
-    private void auditAppearanceEditorLayout(final String page, final LinearLayout root) {
-        final String expectedTitle = PAGE_APPEARANCE_CLASS_STYLES.equals(page)
-                ? "Key classes" : "Individual keys";
-        final ViewTreeObserver observer = root.getViewTreeObserver();
-        observer.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override public void onGlobalLayout() {
-                ViewTreeObserver currentObserver = root.getViewTreeObserver();
-                if (currentObserver.isAlive()) {
-                    currentObserver.removeOnGlobalLayoutListener(this);
-                }
-                if (!page.equals(currentPage) || root.getParent() != settingsPageContainer) {
-                    return;
-                }
-
-                int[] metrics = new int[9];
-                collectAppearanceEditorLayout(root, expectedTitle, metrics);
-                boolean visible = root.getWidth() > 0 && root.getHeight() > 0
-                        && settingsScrollView != null && settingsScrollView.getHeight() > 0
-                        && metrics[0] >= 8 && metrics[1] >= 6
-                        && metrics[2] == 1 && metrics[3] == 1
-                        && metrics[4] > 0 && metrics[5] > 0
-                        && metrics[6] == 1 && metrics[7] > 0 && metrics[8] > 0;
-                if (visible) {
-                    Log.i(TAG, "Appearance editor layout OK page=" + page
-                            + " root=" + root.getWidth() + "x" + root.getHeight()
-                            + " text=" + metrics[0] + " controls=" + metrics[1]
-                            + " keyboardPreview=" + metrics[4] + "x" + metrics[5]
-                            + " keypressPreview=" + metrics[7] + "x" + metrics[8]);
-                    return;
-                }
-
-                String diagnostic = "root=" + root.getWidth() + "x" + root.getHeight()
-                        + ", viewport=" + (settingsScrollView == null ? "missing"
-                                : settingsScrollView.getWidth() + "x" + settingsScrollView.getHeight())
-                        + ", text=" + metrics[0] + ", controls=" + metrics[1]
-                        + ", themePreview=" + metrics[2]
-                        + ", keyboardPreview=" + metrics[4] + "x" + metrics[5]
-                        + ", keypressPreview=" + metrics[6] + " (" + metrics[7] + "x" + metrics[8] + ")"
-                        + ", titleFound=" + (metrics[3] == 1);
-                Log.e(TAG, "Appearance editor layout incomplete page=" + page + " " + diagnostic);
-
-                if (motionPreview != null) {
-                    motionPreview.stop();
-                    motionPreview = null;
-                }
-                themePreviewView = null;
-                root.removeAllViews();
-                addPageHeader(root, "Appearance editor needs attention",
-                        "SoulKeys detected that this editor did not attach its complete visible controls and keyboard preview.");
-                LinearLayout details = section(root, "RENDER DIAGNOSTIC",
-                        "This screen is intentionally showing the failure instead of leaving an empty page.");
-                details.addView(text("Destination: " + page, 12, textColor()));
-                details.addView(text(diagnostic, 12, mutedColor()));
-                details.addView(action("Retry editor", true,
-                        view -> renderPage(page)), new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
-                root.setVisibility(View.VISIBLE);
-                root.setAlpha(1.0f);
-                root.setTranslationY(0.0f);
-                settingsPageContainer.requestLayout();
-                settingsScrollView.requestLayout();
-                settingsScrollView.scrollTo(0, 0);
-            }
-        });
-    }
-
     private String normalizeVisiblePage(String page) {
         if (PAGE_EMACS.equals(page) || PAGE_VIM.equals(page)
                 || PAGE_KEYBOARD_BINDINGS.equals(page)
@@ -877,7 +774,7 @@ public final class SoulKeysSettingsActivity extends Activity {
             if (pageHistory.size() >= 32) pageHistory.remove(0);
             pageHistory.add(currentPage);
         }
-        final boolean appearanceEditorPage = isAppearanceEditorPage(page);
+        final boolean appearanceEditorPage = appearanceLayoutAudit.isAppearanceEditorPage(page);
         final int restoreScrollY = appearanceEditorPage && !samePage ? 0
                 : (samePage ? currentScrollY
                         : (pageScrollPositions.containsKey(page) ? pageScrollPositions.get(page) : 0));
@@ -982,7 +879,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         }
 
         settingsPageCache.install(page, root, restoreScrollY);
-        if (appearanceEditorPage) auditAppearanceEditorLayout(page, root);
+        if (appearanceEditorPage) appearanceLayoutAudit.auditAppearanceEditorLayout(page, root);
     }
 
     @Override protected void onCreate(Bundle state) {
