@@ -182,6 +182,7 @@ if "hideSoulKeysImeNavigationBar" in ime_source:
 for marker in (
     "mSoulKeysGestureBottomInset",
     "mSoulKeysGestureNavigation",
+    "mSoulKeysImeNavigationModeInitialized = false;",
     "getSystemGestureInsets()",
     "getMandatorySystemGestureInsets()",
     "WindowInsets.Type.systemGestures()",
