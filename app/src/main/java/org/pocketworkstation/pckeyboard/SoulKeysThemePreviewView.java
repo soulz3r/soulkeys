@@ -198,8 +198,9 @@ final class SoulKeysThemePreviewView extends View {
             if ("accent".equals(keyStyle.fillMode)) surface = accent;
             else if ("function".equals(keyStyle.fillMode)) surface = functionColor;
             else if ("custom".equals(keyStyle.fillMode)) surface = keyStyle.fillColor;
-            else if (function) surface = blend(base, functionColor, functionTint);
-            if (key.isCursor) surface = pressed;
+            if (function && !"function".equals(keyStyle.fillMode)) {
+                surface = blend(surface, functionColor, functionTint);
+            }
             float horizontalPadding = SoulKeysKeycapGeometry.contentInset(
                     bounds.width(), keyStyle.paddingX, getResources().getDisplayMetrics().density);
             float verticalPadding = SoulKeysKeycapGeometry.contentInset(
