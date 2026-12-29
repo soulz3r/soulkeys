@@ -35,6 +35,10 @@ final class SoulKeysKeyIdentityTest {
                 "Shift overrides must inherit the modifier class");
         check("utility".equals(SoulKeysKeyIdentity.classForLabel("Tab")),
                 "Tab overrides must inherit the utility class");
+        check(SoulKeysKeyIdentity.classForLabel("") == null,
+                "an empty key label must not be mistaken for Space");
+        check("space".equals(SoulKeysKeyIdentity.classForLabel(" ")),
+                "a whitespace Space label must still infer the space class");
         check("letter".equals(SoulKeysKeyIdentity.classForLabel("code:113")),
                 "primary character codes must infer their physical class");
         check("modifier".equals(SoulKeysKeyIdentity.classForLabel("code:-1")),
