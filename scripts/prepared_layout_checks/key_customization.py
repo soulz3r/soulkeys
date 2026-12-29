@@ -21,6 +21,9 @@ key_press_preview_source = (
 activity_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 ).read_text(encoding="utf-8")
+override_test_source = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentityTest.java"
+).read_text(encoding="utf-8")
 
 if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
     sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
@@ -52,9 +55,10 @@ if not (key_style_pages_source.find('"KEY CLASS"')
 
 for marker in (
         "SoulKeysKeyIdentity.classForLabel(keyLabel)",
-        "keyOverrides.optJSONObject(codeId)",
-        "keyOverrides.optJSONObject(keyId(key))",
-        "keyOverrides.optJSONObject(keyId(key.shiftLabel.toString()))",
+        "mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(key.shiftLabel.toString())))",
+        "mergeOverrideValues(keyValues, keyOverrides.optJSONObject(keyId(key)))",
+        "mergeOverrideValues(keyValues, keyOverrides.optJSONObject(codeId))",
+        "private void mergeOverrideValues(JSONObject destination, JSONObject source)",
         "isActionLabel(label) || code == 10 || code == 13",
         '"⌫".equals(label)', '"↵".equals(label)', '"⏎".equals(label)'):
     if marker not in key_style_source:
@@ -63,6 +67,8 @@ for marker in (
 for marker in (
         "public static String classForLabel(String label)",
         "public static String sampleLabelForClass(String keyClass)",
+        "public static boolean isFunctionClass(String keyClass)",
+        'return "modifier".equals(keyClass) || "utility".equals(keyClass);',
         'if ("modifier".equals(keyClass)) return "code:-1";',
         'if ("action".equals(keyClass)) return "code:10";',
         'if ("space".equals(keyClass)) return "code:32";'):
@@ -77,6 +83,27 @@ for marker in (
         sys.exit("Key customization Settings navigation is missing: " + marker)
 if "new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);" not in appearance_pages_source:
     sys.exit("Appearance page does not render the key-class customization editor.")
+for page_name, source in (
+        ("key-class editor", key_style_pages_source),
+        ("Appearance page", appearance_pages_source)):
+    if any(marker in source for marker in (
+            'host.prefs.getString("soulkeys_key_',
+            'host.prefs.getInt("soulkeys_key_',
+            'host.prefs.getBoolean("soulkeys_key_',
+            'host.prefs.getString("soulkeys_hint_',
+            'host.prefs.getInt("soulkeys_hint_')):
+        sys.exit(page_name + " must read key/hint settings through the typed keyboard-settings schema.")
+for marker in (
+        "SoulKeysPreferences.getString(host.prefs, storageKey, fallback)",
+        'SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_fill")',
+        'SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_radius")',
+        'SoulKeysPreferences.getInt(host.prefs, "soulkeys_press_speed", 100)'):
+    if marker not in key_style_pages_source:
+        sys.exit("Key customization editor is missing a safe settings read: " + marker)
+
+if "SoulKeysKeyIdentity.isFunctionClass(\"modifier\")" not in override_test_source or (
+        "SoulKeysKeyIdentity.isFunctionClass(\"letter\")" not in override_test_source):
+    sys.exit("Function-key tint must have pure-Java regression coverage for printable vs special keys.")
 
 for marker in (
         'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap")',
