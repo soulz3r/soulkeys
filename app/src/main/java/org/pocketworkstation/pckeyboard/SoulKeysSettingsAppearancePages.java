@@ -258,12 +258,12 @@ final class SoulKeysSettingsAppearancePages {
                 "The selected palette and visual settings are applied immediately.");
         active.addView(host.text("PALETTE  ·  " + host.currentThemeLabel(), 13, host.accentColor()));
         active.addView(host.text("KEYCAPS  ·  "
-                + host.prefs.getString("soulkeys_key_shape", "rounded") + "  /  "
-                + host.prefs.getInt("soulkeys_key_radius", 10) + " dp radius  /  "
-                + host.prefs.getInt("soulkeys_key_gap", 2) + " gap", 12, host.mutedColor()));
+                + SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_shape") + "  /  "
+                + SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_radius") + " dp radius  /  "
+                + SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_gap") + " gap", 12, host.mutedColor()));
         active.addView(host.text("TYPE  ·  "
-                + host.prefs.getString("soulkeys_key_font", "system") + "  /  "
-                + host.prefs.getString("soulkeys_key_label_weight", "medium"), 12, host.mutedColor()));
+                + SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_font") + "  /  "
+                + SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_weight"), 12, host.mutedColor()));
 
         host.addPageCard(root, "◉", "Colors & palettes",
                 "Browse the palette library, make a custom palette or apply a complete preset.",
@@ -271,21 +271,21 @@ final class SoulKeysSettingsAppearancePages {
         host.addPageCard(root, "▦", "Keycap geometry",
                 "Shape, fill, spacing, borders, function-key contrast and shadow.",
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS,
-                host.prefs.getString("soulkeys_key_shape", "rounded") + "  ·  "
-                        + host.prefs.getInt("soulkeys_key_radius", 10) + " dp");
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_shape") + "  ·  "
+                        + SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_radius") + " dp");
         host.addPageCard(root, "▦", "Key classes & individual keys",
                 "Customize letters, symbols, modifiers, space, actions and utility keys separately, with individual key overrides.",
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES, "6 CLASSES  ·  PER-KEY OVERRIDES");
         host.addPageCard(root, "Aa", "Key typography",
                 "Typeface, size, weight, alignment, color and label placement.",
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS,
-                host.prefs.getString("soulkeys_key_font", "system") + "  ·  "
-                        + host.prefs.getInt("soulkeys_key_label_scale", 100) + "%");
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_font") + "  ·  "
+                        + SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_key_label_scale") + "%");
         host.addPageCard(root, "˙", "Shift & alternate hints",
                 "Tune the small corner legends independently from primary key labels.",
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS,
-                host.prefs.getString("soulkeys_hint_font", "system") + "  ·  "
-                        + host.prefs.getInt("soulkeys_hint_scale", 100) + "%");
+                SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_hint_font") + "  ·  "
+                        + SoulKeysKeyboardSettings.integer(host.prefs, "soulkeys_hint_scale") + "%");
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_APPEARANCE);
     }
 
@@ -355,11 +355,11 @@ final class SoulKeysSettingsAppearancePages {
             host.addPageCard(root, "▦", "Geometry",
                     "Corner radius, separation, outline and shadow.",
                     SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY,
-                    host.prefs.getString("soulkeys_key_shape", "rounded"));
+                    SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_shape"));
             host.addPageCard(root, "◧", "Fill & contrast",
                     "Keycap fill, custom color and function-key emphasis.",
                     SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL,
-                    host.prefs.getString("soulkeys_key_fill", "theme"));
+                    SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_fill"));
         } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)) {
             host.addPageHeader(root, "Keycap geometry",
                     "Spacing and radius affect appearance only. The underlying hit areas remain unchanged.");
