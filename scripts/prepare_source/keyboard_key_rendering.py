@@ -269,7 +269,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         ("labelSize = (int)(mLabelTextSize * mLabelScale);",
          "labelSize = (int)(mLabelTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"), soulKeyStyle.labelScale));", 1),
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
-         "labelSize = (int)(mKeyTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
+         "labelSize = (int)(mKeyTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"), soulKeyStyle.labelScale));", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
          "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale);", 2),
     )
