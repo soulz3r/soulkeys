@@ -135,7 +135,8 @@ final class SoulKeysSettingsKeyStylePages {
             final String id = ids[i];
             boolean active = id.equals(selected);
             Button button = host.action(names[i] + (active ? "  ✓" : ""), active, view -> {
-                host.prefs.edit().putString("soulkeys_key_class_editor_target", id).apply();
+                host.prefs.edit().putString("soulkeys_key_class_editor_target", id)
+                        .remove("soulkeys_key_override_target").apply();
                 host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
             });
             host.styleSettingsButton(button, active, 12);
@@ -223,8 +224,8 @@ final class SoulKeysSettingsKeyStylePages {
         individual.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
         LinearLayout quickKeys = null;
-        String[] commonKeys = {"q", "a", "code:10", "code:32", "Tab", "code:-1"};
-        String[] commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"};
+        String[] commonKeys = {"q", "a", "@", "code:10", "code:32", "Tab", "code:-1"};
+        String[] commonKeyLabels = {"Q", "A", "@", "Enter", "Space", "Tab", "Shift"};
         for (int i = 0; i < commonKeys.length; i++) {
             if (i % 3 == 0) {
                 quickKeys = new LinearLayout(host);
