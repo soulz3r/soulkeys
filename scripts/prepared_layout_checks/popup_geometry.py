@@ -54,6 +54,7 @@ settings_option_source = (
 popup_timing_template = (
     base / "scripts/soulkeys_motion_templates/preview_and_press.javafrag"
 ).read_text(encoding="utf-8")
+preview_settings_model_source = preview_settings_source
 
 popup_size_replacement = popup_source.split(
     'popup_dimensions_replacement = """', 1)[1].split('"""', 1)[0]
@@ -280,3 +281,22 @@ if "SoulKeysPopupGeometryTest.run();" not in foundation_source:
 if "SoulKeysPopupGeometry.java" not in foundation_script or (
         "SoulKeysPopupGeometryTest.java" not in foundation_script):
     fail("The foundation javac invocation must compile the popup geometry model and tests.")
+
+for marker in (
+        "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_entry_animation\")",
+        "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_exit_animation\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_entry_duration\")",
+        "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_easing\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_movement_intensity\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_scale_intensity\")",
+        "SoulKeysPreferences.getBoolean(prefs, \"soulkeys_reduce_motion\", false)"):
+    if marker not in popup_timing_template:
+        fail("Popup animation must use validated preference readers: " + marker)
+if any(marker in popup_timing_template for marker in (
+        'prefs.getInt("soulkeys_preview_', 'prefs.getString("soulkeys_preview_',
+        'prefs.getBoolean("soulkeys_preview_',
+        'prefs.getBoolean("soulkeys_reduce_motion"')):
+    fail("Popup motion must not cast unvalidated SharedPreferences values.")
+if 'oneOf(legacy, "bounce",' not in preview_settings_model_source or (
+        "withOff(SoulKeysInteractionMotion.popupEntryStyles())" not in preview_settings_model_source):
+    fail("Legacy popup animation defaults must be normalized before use.")
