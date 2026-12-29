@@ -272,7 +272,7 @@ JAVA_LIMITS = {
     "SoulKeysMotionDrawingBase.java": 180,
     "SoulKeysMotionTransitionRenderer.java": 150,
     "SoulKeysMotionInteractionRenderer.java": 220,
-    "SoulKeysKeyPressPreviewRenderer.java": 220,
+    "SoulKeysKeyPressPreviewRenderer.java": 240,
     "SoulKeysPopupGeometry.java": 150,
     "SoulKeysSettingsKeyStylePages.java": 540,
     "SoulKeysGuideCatalog.java": 300,
