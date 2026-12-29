@@ -29,6 +29,9 @@ Test on the Realme C71 running Android 16 with the exact candidate APK. Record t
 ### Key-class appearance
 
 - [ ] Settings → Appearance → Key classes & individual keys opens both dedicated editor pages.
+- [ ] The Settings log contains `Rendering key-class appearance editor` when opening the class editor and `Rendering individual-key appearance editor` when opening the individual editor.
+- [ ] Both dedicated routes render their own editor builders directly; neither screen is replaced by the parent card page.
+- [ ] An invalid Appearance page ID displays a diagnostic destination instead of a blank page.
 - [ ] The Letters, Symbols, Modifiers, Space, Actions and Utility class selectors all work.
 - [ ] Changing class fill, opacity, shape, radius, border width/color, shadow, label font/weight/scale/color/opacity/alignment and padding changes the actual keyboard keys, not only the Settings preview.
 - [ ] A class change updates the keyboard immediately after returning from Settings. No keyboard restart or app relaunch is required.

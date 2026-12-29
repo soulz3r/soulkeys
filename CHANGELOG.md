@@ -36,6 +36,9 @@ Planned development scope:
 - Preserve settings through profiles and backup/restore, respect reduced-motion settings and test runtime performance.
 - Do not expose placeholder settings: every advertised control must change real runtime behavior and have regression coverage.
 - Keep key-class and individual-key controls directly in the scrollable editor instead of displacing them with a pinned full-keyboard preview; open individual customization with a representative key selected for the active class, offer common-key shortcuts, and retain the resolved live keypress preview.
+- Route the class-style and individual-key editor pages directly from the main Settings renderer; keep route IDs, destination builders and page labels in sync, and show a visible diagnostic for unregistered Appearance destinations instead of allowing an empty page.
+- Log the selected editor destination and test both direct routes through the prepared-layout regression suite.
+
 - Keep Mode, Editor engine and Keyboard layout on one fixed interaction contract: tap changes the physical keyboard layout; hold opens the editing-engine picker.
 - Remove obsolete custom tap-action overrides for those fixed-gesture components during preference migration; keep custom tap actions available for other supported components.
 - Show the active physical layout as a compact STD / TERM statusline component in the minimal Neovim default, and use Terminal consistently in current Settings summaries.
