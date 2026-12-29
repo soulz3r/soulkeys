@@ -223,7 +223,8 @@ final class SoulKeysSettingsKeyStylePages {
         individual.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
         LinearLayout quickKeys = null;
-        String[] commonKeys = {"q", "a", "Enter", "Space", "Tab", "Shift"};
+        String[] commonKeys = {"q", "a", "code:10", "Space", "Tab", "code:-1"};
+        String[] commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"};
         for (int i = 0; i < commonKeys.length; i++) {
             if (i % 3 == 0) {
                 quickKeys = new LinearLayout(host);
@@ -234,8 +235,10 @@ final class SoulKeysSettingsKeyStylePages {
                 individual.addView(quickKeys, quickRowParams);
             }
             final String commonKey = commonKeys[i];
-            boolean activeKey = commonKey.equalsIgnoreCase(keyLabel);
-            Button quickKey = host.action(commonKey.toUpperCase(java.util.Locale.ROOT),
+            String commonKeyLabel = commonKeyLabels[i];
+            boolean activeKey = SoulKeysKeyIdentity.fromLabel(commonKey)
+                    .equals(SoulKeysKeyIdentity.fromLabel(keyLabel));
+            Button quickKey = host.action(commonKeyLabel.toUpperCase(java.util.Locale.ROOT),
                     activeKey, view -> {
                         host.prefs.edit().putString("soulkeys_key_override_target", commonKey).apply();
                         host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
