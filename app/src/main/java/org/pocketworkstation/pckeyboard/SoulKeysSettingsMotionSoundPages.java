@@ -314,8 +314,7 @@ final class SoulKeysSettingsMotionSoundPages {
             LinearLayout entry = host.section(root, "ENTRY ANIMATION",
                     "Choose how the enlarged character enters and updates while moving across keys.");
             host.addOptionTiles(entry, "soulkeys_preview_entry_animation",
-                    host.prefs.getString("soulkeys_preview_entry_animation",
-                            host.prefs.getString("soulkeys_popup_animation", "bounce")),
+                    SoulKeysPreviewSettings.string(host.prefs, "soulkeys_preview_entry_animation"),
                     values, labels);
             host.addSlider(entry, "Entry duration", "soulkeys_preview_entry_duration",
                     60, 400, 210, " ms");
