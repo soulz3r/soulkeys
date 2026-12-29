@@ -73,12 +73,30 @@
             mPreviewPopup.dismiss();
             return;
         }
-        long duration = Math.max(60L, Math.min(400L,
-                prefs.getInt("soulkeys_preview_exit_duration",
-                        (int) SoulKeysInteractionMotion.popupExitDurationMillis(style))));
+        long configuredDuration = SoulKeysPreviewSettings.integer(
+                prefs, "soulkeys_preview_exit_duration");
+        long requestedDuration = Math.max(60L, Math.min(400L,
+                configuredDuration > 0 ? configuredDuration
+                        : SoulKeysInteractionMotion.popupExitDurationMillis(style)));
+        long scaledDuration = soulMotionDuration("soulkeys_popup_speed", requestedDuration);
+        boolean holdVisibleWhilePressed = SoulKeysPreviewSettings.bool(
+                prefs, "soulkeys_preview_hold_visible");
+        long deadlineAnchor = holdVisibleWhilePressed
+                && mSoulKeysPreviewDismissRequestedAt > 0L
+                ? mSoulKeysPreviewDismissRequestedAt : mSoulKeysPreviewShownAt;
+        long elapsedSinceDeadlineAnchor = Math.max(0L,
+                SystemClock.uptimeMillis() - deadlineAnchor);
+        long duration = SoulKeysPopupTiming.remainingExitDuration(
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_max_duration"),
+                elapsedSinceDeadlineAnchor, scaledDuration);
+        if (duration <= 0L) {
+            resetSoulPreviewAnimation();
+            mPreviewPopup.dismiss();
+            return;
+        }
         final String selectedStyle = style;
         ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
-        animator.setDuration(soulMotionDuration("soulkeys_popup_speed", duration));
+        animator.setDuration(duration);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(value -> {
             float progress = (Float) value.getAnimatedValue();
