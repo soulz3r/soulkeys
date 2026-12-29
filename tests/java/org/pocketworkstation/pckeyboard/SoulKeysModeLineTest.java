@@ -580,13 +580,13 @@ final class SoulKeysModeLineTest {
         check(SoulKeysModeLineActions.defaultFor(brand)
                         == SoulKeysModeLineActions.Action.OPEN_HOME
                         && SoulKeysModeLineActions.defaultFor(engine)
-                                == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
                         && SoulKeysModeLineActions.defaultFor(layout)
                                 == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
                         && SoulKeysModeLineActions.defaultFor(status)
                                 == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
                         && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.MODE)
-                                == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
                         && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.PREFIX)
                                 == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS
                         && SoulKeysModeLineActions.defaultFor(SoulKeysModeLine.ComponentId.SEARCH)
@@ -600,7 +600,7 @@ final class SoulKeysModeLineTest {
                                 == SoulKeysModeLineActions.Action.OPEN_MODE_LINE_SETTINGS,
                 "every visible default component has a useful built-in tap action");
         check(SoulKeysModeLineActions.actionFor("", engine)
-                        == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
+                        == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT
                         && SoulKeysModeLineActions.actionFor("", status)
                                 == SoulKeysModeLineActions.Action.OPEN_ENGINE_SETTINGS,
                 "components fall back to their built-in action when no override is stored");
@@ -614,7 +614,7 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineActions.actionFor(resolvedActions, status)
                                 == SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS
                         && SoulKeysModeLineActions.actionFor(resolvedActions, engine)
-                                == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE,
+                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT,
                 "component actions resolve custom overrides and defaults into a reusable table");
         String disabled = SoulKeysModeLineActions.withAction("",
                 brand, SoulKeysModeLineActions.Action.NONE);
