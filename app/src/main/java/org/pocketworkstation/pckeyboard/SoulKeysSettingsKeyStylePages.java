@@ -214,8 +214,7 @@ final class SoulKeysSettingsKeyStylePages {
         input.setBackground(host.surface(host.panelColor(), 12));
         individual.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
-        LinearLayout quickKeys = new LinearLayout(host);
-        quickKeys.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout quickKeys = null;
         String[] commonKeys = {"q", "a", "Enter", "Space", "Tab", "Shift"};
         for (int i = 0; i < commonKeys.length; i++) {
             if (i % 3 == 0) {
@@ -333,7 +332,7 @@ final class SoulKeysSettingsKeyStylePages {
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
         host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel);
         Button replay = host.action("Replay keypress  ↻", true,
-                view -> host.motionPreview.playKeyStyle(selected, keyLabel));
+                view -> host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel));
         LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
         replayParams.topMargin = host.dp(8);
