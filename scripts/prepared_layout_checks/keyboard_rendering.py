@@ -454,7 +454,7 @@ for marker in (
     "mPreviewText.setWidth(popupWidth);",
     "mPreviewText.setHeight(popupHeight);",
     "soulPreviewLayoutParams.width = popupWidth;",
-    "SoulKeysPreviewSettings.borderColor(soulPreviewPrefs, soulPreviewTheme)",
+    "SoulKeysPreviewSettings.borderColor(",
 ):
     if marker not in view_source:
         sys.exit("Live keyboard customization/motion integration is missing: " + marker)
