@@ -156,6 +156,9 @@ for marker in (
 
 if "autoPopupWidth" in popup_renderer_source or "host.dp(34) + popupPadding" in popup_renderer_source:
     fail("Motion Lab must not keep its old hard-coded popup width formula.")
+if 'paint.measureText("a")' not in popup_renderer_source or (
+        'canvas.drawText("a", 0.0f, baseline, paint)' not in popup_renderer_source):
+    fail("Motion Lab popup width must be measured from the exact preview glyph it draws.")
 for marker in (
         "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_entry_duration\")",
         "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_exit_duration\")",
