@@ -763,7 +763,7 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addGeometry(LinearLayout root) {
         LinearLayout section = host.section(root, "KEY ROW GEOMETRY",
-                "Every component is a real keyboard key. The row starts at normal typing-key height and can grow up to 180%.");
+                "Every component is a real keyboard key. The panel starts at one typing-row high and can grow to 180% without shrinking the typing area.");
         addStepper(section, "Row width", SoulKeysModeLinePresets.WIDTH_KEY, 60, 100, 2, 100, "%");
         addStepper(section, "Key height", SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
                 100, 180, 5, SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE, "%");
