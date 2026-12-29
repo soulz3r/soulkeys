@@ -71,6 +71,22 @@ final class SoulKeysKeyPressPreviewRenderer {
         else if ("function".equals(keyStyle.fillMode)) {
             baseColor = SoulKeysTheme.functionBackground(theme);
         } else if ("custom".equals(keyStyle.fillMode)) baseColor = keyStyle.fillColor;
+        boolean functionKey = "modifier".equals(keyClass)
+                || (keyLabel != null && (keyLabel.startsWith("code:-")
+                        || "ctrl".equalsIgnoreCase(keyLabel)
+                        || "control".equalsIgnoreCase(keyLabel)
+                        || "alt".equalsIgnoreCase(keyLabel)
+                        || "fn".equalsIgnoreCase(keyLabel)
+                        || "esc".equalsIgnoreCase(keyLabel)
+                        || "escape".equalsIgnoreCase(keyLabel)
+                        || "tab".equalsIgnoreCase(keyLabel)
+                        || "←".equals(keyLabel) || "→".equals(keyLabel)
+                        || "↑".equals(keyLabel) || "↓".equals(keyLabel)));
+        if (functionKey && !"function".equals(keyStyle.fillMode)) {
+            int functionTint = SoulKeysKeyboardSettings.integer(prefs, "soulkeys_function_key_tint");
+            baseColor = blend(baseColor, SoulKeysTheme.functionBackground(theme),
+                    functionTint / 100.0f);
+        }
         int pressedColor = SoulKeysTheme.pressedBackground(theme);
         int surface = blend(baseColor, pressedColor, press);
         if (frame != null && frame.colorMix > 0.001f) {
