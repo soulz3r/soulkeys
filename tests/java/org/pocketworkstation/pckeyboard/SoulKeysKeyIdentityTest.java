@@ -64,6 +64,14 @@ final class SoulKeysKeyIdentityTest {
                 "the carriage-return primary code must infer the action class");
         check(SoulKeysKeyIdentity.classForLabel("code:not-a-number") == null,
                 "invalid primary codes must not invent a key class");
+        check("q".equals(SoulKeysKeyIdentity.labelForCode(113))
+                        && "1".equals(SoulKeysKeyIdentity.labelForCode(49))
+                        && " ".equals(SoulKeysKeyIdentity.labelForCode(32)),
+                "printable primary codes must resolve to their physical label fallback");
+        check(SoulKeysKeyIdentity.labelForCode(10) == null
+                        && SoulKeysKeyIdentity.labelForCode(-1) == null
+                        && SoulKeysKeyIdentity.labelForCode(0) == null,
+                "control and special primary codes must not invent printable labels");
         check("code:10".equals(SoulKeysKeyIdentity.sampleLabelForClass("action")),
                 "action class sample must use the primary Enter code");
         check("code:-1".equals(SoulKeysKeyIdentity.sampleLabelForClass("modifier")),
