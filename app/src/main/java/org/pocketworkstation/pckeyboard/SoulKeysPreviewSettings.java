@@ -53,8 +53,12 @@ public final class SoulKeysPreviewSettings {
         if ("soulkeys_preview_border_custom_color".equals(key)) return "#B8E49B";
         if ("soulkeys_preview_shape".equals(key)) return "rounded";
         if ("soulkeys_preview_position".equals(key)) return "above_key";
-        if ("soulkeys_preview_entry_animation".equals(key))
-            return readString(p, "soulkeys_popup_animation", "bounce");
+        if ("soulkeys_preview_entry_animation".equals(key)) {
+            String legacy = readString(p, "soulkeys_popup_animation", "bounce");
+            if ("slide".equals(legacy)) legacy = "slide-left";
+            return oneOf(legacy, "bounce",
+                    withOff(SoulKeysInteractionMotion.popupEntryStyles()));
+        }
         if ("soulkeys_preview_exit_animation".equals(key)) return "fade";
         if ("soulkeys_preview_easing".equals(key)) return "system";
         if ("soulkeys_preview_entry_direction".equals(key)) return "up";
