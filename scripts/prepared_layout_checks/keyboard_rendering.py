@@ -17,6 +17,17 @@ if renderer_source.count("Math.round(soulHintOffsetY * soulHintDensity)") != 2:
 if "int baseline = padding.top + keyCapInset + stylePaddingY" in renderer_source:
     sys.exit("Hint baselines must retain fractional keycap inset and padding geometry.")
 
+appearance_prepare_path = base / "scripts/prepare_source/keyboard_appearance.py"
+appearance_prepare_source = appearance_prepare_path.read_text(encoding="utf-8")
+for marker in (
+    "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
+    "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);",
+):
+    if marker not in appearance_prepare_source:
+        sys.exit("Appearance pass must validate the float hint-baseline expressions emitted by key rendering.")
+if "int baseline = padding.top + keyCapInset + stylePaddingY" in appearance_prepare_source:
+    sys.exit("Appearance pass still expects integer hint baselines.")
+
 for marker in (
     "final Paint soulKeyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
     "if (soulKeyStyle.shadow > 0)",
