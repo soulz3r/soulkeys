@@ -9,6 +9,10 @@ appearance_pages_source = (
 key_style_pages_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyStylePages.java"
 ).read_text(encoding="utf-8")
+key_style_controls_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyStyleControls.java"
+).read_text(encoding="utf-8")
+key_style_pages_source += "\\n" + key_style_controls_source
 key_style_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java"
 ).read_text(encoding="utf-8")
