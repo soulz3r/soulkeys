@@ -20,6 +20,26 @@ public final class SoulKeysPreferences {
         }
     }
 
+    public static String getString(
+            SharedPreferences preferences, String key, String fallback) {
+        if (preferences == null) return fallback;
+        try { return preferences.getString(key, fallback); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
+    public static int getInt(SharedPreferences preferences, String key, int fallback) {
+        if (preferences == null) return fallback;
+        try { return preferences.getInt(key, fallback); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
+    public static boolean getBoolean(
+            SharedPreferences preferences, String key, boolean fallback) {
+        if (preferences == null) return fallback;
+        try { return preferences.getBoolean(key, fallback); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
     public static SoulKeysModes.KeyboardLayout getKeyboardLayout(SharedPreferences preferences) {
         return SoulKeysModes.KeyboardLayout.fromStorage(readString(preferences, KEYBOARD_LAYOUT));
     }
