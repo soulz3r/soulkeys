@@ -24,6 +24,30 @@ for marker in (
     if marker not in cache_source:
         sys.exit("Settings page roots must be attached and measured before display: " + marker)
 
+if "|| isAppearancePage(requestedPage)" not in activity_source:
+    sys.exit("The Settings router whitelist must accept every registered Appearance page.")
+if "} else if (isAppearancePage(page)) {" not in activity_source:
+    sys.exit("All Appearance destinations must dispatch through the same page registry.")
+for page_id in (
+        "PAGE_APPEARANCE_CLASS_STYLES",
+        "PAGE_APPEARANCE_INDIVIDUAL"):
+    if page_id + ".equals(page)" not in appearance_source:
+        sys.exit("Appearance registry does not include the editor destination: " + page_id)
+
+key_style_pages_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyStylePages.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "buildSafely(root, SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES",
+        "buildSafely(root, SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL",
+        "private void buildSafely(LinearLayout root, String page, Runnable builder)",
+        "PAGE DIAGNOSTIC",
+        "host.renderPage(page)",
+        "addAppearancePreviewSafely(root)",
+        "Preview unavailable; editor controls are still usable."):
+    if marker not in key_style_pages_source:
+        sys.exit("Key appearance editor must fail visibly and isolate optional previews: " + marker)
+
 for marker in (
         'host.addPageHeader(root, "Appearance"',
         'host.addPageCard(root, "◉", "Colors & palettes"',

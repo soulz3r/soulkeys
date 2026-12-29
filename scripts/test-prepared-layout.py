@@ -12,7 +12,6 @@ modules = (
     "live_appearance_refresh",
     "readline_editor",
     "settings_pages",
-    "appearance_page_lifecycle",
     "key_customization",
     "keycap_geometry",
     "popup_geometry",

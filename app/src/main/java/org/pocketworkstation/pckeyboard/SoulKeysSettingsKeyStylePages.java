@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.Log;
 
 /** Class-level and individual-key style editors, kept separate from the main appearance pages. */
 final class SoulKeysSettingsKeyStylePages {
@@ -156,25 +157,76 @@ final class SoulKeysSettingsKeyStylePages {
         }
     }
 
+    private void addAppearancePreviewSafely(LinearLayout root) {
+        try {
+            host.addAppearancePreview(root);
+        } catch (RuntimeException error) {
+            Log.e(SoulKeysSettingsActivity.TAG, "Keyboard layout preview failed", error);
+            LinearLayout unavailable = host.section(root, "KEYBOARD PREVIEW UNAVAILABLE",
+                    "The editor controls remain available without this optional preview.");
+            unavailable.addView(host.text(error.getClass().getSimpleName(), 12, host.mutedColor()));
+        }
+    }
+
     private void addKeyStylePreview(LinearLayout root, String keyClass, String keyLabel) {
         LinearLayout preview = host.section(root, "LIVE KEYPRESS PREVIEW",
                 "This resolves the same class and individual-key style used by the keyboard. Tap the preview to replay the effect.");
-        host.motionPreview = new SoulKeysMotionDemoView(host);
-        preview.addView(host.motionPreview, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
-        host.motionPreview.playKeyStyle(keyClass, keyLabel);
-        Button replay = host.action("Replay keypress  ↻", true,
-                view -> host.motionPreview.playKeyStyle(keyClass, keyLabel));
-        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
-        replayParams.topMargin = host.dp(8);
-        preview.addView(replay, replayParams);
+        try {
+            host.motionPreview = new SoulKeysMotionDemoView(host);
+            preview.addView(host.motionPreview, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
+            host.motionPreview.playKeyStyle(keyClass, keyLabel);
+            Button replay = host.action("Replay keypress  ↻", true,
+                    view -> host.motionPreview.playKeyStyle(keyClass, keyLabel));
+            LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
+            replayParams.topMargin = host.dp(8);
+            preview.addView(replay, replayParams);
+        } catch (RuntimeException error) {
+            Log.e(SoulKeysSettingsActivity.TAG, "Keypress preview failed", error);
+            if (host.motionPreview != null) {
+                host.motionPreview.stop();
+                host.motionPreview = null;
+            }
+            preview.addView(host.text("Preview unavailable; editor controls are still usable.",
+                    12, host.mutedColor()));
+        }
+    }
+
+    private void buildSafely(LinearLayout root, String page, Runnable builder) {
+        int initialChildren = root.getChildCount();
+        try {
+            builder.run();
+            if (root.getChildCount() == initialChildren) {
+                throw new IllegalStateException("The page builder created no content.");
+            }
+        } catch (RuntimeException error) {
+            Log.e(SoulKeysSettingsActivity.TAG, "Failed to build Appearance page " + page, error);
+            while (root.getChildCount() > initialChildren) {
+                root.removeViewAt(initialChildren);
+            }
+            host.addPageHeader(root, "Appearance editor unavailable",
+                    "The editor failed while constructing its controls. The diagnostic is recorded in the application log.");
+            LinearLayout diagnostic = host.section(root, "PAGE DIAGNOSTIC",
+                    "This is a recoverable Settings-page error, not a keyboard input failure.");
+            diagnostic.addView(host.text("Destination: " + page, 12, host.mutedColor()));
+            diagnostic.addView(host.text(error.getClass().getSimpleName() + ": "
+                    + String.valueOf(error.getMessage()), 12, host.textColor()));
+            diagnostic.addView(host.action("Retry editor", true,
+                    view -> host.renderPage(page)), new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        }
     }
 
     void buildKeyClassEditor(LinearLayout root) {
+        buildSafely(root, SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES,
+                () -> buildKeyClassEditorContent(root));
+    }
+
+    private void buildKeyClassEditorContent(LinearLayout root) {
         host.addPageHeader(root, "Key classes",
                 "Set shared appearance and press behavior for letters, symbols, modifiers, space, actions and utility keys.");
-        host.addAppearancePreview(root);
+        addAppearancePreviewSafely(root);
         String selected = selectedClass();
         addClassSelector(root, selected, SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES);
 
@@ -240,9 +292,14 @@ final class SoulKeysSettingsKeyStylePages {
     }
 
     void buildIndividualKeyEditor(LinearLayout root) {
+        buildSafely(root, SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL,
+                () -> buildIndividualKeyEditorContent(root));
+    }
+
+    private void buildIndividualKeyEditorContent(LinearLayout root) {
         host.addPageHeader(root, "Individual keys",
                 "Override one physical key without changing the rest of its class. Unset values continue to inherit from the selected key class.");
-        host.addAppearancePreview(root);
+        addAppearancePreviewSafely(root);
         String selected = selectedClass();
         addClassSelector(root, selected, SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
 

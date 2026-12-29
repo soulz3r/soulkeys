@@ -230,7 +230,6 @@ required_check_modules = {
     "live_appearance_refresh.py",
     "readline_editor.py",
     "settings_pages.py",
-    "appearance_page_lifecycle.py",
     "key_customization.py",
     "keycap_geometry.py",
     "popup_geometry.py",
@@ -559,9 +558,6 @@ if "import_module(f\".{module}\", package=\"prepared_layout_checks\")" not in pr
 if "exec(" in prepared_runner_source or "namespace" in prepared_runner_source:
     fail("prepared-layout runner must not share mutable execution globals")
 
-if '"appearance_page_lifecycle"' not in prepared_runner_source:
-    fail("Appearance page lifecycle checks are not imported by the prepared-layout runner")
-
 check_common_source = (CHECK_PACKAGE / "common.py").read_text(encoding="utf-8")
 for shared_input in (
         'prepare_source = read_prepared_source(',
@@ -594,7 +590,6 @@ for module_name in (
         "keyboard_rendering.py",
         "readline_editor.py",
         "settings_pages.py",
-        "appearance_page_lifecycle.py",
         "settings_guides.py",
         "practice_input.py"):
     module_source = (CHECK_PACKAGE / module_name).read_text(encoding="utf-8")

@@ -730,18 +730,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_KEYBOARD_REPEAT.equals(requestedPage)
                 || PAGE_KEYBOARD_TEST.equals(requestedPage)
                 || PAGE_KEYBOARD_GUIDES.equals(requestedPage)
-                || PAGE_APPEARANCE.equals(requestedPage)
-                || PAGE_APPEARANCE_COLORS.equals(requestedPage)
-                || PAGE_APPEARANCE_KEYS.equals(requestedPage)
-                || PAGE_APPEARANCE_CLASSES.equals(requestedPage)
-                || PAGE_APPEARANCE_CLASS_STYLES.equals(requestedPage)
-                || PAGE_APPEARANCE_INDIVIDUAL.equals(requestedPage)
-                || PAGE_APPEARANCE_LABELS.equals(requestedPage)
-                || PAGE_APPEARANCE_HINTS.equals(requestedPage)
-                || PAGE_APPEARANCE_PALETTES.equals(requestedPage)
-                || PAGE_APPEARANCE_PRESETS.equals(requestedPage)
-                || PAGE_APPEARANCE_GEOMETRY.equals(requestedPage)
-                || PAGE_APPEARANCE_FILL.equals(requestedPage)
+                || isAppearancePage(requestedPage)
                 || PAGE_MOTION.equals(requestedPage)
                 || PAGE_MOTION_GLOBAL.equals(requestedPage)
                 || PAGE_MOTION_SHIFT.equals(requestedPage) || PAGE_MOTION_FN.equals(requestedPage)
@@ -828,20 +817,9 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_KEYBOARD_SIZE.equals(page) || PAGE_KEYBOARD_REPEAT.equals(page)
                 || PAGE_KEYBOARD_TEST.equals(page) || PAGE_KEYBOARD_GUIDES.equals(page)) {
             buildKeyboardDetail(root, page);
-        } else if (PAGE_APPEARANCE.equals(page)) {
-            buildAppearance(root);
-        } else if (PAGE_APPEARANCE_COLORS.equals(page)
-                || PAGE_APPEARANCE_KEYS.equals(page)
-                || PAGE_APPEARANCE_LABELS.equals(page)
-                || PAGE_APPEARANCE_HINTS.equals(page)
-                || PAGE_APPEARANCE_PALETTES.equals(page)
-                || PAGE_APPEARANCE_PRESETS.equals(page)
-                || PAGE_APPEARANCE_GEOMETRY.equals(page)
-                || PAGE_APPEARANCE_FILL.equals(page)
-                || PAGE_APPEARANCE_CLASSES.equals(page)
-                || PAGE_APPEARANCE_CLASS_STYLES.equals(page)
-                || PAGE_APPEARANCE_INDIVIDUAL.equals(page)) {
-            buildAppearanceDetail(root, page);
+        } else if (isAppearancePage(page)) {
+            if (PAGE_APPEARANCE.equals(page)) buildAppearance(root);
+            else buildAppearanceDetail(root, page);
         } else if (PAGE_MOTION.equals(page)) {
             buildMotion(root);
         } else if (PAGE_MOTION_GLOBAL.equals(page)) {
