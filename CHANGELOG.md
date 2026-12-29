@@ -35,6 +35,8 @@ Planned development scope:
 - Provide independent appearance and motion presets plus one coherent keyboard preset.
 - Preserve settings through profiles and backup/restore, respect reduced-motion settings and test runtime performance.
 - Do not expose placeholder settings: every advertised control must change real runtime behavior and have regression coverage.
+- Keep key-class and individual-key controls directly in the scrollable editor instead of displacing them with a pinned full-keyboard preview; open individual customization with a real Q sample selected, offer common-key shortcuts, and retain the resolved live keypress preview.
+- Add prepared-layout regression guards for visible key-class, individual-key and live-preview sections.
 
 
 ## 0.0.8.7 — Configurable mode-line system (published prerelease)
