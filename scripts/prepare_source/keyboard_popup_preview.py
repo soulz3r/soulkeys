@@ -10,7 +10,8 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
     base_text = base_text.replace(
         preview_time_anchor,
         preview_time_anchor + "\n"
-        "    private long mSoulKeysPreviewShownAt;",
+        "    private long mSoulKeysPreviewShownAt;\n"
+        "    private long mSoulKeysPreviewDismissRequestedAt;",
     )
 
     dismiss_preview_anchor = """        public void dismissPreview(long delay) {
@@ -23,20 +24,30 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                 long elapsed = SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
                 SharedPreferences previewPrefs =
                         PreferenceManager.getDefaultSharedPreferences(getContext());
-                long minimumVisible = Math.max(120L, Math.min(360L,
-                        SoulKeysPreviewSettings.integer(previewPrefs, "soulkeys_preview_duration")));
+                long minimumVisible = SoulKeysPreviewSettings.integer(
+                        previewPrefs, "soulkeys_preview_duration");
                 long remaining = Math.max(0L, minimumVisible - elapsed);
-                long hideDelay = Math.max(0L, Math.min(300L,
-                        SoulKeysPreviewSettings.integer(previewPrefs, "soulkeys_preview_hide_delay")));
-                long maximumVisible = Math.max(200L, Math.min(2000L,
-                        SoulKeysPreviewSettings.integer(previewPrefs, "soulkeys_preview_max_duration")));
-                boolean holdVisibleWhilePressed =
-                        SoulKeysPreviewSettings.bool(previewPrefs, "soulkeys_preview_hold_visible");
+                long hideDelay = SoulKeysPreviewSettings.integer(
+                        previewPrefs, "soulkeys_preview_hide_delay");
+                long maximumVisible = SoulKeysPreviewSettings.integer(
+                        previewPrefs, "soulkeys_preview_max_duration");
+                boolean holdVisibleWhilePressed = SoulKeysPreviewSettings.bool(
+                        previewPrefs, "soulkeys_preview_hold_visible");
+                mSoulKeysPreviewDismissRequestedAt = SystemClock.uptimeMillis();
                 long maximumRemaining = holdVisibleWhilePressed
                         ? maximumVisible : Math.max(0L, maximumVisible - elapsed);
+                String exitStyle = SoulKeysPreviewSettings.string(
+                        previewPrefs, "soulkeys_preview_exit_animation");
+                long exitDuration = "off".equals(exitStyle)
+                        || SoulKeysPreferences.getBoolean(previewPrefs, "soulkeys_reduce_motion", false)
+                        ? 0L : soulMotionDuration("soulkeys_popup_speed",
+                                SoulKeysPreviewSettings.integer(
+                                        previewPrefs, "soulkeys_preview_exit_duration"));
+                long maximumWait = SoulKeysPopupTiming.dismissStartDelay(
+                        maximumRemaining, exitDuration);
                 removeMessages(MSG_DISMISS_PREVIEW);
                 sendMessageDelayed(obtainMessage(MSG_DISMISS_PREVIEW),
-                        Math.min(Math.max(delay + hideDelay, remaining), maximumRemaining));
+                        Math.min(Math.max(delay + hideDelay, remaining), maximumWait));
             }
         }
 
@@ -84,8 +95,10 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
             mPreviewText.setVisibility(INVISIBLE);
             return;
         }
-        if (!mPreviewPopup.isShowing()) {
+        boolean soulPreviewWasShowing = mPreviewPopup.isShowing();
+        if (!soulPreviewWasShowing) {
             mSoulKeysPreviewShownAt = SystemClock.uptimeMillis();
+            mSoulKeysPreviewDismissRequestedAt = 0L;
         }
         //Log.i(TAG, "showKey() for " + this);"""
     if base_text.count(preview_key_anchor) != 1:
@@ -326,9 +339,23 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         }"""
     if base_text.count(popup_fallback_anchor) != 1:
         fail("Could not locate the legacy popup fallback block")
-    base_text = base_text.replace(
-        popup_fallback_anchor,
-        "        // SoulKeysPopupGeometry has applied the visible-frame fallback and bounds.")
+    popup_fallback_replacement = """        // SoulKeysPopupGeometry has applied the visible-frame fallback and bounds.
+        if (!soulPreviewWasShowing
+                && !SoulKeysPreviewSettings.bool(
+                        soulPreviewPrefs, "soulkeys_preview_hold_visible")) {
+            long maximumVisible = SoulKeysPreviewSettings.integer(
+                    soulPreviewPrefs, "soulkeys_preview_max_duration");
+            String exitStyle = SoulKeysPreviewSettings.string(
+                    soulPreviewPrefs, "soulkeys_preview_exit_animation");
+            long exitDuration = "off".equals(exitStyle)
+                    || SoulKeysPreferences.getBoolean(soulPreviewPrefs, "soulkeys_reduce_motion", false)
+                    ? 0L : soulMotionDuration("soulkeys_popup_speed",
+                            SoulKeysPreviewSettings.integer(
+                                    soulPreviewPrefs, "soulkeys_preview_exit_duration"));
+            mHandler.scheduleMaximumPreviewDismiss(
+                    SoulKeysPopupTiming.dismissStartDelay(maximumVisible, exitDuration));
+        }"""
+    base_text = base_text.replace(popup_fallback_anchor, popup_fallback_replacement)
     
     # Animate the preview glyph itself so every popup motion style behaves consistently.
     # The motion helpers own popup entry, label handoff and delayed exit animation.
