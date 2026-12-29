@@ -87,7 +87,8 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         }
         int opacity = Math.max(20, Math.min(100,
                 prefs.getInt("soulkeys_preview_opacity", 100)));
-        if ("translucent".equals(backgroundMode)) opacity = Math.min(opacity, 65);
+        int surfaceOpacity = "translucent".equals(backgroundMode)
+                ? Math.min(opacity, 65) : opacity;
         int textColor = accent;
         String textMode = prefs.getString("soulkeys_preview_text_color", "accent");
         if ("key".equals(textMode)) {
@@ -164,7 +165,7 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         if (hasSurface) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(surfaceColor);
-            paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
+            paint.setAlpha(Math.round(surfaceOpacity * 2.55f * frame.alpha));
             canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
         }
         if (border > 0) {
@@ -179,7 +180,6 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
                     Math.max(0.0f, radius - inset), paint);
         }
         paint.setStyle(Paint.Style.FILL);
-        float innerWidth = Math.max(host.dp(1), popupWidth - popupPaddingX * 2.0f);
         float innerHeight = Math.max(host.dp(1), popupHeight - popupPaddingY * 2.0f);
         float previewTextSize = configuredTextSize * popupSize.textScale;
         previewTextSize = Math.min(previewTextSize, innerHeight * 0.82f);
