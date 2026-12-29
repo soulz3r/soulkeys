@@ -167,7 +167,7 @@ final class SoulKeysKeyPressPreviewRenderer {
         Paint.FontMetrics labelMetrics = label.getFontMetrics();
         float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
                 label.measureText(labelText), labelMetrics.descent - labelMetrics.ascent);
-        label.setTextSize(Math.max(host.sp(7), requestedTextSize * fit));
+        label.setTextSize(Math.max(1.0f, requestedTextSize * fit));
         label.setColor(keyStyle.labelColor);
         label.setAlpha(SoulKeysKeyboardSettings.bool(prefs, "soulkeys_key_labels_visible")
                 ? Math.max(0, Math.min(255, Math.round(keyStyle.labelOpacity * 2.55f))) : 0);
