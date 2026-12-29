@@ -104,6 +104,14 @@ if "key.width" in popup_source[popup_source.find("popup_dimensions_replacement")
 
 for marker in (
         "SoulKeysPopupGeometry.resolveSize(",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_width\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_height\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_padding\")",
+        "SoulKeysPreviewSettings.string(prefs, \"soulkeys_preview_position\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_x\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_offset_y\")",
+        "boolean centeredPopup",
+        "popupBaseCenterY",
         "configuredTextSize",
         "popupSize.paddingXPx",
         "popupSize.paddingYPx",
@@ -117,6 +125,10 @@ for marker in (
 
 if "autoPopupWidth" in popup_renderer_source or "host.dp(34) + popupPadding" in popup_renderer_source:
     fail("Motion Lab must not keep its old hard-coded popup width formula.")
+if any(marker in popup_renderer_source for marker in (
+        '.getInt("soulkeys_preview_', '.getString("soulkeys_preview_',
+        '.getBoolean("soulkeys_preview_')):
+    fail("Motion Lab popup appearance must use typed, validated preference reads.")
 if 'android:layout_height="wrap_content"' not in popup_layout_source:
     fail("Popup TextView resource must not impose a fixed height before runtime sizing.")
 
