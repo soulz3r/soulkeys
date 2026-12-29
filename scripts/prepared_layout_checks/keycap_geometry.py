@@ -14,6 +14,9 @@ live_label_source = (
 full_preview_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysThemePreviewView.java"
 ).read_text(encoding="utf-8")
+mode_line_preview_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysThemePreviewModeLineRenderer.java"
+).read_text(encoding="utf-8")
 press_preview_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
 ).read_text(encoding="utf-8")
@@ -234,10 +237,12 @@ for marker in (
         fail("Full keyboard preview must apply the live mode-line layout model: " + marker)
 for marker in (
         "drawModeLinePreview(canvas, theme)",
-        "SoulKeysModeLineKeyRenderer.draw(this, canvas, key",
+        "modeLineRenderer.draw(this, canvas, keyboard, theme,",
         "key.soulKeysModeLineComponentId != null"):
     if marker not in full_preview_source:
         fail("Full keyboard preview must render real mode-line components, not XML placeholders: " + marker)
+if "SoulKeysModeLineKeyRenderer.draw(view, canvas, key, 0, 0," not in mode_line_preview_source:
+    fail("Full keyboard preview must draw the real mode-line key components.")
 
 for marker in (
         "R.xml.soulkeys_standard_seventh",
