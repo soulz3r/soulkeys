@@ -29,13 +29,13 @@ def require_mode_line_component_row(row, description):
 
 
 layout = ET.parse(root).getroot()
-strings_path = base / "build/work/res/values/strings.xml"
-if not strings_path.is_file():
-    sys.exit("Missing prepared height defaults.")
-strings_root = ET.parse(strings_path).getroot()
+height_defaults_path = base / "build/work/res/values/size-defaults.xml"
+if not height_defaults_path.is_file():
+    sys.exit("Missing prepared keyboard size defaults.")
+height_defaults_root = ET.parse(height_defaults_path).getroot()
 height_defaults = {
     node.get("name"): (node.text or "").strip()
-    for node in strings_root.findall("string")
+    for node in height_defaults_root.findall("string")
 }
 if (height_defaults.get("default_height_portrait") != "30%"
         or height_defaults.get("default_height_landscape") != "30%"):
