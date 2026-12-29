@@ -91,16 +91,13 @@ final class SoulKeysKeyPressPreviewRenderer {
                 SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap"))) * 0.5f);
         bounds.set(left + globalGap, top + globalGap,
                 right - globalGap, bottom - globalGap);
-        float horizontalPadding = Math.min(host.dp(keyStyle.paddingX), bounds.width() * 0.25f);
-        float verticalPadding = Math.min(host.dp(keyStyle.paddingY), bounds.height() * 0.25f);
+        float horizontalPadding = SoulKeysKeycapGeometry.contentInset(
+                bounds.width(), keyStyle.paddingX, density);
+        float verticalPadding = SoulKeysKeycapGeometry.contentInset(
+                bounds.height(), keyStyle.paddingY, density);
         bounds.inset(horizontalPadding, verticalPadding);
-        float radius = Math.min(host.dp(keyStyle.radius),
-                Math.min(bounds.width(), bounds.height()) * 0.5f);
-        if ("pill".equals(keyStyle.shape)) {
-            radius = Math.min(bounds.width(), bounds.height()) * 0.5f;
-        } else if ("square".equals(keyStyle.shape)) {
-            radius = 0.0f;
-        }
+        float radius = SoulKeysKeycapGeometry.radius(bounds.width(), bounds.height(),
+                keyStyle.radius, keyStyle.shape, density);
 
         if (keyStyle.shadow > 0) {
             fill.setStyle(Paint.Style.FILL);
@@ -152,10 +149,8 @@ final class SoulKeysKeyPressPreviewRenderer {
         float requestedTextSize = host.sp(18) * keyStyle.labelScale / 100.0f;
         label.setTextSize(requestedTextSize);
         Paint.FontMetrics labelMetrics = label.getFontMetrics();
-        float textWidth = Math.max(1.0f, label.measureText(labelText));
-        float textHeight = Math.max(1.0f, labelMetrics.descent - labelMetrics.ascent);
-        float fit = Math.min(1.0f, Math.min(bounds.width() * 0.88f / textWidth,
-                bounds.height() * 0.78f / textHeight));
+        float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
+                label.measureText(labelText), labelMetrics.descent - labelMetrics.ascent);
         label.setTextSize(Math.max(host.sp(7), requestedTextSize * fit));
         label.setColor(keyStyle.labelColor);
         label.setAlpha(SoulKeysKeyboardSettings.bool(prefs, "soulkeys_key_labels_visible")
