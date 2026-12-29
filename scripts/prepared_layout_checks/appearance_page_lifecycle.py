@@ -159,21 +159,32 @@ for marker in (
 appearance_audit_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearanceLayoutAudit.java"
 ).read_text(encoding="utf-8")
+direct_page_host_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsDirectPageHost.java"
+).read_text(encoding="utf-8")
 for marker in (
         "View directAppearanceEditorRoot;",
-        "settingsScrollView.addView(root, new ScrollView.LayoutParams(",
-        "directAppearanceEditorRoot = root;",
-        "if (root.getParent() != host.settingsScrollView"):
-    if marker not in activity_source + appearance_audit_source:
-        sys.exit("Appearance editors must attach directly to the visible scroll container: " + marker)
-
-for marker in (
+        "final SoulKeysSettingsDirectPageHost directAppearancePages =",
+        "directAppearancePages.restorePageContainer();",
+        "if (appearanceEditorPage) {",
+        "directAppearancePages.show(page, root, restoreScrollY)",
         "settingsPageCache.install(page, root, restoreScrollY);",
         "final boolean appearanceEditorPage = appearanceLayoutAudit.isAppearanceEditorPage(page)",
-        "if (appearanceEditorPage) appearanceLayoutAudit.auditAppearanceEditorLayout(page, root)",
         "final int restoreScrollY = appearanceEditorPage && !samePage ? 0"):
     if marker not in activity_source:
-        sys.exit("Appearance editor visibility/lifecycle integration is missing: " + marker)
+        sys.exit("Appearance editor direct-page routing is missing: " + marker)
+for marker in (
+        "host.settingsScrollView.addView(root, new ScrollView.LayoutParams(",
+        "host.directAppearanceEditorRoot = root;",
+        "host.appearanceLayoutAudit.auditAppearanceEditorLayout(page, root)",
+        "host.settingsScrollView.addView(host.settingsPageContainer,"):
+    if marker not in direct_page_host_source:
+        sys.exit("Appearance editors must attach directly to the visible scroll container: " + marker)
+for marker in (
+        "if (root.getParent() != host.settingsScrollView",
+        "host.directAppearanceEditorRoot != root"):
+    if marker not in appearance_audit_source:
+        sys.exit("Appearance layout audit must verify the directly attached editor root: " + marker)
 for marker in (
         "boolean isAppearanceEditorPage(String page)",
         "private void collectAppearanceEditorLayout(",
