@@ -69,9 +69,9 @@ for marker in (
         fail("Live key legends are not fitted to their actual content bounds: " + marker)
 
 for marker in (
-        'final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale") / 100.0f))',
-        "mLabelTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f",
-        "mKeyTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f",
+        'final float soulLabelScale = SoulKeysKeycapGeometry.globalLabelScale(SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale"))',
+        'mLabelTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale"), soulKeyStyle.labelScale)',
+        'mKeyTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, "soulkeys_key_label_scale"), soulKeyStyle.labelScale)',
         "mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale"):
     if marker not in live_label_source:
         fail("Live keyboard must apply global label scale to labels and hints: " + marker)
@@ -85,6 +85,21 @@ for source_name, source in (
             "SoulKeysKeycapGeometry.textScale("):
         if marker not in source:
             fail(source_name + " does not share live keycap geometry: " + marker)
+
+for marker in (
+        "public static float globalLabelScale(",
+        "Math.max(80, Math.min(120, percent)) / 100.0f",
+        "public static float labelScale(",
+        "Math.max(60, Math.min(150, localPercent))"):
+    if marker not in geometry_source:
+        fail("Shared label scaling is missing its bounded global and per-key rules: " + marker)
+
+for marker in (
+        "global label scale must cover the supported minimum, default and maximum",
+        "global label scale must safely clamp malformed values",
+        "global and per-key label scales must compose independently"):
+    if marker not in geometry_test_source:
+        fail("Global and per-key label scaling lacks regression coverage: " + marker)
 
 for marker in (
         "public static float contentInset(",
@@ -181,8 +196,9 @@ for marker in (
 for marker in (
         "keyboardModel.keyTextSizePx()",
         "keyboardModel.previewKeyScale()",
-        "float globalLabelScale = Math.max(0.80f, Math.min(1.20f,",
-        "* globalLabelScale * (compactLegend ? 0.75f : 1.0f)",
+        "SoulKeysKeycapGeometry.labelScale(",
+        'SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_label_scale")',
+        "keyStyle.labelScale);",
         "keyStyle.paddingX * geometryScale",
         "keyStyle.radius * geometryScale",
         "host.dp(keyStyle.borderWidth) * geometryScale",
