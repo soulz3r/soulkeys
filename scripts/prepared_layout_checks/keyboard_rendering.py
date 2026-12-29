@@ -197,6 +197,9 @@ for marker in (
     "imeWindow.setDecorFitsSystemWindows(false)",
     "android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS",
     "controller.show(WindowInsets.Type.navigationBars())",
+    "applySoulKeysImePreferredRefreshRate(imeWindow)",
+    "display.getSupportedRefreshRates()",
+    "params.preferredRefreshRate = maximumRate",
 ):
     if marker not in ime_source:
         sys.exit("IME gesture-area background integration is missing: " + marker)
@@ -234,6 +237,8 @@ for marker in (
     "SoulKeysModeLine.describe",
     "updateSoulKeysModeLine",
     "public void updateSoulKeysModeLine()",
+    "super.onStartInputView(attribute, restarting)",
+    "syncSoulKeysModifiers();\\n        updateSoulKeysModeLine();",
     "getSoulKeysModeLineSuggestionIndex",
     "executeSoulKeysModeLineSuggestion",
     "modeLinePresetBindings",
@@ -248,6 +253,14 @@ for marker in (
     "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "SoulKeysModeLine.ComponentId.CUSTOM",
+    "mSoulKeysLayoutPressHandler.postDelayed(mSoulKeysLayoutLongPressRunnable",
+    "ViewConfiguration.getLongPressTimeout()",
+    "showSoulKeysEditorEnginePicker()",
+    "boolean longPressTriggered = mSoulKeysLayoutLongPressTriggered",
+    "setSingleChoiceItems(engines, selected",
+    '"Terminal (Readline)"',
+    "setSoulKeysEditorEngine(",
+    "mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable)",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "scheduleSoulKeysPrefixExpiry",
     "modeLineComponentForKeyCode(primaryCode)",
