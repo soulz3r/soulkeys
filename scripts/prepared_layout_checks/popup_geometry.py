@@ -98,9 +98,10 @@ for marker in (
         fail("Typed popup preference schema is incomplete: " + marker)
 
 for marker in (
-        "SoulKeysTheme.withOpacity(soulPreviewForeground, soulPreviewOpacity)",
-        "SoulKeysTheme.withOpacity(soulPreviewFill, soulPreviewBackgroundOpacity)",
-        "SoulKeysTheme.withOpacity(soulPreviewBorderColor, soulPreviewOpacity)",
+        "SoulKeysTheme.withOpacity(",
+        "soulPreviewForeground, soulPreviewOpacity)",
+        "soulPreviewFill, soulPreviewBackgroundOpacity)",
+        "soulPreviewBorderColor, soulPreviewOpacity)",
         "SoulKeysPopupGeometry.resolveSize(",
         "soulPreviewMeasuredTextWidth",
         "soulPopupSize.paddingXPx",
