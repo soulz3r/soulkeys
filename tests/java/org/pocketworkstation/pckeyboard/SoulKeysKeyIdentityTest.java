@@ -47,6 +47,8 @@ final class SoulKeysKeyIdentityTest {
                 "unknown special negative primary codes must defer class choice to the selected class");
         check("action".equals(SoulKeysKeyIdentity.classForLabel("code:10")),
                 "the Enter primary code must infer the action class");
+        check("action".equals(SoulKeysKeyIdentity.classForLabel("code:13")),
+                "the carriage-return primary code must infer the action class");
         check(SoulKeysKeyIdentity.classForLabel("code:not-a-number") == null,
                 "invalid primary codes must not invent a key class");
         check("code:10".equals(SoulKeysKeyIdentity.sampleLabelForClass("action")),
