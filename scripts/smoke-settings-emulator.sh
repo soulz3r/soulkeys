@@ -102,6 +102,53 @@ for node in candidates:
     sleep 1
 }
 
+visible_text_exists() {
+    local target="$1"
+    adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
+    adb shell cat /sdcard/soulkeys-window.xml | tr -d '\r' | python3 -c '
+import sys
+import xml.etree.ElementTree as ET
+target = sys.argv[1]
+root = ET.fromstring(sys.stdin.read())
+for node in root.iter("node"):
+    if target in node.get("text", "") or target in node.get("content-desc", ""):
+        raise SystemExit(0)
+raise SystemExit(1)
+' "$target"
+}
+
+assert_visible_text() {
+    local target="$1"
+    if visible_text_exists "$target"; then
+        return
+    fi
+    echo "[ERROR] Expected visible Appearance content: $target" >&2
+    adb shell cat /sdcard/soulkeys-window.xml >&2 || true
+    exit 1
+}
+
+scroll_page_until_visible() {
+    local target="$1"
+    local attempt
+    read -r swipe_x swipe_start swipe_end < <(adb shell wm size | python3 -c '
+import re
+import sys
+sizes = re.findall(r"(\d+)x(\d+)", sys.stdin.read())
+if not sizes:
+    raise SystemExit("Could not determine display size")
+width, height = map(int, sizes[-1])
+print(width // 2, int(height * 0.78), int(height * 0.30))
+')
+    for attempt in 1 2 3 4 5 6 7; do
+        if visible_text_exists "$target"; then
+            return
+        fi
+        adb shell input swipe "$swipe_x" "$swipe_start" "$swipe_x" "$swipe_end" 400
+        sleep 1
+    done
+    assert_visible_text "$target"
+}
+
 input_text() {
     local target="$1"
     local value="$2"
@@ -256,6 +303,37 @@ tap_text "Rename"
 tap_text "Duplicate"
 input_text "@edit:0" "Smoke_Copy"
 tap_text "Duplicate"
+assert_active "$SETTINGS"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+
+# Both key-appearance editors must show real controls and the two live previews.
+tap_text "Appearance"
+tap_text "Key classes & individual keys"
+tap_text "Key classes"
+assert_active "$SETTINGS"
+assert_visible_text "Key classes"
+assert_visible_text "LIVE KEYBOARD LAYOUT"
+assert_visible_text "Live preview rendered from the selected seven-row"
+assert_visible_text "KEY CLASS"
+assert_visible_text "Letters"
+scroll_page_until_visible "LIVE KEYPRESS PREVIEW"
+assert_visible_text "Replay keypress"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+tap_text "Individual keys"
+assert_active "$SETTINGS"
+assert_visible_text "Individual keys"
+assert_visible_text "LIVE KEYBOARD LAYOUT"
+assert_visible_text "INDIVIDUAL KEY OVERRIDE"
+assert_visible_text "Visible key label or code"
+scroll_page_until_visible "Load individual key settings"
+assert_visible_text "Load individual key settings"
+scroll_page_until_visible "LIVE KEYPRESS PREVIEW"
+assert_visible_text "Replay keypress"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 tap_text "Navigate back"
 assert_active "$SETTINGS"

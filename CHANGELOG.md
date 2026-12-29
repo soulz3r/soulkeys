@@ -50,6 +50,12 @@ Planned development scope:
 - Connect class and individual-key customization changes to a lifecycle-managed live-keyboard preference listener; refresh the full dirty drawing buffer on the UI queue and unregister cleanly when the keyboard view detaches.
 - Add a focused prepared-source regression suite for listener registration, full-buffer invalidation and detach cleanup.
 
+Implementation and rendering-audit additions:
+- Added a post-layout visibility audit for the Key classes and Individual keys editors. It verifies the page root, title, interactive controls, and measured live keyboard preview; on failure it replaces an empty/incomplete screen with an actionable diagnostic.
+- New editor visits start at the top so stale saved scroll positions cannot hide the preview and controls.
+- The live keyboard preview catches drawing/model failures and renders an on-canvas diagnostic instead of silently remaining blank.
+- Expanded the Android emulator smoke test to open both editors and verify their keyboard previews, controls, and keypress-preview sections.
+
 ## 0.0.8.7 — Configurable mode-line system (published prerelease)
 
 - Replace the fixed status strip with an independently configurable component renderer on the dedicated seventh row.

@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
+import android.util.Log;
 
 /**
  * Renders a preview from the same parsed keyboard XML model used by the IME.
@@ -17,6 +18,7 @@ final class SoulKeysThemePreviewView extends View {
     private final SoulKeysKeyboardPreviewModel keyboardModel;
     private Keyboard keyboard;
     private float keyLabelBaseSizePx = 18.0f;
+    private RuntimeException previewFailure;
 
     SoulKeysThemePreviewView(SoulKeysSettingsActivity host) {
         super(host);
@@ -90,9 +92,27 @@ final class SoulKeysThemePreviewView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        ensureKeyboard();
+        if (previewFailure != null) {
+            drawPreviewFailure(canvas);
+            return;
+        }
+        try {
+            drawPreview(canvas);
+        } catch (RuntimeException error) {
+            previewFailure = error;
+            setContentDescription("Keyboard preview unavailable: "
+                    + error.getClass().getSimpleName());
+            Log.e("SoulKeysThemePreview", "Unable to render keyboard appearance preview", error);
+            drawPreviewFailure(canvas);
+        }
+    }
 
-        String theme = host.currentTheme();
+    private void drawPreview(Canvas canvas) {
+        ensureKeyboard();
+        if (keyboard == null || keyboard.getKeys() == null || keyboard.getKeys().isEmpty()) {
+            throw new IllegalStateException("Keyboard preview model returned no keys.");
+        }
+String theme = host.currentTheme();
         float width = getWidth();
         float height = getHeight();
         canvas.drawColor(SoulKeysTheme.keyboardBackground(theme));
@@ -312,5 +332,28 @@ final class SoulKeysThemePreviewView extends View {
         canvas.restore();
         paint.setStyle(Paint.Style.FILL);
         paint.setAlpha(255);
+    }
+
+    private void drawPreviewFailure(Canvas canvas) {
+        int background = Color.BLACK;
+        try {
+            background = SoulKeysTheme.keyboardBackground(host.currentTheme());
+        } catch (RuntimeException ignored) { }
+        canvas.drawColor(background);
+        paint.reset();
+        paint.setAntiAlias(true);
+        paint.setColor(host.textColor());
+        paint.setTextSize(host.sp(13));
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        canvas.drawText("Keyboard preview unavailable", host.dp(14), host.dp(28), paint);
+        paint.setColor(host.mutedColor());
+        paint.setTextSize(host.sp(11));
+        String detail = previewFailure == null ? "Unknown preview error"
+                : previewFailure.getClass().getSimpleName() + ": "
+                        + String.valueOf(previewFailure.getMessage());
+        if (detail.length() > 76) detail = detail.substring(0, 73) + "...";
+        canvas.drawText(detail, host.dp(14), host.dp(48), paint);
+        canvas.drawText("The editor controls remain available below.",
+                host.dp(14), host.dp(68), paint);
     }
 }

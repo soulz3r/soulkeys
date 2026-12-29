@@ -76,6 +76,10 @@ final class SoulKeysSettingsAppearancePages {
         host.themePreviewView = new SoulKeysThemePreviewView(host);
         host.themePreviewView.setContentDescription(
                 "Live preview rendered from the selected seven-row Standard or Terminal keyboard layout, using current palette, keycap geometry and label styling.");
+        host.themePreviewView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        host.themePreviewView.setVisibility(View.VISIBLE);
+        host.themePreviewView.setAlpha(1.0f);
+        host.themePreviewView.setMinimumHeight(host.dp(150));
         previewCard.addView(host.themePreviewView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(158)));
     }

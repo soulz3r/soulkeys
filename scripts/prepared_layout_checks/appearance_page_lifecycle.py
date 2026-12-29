@@ -114,3 +114,55 @@ for marker in (
         'host.addPageHeader(root, "Keycap geometry"'):
     if marker not in appearance_source:
         sys.exit("Appearance page content is missing its builder: " + marker)
+
+appearance_pages_with_preview = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearancePages.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES)",
+        "setVisibility(View.VISIBLE)",
+        "setMinimumHeight(host.dp(150))"):
+    if marker not in appearance_pages_with_preview:
+        sys.exit("Live keyboard appearance preview must be accessible and have a measurable size: "
+                 + marker)
+
+theme_preview_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysThemePreviewView.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "private RuntimeException previewFailure;",
+        "private void drawPreview(Canvas canvas)",
+        "private void drawPreviewFailure(Canvas canvas)",
+        "Keyboard preview model returned no keys.",
+        "SoulKeysThemePreview",
+        "Keyboard preview unavailable: "):
+    if marker not in theme_preview_source:
+        sys.exit("The live keyboard preview must fail visibly instead of drawing a blank surface: "
+                 + marker)
+
+for marker in (
+        "private boolean isAppearanceEditorPage(String page)",
+        "private void collectAppearanceEditorLayout(",
+        "private void auditAppearanceEditorLayout(",
+        "Appearance editor layout OK page=",
+        "Appearance editor layout incomplete page=",
+        "settingsPageCache.install(page, root, restoreScrollY);",
+        "if (appearanceEditorPage) auditAppearanceEditorLayout(page, root)",
+        "final int restoreScrollY = appearanceEditorPage && !samePage ? 0"):
+    if marker not in activity_source:
+        sys.exit("Appearance editor visibility/lifecycle audit is missing: " + marker)
+
+smoke_source = (base / "scripts/smoke-settings-emulator.sh").read_text(encoding="utf-8")
+for marker in (
+        "visible_text_exists()",
+        "assert_visible_text()",
+        "scroll_page_until_visible()",
+        'tap_text "Key classes & individual keys"',
+        'tap_text "Key classes"',
+        'tap_text "Individual keys"',
+        'assert_visible_text "LIVE KEYBOARD LAYOUT"',
+        'assert_visible_text "INDIVIDUAL KEY OVERRIDE"',
+        'scroll_page_until_visible "LIVE KEYPRESS PREVIEW"',
+        'assert_visible_text "Replay keypress"'):
+    if marker not in smoke_source:
+        sys.exit("Android UI smoke test does not exercise both key-style editors: " + marker)
