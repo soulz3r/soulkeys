@@ -33,6 +33,15 @@ feedback_pages_source = (
 motion_demo_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDemoView.java"
 ).read_text(encoding="utf-8")
+feedback_position_pages_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsFeedbackPages.java"
+).read_text(encoding="utf-8")
+settings_controls_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsControls.java"
+).read_text(encoding="utf-8")
+settings_option_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
+).read_text(encoding="utf-8")
 
 popup_size_replacement = popup_source.split(
     'popup_dimensions_replacement = """', 1)[1].split('"""', 1)[0]
@@ -184,6 +193,28 @@ for marker in (
         "window and screen coordinates"):
     if marker not in popup_test_source:
         fail("Popup geometry regression coverage is missing: " + marker)
+
+for marker in (
+        "SoulKeysPopupGeometry.clampCenter(",
+        "clampCenter(0.0f, 240.0f, 100.0f)"):
+    if marker not in geometry_source and marker not in popup_test_source:
+        fail("Popup preview canvas clamp is missing: " + marker)
+
+if not all(marker in feedback_position_pages_source for marker in (
+        '"LIVE POSITION PREVIEW"',
+        'host.motionDemoKind = "soulkeys_preview_entry_animation"',
+        "new SoulKeysMotionDemoView(host)",
+        "SoulKeysPreviewSettings.string(host.prefs, \"soulkeys_preview_entry_animation\")')):
+    fail("Popup position Settings page must render a live motion preview.")
+for marker in (
+        "PAGE_FEEDBACK_POSITION.equals(host.currentPage)",
+        "host.previewIntegerOverrides.put(key, selected)",
+        "host.motionPreview.invalidate()",
+        "PAGE_FEEDBACK_POSITION.equals(host.currentPage)"):
+    if marker not in settings_controls_source:
+        fail("Popup position slider changes are not live in the preview: " + marker)
+if "PAGE_FEEDBACK_POSITION.equals(host.currentPage)" not in settings_option_source:
+    fail("Popup position option tiles must refresh their live preview.")
 
 if "SoulKeysPopupGeometryTest.run();" not in foundation_source:
     fail("Popup geometry tests must run in the foundation suite.")
