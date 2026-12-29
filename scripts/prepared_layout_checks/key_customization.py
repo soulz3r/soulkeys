@@ -52,7 +52,8 @@ if not (key_style_pages_source.find('"KEY CLASS"')
 for marker in (
         "SoulKeysKeyIdentity.classForLabel(keyLabel)",
         "keyOverrides.optJSONObject(codeId)",
-        "keyOverrides.optJSONObject(keyId(key))"):
+        "keyOverrides.optJSONObject(keyId(key))",
+        "isActionLabel(label) || code == 10 || code == 13"):
     if marker not in key_style_source:
         sys.exit("Individual-key override resolution is missing code/label inheritance: " + marker)
 
