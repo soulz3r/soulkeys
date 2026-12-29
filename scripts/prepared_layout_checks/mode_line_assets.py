@@ -174,10 +174,30 @@ for marker in (
     "drawSuggestions(",
     "drawGlobe(",
     "SoulKeysTheme.keyboardBackground(theme)",
-    "segmentPath(segment, corner, isFirst, isLast, shape)",
+    "segmentPath(segment, corner, isFirst, isLast,",
 ):
     if marker not in renderer_java:
         sys.exit(f"Component renderer is missing optional visual behavior: {marker}")
+draw_method_start = renderer_java.find("static void draw(")
+draw_method_end = renderer_java.find("private static Path segmentPath(", draw_method_start)
+if draw_method_start < 0 or draw_method_end <= draw_method_start:
+    sys.exit("Mode-line draw hot path is missing its bounded render method.")
+draw_hot_path = renderer_java[draw_method_start:draw_method_end]
+for allocation in ("new Paint(", "new RectF(", "new Path(", "new int[", "new float["):
+    if allocation in draw_hot_path:
+        sys.exit("Mode-line frame renderer must reuse drawing buffers instead of allocating: " + allocation)
+for marker in (
+    "private static final class RenderScratch",
+    "ThreadLocal<RenderScratch>",
+    "final float[] cornerRadii = new float[8]",
+    "palette(paletteId, theme, themeAccent, themeHint, palette)",
+    "resetPaint(scratch.surface)",
+    "scratch.path, scratch.cornerRadii",
+    "path.reset();",
+):
+    if marker not in renderer_java:
+        sys.exit("Mode-line animation scratch reuse is incomplete: " + marker)
+
 if ("DEFAULT_BORDER_WIDTH" not in renderer_java
         or "DEFAULT_BORDER_SCOPE" not in renderer_java
         or "DEFAULT_BORDER_OPACITY" not in renderer_java
