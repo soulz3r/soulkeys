@@ -179,7 +179,9 @@ for marker in (
         "SoulKeysKeyboardPreviewModel.previewLabel(previewClass, keyLabel)",
         "float spread = (frame.glow * 2.4f + frame.ripple * 3.2f",
         "intensity * density * geometryScale",
-        "labelBaseline = fittedLabelHeight"):
+        "labelBaseline = fittedLabelHeight",
+        "pulseBounds.inset(-density * geometryScale",
+        "radius + density * geometryScale + spread"):
     if marker not in press_preview_source:
         fail("Press preview must use the live key typography and scaled geometry: " + marker)
 
@@ -209,3 +211,6 @@ for marker in (
         "invalid preview viewports or key dimensions"):
     if marker not in geometry_test_source:
         fail("Real-key press-preview fitting lacks regression coverage: " + marker)
+
+if "if (scale <= 0.0f) scale = 1.0f;" in keyboard_model_source:
+    fail("An unfit keyboard preview must not enlarge a key beyond the available viewport.")
