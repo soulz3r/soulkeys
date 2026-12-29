@@ -88,6 +88,18 @@
         dialog.show();
     }
 
+    private void toggleSoulKeysKeyboardLayout() {
+        android.content.SharedPreferences preferences =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysModes.KeyboardLayout current =
+                SoulKeysPreferences.getKeyboardLayout(preferences);
+        SoulKeysModes.KeyboardLayout next =
+                current == SoulKeysModes.KeyboardLayout.STANDARD
+                        ? SoulKeysModes.KeyboardLayout.TERMINAL
+                        : SoulKeysModes.KeyboardLayout.STANDARD;
+        SoulKeysPreferences.setKeyboardLayout(preferences, next);
+    }
+
     private void executeSoulKeysModeLineComponentAction(
             SoulKeysModeLine.ComponentId component) {
         android.content.SharedPreferences preferences =
@@ -108,13 +120,7 @@
             openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_LAYOUT);
             break;
         case TOGGLE_LAYOUT:
-            SoulKeysModes.KeyboardLayout currentLayout =
-                    SoulKeysPreferences.getKeyboardLayout(preferences);
-            SoulKeysModes.KeyboardLayout nextLayout =
-                    currentLayout == SoulKeysModes.KeyboardLayout.STANDARD
-                            ? SoulKeysModes.KeyboardLayout.TERMINAL
-                            : SoulKeysModes.KeyboardLayout.STANDARD;
-            SoulKeysPreferences.setKeyboardLayout(preferences, nextLayout);
+            toggleSoulKeysKeyboardLayout();
             break;
         case OPEN_ENGINE_SETTINGS:
             openSoulKeysSettingsPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
