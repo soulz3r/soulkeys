@@ -427,7 +427,8 @@ public final class SoulKeysKeyStyleOverrides {
 
     private static JSONObject readObject(SharedPreferences preferences, String key) {
         try {
-            return new JSONObject(preferences == null ? "{}" : preferences.getString(key, "{}"));
+            String encoded = preferences == null ? "{}" : preferences.getString(key, "{}");
+            return new JSONObject(normalizeJson(key, encoded));
         } catch (JSONException | RuntimeException ignored) {
             return new JSONObject();
         }
