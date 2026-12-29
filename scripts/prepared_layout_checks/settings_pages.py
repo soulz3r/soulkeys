@@ -206,6 +206,13 @@ if ("SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY" not in keyboard_profile_source
         or "SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY" not in keyboard_profile_source
         or "SoulKeysKeyStyleOverrides.normalizeJson(key, value)" not in keyboard_profile_source):
     sys.exit("Per-key appearance overrides must be normalized and profile-persistent.")
+key_style_read_block = key_style_source.split(
+    "private static JSONObject readObject(", 1)[1].split("\n    }", 1)[0]
+if "normalizeJson(key, encoded)" not in key_style_read_block:
+    sys.exit("Per-key JSON must be bounded and normalized on every runtime and Settings read.")
+if "MAX_ENCODED_LENGTH" not in key_style_source or (
+        "encoded.length() > MAX_ENCODED_LENGTH" not in key_style_source):
+    sys.exit("Per-key JSON must reject oversized stored override data.")
 preview_profile_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
 ).read_text(encoding="utf-8")
