@@ -224,8 +224,8 @@ final class SoulKeysSettingsKeyStylePages {
         individual.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
         LinearLayout quickKeys = null;
-        String[] commonKeys = {"q", "a", "@", "code:10", "code:32", "Tab", "code:-1"};
-        String[] commonKeyLabels = {"Q", "A", "@", "Enter", "Space", "Tab", "Shift"};
+        String[] commonKeys = {"q", "a", "@", "1", "code:10", "code:32", "Tab", "code:-1"};
+        String[] commonKeyLabels = {"Q", "A", "@", "1", "Enter", "Space", "Tab", "Shift"};
         for (int i = 0; i < commonKeys.length; i++) {
             if (i % 3 == 0) {
                 quickKeys = new LinearLayout(host);
