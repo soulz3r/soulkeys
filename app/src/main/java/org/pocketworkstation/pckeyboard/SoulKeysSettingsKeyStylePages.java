@@ -135,8 +135,8 @@ final class SoulKeysSettingsKeyStylePages {
             final String id = ids[i];
             boolean active = id.equals(selected);
             Button button = host.action(names[i] + (active ? "  ✓" : ""), active, view -> {
-                host.prefs.edit().putString("soulkeys_key_class_editor_target", id)
-                        .remove("soulkeys_key_override_target").apply();
+                if (!id.equals(selected)) host.prefs.edit().remove("soulkeys_key_override_target").apply();
+                host.prefs.edit().putString("soulkeys_key_class_editor_target", id).apply();
                 host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
             });
             host.styleSettingsButton(button, active, 12);
