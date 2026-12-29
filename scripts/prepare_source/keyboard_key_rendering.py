@@ -30,9 +30,9 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
 
     hint_baseline_replacements = (
         ("int baseline = padding.top + hintLabelHeight * 12/10;",
-         "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+         "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
         ("int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10;",
-         "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+         "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
     )
     for old_baseline, new_baseline in hint_baseline_replacements:
         if base_text.count(old_baseline) != 1:
