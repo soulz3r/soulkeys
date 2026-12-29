@@ -35,7 +35,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                                 currentRow.defaultHeight = Math.max(1, Math.round(
                                         baseRowExtent * heightScale / 100.0f));
                                 mSoulKeysModeLineRowHeight = Math.max(1,
-                                        currentRow.defaultHeight - mVerticalPad);
+                                        Math.round(currentRow.defaultHeight - mVerticalPad));
                                 mSoulKeysModeLineRowExtent = currentRow.defaultHeight;
                                 mSoulKeysModeLineDensity = res.getDisplayMetrics().density;
                                 modeLineRowHeightApplied = true;
