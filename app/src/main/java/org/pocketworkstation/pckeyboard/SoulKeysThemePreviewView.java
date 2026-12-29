@@ -230,7 +230,7 @@ final class SoulKeysThemePreviewView extends View {
                 Paint.FontMetrics metrics = paint.getFontMetrics();
                 float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
                         paint.measureText(text), metrics.descent - metrics.ascent);
-                paint.setTextSize(Math.max(host.dp(7), labelSize * fit));
+                paint.setTextSize(Math.max(1.0f, labelSize * fit));
                 paint.setTextAlign("left".equals(keyStyle.alignment) ? Paint.Align.LEFT
                         : ("right".equals(keyStyle.alignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));
                 paint.setColor(key.isCursor
