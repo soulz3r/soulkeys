@@ -370,7 +370,7 @@ motion_demo_source = (
 motion_base_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDrawingBase.java"
 ).read_text(encoding="utf-8")
-for marker in ("configuredPopupWidth", "popupPadding", "innerWidth", "innerHeight"):
+for marker in ("configuredPopupWidth", "configuredPopupPadding", "popupPaddingX", "popupPaddingY", "innerHeight", "SoulKeysPopupGeometry.resolveSize(", "popupWidth = popupSize.widthPx"):
     if marker not in motion_interaction_source:
         sys.exit("Motion Lab popup preview is missing a real appearance setting: " + marker)
 for marker in (
