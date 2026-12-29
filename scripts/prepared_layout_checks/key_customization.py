@@ -86,7 +86,7 @@ for marker in (
         "keyOverrides.optJSONObject(keyId(key))",
         "keyOverrides.optJSONObject(codeId)",
         "private void mergeOverrideValues(JSONObject destination, JSONObject source)",
-        "isActionLabel(label) || code == 10 || code == 13",
+        "if (isActionLabel(label)) return \"action\";",
         '"⌫".equals(label)', '"↵".equals(label)', '"⏎".equals(label)'):
     if marker not in key_style_source:
         sys.exit("Individual-key override resolution is missing code/label inheritance: " + marker)
