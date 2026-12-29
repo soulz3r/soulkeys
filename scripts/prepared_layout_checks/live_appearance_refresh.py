@@ -26,5 +26,5 @@ appearance_detach_super = view_source.find(
 if not (0 <= appearance_attach_start < appearance_register
         and appearance_detach_start < appearance_unregister < appearance_detach_super):
     sys.exit("Appearance preference listener must be registered and released with the keyboard view lifecycle.")
-if "post(() -> {\\n                if (isAttachedToWindow()) invalidateAllKeys();\\n            });" not in view_source:
+if "post(() -> {\n                if (isAttachedToWindow()) invalidateAllKeys();\n            });" not in view_source:
     sys.exit("Appearance preference changes must invalidate the full key buffer on the view queue.")
