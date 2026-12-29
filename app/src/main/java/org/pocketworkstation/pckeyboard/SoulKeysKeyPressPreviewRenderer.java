@@ -50,11 +50,16 @@ final class SoulKeysKeyPressPreviewRenderer {
         SoulKeysInteractionMotion.Frame frame = enabled
                 ? SoulKeysInteractionMotion.evaluatePress(animation, press,
                         SoulKeysInteractionMotion.reusableFrame()) : null;
+        if (!enabled) press = progress < 0.82f ? 1.0f : 0.0f;
         float intensity = clamp(keyStyle.pressIntensity / 100.0f, 0.0f, 2.0f);
         float centerX = width * 0.5f;
-        float centerY = height * 0.58f;
-        float keyWidth = Math.min(host.dp(132), width * 0.62f);
-        float keyHeight = Math.min(host.dp(68), height * 0.48f);
+        float centerY = height * 0.49f;
+        float availableWidth = Math.max(host.dp(32), width - host.dp(20));
+        float desiredKeyWidth = "space".equals(keyClass) ? 156.0f
+                : ("modifier".equals(keyClass) || "action".equals(keyClass)
+                        || "utility".equals(keyClass) ? 56.0f : 46.0f);
+        float keyWidth = Math.min(host.dp(desiredKeyWidth), availableWidth);
+        float keyHeight = Math.min(host.dp(46), Math.max(host.dp(28), height - host.dp(34)));
         float scaleX = frame == null ? 1.0f : 1.0f + (frame.scaleX - 1.0f) * intensity;
         float scaleY = frame == null ? 1.0f : 1.0f + (frame.scaleY - 1.0f) * intensity;
         float translateX = frame == null ? 0.0f : frame.translateX * host.dp(1) * intensity;
@@ -82,11 +87,15 @@ final class SoulKeysKeyPressPreviewRenderer {
         float top = -keyHeight * 0.5f;
         float right = keyWidth * 0.5f;
         float bottom = keyHeight * 0.5f;
-        float horizontalPadding = Math.min(host.dp(keyStyle.paddingX), keyWidth * 0.35f);
-        float verticalPadding = Math.min(host.dp(keyStyle.paddingY), keyHeight * 0.35f);
-        bounds.set(left + horizontalPadding, top + verticalPadding,
-                right - horizontalPadding, bottom - verticalPadding);
-        float radius = host.dp(keyStyle.radius);
+        float globalGap = host.dp(Math.max(0, Math.min(6,
+                SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap"))) * 0.5f);
+        bounds.set(left + globalGap, top + globalGap,
+                right - globalGap, bottom - globalGap);
+        float horizontalPadding = Math.min(host.dp(keyStyle.paddingX), bounds.width() * 0.25f);
+        float verticalPadding = Math.min(host.dp(keyStyle.paddingY), bounds.height() * 0.25f);
+        bounds.inset(horizontalPadding, verticalPadding);
+        float radius = Math.min(host.dp(keyStyle.radius),
+                Math.min(bounds.width(), bounds.height()) * 0.5f);
         if ("pill".equals(keyStyle.shape)) {
             radius = Math.min(bounds.width(), bounds.height()) * 0.5f;
         } else if ("square".equals(keyStyle.shape)) {
@@ -140,19 +149,29 @@ final class SoulKeysKeyPressPreviewRenderer {
         int weight = "bold".equals(keyStyle.labelWeight) ? Typeface.BOLD
                 : ("regular".equals(keyStyle.labelWeight) ? Typeface.NORMAL : Typeface.BOLD);
         label.setTypeface(Typeface.create(family, weight));
-        label.setTextSize(host.sp(25) * keyStyle.labelScale / 100.0f);
+        float requestedTextSize = host.sp(18) * keyStyle.labelScale / 100.0f;
+        label.setTextSize(requestedTextSize);
+        Paint.FontMetrics labelMetrics = label.getFontMetrics();
+        float textWidth = Math.max(1.0f, label.measureText(labelText));
+        float textHeight = Math.max(1.0f, labelMetrics.descent - labelMetrics.ascent);
+        float fit = Math.min(1.0f, Math.min(bounds.width() * 0.88f / textWidth,
+                bounds.height() * 0.78f / textHeight));
+        label.setTextSize(Math.max(host.sp(7), requestedTextSize * fit));
         label.setColor(keyStyle.labelColor);
-        label.setAlpha(Math.max(0, Math.min(255,
-                Math.round(keyStyle.labelOpacity * 2.55f))));
+        label.setAlpha(SoulKeysKeyboardSettings.bool(prefs, "soulkeys_key_labels_visible")
+                ? Math.max(0, Math.min(255, Math.round(keyStyle.labelOpacity * 2.55f))) : 0);
+        Paint.FontMetrics fittedMetrics = label.getFontMetrics();
+        float labelBaseline = -(fittedMetrics.ascent + fittedMetrics.descent) * 0.5f
+                + host.dp(SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_label_offset_y"));
         if ("left".equals(keyStyle.alignment)) {
             label.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(labelText, bounds.left + host.dp(8), 0.0f, label);
+            canvas.drawText(labelText, bounds.left + host.dp(3), labelBaseline, label);
         } else if ("right".equals(keyStyle.alignment)) {
             label.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(labelText, bounds.right - host.dp(8), 0.0f, label);
+            canvas.drawText(labelText, bounds.right - host.dp(3), labelBaseline, label);
         } else {
             label.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText(labelText, 0.0f, 0.0f, label);
+            canvas.drawText(labelText, 0.0f, labelBaseline, label);
         }
         canvas.restore();
 
