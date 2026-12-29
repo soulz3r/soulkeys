@@ -9,6 +9,7 @@ modules = (
     "ime_command_dispatch",
     "runtime_foundation",
     "keyboard_rendering",
+    "live_appearance_refresh",
     "readline_editor",
     "settings_pages",
     "key_customization",

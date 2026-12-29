@@ -227,6 +227,7 @@ required_check_modules = {
     "ime_command_dispatch.py",
     "runtime_foundation.py",
     "keyboard_rendering.py",
+    "live_appearance_refresh.py",
     "readline_editor.py",
     "settings_pages.py",
     "key_customization.py",
