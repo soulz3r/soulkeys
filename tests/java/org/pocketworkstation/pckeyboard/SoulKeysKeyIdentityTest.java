@@ -62,6 +62,21 @@ final class SoulKeysKeyIdentityTest {
                 "the Enter primary code must infer the action class");
         check("action".equals(SoulKeysKeyIdentity.classForLabel("code:13")),
                 "the carriage-return primary code must infer the action class");
+        check("action".equals(SoulKeysKeyIdentity.classForLabel("code:-5"))
+                        && "action".equals(SoulKeysKeyIdentity.classForLabel("code:-112")),
+                "icon-only Delete keys must inherit the action class");
+        check("modifier".equals(SoulKeysKeyIdentity.classForLabel("code:-115"))
+                        && "modifier".equals(SoulKeysKeyIdentity.classForLabel("code:-116"))
+                        && "modifier".equals(SoulKeysKeyIdentity.classForLabel("Caps")),
+                "Caps and lock keys must inherit the modifier class");
+        check("utility".equals(SoulKeysKeyIdentity.classForLabel("code:-103"))
+                        && "utility".equals(SoulKeysKeyIdentity.classForLabel("PgUp"))
+                        && "utility".equals(SoulKeysKeyIdentity.classForLabel("Ins"))
+                        && "utility".equals(SoulKeysKeyIdentity.classForLabel("◁")),
+                "function, navigation and layer keys must inherit the utility class");
+        check("symbol".equals(SoulKeysKeyIdentity.classForLabel("code:47"))
+                        && "letter".equals(SoulKeysKeyIdentity.classForLabel("code:113")),
+                "printable ASCII primary codes must retain their printable class");
         check(SoulKeysKeyIdentity.classForLabel("code:not-a-number") == null,
                 "invalid primary codes must not invent a key class");
         check("q".equals(SoulKeysKeyIdentity.labelForCode(113))
