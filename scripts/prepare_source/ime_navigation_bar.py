@@ -37,12 +37,38 @@ def prepare_ime_navigation_bar(java_dir: Path) -> None:
         }
     }
 
-    private void configureSoulKeysImeNavigationBar() {
-        if (Build.VERSION.SDK_INT < 29) return;
+    private void applySoulKeysImePreferredRefreshRate(Window imeWindow) {
+        if (imeWindow == null) return;
+        try {
+            android.view.Display display =
+                    imeWindow.getWindowManager().getDefaultDisplay();
+            if (display == null) return;
+            float maximumRate = display.getRefreshRate();
+            float[] supportedRates = display.getSupportedRefreshRates();
+            if (supportedRates != null) {
+                for (float supportedRate : supportedRates) {
+                    if (supportedRate > maximumRate) maximumRate = supportedRate;
+                }
+            }
+            if (maximumRate <= 0.0f) return;
+            android.view.WindowManager.LayoutParams params = imeWindow.getAttributes();
+            if (Math.abs(params.preferredRefreshRate - maximumRate) > 0.01f) {
+                // Request the fastest rate supported by this display for keyboard motion.
+                // Android may still override the preference for power or system policy.
+                params.preferredRefreshRate = maximumRate;
+                imeWindow.setAttributes(params);
+            }
+        } catch (RuntimeException ignored) {
+            // A transient display/window change must never prevent the IME from opening.
+        }
+    }
 
+    private void configureSoulKeysImeNavigationBar() {
         final android.app.Dialog imeDialog = getWindow();
         final Window imeWindow = imeDialog != null ? imeDialog.getWindow() : null;
         if (imeWindow == null) return;
+        applySoulKeysImePreferredRefreshRate(imeWindow);
+        if (Build.VERSION.SDK_INT < 29) return;
 
         imeWindow.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         imeWindow.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
