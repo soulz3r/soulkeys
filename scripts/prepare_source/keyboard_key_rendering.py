@@ -275,14 +275,12 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 final int labelHeight = getLabelHeight(paint, labelSize);"""
     label_fit_replacement = """                int soulFittedLabelSize = labelSize;
                 paint.setTextSize(soulFittedLabelSize);
-                float soulAvailableLabelWidth = Math.max(1.0f, keyContentBounds.width() * 0.88f);
-                float soulAvailableLabelHeight = Math.max(1.0f, keyContentBounds.height() * 0.78f);
                 float soulMeasuredLabelWidth = Math.max(1.0f, paint.measureText(label));
                 int soulMeasuredLabelHeight = Math.max(1,
                         getLabelHeight(paint, soulFittedLabelSize));
-                float soulLabelFit = Math.min(1.0f, Math.min(
-                        soulAvailableLabelWidth / soulMeasuredLabelWidth,
-                        soulAvailableLabelHeight / soulMeasuredLabelHeight));
+                float soulLabelFit = SoulKeysKeycapGeometry.textScale(
+                        keyContentBounds.width(), keyContentBounds.height(),
+                        soulMeasuredLabelWidth, soulMeasuredLabelHeight);
                 if (soulLabelFit < 1.0f) {
                     soulFittedLabelSize = Math.max(1,
                             Math.round(soulFittedLabelSize * soulLabelFit));
