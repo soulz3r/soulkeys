@@ -12,13 +12,16 @@ public final class SoulKeysPopupGeometry {
     public static final class Size {
         public final int widthPx;
         public final int heightPx;
-        public final int paddingPx;
+        public final int paddingXPx;
+        public final int paddingYPx;
         public final float textScale;
 
-        private Size(int widthPx, int heightPx, int paddingPx, float textScale) {
+        private Size(int widthPx, int heightPx, int paddingXPx,
+                int paddingYPx, float textScale) {
             this.widthPx = widthPx;
             this.heightPx = heightPx;
-            this.paddingPx = paddingPx;
+            this.paddingXPx = paddingXPx;
+            this.paddingYPx = paddingYPx;
             this.textScale = textScale;
         }
     }
@@ -78,7 +81,7 @@ public final class SoulKeysPopupGeometry {
                 ? contentHeight / (float) measuredTextHeightPx : 1.0f;
         float textScale = Math.max(0.0f, Math.min(1.0f,
                 Math.min(widthScale, heightScale)));
-        return new Size(width, height, Math.min(paddingX, paddingY), textScale);
+        return new Size(width, height, paddingX, paddingY, textScale);
     }
 
     /**
