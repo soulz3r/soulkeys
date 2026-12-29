@@ -11,6 +11,16 @@ final class SoulKeysProfileThemeSoundTest {
                     "zero opacity must preserve RGB while clearing alpha");
             check(SoulKeysTheme.withOpacity(0xffabcdef, 100) == 0xffabcdef,
                     "full opacity must preserve the original color");
+            check(SoulKeysInteractionMotion.popupEntryDurationMillis("bounce", 275L) == 275L,
+                    "popup entry preview must honor the configured duration");
+            check(SoulKeysInteractionMotion.popupExitDurationMillis("fade", 125L) == 125L,
+                    "popup exit preview must honor the configured duration");
+            check(SoulKeysInteractionMotion.popupEntryDurationMillis("bounce", 1L) == 60L
+                            && SoulKeysInteractionMotion.popupExitDurationMillis("fade", 999L) == 400L,
+                    "configured popup durations must stay inside the shared timing bounds");
+            check(SoulKeysInteractionMotion.popupEntryDurationMillis("off", 275L) == 1L
+                            && SoulKeysInteractionMotion.popupExitDurationMillis("off", 125L) == 1L,
+                    "disabled popup animations must remain instantaneous");
             check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 0.0f) == 0xff000000,
                     "color blend at zero must preserve the source");
             check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 1.0f) == 0xffffffff,
