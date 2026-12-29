@@ -313,10 +313,32 @@ for marker in (
     "soulKeyFillMode",
     "soulKeyBaseFillColor",
     "soulKeyShadowPaint",
-    "displayHeight - popupHeight - mWindowY",
-    "getWidth() - popupWidth",
     "soulConfiguredLabelColor",
     "soulConfiguredHintColor",
 ):
     if marker not in view_source:
         sys.exit(f"Prepared renderer is missing keyboard appearance support: {marker}")
+
+popup_preview_source = (
+    base / "scripts/prepare_source/keyboard_popup_preview.py"
+).read_text(encoding="utf-8")
+popup_geometry_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometry.java"
+).read_text(encoding="utf-8")
+for marker in (
+    "getWindowVisibleDisplayFrame(soulVisibleFrame)",
+    "SoulKeysPopupGeometry.resolvePosition(",
+    "soulVisibleFrame.left, soulVisibleFrame.top",
+    "soulVisibleFrame.right, soulVisibleFrame.bottom",
+):
+    if marker not in popup_preview_source:
+        sys.exit(f"Prepared popup placement is missing visible-window geometry: {marker}")
+for marker in (
+    "Position resolvePosition(",
+    "int localX = centered ? (keyboardWidth - popupWidth) / 2",
+    "int localY = (centered ? -popupHeight : keyY - popupHeight) + previewOffsetY",
+    "screenX = clamp(",
+    "screenY = clamp(",
+):
+    if marker not in popup_geometry_source:
+        sys.exit(f"Shared popup geometry is missing bounded placement behavior: {marker}")
