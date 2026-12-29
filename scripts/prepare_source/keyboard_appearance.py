@@ -115,11 +115,9 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     replace_once(
         "final int centerX = (key.width + padding.left - padding.right) / 2;",
         '''final int centerX = "left".equals(soulKeyStyle.alignment)
-                        ? padding.left + Math.round(keyCapInset
-                                + soulDensity * soulKeyStyle.paddingX)
+                        ? padding.left + Math.round(keyCapInset + stylePaddingX)
                         : ("right".equals(soulKeyStyle.alignment)
-                                ? key.width - padding.right - Math.round(keyCapInset
-                                        + soulDensity * soulKeyStyle.paddingX)
+                                ? key.width - padding.right - Math.round(keyCapInset + stylePaddingX)
                                 : (key.width + padding.left - padding.right) / 2);
                 paint.setTextAlign("left".equals(soulKeyStyle.alignment) ? Paint.Align.LEFT
                         : ("right".equals(soulKeyStyle.alignment)
@@ -160,10 +158,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     source = source.replace(
         hint_x_anchor,
         '''int x = "left".equals(soulHintAlignment)
-                            ? padding.left + Math.round(keyCapInset
-                                    + soulDensity * soulKeyStyle.paddingX) + hintEdgeInset
-                            : key.width - padding.right - Math.round(keyCapInset
-                                    + soulDensity * soulKeyStyle.paddingX) - hintEdgeInset;''',
+                            ? padding.left + Math.round(keyCapInset + stylePaddingX) + hintEdgeInset
+                            : key.width - padding.right - Math.round(keyCapInset + stylePaddingX) - hintEdgeInset;''',
     )
 
     replace_once(
