@@ -164,7 +164,7 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.STANDARD);
                 host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
             }));
-            engine.addView(modeChoice("Readline editing  ·  default", "readline".equals(selected), view -> {
+            engine.addView(modeChoice("Terminal editing (Readline)  ·  default", "readline".equals(selected), view -> {
                 SoulKeysPreferences.setEditorEngine(host.prefs, SoulKeysModes.EditorEngine.READLINE);
                 host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
             }));
