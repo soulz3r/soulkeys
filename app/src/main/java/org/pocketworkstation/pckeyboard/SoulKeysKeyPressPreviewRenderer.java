@@ -173,8 +173,11 @@ final class SoulKeysKeyPressPreviewRenderer {
         boolean compactLegend = labelText.length() > 1
                 && (physicalKey == null || physicalKey.codes == null
                         || physicalKey.codes.length < 2);
+        float globalLabelScale = Math.max(0.80f, Math.min(1.20f,
+                SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_label_scale") / 100.0f));
         float requestedTextSize = keyboardModel.keyTextSizePx() * geometryScale
-                * (compactLegend ? 0.75f : 1.0f) * keyStyle.labelScale / 100.0f;
+                * globalLabelScale * (compactLegend ? 0.75f : 1.0f)
+                * keyStyle.labelScale / 100.0f;
         label.setTextSize(requestedTextSize);
         android.graphics.Rect labelHeightBounds = new android.graphics.Rect();
         label.getTextBounds("H", 0, 1, labelHeightBounds);
