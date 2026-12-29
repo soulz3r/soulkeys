@@ -10,7 +10,7 @@ public final class SoulKeysModeLineActions {
     public enum Action {
         NONE("none", "No action"),
         OPEN_HOME("open_home", "Open SoulKeys home"),
-        SWITCH_EDITOR_ENGINE("switch_engine", "Switch Standard / Readline"),
+        SWITCH_EDITOR_ENGINE("switch_engine", "Switch Standard / Terminal"),
         OPEN_KEYBOARD_SETTINGS("open_keyboard_settings", "Open keyboard settings"),
         OPEN_LAYOUT_SETTINGS("open_layout_settings", "Open layout settings"),
         OPEN_ENGINE_SETTINGS("open_engine_settings", "Open editing behaviour settings"),
