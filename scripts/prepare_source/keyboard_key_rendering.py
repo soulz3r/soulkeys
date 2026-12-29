@@ -48,6 +48,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        // Read visual preferences once per redraw, never once per key.\n"
         + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
+        + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\") / 100.0f));\n"
         + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_function_key_tint\"))) / 100.0f;\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, Math.min(6, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_gap\"))) * 0.5f;\n"
         + "        String soulTheme = \"phosphor\";\n"
@@ -266,11 +267,11 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
     # Scale primary labels and corner hints from SoulKeys appearance preferences.
     label_scales = (
         ("labelSize = (int)(mLabelTextSize * mLabelScale);",
-         "labelSize = (int)(mLabelTextSize * mLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
+         "labelSize = (int)(mLabelTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
-         "labelSize = (int)(mKeyTextSize * mLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
+         "labelSize = (int)(mKeyTextSize * mLabelScale * soulLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
-         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulHintScale);", 2),
+         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale);", 2),
     )
     for old_label, new_label, expected_count in label_scales:
         if base_text.count(old_label) != expected_count:
