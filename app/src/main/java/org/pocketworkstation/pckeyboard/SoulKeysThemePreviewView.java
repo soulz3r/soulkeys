@@ -19,6 +19,7 @@ final class SoulKeysThemePreviewView extends View {
     private int keyboardResource;
     private int displayWidthPixels;
     private int keyboardHeightPercent;
+    private float keyLabelBaseSizePx = 18.0f;
 
     SoulKeysThemePreviewView(SoulKeysSettingsActivity host) {
         super(host);
@@ -56,6 +57,26 @@ final class SoulKeysThemePreviewView extends View {
             keyboardResource = resource;
             displayWidthPixels = displayWidth;
             keyboardHeightPercent = heightPercent;
+            java.util.List<Keyboard.Key> keys = keyboard.getKeys();
+            int validKeys = 0;
+            int[] widths = new int[keys == null ? 0 : keys.size()];
+            int[] heights = new int[widths.length];
+            if (keys != null) {
+                for (Keyboard.Key key : keys) {
+                    if (key == null || key.width <= 0 || key.height <= 0) continue;
+                    widths[validKeys] = key.width;
+                    heights[validKeys] = key.height;
+                    validKeys++;
+                }
+            }
+            if (validKeys > 0) {
+                java.util.Arrays.sort(widths, 0, validKeys);
+                java.util.Arrays.sort(heights, 0, validKeys);
+                keyLabelBaseSizePx = Math.max(1.0f,
+                        Math.min(widths[validKeys / 2], heights[validKeys / 2]) * 0.6f);
+            } else {
+                keyLabelBaseSizePx = host.dp(18.0f);
+            }
         }
     }
 
@@ -154,7 +175,7 @@ final class SoulKeysThemePreviewView extends View {
                     host.settingsPreferences().getString("pref_hint_mode", "1"))));
         } catch (RuntimeException ignored) { }
         float keyInset = host.dp(gap * 0.5f);
-        float textSize = host.dp(18.0f);
+        float textSize = keyLabelBaseSizePx;
         RectF bounds = new RectF();
 
         canvas.save();
@@ -222,7 +243,10 @@ final class SoulKeysThemePreviewView extends View {
                 String text = labelValue.toString();
                 paint.setStyle(Paint.Style.FILL);
                 paint.setTypeface(keyTypeface(keyStyle.font, keyStyle.labelWeight));
-                float labelSize = textSize * keyStyle.labelScale / 100.0f;
+                boolean compactLegend = text.length() > 1
+                        && (key.codes == null || key.codes.length < 2);
+                float labelSize = textSize * (compactLegend ? 0.75f : 1.0f)
+                        * keyStyle.labelScale / 100.0f;
                 paint.setTextSize(labelSize);
                 Paint.FontMetrics metrics = paint.getFontMetrics();
                 float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
