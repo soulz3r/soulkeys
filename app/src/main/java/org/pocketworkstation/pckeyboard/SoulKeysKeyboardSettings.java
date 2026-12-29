@@ -13,7 +13,7 @@ public final class SoulKeysKeyboardSettings {
 
     public static final String[] STRING_KEYS = {
         "soulkeys_key_shape", "soulkeys_key_fill", "soulkeys_key_fill_custom_color",
-        "soulkeys_key_label_weight",
+        "soulkeys_key_label_weight", "soulkeys_key_font",
         "soulkeys_key_label_color", "soulkeys_key_label_alignment",
         "soulkeys_key_label_custom_color", "soulkeys_hint_font", "soulkeys_hint_weight",
         "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color",
@@ -23,7 +23,9 @@ public final class SoulKeysKeyboardSettings {
 
     public static final String[] INTEGER_KEYS = {
         "soulkeys_key_shadow", "soulkeys_key_fill_opacity", "soulkeys_key_label_opacity",
-        "soulkeys_key_label_offset_y", "soulkeys_hint_scale", "soulkeys_hint_opacity",
+        "soulkeys_key_label_offset_y", "soulkeys_key_radius", "soulkeys_key_gap",
+        "soulkeys_key_label_scale", "soulkeys_key_border_width",
+        "soulkeys_function_key_tint", "soulkeys_hint_scale", "soulkeys_hint_opacity",
         "soulkeys_hint_offset_x", "soulkeys_hint_offset_y", "soulkeys_repeat_start_delay",
         "soulkeys_repeat_interval"
     };
@@ -42,6 +44,7 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_key_fill".equals(key)) return "theme";
         if ("soulkeys_key_fill_custom_color".equals(key)) return "#202C24";
         if ("soulkeys_key_label_weight".equals(key)) return "medium";
+        if ("soulkeys_key_font".equals(key)) return "system";
         if ("soulkeys_key_label_color".equals(key)) return "theme";
         if ("soulkeys_key_label_alignment".equals(key)) return "center";
         if ("soulkeys_key_label_custom_color".equals(key)) return "#C6CAD8";
@@ -56,9 +59,14 @@ public final class SoulKeysKeyboardSettings {
     }
 
     private static int defaultInt(String key) {
+        if ("soulkeys_key_radius".equals(key)) return 10;
+        if ("soulkeys_key_gap".equals(key)) return 2;
+        if ("soulkeys_key_label_scale".equals(key)) return 100;
+        if ("soulkeys_key_border_width".equals(key)) return 0;
+        if ("soulkeys_function_key_tint".equals(key)) return 100;
         if ("soulkeys_key_fill_opacity".equals(key)) return 100;
-        if ("soulkeys_key_label_opacity".equals(key)
-                || "soulkeys_hint_opacity".equals(key)) return 100;
+        if ("soulkeys_key_label_opacity".equals(key)) return 100;
+        if ("soulkeys_hint_opacity".equals(key)) return 75;
         if ("soulkeys_hint_scale".equals(key)) return 100;
         if ("soulkeys_repeat_start_delay".equals(key)) return 400;
         if ("soulkeys_repeat_interval".equals(key)) return 50;
@@ -86,6 +94,8 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_key_label_weight".equals(key)
                 || "soulkeys_hint_weight".equals(key))
             return oneOf(value, "medium", "regular", "medium", "bold");
+        if ("soulkeys_key_font".equals(key))
+            return oneOf(value, "system", "system", "sans", "serif", "monospace");
         if ("soulkeys_key_label_color".equals(key)
                 || "soulkeys_hint_color".equals(key))
             return oneOf(value, "theme", "theme", "accent", "muted", "custom");
@@ -113,6 +123,11 @@ public final class SoulKeysKeyboardSettings {
 
     public static int normalizeInt(String key, int value) {
         if ("soulkeys_key_fill_opacity".equals(key)) return clamp(value, 0, 100);
+        if ("soulkeys_key_radius".equals(key)) return clamp(value, 4, 16);
+        if ("soulkeys_key_gap".equals(key)) return clamp(value, 0, 6);
+        if ("soulkeys_key_label_scale".equals(key)) return clamp(value, 80, 120);
+        if ("soulkeys_key_border_width".equals(key)) return clamp(value, 0, 3);
+        if ("soulkeys_function_key_tint".equals(key)) return clamp(value, 0, 100);
         if ("soulkeys_key_shadow".equals(key)) return clamp(value, 0, 8);
         if ("soulkeys_key_label_opacity".equals(key)) return clamp(value, 10, 100);
         if ("soulkeys_key_label_offset_y".equals(key)) return clamp(value, -10, 10);
