@@ -9,6 +9,7 @@ public final class SoulKeysFoundationTest {
         SoulKeysInteractionMotionTest.run();
         SoulKeysVisualPresetsTest.run();
         SoulKeysKeyIdentityTest.run();
+        SoulKeysPopupGeometryTest.run();
         SoulKeysKeymapTest.run();
         SoulKeysProfileThemeSoundTest.run();
         SoulKeysGuidePracticeTest.run();
