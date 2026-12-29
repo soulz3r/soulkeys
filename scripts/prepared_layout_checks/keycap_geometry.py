@@ -65,7 +65,6 @@ for marker in (
         "keyContentBounds.width()",
         "keyContentBounds.height()",
         "soulKeyStyle.labelScale"):
-    pass
     if marker not in live_label_source:
         fail("Live key legends are not fitted to their actual content bounds: " + marker)
 
