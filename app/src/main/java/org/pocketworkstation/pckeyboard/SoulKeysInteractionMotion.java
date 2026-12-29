@@ -126,6 +126,13 @@ public final class SoulKeysInteractionMotion {
         return 210L;
     }
 
+    /** Resolve the configured Settings duration while keeping Off instantaneous. */
+    public static long popupEntryDurationMillis(String style, long configuredDuration) {
+        if ("off".equals(style)) return 1L;
+        return Math.max(60L, Math.min(400L, configuredDuration));
+    }
+
+
     public static long popupExitDurationMillis(String style) {
         if ("off".equals(style)) return 1L;
         if ("spring".equals(style) || "elastic".equals(style)) return 240L;
@@ -135,6 +142,13 @@ public final class SoulKeysInteractionMotion {
                 || "slide-right".equals(style)) return 165L;
         return 145L;
     }
+
+    /** Resolve the configured Settings duration while keeping Off instantaneous. */
+    public static long popupExitDurationMillis(String style, long configuredDuration) {
+        if ("off".equals(style)) return 1L;
+        return Math.max(60L, Math.min(400L, configuredDuration));
+    }
+
 
     public static float applyEasing(String easing, float progress) {
         float p = clamp(progress);
