@@ -23,6 +23,27 @@ final class SoulKeysKeyIdentityTest {
         check(!SoulKeysKeyIdentity.fromCode(-1).equals(SoulKeysKeyIdentity.fromCode(-2)),
                 "different icon-only key codes must not collide");
 
+        check("letter".equals(SoulKeysKeyIdentity.classForLabel("q")),
+                "individual Q overrides must inherit the letter class");
+        check("symbol".equals(SoulKeysKeyIdentity.classForLabel("@")),
+                "individual punctuation overrides must inherit the symbol class");
+        check("action".equals(SoulKeysKeyIdentity.classForLabel("Enter")),
+                "Enter overrides must inherit the action class");
+        check("space".equals(SoulKeysKeyIdentity.classForLabel("Space")),
+                "Space overrides must inherit the space class");
+        check("modifier".equals(SoulKeysKeyIdentity.classForLabel("Shift")),
+                "Shift overrides must inherit the modifier class");
+        check("utility".equals(SoulKeysKeyIdentity.classForLabel("Tab")),
+                "Tab overrides must inherit the utility class");
+        check("letter".equals(SoulKeysKeyIdentity.classForLabel("code:113")),
+                "primary character codes must infer their physical class");
+        check("modifier".equals(SoulKeysKeyIdentity.classForLabel("code:-1")),
+                "the Shift primary code must infer the modifier class");
+        check("action".equals(SoulKeysKeyIdentity.classForLabel("code:10")),
+                "the Enter primary code must infer the action class");
+        check(SoulKeysKeyIdentity.classForLabel("code:not-a-number") == null,
+                "invalid primary codes must not invent a key class");
+
         String[] symbols = {"@", "#", "$", "%", "^", "&", "*", ".", ",",
                 "/", "\\", "-", "_", "+", "=", "[", "]", ";", "'", "`"};
         java.util.HashSet<String> ids = new java.util.HashSet<String>();
