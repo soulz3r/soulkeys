@@ -126,7 +126,7 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     )
     replace_once(
         "final float baseline = centerY\n                        + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR;",
-        "final float baseline = centerY + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR\n"
+        "final float baseline = centerY + labelHeight * SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT\n"
         "                        + Math.round(soulKeyLabelOffsetY * soulDensity);",
         "primary label vertical offset",
     )
