@@ -457,7 +457,8 @@ public final class SoulKeysKeyStyleOverrides {
     private static boolean isActionLabel(String label) {
         return "enter".equals(label) || "return".equals(label) || "done".equals(label)
                 || "go".equals(label) || "send".equals(label) || "search".equals(label)
-                || "delete".equals(label) || "backspace".equals(label);
+                || "delete".equals(label) || "backspace".equals(label)
+                || "⌫".equals(label) || "↵".equals(label) || "⏎".equals(label);
     }
 
     private static boolean isUtilityLabel(String label) {
