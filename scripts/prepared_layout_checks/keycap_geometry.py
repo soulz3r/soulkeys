@@ -215,6 +215,21 @@ for marker in (
         fail("Press preview must use the live key typography and scaled geometry: " + marker)
 
 for marker in (
+        "keyboard.applySoulKeysModeLineLayout(display, preferences)",
+        "new SoulKeysModeLine.Display(",
+        "SoulKeysModeLinePreferenceReader.fromPreferences(preferences)",
+        "key.soulKeysModeLineDisplay = display",
+        "key.soulKeysModeLineComponentId"):
+    if marker not in keyboard_model_source:
+        fail("Full keyboard preview must apply the live mode-line layout model: " + marker)
+for marker in (
+        "drawModeLinePreview(canvas, theme)",
+        "SoulKeysModeLineKeyRenderer.draw(this, canvas, key",
+        "key.soulKeysModeLineComponentId != null"):
+    if marker not in full_preview_source:
+        fail("Full keyboard preview must render real mode-line components, not XML placeholders: " + marker)
+
+for marker in (
         "R.xml.soulkeys_standard_seventh",
         "R.xml.kbd_compact_seventh",
         "new LatinKeyboard(context, resource(preferences), 0",
