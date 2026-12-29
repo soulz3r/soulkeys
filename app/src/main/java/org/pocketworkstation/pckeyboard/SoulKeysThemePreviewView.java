@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
-import android.content.res.Configuration;
 
 /**
  * Renders a preview from the same parsed keyboard XML model used by the IME.
@@ -15,58 +14,20 @@ import android.content.res.Configuration;
 final class SoulKeysThemePreviewView extends View {
     private final SoulKeysSettingsActivity host;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final SoulKeysKeyboardPreviewModel keyboardModel;
     private Keyboard keyboard;
-    private int keyboardResource;
-    private int displayWidthPixels;
-    private int keyboardHeightPercent;
     private float keyLabelBaseSizePx = 18.0f;
 
     SoulKeysThemePreviewView(SoulKeysSettingsActivity host) {
         super(host);
         this.host = host;
+        this.keyboardModel = new SoulKeysKeyboardPreviewModel(host);
         setWillNotDraw(false);
     }
 
-    private int selectedKeyboardResource() {
-        return SoulKeysKeyboardPreviewModel.resource(host.settingsPreferences());
-    }
-
-    private int selectedKeyboardHeightPercent() {
-        return SoulKeysKeyboardPreviewModel.heightPercent(host, host.settingsPreferences());
-    }
-
     private void ensureKeyboard() {
-        int resource = selectedKeyboardResource();
-        int displayWidth = getResources().getDisplayMetrics().widthPixels;
-        int heightPercent = selectedKeyboardHeightPercent();
-        if (keyboard == null || keyboardResource != resource
-                || displayWidthPixels != displayWidth
-                || keyboardHeightPercent != heightPercent) {
-            keyboard = new LatinKeyboard(host, resource, 0, heightPercent);
-            keyboardResource = resource;
-            displayWidthPixels = displayWidth;
-            keyboardHeightPercent = heightPercent;
-            java.util.List<Keyboard.Key> keys = keyboard.getKeys();
-            int validKeys = 0;
-            int[] widths = new int[keys == null ? 0 : keys.size()];
-            int[] heights = new int[widths.length];
-            if (keys != null) {
-                for (Keyboard.Key key : keys) {
-                    if (key == null || key.width <= 0 || key.height <= 0) continue;
-                    widths[validKeys] = key.width;
-                    heights[validKeys] = key.height;
-                    validKeys++;
-                }
-            }
-            if (validKeys > 0) {
-                java.util.Arrays.sort(widths, 0, validKeys);
-                java.util.Arrays.sort(heights, 0, validKeys);
-                keyLabelBaseSizePx = Math.max(1.0f,
-                        Math.min(widths[validKeys / 2], heights[validKeys / 2]) * 0.6f);
-            } else {
-                keyLabelBaseSizePx = host.dp(18.0f);
-            }
-        }
+        keyboard = keyboardModel.keyboard();
+        keyLabelBaseSizePx = keyboardModel.keyTextSizePx();
     }
 
     private int previewInt(String key, int fallback) {
