@@ -228,6 +228,10 @@ final class SoulKeysSettingsFeedbackPages {
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_FEEDBACK);
     }
 
+    private int previewPopupInt(SharedPreferences prefs, String key) {
+        return host.previewIntegerSetting(key, SoulKeysPreviewSettings.integer(prefs, key));
+    }
+
     void stylePreviewDemo(TextView demo) {
         if (demo == null) return;
         SharedPreferences prefs = host.settingsPreferences();
@@ -238,7 +242,7 @@ final class SoulKeysSettingsFeedbackPages {
         String weight = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_weight");
         int typefaceStyle = "regular".equals(weight) ? Typeface.NORMAL : Typeface.BOLD;
         demo.setTypeface(Typeface.create(family, typefaceStyle));
-        int configuredTextSize = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_size");
+        int configuredTextSize = previewPopupInt(prefs, "soulkeys_preview_size");
         demo.setTextSize(TypedValue.COMPLEX_UNIT_PX, host.sp(configuredTextSize));
         demo.setSingleLine(true);
         demo.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -253,14 +257,14 @@ final class SoulKeysSettingsFeedbackPages {
                         prefs, "soulkeys_preview_custom_text_color"));
             } catch (RuntimeException ignored) { }
         }
-        int opacity = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_opacity");
+        int opacity = previewPopupInt(prefs, "soulkeys_preview_opacity");
         demo.setTextColor(Color.argb(Math.round(opacity * 2.55f),
                 Color.red(foreground), Color.green(foreground), Color.blue(foreground)));
         demo.setAlpha(1.0f);
 
-        int configuredWidth = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_width");
-        int configuredHeight = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_height");
-        int configuredPadding = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_padding");
+        int configuredWidth = previewPopupInt(prefs, "soulkeys_preview_width");
+        int configuredHeight = previewPopupInt(prefs, "soulkeys_preview_height");
+        int configuredPadding = previewPopupInt(prefs, "soulkeys_preview_padding");
         float density = getResources().getDisplayMetrics().density;
         Paint textPaint = demo.getPaint();
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
@@ -274,7 +278,7 @@ final class SoulKeysSettingsFeedbackPages {
                 popupSize.paddingXPx, popupSize.paddingYPx);
         if (popupSize.textScale < 0.999f) {
             demo.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                    Math.max(host.sp(7), demo.getTextSize() * popupSize.textScale));
+                    Math.max(1.0f, demo.getTextSize() * popupSize.textScale));
         }
         demo.setWidth(popupSize.widthPx);
         demo.setHeight(popupSize.heightPx);
@@ -290,8 +294,8 @@ final class SoulKeysSettingsFeedbackPages {
 
         String backgroundMode = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_background");
         boolean hasSurface = !"none".equals(backgroundMode);
-        int shadow = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_shadow");
-        int borderWidth = SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_border_width");
+        int shadow = previewPopupInt(prefs, "soulkeys_preview_shadow");
+        int borderWidth = previewPopupInt(prefs, "soulkeys_preview_border_width");
         if (!hasSurface && shadow == 0 && borderWidth == 0) {
             demo.setBackground(null);
         } else {
@@ -316,7 +320,7 @@ final class SoulKeysSettingsFeedbackPages {
             GradientDrawable surface = new GradientDrawable();
             surface.setColor(fill);
             String shape = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_shape");
-            float radius = host.dp(SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_radius"));
+            float radius = host.dp(previewPopupInt(prefs, "soulkeys_preview_radius"));
             if ("pill".equals(shape)) radius = popupSize.heightPx * 0.5f;
             else if ("square".equals(shape)) radius = 0.0f;
             else if ("keycap".equals(shape)) radius = host.dp(5);
