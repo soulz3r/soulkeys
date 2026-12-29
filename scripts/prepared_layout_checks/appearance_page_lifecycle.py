@@ -132,6 +132,19 @@ motion_demo_source = (
 theme_preview_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysThemePreviewView.java"
 ).read_text(encoding="utf-8")
+mode_line_preview_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysThemePreviewModeLineRenderer.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "void draw(SoulKeysThemePreviewView view, Canvas canvas, Keyboard keyboard,",
+        "key.soulKeysModeLineComponentId == null",
+        "key.soulKeysModeLineDisplay == null",
+        "SoulKeysModeLineKeyRenderer.draw(view, canvas, key, 0, 0,"):
+    if marker not in mode_line_preview_source:
+        sys.exit("Live mode-line keyboard preview is missing: " + marker)
+if "modeLineRenderer.draw(this, canvas, keyboard, theme," not in theme_preview_source:
+    sys.exit("Keyboard preview must delegate mode-line rendering to its focused renderer.")
+
 for marker in (
         "private RuntimeException previewFailure;",
         "private void drawPreview(Canvas canvas)",
