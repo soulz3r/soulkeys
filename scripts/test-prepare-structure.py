@@ -255,6 +255,7 @@ JAVA_SOURCE = ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard"
 JAVA_LIMITS = {
     "SoulKeysSettingsActivity.java": 1000,
     "SoulKeysSettingsAppearanceLayoutAudit.java": 160,
+    "SoulKeysSettingsDirectPageHost.java": 100,
     "SoulKeysSettingsLayout.java": 150,
     "SoulKeysSettingsUiComponents.java": 420,
     "SoulKeysSettingsControls.java": 420,
