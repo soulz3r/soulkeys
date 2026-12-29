@@ -270,7 +270,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
          "labelSize = (int)(mKeyTextSize * mLabelScale * soulKeyStyle.labelScale / 100.0f);", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
-         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulKeyStyle.labelScale / 100.0f * soulHintScale);", 2),
+         "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulHintScale);", 2),
     )
     for old_label, new_label, expected_count in label_scales:
         if base_text.count(old_label) != expected_count:
