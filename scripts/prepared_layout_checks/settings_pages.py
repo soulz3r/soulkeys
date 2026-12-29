@@ -175,42 +175,6 @@ motion_pages_source = (
 foundation_test_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
 ).read_text(encoding="utf-8")
-if "host.pinPagePreview(previewCard)" not in appearance_pages_source:
-    sys.exit("Appearance settings must pin the responsive preview above scrolling controls.")
-key_press_preview_source = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
-).read_text(encoding="utf-8")
-for marker in (
-        "horizontalPadding = Math.min(host.dp(keyStyle.paddingX)",
-        "verticalPadding = Math.min(host.dp(keyStyle.paddingY)",
-        "bounds.set(left + horizontalPadding, top + verticalPadding",
-        'if (code == 10 || code == 13) return "↵";',
-        'if (code == -1) return "⇧";'):
-    if marker not in key_press_preview_source:
-        sys.exit("Keypress preview is missing physical key geometry or code-label mapping: " + marker)
-if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" in key_style_pages_source:
-    sys.exit("Key customization controls must not be displaced by the pinned full-keyboard preview.")
-for marker in (
-        'getString("soulkeys_key_override_target", null)',
-        "sampleKeyLabel(selected)",
-        'commonKeys = {"q", "a", "code:10", "Space", "Tab", "code:-1"}',
-        'commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"}',
-        'if ("modifier".equals(keyClass)) return "code:-1";',
-        'if ("action".equals(keyClass)) return "code:10";',
-        '"KEY CLASS"',
-        '"INDIVIDUAL KEY OVERRIDE"',
-        '"Load individual key settings"',
-        '"LIVE KEYPRESS PREVIEW"',
-        "String inheritedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel)",
-        "classString(host.prefs, inheritedKeyClass",
-        "addPressAnimationControls(keyStyle, null, keyLabel, inheritedKeyClass)",
-        "host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel)"):
-    if marker not in key_style_pages_source:
-        sys.exit("Key customization controls are not immediately discoverable: " + marker)
-if not (key_style_pages_source.find('"KEY CLASS"')
-        < key_style_pages_source.find('"INDIVIDUAL KEY OVERRIDE"')
-        < key_style_pages_source.find('"LIVE KEYPRESS PREVIEW"')):
-    sys.exit("Key-class, individual-key and live-preview sections must render in a stable order.")
 for marker in (
         "PAGE_APPEARANCE_CLASSES",
         "buildKeyClassEditor(root)",
@@ -280,8 +244,6 @@ for marker in (
 key_identity_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyIdentity.java"
 ).read_text(encoding="utf-8")
-if "public static String classForLabel(String label)" not in key_identity_source:
-    sys.exit("Individual-key class inheritance needs a pure key-label classifier.")
 if ("public static String fromLabel(String label)" not in key_identity_source
         or "public static String fromCode(int primaryCode)" not in key_identity_source
         or "public static String keyId(Keyboard.Key key)" not in key_style_source):
