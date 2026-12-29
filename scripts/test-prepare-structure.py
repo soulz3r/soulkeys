@@ -232,7 +232,6 @@ required_check_modules = {
     "key_customization.py",
     "keycap_geometry.py",
     "popup_geometry.py",
-    "popup_geometry.py",
     "settings_guide_walkthrough.py",
     "settings_controls.py",
     "settings_defaults.py",
