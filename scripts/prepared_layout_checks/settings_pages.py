@@ -1,5 +1,4 @@
 """settings pages prepared-source checks."""
-
 from .common import *
 
 
