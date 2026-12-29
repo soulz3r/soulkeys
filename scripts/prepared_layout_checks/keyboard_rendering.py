@@ -468,7 +468,7 @@ if not preview_renderer_path.is_file():
     sys.exit("Missing the live-keypress Settings preview renderer.")
 preview_renderer_source = preview_renderer_path.read_text(encoding="utf-8")
 for marker in (
-        "SoulKeysKeyStyleOverrides.snapshot(prefs).resolve(keyClass, keyLabel)",
+        "SoulKeysKeyStyleOverrides.snapshot(host.settingsPreferences()).resolve(keyClass, keyLabel)",
         "SoulKeysInteractionMotion.evaluatePress(animation, press",
         "keyStyle.pressIntensity",
         "keyStyle.pressColor"):
