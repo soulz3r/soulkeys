@@ -266,6 +266,7 @@ for marker in (
     '"Terminal (Readline)"',
     "setSoulKeysEditorEngine(",
     "mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable)",
+    "boolean layoutLongPressConsumed = mSoulKeysLayoutLongPressTriggered",
     "SoulKeysModeLine.ComponentId.LANGUAGE",
     "scheduleSoulKeysPrefixExpiry",
     "modeLineComponentForKeyCode(primaryCode)",
