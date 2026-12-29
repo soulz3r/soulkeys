@@ -57,6 +57,7 @@ final class SoulKeysKeyPressPreviewRenderer {
         float centerX = width * 0.5f;
         float centerY = height * 0.49f;
         String previewClass = keyClass == null ? keyStyle.keyClass : keyClass;
+        Keyboard.Key physicalKey = keyboardModel.representativeKey(previewClass, keyLabel);
         float fallbackWidth = host.dp("space".equals(previewClass) ? 156.0f
                 : ("modifier".equals(previewClass) || "action".equals(previewClass)
                         || "utility".equals(previewClass) ? 56.0f : 46.0f));
@@ -64,10 +65,13 @@ final class SoulKeysKeyPressPreviewRenderer {
                 width - host.dp(20), height - host.dp(34));
         float keyWidth = keyboardModel.previewKeyWidthPx();
         float keyHeight = keyboardModel.previewKeyHeightPx();
+        float geometryScale = keyboardModel.previewKeyScale();
         float scaleX = frame == null ? 1.0f : 1.0f + (frame.scaleX - 1.0f) * intensity;
         float scaleY = frame == null ? 1.0f : 1.0f + (frame.scaleY - 1.0f) * intensity;
-        float translateX = frame == null ? 0.0f : frame.translateX * host.dp(1) * intensity;
-        float translateY = frame == null ? 0.0f : frame.translateY * host.dp(1) * intensity;
+        float translateX = frame == null ? 0.0f
+                : frame.translateX * host.dp(1) * intensity * geometryScale;
+        float translateY = frame == null ? 0.0f
+                : frame.translateY * host.dp(1) * intensity * geometryScale;
         float rotation = frame == null ? 0.0f : frame.rotation * intensity;
 
         int baseColor = SoulKeysTheme.background(theme);
@@ -75,7 +79,7 @@ final class SoulKeysKeyPressPreviewRenderer {
         else if ("function".equals(keyStyle.fillMode)) {
             baseColor = SoulKeysTheme.functionBackground(theme);
         } else if ("custom".equals(keyStyle.fillMode)) baseColor = keyStyle.fillColor;
-        boolean functionKey = SoulKeysKeyIdentity.isFunctionClass(keyClass);
+        boolean functionKey = SoulKeysKeyIdentity.isFunctionClass(previewClass);
         if (functionKey && !"function".equals(keyStyle.fillMode)) {
             int functionTint = SoulKeysKeyboardSettings.integer(prefs, "soulkeys_function_key_tint");
             baseColor = blend(baseColor, SoulKeysTheme.functionBackground(theme),
@@ -100,21 +104,22 @@ final class SoulKeysKeyPressPreviewRenderer {
         float right = keyWidth * 0.5f;
         float bottom = keyHeight * 0.5f;
         float globalGap = host.dp(Math.max(0, Math.min(6,
-                SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap"))) * 0.5f);
+                SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_gap"))) * 0.5f)
+                * geometryScale;
         bounds.set(left + globalGap, top + globalGap,
                 right - globalGap, bottom - globalGap);
         float horizontalPadding = SoulKeysKeycapGeometry.contentInset(
-                bounds.width(), keyStyle.paddingX, density);
+                bounds.width(), keyStyle.paddingX * geometryScale, density);
         float verticalPadding = SoulKeysKeycapGeometry.contentInset(
-                bounds.height(), keyStyle.paddingY, density);
+                bounds.height(), keyStyle.paddingY * geometryScale, density);
         bounds.inset(horizontalPadding, verticalPadding);
         float radius = SoulKeysKeycapGeometry.radius(bounds.width(), bounds.height(),
-                keyStyle.radius, keyStyle.shape, density);
+                keyStyle.radius * geometryScale, keyStyle.shape, density);
 
         if (keyStyle.shadow > 0) {
             fill.setStyle(Paint.Style.FILL);
             fill.setColor(Color.argb(70, 0, 0, 0));
-            float depth = host.dp(keyStyle.shadow * 0.35f);
+            float depth = host.dp(keyStyle.shadow * 0.35f) * geometryScale;
             canvas.drawRoundRect(bounds.left, bounds.top + depth,
                     bounds.right, bounds.bottom + depth, radius, radius, fill);
         }
@@ -125,9 +130,9 @@ final class SoulKeysKeyPressPreviewRenderer {
 
         if (keyStyle.borderWidth > 0) {
             border.setColor(keyStyle.borderColor);
-            border.setStrokeWidth(host.dp(keyStyle.borderWidth));
+            border.setStrokeWidth(host.dp(keyStyle.borderWidth) * geometryScale);
             outlineBounds.set(bounds);
-            float inset = host.dp(keyStyle.borderWidth) * 0.5f;
+            float inset = host.dp(keyStyle.borderWidth) * 0.5f * geometryScale;
             outlineBounds.inset(inset, inset);
             canvas.drawRoundRect(outlineBounds, Math.max(0.0f, radius - inset),
                     Math.max(0.0f, radius - inset), border);
@@ -147,7 +152,8 @@ final class SoulKeysKeyPressPreviewRenderer {
                 effect.setColor(SoulKeysTheme.withOpacity(
                         keyStyle.pressColor, effectOpacity));
                 effect.setAlpha(255);
-                effect.setStrokeWidth(density * Math.max(0.5f, 1.5f - i * 0.28f));
+                effect.setStrokeWidth(density * geometryScale
+                        * Math.max(0.5f, 1.5f - i * 0.28f));
                 canvas.drawRoundRect(pulseBounds, radius + density + spread,
                         radius + density + spread, effect);
             }
@@ -163,27 +169,37 @@ final class SoulKeysKeyPressPreviewRenderer {
             label.setTypeface(Typeface.create(family,
                     "medium".equals(keyStyle.labelWeight) ? Typeface.BOLD : weight));
         }
-        float requestedTextSize = host.sp(18) * keyStyle.labelScale / 100.0f;
+        boolean compactLegend = labelText.length() > 1
+                && (physicalKey == null || physicalKey.codes == null
+                        || physicalKey.codes.length < 2);
+        float requestedTextSize = keyboardModel.keyTextSizePx() * geometryScale
+                * (compactLegend ? 0.75f : 1.0f) * keyStyle.labelScale / 100.0f;
         label.setTextSize(requestedTextSize);
-        Paint.FontMetrics labelMetrics = label.getFontMetrics();
+        android.graphics.Rect labelHeightBounds = new android.graphics.Rect();
+        label.getTextBounds("H", 0, 1, labelHeightBounds);
+        float referenceLabelHeight = Math.max(1.0f, labelHeightBounds.height());
         float fit = SoulKeysKeycapGeometry.textScale(bounds.width(), bounds.height(),
-                label.measureText(labelText), labelMetrics.descent - labelMetrics.ascent);
+                label.measureText(labelText), referenceLabelHeight);
         label.setTextSize(Math.max(1.0f, requestedTextSize * fit));
         label.setColor(SoulKeysTheme.withOpacity(keyStyle.labelColor,
                 SoulKeysKeyboardSettings.bool(prefs, "soulkeys_key_labels_visible")
                         ? keyStyle.labelOpacity : 0));
         label.setAlpha(255);
-        Paint.FontMetrics fittedMetrics = label.getFontMetrics();
-        float labelBaseline = -(fittedMetrics.ascent + fittedMetrics.descent) * 0.5f
-                + host.dp(SoulKeysKeyboardSettings.integer(prefs, "soulkeys_key_label_offset_y"));
+        label.getTextBounds("H", 0, 1, labelHeightBounds);
+        float fittedLabelHeight = Math.max(1.0f, labelHeightBounds.height());
+        float labelBaseline = fittedLabelHeight * 0.55f
+                + host.dp(SoulKeysKeyboardSettings.integer(
+                        prefs, "soulkeys_key_label_offset_y")) * geometryScale;
         canvas.save();
         canvas.clipRect(bounds);
         if ("left".equals(keyStyle.alignment)) {
             label.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(labelText, bounds.left + host.dp(3), labelBaseline, label);
+            canvas.drawText(labelText, bounds.left + host.dp(3) * geometryScale,
+                    labelBaseline, label);
         } else if ("right".equals(keyStyle.alignment)) {
             label.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(labelText, bounds.right - host.dp(3), labelBaseline, label);
+            canvas.drawText(labelText, bounds.right - host.dp(3) * geometryScale,
+                    labelBaseline, label);
         } else {
             label.setTextAlign(Paint.Align.CENTER);
             canvas.drawText(labelText, 0.0f, labelBaseline, label);
