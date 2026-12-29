@@ -154,7 +154,9 @@
         if (component == SoulKeysModeLine.ComponentId.LANGUAGE) {
             return "Tap to open SoulKeys mode-line settings. Hold to open Android keyboard picker.";
         }
-        if (component == SoulKeysModeLine.ComponentId.LAYOUT) {
+        if (component == SoulKeysModeLine.ComponentId.LAYOUT
+                || component == SoulKeysModeLine.ComponentId.MODE
+                || component == SoulKeysModeLine.ComponentId.ENGINE) {
             return "Tap to switch Standard / Terminal layout. Hold to choose the editing engine.";
         }
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
