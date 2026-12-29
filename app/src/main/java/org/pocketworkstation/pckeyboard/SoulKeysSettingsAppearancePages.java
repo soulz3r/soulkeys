@@ -78,7 +78,6 @@ final class SoulKeysSettingsAppearancePages {
                 "Live preview rendered from the selected seven-row Standard or Terminal keyboard layout, using current palette, keycap geometry and label styling.");
         previewCard.addView(host.themePreviewView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(158)));
-        host.pinPagePreview(previewCard);
     }
 
     String paletteGroup(String id) {

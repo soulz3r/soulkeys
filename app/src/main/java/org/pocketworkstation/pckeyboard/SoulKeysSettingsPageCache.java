@@ -2,6 +2,7 @@ package org.pocketworkstation.pckeyboard;
 
 import android.content.SharedPreferences;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 
@@ -128,16 +129,23 @@ final class SoulKeysSettingsPageCache {
         }
 
         View pageRoot = entry.root;
-        if (pageRoot.getParent() == null) {
+        if (pageRoot.getParent() != host.settingsPageContainer) {
+            if (pageRoot.getParent() instanceof ViewGroup) {
+                ((ViewGroup) pageRoot.getParent()).removeView(pageRoot);
+            }
             host.settingsPageContainer.addView(pageRoot, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         }
+        host.settingsScrollView.setVisibility(View.VISIBLE);
+        host.settingsPageContainer.setVisibility(View.VISIBLE);
         pageRoot.setAlpha(1.0f);
         pageRoot.setTranslationY(0.0f);
         pageRoot.setVisibility(View.VISIBLE);
         host.settingsPageContainer.bringChildToFront(pageRoot);
         host.showPinnedPagePreview(entry.pinnedPreview);
+        host.settingsPageContainer.requestLayout();
+        host.settingsScrollView.requestLayout();
 
         host.settingsScrollView.scrollTo(0, Math.max(0, restoreScrollY));
         host.settingsRoot.requestApplyInsets();

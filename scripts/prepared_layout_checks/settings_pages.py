@@ -166,6 +166,17 @@ if "paint.setTextSize(host.dp(10))" not in guide_demo_renderer_source:
 
 appearance_pages_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsAppearancePages.java"
 appearance_pages_source = appearance_pages_path.read_text(encoding="utf-8")
+if "host.pinPagePreview(previewCard)" in appearance_pages_source:
+    sys.exit("Appearance previews must remain in the page's scrollable content.")
+if "if (!samePage && !isAppearancePage(page)" not in settings_source:
+    sys.exit("Appearance destinations must be rebuilt rather than reused from stale page roots.")
+for marker in (
+        "pageRoot.getParent() != host.settingsPageContainer",
+        "((ViewGroup) pageRoot.getParent()).removeView(pageRoot)",
+        "host.settingsPageContainer.requestLayout()",
+        "host.settingsScrollView.requestLayout()"):
+    if marker not in cache_source:
+        sys.exit("Settings page roots must be attached and measured before display: " + marker)
 key_style_pages_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyStylePages.java"
 ).read_text(encoding="utf-8")

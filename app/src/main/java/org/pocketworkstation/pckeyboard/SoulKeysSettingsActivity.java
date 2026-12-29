@@ -798,7 +798,8 @@ public final class SoulKeysSettingsActivity extends Activity {
             previewSounds = new SoulKeysSoundManager(this);
             previewSounds.configure(prefs);
         }
-        if (!samePage && settingsPageCache.activate(page, restoreScrollY)) return;
+        if (!samePage && !isAppearancePage(page)
+                && settingsPageCache.activate(page, restoreScrollY)) return;
         settingsPageCache.deactivate();
         pendingPagePreview = null;
         currentPage = page;
