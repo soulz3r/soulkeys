@@ -187,7 +187,8 @@ final class SoulKeysKeyPressPreviewRenderer {
         label.setAlpha(255);
         label.getTextBounds("H", 0, 1, labelHeightBounds);
         float fittedLabelHeight = Math.max(1.0f, labelHeightBounds.height());
-        float labelBaseline = fittedLabelHeight * 0.55f
+        float labelBaseline = fittedLabelHeight
+                * SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT
                 + host.dp(SoulKeysKeyboardSettings.integer(
                         prefs, "soulkeys_key_label_offset_y")) * geometryScale;
         canvas.save();
