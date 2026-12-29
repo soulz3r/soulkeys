@@ -12,6 +12,7 @@ modules = (
     "readline_editor",
     "settings_pages",
     "key_customization",
+    "keycap_geometry",
     "popup_geometry",
     "settings_guide_walkthrough",
     "settings_controls",
