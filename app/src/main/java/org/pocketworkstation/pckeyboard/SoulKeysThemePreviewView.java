@@ -71,12 +71,6 @@ final class SoulKeysThemePreviewView extends View {
                 Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p));
     }
 
-    private boolean isFunctionKey(Keyboard.Key key) {
-        if (key.modifier || key.sticky || key.repeatable) return true;
-        if (key.codes == null || key.codes.length == 0) return false;
-        return key.codes[0] < 0;
-    }
-
     private Typeface keyTypeface(String font, String weight) {
         String family = "monospace".equals(font) ? "monospace"
                 : ("serif".equals(font) ? "serif"
@@ -177,7 +171,8 @@ final class SoulKeysThemePreviewView extends View {
             bounds.set(left, top, right, bottom);
 
             SoulKeysKeyStyleOverrides.Style keyStyle = styleSnapshot.resolve(key);
-            boolean function = isFunctionKey(key);
+            boolean function = "modifier".equals(keyStyle.keyClass)
+                    || "utility".equals(keyStyle.keyClass);
             int surface = base;
             if ("accent".equals(keyStyle.fillMode)) surface = accent;
             else if ("function".equals(keyStyle.fillMode)) surface = functionColor;
