@@ -62,10 +62,12 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
 
 '''
     source = source.replace(draw_anchor, helper + draw_anchor)
-    color_anchor = """            paint.setAlpha(soulPrimaryLabelsVisible
-                    ? soulKeyStyle.labelOpacity * 255 / 100 : 0);"""
-    if source.count(color_anchor) != 1:
-        fail("Could not locate the renderer key-label setup for the mode-line branch")
+    render_branch_anchor = (
+        "            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =\n"
+        "                    soulKeyStyleSnapshot.resolve(key);\n"
+    )
+    if source.count(render_branch_anchor) != 1:
+        fail("Could not locate the per-key renderer entry for the mode-line branch")
     branch = r'''
             if (key.soulKeysModeLineComponentId != null) {
                 if (key.width > 0 && key.height > 0) {
@@ -74,5 +76,5 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                 }
                 continue;
             }'''
-    source = source.replace(color_anchor, color_anchor + "\n" + branch)
+    source = source.replace(render_branch_anchor, branch + "\n" + render_branch_anchor)
     path.write_text(source, encoding="utf-8")
