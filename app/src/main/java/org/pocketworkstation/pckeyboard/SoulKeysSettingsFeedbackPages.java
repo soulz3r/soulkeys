@@ -258,8 +258,7 @@ final class SoulKeysSettingsFeedbackPages {
             } catch (RuntimeException ignored) { }
         }
         int opacity = previewPopupInt(prefs, "soulkeys_preview_opacity");
-        demo.setTextColor(Color.argb(Math.round(opacity * 2.55f),
-                Color.red(foreground), Color.green(foreground), Color.blue(foreground)));
+        demo.setTextColor(SoulKeysTheme.withOpacity(foreground, opacity));
         demo.setAlpha(1.0f);
 
         int configuredWidth = previewPopupInt(prefs, "soulkeys_preview_width");
@@ -314,8 +313,7 @@ final class SoulKeysSettingsFeedbackPages {
                 }
                 int fillOpacity = "translucent".equals(backgroundMode)
                         ? Math.min(opacity, 65) : opacity;
-                fill = Color.argb(Math.round(fillOpacity * 2.55f),
-                        Color.red(fill), Color.green(fill), Color.blue(fill));
+                fill = SoulKeysTheme.withOpacity(fill, fillOpacity);
             }
             GradientDrawable surface = new GradientDrawable();
             surface.setColor(fill);
@@ -328,8 +326,7 @@ final class SoulKeysSettingsFeedbackPages {
             surface.setCornerRadius(radius);
             if (borderWidth > 0) {
                 int borderColor = SoulKeysPreviewSettings.borderColor(prefs, theme);
-                borderColor = Color.argb(Color.alpha(borderColor) * opacity / 100,
-                        Color.red(borderColor), Color.green(borderColor), Color.blue(borderColor));
+                borderColor = SoulKeysTheme.withOpacity(borderColor, opacity);
                 surface.setStroke(Math.max(1, host.dp(borderWidth)), borderColor);
             }
             demo.setBackground(surface);
