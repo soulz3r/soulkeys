@@ -68,7 +68,8 @@ final class SoulKeysSettingsAppearanceLayoutAudit {
                     currentObserver.removeOnGlobalLayoutListener(this);
                 }
                 if (!page.equals(host.currentPage)
-                        || root.getParent() != host.settingsPageContainer) {
+                        || root.getParent() != host.settingsScrollView
+                        || host.directAppearanceEditorRoot != root) {
                     return;
                 }
 
