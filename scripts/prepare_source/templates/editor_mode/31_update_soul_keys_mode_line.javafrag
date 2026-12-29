@@ -108,7 +108,8 @@
         }
         String engineName = mSoulKeysEditorMode == null
                 || "default".equalsIgnoreCase(mSoulKeysEditorMode)
-                ? "STANDARD" : mSoulKeysEditorMode.toUpperCase(java.util.Locale.ROOT);
+                ? "STANDARD" : ("readline".equalsIgnoreCase(mSoulKeysEditorMode)
+                        ? "TERMINAL" : mSoulKeysEditorMode.toUpperCase(java.util.Locale.ROOT));
         String modifierState = (mModCtrl ? "CTRL " : "")
                 + (mModAlt ? "ALT" : "");
         display = display.with(SoulKeysModeLine.ComponentId.ENGINE, engineName);
@@ -152,6 +153,9 @@
             android.content.SharedPreferences preferences) {
         if (component == SoulKeysModeLine.ComponentId.LANGUAGE) {
             return "Tap to open SoulKeys mode-line settings. Hold to open Android keyboard picker.";
+        }
+        if (component == SoulKeysModeLine.ComponentId.LAYOUT) {
+            return "Tap to switch Standard / Terminal layout. Hold to choose the editing engine.";
         }
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
             return "Tap a command hint to execute that editor command.";
