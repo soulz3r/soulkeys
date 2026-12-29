@@ -95,8 +95,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
             mPreviewText.setVisibility(INVISIBLE);
             return;
         }
-        boolean soulPreviewWasShowing = mPreviewPopup.isShowing();
-        if (!soulPreviewWasShowing) {
+        if (!mPreviewPopup.isShowing()) {
             mSoulKeysPreviewShownAt = SystemClock.uptimeMillis();
             mSoulKeysPreviewDismissRequestedAt = 0L;
         }
@@ -339,22 +338,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         }"""
     if base_text.count(popup_fallback_anchor) != 1:
         fail("Could not locate the legacy popup fallback block")
-    popup_fallback_replacement = """        // SoulKeysPopupGeometry has applied the visible-frame fallback and bounds.
-        if (!soulPreviewWasShowing
-                && !SoulKeysPreviewSettings.bool(
-                        soulPreviewPrefs, "soulkeys_preview_hold_visible")) {
-            long maximumVisible = SoulKeysPreviewSettings.integer(
-                    soulPreviewPrefs, "soulkeys_preview_max_duration");
-            String exitStyle = SoulKeysPreviewSettings.string(
-                    soulPreviewPrefs, "soulkeys_preview_exit_animation");
-            long exitDuration = "off".equals(exitStyle)
-                    || SoulKeysPreferences.getBoolean(soulPreviewPrefs, "soulkeys_reduce_motion", false)
-                    ? 0L : soulMotionDuration("soulkeys_popup_speed",
-                            SoulKeysPreviewSettings.integer(
-                                    soulPreviewPrefs, "soulkeys_preview_exit_duration"));
-            mHandler.scheduleMaximumPreviewDismiss(
-                    SoulKeysPopupTiming.dismissStartDelay(maximumVisible, exitDuration));
-        }"""
+    popup_fallback_replacement = "        // SoulKeysPopupGeometry has applied the visible-frame fallback and bounds."
     base_text = base_text.replace(popup_fallback_anchor, popup_fallback_replacement)
     
     # Animate the preview glyph itself so every popup motion style behaves consistently.
