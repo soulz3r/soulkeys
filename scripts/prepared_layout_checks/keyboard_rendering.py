@@ -204,11 +204,11 @@ for marker in (
     if marker not in ime_source:
         sys.exit("IME gesture-area background integration is missing: " + marker)
 view_start = ime_source.find("public void onStartInputView(EditorInfo attribute, boolean restarting)")
-make_keyboard = ime_source.find("mKeyboardSwitcher.makeKeyboards(false);", view_start)
-sync_modifiers = ime_source.find("syncSoulKeysModifiers();", make_keyboard)
+view_ready = ime_source.find("checkReCorrectionOnStart();", view_start)
+sync_modifiers = ime_source.find("syncSoulKeysModifiers();", view_ready)
 mode_line_refresh = ime_source.find("updateSoulKeysModeLine();", sync_modifiers)
-if not (0 <= view_start < make_keyboard < sync_modifiers < mode_line_refresh):
-    sys.exit("The mode line must refresh as soon as the visible keyboard is initialized.")
+if not (0 <= view_start < view_ready < sync_modifiers < mode_line_refresh):
+    sys.exit("The mode line must refresh after the active keyboard layout is selected.")
 
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
