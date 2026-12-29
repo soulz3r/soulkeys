@@ -30,8 +30,9 @@ if "addAppearancePreview(root)" in key_style_pages_source or "pinPagePreview(" i
 for marker in (
         'getString("soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
-        'commonKeys = {"q", "a", "code:10", "code:32", "Tab", "code:-1"}',
-        'commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"}',
+        '.remove("soulkeys_key_override_target").apply()',
+        'commonKeys = {"q", "a", "@", "code:10", "code:32", "Tab", "code:-1"}',
+        'commonKeyLabels = {"Q", "A", "@", "Enter", "Space", "Tab", "Shift"}',
         '"KEY CLASS"',
         '"INDIVIDUAL KEY OVERRIDE"',
         '"Load individual key settings"',
