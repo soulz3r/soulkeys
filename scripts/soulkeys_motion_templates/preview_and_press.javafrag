@@ -14,21 +14,20 @@
         mSoulPreviewLabel = label;
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        String style = prefs.getString("soulkeys_preview_entry_animation",
-                prefs.getString("soulkeys_popup_animation", "bounce"));
+        String style = SoulKeysPreviewSettings.string(
+                prefs, "soulkeys_preview_entry_animation");
         if ("slide".equals(style)) style = "slide-left";
         if (!SoulKeysInteractionMotion.isPopupEntryStyle(style) && !"off".equals(style)) {
             style = "bounce";
         }
         cancelSoulPreviewAnimator();
         if (!SoulKeysInteractionMotion.isAnimationEnabled(style,
-                prefs.getBoolean("soulkeys_reduce_motion", false))) {
+                SoulKeysPreferences.getBoolean(prefs, "soulkeys_reduce_motion", false))) {
             resetSoulPreviewTransform();
             return;
         }
         long duration = Math.max(60L, Math.min(400L,
-                prefs.getInt("soulkeys_preview_entry_duration",
-                        (int) SoulKeysInteractionMotion.popupEntryDurationMillis(style))));
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_entry_duration")));
         final String selectedStyle = style;
         ValueAnimator animator = ValueAnimator.ofFloat(0.0f, 1.0f);
         animator.setDuration(soulMotionDuration("soulkeys_popup_speed", duration));
@@ -36,7 +35,7 @@
         animator.addUpdateListener(value -> {
             float progress = (Float) value.getAnimatedValue();
             float easedProgress = SoulKeysInteractionMotion.applyEasing(
-                    prefs.getString("soulkeys_preview_easing", "system"), progress);
+                    SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_easing"), progress);
             SoulKeysInteractionMotion.Frame frame =
                     SoulKeysInteractionMotion.evaluatePopupEntry(selectedStyle, easedProgress,
                             SoulKeysInteractionMotion.reusableFrame());
@@ -62,7 +61,7 @@
         }
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        String style = prefs.getString("soulkeys_preview_exit_animation", "fade");
+        String style = SoulKeysPreviewSettings.string(prefs, "soulkeys_preview_exit_animation");
         if ("slide".equals(style)) style = "slide-left";
         if (!SoulKeysInteractionMotion.isPopupExitStyle(style) && !"off".equals(style)) {
             style = "fade";
@@ -127,12 +126,11 @@
         if (mPreviewText == null || frame == null) return;
         float density = getResources().getDisplayMetrics().density;
         float movement = Math.max(0.0f, Math.min(200.0f,
-                prefs.getInt("soulkeys_preview_movement_intensity", 100))) / 100.0f;
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_movement_intensity"))) / 100.0f;
         float scale = Math.max(0.0f, Math.min(150.0f,
-                prefs.getInt("soulkeys_preview_scale_intensity", 100))) / 100.0f;
-        String direction = prefs.getString(entering
-                ? "soulkeys_preview_entry_direction" : "soulkeys_preview_exit_direction",
-                entering ? "up" : "down");
+                SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_scale_intensity"))) / 100.0f;
+        String direction = SoulKeysPreviewSettings.string(prefs, entering
+                ? "soulkeys_preview_entry_direction" : "soulkeys_preview_exit_direction");
         float directional = hostPreviewDirectionDistance(progress, entering, movement);
         float directionX = 0.0f;
         float directionY = 0.0f;
@@ -187,7 +185,7 @@
         if (android.os.Build.VERSION.SDK_INT >= 21) {
             SharedPreferences prefs =
                     PreferenceManager.getDefaultSharedPreferences(getContext());
-            mPreviewText.setElevation(Math.max(0, prefs.getInt("soulkeys_preview_shadow", 0))
+            mPreviewText.setElevation(Math.max(0, SoulKeysPreviewSettings.integer(prefs, "soulkeys_preview_shadow"))
                     * getResources().getDisplayMetrics().density);
         }
         if (android.os.Build.VERSION.SDK_INT >= 21) mPreviewText.setBackgroundTintList(null);
