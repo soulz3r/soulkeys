@@ -172,7 +172,7 @@ if 'paint.measureText("a")' not in popup_renderer_source or (
         'canvas.drawText("a", 0.0f, baseline, paint)' not in popup_renderer_source):
     fail("Motion Lab popup width must be measured from the exact preview glyph it draws.")
 for marker in (
-        "popupInt(prefs, \"soulkeys_preview_entry_duration\")",
+        "SoulKeysPreviewSettings.integer(prefs, \"soulkeys_preview_entry_duration\")",
         "popupInt(prefs, \"soulkeys_preview_exit_duration\")",
         "SoulKeysPreviewSettings.string(host.settingsPreferences(), \"soulkeys_preview_easing\")",
         "centeredPopup",
