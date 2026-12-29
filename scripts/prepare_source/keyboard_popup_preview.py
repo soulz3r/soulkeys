@@ -24,14 +24,14 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
                 SharedPreferences previewPrefs =
                         PreferenceManager.getDefaultSharedPreferences(getContext());
                 long minimumVisible = Math.max(120L, Math.min(360L,
-                        previewPrefs.getInt("soulkeys_preview_duration", 180)));
+                        SoulKeysPreviewSettings.integer(previewPrefs, "soulkeys_preview_duration")));
                 long remaining = Math.max(0L, minimumVisible - elapsed);
                 long hideDelay = Math.max(0L, Math.min(300L,
-                        previewPrefs.getInt("soulkeys_preview_hide_delay", 0)));
+                        SoulKeysPreviewSettings.integer(previewPrefs, "soulkeys_preview_hide_delay")));
                 long maximumVisible = Math.max(200L, Math.min(2000L,
-                        previewPrefs.getInt("soulkeys_preview_max_duration", 900)));
+                        SoulKeysPreviewSettings.integer(previewPrefs, "soulkeys_preview_max_duration")));
                 boolean holdVisibleWhilePressed =
-                        previewPrefs.getBoolean("soulkeys_preview_hold_visible", true);
+                        SoulKeysPreviewSettings.bool(previewPrefs, "soulkeys_preview_hold_visible");
                 long maximumRemaining = holdVisibleWhilePressed
                         ? maximumVisible : Math.max(0L, maximumVisible - elapsed);
                 removeMessages(MSG_DISMISS_PREVIEW);
@@ -57,7 +57,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
             return;
         SharedPreferences soulPreviewPrefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        if (!soulPreviewPrefs.getBoolean("soulkeys_preview_enabled", true)) {
+        if (!SoulKeysPreviewSettings.bool(soulPreviewPrefs, "soulkeys_preview_enabled")) {
             resetSoulPreviewAnimation();
             mPreviewPopup.dismiss();
             mPreviewText.setVisibility(INVISIBLE);
@@ -65,7 +65,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         }
         // Optional short text labels can be previewed; modifier and icon keys stay excluded.
         boolean allowSpecialPreview =
-                soulPreviewPrefs.getBoolean("soulkeys_preview_special_keys", false);
+                SoulKeysPreviewSettings.bool(soulPreviewPrefs, "soulkeys_preview_special_keys");
         boolean validPreviewLabel = key.label != null && key.label.length() > 0
                 && key.label.length() <= (allowSpecialPreview ? 8 : 1)
                 && !key.label.toString().trim().isEmpty();
@@ -95,18 +95,18 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
     if base_text.count(preview_style_anchor) != 1:
         fail("Could not locate the preview measurement point")
     preview_style = """        int fixedPreviewWidth = Math.max(0, Math.min(96,
-                soulPreviewPrefs.getInt("soulkeys_preview_width", 0)));
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_width")));
         int configuredPreviewHeight = Math.max(32, Math.min(72,
-                soulPreviewPrefs.getInt("soulkeys_preview_height", 44)));
-        String soulPreviewFont = soulPreviewPrefs.getString("soulkeys_preview_font", "system");
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_height")));
+        String soulPreviewFont = SoulKeysPreviewSettings.string(soulPreviewPrefs, "soulkeys_preview_font");
         String soulPreviewFamily = "monospace".equals(soulPreviewFont) ? "monospace"
                 : ("serif".equals(soulPreviewFont) ? "serif" : "sans-serif");
-        String soulPreviewWeight = soulPreviewPrefs.getString("soulkeys_preview_weight", "medium");
+        String soulPreviewWeight = SoulKeysPreviewSettings.string(soulPreviewPrefs, "soulkeys_preview_weight");
         int soulPreviewTypefaceStyle = "regular".equals(soulPreviewWeight)
                 ? Typeface.NORMAL : Typeface.BOLD;
         mPreviewText.setTypeface(Typeface.create(soulPreviewFamily, soulPreviewTypefaceStyle));
         int soulPreviewTextSize = Math.max(20, Math.min(34,
-                soulPreviewPrefs.getInt("soulkeys_preview_size", 26)));
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_size")));
         mPreviewText.setTextSize(TypedValue.COMPLEX_UNIT_SP, soulPreviewTextSize);
         mPreviewText.setSingleLine(true);
         mPreviewText.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -116,9 +116,13 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         mPreviewText.setMaxHeight(Integer.MAX_VALUE);
         String soulPreviewTextColor = soulPreviewPrefs.getString(
                 "soulkeys_preview_text_color", "accent");
-        String soulPreviewTheme = soulPreviewPrefs.getString("soulkeys_theme", "phosphor");
+        String soulPreviewTheme = "phosphor";
+        try {
+            String configuredSoulTheme = soulPreviewPrefs.getString("soulkeys_theme", "phosphor");
+            if (SoulKeysTheme.isValid(configuredSoulTheme)) soulPreviewTheme = configuredSoulTheme;
+        } catch (RuntimeException ignored) { }
         int soulPreviewOpacity = Math.max(20, Math.min(100,
-                soulPreviewPrefs.getInt("soulkeys_preview_opacity", 100)));
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_opacity")));
         int soulPreviewForeground = "key".equals(soulPreviewTextColor)
                 ? SoulKeysTheme.text(soulPreviewTheme, mKeyTextColor)
                 : SoulKeysTheme.accent(soulPreviewTheme);
@@ -134,7 +138,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         mPreviewText.setTextColor(soulPreviewForeground);
         float soulPreviewDensity = getResources().getDisplayMetrics().density;
         int soulPreviewPadding = Math.max(0, Math.min(16,
-                soulPreviewPrefs.getInt("soulkeys_preview_padding", 5)));
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_padding")));
         int soulPreviewPaddingPx = Math.round(soulPreviewPadding * soulPreviewDensity);
         mPreviewText.setPadding(soulPreviewPaddingPx, soulPreviewPaddingPx,
                 soulPreviewPaddingPx, soulPreviewPaddingPx);
@@ -192,9 +196,9 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         String soulPreviewBackground = soulPreviewPrefs.getString(
                 "soulkeys_preview_background", "none");
         int soulPreviewBorder = Math.max(0, Math.min(3,
-                soulPreviewPrefs.getInt("soulkeys_preview_border_width", 0)));
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_border_width")));
         int soulPreviewShadow = Math.max(0, Math.min(12,
-                soulPreviewPrefs.getInt("soulkeys_preview_shadow", 0)));
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_shadow")));
         boolean soulPreviewHasSurface = !"none".equals(soulPreviewBackground);
         if (soulPreviewHasSurface || soulPreviewBorder > 0 || soulPreviewShadow > 0) {
             int soulPreviewFill = Color.TRANSPARENT;
@@ -226,7 +230,7 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
             String soulPreviewShape = soulPreviewPrefs.getString(
                     "soulkeys_preview_shape", "rounded");
             float soulPreviewRadius = Math.max(0, Math.min(24,
-                    soulPreviewPrefs.getInt("soulkeys_preview_radius", 8))) * soulPreviewDensity;
+                    SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_radius"))) * soulPreviewDensity;
             if ("pill".equals(soulPreviewShape)) {
                 soulPreviewRadius = popupHeight * 0.5f;
             } else if ("square".equals(soulPreviewShape)) {
@@ -292,9 +296,9 @@ def prepare_keyboard_popup_preview(base_text: str) -> str:
         getLocationOnScreen(soulWindowLocation);
         mWindowY = soulWindowLocation[1];
         int soulPreviewOffsetX = Math.round(Math.max(-48, Math.min(48,
-                soulPreviewPrefs.getInt("soulkeys_preview_offset_x", 0))) * soulPreviewDensity);
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_offset_x"))) * soulPreviewDensity);
         int soulPreviewOffsetY = Math.round(Math.max(-48, Math.min(48,
-                soulPreviewPrefs.getInt("soulkeys_preview_offset_y", 0))) * soulPreviewDensity);
+                SoulKeysPreviewSettings.integer(soulPreviewPrefs, "soulkeys_preview_offset_y"))) * soulPreviewDensity);
         SoulKeysPopupGeometry.Position soulPopupPosition =
                 SoulKeysPopupGeometry.resolvePosition(
                         key.x, key.y, key.width, getWidth(), popupWidth, popupHeight,
