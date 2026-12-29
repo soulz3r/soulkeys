@@ -124,10 +124,7 @@ public final class SoulKeysTheme {
     /** Multiplies a color's own ARGB alpha by an independent 0..100 opacity control. */
     public static int withOpacity(int color, int opacityPercent) {
         int percent = Math.max(0, Math.min(100, opacityPercent));
-        int alpha = android.graphics.Color.alpha(color) * percent / 100;
-        return android.graphics.Color.argb(alpha,
-                android.graphics.Color.red(color),
-                android.graphics.Color.green(color),
-                android.graphics.Color.blue(color));
+        int alpha = ((color >>> 24) & 0xff) * percent / 100;
+        return (color & 0x00ffffff) | (alpha << 24);
     }
 }
