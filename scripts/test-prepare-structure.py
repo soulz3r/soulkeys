@@ -230,6 +230,7 @@ required_check_modules = {
     "readline_editor.py",
     "settings_pages.py",
     "key_customization.py",
+    "keycap_geometry.py",
     "popup_geometry.py",
     "popup_geometry.py",
     "settings_guide_walkthrough.py",
