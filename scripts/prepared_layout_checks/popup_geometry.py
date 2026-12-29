@@ -109,6 +109,7 @@ for marker in (
         "paddingXPx",
         "paddingYPx",
         "textScale",
+        "finiteNonNegative(",
         "visibleTop",
         "visibleBottom",
         "windowScreenX",
