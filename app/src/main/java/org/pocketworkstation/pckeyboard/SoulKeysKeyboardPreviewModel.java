@@ -11,6 +11,7 @@ final class SoulKeysKeyboardPreviewModel {
     private int keyboardResource = -1;
     private int keyboardHeightPercent = -1;
     private int displayWidthPixels = -1;
+    private int modeLineRowHeightScale = -1;
     private String cachedKeyClass;
     private String cachedKeyLabel;
     private Keyboard.Key cachedKey;
@@ -57,13 +58,17 @@ final class SoulKeysKeyboardPreviewModel {
         int selectedResource = resource(preferences);
         int selectedHeight = heightPercent(context, preferences);
         int selectedWidth = context.getResources().getDisplayMetrics().widthPixels;
+        int selectedModeLineHeight = SoulKeysKeyboardSettings.integer(
+                preferences, SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY);
         if (keyboard != null && keyboardResource == selectedResource
                 && keyboardHeightPercent == selectedHeight
-                && displayWidthPixels == selectedWidth) return;
+                && displayWidthPixels == selectedWidth
+                && modeLineRowHeightScale == selectedModeLineHeight) return;
         keyboard = create(context, preferences);
         keyboardResource = selectedResource;
         keyboardHeightPercent = selectedHeight;
         displayWidthPixels = selectedWidth;
+        modeLineRowHeightScale = selectedModeLineHeight;
         cachedKeyClass = null;
         cachedKeyLabel = null;
         cachedKey = null;
@@ -98,6 +103,25 @@ final class SoulKeysKeyboardPreviewModel {
     float keyTextSizePx() {
         ensureKeyboard();
         return keyTextSizePx;
+    }
+
+    void configureModeLinePreview(SharedPreferences preferences) {
+        ensureKeyboard();
+        if (keyboard == null || preferences == null) return;
+        SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
+                "⌘", "NORMAL", "", "Ln 12 · Col 4", "")
+                .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
+                .with(SoulKeysModeLine.ComponentId.CUSTOM,
+                        preferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""))
+                .withConfiguration(SoulKeysModeLinePreferenceReader.fromPreferences(preferences));
+        keyboard.applySoulKeysModeLineLayout(display, preferences);
+        for (Keyboard.Key key : keyboard.getKeys()) {
+            SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
+            if (componentId == null) continue;
+            SoulKeysModeLine.Component component = display.component(componentId);
+            key.soulKeysModeLineDisplay = display;
+            key.label = component == null ? "" : component.value;
+        }
     }
 
     Keyboard.Key representativeKey(String keyClass, String keyLabel) {
