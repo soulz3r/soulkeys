@@ -53,7 +53,8 @@ for marker in (
         "SoulKeysKeyIdentity.classForLabel(keyLabel)",
         "keyOverrides.optJSONObject(codeId)",
         "keyOverrides.optJSONObject(keyId(key))",
-        "isActionLabel(label) || code == 10 || code == 13"):
+        "isActionLabel(label) || code == 10 || code == 13",
+        '"⌫".equals(label)', '"↵".equals(label)', '"⏎".equals(label)'):
     if marker not in key_style_source:
         sys.exit("Individual-key override resolution is missing code/label inheritance: " + marker)
 
