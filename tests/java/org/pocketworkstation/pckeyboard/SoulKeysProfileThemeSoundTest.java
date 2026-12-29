@@ -11,6 +11,14 @@ final class SoulKeysProfileThemeSoundTest {
                     "zero opacity must preserve RGB while clearing alpha");
             check(SoulKeysTheme.withOpacity(0xffabcdef, 100) == 0xffabcdef,
                     "full opacity must preserve the original color");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 0.0f) == 0xff000000,
+                    "color blend at zero must preserve the source");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 1.0f) == 0xffffffff,
+                    "color blend at one must preserve the destination");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 0.5f) == 0xff808080,
+                    "color blend midpoint must interpolate every channel");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, Float.NaN) == 0xff000000,
+                    "invalid color blend progress must safely use the source color");
             SoulKeysProfile defaults = SoulKeysProfile.terminalDefault();
             check(defaults.getLayout() == SoulKeysModes.KeyboardLayout.TERMINAL,
                     "Terminal default layout");
