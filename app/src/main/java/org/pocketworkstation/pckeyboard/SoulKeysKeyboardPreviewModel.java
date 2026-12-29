@@ -16,6 +16,7 @@ final class SoulKeysKeyboardPreviewModel {
     private Keyboard.Key cachedKey;
     private float previewKeyWidth;
     private float previewKeyHeight;
+    private float previewKeyScale = 1.0f;
     private float keyTextSizePx = 18.0f;
 
     SoulKeysKeyboardPreviewModel(Context context) {
@@ -145,12 +146,14 @@ final class SoulKeysKeyboardPreviewModel {
         float scale = SoulKeysKeycapGeometry.fitScale(sourceWidth, sourceHeight,
                 availableWidthPx, availableHeightPx);
         if (scale <= 0.0f) scale = 1.0f;
+        previewKeyScale = scale;
         previewKeyWidth = sourceWidth * scale;
         previewKeyHeight = sourceHeight * scale;
     }
 
     float previewKeyWidthPx() { return previewKeyWidth; }
     float previewKeyHeightPx() { return previewKeyHeight; }
+    float previewKeyScale() { return previewKeyScale; }
 
     private static boolean same(String first, String second) {
         return first == null ? second == null : first.equals(second);
