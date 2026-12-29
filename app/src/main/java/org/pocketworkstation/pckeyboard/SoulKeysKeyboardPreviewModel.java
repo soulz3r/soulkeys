@@ -16,6 +16,7 @@ final class SoulKeysKeyboardPreviewModel {
     private Keyboard.Key cachedKey;
     private float previewKeyWidth;
     private float previewKeyHeight;
+    private float keyTextSizePx = 18.0f;
 
     SoulKeysKeyboardPreviewModel(Context context) {
         this.context = context;
@@ -49,23 +50,57 @@ final class SoulKeysKeyboardPreviewModel {
                 heightPercent(context, preferences));
     }
 
-    Keyboard.Key representativeKey(String keyClass, String keyLabel) {
+    private void ensureKeyboard() {
         SharedPreferences preferences = android.preference.PreferenceManager
                 .getDefaultSharedPreferences(context);
         int selectedResource = resource(preferences);
         int selectedHeight = heightPercent(context, preferences);
         int selectedWidth = context.getResources().getDisplayMetrics().widthPixels;
-        if (keyboard == null || keyboardResource != selectedResource
-                || keyboardHeightPercent != selectedHeight
-                || displayWidthPixels != selectedWidth) {
-            keyboard = create(context, preferences);
-            keyboardResource = selectedResource;
-            keyboardHeightPercent = selectedHeight;
-            displayWidthPixels = selectedWidth;
-            cachedKeyClass = null;
-            cachedKeyLabel = null;
-            cachedKey = null;
+        if (keyboard != null && keyboardResource == selectedResource
+                && keyboardHeightPercent == selectedHeight
+                && displayWidthPixels == selectedWidth) return;
+        keyboard = create(context, preferences);
+        keyboardResource = selectedResource;
+        keyboardHeightPercent = selectedHeight;
+        displayWidthPixels = selectedWidth;
+        cachedKeyClass = null;
+        cachedKeyLabel = null;
+        cachedKey = null;
+
+        java.util.List<Keyboard.Key> keys = keyboard.getKeys();
+        int[] widths = new int[keys == null ? 0 : keys.size()];
+        int[] heights = new int[widths.length];
+        int count = 0;
+        if (keys != null) {
+            for (Keyboard.Key key : keys) {
+                if (key == null || key.width <= 0 || key.height <= 0) continue;
+                widths[count] = key.width;
+                heights[count] = key.height;
+                count++;
+            }
         }
+        if (count > 0) {
+            java.util.Arrays.sort(widths, 0, count);
+            java.util.Arrays.sort(heights, 0, count);
+            keyTextSizePx = Math.max(1.0f,
+                    Math.min(widths[count / 2], heights[count / 2]) * 0.6f);
+        } else {
+            keyTextSizePx = context.getResources().getDisplayMetrics().density * 18.0f;
+        }
+    }
+
+    LatinKeyboard keyboard() {
+        ensureKeyboard();
+        return keyboard;
+    }
+
+    float keyTextSizePx() {
+        ensureKeyboard();
+        return keyTextSizePx;
+    }
+
+    Keyboard.Key representativeKey(String keyClass, String keyLabel) {
+        ensureKeyboard();
         if (same(keyClass, cachedKeyClass) && same(keyLabel, cachedKeyLabel)) {
             return cachedKey;
         }
