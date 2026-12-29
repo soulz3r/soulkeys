@@ -192,8 +192,6 @@ for marker in (
         "host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel)"):
     if marker not in key_style_pages_source:
         sys.exit("Key customization controls are not immediately discoverable: " + marker)
-if "SoulKeysKeyIdentity.classForLabel(keyLabel)" not in key_style_source:
-    sys.exit("Individual-key preview must inherit from the actual physical key class.")
 if not (key_style_pages_source.find('"KEY CLASS"')
         < key_style_pages_source.find('"INDIVIDUAL KEY OVERRIDE"')
         < key_style_pages_source.find('"LIVE KEYPRESS PREVIEW"')):
@@ -218,6 +216,7 @@ for marker in (
         "keyOverrides.optJSONObject(keyId(key))",
         "keyOverrides.optJSONObject(codeId)",
         "public static String keyCodeId(Keyboard.Key key)",
+        "SoulKeysKeyIdentity.classForLabel(keyLabel)",
         "paddingX", "paddingY", "labelScale", "borderCustomColor"):
     if marker not in key_style_source:
         sys.exit("Key appearance model is missing: " + marker)
