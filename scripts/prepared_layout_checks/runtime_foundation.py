@@ -27,6 +27,7 @@ for page_module in (
         "SoulKeysSettingsAppearancePages.java",
         "SoulKeysSettingsMotionSoundPages.java",
         "SoulKeysSettingsKeyStylePages.java",
+        "SoulKeysSettingsKeyStyleControls.java",
         "SoulKeysSettingsFeedbackPages.java",
         "SoulKeysSettingsHomePages.java",
         "SoulKeysSettingsKeyboardProfilePages.java",
