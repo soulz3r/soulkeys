@@ -425,7 +425,7 @@ for marker in (
     "SoulKeysInteractionMotion.reusableFrame()",
     "soulKeyStyle.pressAnimation",
     "soulKeyStyle.pressIntensity",
-    "soulKeyStyle.pressSpeed",
+    "soulMotionDurationForSpeed(keyStyle.pressSpeed,",
     "soulKeyStyle.pressColor",
     "SoulKeysInteractionMotion.isAnimationEnabled(style,",
     "soulKeyDrawRadius",
