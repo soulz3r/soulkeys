@@ -14,6 +14,8 @@ final class SoulKeysKeyboardPreviewModel {
     private String cachedKeyClass;
     private String cachedKeyLabel;
     private Keyboard.Key cachedKey;
+    private float previewKeyWidth;
+    private float previewKeyHeight;
 
     SoulKeysKeyboardPreviewModel(Context context) {
         this.context = context;
@@ -99,6 +101,21 @@ final class SoulKeysKeyboardPreviewModel {
         }
         return fallback;
     }
+
+    void fitKey(String keyClass, String keyLabel, float fallbackWidthPx,
+            float fallbackHeightPx, float availableWidthPx, float availableHeightPx) {
+        Keyboard.Key key = representativeKey(keyClass, keyLabel);
+        float sourceWidth = key == null ? fallbackWidthPx : key.width;
+        float sourceHeight = key == null ? fallbackHeightPx : key.height;
+        float scale = SoulKeysKeycapGeometry.fitScale(sourceWidth, sourceHeight,
+                availableWidthPx, availableHeightPx);
+        if (scale <= 0.0f) scale = 1.0f;
+        previewKeyWidth = sourceWidth * scale;
+        previewKeyHeight = sourceHeight * scale;
+    }
+
+    float previewKeyWidthPx() { return previewKeyWidth; }
+    float previewKeyHeightPx() { return previewKeyHeight; }
 
     private static boolean same(String first, String second) {
         return first == null ? second == null : first.equals(second);
