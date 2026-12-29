@@ -128,7 +128,10 @@ for marker in (
         "keyboardModel.fitKey(",
         "keyboardModel.previewKeyWidthPx()",
         "keyboardModel.previewKeyHeightPx()",
-        "canvas.clipRect(left, -keyHeight * 0.5f"):
+        "canvas.clipRect(left, -keyHeight * 0.5f",
+        'Typeface.create("sans-serif-medium", Typeface.NORMAL)',
+        "canvas.clipRect(bounds)",
+        "previewClass.toUpperCase"):
     if marker not in press_preview_source:
         fail("Press preview must use actual key geometry and the live physical-key clip: " + marker)
 
