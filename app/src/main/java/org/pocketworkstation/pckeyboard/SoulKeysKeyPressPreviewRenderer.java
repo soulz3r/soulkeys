@@ -57,20 +57,13 @@ final class SoulKeysKeyPressPreviewRenderer {
         float centerX = width * 0.5f;
         float centerY = height * 0.49f;
         String previewClass = keyClass == null ? keyStyle.keyClass : keyClass;
-        Keyboard.Key physicalKey = keyboardModel.representativeKey(previewClass, keyLabel);
-        float fallbackKeyWidth = host.dp("space".equals(previewClass) ? 156.0f
+        float fallbackWidth = host.dp("space".equals(previewClass) ? 156.0f
                 : ("modifier".equals(previewClass) || "action".equals(previewClass)
                         || "utility".equals(previewClass) ? 56.0f : 46.0f));
-        float fallbackKeyHeight = host.dp(46);
-        float physicalKeyWidth = physicalKey == null ? fallbackKeyWidth : physicalKey.width;
-        float physicalKeyHeight = physicalKey == null ? fallbackKeyHeight : physicalKey.height;
-        float availableWidth = Math.max(1.0f, width - host.dp(20));
-        float availableHeight = Math.max(1.0f, height - host.dp(34));
-        float fitScale = SoulKeysKeycapGeometry.fitScale(
-                physicalKeyWidth, physicalKeyHeight, availableWidth, availableHeight);
-        if (fitScale <= 0.0f) fitScale = 1.0f;
-        float keyWidth = physicalKeyWidth * fitScale;
-        float keyHeight = physicalKeyHeight * fitScale;
+        keyboardModel.fitKey(previewClass, keyLabel, fallbackWidth, host.dp(46),
+                width - host.dp(20), height - host.dp(34));
+        float keyWidth = keyboardModel.previewKeyWidthPx();
+        float keyHeight = keyboardModel.previewKeyHeightPx();
         float scaleX = frame == null ? 1.0f : 1.0f + (frame.scaleX - 1.0f) * intensity;
         float scaleY = frame == null ? 1.0f : 1.0f + (frame.scaleY - 1.0f) * intensity;
         float translateX = frame == null ? 0.0f : frame.translateX * host.dp(1) * intensity;
