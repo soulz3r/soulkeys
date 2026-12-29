@@ -98,6 +98,13 @@ for marker in (
         sys.exit("Key customization Settings navigation is missing: " + marker)
 if "new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);" not in appearance_pages_source:
     sys.exit("Appearance page does not render the key-class customization editor.")
+for marker in (
+        "SoulKeysKeyIdentity.classForPrimaryCode(code)",
+        "code <= 0 || code == 9 || code == 10 || code == 13 || code == 32",
+        "if (key != null && (key.modifier || key.sticky",
+        "return role == null ? \"utility\" : role;"):
+    if marker not in key_style_source:
+        sys.exit("Live key role classifier is missing physical-code handling: " + marker)
 for page_name, source in (
         ("key-class editor", key_style_pages_source),
         ("Appearance page", appearance_pages_source)):
