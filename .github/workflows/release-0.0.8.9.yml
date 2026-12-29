@@ -92,10 +92,28 @@ jobs:
           : "${SOULKEYS_KEY_PASSWORD:?Set the SOULKEYS_KEY_PASSWORD repository secret}"
           key_store="$ANDROID_HOME/keystores/soulkeys-release.jks"
           mkdir -p "$(dirname "$key_store")"
-          printf '%s' "$SOULKEYS_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key_store"
+          if ! printf '%s' "$SOULKEYS_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key_store"; then
+            echo "[ERROR] SOULKEYS_RELEASE_KEYSTORE_BASE64 is not valid base64." >&2
+            exit 1
+          fi
           chmod 600 "$key_store"
-          keytool -list -keystore "$key_store" \
-            -storepass "$SOULKEYS_KEYSTORE_PASSWORD" -alias soulkeys >/dev/null
+          if [[ ! -s "$key_store" ]]; then
+            echo "[ERROR] Decoded persistent release keystore is empty." >&2
+            exit 1
+          fi
+          keytool_error="$RUNNER_TEMP/soulkeys-keytool-error.log"
+          if ! keytool -list -keystore "$key_store" \
+              -storepass "$SOULKEYS_KEYSTORE_PASSWORD" >/dev/null 2>"$keytool_error"; then
+            echo "[ERROR] Cannot open the existing SoulKeys keystore. Check the original keystore bytes and SOULKEYS_KEYSTORE_PASSWORD." >&2
+            cat "$keytool_error" >&2
+            exit 1
+          fi
+          if ! keytool -list -keystore "$key_store" \
+              -storepass "$SOULKEYS_KEYSTORE_PASSWORD" -alias soulkeys >/dev/null 2>"$keytool_error"; then
+            echo "[ERROR] The existing keystore opens, but it does not contain the required alias 'soulkeys'." >&2
+            cat "$keytool_error" >&2
+            exit 1
+          fi
           echo "SOULKEYS_KEYSTORE=$key_store" >> "$GITHUB_ENV"
           echo "[OK] Existing persistent SoulKeys signing key imported."
 
