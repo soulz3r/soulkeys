@@ -89,6 +89,8 @@ for marker in (
         "getAltHintLabel(true, hintMode >= 2)",
         "keyStyle.labelOpacity",
         "SoulKeysKeyIdentity.isFunctionClass(keyStyle.keyClass)",
+        "SoulKeysTheme.withOpacity(primaryColor, keyStyle.labelOpacity)",
+        "SoulKeysTheme.withOpacity(hintColor, hintOpacity)",
         "labelOffsetY"):
     if marker not in full_preview_source:
         fail("Full keyboard preview is missing live key labels or hints: " + marker)
