@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 /** Interactive Settings preview using the same resolved key style and press evaluator as the IME. */
 final class SoulKeysKeyPressPreviewRenderer {
     private final SoulKeysSettingsActivity host;
+    private final SoulKeysKeyboardPreviewModel keyboardModel;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint effect = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -19,6 +20,7 @@ final class SoulKeysKeyPressPreviewRenderer {
 
     SoulKeysKeyPressPreviewRenderer(SoulKeysSettingsActivity host) {
         this.host = host;
+        this.keyboardModel = new SoulKeysKeyboardPreviewModel(host);
         border.setStyle(Paint.Style.STROKE);
         effect.setStyle(Paint.Style.STROKE);
     }
@@ -54,12 +56,21 @@ final class SoulKeysKeyPressPreviewRenderer {
         float intensity = clamp(keyStyle.pressIntensity / 100.0f, 0.0f, 2.0f);
         float centerX = width * 0.5f;
         float centerY = height * 0.49f;
-        float availableWidth = Math.max(host.dp(32), width - host.dp(20));
-        float desiredKeyWidth = "space".equals(keyClass) ? 156.0f
-                : ("modifier".equals(keyClass) || "action".equals(keyClass)
-                        || "utility".equals(keyClass) ? 56.0f : 46.0f);
-        float keyWidth = Math.min(host.dp(desiredKeyWidth), availableWidth);
-        float keyHeight = Math.min(host.dp(46), Math.max(host.dp(28), height - host.dp(34)));
+        String previewClass = keyClass == null ? keyStyle.keyClass : keyClass;
+        Keyboard.Key physicalKey = keyboardModel.representativeKey(previewClass, keyLabel);
+        float fallbackKeyWidth = host.dp("space".equals(previewClass) ? 156.0f
+                : ("modifier".equals(previewClass) || "action".equals(previewClass)
+                        || "utility".equals(previewClass) ? 56.0f : 46.0f));
+        float fallbackKeyHeight = host.dp(46);
+        float physicalKeyWidth = physicalKey == null ? fallbackKeyWidth : physicalKey.width;
+        float physicalKeyHeight = physicalKey == null ? fallbackKeyHeight : physicalKey.height;
+        float availableWidth = Math.max(1.0f, width - host.dp(20));
+        float availableHeight = Math.max(1.0f, height - host.dp(34));
+        float fitScale = SoulKeysKeycapGeometry.fitScale(
+                physicalKeyWidth, physicalKeyHeight, availableWidth, availableHeight);
+        if (fitScale <= 0.0f) fitScale = 1.0f;
+        float keyWidth = physicalKeyWidth * fitScale;
+        float keyHeight = physicalKeyHeight * fitScale;
         float scaleX = frame == null ? 1.0f : 1.0f + (frame.scaleX - 1.0f) * intensity;
         float scaleY = frame == null ? 1.0f : 1.0f + (frame.scaleY - 1.0f) * intensity;
         float translateX = frame == null ? 0.0f : frame.translateX * host.dp(1) * intensity;
@@ -90,6 +101,8 @@ final class SoulKeysKeyPressPreviewRenderer {
         canvas.rotate(rotation);
         canvas.scale(Math.max(0.04f, scaleX), Math.max(0.04f, scaleY));
         float left = -keyWidth * 0.5f;
+        canvas.clipRect(left, -keyHeight * 0.5f,
+                keyWidth * 0.5f, keyHeight * 0.5f);
         float top = -keyHeight * 0.5f;
         float right = keyWidth * 0.5f;
         float bottom = keyHeight * 0.5f;
