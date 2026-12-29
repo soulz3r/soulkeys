@@ -272,10 +272,10 @@ final class SoulKeysSettingsFeedbackPages {
         int configuredWidth = previewPopupInt(prefs, "soulkeys_preview_width");
         int configuredHeight = previewPopupInt(prefs, "soulkeys_preview_height");
         int configuredPadding = previewPopupInt(prefs, "soulkeys_preview_padding");
-        float density = getResources().getDisplayMetrics().density;
+        float density = host.getResources().getDisplayMetrics().density;
         Paint textPaint = demo.getPaint();
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
-        android.util.DisplayMetrics display = getResources().getDisplayMetrics();
+        android.util.DisplayMetrics display = host.getResources().getDisplayMetrics();
         SoulKeysPopupGeometry.Size popupSize = SoulKeysPopupGeometry.resolveSize(
                 configuredWidth, configuredHeight, configuredPadding, density,
                 Math.max(1, Math.round(textPaint.measureText(demo.getText().toString()))),
