@@ -28,7 +28,7 @@ for marker in (
         'getString("soulkeys_key_override_target", null)',
         "SoulKeysKeyIdentity.sampleLabelForClass(selected)",
         "public static String sampleLabelForClass(String keyClass)",
-        'commonKeys = {"q", "a", "code:10", "Space", "Tab", "code:-1"}',
+        'commonKeys = {"q", "a", "code:10", "code:32", "Tab", "code:-1"}',
         'commonKeyLabels = {"Q", "A", "Enter", "Space", "Tab", "Shift"}',
         'if ("modifier".equals(keyClass)) return "code:-1";',
         'if ("action".equals(keyClass)) return "code:10";',
