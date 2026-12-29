@@ -58,6 +58,18 @@ for marker in ("soulkeys_hint_font", "soulkeys_hint_scale", "soulkeys_hint_opaci
                "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
     if marker not in keyboard_settings_source:
         sys.exit(f"Profile settings are missing hint typography persistence: {marker}")
+preview_settings_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
+).read_text(encoding="utf-8")
+preview_string_keys = preview_settings_source.split("public static final String[] STRING_KEYS", 1)[1].split("};", 1)[0]
+preview_integer_keys = preview_settings_source.split("public static final String[] INTEGER_KEYS", 1)[1].split("};", 1)[0]
+for marker in ("soulkeys_hint_font", "soulkeys_hint_weight", "soulkeys_hint_color"):
+    if marker in preview_string_keys:
+        sys.exit(f"Keyboard hint preference has duplicate popup-preview ownership: {marker}")
+for marker in ("soulkeys_hint_scale", "soulkeys_hint_opacity",
+               "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
+    if marker in preview_integer_keys:
+        sys.exit(f"Keyboard hint preference has duplicate popup-preview ownership: {marker}")
 
 profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
 for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
@@ -72,6 +84,10 @@ for marker in ("SoulKeysKeyboardSettings.PROFILE_MAP_KEY", "soulkeys_key_fill",
                "soulkeys_sound_characters", "soulkeys_key_shape"):
     if marker not in backup_source:
         sys.exit(f"Settings backup is missing keyboard settings support: {marker}")
+for marker in ("soulkeys_hint_font", "soulkeys_hint_scale",
+               "soulkeys_hint_opacity", "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
+    if marker not in backup_source:
+        sys.exit(f"Settings backup is missing keyboard hint preferences: {marker}")
 
 sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
 sound_manager = sound_manager_path.read_text(encoding="utf-8")
