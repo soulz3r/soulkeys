@@ -11,6 +11,8 @@ final class SoulKeysKeyboardPreviewModel {
     private int keyboardResource = -1;
     private int keyboardHeightPercent = -1;
     private int displayWidthPixels = -1;
+    private int displayHeightPixels = -1;
+    private int displayDensityDpi = -1;
     private int modeLineRowHeightScale = -1;
     private String cachedKeyClass;
     private String cachedKeyLabel;
@@ -57,18 +59,25 @@ final class SoulKeysKeyboardPreviewModel {
                 .getDefaultSharedPreferences(context);
         int selectedResource = resource(preferences);
         int selectedHeight = heightPercent(context, preferences);
-        int selectedWidth = context.getResources().getDisplayMetrics().widthPixels;
+        android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        int selectedWidth = metrics.widthPixels;
+        int selectedDisplayHeight = metrics.heightPixels;
+        int selectedDensityDpi = metrics.densityDpi;
         int selectedModeLineHeight = SoulKeysPreferences.getInt(preferences,
                 SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
                 SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE);
         if (keyboard != null && keyboardResource == selectedResource
                 && keyboardHeightPercent == selectedHeight
                 && displayWidthPixels == selectedWidth
+                && displayHeightPixels == selectedDisplayHeight
+                && displayDensityDpi == selectedDensityDpi
                 && modeLineRowHeightScale == selectedModeLineHeight) return;
         keyboard = create(context, preferences);
         keyboardResource = selectedResource;
         keyboardHeightPercent = selectedHeight;
         displayWidthPixels = selectedWidth;
+        displayHeightPixels = selectedDisplayHeight;
+        displayDensityDpi = selectedDensityDpi;
         modeLineRowHeightScale = selectedModeLineHeight;
         cachedKeyClass = null;
         cachedKeyLabel = null;
