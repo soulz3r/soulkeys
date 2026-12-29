@@ -315,7 +315,7 @@ final class SoulKeysModeLineTest {
                 "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
         SoulKeysModeLinePresets.Preset neovim = SoulKeysModeLinePresets.find("neovim");
         check(neovim != null && neovim.minimal
-                        && "mode,status,prefix,search,selection,suggestions,position,language"
+                        && "mode,status,layout,prefix,search,selection,suggestions,position,language"
                                 .equals(neovim.visible)
                         && "theme".equals(neovim.palette)
                         && "square".equals(neovim.shape)
@@ -324,7 +324,7 @@ final class SoulKeysModeLineTest {
                         && "none".equals(neovim.animation)
                         && neovim.gap == 0 && neovim.radius == 0
                         && neovim.opacity == 100,
-                "Neovim preset is a minimal theme-matched, background-free mode/status/cursor line");
+                "Neovim preset is a minimal theme-matched line with mode, layout, context and cursor state");
         SoulKeysModeLinePresets.Preset lualine = SoulKeysModeLinePresets.find("lualine");
         SoulKeysModeLinePresets.Preset cursorline = SoulKeysModeLinePresets.find("cursorline");
         check(lualine != null && lualine.minimal
@@ -606,7 +606,7 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineActions.defaultFor(
                                 SoulKeysModeLine.ComponentId.CUSTOM)
                                 == SoulKeysModeLineActions.Action.OPEN_MODE_LINE_SETTINGS,
-                "every visible default component has a useful built-in tap action");
+                "customizable components have valid generic actions while layout controls use fixed gestures");
         check(SoulKeysModeLineActions.actionFor("", engine)
                         == SoulKeysModeLineActions.Action.NONE
                         && SoulKeysModeLineActions.actionFor("", layout)

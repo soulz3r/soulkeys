@@ -195,7 +195,7 @@ public final class SoulKeysModeLinePresets {
 
     private static String descriptionFor(String id) {
         switch (id) {
-        case "neovim": return "Neovim-style · mode left, context center, cursor and language right";
+        case "neovim": return "Neovim-style · mode and layout left, context center, cursor and language right";
         case "lualine": return "Lualine-inspired · engine, layout and cursor · flat separators";
         case "cursorline": return "Cursor-first statusline · clean monochrome";
         case "phosphor": return "CRT phosphor · beveled keys · soft glow";
