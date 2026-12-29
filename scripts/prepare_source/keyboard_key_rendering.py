@@ -30,9 +30,9 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
 
     hint_baseline_replacements = (
         ("int baseline = padding.top + hintLabelHeight * 12/10;",
-         "int baseline = padding.top + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+         "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
         ("int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10;",
-         "int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+         "int baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
     )
     for old_baseline, new_baseline in hint_baseline_replacements:
         if base_text.count(old_baseline) != 1:
@@ -269,6 +269,29 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         if base_text.count(old_label) != expected_count:
             fail("Could not locate all upstream key-label size calculations")
         base_text = base_text.replace(old_label, new_label)
+
+    label_fit_anchor = """                paint.setTextSize(labelSize);
+
+                final int labelHeight = getLabelHeight(paint, labelSize);"""
+    label_fit_replacement = """                int soulFittedLabelSize = labelSize;
+                paint.setTextSize(soulFittedLabelSize);
+                float soulAvailableLabelWidth = Math.max(1.0f, keyContentBounds.width() * 0.88f);
+                float soulAvailableLabelHeight = Math.max(1.0f, keyContentBounds.height() * 0.78f);
+                float soulMeasuredLabelWidth = Math.max(1.0f, paint.measureText(label));
+                int soulMeasuredLabelHeight = Math.max(1,
+                        getLabelHeight(paint, soulFittedLabelSize));
+                float soulLabelFit = Math.min(1.0f, Math.min(
+                        soulAvailableLabelWidth / soulMeasuredLabelWidth,
+                        soulAvailableLabelHeight / soulMeasuredLabelHeight));
+                if (soulLabelFit < 1.0f) {
+                    soulFittedLabelSize = Math.max(1,
+                            Math.round(soulFittedLabelSize * soulLabelFit));
+                    paint.setTextSize(soulFittedLabelSize);
+                }
+                final int labelHeight = getLabelHeight(paint, soulFittedLabelSize);"""
+    if base_text.count(label_fit_anchor) != 1:
+        fail("Could not locate the primary key-label measurement block")
+    base_text = base_text.replace(label_fit_anchor, label_fit_replacement)
 
     font_anchor = "                paint.setFakeBoldText(key.isCursor);\n"
     if base_text.count(font_anchor) != 1:
