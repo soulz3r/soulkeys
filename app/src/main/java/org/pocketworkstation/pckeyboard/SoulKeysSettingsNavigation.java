@@ -132,7 +132,9 @@ final class SoulKeysSettingsNavigation {
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)) return "Palette library";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)) return "Presets & custom palette";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) return "Keycap styling";
-        if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)) return "Key classes & overrides";
+        if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)) return "Key classes & individual keys";
+        if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES.equals(page)) return "Key class styles";
+        if (SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL.equals(page)) return "Individual key editor";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)) return "Keycap geometry";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL.equals(page)) return "Keycap fill & contrast";
         if (SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)) return "Key typography";
@@ -207,6 +209,11 @@ final class SoulKeysSettingsNavigation {
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY,
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL)) {
             return SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS;
+        }
+        if (isOneOf(page,
+                SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES,
+                SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL)) {
+            return SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES;
         }
         if (host.isAppearancePage(page)
                 && !SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)) {

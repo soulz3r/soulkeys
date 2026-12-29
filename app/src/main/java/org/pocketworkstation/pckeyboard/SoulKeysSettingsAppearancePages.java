@@ -60,6 +60,8 @@ final class SoulKeysSettingsAppearancePages {
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)
+                || SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES.equals(page)
+                || SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)
                 || SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)
@@ -347,7 +349,23 @@ final class SoulKeysSettingsAppearancePages {
             }), new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
         } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)) {
+            host.addPageHeader(root, "Key classes & individual keys",
+                    "Choose a shared key-class style or customize one physical key. Each editor has its own live keyboard and keypress preview.");
+            addAppearancePreview(root);
+            host.addPageCard(root, "▦", "Key classes",
+                    "Set shared styling for letters, symbols, modifiers, space, actions and utility keys.",
+                    SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES, "6 KEY CLASSES");
+            String target = SoulKeysPreferences.getString(
+                    host.prefs, "soulkeys_key_override_target", "Q");
+            host.addPageCard(root, "⌖", "Individual keys",
+                    "Choose a visible key or primary key code and override only that key.",
+                    SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL,
+                    target == null || target.trim().isEmpty() ? "CHOOSE A KEY"
+                            : target.toUpperCase(java.util.Locale.ROOT));
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES.equals(page)) {
             new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);
+        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL.equals(page)) {
+            new SoulKeysSettingsKeyStylePages(host).buildIndividualKeyEditor(root);
         } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) {
             host.addPageHeader(root, "Keycap styling",
                     "Separate key shape and spacing from the way key surfaces are filled.");

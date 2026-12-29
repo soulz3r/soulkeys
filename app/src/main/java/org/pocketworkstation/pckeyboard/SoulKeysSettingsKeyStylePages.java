@@ -110,16 +110,20 @@ final class SoulKeysSettingsKeyStylePages {
                 .show();
     }
 
-    void buildKeyClassEditor(LinearLayout root) {
-        host.addPageHeader(root, "Key classes & individual keys",
-                "Class styles are shared defaults. Individual keys inherit from their physical class, then apply their own overrides.");
-        String storedClass = SoulKeysPreferences.getString(host.prefs, "soulkeys_key_class_editor_target", "letter");
-        final String selected = SoulKeysKeyStyleOverrides.CLASSES[classIndex(storedClass)]
+    private String selectedClass() {
+        String storedClass = SoulKeysPreferences.getString(
+                host.prefs, "soulkeys_key_class_editor_target", "letter");
+        String selected = SoulKeysKeyStyleOverrides.CLASSES[classIndex(storedClass)]
                 .equals(storedClass) ? storedClass : "letter";
         if (!selected.equals(storedClass)) {
             host.prefs.edit().putString("soulkeys_key_class_editor_target", selected).apply();
         }
-        LinearLayout classes = host.section(root, "KEY CLASS", "Select the type of key to customize.");
+        return selected;
+    }
+
+    private void addClassSelector(LinearLayout root, String selected, String returnPage) {
+        LinearLayout classes = host.section(root, "KEY CLASS",
+                "Select the physical key type whose shared defaults you want to edit.");
         String[] ids = SoulKeysKeyStyleOverrides.CLASSES;
         String[] names = {"Letters", "Symbols", "Modifiers", "Space", "Actions", "Utility"};
         LinearLayout row = null;
@@ -127,28 +131,55 @@ final class SoulKeysSettingsKeyStylePages {
             if (i % 2 == 0) {
                 row = new LinearLayout(host);
                 row.setOrientation(LinearLayout.HORIZONTAL);
-                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                rp.topMargin = host.dp(8);
-                classes.addView(row, rp);
+                rowParams.topMargin = host.dp(8);
+                classes.addView(row, rowParams);
             }
             final String id = ids[i];
             boolean active = id.equals(selected);
             Button button = host.action(names[i] + (active ? "  ✓" : ""), active, view -> {
-                if (!id.equals(selected)) host.prefs.edit().remove("soulkeys_key_override_target").apply();
+                if (!id.equals(selected)) {
+                    host.prefs.edit().remove("soulkeys_key_override_target").apply();
+                }
                 host.prefs.edit().putString("soulkeys_key_class_editor_target", id).apply();
-                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                host.renderPage(returnPage);
             });
             host.styleSettingsButton(button, active, 12);
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, host.dp(48), 1.0f);
-            bp.leftMargin = host.dp(4);
-            bp.rightMargin = host.dp(4);
-            row.addView(button, bp);
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                    0, host.dp(48), 1.0f);
+            buttonParams.leftMargin = host.dp(4);
+            buttonParams.rightMargin = host.dp(4);
+            row.addView(button, buttonParams);
         }
+    }
 
+    private void addKeyStylePreview(LinearLayout root, String keyClass, String keyLabel) {
+        LinearLayout preview = host.section(root, "LIVE KEYPRESS PREVIEW",
+                "This resolves the same class and individual-key style used by the keyboard. Tap the preview to replay the effect.");
+        host.motionPreview = new SoulKeysMotionDemoView(host);
+        preview.addView(host.motionPreview, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
+        host.motionPreview.playKeyStyle(keyClass, keyLabel);
+        Button replay = host.action("Replay keypress  ↻", true,
+                view -> host.motionPreview.playKeyStyle(keyClass, keyLabel));
+        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
+        replayParams.topMargin = host.dp(8);
+        preview.addView(replay, replayParams);
+    }
+
+    void buildKeyClassEditor(LinearLayout root) {
+        host.addPageHeader(root, "Key classes",
+                "Set shared appearance and press behavior for letters, symbols, modifiers, space, actions and utility keys.");
+        host.addAppearancePreview(root);
+        String selected = selectedClass();
+        addClassSelector(root, selected, SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES);
+
+        String[] names = {"Letters", "Symbols", "Modifiers", "Space", "Actions", "Utility"};
         LinearLayout classStyle = host.section(root,
                 names[classIndex(selected)] + " CLASS STYLE",
-                "Changes are drawn by both the live keyboard and its Settings preview.");
+                "Changes apply to every physical key in this class unless an individual key overrides them.");
         addOverrideChoices(classStyle, selected, null, "fill",
                 new String[] {"theme", "accent", "function", "custom"},
                 new String[] {"Theme", "Accent", "Function", "Custom"},
@@ -193,25 +224,37 @@ final class SoulKeysSettingsKeyStylePages {
         addOverrideSlider(classStyle, selected, null, "paddingY", 0, 12, 0, " dp");
         addOverrideColor(classStyle, selected, null, "fillColor", "Custom key background",
                 SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_fill_custom_color"));
-        addOverrideColor(classStyle, selected, null, "borderCustomColor", "Custom border color", "#6B776E");
+        addOverrideColor(classStyle, selected, null, "borderCustomColor",
+                "Custom border color", "#6B776E");
         addOverrideColor(classStyle, selected, null, "labelCustomColor", "Custom label color",
                 SoulKeysKeyboardSettings.string(host.prefs, "soulkeys_key_label_custom_color"));
         classStyle.addView(host.action("Reset class overrides", false, view -> {
             SoulKeysKeyStyleOverrides.clearClassOverride(host.prefs, selected);
-            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES);
         }), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
         addPressAnimationControls(classStyle, selected, null, selected);
+        addKeyStylePreview(root, selected, null);
+    }
+
+    void buildIndividualKeyEditor(LinearLayout root) {
+        host.addPageHeader(root, "Individual keys",
+                "Override one physical key without changing the rest of its class. Unset values continue to inherit from the selected key class.");
+        host.addAppearancePreview(root);
+        String selected = selectedClass();
+        addClassSelector(root, selected, SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
 
         LinearLayout individual = host.section(root, "INDIVIDUAL KEY OVERRIDE",
-                "Individual-key controls are visible immediately with a sample key for the selected class. Choose a common key or enter any visible label. Use code:<primary key code> for icon-only keys or duplicate labels.");
-        String storedKeyLabel = SoulKeysPreferences.getString(host.prefs, "soulkeys_key_override_target", null);
+                "Choose a key from the quick list or enter its visible label. For icon-only or duplicate-label keys, use code:<primary key code>.");
+        String storedKeyLabel = SoulKeysPreferences.getString(
+                host.prefs, "soulkeys_key_override_target", null);
         String candidateKeyLabel = storedKeyLabel == null || storedKeyLabel.trim().isEmpty()
                 ? SoulKeysKeyIdentity.sampleLabelForClass(selected) : storedKeyLabel.trim();
         final String keyLabel = SoulKeysKeyIdentity.fromLabel(candidateKeyLabel).equals("key:unknown")
                 ? SoulKeysKeyIdentity.sampleLabelForClass(selected) : candidateKeyLabel;
         String resolvedKeyClass = SoulKeysKeyIdentity.classForLabel(keyLabel);
         final String inheritedKeyClass = resolvedKeyClass == null ? selected : resolvedKeyClass;
+
         EditText input = new EditText(host);
         input.setSingleLine(true);
         input.setTextSize(14);
@@ -223,8 +266,10 @@ final class SoulKeysSettingsKeyStylePages {
         input.setBackground(host.surface(host.panelColor(), 12));
         individual.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+
         LinearLayout quickKeys = null;
-        String[] commonKeys = {"code:113", "code:97", "@", "code:49", "code:10", "code:32", "Tab", "code:-1"};
+        String[] commonKeys = {"code:113", "code:97", "@", "code:49", "code:10",
+                "code:32", "Tab", "code:-1"};
         String[] commonKeyLabels = {"Q", "A", "@", "1", "Enter", "Space", "Tab", "Shift"};
         for (int i = 0; i < commonKeys.length; i++) {
             if (i % 3 == 0) {
@@ -242,7 +287,7 @@ final class SoulKeysSettingsKeyStylePages {
             Button quickKey = host.action(commonKeyLabel.toUpperCase(java.util.Locale.ROOT),
                     activeKey, view -> {
                         host.prefs.edit().putString("soulkeys_key_override_target", commonKey).apply();
-                        host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                        host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
                     });
             host.styleSettingsButton(quickKey, activeKey, 12);
             LinearLayout.LayoutParams quickKeyParams = new LinearLayout.LayoutParams(
@@ -251,6 +296,7 @@ final class SoulKeysSettingsKeyStylePages {
             quickKeyParams.rightMargin = host.dp(3);
             quickKeys.addView(quickKey, quickKeyParams);
         }
+
         individual.addView(host.action("Load individual key settings", true, view -> {
             String label = input.getText().toString().trim();
             if (SoulKeysKeyIdentity.fromLabel(label).equals("key:unknown")) {
@@ -259,13 +305,14 @@ final class SoulKeysSettingsKeyStylePages {
                 return;
             }
             host.prefs.edit().putString("soulkeys_key_override_target", label).apply();
-            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
         }), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+
         if (!keyLabel.isEmpty()) {
             LinearLayout keyStyle = host.section(root,
                     "KEY: " + keyLabel.toUpperCase(java.util.Locale.ROOT),
-                    "Unset properties inherit from this key’s physical class: " + inheritedKeyClass + ".");
+                    "Unset properties inherit from this key's physical class: " + inheritedKeyClass + ".");
             addOverrideChoices(keyStyle, null, keyLabel, "fill",
                     new String[] {"theme", "accent", "function", "custom"},
                     new String[] {"Theme", "Accent", "Function", "Custom"},
@@ -332,23 +379,11 @@ final class SoulKeysSettingsKeyStylePages {
             addPressAnimationControls(keyStyle, null, keyLabel, inheritedKeyClass);
             keyStyle.addView(host.action("Remove this individual override", false, view -> {
                 SoulKeysKeyStyleOverrides.clearKeyOverride(host.prefs, keyLabel);
-                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
             }), new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
         }
-
-        LinearLayout preview = host.section(root, "LIVE KEYPRESS PREVIEW",
-                "This previews the resolved class or individual-key animation and appearance used by the live keyboard. Tap the key to replay it.");
-        host.motionPreview = new SoulKeysMotionDemoView(host);
-        preview.addView(host.motionPreview, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(156)));
-        host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel);
-        Button replay = host.action("Replay keypress  ↻", true,
-                view -> host.motionPreview.playKeyStyle(inheritedKeyClass, keyLabel));
-        LinearLayout.LayoutParams replayParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
-        replayParams.topMargin = host.dp(8);
-        preview.addView(replay, replayParams);
+        addKeyStylePreview(root, inheritedKeyClass, keyLabel);
     }
 
     private void addPressAnimationControls(LinearLayout parent, String keyClass,
@@ -435,7 +470,9 @@ final class SoulKeysSettingsKeyStylePages {
                 if (keyClass != null) SoulKeysKeyStyleOverrides.setClassValue(
                         host.prefs, keyClass, field, value);
                 else SoulKeysKeyStyleOverrides.setKeyValue(host.prefs, keyLabel, field, value);
-                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                host.renderPage(keyClass != null
+                        ? SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES
+                        : SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
             });
             host.styleSettingsButton(choice, selected, 12);
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, host.dp(48), 1.0f);
@@ -481,7 +518,9 @@ final class SoulKeysSettingsKeyStylePages {
                         host.prefs, keyClass, field, Integer.valueOf(selected));
                 else SoulKeysKeyStyleOverrides.setKeyValue(
                         host.prefs, keyLabel, field, Integer.valueOf(selected));
-                host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                host.renderPage(keyClass != null
+                        ? SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES
+                        : SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
             }
         });
         parent.addView(slider, new LinearLayout.LayoutParams(
@@ -525,7 +564,9 @@ final class SoulKeysSettingsKeyStylePages {
                                 if (modeField != null) SoulKeysKeyStyleOverrides.setKeyValue(
                                         host.prefs, keyLabel, modeField, "custom");
                             }
-                            host.renderPage(SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES);
+                            host.renderPage(keyClass != null
+                        ? SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES
+                        : SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL);
                         } catch (IllegalArgumentException ignored) {
                             Toast.makeText(host, "Use a valid hex color such as #AABBCC.",
                                     Toast.LENGTH_SHORT).show();

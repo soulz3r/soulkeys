@@ -176,14 +176,18 @@ foundation_test_source = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java"
 ).read_text(encoding="utf-8")
 for marker in (
-        "PAGE_APPEARANCE_CLASSES",
-        "buildKeyClassEditor(root)",
-        "SoulKeysKeyStyleOverrides.setClassValue",
-        "SoulKeysKeyStyleOverrides.setKeyValue",
-        "KEY CLASS",
-        "INDIVIDUAL KEY OVERRIDE"):
+        "PAGE_APPEARANCE_CLASSES", "PAGE_APPEARANCE_CLASS_STYLES",
+        "PAGE_APPEARANCE_INDIVIDUAL", "buildKeyClassEditor(root)",
+        "buildIndividualKeyEditor(root)", "SoulKeysKeyStyleOverrides.setClassValue",
+        "SoulKeysKeyStyleOverrides.setKeyValue", "KEY CLASS",
+        "INDIVIDUAL KEY OVERRIDE", "LIVE KEYPRESS PREVIEW"):
     if marker not in appearance_pages_source + key_style_pages_source:
         sys.exit("Key appearance editor is missing customization support: " + marker)
+if ("PAGE_APPEARANCE_CLASS_STYLES.equals(requestedPage)" not in settings_source
+        or "PAGE_APPEARANCE_INDIVIDUAL.equals(requestedPage)" not in settings_source
+        or "PAGE_APPEARANCE_CLASS_STYLES.equals(page)" not in settings_source
+        or "PAGE_APPEARANCE_INDIVIDUAL.equals(page)" not in settings_source):
+    sys.exit("Focused key-appearance editors are not connected to Settings navigation.")
 key_style_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java"
 ).read_text(encoding="utf-8")

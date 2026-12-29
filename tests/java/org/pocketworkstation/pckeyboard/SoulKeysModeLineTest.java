@@ -627,7 +627,9 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineActions.actionFor(resolvedActions, status)
                                 == SoulKeysModeLineActions.Action.OPEN_APPEARANCE_SETTINGS
                         && SoulKeysModeLineActions.actionFor(resolvedActions, engine)
-                                == SoulKeysModeLineActions.Action.TOGGLE_LAYOUT,
+                                == SoulKeysModeLineActions.Action.NONE
+                        && SoulKeysModeLineActions.actionFor(resolvedActions, layout)
+                                == SoulKeysModeLineActions.Action.NONE,
                 "component actions resolve custom overrides and defaults into a reusable table");
         String disabled = SoulKeysModeLineActions.withAction("",
                 brand, SoulKeysModeLineActions.Action.NONE);
