@@ -48,7 +48,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        // Read visual preferences once per redraw, never once per key.\n"
         + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
-        + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\") / 100.0f));\n"
+        + "        final float soulLabelScale = SoulKeysKeycapGeometry.globalLabelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"));\n"
         + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_function_key_tint\"))) / 100.0f;\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, Math.min(6, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_gap\"))) * 0.5f;\n"
         + "        String soulTheme = \"phosphor\";\n"
