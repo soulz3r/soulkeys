@@ -55,10 +55,13 @@ for marker in (
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
 mode_line_dispatch = renderer_source.find("drawSoulKeysModeLineComponent(canvas")
+key_style_setup = renderer_source.find(
+    "final SoulKeysKeyStyleOverrides.Style soulKeyStyle =")
 ordinary_key_render = renderer_source.find("boolean shouldDrawIcon = true;")
-if (mode_line_dispatch < 0 or ordinary_key_render < mode_line_dispatch
+if (mode_line_dispatch < 0 or key_style_setup <= mode_line_dispatch
+        or ordinary_key_render < key_style_setup
         or "key.codes[0] == ' '" in renderer_source):
-    sys.exit("The mode line must render only from its dedicated seventh-row key.")
+    sys.exit("The mode line must dispatch before ordinary key styling from its dedicated seventh-row key.")
 
 keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
@@ -322,8 +325,8 @@ for callback in ("mSoulKeysSoftInputAdapter.onPress(", "mSoulKeysSoftInputAdapte
 # SoulKeys 0.0.8.9 must transform the prepared renderer, not only Settings demos.
 mode_line_prepare_path = base / "scripts/prepare_source/mode_line_renderer.py"
 mode_line_prepare_source = mode_line_prepare_path.read_text(encoding="utf-8")
-if ('color_anchor = """            paint.setAlpha(soulPrimaryLabelsVisible'
-        not in mode_line_prepare_source or
+if ("render_branch_anchor = (" not in mode_line_prepare_source or
+        "soulKeyStyleSnapshot.resolve(key)" not in mode_line_prepare_source or
         'soulPrefs.getBoolean("soulkeys_key_labels_visible", true)'
         in mode_line_prepare_source):
     sys.exit("Mode-line preparation must use the cached primary-label visibility value.")
