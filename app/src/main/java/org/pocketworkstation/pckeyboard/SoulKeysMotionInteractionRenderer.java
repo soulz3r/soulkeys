@@ -169,15 +169,18 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         }
         if (hasSurface) {
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(surfaceColor);
-            paint.setAlpha(Math.round(surfaceOpacity * 2.55f * frame.alpha));
+            paint.setColor(SoulKeysTheme.withOpacity(
+                    surfaceColor, Math.round(surfaceOpacity * frame.alpha)));
+            paint.setAlpha(255);
             canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
         }
         if (border > 0) {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(host.dp(border));
-            paint.setColor(SoulKeysPreviewSettings.borderColor(prefs, theme));
-            paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
+            paint.setColor(SoulKeysTheme.withOpacity(
+                    SoulKeysPreviewSettings.borderColor(prefs, theme),
+                    Math.round(opacity * frame.alpha)));
+            paint.setAlpha(255);
             RectF outline = new RectF(left, top, right, bottom);
             float inset = host.dp(border) * 0.5f;
             outline.inset(inset, inset);
@@ -189,8 +192,9 @@ final class SoulKeysMotionInteractionRenderer extends SoulKeysMotionDrawingBase 
         float previewTextSize = configuredTextSize * popupSize.textScale;
         previewTextSize = Math.min(previewTextSize, innerHeight * 0.82f);
         paint.setTextSize(previewTextSize);
-        paint.setColor(textColor);
-        paint.setAlpha(Math.round(opacity * 2.55f * frame.alpha));
+        paint.setColor(SoulKeysTheme.withOpacity(
+                textColor, Math.round(opacity * frame.alpha)));
+        paint.setAlpha(255);
         Paint.FontMetrics metrics = paint.getFontMetrics();
         float baseline = -(metrics.ascent + metrics.descent) * 0.5f;
         canvas.drawText("a", 0.0f, baseline, paint);
