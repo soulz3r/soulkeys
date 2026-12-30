@@ -14,6 +14,8 @@
             }
             offset = next + 1;
         }
-        return ic.setSelection(extracted.startOffset + offset,
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
+        return adapter.setSelectionForEditing(extracted.startOffset + offset,
                 extracted.startOffset + offset);
     }
