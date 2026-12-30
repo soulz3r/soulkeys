@@ -356,6 +356,11 @@ final class SoulKeysModeLineTest {
                         && !SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
                                 "hello ", sentences),
                 "sentence boundaries include closing marks but exclude commas and ordinary spaces");
+        check(SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                        "hello. ", sentences)
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello. ", words, sentences)),
+                "sentence-ending contexts are rejected without corrupting previous-word extraction");
         check(SoulKeysModeLineSuggestionContext.previousWord(
                         "!? ", words, sentences).isEmpty()
                         && SoulKeysModeLineSuggestionContext.previousWord(
