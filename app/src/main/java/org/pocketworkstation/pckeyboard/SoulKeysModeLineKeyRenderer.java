@@ -505,8 +505,37 @@ final class SoulKeysModeLineKeyRenderer {
     private static boolean isFirstVisibleRight(
             SharedPreferences prefs, SoulKeysModeLine.Display display,
             SoulKeysModeLine.ComponentId current) {
-        SoulKeysModeLineConfig config =
-                SoulKeysModeLinePreferenceReader.fromPreferences(prefs);
+        int version = prefs.getInt(
+                SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0);
+        String visibility = prefs.getString(
+                SoulKeysModeLineConfig.VISIBILITY_KEY,
+                SoulKeysModeLineConfig.DEFAULT_VISIBLE);
+        int density = prefs.getInt(
+                SoulKeysModeLineConfig.DENSITY_KEY,
+                SoulKeysModeLineConfig.DEFAULT_DENSITY);
+        int alignment = prefs.getInt(
+                SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
+        SoulKeysModeLineConfig config;
+        boolean hasSections = version >= SoulKeysModeLineConfig.SECTION_CONFIG_VERSION
+                && prefs.contains(SoulKeysModeLineConfig.LEFT_KEY)
+                && prefs.contains(SoulKeysModeLineConfig.CENTER_KEY)
+                && prefs.contains(SoulKeysModeLineConfig.RIGHT_KEY);
+        if (hasSections) {
+            config = SoulKeysModeLineConfig.fromSectionStorage(
+                    prefs.getString(SoulKeysModeLineConfig.LEFT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_LEFT),
+                    prefs.getString(SoulKeysModeLineConfig.CENTER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_CENTER),
+                    prefs.getString(SoulKeysModeLineConfig.RIGHT_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_RIGHT),
+                    visibility, density, alignment);
+        } else {
+            config = SoulKeysModeLineConfig.fromStorage(
+                    prefs.getString(SoulKeysModeLineConfig.ORDER_KEY,
+                            SoulKeysModeLineConfig.DEFAULT_ORDER),
+                    visibility, density, alignment);
+        }
         for (SoulKeysModeLine.ComponentId candidate : config.sections().right()) {
             SoulKeysModeLine.Component value = display.component(candidate);
             boolean visible = candidate == SoulKeysModeLine.ComponentId.LANGUAGE
