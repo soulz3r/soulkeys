@@ -1,0 +1,79 @@
+name: Build SoulKeys 0.0.9 test APK
+
+on:
+  push:
+    branches:
+      - "0.0.9-suggestions"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soulkeys-0.0.9-test
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify 0.0.9 test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install native build utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl git unzip zip python3
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - name: Install pinned Android SDK components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018"
+
+      - name: Validate source and version
+        run: |
+          set -euo pipefail
+          test "$(scripts/version.sh --name)" = "0.0.9"
+          test "$(scripts/version.sh --code)" = "9000"
+          bash scripts/test-foundation.sh
+          python3 scripts/test-prepare-structure.py
+          python3 -m compileall -q scripts/prepare_source scripts/prepared_layout_checks
+
+      - name: Build test APK
+        run: ./build.sh --no-serve
+
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          apk="build/soulkeys-0.0.9.apk"
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | grep -F "package: name='com.soulz3r.soulkeys' versionCode='9000' versionName='0.0.9'"
+          sha256sum "$apk" | tee build/SHA256SUMS
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulkeys-0.0.9-test-${{ github.sha }}
+          path: |
+            build/soulkeys-0.0.9.apk
+            build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
