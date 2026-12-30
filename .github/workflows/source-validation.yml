@@ -2,7 +2,7 @@ name: Source and JVM validation
 
 on:
   push:
-    branches: ['0.0.8.4', '0.0.8.5', '0.0.8.6', '0.0.8.7', '0.0.8.8', '0.0.8.9']
+    branches: ['0.0.8.4', '0.0.8.5', '0.0.8.6', '0.0.8.7', '0.0.8.8', '0.0.8.9', '0.0.9-suggestions']
   pull_request:
     branches: [main]
   workflow_dispatch:
