@@ -223,3 +223,15 @@ third_party_assets = base / "app/src/main/assets/third-party"
 for license_file in ("EDITOR-LOGOS-NOTICE.txt", "MONKEYTYPE-GPL-3.0.txt", "VIM-LICENSE.txt"):
     if not (third_party_assets / license_file).is_file():
         sys.exit(f"Missing bundled editor logo license material: {license_file}")
+editor_adapter = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
+)
+for operation in (
+    "connection.getExtractedText(request, 0)",
+    "connection.getTextBeforeCursor(maximumCharacters, 0)",
+    "connection.getTextAfterCursor(maximumCharacters, 0)",
+    "connection.commitText(sequence, 1)",
+):
+    offset = editor_adapter.find(operation)
+    if offset < 0 or "catch (RuntimeException ignored)" not in editor_adapter[offset:offset + 1000]:
+        sys.exit("Host InputConnection failures must fail closed for: " + operation)
