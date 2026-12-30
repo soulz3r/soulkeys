@@ -1,3 +1,10 @@
+## 2026-12-30 — Keep persistence out of mode-line rendering
+
+- The renderer's right-divider lookup called `SoulKeysModeLinePreferenceReader.fromPreferences()`. That reader may migrate settings and capture a profile, which writes SharedPreferences. The lookup runs from the draw path, including redraws caused by key presses.
+- Replaced it with the equivalent pure configuration parsing from the stored section/legacy keys. This preserves the component visibility/order calculation but prevents migration and profile writes while drawing.
+- Added a prepared-source regression guard forbidding preference migration in the renderer's right-panel lookup.
+- This is a code-path hardening change based on inspection; it has not yet been reproduced on the user's phone. Physical-device verification remains necessary.
+
 ## 2026-12-30 — Align renderer cursor-format source guard
 
 - The next prepared-source run passed foundation/JVM but caught a second stale guard that still expected the renderer to default to `column-only`.
