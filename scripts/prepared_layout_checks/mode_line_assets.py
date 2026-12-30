@@ -397,7 +397,7 @@ for marker in (
 for marker in (
     "soulKeysModeLineCommandSuggestions()",
     "mSoulKeysWordSuggestionSlots",
-    "mSoulKeysSuggestionHistory.match(mSoulKeysWordSuggestionPrefix",
+    "mSoulKeysSuggestionHistory.match(", "mSoulKeysWordSuggestionPrefix",
     "mSoulKeysWordSuggestionIsNextWord",
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",
