@@ -147,11 +147,11 @@ public final class SoulKeysModeLineLayout {
             int centerLaneWidth = Math.max(0,
                     rowWidth - rightInset - left.width - right.width - 2 * gap);
             trimCenterToBudget(center, centerLaneWidth, density, gap);
-            int centerTarget = containsSuggestions(center)
+            int centerAllocatedWidth = containsSuggestions(center)
                     ? centerLaneWidth
                     : Math.min(centerLaneWidth,
                             preferredWidth(center.ids, density, gap));
-            allocate(center, centerTarget, density, gap);
+            allocate(center, centerAllocatedWidth, density, gap);
             if (center.ids.isEmpty()) {
                 fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
             }
