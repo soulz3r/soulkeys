@@ -193,6 +193,13 @@ for marker in (
 ):
     if marker not in renderer_java:
         sys.exit(f"Component renderer is missing optional visual behavior: {marker}")
+right_panel_method_start = renderer_java.find("private static boolean isFirstVisibleRight(")
+right_panel_method_end = renderer_java.find("private static void drawCut(", right_panel_method_start)
+if right_panel_method_start < 0 or right_panel_method_end <= right_panel_method_start:
+    sys.exit("The right-panel layout lookup is missing.")
+right_panel_lookup = renderer_java[right_panel_method_start:right_panel_method_end]
+if "SoulKeysModeLinePreferenceReader.fromPreferences(" in right_panel_lookup:
+    sys.exit("Mode-line drawing must not run preference migration or profile persistence.")
 draw_method_start = renderer_java.find("static void draw(")
 draw_method_end = renderer_java.find("private static Path segmentPath(", draw_method_start)
 if draw_method_start < 0 or draw_method_end <= draw_method_start:
