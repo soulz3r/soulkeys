@@ -1,3 +1,8 @@
+## 2026-12-30 — Guard active marker drawing bounds
+
+- Restored 0.0.8.9 insets can leave a very narrow active segment when custom component padding is large. The active marker now clamps its width and draws only when both width and height are positive.
+- Added a prepared-source assertion for the guard. This is defensive rendering hardening; actual device crash confirmation remains unavailable without device-side diagnostics.
+
 ## 2026-12-30 — Keep persistence out of mode-line rendering
 
 - The renderer's right-divider lookup called `SoulKeysModeLinePreferenceReader.fromPreferences()`. That reader may migrate settings and capture a profile, which writes SharedPreferences. The lookup runs from the draw path, including redraws caused by key presses.
