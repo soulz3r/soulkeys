@@ -131,8 +131,8 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
         check(config.isVisible(SoulKeysModeLine.ComponentId.POSITION),
                 "the default Neovim-style mode-line keeps its cursor column component");
-        check(SoulKeysModeLineConfig.CONFIG_VERSION == 4,
-                "the column-only position migration has a distinct persisted config version");
+        check(SoulKeysModeLineConfig.CONFIG_VERSION == 5,
+                "the 0.0.8.9 cursor-readout migration has a distinct persisted config version");
         check("Col 4".equals(SoulKeysModeLine.formatCursorPosition(
                         "Ln 12 · Col 4", "column-only")),
                 "column-only mode-line formatting omits the line number");
