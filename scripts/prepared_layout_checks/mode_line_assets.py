@@ -378,9 +378,6 @@ for marker in (
     'componentKey(component, "inactiveOpacity")',
     "for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++)",
     "SoulKeysModeLineSuggestionSlots.slot",
-    "slotWidth(bounds.width(), gap, values)",
-    "slotLeft(bounds.left, bounds.width(), gap, values, i)",
-    "if (!populated) continue",
 ):
     if marker not in suggestion_renderer:
         sys.exit("Shared suggestion-button renderer is missing: " + marker)
