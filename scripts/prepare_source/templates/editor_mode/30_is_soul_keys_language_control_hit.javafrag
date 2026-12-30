@@ -268,8 +268,8 @@
             java.util.List<CharSequence> live = mCandidateView.getSuggestions();
             if (live == null || index >= live.size()
                     || !suggestions[index].contentEquals(live.get(index))) return false;
-            mSoulKeysSuggestionHistory.remember(suggestions[index]);
             pickSuggestionManually(index, suggestions[index]);
+            mSoulKeysSuggestionHistory.remember(suggestions[index]);
             return true;
         }
         String[] chords = suggestions[index].trim().split("\\s+");
