@@ -1,5 +1,10 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Accept-animation contract correction
+
+- Corrected the prepared-source animation contract to match the actual `final int slot` method signature and assert progress forwarding as separate tokens instead of relying on fragile multiline string matching.
+- The animation is implemented in the injected IME pipeline with a 150 ms duration, live renderer progress fields, and cancellation/reset on session cleanup.
+
 ## 2026-12-30 — Direct Appearance route contract
 
 - Adjusted the remaining page-ID assertions to check that the overview cards still reference each editor ID while `SettingsActivity` owns the `.equals(page)` routing. The overview no longer needs dead duplicate route branches.

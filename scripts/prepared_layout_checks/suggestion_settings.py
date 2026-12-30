@@ -177,10 +177,10 @@ for marker in (
         sys.exit("Suggestion slots must expose distinct TalkBack virtual buttons: " + marker)
 if "TYPE_WINDOW_CONTENT_CHANGED" not in mode_line_template:
     sys.exit("TalkBack suggestion nodes must refresh when candidate text changes.")
-if ("animateSoulKeysSuggestionAcceptance(int slot)" not in suggestion_mode_line
+if ("animateSoulKeysSuggestionAcceptance(final int slot)" not in suggestion_mode_line
         or "setDuration(150L)" not in suggestion_mode_line
-        or "key.soulKeysModeLineSuggestionAcceptProgress =\n                    mSoulKeysSuggestionAcceptProgress"
-                not in suggestion_mode_line):
+        or "key.soulKeysModeLineSuggestionAcceptProgress =" not in suggestion_mode_line
+        or "mSoulKeysSuggestionAcceptProgress;" not in suggestion_mode_line):
     sys.exit("Accepted suggestions must animate and forward their progress to the live renderer.")
 
 for marker in (
