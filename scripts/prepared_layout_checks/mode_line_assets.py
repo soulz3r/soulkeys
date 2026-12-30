@@ -75,9 +75,9 @@ if default_visible_match is None:
 default_visible = set(default_visible_match.group(1).split(","))
 if default_visible.intersection({"brand", "engine", "detail", "modifiers", "custom"}):
     sys.exit("The default statusline must not expose optional developer metadata.")
-if ("layout" in default_visible
+if ("layout" in default_visible or "position" in default_visible
         or not {"mode", "status", "prefix", "search", "selection", "suggestions",
-                "position", "language"}.issubset(default_visible)):
+                "language"}.issubset(default_visible)):
     sys.exit("The default must keep the redundant layout indicator hidden and retain contextual components.")
 if ('p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets
         or 'case "neovim": case "lualine": return "theme";' not in mode_line_presets):
@@ -130,7 +130,9 @@ if "priority" in mode_line_layout or "priority" in mode_line_renderer:
 if "android.content.SharedPreferences" in mode_line_config:
     sys.exit("The pure mode-line configuration model must not depend on Android APIs.")
 if ("SharedPreferences" not in mode_line_preference_reader
-        or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in mode_line_preference_reader):
+        or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in mode_line_preference_reader
+        or "SoulKeysModeLine.ComponentId.POSITION, false" not in mode_line_preference_reader
+        or "CONFIG_VERSION = 3" not in mode_line_config):
     sys.exit("The platform adapter must load saved center alignment.")
 
 mode_line_host_test = source(
@@ -401,7 +403,7 @@ for marker in (
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",
     "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap)",
-    "pickSuggestionManually(index, suggestions[index])",
+    "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(index, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0)",
     "mSoulKeysNextWordContext.contentEquals(currentContext)",

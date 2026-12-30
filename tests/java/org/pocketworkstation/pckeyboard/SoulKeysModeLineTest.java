@@ -92,6 +92,10 @@ final class SoulKeysModeLineTest {
 
     private static void testSuggestionStripLayout() {
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
+        check(!config.isVisible(SoulKeysModeLine.ComponentId.POSITION),
+                "the default Neovim-style mode-line omits the cursor line and column");
+        check(SoulKeysModeLineConfig.CONFIG_VERSION == 3,
+                "the line-number visibility migration has a distinct persisted config version");
         String encoded = SoulKeysModeLineSuggestionSlots.encode(
                 new String[] {"alpha", "bravo", "charlie"});
         SoulKeysModeLine.Display words = new SoulKeysModeLine.Display(

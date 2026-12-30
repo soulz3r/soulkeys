@@ -162,6 +162,21 @@
         }
         return -1;
     }
+    private boolean syncSoulKeysModeLineCandidateView(String[] suggestions) {
+        if (mCandidateView == null) onCreateCandidatesView();
+        if (mCandidateView == null) return false;
+        java.util.ArrayList<CharSequence> snapshot =
+                new java.util.ArrayList<CharSequence>(
+                        SoulKeysModeLineSuggestionSlots.SLOT_COUNT);
+        for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++) {
+            String value = suggestions != null && i < suggestions.length
+                    ? suggestions[i] : "";
+            snapshot.add(value == null ? "" : value);
+        }
+        mCandidateView.setSuggestions(snapshot, false, false, false);
+        return true;
+    }
+
     private boolean executeSoulKeysModeLineSuggestion(int index) {
         String[] suggestions = soulKeysModeLineSuggestions();
         if (!SoulKeysModeLineSuggestionSlots.isPopulated(suggestions, index)) return false;
@@ -185,7 +200,7 @@
                 acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord);
                 return true;
             }
-            if (mCandidateView == null || TextUtils.isEmpty(mSoulKeysWordSuggestionPrefix)
+            if (TextUtils.isEmpty(mSoulKeysWordSuggestionPrefix)
                     || mComposing == null
                     || !mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)) return false;
             InputConnection connection = getCurrentInputConnection();
@@ -193,6 +208,7 @@
                     : connection.getTextBeforeCursor(mSoulKeysWordSuggestionPrefix.length(), 0);
             if (TextUtils.isEmpty(beforePrefix)
                     || !mSoulKeysWordSuggestionPrefix.contentEquals(beforePrefix)) return false;
+            if (!syncSoulKeysModeLineCandidateView(suggestions)) return false;
             java.util.List<CharSequence> live = mCandidateView.getSuggestions();
             if (live == null || index >= live.size()
                     || !suggestions[index].contentEquals(live.get(index))) return false;
