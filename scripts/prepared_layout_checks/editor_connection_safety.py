@@ -42,6 +42,19 @@ keyboard_preview = (
 if "SoulKeysModeLinePreferenceReader.readStoredPreferences(preferences)" not in keyboard_preview:
     sys.exit("Keyboard preview configuration must use a pure preference read.")
 
+renderer_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
+)
+renderer = renderer_path.read_text(encoding="utf-8")
+for source_name, source in (
+    ("keyboard model", keyboard_model),
+    ("live mode-line update", (template_root / "31_update_soul_keys_mode_line.javafrag").read_text(encoding="utf-8")),
+    ("mode-line renderer", renderer),
+    ("keyboard preview", keyboard_preview),
+):
+    if "SoulKeysModeLinePreferenceReader.fromPreferences(" in source:
+        sys.exit(source_name + " must not run preference migration during refresh or drawing.")
+
 template_root = base / "scripts/prepare_source/templates/editor_mode"
 safe_templates = (
     "02_apply_soul_keys_edit.javafrag",
