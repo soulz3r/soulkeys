@@ -43,6 +43,7 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
     public interface OnRepeatKeyListener {
         void onKeyRepeat(int primaryCode);
         void onKeyPressPosition(int pointerId, int primaryCode, int x, int y);
+        void onKeyReleaseSnapshot(int pointerId, int primaryCode);
         void onKeyReleasePosition(int pointerId, int primaryCode);
     }
 """,
@@ -102,6 +103,23 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
 
     up_anchor = """        if (!mIsRepeatableKey) {
             detectAndSendKey(keyIndex, x, y, eventTime);
+        }
+
+        if (isValidKeyIndex(keyIndex))"""
+    up_replacement = """        if (!mIsRepeatableKey && mListener instanceof OnRepeatKeyListener) {
+            int primaryCode = isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null
+                    ? mKeys[keyIndex].getPrimaryCode() : -1;
+            ((OnRepeatKeyListener) mListener).onKeyReleaseSnapshot(
+                    mPointerId, primaryCode);
+        }
+        if (!mIsRepeatableKey) {
+            detectAndSendKey(keyIndex, x, y, eventTime);
+        }
+        if (mListener instanceof OnRepeatKeyListener) {
+            ((OnRepeatKeyListener) mListener).onKeyReleasePosition(
+                    mPointerId,
+                    isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null
+                            ? mKeys[keyIndex].getPrimaryCode() : -1);
         }
 
         if (isValidKeyIndex(keyIndex))"""
