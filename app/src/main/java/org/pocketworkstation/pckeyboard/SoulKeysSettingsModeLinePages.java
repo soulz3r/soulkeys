@@ -487,7 +487,7 @@ final class SoulKeysSettingsModeLinePages {
                 SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0, 24, 1, 0, " dp");
         addModeLineChoices(section, "Cursor position format",
                 SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY,
-                new String[] {"column-only", "compact", "short", "line-only", "column-only"},
+                new String[] {"line-column", "compact", "short", "line-only", "column-only"},
                 new String[] {"Ln · Col", "12:4", "L12:C4", "Line", "Column"},
                 "column-only");
         addModeLineChoices(section, "Language control",
