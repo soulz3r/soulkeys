@@ -14,7 +14,7 @@ public final class SoulKeysModeLineConfig {
     public static final String RIGHT_KEY = "soulkeys_mode_line_right";
     public static final String CONFIG_VERSION_KEY = "soulkeys_mode_line_config_version";
     public static final int SECTION_CONFIG_VERSION = 2;
-    public static final int CONFIG_VERSION = 4;
+    public static final int CONFIG_VERSION = 5;
     public static final String VISIBILITY_KEY = "soulkeys_mode_line_visible";
     public static final String DENSITY_KEY = "soulkeys_mode_line_density";
     public static final String ALIGNMENT_KEY = "soulkeys_mode_line_alignment";
