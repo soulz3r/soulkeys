@@ -280,13 +280,15 @@ final class SoulKeysModeLineTest {
         check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
                         "hello, ", words, sentences)),
                 "non-sentence punctuation does not discard usable word context");
-        check(SoulKeysModeLineSuggestionContext.previousWord(
-                        "hello. ", words, sentences).isEmpty()
+        check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                        "hello. ", words, sentences))
+                        && SoulKeysModeLineSuggestionContext.previousWord(
+                                "!? ", words, sentences).isEmpty()
                         && SoulKeysModeLineSuggestionContext.previousWord(
                                 " \\t ", words, sentences).isEmpty()
                         && SoulKeysModeLineSuggestionContext.previousWord(
                                 "", words, sentences).isEmpty(),
-                "empty and sentence-ending contexts do not produce next-word predictions");
+                "sentence punctuation retains the completed word while empty contexts stay suppressed");
         StringBuilder clipped = new StringBuilder();
         for (int i = 0; i < SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS; i++) {
             clipped.append('x');
