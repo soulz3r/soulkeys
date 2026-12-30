@@ -75,6 +75,7 @@ jobs:
           test -s assets/icons/app_icon.png
           test -s docs/deferred/EMACS.md
           test -s docs/RELEASE-0.0.8.9.md
+          test -s docs/releases/0.0.8.9.md
           test -s docs/0.0.8.9-PLAN.md
           test -s docs/deferred/LEARNING-GUIDE-SYSTEM.md
           test -s RELEASING.md
@@ -146,32 +147,7 @@ jobs:
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true
-          body: |
-            ## SoulKeys 0.0.8.9
-
-            A unified keyboard customization milestone: class-level and individual-key appearance overrides, a shared keypress motion catalog, and live Settings previews connected to the actual Android keyboard renderer.
-
-            ### Key appearance
-            - Customize letters, symbols, modifiers, space, action and utility key classes independently.
-            - Override individual keys by visible label or stable primary-code identity while inheriting unset values from their physical class.
-            - Tune fill, opacity, shape, radius, outline, custom colors, shadow, label family, weight, scale, opacity, alignment and padding.
-            - Preview the complete keyboard and the resolved individual keypress behavior in Settings.
-
-            ### Keypress and popup motion
-            - Choose from 20 distinct keypress styles with per-class and per-key speed, intensity and effect-color overrides.
-            - Use 20 popup-entry and 20 popup-exit motion definitions with configurable preview appearance and timing.
-            - Apply independent key appearance, keypress, popup appearance and popup motion presets.
-            - Respect reduced-motion settings and share motion definitions between the live renderer and Settings previews.
-
-            ### Runtime and persistence
-            - Refresh the actual keyboard drawing buffer when relevant appearance, theme, hint or motion preferences change.
-            - Preserve class and individual-key overrides through profile operations and Settings backup/restore.
-            - Keep the seventh-row mode-line on a dedicated row, with the fixed Mode / Engine / Layout tap-hold contract and the minimal Neovim-inspired default.
-
-            ### Distribution
-            - GitHub pre-release for direct APK sideloading, not a Google Play release.
-            - Built and signed with the existing persistent SoulKeys release key.
-            - Includes the APK and SHA256SUMS checksum.
+          body_path: docs/releases/0.0.8.9.md
           files: |
             build/soulkeys-0.0.8.9.apk
             build/SHA256SUMS
