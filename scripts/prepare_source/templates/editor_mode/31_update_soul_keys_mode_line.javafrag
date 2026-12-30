@@ -1,3 +1,10 @@
+    private boolean isSoulKeysModeLineSuggestionsEnabled() {
+        android.content.SharedPreferences preferences =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
+        return preferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+    }
+
     public void updateSoulKeysModeLine() {
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return;
