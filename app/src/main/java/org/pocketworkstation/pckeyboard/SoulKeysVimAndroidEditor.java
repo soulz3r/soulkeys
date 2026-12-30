@@ -70,7 +70,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     private IBinder optionalExtraBinder(String key) {
         if (editorInfo == null || editorInfo.extras == null || key == null) return null;
         try {
-            return optionalExtraBinder(key);
+            return editorInfo.extras.getBinder(key);
         } catch (RuntimeException ignored) {
             return null;
         }
