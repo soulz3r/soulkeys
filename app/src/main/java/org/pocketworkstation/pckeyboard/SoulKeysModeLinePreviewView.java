@@ -329,11 +329,21 @@ final class SoulKeysModeLinePreviewView extends View {
             } else {
                 String fitted = fit(sample, text, Math.max(0.0f, textBounds.width() - 4.0f * unit));
                 if (!fitted.isEmpty()) {
-                    float x = textBounds.centerX();
+                    boolean leftGroup = component.id == SoulKeysModeLine.ComponentId.MODE
+                            || component.id == SoulKeysModeLine.ComponentId.STATUS
+                            || component.id == SoulKeysModeLine.ComponentId.ENGINE
+                            || component.id == SoulKeysModeLine.ComponentId.LAYOUT
+                            || component.id == SoulKeysModeLine.ComponentId.DETAIL
+                            || component.id == SoulKeysModeLine.ComponentId.MODIFIERS
+                            || component.id == SoulKeysModeLine.ComponentId.CUSTOM
+                            || component.id == SoulKeysModeLine.ComponentId.BRAND;
+                    boolean rightGroup = component.id == SoulKeysModeLine.ComponentId.POSITION
+                            || component.id == SoulKeysModeLine.ComponentId.LANGUAGE;
+                    float x = textBounds.centerX() + (leftGroup ? -2.0f * unit
+                            : (rightGroup ? 2.0f * unit : 0.0f));
                     String languageStyle = preferences.getString(
                             SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "code-globe");
                     if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE) {
-                        x += 2.0f * unit;
                         if ("code-globe".equals(languageStyle)) x -= 6.0f * unit;
                         else if ("globe-code".equals(languageStyle)) x += 6.0f * unit;
                     }
