@@ -335,21 +335,34 @@ final class SoulKeysModeLineTest {
                         "hello. world ", words, sentences)),
                 "next-word context works after the first word of a new sentence");
         check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
-                        "hello, ", words, sentences)),
-                "non-sentence punctuation does not discard usable word context");
+                        "hello, ", words, sentences))
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello. ", words, sentences))
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello! ", words, sentences))
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello?! ", words, sentences)),
+                "previous-word extraction retains completed words before sentence punctuation");
+        check(SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                        "hello. ", sentences)
+                        && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello.\\\"", sentences)
+                        && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello! ", sentences)
+                        && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "!? ", sentences)
+                        && !SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello, ", sentences)
+                        && !SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello ", sentences),
+                "sentence boundaries include closing marks but exclude commas and ordinary spaces");
         check(SoulKeysModeLineSuggestionContext.previousWord(
-                        "hello. ", words, sentences).isEmpty()
-                        && SoulKeysModeLineSuggestionContext.previousWord(
-                                "hello! ", words, sentences).isEmpty()
-                        && SoulKeysModeLineSuggestionContext.previousWord(
-                                "hello?! ", words, sentences).isEmpty()
-                        && SoulKeysModeLineSuggestionContext.previousWord(
-                                "!? ", words, sentences).isEmpty()
+                        "!? ", words, sentences).isEmpty()
                         && SoulKeysModeLineSuggestionContext.previousWord(
                                 " \\t ", words, sentences).isEmpty()
                         && SoulKeysModeLineSuggestionContext.previousWord(
                                 "", words, sentences).isEmpty(),
-                "sentence-ending punctuation suppresses next-word context");
+                "punctuation-only and whitespace-only contexts stay suppressed");
         StringBuilder clipped = new StringBuilder();
         for (int i = 0; i < SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS; i++) {
             clipped.append('x');
