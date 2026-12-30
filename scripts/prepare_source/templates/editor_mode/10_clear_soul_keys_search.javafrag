@@ -1,13 +1,15 @@
     private void clearSoulKeysSearch(InputConnection ic, boolean restoreOrigin) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         if (ic != null && mSoulKeysSearchActive) {
             if (restoreOrigin && mSoulKeysSearchOriginStart >= 0
                     && mSoulKeysSearchOriginEnd >= 0) {
-                ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
+                adapter.setSelectionForEditing(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
             } else if (mSoulKeysSearchMatchStart >= 0) {
                 int matchEnd = mSoulKeysSearchMatchStart + mSoulKeysSearchQuery.length();
-                ic.setSelection(matchEnd, matchEnd);
+                adapter.setSelectionForEditing(matchEnd, matchEnd);
             } else if (restoreOrigin && mSoulKeysSearchOriginStart >= 0) {
-                ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginStart);
+                adapter.setSelectionForEditing(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginStart);
             }
         }
         mSoulKeysSearchActive = false;
