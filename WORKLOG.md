@@ -1,3 +1,12 @@
+## 2026-12-30 — Restore 0.0.8.9 mode-line appearance
+
+- User requested the mode-line visual presentation from `0.0.8.9` on `0.0.9-suggestions`, without changing other feature behavior.
+- Restored the live segment renderer and Settings preview to the `0.0.8.9` insets, text bounds, component scale, centered labels, active markers, separator geometry, globe size/placement and full `Ln · Col` cursor readout.
+- Restored the earlier preferred/minimum widths for existing components. The new three-button Suggestions panel retains its 96 dp minimum and 168 dp preferred width, and its current hit geometry, animation, accessibility and collapse logic remain unchanged.
+- Restored `line-column` as the cursor-format default for preset application and Settings, with config migration version 5 to correct existing `0.0.9` installs. Restored `globe-code` (globe + code) as the default language-control arrangement.
+- Changed only mode-line rendering, preview, component sizing, cursor-format migration/defaults, the related prepared-source assertions, and this work-log entry. No suggestions engine, command routing, IME input, key appearance, settings navigation, app version, tag, release, or `main` changes.
+- Validation is pending on this final branch head. No FreeBSD local gate or physical Realme C71 acceptance has been run in this checkpoint.
+
 # SoulKeys Work Log
 
 ## 2026-12-30 — Final Source/JVM and APK gate passed
