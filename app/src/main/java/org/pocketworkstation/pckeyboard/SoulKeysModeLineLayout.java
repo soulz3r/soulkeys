@@ -134,15 +134,24 @@ public final class SoulKeysModeLineLayout {
             int centerTarget = centerMinimum;
             int sideLimit = Math.max(0,
                     (rowWidth - rightInset - centerTarget - 2 * gap) / 2);
-            int leftBudget = sideLimit;
-            int rightBudget = sideLimit;
+            int leftBudget = Math.min(
+                    preferredWidth(left.ids, density, gap), sideLimit);
+            int rightBudget = Math.min(
+                    preferredWidth(right.ids, density, rightGap), sideLimit);
             allocate(left, leftBudget, density, gap);
             allocate(right, rightBudget, density, rightGap);
-            int actualSideMaximum = Math.max(left.width, right.width);
-            int actualCenterBudget = Math.max(0,
-                    rowWidth - rightInset - 2 * (actualSideMaximum + gap));
-            trimCenterToBudget(center, actualCenterBudget, density, gap);
-            allocate(center, actualCenterBudget, density, gap);
+
+            // Left and Right retain natural widths. The Center owns the exact
+            // remaining lane, so suggestion buttons grow instead of leaving
+            // unused space beside the pinned language control.
+            int centerLaneWidth = Math.max(0,
+                    rowWidth - rightInset - left.width - right.width - 2 * gap);
+            trimCenterToBudget(center, centerLaneWidth, density, gap);
+            int centerTarget = containsSuggestions(center)
+                    ? centerLaneWidth
+                    : Math.min(centerLaneWidth,
+                            preferredWidth(center.ids, density, gap));
+            allocate(center, centerTarget, density, gap);
             if (center.ids.isEmpty()) {
                 fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
             }
