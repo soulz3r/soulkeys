@@ -33,10 +33,10 @@ The user's request is to preserve the current mode-line design and make the exis
 - [x] Add the dedicated Suggestions Settings page and shared live/preview button renderer with shape, surface, colors, inset, spacing, radius, border, text scale/weight and inactive opacity.
 - [x] Persist source and style options in named mode-line profiles and Settings backup/restore; reset current mode-line settings without deleting saved profiles.
 - [x] Add host slot/touch/snapshot tests and prepared-source checks for the new runtime and Settings surfaces.
-- [ ] Pass source-structure validation, host-JVM tests, upstream source preparation and prepared-layout checks on the latest branch head.
+- [x] Pass source-structure validation, host-JVM tests, upstream source preparation and prepared-layout checks on the latest branch head (Source/JVM run `52770752711`, commit `d72fc56c3847888ccb236446251be2ac08cbec3e`).
 - [ ] Run the complete local FreeBSD gate (`bash scripts/test-local.sh`) and resolve any build/test defects.
 - [ ] Install the resulting APK on the physical Android device and verify typing, next-word learning/casing, command hints, stale touches, privacy, styles, profiles and backup/restore.
-- [ ] Update the worklog with exact test outcomes. Do not tag or publish until the local/device gates pass and the user approves.
+- [x] Update the worklog with exact CI test/build outcomes. Do not tag or publish until the local/device gates pass and the user approves.
 ## Previous task — 0.0.8.9 whole-keyboard consistency and QA
 
 The user's complete request is authoritative: audit from the source/preparation stage through the real Android keyboard, make Settings and every preview accurately represent runtime output, cover realistic use and edge cases for every connected feature, fix confirmed defects, and test each layer. Do not stop after a visual-only change or claim perfection without evidence.
