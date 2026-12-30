@@ -129,6 +129,8 @@ final class SoulKeysSettingsModeLinePages {
         String scaleKey = SoulKeysModeLinePresets.componentKey(component, "scale");
         String colorKey = SoulKeysModeLinePresets.componentKey(component, "color");
         String weightKey = SoulKeysModeLinePresets.componentKey(component, "weight");
+        String paddingKey = SoulKeysModeLinePresets.componentKey(component, "padding");
+        String inactiveOpacityKey = SoulKeysModeLinePresets.componentKey(component, "inactiveOpacity");
         LinearLayout appearance = host.section(root, "BUTTON APPEARANCE",
                 "These controls affect only the three suggestion buttons, not the rest of the mode line.");
         addModeLineChoices(appearance, "Button shape", shapeKey,
@@ -138,44 +140,84 @@ final class SoulKeysSettingsModeLinePages {
                 new String[] {"raised", "surface", "accent", "transparent", "custom"},
                 new String[] {"Raised", "Keyboard", "Accent", "Transparent", "Custom"}, "raised");
         addModeLineChoices(appearance, "Text color", colorKey,
-                new String[] {"auto", "accent", "text", "muted"},
-                new String[] {"Auto", "Accent", "Text", "Muted"}, "auto");
+                new String[] {"auto", "accent", "text", "muted", "custom"},
+                new String[] {"Auto", "Accent", "Text", "Muted", "Custom"}, "auto");
         addModeLineChoices(appearance, "Border color",
                 SoulKeysModeLinePresets.componentKey(component, "borderColor"),
-                new String[] {"accent", "muted", "text"},
-                new String[] {"Accent", "Muted", "Text"}, "muted");
+                new String[] {"accent", "muted", "text", "custom"},
+                new String[] {"Accent", "Muted", "Text", "Custom"}, "muted");
         addModeLineChoices(appearance, "Font weight", weightKey,
                 new String[] {"bold", "medium"}, new String[] {"Bold", "Medium"}, "bold");
         addComponentStepper(appearance, "Text scale", scaleKey, 75, 140, 5, 100, "%");
+        addComponentStepper(appearance, "Horizontal inset", paddingKey, 0, 12, 1, 0, " dp");
         addComponentStepper(appearance, "Button spacing", gapKey, 0, 8, 1, 2, " dp");
         addComponentStepper(appearance, "Button corner radius", radiusKey, 0, 14, 1, 4, " dp");
         addComponentStepper(appearance, "Button border", borderKey, 0, 3, 1, 1, " dp");
+        addComponentStepper(appearance, "Inactive slot opacity", inactiveOpacityKey,
+                0, 100, 5, 18, "%");
 
-        LinearLayout custom = host.section(root, "CUSTOM BUTTON COLOR",
-                "Used only when Button surface is set to Custom. Enter a six-digit hex color such as #8BCF9A.");
-        String customColorKey = SoulKeysModeLinePresets.componentKey(component, "fillColor");
-        EditText color = new EditText(host);
-        color.setSingleLine(true);
-        color.setFilters(new InputFilter[] {new InputFilter.LengthFilter(7)});
-        color.setTextSize(host.sp(14));
-        color.setTextColor(host.textColor());
-        color.setHint("#8BCF9A");
-        color.setText(host.prefs.getString(customColorKey, "#344152"));
-        custom.addView(color, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
-        Button saveColor = host.action("Save custom button color", false, view -> {
-            String value = color.getText().toString().trim();
+        LinearLayout custom = host.section(root, "CUSTOM BUTTON COLORS",
+                "These colors are used only by the matching Custom surface, text color or border color options.");
+        String customFillColorKey = SoulKeysModeLinePresets.componentKey(component, "fillColor");
+        String customTextColorKey = SoulKeysModeLinePresets.componentKey(component, "textColor");
+        String customBorderColorKey = SoulKeysModeLinePresets.componentKey(component, "borderColorValue");
+        EditText fillColor = suggestionColorInput(customFillColorKey, "#344152");
+        EditText textColor = suggestionColorInput(customTextColorKey, "#E1E6EE");
+        EditText borderColor = suggestionColorInput(customBorderColorKey, "#8A97A8");
+        addSuggestionColorField(custom, "Button fill", fillColor);
+        addSuggestionColorField(custom, "Button text", textColor);
+        addSuggestionColorField(custom, "Button border", borderColor);
+        Button saveColor = host.action("Save custom button colors", false, view -> {
+            String fill = fillColor.getText().toString().trim();
+            String textValue = textColor.getText().toString().trim();
+            String borderValue = borderColor.getText().toString().trim();
             try {
-                android.graphics.Color.parseColor(value);
-                host.prefs.edit().putString(customColorKey, value).apply();
+                android.graphics.Color.parseColor(fill);
+                android.graphics.Color.parseColor(textValue);
+                android.graphics.Color.parseColor(borderValue);
+                host.prefs.edit()
+                        .putString(customFillColorKey, fill)
+                        .putString(customTextColorKey, textValue)
+                        .putString(customBorderColorKey, borderValue)
+                        .apply();
                 saveAndRender();
             } catch (IllegalArgumentException invalid) {
-                color.setError("Use a valid color such as #8BCF9A");
+                if (!isValidColor(fill)) fillColor.setError("Use a valid color such as #344152");
+                if (!isValidColor(textValue)) textColor.setError("Use a valid color such as #E1E6EE");
+                if (!isValidColor(borderValue)) borderColor.setError("Use a valid color such as #8A97A8");
             }
         });
         custom.addView(saveColor, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
     }
+    private EditText suggestionColorInput(String key, String fallback) {
+        EditText input = new EditText(host);
+        input.setSingleLine(true);
+        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(7)});
+        input.setTextSize(host.sp(14));
+        input.setTextColor(host.textColor());
+        input.setHint(fallback);
+        input.setText(host.prefs.getString(key, fallback));
+        return input;
+    }
+
+    private void addSuggestionColorField(LinearLayout root, String label, EditText input) {
+        root.addView(host.text(label, 12, host.mutedColor()),
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(26)));
+        root.addView(input, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
+    }
+
+    private boolean isValidColor(String value) {
+        try {
+            android.graphics.Color.parseColor(value);
+            return true;
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
+    }
+
     private void addLivePreview(LinearLayout root) {
         LinearLayout previewSection = host.section(root, "LIVE PREVIEW",
                 "The current layout updates as you change settings below.");
