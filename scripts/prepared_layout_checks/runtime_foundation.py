@@ -109,7 +109,7 @@ for marker in (
 for marker in (
     "boolean hasPositionFormat",
     "boolean hasLanguageStyle",
-    '"line-column"',
+    '"column-only"',
     '"globe-code"',
     "storedVersion < currentVersion"):
     if marker not in profile_migration:
