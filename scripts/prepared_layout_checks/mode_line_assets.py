@@ -200,6 +200,9 @@ if right_panel_method_start < 0 or right_panel_method_end <= right_panel_method_
 right_panel_lookup = renderer_java[right_panel_method_start:right_panel_method_end]
 if "SoulKeysModeLinePreferenceReader.fromPreferences(" in right_panel_lookup:
     sys.exit("Mode-line drawing must not run preference migration or profile persistence.")
+if ("Math.max(0.0f, Math.min(" not in renderer_java
+        or "if (markerWidth > 0.0f && bounds.height() > 3.2f * unit)" not in renderer_java:
+    sys.exit("The active mode-line marker must reject inverted or empty bounds.")
 draw_method_start = renderer_java.find("static void draw(")
 draw_method_end = renderer_java.find("private static Path segmentPath(", draw_method_start)
 if draw_method_start < 0 or draw_method_end <= draw_method_start:
