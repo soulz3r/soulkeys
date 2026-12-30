@@ -272,8 +272,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();
         InputConnection ic = getCurrentInputConnection();"""
-    soft_release_new = """        ((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())
-                .keyReleased();
+    soft_release_new = """        LatinKeyboardView releasedInputView = mKeyboardSwitcher == null
+                ? null : mKeyboardSwitcher.getInputView();
+        Keyboard releasedKeyboard = releasedInputView == null
+                ? null : releasedInputView.getKeyboard();
+        if (releasedKeyboard instanceof LatinKeyboard) {
+            ((LatinKeyboard) releasedKeyboard).keyReleased();
+        }
         SoulKeysModeLine.ComponentId releasedModeLineComponent =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         if (releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE) {
