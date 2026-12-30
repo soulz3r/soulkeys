@@ -125,10 +125,16 @@
         if (suggestion == null || suggestion.length() == 0
                 || TextUtils.isEmpty(previousWord)) return;
         InputConnection connection = getCurrentInputConnection();
-        if (connection == null) return;
+        SoulKeysEditorAdapter editorAdapter = new SoulKeysEditorAdapter(
+                connection, getCurrentInputEditorInfo());
+        if (connection == null || !editorAdapter.mayReadText()) return;
         boolean batchStarted = false;
         try {
-            batchStarted = connection.beginBatchEdit();
+            try {
+                batchStarted = connection.beginBatchEdit();
+            } catch (RuntimeException ignored) {
+                // Batch grouping is optional; a host may still accept the commit.
+            }
             boolean correcting = false;
             SharedPreferences learningPreferences = PreferenceManager.getDefaultSharedPreferences(this);
             if (learningPreferences.getBoolean(
@@ -136,7 +142,12 @@
                     && mUserBigramDictionary != null
                     && (mCorrectionMode == Suggest.CORRECTION_FULL
                             || mCorrectionMode == Suggest.CORRECTION_FULL_BIGRAM)) {
-                mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString());
+                try {
+                    mUserBigramDictionary.addBigrams(
+                            previousWord.toString(), suggestion.toString());
+                } catch (RuntimeException ignored) {
+                    // A dictionary learning failure must not block text acceptance.
+                }
             }
             mJustAccepted = true;
             pickSuggestion(suggestion, correcting);
