@@ -346,6 +346,7 @@ for marker in (
     "public static String encode(String[] values)",
     "public static int hitIndex(",
     "public static boolean isPopulated(",
+    "public static boolean matchesSnapshot(",
 ):
     if marker not in suggestion_slots:
         sys.exit("Three-slot suggestion model is missing: " + marker)
@@ -358,6 +359,9 @@ for marker in (
     'componentKey(component, "border")',
     'componentKey(component, "borderColor")',
     'componentKey(component, "fillColor")',
+    'componentKey(component, "textColor")',
+    'componentKey(component, "borderColorValue")',
+    'componentKey(component, "inactiveOpacity")',
     "for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++)",
 ):
     if marker not in suggestion_renderer:
@@ -372,6 +376,9 @@ for marker in (
     "pickSuggestionManually(index, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index])",
     "mSoulKeysNextWordContext.contentEquals(previousWord)",
+    "matchesSnapshot(rendered, suggestions)",
+    "addToBigramDictionary(suggestion, 1)",
+    "pickSuggestion(suggestion, correcting)",
 ):
     if marker not in suggestion_template:
         sys.exit("Source-aware suggestion selection is missing: " + marker)
@@ -396,6 +403,7 @@ for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY"):
             or key not in profile_store or key not in backup):
         sys.exit("Suggestion source settings must be wired through UI, profiles and backup: " + key)
 for setting in ('"shape"', '"fill"', '"radius"', '"gap"', '"border"',
-                '"borderColor"', '"fillColor"'):
+                '"borderColor"', '"fillColor"', '"textColor"',
+                '"borderColorValue"', '"inactiveOpacity"'):
     if setting not in mode_line_settings or setting not in profile_store or setting not in backup:
         sys.exit("Suggestion-button appearance must persist through profiles and backup: " + setting)
