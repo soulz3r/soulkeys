@@ -1,6 +1,7 @@
 package org.pocketworkstation.pckeyboard;
 
 import android.os.Build;
+import android.os.IBinder;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
@@ -66,6 +67,15 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         return current;
     }
 
+    private IBinder optionalExtraBinder(String key) {
+        if (editorInfo == null || editorInfo.extras == null || key == null) return null;
+        try {
+            return optionalExtraBinder(key);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
     public boolean isTerminalOwned() {
         return terminalOwned;
     }
@@ -95,7 +105,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
                 || !SoulKeysVimEditor.isValid(snapshot)
                 || editorInfo == null || editorInfo.extras == null) return null;
         return SoulKeysVimViewportBridge.query(
-                editorInfo.extras.getBinder(SoulKeysVimViewportBridge.EXTRA_KEY), snapshot);
+                optionalExtraBinder(SoulKeysVimViewportBridge.EXTRA_KEY), snapshot);
     }
 
     @Override
@@ -108,7 +118,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
                     snapshot == null ? 0 : snapshot.point(), -1);
         }
         return SoulKeysVimSemanticBridge.query(
-                editorInfo.extras.getBinder(SoulKeysVimSemanticBridge.EXTRA_KEY),
+                optionalExtraBinder(SoulKeysVimSemanticBridge.EXTRA_KEY),
                 snapshot, motion, count);
     }
 
