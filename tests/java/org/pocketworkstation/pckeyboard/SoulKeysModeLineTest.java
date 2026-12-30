@@ -107,6 +107,17 @@ final class SoulKeysModeLineTest {
                 + 2 * denseCommandLayout.gap;
         check(denseSectionWidth == denseCommandLayout.rowWidth,
                 "left, center and right mode-line sections expand to fill the available row");
+        SoulKeysModeLineLayout.Result wideCommandLayout = SoulKeysModeLineLayout.arrange(
+                commands, config, 480, 1.0f, 100, 4);
+        SoulKeysModeLineLayout.Entry wideButtons =
+                wideCommandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        check(wideButtons != null && wideButtons.width > denseButtons.width,
+                "the three-button suggestion strip grows with the available center lane");
+        SoulKeysModeLineLayout.Entry wideLanguage =
+                wideCommandLayout.find(SoulKeysModeLine.ComponentId.LANGUAGE);
+        check(wideLanguage != null
+                        && wideLanguage.x + wideLanguage.width == wideCommandLayout.rowWidth,
+                "the language control remains anchored to the right edge as the center grows");
     }
 
     private static void testSuggestionContext() {
