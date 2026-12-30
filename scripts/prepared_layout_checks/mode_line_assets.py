@@ -418,8 +418,11 @@ for marker in (
     "if (!isSoulKeysModeLineSuggestionsEnabled()",
     "suggestion_preference_anchor =",
     "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
+    "SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY.equals(key)",
+    "key.startsWith(\"soulkeys_mode_line_component_suggestions_\")",
     "setCandidatesViewShown(isPredictionOn());",
-    "updateSoulKeysModeLine();",
+    "updateSoulKeysModeLineWordSuggestions(",
+    "mCandidateView == null ? null : mCandidateView.getSuggestions()",
 ):
     if marker not in suggestion_presentation:
         sys.exit("Mode-line suggestion visibility integration is incomplete: " + marker)
