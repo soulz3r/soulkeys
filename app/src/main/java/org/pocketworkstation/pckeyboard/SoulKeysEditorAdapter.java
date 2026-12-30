@@ -160,6 +160,60 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         }
     }
 
+    /** Safe editor mutation that does not inspect surrounding text. */
+    public boolean deleteSurroundingText(int beforeLength, int afterLength) {
+        if (connection == null || beforeLength < 0 || afterLength < 0) return false;
+        try {
+            return connection.deleteSurroundingText(beforeLength, afterLength);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    /** Safe editor commit for text already authorized by the caller. */
+    public boolean commitText(CharSequence text, int newCursorPosition) {
+        if (connection == null || text == null) return false;
+        try {
+            return connection.commitText(text, newCursorPosition);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    /** Selection is a mutation, not a text read; callers must validate their offsets. */
+    public boolean setSelectionForEditing(int start, int end) {
+        if (connection == null || start < 0 || end < 0) return false;
+        try {
+            return connection.setSelection(start, end);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    /** Reads the currently selected text only when the editor privacy policy permits it. */
+    public String selectedText() {
+        if (!mayReadText()) return null;
+        try {
+            CharSequence selected = connection.getSelectedText(0);
+            return selected == null ? null : selected.toString();
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    /** Reads an editor-provided extracted-text window without assuming it is complete. */
+    public ExtractedText extractedText() {
+        if (!mayReadText()) return null;
+        try {
+            ExtractedTextRequest request = new ExtractedTextRequest();
+            request.hintMaxChars = 65536;
+            request.hintMaxLines = 10000;
+            return connection.getExtractedText(request, 0);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
     /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
     @Override
     public boolean supportsUndo() {
