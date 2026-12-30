@@ -1,3 +1,10 @@
+## 2026-12-30 — Preserve current narrow-screen mode-line geometry
+
+- The first visual restoration changed component width metrics that are part of the current suggestion-strip hit-target contract. Host-JVM tests caught a globe target below 44 dp and then wider-than-contract side panels.
+- Kept the restored 0.0.8.9 renderer/preview appearance, but restored the established 0.0.9 component width table. The globe retains its required 44 dp minimum/preferred width; the Suggestions panel retains 96 dp minimum and 168 dp preferred width.
+- This isolates the visual restoration from the current 3-button responsive geometry. The prior layout tests remain authoritative: narrow suggestion lane + globe target, plus compact 106 dp / 104 dp side panels.
+- Validation of the updated head is pending. No non-mode-line product behavior was changed.
+
 ## 2026-12-30 — Restore 0.0.8.9 mode-line appearance
 
 - User requested the mode-line visual presentation from `0.0.8.9` on `0.0.9-suggestions`, without changing other feature behavior.
