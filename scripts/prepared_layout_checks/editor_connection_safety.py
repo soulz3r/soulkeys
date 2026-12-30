@@ -253,7 +253,7 @@ refresh_start = mode_line_refresh.find("public void updateSoulKeysModeLine()")
 refresh_block = mode_line_refresh[refresh_start:refresh_start + 500]
 if (refresh_start < 0
         or not (refresh_block.find("if (mKeyboardSwitcher == null) return;")
-                < refresh_block.find("mKeyboardSwitcher.getInputView()")):
+                < refresh_block.find("mKeyboardSwitcher.getInputView()"))):
     sys.exit("Mode-line refresh must tolerate keyboard-switcher teardown at its own entry point.")
 
 modifier_sync = (
