@@ -296,7 +296,7 @@ final class SoulKeysModeLineTest {
                         && defaults.order().get(5) == SoulKeysModeLine.ComponentId.CUSTOM
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.STATUS)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.POSITION)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.POSITION)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
