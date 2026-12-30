@@ -732,7 +732,7 @@ final class SoulKeysModeLineTest {
         check(SoulKeysModeLineActions.supportsTapAction(brand)
                         && !SoulKeysModeLineActions.supportsTapAction(
                                 SoulKeysModeLine.ComponentId.MODE)
-                        && SoulKeysModeLineActions.supportsTapAction(engine)
+                        && !SoulKeysModeLineActions.supportsTapAction(engine)
                         && !SoulKeysModeLineActions.supportsTapAction(layout)
                         && !SoulKeysModeLineActions.supportsTapAction(
                                 SoulKeysModeLine.ComponentId.LANGUAGE)
@@ -816,7 +816,7 @@ final class SoulKeysModeLineTest {
                                 == SoulKeysModeLineActions.Action.NONE
                         && SoulKeysModeLineActions.actionFor(malformed, layout)
                                 == SoulKeysModeLineActions.Action.NONE,
-                "storage normalization removes stale actions from every fixed-gesture component");
+                "storage normalization removes actions from the static engine and retired layout components");
         check(SoulKeysModeLineActions.Action.fromStorage("switch_engine")
                         == SoulKeysModeLineActions.Action.SWITCH_EDITOR_ENGINE
                         && SoulKeysModeLineActions.Action.fromStorage("toggle_layout")

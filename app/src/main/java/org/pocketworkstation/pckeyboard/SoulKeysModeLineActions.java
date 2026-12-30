@@ -48,6 +48,7 @@ public final class SoulKeysModeLineActions {
     public static boolean supportsTapAction(SoulKeysModeLine.ComponentId component) {
         return component != null
                 && !usesLayoutGesture(component)
+                && component != SoulKeysModeLine.ComponentId.ENGINE
                 && component != SoulKeysModeLine.ComponentId.LAYOUT
                 && component != SoulKeysModeLine.ComponentId.LANGUAGE
                 && component != SoulKeysModeLine.ComponentId.SUGGESTIONS;
