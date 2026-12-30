@@ -399,7 +399,7 @@ for marker in (
     "getSoulKeysModeLineSuggestionIndex(int x)",
     "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap)",
     "pickSuggestionManually(index, suggestions[index])",
-    "acceptSoulKeysNextWordSuggestion(suggestions[index])",
+    "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
     "getTextBeforeCursor(256, 0)",
     "mSoulKeysNextWordContext.contentEquals(currentContext)",
     "SoulKeysModeLineSuggestionContext.previousWord(",
