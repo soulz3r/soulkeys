@@ -32,6 +32,16 @@ for operation in (
     if "catch (RuntimeException ignored)" not in adapter[offset:offset + 1200]:
         sys.exit("Host editor failures must fail closed for: " + operation)
 
+keyboard_model = (base / "scripts/prepare_source/keyboard_model_defaults.py").read_text(
+    encoding="utf-8")
+if "SoulKeysModeLinePreferenceReader.readStoredPreferences(preferences)" not in keyboard_model:
+    sys.exit("Keyboard geometry refresh must not migrate or persist mode-line preferences.")
+keyboard_preview = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardPreviewModel.java"
+).read_text(encoding="utf-8")
+if "SoulKeysModeLinePreferenceReader.readStoredPreferences(preferences)" not in keyboard_preview:
+    sys.exit("Keyboard preview configuration must use a pure preference read.")
+
 template_root = base / "scripts/prepare_source/templates/editor_mode"
 safe_templates = (
     "02_apply_soul_keys_edit.javafrag",
