@@ -502,19 +502,22 @@ public final class SoulKeysProfileStore {
         if (componentSettings != null) {
             for (SoulKeysModeLine.ComponentId component : SoulKeysModeLine.ComponentId.values()) {
                 String prefix = SoulKeysModeLinePresets.componentKey(component, "");
-                for (String setting : new String[] {"label", "scale", "padding", "color", "weight", "shape", "fill", "radius", "gap", "border", "borderColor", "fillColor"}) {
+                for (String setting : new String[] {"label", "scale", "padding", "color", "weight", "shape", "fill",
+                        "radius", "gap", "border", "borderColor", "fillColor",
+                        "textColor", "borderColorValue", "inactiveOpacity"}) {
                     String key = prefix + setting;
                     if (!componentSettings.has(key) || componentSettings.isNull(key)) continue;
                     Object settingValue = componentSettings.opt(key);
                     if ("scale".equals(setting) || "padding".equals(setting)
                             || "radius".equals(setting) || "gap".equals(setting)
-                            || "border".equals(setting)) {
+                            || "border".equals(setting) || "inactiveOpacity".equals(setting)) {
                         if (settingValue instanceof Number) {
                             int number = ((Number) settingValue).intValue();
                             if ("scale".equals(setting)) number = Math.max(75, Math.min(140, number));
                             else if ("padding".equals(setting)) number = Math.max(0, Math.min(12, number));
                             else if ("radius".equals(setting)) number = Math.max(0, Math.min(14, number));
                             else if ("gap".equals(setting)) number = Math.max(0, Math.min(8, number));
+                            else if ("inactiveOpacity".equals(setting)) number = Math.max(0, Math.min(100, number));
                             else number = Math.max(0, Math.min(3, number));
                             editor.putInt(key, number);
                         }
