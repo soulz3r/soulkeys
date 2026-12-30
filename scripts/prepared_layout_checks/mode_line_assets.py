@@ -115,7 +115,9 @@ for marker in (
     "trimCenterToBudget(center, centerBudgetForAnchors",
     "trimCenterToBudget(center, actualCenterBudget",
     "containsSuggestions(center)",
-    "case SUGGESTIONS: return 72;",
+    "trimSideToBudget(left, sideLimit",
+    "trimSideToBudget(right, sideLimit",
+    "case SUGGESTIONS: return 96;",
     "case SUGGESTIONS: return 144;",
 ):
     if marker not in mode_line_layout:
