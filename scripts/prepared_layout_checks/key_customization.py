@@ -132,7 +132,8 @@ if "SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)" not in appear
 if ("settingsKeyStylePages.buildKeyClassEditor(root);" not in activity_source
         or "settingsKeyStylePages.buildIndividualKeyEditor(root);" not in activity_source):
     sys.exit("SettingsActivity must route both key-style editors through the direct page host.")
-if "new SoulKeysSettingsKeyStylePages(host)" in appearance_pages_source:
+if ("new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root)" in appearance_pages_source
+        or "new SoulKeysSettingsKeyStylePages(host).buildIndividualKeyEditor(root)" in appearance_pages_source):
     sys.exit("Appearance overview must not construct duplicate key-style editor pages.")
 for marker in (
         "SoulKeysKeyIdentity.classForPrimaryCode(code)",

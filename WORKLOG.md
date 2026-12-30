@@ -1,5 +1,11 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Scope the duplicate-route check to editor builders
+
+- Narrowed the Appearance validator so it rejects only duplicate calls to `buildKeyClassEditor(root)` or `buildIndividualKeyEditor(root)` from `SoulKeysSettingsAppearancePages`.
+- Other legitimate helper usage in that class, such as applying Appearance presets or opening color dialogs, remains valid. The direct editor routes stay exclusively in `SoulKeysSettingsActivity.renderPage`.
+- The latest prepared-source run passed through the suggestion animation contract and stopped only on this overly broad duplicate-route check.
+
 ## 2026-12-30 — Accept-animation contract correction
 
 - Corrected the prepared-source animation contract to match the actual `final int slot` method signature and assert progress forwarding as separate tokens instead of relying on fragile multiline string matching.

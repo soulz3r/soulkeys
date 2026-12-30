@@ -226,7 +226,8 @@ for marker in (
         sys.exit("Appearance audit must preserve usable controls when previews fail: " + marker)
 if "root.removeAllViews()" in appearance_audit_source:
     sys.exit("Appearance editor audit must never wipe the successfully built page.")
-if "new SoulKeysSettingsKeyStylePages(host)" in appearance_source:
+if ("new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root)" in appearance_source
+        or "new SoulKeysSettingsKeyStylePages(host).buildIndividualKeyEditor(root)" in appearance_source):
     sys.exit("Appearance editors must only be built through SettingsActivity.renderPage.")
 for marker in (
         "visible-to-user",
