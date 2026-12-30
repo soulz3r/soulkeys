@@ -134,9 +134,8 @@ public final class SoulKeysModeLineLayout {
             int centerTarget = centerMinimum;
             int sideLimit = Math.max(0,
                     (rowWidth - rightInset - centerTarget - 2 * gap) / 2);
-            int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
-            int rightBudget = Math.min(
-                    preferredWidth(right.ids, density, rightGap), sideLimit);
+            int leftBudget = sideLimit;
+            int rightBudget = sideLimit;
             allocate(left, leftBudget, density, gap);
             allocate(right, rightBudget, density, rightGap);
             int actualSideMaximum = Math.max(left.width, right.width);
