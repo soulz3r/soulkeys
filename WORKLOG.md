@@ -1,3 +1,10 @@
+## 2026-12-30 — Align suggestion-press prepared-source guard
+
+- Investigated Source/JVM run 52778368982. Host foundation/JVM tests passed; prepared-source integration stopped at `suggestion_settings.py` with the generic pressed-slot assertion. The assertion still expected the old two-argument pointer update after the implementation began passing the immutable display snapshot as a third argument.
+- Updated the regression guard to verify the current three-argument `update(pointerId, pressedIndex, displaySnapshot)` call.
+- New Source/JVM run 52779881167 was observed in progress on commit `5b2792a48a4ad875859714919b418901bfa856d1`; outcome and Android build status are not yet known.
+- This only repairs a stale test assertion; it does not prove runtime behavior. FreeBSD local build and physical-device acceptance remain outstanding.
+
 ## 2026-12-30 — Harden suggestion press snapshot lifecycle
 
 - Removed duplicate `displayForPointer()` and `slotForPointer()` declarations from `SoulKeysModeLineSuggestionPresses`.
