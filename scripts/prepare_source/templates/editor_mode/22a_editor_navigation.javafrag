@@ -1,6 +1,8 @@
     private Boolean handleSoulKeysEditorNavigationCommand(
             InputConnection ic, String command, int argument, boolean hasNumericArgument,
             boolean textRestricted, String before, String after) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         if ("scroll-up".equals(command) || "scroll-down".equals(command)) {
             moveSoulKeysCursor("scroll-up".equals(command)
                     ? KeyEvent.KEYCODE_PAGE_DOWN : KeyEvent.KEYCODE_PAGE_UP, argument);
@@ -8,13 +10,13 @@
         }
         if ("open-line".equals(command)) {
             for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) {
-                ic.commitText("\n", 1);
+                adapter.commitText("\n", 1);
                 moveSoulKeysCursor(KeyEvent.KEYCODE_DPAD_LEFT, 1);
             }
             return Boolean.TRUE;
         }
         if ("newline".equals(command)) {
-            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) ic.commitText("\n", 1);
+            for (int i = 0; i < Math.min(100, Math.abs(argument)); i++) adapter.commitText("\n", 1);
             return Boolean.TRUE;
         }
         if ("quoted-insert".equals(command)) {
@@ -29,11 +31,11 @@
                 indentEnd++;
             }
             String indent = before.substring(lineStart, indentEnd);
-            ic.commitText("\n" + indent, 1);
+            adapter.commitText("\n" + indent, 1);
             return Boolean.TRUE;
         }
         if ("indent-tab".equals(command)) {
-            ic.commitText("\t", 1);
+            adapter.commitText("\t", 1);
             return Boolean.TRUE;
         }
         if ("delete-horizontal-space".equals(command)) {
@@ -46,7 +48,7 @@
             int right = 0;
             while (right < after.length()
                     && (after.charAt(right) == ' ' || after.charAt(right) == '\t')) right++;
-            if (left + right > 0) ic.deleteSurroundingText(left, right);
+            if (left + right > 0) adapter.deleteSurroundingText(left, right);
             return Boolean.TRUE;
         }
         if ("delete-indentation".equals(command)) {
@@ -71,7 +73,7 @@
                         ? SoulKeysReadline.paragraphStart(value, target)
                         : SoulKeysReadline.paragraphEnd(value, target);
             }
-            ic.setSelection(extracted.startOffset + target, extracted.startOffset + target);
+            adapter.setSelectionForEditing(extracted.startOffset + target, extracted.startOffset + target);
             return Boolean.TRUE;
         }
         if ("beginning-of-sentence".equals(command)) {
