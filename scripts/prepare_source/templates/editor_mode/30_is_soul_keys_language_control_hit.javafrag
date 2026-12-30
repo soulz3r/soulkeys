@@ -62,6 +62,8 @@
                     InputConnection connection = getCurrentInputConnection();
                     CharSequence before = connection == null ? null
                             : connection.getTextBeforeCursor(1, 0);
+                    CharSequence beforeContext = connection == null ? null
+                            : connection.getTextBeforeCursor(256, 0);
                     if (!TextUtils.isEmpty(before) && isWordSeparator(before.charAt(0))) {
                         CharSequence previousWord = EditingUtil.getPreviousWord(
                                 connection, mWordSeparators);
@@ -83,9 +85,14 @@
                                 }
                                 mSoulKeysWordSuggestionSlots[mSoulKeysWordSuggestionCount++] = value;
                             }
-                            mSoulKeysWordSuggestionIsNextWord = mSoulKeysWordSuggestionCount > 0;
-                            mSoulKeysNextWordContext = mSoulKeysWordSuggestionIsNextWord
-                                    ? previousWord.toString() : "";
+                            mSoulKeysWordSuggestionIsNextWord =
+                                    mSoulKeysWordSuggestionCount > 0
+                                            && !TextUtils.isEmpty(beforeContext);
+                            if (mSoulKeysWordSuggestionIsNextWord) {
+                                mSoulKeysNextWordContext = beforeContext.toString();
+                            } else {
+                                clearSoulKeysModeLineWordSuggestions();
+                            }
                         }
                     }
                 }
@@ -155,13 +162,15 @@
         if (!commandSuggestion) {
             if (mSoulKeysWordSuggestionIsNextWord) {
                 InputConnection connection = getCurrentInputConnection();
-                CharSequence before = connection == null ? null
-                        : connection.getTextBeforeCursor(1, 0);
-                CharSequence previousWord = connection == null ? null
-                        : EditingUtil.getPreviousWord(connection, mWordSeparators);
+                CharSequence before = connection.getTextBeforeCursor(1, 0);
+                CharSequence currentContext = connection.getTextBeforeCursor(
+                        mSoulKeysNextWordContext.length(), 0);
+                CharSequence previousWord = EditingUtil.getPreviousWord(
+                        connection, mWordSeparators);
                 if (TextUtils.isEmpty(before) || !isWordSeparator(before.charAt(0))
                         || TextUtils.isEmpty(previousWord)
-                        || !mSoulKeysNextWordContext.contentEquals(previousWord)) return false;
+                        || TextUtils.isEmpty(mSoulKeysNextWordContext)
+                        || !mSoulKeysNextWordContext.contentEquals(currentContext)) return false;
                 acceptSoulKeysNextWordSuggestion(suggestions[index]);
                 return true;
             }
