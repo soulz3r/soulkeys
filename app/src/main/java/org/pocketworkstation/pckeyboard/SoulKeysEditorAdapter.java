@@ -41,14 +41,22 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
     @Override
     public boolean setSelection(int start, int end) {
         if (!mayReadText() || start < 0 || end < 0) return false;
-        return connection.setSelection(start, end);
+        try {
+            return connection.setSelection(start, end);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     @Override
     public boolean replace(int start, int end, String replacement) {
         if (!mayReadText() || start < 0 || end < start || replacement == null) return false;
-        if (!connection.setSelection(start, end)) return false;
-        return connection.commitText(replacement, 1);
+        try {
+            if (!connection.setSelection(start, end)) return false;
+            return connection.commitText(replacement, 1);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     @Override
@@ -66,16 +74,20 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
     private boolean sendNavigationKey(int keyCode, int count) {
         if (connection == null || count <= 0) return false;
         int repetitions = Math.min(count, SoulKeysEmacsCommandExecutor.MAX_REPETITIONS);
-        for (int i = 0; i < repetitions; i++) {
-            long now = SystemClock.uptimeMillis();
-            KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0);
-            boolean downSent = connection.sendKeyEvent(down);
-            long upTime = Math.max(now, SystemClock.uptimeMillis());
-            KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, 0);
-            boolean upSent = connection.sendKeyEvent(up);
-            if (!downSent || !upSent) return false;
+        try {
+            for (int i = 0; i < repetitions; i++) {
+                long now = SystemClock.uptimeMillis();
+                KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0);
+                boolean downSent = connection.sendKeyEvent(down);
+                long upTime = Math.max(now, SystemClock.uptimeMillis());
+                KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, 0);
+                boolean upSent = connection.sendKeyEvent(up);
+                if (!downSent || !upSent) return false;
+            }
+            return true;
+        } catch (RuntimeException ignored) {
+            return false;
         }
-        return true;
     }
 
     public boolean isTerminalOwned() {
@@ -110,30 +122,42 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
 
     public String textBeforeCursor(int maximumCharacters) {
         if (!mayReadText() || maximumCharacters <= 0) return "";
-        CharSequence value = connection.getTextBeforeCursor(maximumCharacters, 0);
-        return value == null ? "" : value.toString();
+        try {
+            CharSequence value = connection.getTextBeforeCursor(maximumCharacters, 0);
+            return value == null ? "" : value.toString();
+        } catch (RuntimeException ignored) {
+            return "";
+        }
     }
 
     public String textAfterCursor(int maximumCharacters) {
         if (!mayReadText() || maximumCharacters <= 0) return "";
-        CharSequence value = connection.getTextAfterCursor(maximumCharacters, 0);
-        return value == null ? "" : value.toString();
+        try {
+            CharSequence value = connection.getTextAfterCursor(maximumCharacters, 0);
+            return value == null ? "" : value.toString();
+        } catch (RuntimeException ignored) {
+            return "";
+        }
     }
 
     /** Returns text only when the host supplies the complete buffer, never a partial window. */
     public ExtractedText completeText(int maximumCharacters) {
         if (!mayReadText() || maximumCharacters <= 0) return null;
-        ExtractedTextRequest request = new ExtractedTextRequest();
-        request.hintMaxChars = maximumCharacters;
-        request.hintMaxLines = 10000;
-        ExtractedText extracted = connection.getExtractedText(request, 0);
-        boolean complete = extracted != null && extracted.text != null
-                && extracted.startOffset == 0
-                && extracted.partialStartOffset == -1
-                && extracted.partialEndOffset == -1
-                && extracted.text.length() <= maximumCharacters;
-        return SoulKeysEditorCapabilities.supportsIncrementalSearch(
-                isTerminalOwned(), isSensitive(), complete) ? extracted : null;
+        try {
+            ExtractedTextRequest request = new ExtractedTextRequest();
+            request.hintMaxChars = maximumCharacters;
+            request.hintMaxLines = 10000;
+            ExtractedText extracted = connection.getExtractedText(request, 0);
+            boolean complete = extracted != null && extracted.text != null
+                    && extracted.startOffset == 0
+                    && extracted.partialStartOffset == -1
+                    && extracted.partialEndOffset == -1
+                    && extracted.text.length() <= maximumCharacters;
+            return SoulKeysEditorCapabilities.supportsIncrementalSearch(
+                    isTerminalOwned(), isSensitive(), complete) ? extracted : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
@@ -171,21 +195,30 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
     }
 
     private boolean sendControlKey(int keyCode, boolean shift) {
-        long now = SystemClock.uptimeMillis();
-        int metaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
-        if (shift) metaState |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
-        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState);
-        boolean downSent = connection.sendKeyEvent(down);
-        long upTime = Math.max(now, SystemClock.uptimeMillis());
-        KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, metaState);
-        boolean upSent = connection.sendKeyEvent(up);
-        return downSent && upSent;
+        try {
+            long now = SystemClock.uptimeMillis();
+            int metaState = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+            if (shift) metaState |= KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+            KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, metaState);
+            boolean downSent = connection.sendKeyEvent(down);
+            long upTime = Math.max(now, SystemClock.uptimeMillis());
+            KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, metaState);
+            boolean upSent = connection.sendKeyEvent(up);
+            return downSent && upSent;
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     /** Forwards only supported Ctrl/Meta sequences to a terminal-owned line editor. */
     public boolean forwardTerminalChord(boolean control, boolean meta, String keyName) {
         if (connection == null || !isTerminalOwned()) return false;
         String sequence = SoulKeysTerminalForwarder.encode(control, meta, keyName);
-        return sequence != null && connection.commitText(sequence, 1);
+        if (sequence == null) return false;
+        try {
+            return connection.commitText(sequence, 1);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 }
