@@ -65,8 +65,8 @@
                     CharSequence beforeContext = connection == null ? null
                             : connection.getTextBeforeCursor(256, 0);
                     if (!TextUtils.isEmpty(before) && isWordSeparator(before.charAt(0))) {
-                        CharSequence previousWord = EditingUtil.getPreviousWord(
-                                connection, mWordSeparators);
+                        String previousWord = SoulKeysModeLineSuggestionContext.previousWord(
+                                beforeContext, mWordSeparators, mSentenceSeparators);
                         if (!TextUtils.isEmpty(previousWord)) {
                             EditorInfo editorInfo = getCurrentInputEditorInfo();
                             boolean capitalizeNextWord = editorInfo != null
@@ -103,13 +103,19 @@
         }
     }
 
-    private void acceptSoulKeysNextWordSuggestion(CharSequence suggestion) {
-        if (suggestion == null || suggestion.length() == 0) return;
+    private void acceptSoulKeysNextWordSuggestion(
+            CharSequence suggestion, CharSequence previousWord) {
+        if (suggestion == null || suggestion.length() == 0
+                || TextUtils.isEmpty(previousWord)) return;
         InputConnection connection = getCurrentInputConnection();
         if (connection == null) return;
         connection.beginBatchEdit();
-        boolean correcting = TextEntryState.isCorrecting();
-        addToBigramDictionary(suggestion, 1);
+        boolean correcting = false;
+        if (mUserBigramDictionary != null
+                && (mCorrectionMode == Suggest.CORRECTION_FULL
+                        || mCorrectionMode == Suggest.CORRECTION_FULL_BIGRAM)) {
+            mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString());
+        }
         mJustAccepted = true;
         pickSuggestion(suggestion, correcting);
         TextEntryState.acceptedSuggestion(mComposing.toString(), suggestion);
@@ -165,14 +171,14 @@
                 CharSequence before = connection.getTextBeforeCursor(1, 0);
                 CharSequence currentContext = connection.getTextBeforeCursor(
                         mSoulKeysNextWordContext.length(), 0);
-                CharSequence previousWord = EditingUtil.getPreviousWord(
-                        connection, mWordSeparators);
+                String previousWord = SoulKeysModeLineSuggestionContext.previousWord(
+                        currentContext, mWordSeparators, mSentenceSeparators);
                 if (TextUtils.isEmpty(before) || !isWordSeparator(before.charAt(0))
                         || TextUtils.isEmpty(previousWord)
                         || TextUtils.isEmpty(mSoulKeysNextWordContext)
                         || TextUtils.isEmpty(currentContext)
                         || !mSoulKeysNextWordContext.contentEquals(currentContext)) return false;
-                acceptSoulKeysNextWordSuggestion(suggestions[index]);
+                acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord);
                 return true;
             }
             if (mCandidateView == null) return false;
