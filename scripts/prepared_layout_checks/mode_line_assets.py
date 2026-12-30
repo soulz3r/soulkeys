@@ -452,10 +452,10 @@ for marker in (
     "suggestion_preference_anchor =",
     "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
     "setCandidatesViewShown(isPredictionOn());",
-    "updateSoulKeysModeLine();",
+    "updateSoulKeysModeLineWordSuggestions(",
 ):
     if marker not in suggestion_presentation:
-        sys.exit("Suggestion visibility changes must update both live surfaces immediately: " + marker)
+        sys.exit("Suggestion visibility changes must refresh both live surfaces immediately: " + marker)
 for marker in (
     "updateSoulKeysModeLineWordSuggestions(suggestions)",
     "clearSoulKeysModeLineWordSuggestions();",
