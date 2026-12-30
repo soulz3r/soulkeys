@@ -444,7 +444,7 @@ for marker in (
     "setCandidatesViewShown(isPredictionOn());",
     "updateSoulKeysModeLine();",
 ):
-    if marker not in editor_mode_pipeline:
+    if marker not in suggestion_presentation:
         sys.exit("Suggestion visibility changes must update both live surfaces immediately: " + marker)
 for marker in (
     "updateSoulKeysModeLineWordSuggestions(suggestions)",
