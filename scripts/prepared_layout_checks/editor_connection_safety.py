@@ -242,6 +242,10 @@ if not (execute_block.find("if (!acceptSoulKeysNextWordSuggestion(")
         < execute_block.find("mSoulKeysSuggestionHistory.remember(suggestions[index])")):
     sys.exit("Suggestion history must be recorded only after acceptance succeeds.")
 
+if not (execute_block.find("pickSuggestionManually(index, suggestions[index])")
+        < execute_block.rfind("mSoulKeysSuggestionHistory.remember(suggestions[index])")):
+    sys.exit("Manual candidate history must be recorded only after acceptance is dispatched.")
+
 mode_line_refresh = (
     template_root / "31_update_soul_keys_mode_line.javafrag"
 ).read_text(encoding="utf-8")
@@ -293,6 +297,12 @@ on_key_callback = pipeline[pipeline.find("onkey_body_new = "):]
 if ("activeInputView = mKeyboardSwitcher == null" not in on_key_callback
         or "if (activeInputView == null || activeInputView.getKeyboard() == null)" not in on_key_callback):
     sys.exit("Normal key dispatch must reject detached keyboard views.")
+
+if "if (suggestionIndex >= 0" not in pipeline or not (
+        pipeline.find("executeSoulKeysModeLineSuggestion(suggestionIndex))")
+        < pipeline.find("animateSoulKeysSuggestionAcceptance(suggestionIndex)")):
+    sys.exit("Accepted-slot feedback must animate only after suggestion execution succeeds.")
+
 
 on_key_start = pipeline.find("    onkey_body_new = ")
 if on_key_start < 0:
