@@ -405,7 +405,7 @@ for marker in (
     "SoulKeysModeLineSuggestionContext.previousWord(",
     "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
     "matchesSnapshot(rendered, suggestions)",
-    "addToBigramDictionary(suggestion, 1)",
+    "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
     "pickSuggestion(suggestion, correcting)",
 ):
     if marker not in suggestion_template:
