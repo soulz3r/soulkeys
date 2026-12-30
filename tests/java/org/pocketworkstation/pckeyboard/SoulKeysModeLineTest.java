@@ -576,7 +576,7 @@ final class SoulKeysModeLineTest {
     private static void testRightPanelGeometry() {
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
-                "⌘", "ACTIVE", "TEXT", "Ln 12 · Col 4", "C-x f")
+                "⌘", "ACTIVE", "TEXT", "Ln 12 · Col 4", "")
                 .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x")
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .withConfiguration(config);
