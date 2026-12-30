@@ -230,7 +230,7 @@ for marker in (
 for marker in (
         "keyboard.applySoulKeysModeLineLayout(display, preferences)",
         "new SoulKeysModeLine.Display(",
-        "SoulKeysModeLinePreferenceReader.fromPreferences(preferences)",
+        "SoulKeysModeLinePreferenceReader.readStoredPreferences(preferences)",
         "key.soulKeysModeLineDisplay = display",
         "key.soulKeysModeLineComponentId"):
     if marker not in keyboard_model_source:
