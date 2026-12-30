@@ -1,8 +1,8 @@
 # SoulKeys roadmap
 
-**Current development branch:** `0.0.8.9` (internal development)  
-**Current development build version:** `0.0.8.9` (not released)  
-**Latest published pre-release:** [v0.0.8.7](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.7)  
+**Current development branch:** `0.0.9-suggestions` (internal development)  
+**Current development build version:** `0.0.9` / versionCode `9000` (not released)  
+**Latest published pre-release:** [v0.0.8.9](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.9)  
 **First complete product release target:** 0.1.0
 
 SoulKeys is an Android keyboard whose active editing modes are Standard and Readline. The product target is a useful everyday QWERTY keyboard with serious text-editing controls, a configurable seventh-row mode line, and a user-managed character panel. The Emacs and Vim implementations are preserved as deferred source and are unavailable in the current app.
@@ -46,6 +46,20 @@ Historical device acceptance that has not been explicitly recorded is tracked in
 
 The host audit confirms that every built-in active Readline binding has a runtime executor branch. Host-JVM edit-plan tests assert concrete text and cursor results for the shared pure-Java operations. The remaining touch, hardware, layout and cross-editor checks are now owned by 0.0.8.6; Emacs-specific acceptance is deferred.
 
+## 0.0.9 — contextual suggestions
+
+**Goal:** turn the existing center Suggestions component into three stable, clickable candidate buttons without redesigning the mode line.
+
+- [x] Keep the current panel and section geometry unchanged; use three equal touch slots in the center Suggestions component.
+- [x] Reuse the pinned Hacker's Keyboard Suggest engine for in-progress-word candidates and dictionary/user bigrams for next-word predictions.
+- [x] Retain editor command hints during pending prefixes and add Contextual / Words / Commands source selection.
+- [x] Add candidate snapshot validation, gap-aware touch mapping, privacy gates, and correct next-word bigram acceptance.
+- [x] Add a dedicated Settings page with button styling, custom colors, spacing/inset, radius, border, text scale/weight and inactive-slot controls.
+- [x] Connect settings to live rendering, preview, named profiles, backup/restore and section reset.
+- [ ] Pass source-validation, host-JVM, prepared-source and full local FreeBSD build checks.
+- [ ] Complete physical Android typing, privacy, touch, profile and visual acceptance before tagging or publishing.
+
+The detailed implementation and acceptance contract is in [docs/0.0.9-PLAN.md](docs/0.0.9-PLAN.md). No merge, tag or release is part of this milestone unless explicitly approved.
 ## 0.0.8.x implementation milestones
 
 The active milestone number is also the app's public version. Keep VERSION, Android versionName, monotonically increasing versionCode, APK filename, CI checks, documentation and release tag aligned. The published 0.0.8.5 baseline uses versionName 0.0.8.5, versionCode 8005 and APK name soulkeys-0.0.8.5.apk. The active 0.0.8.6 branch uses versionName 0.0.8.6, versionCode 8006 and APK name soulkeys-0.0.8.6.apk.
