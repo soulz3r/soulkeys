@@ -401,7 +401,7 @@ for marker in (
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",
     "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap)",
-    "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(index, suggestions[index])",
+    "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(dictionaryRank, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0)",
     "mSoulKeysNextWordContext.contentEquals(currentContext)",
