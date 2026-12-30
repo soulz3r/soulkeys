@@ -327,7 +327,7 @@ final class SoulKeysModeLinePreviewView extends View {
                 SoulKeysModeLineSuggestionRenderer.draw(canvas, suggestionBounds,
                         component.value, preferences, colors, unit,
                         textScale / 100.0f * componentScale / 100.0f,
-                        typeface, text.getColor(), componentBold, false,
+                        typeface, text.getColor(), componentBold, -1,
                         "CMD".equals(display.componentText(
                                 SoulKeysModeLine.ComponentId.STATUS)));
             } else {

@@ -113,3 +113,23 @@ for marker in (
         "isValidColor(borderValue)"):
     if marker not in settings_mode_line:
         sys.exit("Suggestion styling control is missing: " + marker)
+
+pointer_tracker = (
+    base / "scripts/prepare_source/pointer_tracker.py"
+).read_text(encoding="utf-8")
+mode_line_renderer_source = (
+    base / "scripts/prepare_source/mode_line_renderer.py"
+).read_text(encoding="utf-8")
+mode_line_runtime = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "onKeyPressPosition(int primaryCode, int x, int y)",
+        "onKeyReleasePosition(int primaryCode)",
+        "onKeyPressPosition(",
+        "onKeyReleasePosition("):
+    if marker not in pointer_tracker:
+        sys.exit("Pointer tracking must report per-slot press, move and release: " + marker)
+if ("soulKeysModeLinePressedSuggestionIndex = -1" not in mode_line_renderer_source
+        or "key.soulKeysModeLinePressedSuggestionIndex," not in mode_line_runtime):
+    sys.exit("The live keyboard must render an independent pressed suggestion slot.")

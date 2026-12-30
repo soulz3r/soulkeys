@@ -26,7 +26,7 @@ final class SoulKeysModeLineSuggestionRenderer {
 
     static void draw(Canvas canvas, RectF bounds, String encoded,
             SharedPreferences preferences, int[] palette, float unit, float scale,
-            String typeface, int textColor, boolean bold, boolean pressed,
+            String typeface, int textColor, boolean bold, int pressedIndex,
             boolean commandMode) {
         if (canvas == null || bounds == null || preferences == null || palette == null
                 || palette.length < 6 || bounds.width() <= 0.0f || bounds.height() <= 0.0f) return;
@@ -78,15 +78,18 @@ final class SoulKeysModeLineSuggestionRenderer {
             float left = SoulKeysModeLineSuggestionSlots.slotLeft(
                     bounds.left, bounds.width(), gap, values, i);
             RectF button = scratch.button;
-            button.set(left, bounds.top + 0.5f * unit,
-                    left + buttonWidth, bounds.bottom - 0.5f * unit);
+            boolean slotPressed = pressedIndex == i;
+            float pressInset = slotPressed ? Math.max(0.5f, unit * 0.7f) : 0.0f;
+            button.set(left + pressInset, bounds.top + 0.5f * unit + pressInset * 0.35f,
+                    left + buttonWidth - pressInset,
+                    bounds.bottom - 0.5f * unit - pressInset * 0.35f);
             boolean primary = i == SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
             boolean underline = "underline".equals(shape);
             boolean outlineOnly = "outline".equals(shape) || "transparent".equals(fillMode);
             if (underline && populated) {
                 fill.reset();
                 fill.setAntiAlias(true);
-                fill.setColor(pressed ? palette[2] : borderColor);
+                fill.setColor(slotPressed ? palette[2] : borderColor);
                 fill.setAlpha(220 * opacity / 100);
                 RectF line = scratch.underline;
                 float lineHeight = primary ? Math.max(1.4f, unit * 1.5f)
@@ -101,7 +104,7 @@ final class SoulKeysModeLineSuggestionRenderer {
             if (!underline && !outlineOnly) {
                 fill.reset();
                 fill.setAntiAlias(true);
-                fill.setColor(pressed && populated ? palette[2] : fillColor);
+                fill.setColor(slotPressed ? palette[2] : fillColor);
                 fill.setAlpha((populated ? 255 : 255 * inactiveOpacity / 100) * opacity / 100);
                 if (radius <= 0.0f) canvas.drawRect(button, fill);
                 else canvas.drawRoundRect(button, radius, radius, fill);
