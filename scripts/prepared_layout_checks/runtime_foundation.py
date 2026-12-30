@@ -223,8 +223,9 @@ third_party_assets = base / "app/src/main/assets/third-party"
 for license_file in ("EDITOR-LOGOS-NOTICE.txt", "MONKEYTYPE-GPL-3.0.txt", "VIM-LICENSE.txt"):
     if not (third_party_assets / license_file).is_file():
         sys.exit(f"Missing bundled editor logo license material: {license_file}")
-editor_adapter = source(
-    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
+editor_adapter = read_prepared_source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java",
+    "guarded editor adapter",
 )
 for operation in (
     "connection.getExtractedText(request, 0)",
