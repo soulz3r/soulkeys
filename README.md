@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. The active application exposes two editing modes: **Standard** and **Readline**. Readline is the default when no mode has been saved. Keyboard layouts and editing behaviour are independent: Standard QWERTY is a layout, while Standard and Readline determine how text commands are handled. The goal is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The active development branch and app version are `0.0.8.7`. The [0.0.8.6 GitHub pre-release](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6) is published with its APK and `SHA256SUMS`. The active application exposes Standard and Readline only; the previous Emacs and Vim implementations remain preserved but disabled. Version 0.0.8.7 is the mode-line component foundation: a dedicated seventh row, immutable component state, responsive rendering, and a right-aligned globe control. The spacebar remains a normal typing key. See the [0.0.8.7 development plan](docs/0.0.8.7-PLAN.md). This is not the 0.1.0 feature-complete release.
+> **Development status:** Active development is on `0.0.9-suggestions` with app version `0.0.9` (unreleased); the latest published pre-release is [v0.0.8.9](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.9). The app currently exposes Standard and Readline; Emacs and Vim remain preserved but disabled. The 0.0.9 milestone adds three clickable suggestion buttons inside the existing center Suggestions component, backed by Hacker's Keyboard word and bigram prediction plus contextual editor-command hints. Local FreeBSD build and physical-device acceptance are still required. This is not the 0.1.0 feature-complete release.
 
 ## Current state
 
@@ -18,7 +18,8 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
 | Standard QWERTY keyboard layout | Implemented and device-accepted in 0.0.8.6; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.10 |
-| Configurable mode-line components | Planned for 0.0.8.8 |
+| Configurable mode-line components | Implemented baseline; 0.0.9 adds three center suggestion buttons, with local/device acceptance pending |
+| Three-button word and command suggestions | Implemented on `0.0.9-suggestions`; local build and physical-device acceptance pending |
 | Saved character favorites and custom character sets | Planned for 0.0.8.10 |
 
 The Readline command set is a documented SoulKeys editing profile, not a claim of complete desktop GNU Readline compatibility. Its Settings guide derives bindings from the runtime map and provides explanations and replayable demonstrations. Host-JVM tests check edit plans against resulting text and cursor positions, while prepared-source checks audit built-in bindings against runtime executor branches. Android editors expose different capabilities through <code>InputConnection</code>, so search, full-buffer navigation and undo still depend on the host editor.
