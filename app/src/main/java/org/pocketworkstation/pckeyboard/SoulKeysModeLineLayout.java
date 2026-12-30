@@ -160,14 +160,15 @@ public final class SoulKeysModeLineLayout {
         int startX = (viewportWidthPx - rowWidth) / 2;
         ArrayList<Entry> entries = new ArrayList<Entry>();
         append(entries, left, startX, gap);
-        int centerX = startX + (rowWidth - rightInset - center.width) / 2;
-        if (!center.ids.isEmpty()) {
-            int sideInset = Math.max(left.width, right.width);
-            if (sideInset > 0) sideInset += gap;
-            if (config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT) {
-                centerX = startX + sideInset;
+        int centerLaneStart = startX + left.width + gap;
+        int centerLaneWidth = Math.max(0,
+                rowWidth - rightInset - left.width - right.width - 2 * gap);
+        int centerX = centerLaneStart;
+        if (!center.ids.isEmpty() && center.width < centerLaneWidth) {
+            if (config.alignment() == SoulKeysModeLineConfig.ALIGN_CENTER) {
+                centerX += (centerLaneWidth - center.width) / 2;
             } else if (config.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT) {
-                centerX = startX + rowWidth - rightInset - sideInset - center.width;
+                centerX += centerLaneWidth - center.width;
             }
         }
         append(entries, center, centerX, gap);
