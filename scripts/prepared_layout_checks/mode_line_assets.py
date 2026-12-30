@@ -125,7 +125,7 @@ if ("SharedPreferences" not in mode_line_preference_reader
         or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in mode_line_preference_reader
         or "SoulKeysModeLine.ComponentId.POSITION, true" not in mode_line_preference_reader
         or 'RIGHT_POSITION_FORMAT_KEY, "line-column"' not in mode_line_preference_reader
-        or "CONFIG_VERSION = 4" not in mode_line_config):
+        or "CONFIG_VERSION = 5" not in mode_line_config):
     sys.exit("The platform adapter must load saved center alignment.")
 mode_line_host_test = source(
     "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
