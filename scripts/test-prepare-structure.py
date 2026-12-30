@@ -110,8 +110,8 @@ if line_count(ROOT / "scripts/soulkeys_motion.py") > 320:
 if not TEMPLATE_DIR.is_dir():
     fail("the ordered editor-mode Java template directory is missing")
 fragments = sorted(TEMPLATE_DIR.glob("*.javafrag"))
-if len(fragments) != 45:
-    fail(f"expected 45 ordered Java fragments, found {len(fragments)}")
+if len(fragments) != 46:
+    fail(f"expected 46 ordered Java fragments, found {len(fragments)}")
 fragment_names = {path.name for path in fragments}
 for number in range(1, 36):
     prefix = f"{number:02d}_"
@@ -123,6 +123,7 @@ for suffix in (
     "22c_editor_word_operations.javafrag",
     "22d_editor_buffer_operations.javafrag",
     "22e_editor_region_operations.javafrag",
+    "22f_safe_editor_dispatch.javafrag",
     "36_handle_soul_keys_vim_command.javafrag",
     "37_schedule_soul_keys_vim_prefix_expiry.javafrag",
     "38_handle_soul_keys_vim_text.javafrag",
