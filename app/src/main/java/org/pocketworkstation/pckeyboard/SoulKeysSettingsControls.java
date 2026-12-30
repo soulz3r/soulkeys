@@ -218,9 +218,9 @@ final class SoulKeysSettingsControls {
     void addResetButton(LinearLayout root, String page) {
         Button reset = host.action("Reset section to defaults", false, view -> {
             SharedPreferences.Editor editor = host.prefs.edit();
-            if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
+            if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page))
                 SoulKeysSettingsModeLineReset.reset(host.prefs);
-            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)) {
+            else if (SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)) {
                 editor.remove("soulkeys_theme")
                         .remove("soulkeys_custom_palette")
                         .remove("soulkeys_key_radius")
