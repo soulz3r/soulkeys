@@ -3,6 +3,8 @@
 from .common import *
 
 template_root = base / "scripts/prepare_source/templates/editor_mode"
+pipeline = (base / "scripts/prepare_source/editor_mode_pipeline.py").read_text(
+    encoding="utf-8")
 
 
 adapter_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
@@ -213,8 +215,6 @@ if ("connection.performPrivateCommand(" not in practice
         or "catch (RuntimeException ignored)" not in practice):
     sys.exit("Optional guide-practice callbacks must not interrupt text input.")
 
-pipeline = (base / "scripts/prepare_source/editor_mode_pipeline.py").read_text(
-    encoding="utf-8")
 if 'soft_release_new = """' not in pipeline:
     sys.exit("Key release must define a replacement callback.")
 release_block = pipeline.split('soft_release_new = """', 1)[1].split('"""', 1)[0]
