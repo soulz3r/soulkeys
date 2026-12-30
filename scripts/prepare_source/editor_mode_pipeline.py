@@ -207,7 +207,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     text = text.replace(stale_candidate_anchor, """            clearSoulKeysModeLineWordSuggestions();
             mComposing.setLength(0);
             mPredicting = false;
-            postUpdateSuggestions();")
+            postUpdateSuggestions();""")
 
     soft_press_anchor = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
