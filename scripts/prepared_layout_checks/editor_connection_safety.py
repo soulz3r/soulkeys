@@ -103,6 +103,20 @@ for marker in (
     if marker not in profile_migration_tests:
         sys.exit("Saved mode-line profile migration lacks a regression test: " + marker)
 
+for method in ("public boolean supportsUndo()", "public boolean supportsRedo()"):
+    offset = adapter.find(method)
+    if offset < 0 or "catch (RuntimeException ignored)" not in adapter[offset:offset + 500]:
+        sys.exit("Optional undo/redo metadata must fail closed when host extras are malformed: " + method)
+
+vim_adapter = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysVimAndroidEditor.java"
+).read_text(encoding="utf-8")
+if ("private IBinder optionalExtraBinder(String key)" not in vim_adapter
+        or "catch (RuntimeException ignored)" not in vim_adapter
+        or "return optionalExtraBinder(key);" in vim_adapter
+        or "editorInfo.extras.getBinder(" not in vim_adapter):
+    sys.exit("Optional Vim bridge extras must use a non-recursive guarded binder lookup.")
+
 safe_templates = (
     "02_apply_soul_keys_edit.javafrag",
     "04_get_soul_keys_cursor_offset.javafrag",
@@ -213,6 +227,17 @@ if "releasedKeyboard == null" not in release_callback:
 if ("if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in cancel_callback
         or "clearSoulKeysModeLineSuggestionPresses();" not in cancel_callback):
     sys.exit("Touch cancellation must clear suggestion press state and tolerate an unavailable keyboard switcher.")
+
+for marker in (
+        "if (mKeyboardSwitcher != null) mKeyboardSwitcher.onKey(primaryCode);",
+        "if (mKeyboardSwitcher != null) mKeyboardSwitcher.setCtrlIndicator(val);",
+        "if (mKeyboardSwitcher != null) mKeyboardSwitcher.setAltIndicator(val);"):
+    if marker not in pipeline:
+        sys.exit("Text-backed input and modifier updates must tolerate keyboard teardown: " + marker)
+on_key_callback = pipeline[pipeline.find("onkey_body_new = "):]
+if ("activeInputView = mKeyboardSwitcher == null" not in on_key_callback
+        or "if (activeInputView == null || activeInputView.getKeyboard() == null)" not in on_key_callback):
+    sys.exit("Normal key dispatch must reject detached keyboard views.")
 
 on_key_start = pipeline.find("    onkey_body_new = ")
 if on_key_start < 0:
