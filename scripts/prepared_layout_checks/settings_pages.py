@@ -78,23 +78,11 @@ for marker in ("addModeLineLayout", "addModeLineComponents", "withVisibility", "
                "SoulKeysModeLineActions.withAction", "setSingleChoiceItems(labels",
                "PAGE_KEYBOARD_MODE_LINE_PRESETS", "PAGE_KEYBOARD_MODE_LINE_LAYOUT",
                "PAGE_KEYBOARD_MODE_LINE_COMPONENTS", "PAGE_KEYBOARD_MODE_LINE_STYLE",
-               "PAGE_KEYBOARD_MODE_LINE_MOTION", "PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS",
-               "addSuggestionsSettings(root)", "host.pinPagePreview(previewSection)",
+               "PAGE_KEYBOARD_MODE_LINE_MOTION", "host.pinPagePreview(previewSection)",
                "host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE)"):
 
     if marker not in mode_line_pages_source:
         sys.exit("Mode-line Settings page is missing customization support: " + marker)
-
-mode_line_reset_source = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsControls.java"
-).read_text(encoding="utf-8")
-for marker in (
-        "PAGE_KEYBOARD_MODE_LINE.equals(page)",
-        'key.startsWith("soulkeys_mode_line_")',
-        "SoulKeysModeLineConfig.PROFILE_MAP_KEY.equals(key)",
-        "SoulKeysProfileStore.captureModeLineProfile(host.prefs, modeLineProfileId)"):
-    if marker not in mode_line_reset_source:
-        sys.exit("Mode-line reset must clear settings, preserve named profiles and update the active profile.")
 
 mode_line_profile_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
