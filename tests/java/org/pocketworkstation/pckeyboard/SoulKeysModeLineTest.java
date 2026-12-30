@@ -35,6 +35,28 @@ final class SoulKeysModeLineTest {
         check(encoded.chars().filter(value ->
                         value == SoulKeysModeLineSuggestionSlots.SEPARATOR).count() == 2,
                 "suggestion encoding always has exactly three slots");
+        float panelLeft = 10.0f;
+        float panelWidth = 300.0f;
+        float panelGap = 4.0f;
+        float innerWidth = SoulKeysModeLineSuggestionSlots.slotWidth(panelWidth, panelGap);
+        float firstLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
+                panelLeft, panelWidth, panelGap, 0);
+        float secondLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
+                panelLeft, panelWidth, panelGap, 1);
+        float thirdLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
+                panelLeft, panelWidth, panelGap, 2);
+        check(innerWidth > 0.0f && firstLeft == panelLeft
+                        && Math.abs((secondLeft - firstLeft) - innerWidth - panelGap) < 0.001f
+                        && Math.abs((thirdLeft - secondLeft) - innerWidth - panelGap) < 0.001f
+                        && Math.abs(thirdLeft + innerWidth - (panelLeft + panelWidth)) < 0.001f,
+                "one full-width suggestion panel contains three equal buttons spanning its entire width");
+        check(SoulKeysModeLineSuggestionSlots.hitIndex(
+                        firstLeft + innerWidth / 2.0f, panelLeft, panelWidth, panelGap) == 0
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(
+                        secondLeft + innerWidth / 2.0f, panelLeft, panelWidth, panelGap) == 1
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(
+                        thirdLeft + innerWidth / 2.0f, panelLeft, panelWidth, panelGap) == 2,
+                "each rendered inner button has its own matching touch target");
         check(SoulKeysModeLineSuggestionSlots.hitIndex(12.0f, 10.0f, 100.0f, 4.0f) == 0
                         && SoulKeysModeLineSuggestionSlots.hitIndex(55.0f, 10.0f, 100.0f, 4.0f) == 1
                         && SoulKeysModeLineSuggestionSlots.hitIndex(90.0f, 10.0f, 100.0f, 4.0f) == 2,
@@ -81,8 +103,8 @@ final class SoulKeysModeLineTest {
                 words, config, 360, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry wordButtons =
                 wordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(wordButtons != null && wordButtons.width >= 96 && wordButtons.width <= 144,
-                "three word buttons retain useful, compact touch widths in a 360 dp row");
+        check(wordButtons != null && wordButtons.width >= 96,
+                "the unified three-button suggestion panel retains its minimum touch width");
         check(!config.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
                         && !config.withVisibility(
                                 SoulKeysModeLine.ComponentId.LAYOUT, true).isVisible(
@@ -95,9 +117,22 @@ final class SoulKeysModeLineTest {
                 words, config, 480, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry wideWordButtons =
                 wideWordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(wideWordButtons != null && wideWordButtons.width > wordButtons.width
-                        && wideWordButtons.width <= 168,
-                "suggestion buttons expand only into the compact center lane on wider keyboards");
+        check(wideWordButtons != null && wideWordButtons.width > wordButtons.width,
+                "the suggestion panel expands with all available horizontal space on wider keyboards");
+        check(wordButtons.x == wordLayout.startX + wordLayout.leftWidth + wordLayout.gap
+                        && wordButtons.x + wordButtons.width + wordLayout.gap
+                                == wordLayout.startX + wordLayout.rowWidth - wordLayout.rightWidth,
+                "the single suggestion panel occupies the entire lane between the anchored sides");
+        check(wordLayout.centerWidth == wordButtons.width,
+                "the center is one Suggestions panel, not three separate mode-line components");
+        int suggestionPanelCount = 0;
+        for (SoulKeysModeLineLayout.Entry entry : wordLayout.entries()) {
+            if (entry.componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                suggestionPanelCount++;
+            }
+        }
+        check(suggestionPanelCount == 1,
+                "the keyboard creates one Suggestions panel containing three inner buttons");
         check(wordButtons.x + wordButtons.width / 2 == 180,
                 "the three suggestion buttons sit on the true center of the mode-line");
 
@@ -110,8 +145,8 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineLayout.Entry commandButtons =
                 commandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(commandButtons != null && commandButtons.width >= 96
-                        && commandLayout.find(SoulKeysModeLine.ComponentId.PREFIX) != null,
-                "pending command hints keep their three-button strip and prefix when space permits");
+                        && commandLayout.find(SoulKeysModeLine.ComponentId.PREFIX) == null,
+                "pending command hints occupy the single full-width Suggestions panel");
 
         SoulKeysModeLineLayout.Result denseCommandLayout = SoulKeysModeLineLayout.arrange(
                 commands, config, 360, 1.0f, 100, 4);
@@ -126,9 +161,15 @@ final class SoulKeysModeLineTest {
                 denseCommandLayout.find(SoulKeysModeLine.ComponentId.PREFIX);
         SoulKeysModeLineLayout.Entry denseLanguage =
                 denseCommandLayout.find(SoulKeysModeLine.ComponentId.LANGUAGE);
-        check(densePrefix == null
-                        || densePrefix.x + densePrefix.width <= denseLanguage.x,
-                "the centered suggestion lane never collides with the anchored right panel");
+        check(densePrefix == null && denseLanguage != null,
+                "a populated Suggestions panel replaces separate center labels");
+        check(denseCommandLayout.centerWidth == denseCommandLayout.rowWidth
+                        - denseCommandLayout.leftWidth - denseCommandLayout.rightWidth
+                        - 2 * denseCommandLayout.gap,
+                "the Suggestions-containing center region fills every pixel between fixed side regions");
+        check(denseButtons.x == denseCommandLayout.startX
+                        + denseCommandLayout.leftWidth + denseCommandLayout.gap,
+                "the suggestion panel starts immediately after the anchored left region");
         SoulKeysModeLineLayout.Result wideCommandLayout = SoulKeysModeLineLayout.arrange(
                 commands, config, 640, 1.0f, 100, 4);
         SoulKeysModeLineLayout.Entry wideButtons =

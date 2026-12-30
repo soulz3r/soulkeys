@@ -72,9 +72,9 @@ public final class SoulKeysModeLineLayout {
     }
 
     /**
-     * Anchors Left and Right to the row edges. Center occupies a symmetric safe lane
-     * between them and can align to that lane's left, midpoint or right edge.
-     * Overflow is deterministic and never evicts the pinned language control.
+     * Anchors Left and Right to the row edges. When suggestions are present, the
+     * Center becomes one panel filling the exact lane between those anchored groups.
+     * The panel renderer and touch handler divide that single key into three buttons.
      */
     public static Result arrange(
             SoulKeysModeLine.Display display,
@@ -125,6 +125,8 @@ public final class SoulKeysModeLineLayout {
                         - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
         trimCenterToBudget(center, centerBudgetForAnchors, density, gap);
 
+        boolean fillSuggestionPanel = false;
+        int suggestionPanelOffset = 0;
         if (center.ids.isEmpty()) {
             fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
         } else {
@@ -138,19 +140,23 @@ public final class SoulKeysModeLineLayout {
                     preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(
                     preferredWidth(right.ids, density, rightGap), sideLimit);
-            // Keep both side groups compact and edge-anchored. The center uses
-            // a symmetric safe lane based on the wider side group.
+            // The outer groups keep their natural widths and stay pinned to
+            // their respective edges. The Center gets everything between them.
             allocate(left, leftBudget, density, gap);
             allocate(right, rightBudget, density, rightGap);
-            int actualSideMaximum = Math.max(left.width, right.width);
-            int centerLaneWidth = Math.max(0,
-                    rowWidth - rightInset - 2 * (actualSideMaximum + gap));
+            int leftCenterGap = left.ids.isEmpty() ? 0 : gap;
+            int centerRightGap = right.ids.isEmpty() ? 0 : gap;
+            int centerLaneStart = left.width + leftCenterGap;
+            int centerLaneWidth = Math.max(0, rowWidth - rightInset
+                    - left.width - right.width - leftCenterGap - centerRightGap);
             trimCenterToBudget(center, centerLaneWidth, density, gap);
-            int centerAllocatedWidth = containsSuggestions(center)
+            fillSuggestionPanel = containsSuggestions(center);
+            int centerAllocatedWidth = fillSuggestionPanel
                     ? centerLaneWidth
                     : Math.min(centerLaneWidth,
                             preferredWidth(center.ids, density, gap));
-            allocate(center, centerAllocatedWidth, density, gap);
+            allocate(center, centerAllocatedWidth, density, gap, fillSuggestionPanel);
+            suggestionPanelOffset = centerLaneStart;
             if (center.ids.isEmpty()) {
                 fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
             }
@@ -160,7 +166,9 @@ public final class SoulKeysModeLineLayout {
         ArrayList<Entry> entries = new ArrayList<Entry>();
         append(entries, left, startX, gap);
         int centerX = startX + (rowWidth - rightInset - center.width) / 2;
-        if (!center.ids.isEmpty()) {
+        if (fillSuggestionPanel) {
+            centerX = startX + suggestionPanelOffset;
+        } else if (!center.ids.isEmpty()) {
             int sideInset = Math.max(left.width, right.width);
             if (sideInset > 0) sideInset += gap;
             if (config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT) {
@@ -184,7 +192,13 @@ public final class SoulKeysModeLineLayout {
     private static Section collect(SoulKeysModeLine.Display display,
             SoulKeysModeLineConfig config, SoulKeysModeLineSections.Region region) {
         Section section = new Section(region);
+        boolean suggestionPanelActive = region == SoulKeysModeLineSections.Region.CENTER
+                && config.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                && hasValue(display, SoulKeysModeLine.ComponentId.SUGGESTIONS);
         for (SoulKeysModeLine.ComponentId id : config.sections().in(region)) {
+            if (suggestionPanelActive && id != SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                continue;
+            }
             if (id == SoulKeysModeLine.ComponentId.LANGUAGE
                     || (config.isVisible(id) && hasValue(display, id))) {
                 section.ids.add(id);
@@ -296,13 +310,21 @@ public final class SoulKeysModeLineLayout {
     }
 
     private static void allocate(Section section, int budget, float density, int gap) {
+        allocate(section, budget, density, gap, false);
+    }
+
+    /** Allows the suggestion panel, and only that panel, to consume the full lane. */
+    private static void allocate(Section section, int budget,
+            float density, int gap, boolean fillAvailable) {
         int count = section.ids.size();
         section.widths = new int[count];
         section.width = 0;
         if (count == 0) return;
         int minimumTotal = minimumWidth(section.ids, density, gap);
-        int available = Math.max(minimumTotal,
-                Math.min(budget, preferredWidth(section.ids, density, gap)));
+        int available = fillAvailable
+                ? Math.max(minimumTotal, budget)
+                : Math.max(minimumTotal,
+                        Math.min(budget, preferredWidth(section.ids, density, gap)));
         int extra = Math.max(0, available - minimumTotal);
         int weightTotal = 0;
         int[] minimums = new int[count];

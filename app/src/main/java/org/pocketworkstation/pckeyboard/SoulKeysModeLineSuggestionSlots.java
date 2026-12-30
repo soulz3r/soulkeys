@@ -36,14 +36,27 @@ public final class SoulKeysModeLineSuggestionSlots {
         return values;
     }
 
+    /** Width of each equal inner button after accounting for the two panel gaps. */
+    public static float slotWidth(float panelWidth, float gap) {
+        if (panelWidth <= 0.0f || gap < 0.0f) return 0.0f;
+        return (panelWidth - gap * (SLOT_COUNT - 1)) / SLOT_COUNT;
+    }
+
+    /** Left edge of an inner button, shared by drawing and hit testing. */
+    public static float slotLeft(float panelLeft, float panelWidth, float gap, int index) {
+        if (index < 0 || index >= SLOT_COUNT) return panelLeft;
+        float width = slotWidth(panelWidth, gap);
+        return panelLeft + index * (width + gap);
+    }
+
     /** Returns the active slot under x, or -1 for outer padding, gaps or invalid geometry. */
     public static int hitIndex(float x, float left, float width, float gap) {
         if (width <= 0.0f || gap < 0.0f || x < left || x >= left + width) return -1;
-        float slotWidth = (width - gap * (SLOT_COUNT - 1)) / SLOT_COUNT;
-        if (slotWidth <= 0.0f) return -1;
+        float buttonWidth = slotWidth(width, gap);
+        if (buttonWidth <= 0.0f) return -1;
         for (int i = 0; i < SLOT_COUNT; i++) {
-            float slotLeft = left + i * (slotWidth + gap);
-            if (x >= slotLeft && x < slotLeft + slotWidth) return i;
+            float buttonLeft = slotLeft(left, width, gap, i);
+            if (x >= buttonLeft && x < buttonLeft + buttonWidth) return i;
         }
         return -1;
     }

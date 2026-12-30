@@ -59,7 +59,8 @@ final class SoulKeysModeLineSuggestionRenderer {
             }
         }
         float gap = gapDp * unit;
-        float buttonWidth = (bounds.width() - gap * 2.0f) / 3.0f;
+        float buttonWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
+                bounds.width(), gap);
         if (buttonWidth <= 0.0f) return;
         float buttonHeight = bounds.height();
         float radius = Math.min(radiusDp * unit, buttonHeight * 0.5f);
@@ -71,7 +72,8 @@ final class SoulKeysModeLineSuggestionRenderer {
         Paint border = scratch.border;
         Paint label = scratch.label;
         for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++) {
-            float left = bounds.left + i * (buttonWidth + gap);
+            float left = SoulKeysModeLineSuggestionSlots.slotLeft(
+                    bounds.left, bounds.width(), gap, i);
             RectF button = scratch.button;
             button.set(left, bounds.top + 1.0f * unit,
                     left + buttonWidth, bounds.bottom - 1.0f * unit);

@@ -116,6 +116,9 @@ for marker in (
     "trimCenterToBudget(center, centerBudgetForAnchors",
     "trimCenterToBudget(center, centerLaneWidth",
     "containsSuggestions(center)",
+    "allocate(center, centerAllocatedWidth, density, gap, fillSuggestionPanel)",
+    "centerX = startX + suggestionPanelOffset",
+    "suggestionPanelActive && id != SoulKeysModeLine.ComponentId.SUGGESTIONS",
     "trimSideToBudget(left, sideLimit",
     "trimSideToBudget(right, sideLimit",
     "case SUGGESTIONS: return 96;",
@@ -136,7 +139,9 @@ mode_line_host_test = source(
 )
 if ("testRightPanelGeometry();" not in mode_line_host_test
         or "position.gap == 8" not in mode_line_host_test
-        or "narrow.rowWidth - 18" not in mode_line_host_test):
+        or "narrow.rowWidth - 18" not in mode_line_host_test
+        or "one Suggestions panel containing three inner buttons" not in mode_line_host_test
+        or "fills every pixel between fixed side regions" not in mode_line_host_test):
     sys.exit("Host tests must cover independent right-panel spacing and edge inset.")
 
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
@@ -195,6 +200,8 @@ for marker in (
     "postInvalidateOnAnimation()",
     "SoulKeysModeLinePresets.TEXT_SCALE_KEY",
     "drawSuggestions(",
+    "SoulKeysModeLineSuggestionSlots.slotWidth(",
+    "SoulKeysModeLineSuggestionSlots.slotLeft(",
     "drawGlobe(",
     "SoulKeysTheme.keyboardBackground(theme)",
     "segmentPath(segment, corner, isFirst, isLast,",
