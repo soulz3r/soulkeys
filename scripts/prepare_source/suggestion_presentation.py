@@ -44,9 +44,16 @@ def prepare_suggestion_presentation(java_dir: Path) -> None:
 
     suggestion_preference_anchor = """        updateKeyboardOptions();
         if (needReload) {"""
-    suggestion_preference_replacement = """        if (SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)) {
+    suggestion_preference_replacement = """        boolean suggestionPreferenceChanged =
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)
+                || SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY.equals(key)
+                || key.startsWith("soulkeys_mode_line_component_suggestions_");
+        if (SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)) {
             setCandidatesViewShown(isPredictionOn());
-            updateSoulKeysModeLine();
+        }
+        if (suggestionPreferenceChanged) {
+            updateSoulKeysModeLineWordSuggestions(
+                    mCandidateView == null ? null : mCandidateView.getSuggestions());
         }
         updateKeyboardOptions();
         if (needReload) {"""
