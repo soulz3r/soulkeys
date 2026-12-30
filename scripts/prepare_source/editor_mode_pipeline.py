@@ -336,6 +336,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysLayoutPressStartedAtMs = 0L;
             mSoulKeysLayoutPressReleasedAtMs = 0L;
         }
+        clearSoulKeysModeLineSuggestionPresses();
         updateSoulKeysModeLine();
         if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();
     }"""
