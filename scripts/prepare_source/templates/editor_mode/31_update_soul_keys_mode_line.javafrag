@@ -6,6 +6,7 @@
     }
 
     public void updateSoulKeysModeLine() {
+        if (mKeyboardSwitcher == null) return;
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return;
         Keyboard keyboard = view.getKeyboard();
