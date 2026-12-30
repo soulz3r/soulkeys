@@ -82,6 +82,17 @@ jobs:
             "build-tools;36.0.0" \
             "ndk;27.2.12479018"
 
+      - name: Configure stable CI test signing key
+        # This public development-only key keeps test APK signatures stable across CI runs.
+        # Release workflows must use their separate protected release signing key.
+        run: |
+          mkdir -p "$RUNNER_TEMP/soulkeys"
+          base64 --decode .github/keys/soulkeys-ci-test.p12.b64 > "$RUNNER_TEMP/soulkeys/soulkeys-ci-test.p12"
+          echo "SOULKEYS_KEYSTORE=$RUNNER_TEMP/soulkeys/soulkeys-ci-test.p12" >> "$GITHUB_ENV"
+          echo "SOULKEYS_KEY_ALIAS=soulkeys-ci" >> "$GITHUB_ENV"
+          echo "SOULKEYS_KEYSTORE_PASSWORD=soulkeys-ci-test" >> "$GITHUB_ENV"
+          echo "SOULKEYS_KEY_PASSWORD=soulkeys-ci-test" >> "$GITHUB_ENV"
+
       - name: Build debug-signed APK
         run: ./build.sh --no-serve
 
