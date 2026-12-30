@@ -83,6 +83,12 @@ final class SoulKeysModeLineTest {
                 wordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(wordButtons != null && wordButtons.width >= 96,
                 "three word buttons retain a useful minimum touch width in a 360 dp row");
+        SoulKeysModeLineLayout.Result wideWordLayout = SoulKeysModeLineLayout.arrange(
+                words, config, 480, 1.0f, 100, 0);
+        SoulKeysModeLineLayout.Entry wideWordButtons =
+                wideWordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        check(wideWordButtons != null && wideWordButtons.width > wordButtons.width,
+                "ordinary typing suggestions expand across wider keyboards");
 
         SoulKeysModeLine.Display commands = words
                 .with(SoulKeysModeLine.ComponentId.MODE, "R")
@@ -108,7 +114,7 @@ final class SoulKeysModeLineTest {
         check(denseSectionWidth == denseCommandLayout.rowWidth,
                 "left, center and right mode-line sections expand to fill the available row");
         SoulKeysModeLineLayout.Result wideCommandLayout = SoulKeysModeLineLayout.arrange(
-                commands, config, 480, 1.0f, 100, 4);
+                commands, config, 640, 1.0f, 100, 4);
         SoulKeysModeLineLayout.Entry wideButtons =
                 wideCommandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(wideButtons != null && wideButtons.width > denseButtons.width,
