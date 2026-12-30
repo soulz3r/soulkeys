@@ -1,3 +1,9 @@
+## 2026-12-30 — Align renderer cursor-format source guard
+
+- The next prepared-source run passed foundation/JVM but caught a second stale guard that still expected the renderer to default to `column-only`.
+- Updated it to require the restored `line-column` default. Optional `column-only` formatting remains available as a user-selected setting.
+- This updates validation only; no additional runtime behavior changed. Device and FreeBSD tests remain pending.
+
 ## 2026-12-30 — Align prepared-source guard with appearance migration
 
 - The latest workflow passed the host-JVM suite, then found the prepared-source guard still hard-coded `CONFIG_VERSION = 4` after the appearance restoration migration advanced it to 5.
