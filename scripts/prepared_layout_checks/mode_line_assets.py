@@ -196,7 +196,6 @@ for marker in (
     "postInvalidateOnAnimation()",
     "SoulKeysModeLinePresets.TEXT_SCALE_KEY",
     "drawSuggestions(",
-    "SoulKeysModeLineSuggestionSlots.slot",
     "drawGlobe(",
     "SoulKeysTheme.keyboardBackground(theme)",
     "segmentPath(segment, corner, isFirst, isLast,",
@@ -385,6 +384,7 @@ for marker in (
     'componentKey(component, "borderColorValue")',
     'componentKey(component, "inactiveOpacity")',
     "for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++)",
+    "SoulKeysModeLineSuggestionSlots.slot",
 ):
     if marker not in suggestion_renderer:
         sys.exit("Shared suggestion-button renderer is missing: " + marker)
