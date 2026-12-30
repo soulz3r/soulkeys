@@ -12,11 +12,12 @@
   "current_task_id": "0.0.9-contextual-suggestions",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Run bash scripts/test-local.sh on the user's FreeBSD machine from the latest 0.0.9-suggestions branch head, then install the exact resulting build/soulkeys-0.0.9.apk on the Realme C71 and complete typing, sentence-boundary, suggestion acceptance/learning, command hint, privacy, profile/backup, orientation and TalkBack checks. The latest source changes include duplicate suggestion-press accessor removal and a fix ensuring the press-time display snapshot is captured before key dispatch. Record actual outcomes. Do not tag, publish, merge or modify main/original 0.0.9.",
-  "last_checkpoint_at": "2026-12-30T21:09:00+06:00",
+  "next_action": "Check Source/JVM run 52779881167 after the suggestion-press guard correction, then rerun bash scripts/test-local.sh on FreeBSD from the latest branch head and test the resulting exact APK on the Realme C71. Acceptance must cover live dictionary predictions, next-word/bigram behavior and learning, suggestion taps, command hints, privacy suppression, settings/profile/backup persistence, orientation, TalkBack and touch cancellation. Do not tag, publish, merge or modify main/original 0.0.9.",
+  "last_checkpoint_at": "2026-12-30T21:15:00+06:00",
   "session_continuation_required": true,
   "limitations": [
-    "Previous GitHub Source/JVM and Android debug APK validation passed at commit cd66b24db62e72efbabdec94299b963acb8e1dbc (run 52776225987); it predates the latest suggestion press lifecycle changes.",
+    "Source/JVM run 52778368982 on the preceding branch head passed host foundation/JVM tests but failed a prepared-source regression assertion that still expected the old two-argument suggestion press update. The guard was corrected to match the new display-snapshot argument.",
+    "Source/JVM run 52779881167 was observed in progress on commit 5b2792a48a4ad875859714919b418901bfa856d1; its outcome has not yet been established.",
     "No local FreeBSD bash scripts/test-local.sh build has been performed from this source connection.",
     "No physical Android device installation or acceptance has been performed from this source connection.",
     "Do not modify main, merge branches, create or alter tags, publish releases, or raise public version above the 0.1.0 ceiling."
