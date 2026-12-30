@@ -114,7 +114,9 @@ vim_adapter = (
 if ("private IBinder optionalExtraBinder(String key)" not in vim_adapter
         or "catch (RuntimeException ignored)" not in vim_adapter
         or "return optionalExtraBinder(key);" in vim_adapter
-        or "editorInfo.extras.getBinder(" not in vim_adapter):
+        or vim_adapter.count("editorInfo.extras.getBinder(") != 1
+        or "optionalExtraBinder(SoulKeysVimViewportBridge.EXTRA_KEY)" not in vim_adapter
+        or "optionalExtraBinder(SoulKeysVimSemanticBridge.EXTRA_KEY)" not in vim_adapter):
     sys.exit("Optional Vim bridge extras must use a non-recursive guarded binder lookup.")
 
 safe_templates = (
