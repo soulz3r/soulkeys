@@ -513,7 +513,7 @@ final class SoulKeysModeLineTest {
                 "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
         SoulKeysModeLinePresets.Preset neovim = SoulKeysModeLinePresets.find("neovim");
         check(neovim != null && neovim.minimal
-                        && "mode,status,layout,prefix,search,selection,suggestions,position,language"
+                        && "mode,status,prefix,search,selection,suggestions,language"
                                 .equals(neovim.visible)
                         && "theme".equals(neovim.palette)
                         && "square".equals(neovim.shape)
@@ -522,7 +522,7 @@ final class SoulKeysModeLineTest {
                         && "none".equals(neovim.animation)
                         && neovim.gap == 0 && neovim.radius == 0
                         && neovim.opacity == 100,
-                "Neovim preset is a minimal theme-matched line with mode, layout, context and cursor state");
+                "Neovim preset is a minimal theme-matched line with mode, context and language only");
         SoulKeysModeLinePresets.Preset lualine = SoulKeysModeLinePresets.find("lualine");
         SoulKeysModeLinePresets.Preset cursorline = SoulKeysModeLinePresets.find("cursorline");
         check(lualine != null && lualine.minimal
