@@ -1,0 +1,56 @@
+package org.pocketworkstation.pckeyboard;
+
+/** Stable three-slot encoding and hit geometry shared by rendering and touch dispatch. */
+public final class SoulKeysModeLineSuggestionSlots {
+    public static final int SLOT_COUNT = 3;
+    public static final char SEPARATOR = '\u001f';
+
+    private SoulKeysModeLineSuggestionSlots() {
+    }
+
+    /** Always returns exactly three slots, including intentionally empty slots. */
+    public static String encode(String[] values) {
+        StringBuilder encoded = new StringBuilder();
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (i > 0) encoded.append(SEPARATOR);
+            if (values != null && i < values.length && values[i] != null) {
+                String value = values[i].trim();
+                encoded.append(value.replace(String.valueOf(SEPARATOR), " "));
+            }
+        }
+        return encoded.toString();
+    }
+
+    /** Decodes malformed or legacy values safely into the fixed three-slot model. */
+    public static String[] decode(String encoded) {
+        String[] values = new String[SLOT_COUNT];
+        if (encoded == null || encoded.isEmpty()) return values;
+        int slot = 0;
+        int start = 0;
+        for (int i = 0; i <= encoded.length() && slot < SLOT_COUNT; i++) {
+            if (i == encoded.length() || encoded.charAt(i) == SEPARATOR) {
+                values[slot++] = encoded.substring(start, i);
+                start = i + 1;
+            }
+        }
+        return values;
+    }
+
+    /** Returns the active slot under x, or -1 for outer padding, gaps or invalid geometry. */
+    public static int hitIndex(float x, float left, float width, float gap) {
+        if (width <= 0.0f || gap < 0.0f || x < left || x >= left + width) return -1;
+        float slotWidth = (width - gap * (SLOT_COUNT - 1)) / SLOT_COUNT;
+        if (slotWidth <= 0.0f) return -1;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            float slotLeft = left + i * (slotWidth + gap);
+            if (x >= slotLeft && x < slotLeft + slotWidth) return i;
+        }
+        return -1;
+    }
+
+    public static boolean isPopulated(String[] values, int index) {
+        return values != null && index >= 0 && index < SLOT_COUNT
+                && index < values.length && values[index] != null
+                && !values[index].trim().isEmpty();
+    }
+}
