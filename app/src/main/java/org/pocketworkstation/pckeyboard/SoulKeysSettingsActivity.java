@@ -63,6 +63,7 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_KEYBOARD_MODE_LINE_COMPONENTS = "keyboard_mode_line_components";
      static final String PAGE_KEYBOARD_MODE_LINE_STYLE = "keyboard_mode_line_style";
      static final String PAGE_KEYBOARD_MODE_LINE_MOTION = "keyboard_mode_line_motion";
+     static final String PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS = "keyboard_mode_line_suggestions";
      static final String PAGE_KEYBOARD_BINDINGS = "keyboard_bindings";
      static final String PAGE_KEYBOARD_SIZE = "keyboard_size";
      static final String PAGE_KEYBOARD_REPEAT = "keyboard_repeat";
@@ -89,7 +90,8 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)
                 || PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)
                 || PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)
-                || PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page);
+                || PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page);
     }
 
      static final int REQUEST_EXPORT_SETTINGS = 7301;
