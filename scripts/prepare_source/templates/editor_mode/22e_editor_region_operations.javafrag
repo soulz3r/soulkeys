@@ -1,6 +1,8 @@
     private Boolean handleSoulKeysEditorRegionCommand(
             InputConnection ic, String command, int argument, boolean hasNumericArgument,
             boolean textRestricted, String before, String after) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         if ("upcase-region".equals(command) || "downcase-region".equals(command)) {
             return handleSoulKeysRegionCase(
                     ic, "upcase-region".equals(command));
@@ -41,7 +43,7 @@
             if (start < end) {
                 int anchor = "mark-paragraph".equals(command) ? start : point;
                 mSoulKeysMark = extracted.startOffset + anchor;
-                ic.setSelection(extracted.startOffset + anchor, extracted.startOffset + end);
+                adapter.setSelectionForEditing(extracted.startOffset + anchor, extracted.startOffset + end);
             }
             return Boolean.TRUE;
         }
