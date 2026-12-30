@@ -136,7 +136,7 @@ if (next_words_offset < 0
         or "catch (RuntimeException ignored)" not in suggestions[next_words_offset:next_words_offset + 350]):
     sys.exit("Dictionary next-word failures must not escape a typing callback.")
 if ("A dictionary learning failure must not block text acceptance." not in suggestions
-        or "if (!editorAdapter.mayReadText()) return;" not in suggestions):
+        or "if (connection == null || !editorAdapter.mayReadText()) return;" not in suggestions):
     sys.exit("Next-word acceptance must honor privacy and isolate optional learning failures.")
 
 practice = (template_root / "20_report_soul_keys_guide_practice_command.javafrag").read_text(
