@@ -485,7 +485,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return;
         }
         syncSoulKeysModifiers();
-        boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);
+        boolean soulKeysCommandHandled = safeHandleSoulKeysEditorCommand(primaryCode);
         mSoulKeysInputController.consumeLatchedModifiers();
         syncSoulKeysModifiers();
         if (soulKeysCommandHandled) {
