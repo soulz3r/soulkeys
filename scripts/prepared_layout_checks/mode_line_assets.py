@@ -106,7 +106,7 @@ if ("config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT" not in mode_line_l
     sys.exit("Center must support independent left, center and right alignment.")
 for marker in (
     "config.sections().in(region)",
-    "centerX = startX + (rowWidth - center.width) / 2",
+    "centerX = startX + (rowWidth - rightInset - center.width) / 2",
     "append(entries, left, startX, gap)",
     "append(entries, right,",
     "rowWidth - right.width - rightInset, rightGap",
