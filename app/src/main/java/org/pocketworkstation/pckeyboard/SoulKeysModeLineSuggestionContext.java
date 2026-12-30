@@ -2,6 +2,8 @@ package org.pocketworkstation.pckeyboard;
 
 /** Extracts the completed word immediately before a cursor boundary. */
 final class SoulKeysModeLineSuggestionContext {
+    static final int MAX_CONTEXT_CHARACTERS = 256;
+
     private SoulKeysModeLineSuggestionContext() {
     }
 
@@ -22,7 +24,8 @@ final class SoulKeysModeLineSuggestionContext {
         while (start > 0 && !isSeparator(beforeCursor.charAt(start - 1), wordSeparators)) {
             start--;
         }
-        if (start == end) return "";
+        if (start == end || (start == 0
+                && beforeCursor.length() >= MAX_CONTEXT_CHARACTERS)) return "";
         return beforeCursor.subSequence(start, end).toString();
     }
 
