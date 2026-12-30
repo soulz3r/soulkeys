@@ -112,8 +112,9 @@ for name in safe_templates:
     for call in unsafe_calls:
         if call in source:
             sys.exit(f"{name} bypasses the guarded editor adapter: {call}")
-    if "SoulKeysEditorAdapter adapter" not in source:
-        sys.exit(f"{name} must create the guarded editor adapter.")
+    if ("SoulKeysEditorAdapter adapter" not in source
+            and "SoulKeysEditorAdapter editorAdapter" not in source):
+        sys.exit(f"{name} must use the guarded editor adapter.")
 
 suggestions = (template_root / "30_is_soul_keys_language_control_hit.javafrag").read_text(
     encoding="utf-8")
