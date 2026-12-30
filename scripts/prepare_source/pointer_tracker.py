@@ -42,6 +42,8 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
         tracker_class_anchor + """
     public interface OnRepeatKeyListener {
         void onKeyRepeat(int primaryCode);
+        void onKeyPressPosition(int primaryCode, int x, int y);
+        void onKeyReleasePosition(int primaryCode);
     }
 """,
     )
@@ -68,6 +70,54 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
     if tracker_text.count(repeat_key_anchor) != 1:
         fail("Could not locate PointerTracker repeat dispatch")
     tracker_text = tracker_text.replace(repeat_key_anchor, repeat_key_replacement)
+    down_anchor = """        showKeyPreviewAndUpdateKey(keyIndex);
+    }"""
+    down_replacement = """        showKeyPreviewAndUpdateKey(keyIndex);
+        if (isValidKeyIndex(keyIndex) && mListener instanceof OnRepeatKeyListener) {
+            ((OnRepeatKeyListener) mListener).onKeyPressPosition(
+                    mKeys[keyIndex].getPrimaryCode(), x, y);
+        }
+    }"""
+    if tracker_text.count(down_anchor) != 1:
+        fail("Could not locate PointerTracker down-position callback")
+    tracker_text = tracker_text.replace(down_anchor, down_replacement)
+
+    move_anchor = """        showKeyPreviewAndUpdateKey(keyState.getKeyIndex());
+    }"""
+    move_replacement = """        showKeyPreviewAndUpdateKey(keyState.getKeyIndex());
+        if (mListener instanceof OnRepeatKeyListener) {
+            int activeKeyIndex = keyState.getKeyIndex();
+            if (isValidKeyIndex(activeKeyIndex)) {
+                ((OnRepeatKeyListener) mListener).onKeyPressPosition(
+                        mKeys[activeKeyIndex].getPrimaryCode(), x, y);
+            } else if (oldKey != null) {
+                ((OnRepeatKeyListener) mListener).onKeyReleasePosition(
+                        oldKey.getPrimaryCode());
+            }
+        }
+    }"""
+    if tracker_text.count(move_anchor) != 1:
+        fail("Could not locate PointerTracker move-position callback")
+    tracker_text = tracker_text.replace(move_anchor, move_replacement)
+
+    up_anchor = """        if (!mIsRepeatableKey) {
+            detectAndSendKey(keyIndex, x, y, eventTime);
+        }
+
+        if (isValidKeyIndex(keyIndex))"""
+    up_replacement = """        if (!mIsRepeatableKey) {
+            detectAndSendKey(keyIndex, x, y, eventTime);
+        }
+        if (mListener instanceof OnRepeatKeyListener) {
+            ((OnRepeatKeyListener) mListener).onKeyReleasePosition(
+                    isValidKeyIndex(keyIndex) ? mKeys[keyIndex].getPrimaryCode() : -1);
+        }
+
+        if (isValidKeyIndex(keyIndex))"""
+    if tracker_text.count(up_anchor) != 1:
+        fail("Could not locate PointerTracker release-position callback")
+    tracker_text = tracker_text.replace(up_anchor, up_replacement)
+
     cancel_anchor = """    public void onCancelEvent(int x, int y, long eventTime) {
         if (DEBUG)
             debugLog("onCancelEvt:", x, y);
@@ -89,6 +139,9 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
         int keyIndex = mKeyState.getKeyIndex();
         if (isValidKeyIndex(keyIndex))
            mProxy.invalidateKey(mKeys[keyIndex]);
+        if (mListener instanceof OnRepeatKeyListener) {
+            ((OnRepeatKeyListener) mListener).onKeyReleasePosition(-1);
+        }
         if (mListener != null) mListener.onCancel();
     }"""
     if tracker_text.count(cancel_anchor) != 1:

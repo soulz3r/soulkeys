@@ -198,3 +198,32 @@
                 preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
         return action.label;
     }
+
+    @Override
+    public void onKeyPressPosition(int primaryCode, int x, int y) {
+        SoulKeysModeLine.ComponentId component =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        int pressedIndex = component == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                ? getSoulKeysModeLineSuggestionIndex(x) : -1;
+        setSoulKeysModeLinePressedSuggestionIndex(pressedIndex);
+    }
+
+    @Override
+    public void onKeyReleasePosition(int primaryCode) {
+        setSoulKeysModeLinePressedSuggestionIndex(-1);
+    }
+
+    private void setSoulKeysModeLinePressedSuggestionIndex(int pressedIndex) {
+        if (mSoulKeysPressedSuggestionIndex == pressedIndex) return;
+        mSoulKeysPressedSuggestionIndex = pressedIndex;
+        if (mKeyboardSwitcher == null) return;
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null || view.getKeyboard() == null) return;
+        for (Keyboard.Key key : view.getKeyboard().getKeys()) {
+            if (key.soulKeysModeLineComponentId
+                    != SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    || key.width <= 0 || key.height <= 0) continue;
+            key.soulKeysModeLinePressedSuggestionIndex = pressedIndex;
+            view.invalidateKey(key);
+        }
+    }

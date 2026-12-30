@@ -41,6 +41,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private boolean mSoulKeysWordSuggestionIsNextWord;
     private String mSoulKeysNextWordContext = "";
     private String mSoulKeysWordSuggestionPrefix = "";
+    private int mSoulKeysPressedSuggestionIndex = -1;
 
     private long mSoulKeysGlobePressStartedAtMs = 0L;
     private boolean mSoulKeysLayoutPressArmed;
