@@ -555,4 +555,19 @@ def prepare_editor_modes(java_dir: Path) -> None:
         fail("Could not locate the existing LatinIME selection callback")
     text = text.replace(selection_tail, selection_update)
 
+    candidate_strip_anchor = """    private void setCandidatesViewShownInternal(boolean shown,
+            boolean needsInputViewShown) {"""
+    candidate_strip_new = """    private void setCandidatesViewShownInternal(boolean shown,
+            boolean needsInputViewShown) {
+        if (isSoulKeysModeLineSuggestionsEnabled()) {
+            // Keep CandidateView as the upstream selection-data store, but show
+            // suggestions only in the three mode-line buttons.
+            if (mCandidateViewContainer == null) onCreateCandidatesView();
+            super.setCandidatesViewShown(false);
+            return;
+        }"""
+    if text.count(candidate_strip_anchor) != 1:
+        fail("Could not locate the upstream candidate-strip visibility callback")
+    text = text.replace(candidate_strip_anchor, candidate_strip_new, 1)
+
     ime.write_text(text, encoding="utf-8")
