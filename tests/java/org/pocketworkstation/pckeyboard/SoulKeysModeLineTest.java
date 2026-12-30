@@ -337,6 +337,26 @@ final class SoulKeysModeLineTest {
         presses.update(5, 1);
         check(presses.clear() == 0 && presses.update(5, -1) == 0,
                 "input-session cleanup releases every tracked pointer");
+
+        SoulKeysModeLine.Display pressSnapshot = SoulKeysModeLine.describe(
+                "readline", false, false, "", false, false, "",
+                false, false, false);
+        SoulKeysModeLine.Display refreshedSnapshot = pressSnapshot.with(
+                SoulKeysModeLine.ComponentId.STATUS, "UPDATED");
+        check(presses.update(6, 1, pressSnapshot) == 2
+                        && presses.update(6, -1, null) == 0
+                        && presses.update(6, 2, refreshedSnapshot) == 4
+                        && presses.slotForPointer(6) == 2
+                        && presses.displayForPointer(6) == pressSnapshot,
+                "a pointer retains its original display snapshot while sliding across slots");
+        check(presses.release(6) == 0 && presses.displayForPointer(6) == null,
+                "the original suggestion snapshot is cleared after its key action completes");
+
+        check(presses.update(7, -1, pressSnapshot) == 0
+                        && presses.update(7, 0, refreshedSnapshot) == 1
+                        && presses.displayForPointer(7) == pressSnapshot,
+                "a press that starts in an empty suggestion slot cannot adopt later candidates");
+        presses.release(7);
     }
 
     private static void testSuggestionHistory() {
