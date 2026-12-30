@@ -375,7 +375,7 @@ public final class SoulKeysModeLineLayout {
         if (id == null) return 48;
         switch (id) {
         case BRAND: return 24;
-        case LANGUAGE: return 36;
+        case LANGUAGE: return 44;
         case MODE: return 40;
         case STATUS: return 40;
         case ENGINE:
@@ -396,7 +396,7 @@ public final class SoulKeysModeLineLayout {
         if (id == null) return 48;
         switch (id) {
         case BRAND: return 30;
-        case LANGUAGE: return 42;
+        case LANGUAGE: return 44;
         case MODE: return 54;
         case STATUS: return 68;
         case ENGINE:
