@@ -96,6 +96,10 @@ for marker in (
         sys.exit("Suggestion drawing and touch geometry must share the same fixed-slot snapshot: " + marker)
 if "if (commandSuggestionMode)" not in suggestion_mode_line:
     sys.exit("Command hints must be explicitly distinguished from word candidates.")
+if "&& mSuggest != null && isPredictionOn() && !mPasswordText" not in suggestion_touch:
+    sys.exit("Mode-line suggestions must respect upstream editor-specific prediction eligibility.")
+if "AbstractMethodError" not in suggestion_touch:
+    sys.exit("Suggestion acceptance must tolerate legacy editors with incomplete InputConnection implementations.")
 if "hasAny(component.value)" not in mode_line_layout:
     sys.exit("Empty encoded suggestion slots must collapse the entire center component.")
 
