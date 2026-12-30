@@ -44,8 +44,20 @@ final class SoulKeysModeLineSuggestionRenderer {
         String borderMode = preferences.getString(
                 SoulKeysModeLinePresets.componentKey(component, "borderColor"), "muted");
         int opacity = clamp(preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100), 20, 100);
+        int inactiveOpacity = clamp(preferences.getInt(
+                SoulKeysModeLinePresets.componentKey(component, "inactiveOpacity"), 18), 0, 100);
         int fillColor = fillColor(fillMode, preferences, component, palette);
-        int borderColor = componentColor(borderMode, palette);
+        int borderColor = componentColor(borderMode, preferences, component, palette);
+        int effectiveTextColor = textColor;
+        if ("custom".equals(preferences.getString(
+                SoulKeysModeLinePresets.componentKey(component, "color"), "auto"))) {
+            try {
+                effectiveTextColor = Color.parseColor(preferences.getString(
+                        SoulKeysModeLinePresets.componentKey(component, "textColor"), "#E1E6EE"));
+            } catch (IllegalArgumentException ignored) {
+                effectiveTextColor = textColor;
+            }
+        }
         float gap = gapDp * unit;
         float buttonWidth = (bounds.width() - gap * 2.0f) / 3.0f;
         if (buttonWidth <= 0.0f) return;
@@ -82,7 +94,7 @@ final class SoulKeysModeLineSuggestionRenderer {
                 fill.reset();
                 fill.setAntiAlias(true);
                 fill.setColor(pressed && populated ? palette[2] : fillColor);
-                fill.setAlpha((populated ? 255 : 34) * opacity / 100);
+                fill.setAlpha((populated ? 255 : 255 * inactiveOpacity / 100) * opacity / 100);
                 if (radius <= 0.0f) canvas.drawRect(button, fill);
                 else canvas.drawRoundRect(button, radius, radius, fill);
             }
@@ -94,14 +106,14 @@ final class SoulKeysModeLineSuggestionRenderer {
                 border.setStyle(Paint.Style.STROKE);
                 border.setColor(borderColor);
                 border.setStrokeWidth(Math.max(0.7f * unit, effectiveBorder * unit));
-                border.setAlpha((populated ? 190 : 42) * opacity / 100);
+                border.setAlpha((populated ? 190 : 190 * inactiveOpacity / 100) * opacity / 100);
                 if (radius <= 0.0f) canvas.drawRect(button, border);
                 else canvas.drawRoundRect(button, radius, radius, border);
             }
             if (!populated) continue;
             label.reset();
             label.setAntiAlias(true);
-            label.setColor(textColor);
+            label.setColor(effectiveTextColor);
             label.setTextSize(textSize);
             label.setTextAlign(Paint.Align.CENTER);
             int weight = bold ? Typeface.BOLD : Typeface.NORMAL;
@@ -134,9 +146,18 @@ final class SoulKeysModeLineSuggestionRenderer {
         return palette[1];
     }
 
-    private static int componentColor(String mode, int[] palette) {
+    private static int componentColor(String mode, SharedPreferences preferences,
+            SoulKeysModeLine.ComponentId component, int[] palette) {
         if ("accent".equals(mode)) return palette[5];
         if ("text".equals(mode)) return palette[3];
+        if ("custom".equals(mode)) {
+            try {
+                return Color.parseColor(preferences.getString(
+                        SoulKeysModeLinePresets.componentKey(component, "borderColorValue"), "#8A97A8"));
+            } catch (IllegalArgumentException ignored) {
+                return palette[4];
+            }
+        }
         return palette[4];
     }
 
