@@ -63,7 +63,8 @@
                     CharSequence before = connection == null ? null
                             : connection.getTextBeforeCursor(1, 0);
                     CharSequence beforeContext = connection == null ? null
-                            : connection.getTextBeforeCursor(256, 0);
+                            : connection.getTextBeforeCursor(
+                                    SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0);
                     if (!TextUtils.isEmpty(before) && isWordSeparator(before.charAt(0))) {
                         String previousWord = SoulKeysModeLineSuggestionContext.previousWord(
                                 beforeContext, mWordSeparators, mSentenceSeparators);
