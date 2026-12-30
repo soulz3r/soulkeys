@@ -6,7 +6,9 @@ import android.content.SharedPreferences;
 public final class SoulKeysModeLinePreferenceReader {
     private SoulKeysModeLinePreferenceReader() { }
 
-    public static SoulKeysModeLineConfig fromPreferences(SharedPreferences preferences) {
+    /** Reads the stored layout without migrating, writing preferences or capturing profiles. */
+    public static SoulKeysModeLineConfig readStoredPreferences(
+            SharedPreferences preferences) {
         if (preferences == null) return SoulKeysModeLineConfig.defaults();
         int version = preferences.getInt(
                 SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0);
@@ -23,9 +25,8 @@ public final class SoulKeysModeLinePreferenceReader {
         int alignment = preferences.getInt(
                 SoulKeysModeLineConfig.ALIGNMENT_KEY,
                 SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
-        SoulKeysModeLineConfig config;
         if (hasSections) {
-            config = SoulKeysModeLineConfig.fromSectionStorage(
+            return SoulKeysModeLineConfig.fromSectionStorage(
                     preferences.getString(SoulKeysModeLineConfig.LEFT_KEY,
                             SoulKeysModeLineConfig.DEFAULT_LEFT),
                     preferences.getString(SoulKeysModeLineConfig.CENTER_KEY,
@@ -33,13 +34,19 @@ public final class SoulKeysModeLinePreferenceReader {
                     preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
                             SoulKeysModeLineConfig.DEFAULT_RIGHT),
                     visibility, density, alignment);
-        } else {
-            config = SoulKeysModeLineConfig.fromStorage(
-                    preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
-                            SoulKeysModeLineConfig.DEFAULT_ORDER),
-                    visibility, density, alignment);
         }
+        return SoulKeysModeLineConfig.fromStorage(
+                preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
+                        SoulKeysModeLineConfig.DEFAULT_ORDER),
+                visibility, density, alignment);
+    }
 
+    /** Loads and performs the one-time compatibility migration for an active settings lifecycle. */
+    public static SoulKeysModeLineConfig fromPreferences(SharedPreferences preferences) {
+        if (preferences == null) return SoulKeysModeLineConfig.defaults();
+        int version = preferences.getInt(
+                SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0);
+        SoulKeysModeLineConfig config = readStoredPreferences(preferences);
         if (version < SoulKeysModeLineConfig.CONFIG_VERSION) {
             // Restore the 0.0.8.9 cursor readout while preserving all other user choices.
             config = config.withVisibility(
