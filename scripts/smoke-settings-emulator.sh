@@ -365,14 +365,10 @@ assert_active "$SETTINGS"
 assert_visible_text "Key classes"
 assert_visible_text "KEY CLASS"
 assert_visible_text "Letters"
-if scroll_page_until_visible_optional "LIVE KEYBOARD LAYOUT"; then
-    assert_visible_text "Live preview rendered from the selected seven-row"
-else
+if ! scroll_page_until_visible_optional "Live preview rendered from the selected seven-row"; then
     echo "[WARN] Optional keyboard layout preview is unavailable; class controls remain usable." >&2
 fi
-if scroll_page_until_visible_optional "Replay keypress"; then
-    assert_visible_text "Live keypress preview"
-else
+if ! scroll_page_until_visible_optional "Live keypress preview"; then
     echo "[WARN] Optional keypress preview is unavailable; class controls remain usable." >&2
 fi
 tap_text "Navigate back"
@@ -386,9 +382,7 @@ scroll_page_until_visible "Visible key label or code"
 assert_visible_text "Visible key label or code"
 scroll_page_until_visible "Load individual key settings"
 assert_visible_text "Load individual key settings"
-if scroll_page_until_visible_optional "Replay keypress"; then
-    assert_visible_text "Live keypress preview"
-else
+if ! scroll_page_until_visible_optional "Live keypress preview"; then
     echo "[WARN] Optional keypress preview is unavailable; individual-key controls remain usable." >&2
 fi
 

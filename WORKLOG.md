@@ -1,5 +1,12 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Appearance routing validator alignment
+
+- Updated both prepared-source validators that still expected `SoulKeysSettingsAppearancePages` to instantiate key-style editors. They now assert that `SoulKeysSettingsActivity.renderPage` dispatches class and individual pages to the direct host and that the overview has no duplicate editor construction.
+- Adjusted the emulator smoke test so preview presence/content is warning-only. It now fails on missing editor titles or core controls, not on an absent preview description.
+- The most recent Source/JVM workflow failed in prepared-source integration solely on the stale routing assertion; rerun against this branch tip after the validator updates.
+- Physical-device checks and the FreeBSD local test remain unperformed.
+
 ## 2026-12-30 — Prepared-source matcher escape correction
 
 - Corrected the animation progress matcher to interpret the wrapped Java assignment as a newline in the Python check. This does not loosen the source contract.

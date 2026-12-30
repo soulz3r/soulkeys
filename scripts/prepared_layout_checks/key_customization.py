@@ -129,8 +129,11 @@ for marker in (
         sys.exit("Key customization Settings navigation is missing: " + marker)
 if "SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)" not in appearance_pages_source:
     sys.exit("Appearance registry is missing the key-class overview destination.")
-if "new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);" not in appearance_pages_source:
-    sys.exit("Appearance page does not render the key-class customization editor.")
+if ("settingsKeyStylePages.buildKeyClassEditor(root);" not in activity_source
+        or "settingsKeyStylePages.buildIndividualKeyEditor(root);" not in activity_source):
+    sys.exit("SettingsActivity must route both key-style editors through the direct page host.")
+if "new SoulKeysSettingsKeyStylePages(host)" in appearance_pages_source:
+    sys.exit("Appearance overview must not construct duplicate key-style editor pages.")
 for marker in (
         "SoulKeysKeyIdentity.classForPrimaryCode(code)",
         "code <= 0 || code == 9 || code == 10 || code == 13 || code == 32",

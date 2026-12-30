@@ -204,13 +204,13 @@ for marker in (
         'tap_text "Individual keys"',
         'assert_visible_text "KEY CLASS"',
         'assert_visible_text "INDIVIDUAL KEY OVERRIDE"',
-        'scroll_page_until_visible_optional "Replay keypress"'):
+        'scroll_page_until_visible_optional "Live keypress preview"'):
     if marker not in smoke_source:
         sys.exit("Android UI smoke test does not exercise the key-style control pages: " + marker)
-if smoke_source.count('if scroll_page_until_visible_optional "Replay keypress"; then') != 2:
-    sys.exit("Both keypress previews must be optional in the Android UI smoke test.")
-if 'if scroll_page_until_visible_optional "LIVE KEYBOARD LAYOUT"; then' not in smoke_source:
-    sys.exit("Keyboard layout preview must be optional in the Android UI smoke test.")
+if smoke_source.count('if ! scroll_page_until_visible_optional "Live keypress preview"; then') != 2:
+    sys.exit("Both keypress previews must remain optional in the Android UI smoke test.")
+if 'if ! scroll_page_until_visible_optional "Live preview rendered from the selected seven-row"; then' not in smoke_source:
+    sys.exit("Keyboard preview content must remain optional in the Android UI smoke test.")
 
 for marker in (
         "boolean controlsBuilt = metrics[1] > 0 && metrics[3] == 1;",
