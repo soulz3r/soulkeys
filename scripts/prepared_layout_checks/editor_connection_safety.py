@@ -181,6 +181,31 @@ if not (execute_block.find("if (!acceptSoulKeysNextWordSuggestion(")
         < execute_block.find("mSoulKeysSuggestionHistory.remember(suggestions[index])")):
     sys.exit("Suggestion history must be recorded only after acceptance succeeds.")
 
+modifier_sync = (
+    template_root / "15_sync_soul_keys_modifiers.javafrag"
+).read_text(encoding="utf-8")
+if not (modifier_sync.find("if (mKeyboardSwitcher == null) return;")
+        < modifier_sync.find("mKeyboardSwitcher.getInputView()")):
+    sys.exit("Modifier synchronization must tolerate an unavailable keyboard switcher.")
+
+for marker in (
+    'soft_press_new = """',
+    'soft_release_new = """',
+    'soft_cancel_new = """'):
+    if marker not in pipeline:
+        sys.exit("Input callback replacement is missing: " + marker)
+press_callback = pipeline.split('soft_press_new = """', 1)[1].split('"""', 1)[0]
+release_callback = pipeline.split('soft_release_new = """', 1)[1].split('"""', 1)[0]
+cancel_callback = pipeline.split('soft_cancel_new = """', 1)[1].split('"""', 1)[0]
+if "if (mKeyboardSwitcher == null) return;" not in press_callback:
+    sys.exit("Key press must not dereference a detached keyboard switcher.")
+if not (release_callback.find(
+        "if (mKeyboardSwitcher == null || releasedInputView == null)")
+        < release_callback.find("mKeyboardSwitcher.hasDistinctMultitouch()")):
+    sys.exit("Key release must stop safely when its keyboard view has detached.")
+if "if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in cancel_callback:
+    sys.exit("Touch cancellation must tolerate an unavailable keyboard switcher.")
+
 practice = (template_root / "20_report_soul_keys_guide_practice_command.javafrag").read_text(
     encoding="utf-8")
 if ("connection.performPrivateCommand(" not in practice
