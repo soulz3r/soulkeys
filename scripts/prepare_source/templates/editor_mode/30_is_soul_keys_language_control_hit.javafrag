@@ -145,7 +145,6 @@
         String source = preferences.getString(SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
         boolean commandSuggestion = !"words".equals(source) && commands.length > 0;
         if (!commandSuggestion) {
-            if (mCandidateView == null) return false;
             if (mSoulKeysWordSuggestionIsNextWord) {
                 InputConnection connection = getCurrentInputConnection();
                 CharSequence before = connection == null ? null
@@ -158,6 +157,7 @@
                 acceptSoulKeysNextWordSuggestion(suggestions[index]);
                 return true;
             }
+            if (mCandidateView == null) return false;
             java.util.List<CharSequence> live = mCandidateView.getSuggestions();
             if (live == null || index >= live.size()
                     || !suggestions[index].contentEquals(live.get(index))) return false;
