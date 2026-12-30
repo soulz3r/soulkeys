@@ -67,19 +67,33 @@ for marker in (
 
 for marker in (
         "SoulKeysModeLineSuggestionSlots.slotWidth(",
-        "bounds.width(), gap, values)",
+        "bounds.width(), gap)",
         "SoulKeysModeLineSuggestionSlots.slotLeft(",
-        "bounds.left, bounds.width(), gap, values, i)",
-        "if (!populated) continue",
+        "bounds.left, bounds.width(), gap, i)",
+        "(populated ? 255 : 255 * inactiveOpacity / 100)",
+        "if (underline)",
         "label.setTextSize(textSize * (primary ? 1.06f : 1.0f))"):
     if marker not in suggestion_renderer:
-        sys.exit("Adaptive suggestion button rendering is incomplete: " + marker)
+        sys.exit("Fixed three-slot suggestion rendering is incomplete: " + marker)
+if "if (!populated) continue" in suggestion_renderer:
+    sys.exit("Empty logical slots must render as visibly inactive placeholders.")
+slot_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionSlots.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "return slotWidth(panelWidth, gap);",
+        "return slotLeft(panelLeft, panelWidth, gap, index);",
+        "if (!isPopulated(values, index)) return -1.0f;",
+        "float buttonLeft = slotLeft(left, width, gap, i);",
+        "if (!isPopulated(values, i)) continue;"):
+    if marker not in slot_source:
+        sys.exit("Suggestion hit targets must preserve fixed geometry and reject empty slots: " + marker)
 for marker in (
         "SoulKeysModeLineSuggestionSlots.hitIndex(",
         "x, left, width, gap, suggestions)",
         "matchesSnapshot(rendered, suggestions)"):
     if marker not in suggestion_touch:
-        sys.exit("Suggestion drawing and touch geometry must share the same collapsed-slot snapshot: " + marker)
+        sys.exit("Suggestion drawing and touch geometry must share the same fixed-slot snapshot: " + marker)
 if "if (commandSuggestionMode)" not in suggestion_mode_line:
     sys.exit("Command hints must be explicitly distinguished from word candidates.")
 if "hasAny(component.value)" not in mode_line_layout:
