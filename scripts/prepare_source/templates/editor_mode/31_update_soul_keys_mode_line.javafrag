@@ -137,8 +137,13 @@
         display = display.with(SoulKeysModeLine.ComponentId.LANGUAGE, languageCode);
         display = display.with(SoulKeysModeLine.ComponentId.CUSTOM,
                 modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
-        display = display.withConfiguration(
-                SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences));
+        SoulKeysModeLineConfig suggestionConfig =
+                SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences);
+        if (!suggestionsEnabled || restricted || terminalOwned) {
+            suggestionConfig = suggestionConfig.withVisibility(
+                    SoulKeysModeLine.ComponentId.SUGGESTIONS, false);
+        }
+        display = display.withConfiguration(suggestionConfig);
         keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
         for (Keyboard.Key key : keyboard.getKeys()) {
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
@@ -166,7 +171,7 @@
             return "Tap to switch keyboard layout (Standard / Terminal). Hold to choose the editing engine.";
         }
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            return "Tap a command hint to execute that editor command.";
+            return "Three buttons: tap a word prediction to accept it, or tap an editor command hint to run it.";
         }
         SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
                 preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
