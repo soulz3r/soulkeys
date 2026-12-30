@@ -286,7 +286,7 @@ final class SoulKeysModeLineKeyRenderer {
         if (componentId == SoulKeysModeLine.ComponentId.POSITION
                 && labelOverride.isEmpty()) {
             value = SoulKeysModeLine.formatCursorPosition(value, prefs.getString(
-                    SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column"));
+                    SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
         }
         int componentScale = clamp(prefs.getInt(
                 SoulKeysModeLinePresets.componentKey(componentId, "scale"), 100), 75, 140);
