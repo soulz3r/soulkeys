@@ -370,7 +370,7 @@ for marker in (
     "getSoulKeysModeLineSuggestionIndex(int x)",
     "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap)",
     "pickSuggestionManually(index, suggestions[index])",
-    "pickSuggestionManually(1, suggestions[index])",
+    "acceptSoulKeysNextWordSuggestion(suggestions[index])",
     "mSoulKeysNextWordContext.contentEquals(previousWord)",
 ):
     if marker not in suggestion_template:
