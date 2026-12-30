@@ -36,6 +36,7 @@
         mSoulKeysWordSuggestionCount = 0;
         mSoulKeysWordSuggestionIsNextWord = false;
         mSoulKeysNextWordContext = "";
+        mSoulKeysWordSuggestionPrefix = "";
     }
 
     private void updateSoulKeysModeLineWordSuggestions(java.util.List<CharSequence> candidates) {
@@ -51,6 +52,8 @@
                     getCurrentInputConnection(), getCurrentInputEditorInfo());
             if (!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()) {
                 if (mPredicting && candidates != null) {
+                    mSoulKeysWordSuggestionPrefix = mComposing == null
+                            ? "" : mComposing.toString();
                     for (CharSequence candidate : candidates) {
                         if (mSoulKeysWordSuggestionCount >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) break;
                         if (candidate == null) continue;
@@ -182,7 +185,14 @@
                 acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord);
                 return true;
             }
-            if (mCandidateView == null) return false;
+            if (mCandidateView == null || TextUtils.isEmpty(mSoulKeysWordSuggestionPrefix)
+                    || mComposing == null
+                    || !mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)) return false;
+            InputConnection connection = getCurrentInputConnection();
+            CharSequence beforePrefix = connection == null ? null
+                    : connection.getTextBeforeCursor(mSoulKeysWordSuggestionPrefix.length(), 0);
+            if (TextUtils.isEmpty(beforePrefix)
+                    || !mSoulKeysWordSuggestionPrefix.contentEquals(beforePrefix)) return false;
             java.util.List<CharSequence> live = mCandidateView.getSuggestions();
             if (live == null || index >= live.size()
                     || !suggestions[index].contentEquals(live.get(index))) return false;
