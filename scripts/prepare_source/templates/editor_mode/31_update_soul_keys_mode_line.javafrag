@@ -29,12 +29,24 @@
                 android.preference.PreferenceManager.getDefaultSharedPreferences(this);
         boolean emacsMode = "emacs".equals(mSoulKeysEditorMode);
         String cursorPosition = "";
+        String positionFormat = modeLinePreferences.getString(
+                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only");
         if (!terminalOwned && !restricted) {
-            android.view.inputmethod.ExtractedText snapshot = adapter.completeText(65536);
-            if (snapshot != null && snapshot.text != null) {
-                int cursor = snapshot.selectionEnd >= 0
-                        ? snapshot.selectionEnd : snapshot.selectionStart;
-                cursorPosition = SoulKeysModeLine.cursorPosition(snapshot.text, cursor);
+            if ("column-only".equals(positionFormat)) {
+                // A bounded surrounding-text read is sufficient for the default column display.
+                String beforeCursor = adapter.textBeforeCursor(4096);
+                cursorPosition = SoulKeysModeLine.formatCursorPosition(
+                        SoulKeysModeLine.cursorPosition(beforeCursor, beforeCursor.length()),
+                        positionFormat);
+            } else {
+                // Full-buffer formats are opt-in because editors may expose large remote buffers.
+                android.view.inputmethod.ExtractedText snapshot = adapter.completeText(65536);
+                if (snapshot != null && snapshot.text != null) {
+                    int cursor = snapshot.selectionEnd >= 0
+                            ? snapshot.selectionEnd : snapshot.selectionStart;
+                    cursorPosition = SoulKeysModeLine.formatCursorPosition(
+                            SoulKeysModeLine.cursorPosition(snapshot.text, cursor), positionFormat);
+                }
             }
         }
         String pendingPrefix = mSoulKeysGotoLinePromptActive
