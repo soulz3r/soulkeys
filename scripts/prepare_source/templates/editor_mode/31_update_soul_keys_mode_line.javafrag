@@ -260,6 +260,10 @@
                     != SoulKeysModeLine.ComponentId.SUGGESTIONS
                     || key.width <= 0 || key.height <= 0) continue;
             key.soulKeysModeLinePressedSuggestionMask = mSoulKeysPressedSuggestionMask;
+            key.soulKeysModeLineAcceptedSuggestionIndex =
+                    mSoulKeysAcceptedSuggestionIndex;
+            key.soulKeysModeLineSuggestionAcceptProgress =
+                    mSoulKeysSuggestionAcceptProgress;
             view.invalidateKey(key);
         }
     }

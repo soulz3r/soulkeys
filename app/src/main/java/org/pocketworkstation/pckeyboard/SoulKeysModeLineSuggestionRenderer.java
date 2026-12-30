@@ -27,7 +27,7 @@ final class SoulKeysModeLineSuggestionRenderer {
     static void draw(Canvas canvas, RectF bounds, String encoded,
             SharedPreferences preferences, int[] palette, float unit, float scale,
             String typeface, int textColor, boolean bold, int pressedMask,
-            boolean commandMode) {
+            int acceptedIndex, float acceptProgress, boolean commandMode) {
         if (canvas == null || bounds == null || preferences == null || palette == null
                 || palette.length < 6 || bounds.width() <= 0.0f || bounds.height() <= 0.0f) return;
         String[] values = SoulKeysModeLineSuggestionSlots.decode(encoded);
@@ -79,7 +79,12 @@ final class SoulKeysModeLineSuggestionRenderer {
                     bounds.left, bounds.width(), gap, values, i);
             RectF button = scratch.button;
             boolean slotPressed = (pressedMask & (1 << i)) != 0;
-            float pressInset = slotPressed ? Math.max(0.5f, unit * 0.7f) : 0.0f;
+            boolean slotAccepted = acceptedIndex == i;
+            float progress = Math.max(0.0f, Math.min(1.0f, acceptProgress));
+            float acceptPulse = slotAccepted ? 1.0f - progress : 0.0f;
+            float pressInset = slotPressed ? Math.max(0.5f, unit * 0.7f)
+                    : (acceptPulse * unit * 0.8f);
+            float acceptOpacity = slotAccepted ? 0.84f + progress * 0.16f : 1.0f;
             button.set(left + pressInset, bounds.top + 0.5f * unit + pressInset * 0.35f,
                     left + buttonWidth - pressInset,
                     bounds.bottom - 0.5f * unit - pressInset * 0.35f);
@@ -105,7 +110,9 @@ final class SoulKeysModeLineSuggestionRenderer {
                 fill.reset();
                 fill.setAntiAlias(true);
                 fill.setColor(slotPressed ? palette[2] : fillColor);
-                fill.setAlpha((populated ? 255 : 255 * inactiveOpacity / 100) * opacity / 100);
+                fill.setAlpha(Math.round(
+                        (populated ? 255 : 255 * inactiveOpacity / 100)
+                                * opacity / 100.0f * acceptOpacity));
                 if (radius <= 0.0f) canvas.drawRect(button, fill);
                 else canvas.drawRoundRect(button, radius, radius, fill);
             }
@@ -118,14 +125,16 @@ final class SoulKeysModeLineSuggestionRenderer {
                 border.setStyle(Paint.Style.STROKE);
                 border.setColor(commandMode ? palette[5] : borderColor);
                 border.setStrokeWidth(Math.max(0.7f * unit, effectiveBorder * unit));
-                border.setAlpha((populated ? 190 : 190 * inactiveOpacity / 100) * opacity / 100);
+                border.setAlpha(Math.round(
+                        (populated ? 190 : 190 * inactiveOpacity / 100)
+                                * opacity / 100.0f * acceptOpacity));
                 if (radius <= 0.0f) canvas.drawRect(button, border);
                 else canvas.drawRoundRect(button, radius, radius, border);
             }
             label.reset();
             label.setAntiAlias(true);
             label.setColor(effectiveTextColor);
-            label.setAlpha(255);
+            label.setAlpha(Math.round(255.0f * acceptOpacity));
             label.setTextSize(textSize * (primary ? 1.06f : 1.0f));
             label.setTextAlign(Paint.Align.CENTER);
             int weight = bold || primary ? Typeface.BOLD : Typeface.NORMAL;

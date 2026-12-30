@@ -16,6 +16,8 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         + "        public SoulKeysModeLine.Display soulKeysModeLineDisplay;\n"
         + "        public SoulKeysModeLine.ComponentId soulKeysModeLineComponentId;\n"
         + "        public int soulKeysModeLinePressedSuggestionMask = 0;\n"
+        + "        public int soulKeysModeLineAcceptedSuggestionIndex = -1;\n"
+        + "        public float soulKeysModeLineSuggestionAcceptProgress = 1.0f;\n"
     )
     keyboard_path.write_text(keyboard_source, encoding="utf-8")
 

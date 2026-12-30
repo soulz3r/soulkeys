@@ -146,6 +146,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysSuggestionHistory.clear();
             clearSoulKeysModeLineWordSuggestions();
             clearSoulKeysModeLineSuggestionPresses();
+            clearSoulKeysSuggestionAcceptance();
         }
     }
 

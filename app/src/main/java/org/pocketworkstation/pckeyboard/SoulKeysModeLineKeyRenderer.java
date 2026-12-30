@@ -353,6 +353,8 @@ final class SoulKeysModeLineKeyRenderer {
                     prefs, palette, unit, componentTextScale, typeface,
                     componentTextColor, componentBold,
                     key.soulKeysModeLinePressedSuggestionMask,
+                    key.soulKeysModeLineAcceptedSuggestionIndex,
+                    key.soulKeysModeLineSuggestionAcceptProgress,
                     key.soulKeysModeLineDisplay != null
                             && "CMD".equals(key.soulKeysModeLineDisplay.componentText(
                                     SoulKeysModeLine.ComponentId.STATUS)));
