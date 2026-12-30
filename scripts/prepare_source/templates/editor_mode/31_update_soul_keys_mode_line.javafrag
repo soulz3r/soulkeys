@@ -101,6 +101,12 @@
                     mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
                     cursorPosition, availableBindings);
         }
+        boolean suggestionsEnabled = modeLinePreferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+        String[] suggestionSlots = restricted || terminalOwned
+                ? new String[3] : soulKeysModeLineSuggestions();
+        display = display.with(SoulKeysModeLine.ComponentId.SUGGESTIONS,
+                suggestionsEnabled ? SoulKeysModeLineSuggestionSlots.encode(suggestionSlots) : "");
         if (!restricted && !terminalOwned
                 && (mSoulKeysSearchActive || mSoulKeysMark >= 0
                         || (pendingPrefix != null && !pendingPrefix.isEmpty()))) {
