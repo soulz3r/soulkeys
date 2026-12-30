@@ -3,15 +3,15 @@
 ## Active development target
 
 - Repository: `soulz3r/soulkeys`
-- Authorized working branch: `0.0.8.9` (keyboard customization audit)
-- Tracked VERSION on this branch: `0.0.8.9` (development, not released)
-- Latest published pre-release: `v0.0.8.6`
+- Authorized working branch: `0.0.9-suggestions` (isolated development branch)
+- Tracked VERSION on this branch: `0.0.9` (development, not released)
+- Latest published pre-release: `v0.0.8.9`
 - Public version ceiling: `0.1.0`
 - The prior `0.1.0-development` branch is inactive and must not be used unless the user explicitly changes direction again.
 - Do not modify or merge to `main`.
 - This is an internal development roadmap toward one stable public `0.1.0` release. Milestones do not require public version bumps.
 
-Development currently proceeds on `0.0.8.9` for the full keyboard customization and runtime consistency audit. `main` and all release tags remain untouched. The separate `0.1.0-development` branch remains inactive and untouched.
+Development currently proceeds on `0.0.9-suggestions`, created from the audited `0.0.9` starting commit so `main` and the original `0.0.9` ref remain untouched. This branch implements contextual three-button suggestions as part of the 0.1.0 product roadmap.
 
 ## Product goal
 
@@ -19,7 +19,25 @@ Deliver a complete, polished Android keyboard with a powerful editor-inspired mo
 
 Quality is measured by working behavior, reliability, accessibility, privacy, test coverage, performance, and user acceptance. Do not inflate code volume to reach an arbitrary line count.
 
-## Active task — 0.0.8.9 whole-keyboard consistency and QA
+## Active task — 0.0.9 contextual suggestions
+
+The user's request is to preserve the current mode-line design and make the existing center Suggestions component three equal, tappable candidate buttons. Customization must be connected to the actual keyboard, preview, profiles, backup and reset paths.
+
+### Implementation checklist
+
+- [x] Isolate work on `0.0.9-suggestions`; align `VERSION` to 0.0.9 / versionCode 9000 without changing `main` or the original `0.0.9` ref.
+- [x] Keep the current mode-line panel, sections, presets and row geometry unchanged; model exactly three stable slots.
+- [x] Reuse the pinned Hacker's Keyboard Suggest engine for in-progress-word candidates and dictionary/user bigrams for next-word predictions.
+- [x] Keep editor command hints as a separate source; add Contextual, Words-only and Commands-only modes.
+- [x] Add source-aware dispatch, gap/inset-aware touch mapping, stale-snapshot rejection, secure-field suppression and guarded next-word acceptance.
+- [x] Add the dedicated Suggestions Settings page and shared live/preview button renderer with shape, surface, colors, inset, spacing, radius, border, text scale/weight and inactive opacity.
+- [x] Persist source and style options in named mode-line profiles and Settings backup/restore; reset current mode-line settings without deleting saved profiles.
+- [x] Add host slot/touch/snapshot tests and prepared-source checks for the new runtime and Settings surfaces.
+- [ ] Pass source-structure validation, host-JVM tests, upstream source preparation and prepared-layout checks on the latest branch head.
+- [ ] Run the complete local FreeBSD gate (`bash scripts/test-local.sh`) and resolve any build/test defects.
+- [ ] Install the resulting APK on the physical Android device and verify typing, next-word learning/casing, command hints, stale touches, privacy, styles, profiles and backup/restore.
+- [ ] Update the worklog with exact test outcomes. Do not tag or publish until the local/device gates pass and the user approves.
+## Previous task — 0.0.8.9 whole-keyboard consistency and QA
 
 The user's complete request is authoritative: audit from the source/preparation stage through the real Android keyboard, make Settings and every preview accurately represent runtime output, cover realistic use and edge cases for every connected feature, fix confirmed defects, and test each layer. Do not stop after a visual-only change or claim perfection without evidence.
 
