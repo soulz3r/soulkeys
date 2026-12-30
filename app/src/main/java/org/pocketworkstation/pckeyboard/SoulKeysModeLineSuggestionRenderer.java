@@ -131,9 +131,9 @@ final class SoulKeysModeLineSuggestionRenderer {
                     : ("condensed".equals(typeface)
                             ? Typeface.create("sans-serif-condensed", weight)
                             : Typeface.create("sans-serif-medium", weight)));
-            label.setTextSize(textSize);
             String buttonValue = values[i];
-            String fitted = fit(buttonValue, label,            String fitted = fit(buttonValue, label, Math.max(0.0f, button.width() - 3.0f * unit));
+            String fitted = fit(buttonValue, label,
+                    Math.max(0.0f, button.width() - 3.0f * unit));
             if (!fitted.isEmpty()) {
                 float baseline = button.centerY()
                         - (label.ascent() + label.descent()) * 0.5f;

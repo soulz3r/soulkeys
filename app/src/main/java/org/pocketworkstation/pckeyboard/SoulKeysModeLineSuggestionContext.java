@@ -11,17 +11,14 @@ final class SoulKeysModeLineSuggestionContext {
             String wordSeparators, String sentenceSeparators) {
         if (beforeCursor == null || beforeCursor.length() == 0) return "";
         int end = beforeCursor.length();
-        boolean sentenceBoundary = false;
-        while (end > 0 && isSeparator(beforeCursor.charAt(end - 1), wordSeparators)) {
-            char separator = beforeCursor.charAt(end - 1);
-            if (sentenceSeparators != null && sentenceSeparators.indexOf(separator) >= 0) {
-                sentenceBoundary = true;
-            }
+        while (end > 0 && isSeparator(
+                beforeCursor.charAt(end - 1), wordSeparators, sentenceSeparators)) {
             end--;
         }
-        if (sentenceBoundary || end == 0) return "";
+        if (end == 0) return "";
         int start = end;
-        while (start > 0 && !isSeparator(beforeCursor.charAt(start - 1), wordSeparators)) {
+        while (start > 0 && !isSeparator(
+                beforeCursor.charAt(start - 1), wordSeparators, sentenceSeparators)) {
             start--;
         }
         if (start == end || (start == 0
@@ -29,8 +26,10 @@ final class SoulKeysModeLineSuggestionContext {
         return beforeCursor.subSequence(start, end).toString();
     }
 
-    private static boolean isSeparator(char value, String separators) {
+    private static boolean isSeparator(
+            char value, String wordSeparators, String sentenceSeparators) {
         return Character.isWhitespace(value)
-                || (separators != null && separators.indexOf(value) >= 0);
+                || (wordSeparators != null && wordSeparators.indexOf(value) >= 0)
+                || (sentenceSeparators != null && sentenceSeparators.indexOf(value) >= 0);
     }
 }

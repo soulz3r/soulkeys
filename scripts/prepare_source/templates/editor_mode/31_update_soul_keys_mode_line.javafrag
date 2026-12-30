@@ -112,17 +112,18 @@
                 SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
         String source = modeLinePreferences.getString(
                 SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
-        boolean commandSuggestionMode = suggestionsEnabled && !restricted && !terminalOwned
+        boolean commandSuggestionMode = suggestionsEnabled && !restricted
                 && !"words".equals(source) && soulKeysModeLineCommandSuggestions().length > 0;
         String[] suggestionSlots = restricted
                 ? new String[3] : soulKeysModeLineSuggestions();
         display = display.with(SoulKeysModeLine.ComponentId.SUGGESTIONS,
                 suggestionsEnabled ? SoulKeysModeLineSuggestionSlots.encode(suggestionSlots) : "");
-        if (!restricted && !terminalOwned
+        if (commandSuggestionMode) {
+            display = display.with(SoulKeysModeLine.ComponentId.STATUS, "CMD");
+        } else if (!restricted && !terminalOwned
                 && (mSoulKeysSearchActive || mSoulKeysMark >= 0
                         || (pendingPrefix != null && !pendingPrefix.isEmpty()))) {
-            display = display.with(SoulKeysModeLine.ComponentId.STATUS,
-                    commandSuggestionMode ? "CMD" : "");
+            display = display.with(SoulKeysModeLine.ComponentId.STATUS, "");
         }
         // The mode glyph already identifies the active engine; avoid a redundant
         // "TERMINAL" label consuming space in the compact default statusline.

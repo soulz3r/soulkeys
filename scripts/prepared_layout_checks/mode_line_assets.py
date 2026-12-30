@@ -212,7 +212,6 @@ for marker in (
 ):
     if marker not in renderer_java:
         sys.exit("Mode-line animation scratch reuse is incomplete: " + marker)
-
 if ("DEFAULT_BORDER_WIDTH" not in renderer_java
         or "DEFAULT_BORDER_SCOPE" not in renderer_java
         or "DEFAULT_BORDER_OPACITY" not in renderer_java
@@ -232,7 +231,6 @@ if ("DEFAULT_BORDER_WIDTH" not in renderer_java
         or "DEFAULT_BORDER_WIDTH" not in preferences
         or "DEFAULT_BORDER_COLOR" not in preferences):
     sys.exit("Mode-line border defaults must be enabled and muted, with an independent corner radius.")
-
 for marker in (
     "BORDER_SCOPE_KEY",
     '"row".equals(borderScope) && borderWidth > 0 && lastDrawn',
@@ -265,7 +263,6 @@ if ("!usesLayoutGesture(component)" not in mode_line_actions
         or "normalizeStorage(storedModeLineActions)" not in preferences
         or "legacyDefaultVisibility" not in mode_line_profile_store):
     sys.exit("Fixed gestures must reject custom actions and normalize stored settings and profiles.")
-
 if "HitTarget" in mode_line_api or "priority" in mode_line_api:
     sys.exit("The component model must not retain obsolete hit-target or priority metadata.")
 if ("SoulKeysTheme.keyboardBackground(theme)" not in preview_java

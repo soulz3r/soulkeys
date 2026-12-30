@@ -952,6 +952,19 @@ final class SoulKeysModeLineTest {
     }
 
     private static void testContextAndPrivacy() {
+        String wordSeparators = " \\t\\n,";
+        String sentenceSeparators = ".!?";
+        check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                        "hello ", wordSeparators, sentenceSeparators))
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello. ", wordSeparators, sentenceSeparators))
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello!", wordSeparators, sentenceSeparators))
+                        && "second".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello. second ", wordSeparators, sentenceSeparators))
+                        && SoulKeysModeLineSuggestionContext.previousWord(
+                                "!? ", wordSeparators, sentenceSeparators).isEmpty(),
+                "next-word context survives sentence punctuation and stops at empty boundaries");
         SoulKeysModeLine.Display pending = SoulKeysModeLine.describe(
                 "readline", false, false, "C-x", false, false, "",
                 false, false, false, "Ln 2 · Col 3", "C-x C-f  ·  C-x u");
