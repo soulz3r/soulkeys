@@ -56,7 +56,7 @@ public final class SoulKeysModeLine {
             this.hint = safe(hint);
             this.detail = safe(detail);
             this.position = safe(position);
-            this.suggestions = safe(suggestions);
+            this.suggestions = suggestions == null ? "" : suggestions;
             this.components = Collections.unmodifiableList(
                     new ArrayList<Component>(components));
             this.density = Math.max(0, Math.min(2, density));
@@ -151,7 +151,7 @@ public final class SoulKeysModeLine {
                 nextPosition = safe(value);
                 break;
             case SUGGESTIONS:
-                nextSuggestions = safe(value);
+                nextSuggestions = value == null ? "" : value;
                 break;
             case BRAND:
             case ENGINE:
