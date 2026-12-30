@@ -38,6 +38,9 @@ public final class SoulKeysModeLinePresets {
     public static final String RIGHT_LANGUAGE_STYLE_KEY = "soulkeys_mode_line_right_language_style";
     public static final String RIGHT_GLOBE_SCALE_KEY = "soulkeys_mode_line_right_globe_scale";
     public static final String RIGHT_DIVIDER_KEY = "soulkeys_mode_line_right_divider";
+    public static final String SUGGESTIONS_ENABLED_KEY = "soulkeys_mode_line_suggestions_enabled";
+    public static final String SUGGESTIONS_SOURCE_KEY = "soulkeys_mode_line_suggestions_source";
+
 
     public static String componentKey(
             SoulKeysModeLine.ComponentId component, String setting) {
