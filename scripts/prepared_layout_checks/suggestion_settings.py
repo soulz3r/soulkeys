@@ -123,6 +123,9 @@ pointer_tracker = (
 mode_line_renderer_source = (
     base / "scripts/prepare_source/mode_line_renderer.py"
 ).read_text(encoding="utf-8")
+mode_line_template = (
+    base / "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
+).read_text(encoding="utf-8")
 mode_line_runtime = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
 ).read_text(encoding="utf-8")
@@ -132,6 +135,23 @@ suggestion_mode_line = (
 press_model = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionPresses.java"
 ).read_text(encoding="utf-8")
+for marker in (
+        "SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE",
+        "getAccessibilityNodeProvider()",
+        "onInitializeAccessibilityNodeInfo(",
+        "dispatchHoverEvent(android.view.MotionEvent event)",
+        "ACTION_ACCESSIBILITY_FOCUS",
+        "performSoulKeysSuggestionAccessibilityClick(slot)",
+        "Double-tap to insert this text.",
+        "Double-tap to run this command.",
+        "bounds.set(",
+        "setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES)",
+        "addChild(this, SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE + slot)"):
+    if marker not in mode_line_renderer_source:
+        sys.exit("Suggestion slots must expose distinct TalkBack virtual buttons: " + marker)
+if "TYPE_WINDOW_CONTENT_CHANGED" not in mode_line_template:
+    sys.exit("TalkBack suggestion nodes must refresh when candidate text changes.")
+
 for marker in (
         "onKeyPressPosition(int pointerId, int primaryCode, int x, int y)",
         "onKeyReleasePosition(int pointerId, int primaryCode)",

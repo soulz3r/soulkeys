@@ -156,20 +156,30 @@
         }
         display = display.withConfiguration(suggestionConfig);
         keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
+        boolean suggestionsAccessibilityChanged = false;
         for (Keyboard.Key key : keyboard.getKeys()) {
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
             if (componentId == null) continue;
             SoulKeysModeLine.Component component = display.component(componentId);
+            String nextLabel = component == null ? "" : component.value;
+            if (componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    && !TextUtils.equals(key.label, nextLabel)) {
+                suggestionsAccessibilityChanged = true;
+            }
             key.soulKeysModeLineDisplay = display;
             key.soulKeysModeLinePressedSuggestionMask =
                     componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS
                             ? mSoulKeysPressedSuggestionMask : 0;
-            key.label = component == null ? "" : component.value;
+            key.label = nextLabel;
             key.hint = soulKeysModeLineAccessibilityHint(componentId, modeLinePreferences);
             key.altHint = componentId.key;
             if (key.width > 0 && key.height > 0) {
                 view.invalidateKey(key);
             }
+        }
+        if (suggestionsAccessibilityChanged) {
+            view.sendAccessibilityEvent(
+                    android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }
     }
 

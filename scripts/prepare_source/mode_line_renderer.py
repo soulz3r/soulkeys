@@ -63,6 +63,241 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
 
 '''
     source = source.replace(draw_anchor, helper + draw_anchor)
+    accessibility_helper = r'''    private static final int SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE = 0x534B0;
+    private int mSoulKeysHoveredSuggestionSlot = -1;
+    private int mSoulKeysAccessibilityFocusedSuggestionSlot = -1;
+    private android.view.accessibility.AccessibilityNodeProvider
+            mSoulKeysSuggestionAccessibilityProvider;
+
+    private Key findSoulKeysSuggestionKey() {
+        if (mKeyboard == null) return null;
+        for (Key key : mKeyboard.getKeys()) {
+            if (key.soulKeysModeLineComponentId
+                    == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    && key.width > 0 && key.height > 0) return key;
+        }
+        return null;
+    }
+
+    private boolean getSoulKeysSuggestionAccessibilityBounds(
+            int slot, Rect bounds) {
+        if (bounds == null || slot < 0
+                || slot >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) return false;
+        Key key = findSoulKeysSuggestionKey();
+        if (key == null || key.soulKeysModeLineDisplay == null) return false;
+        String encoded = key.soulKeysModeLineDisplay.componentText(
+                SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        String[] values = SoulKeysModeLineSuggestionSlots.decode(encoded);
+        if (!SoulKeysModeLineSuggestionSlots.isPopulated(values, slot)) return false;
+        android.content.SharedPreferences preferences =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(getContext());
+        float density = getResources().getDisplayMetrics().density;
+        int padding = Math.max(0, Math.min(12, preferences.getInt(
+                SoulKeysModeLinePresets.componentKey(
+                        SoulKeysModeLine.ComponentId.SUGGESTIONS, "padding"), 0)));
+        float inset = (2.0f + padding) * density;
+        float gap = Math.max(0, Math.min(8, preferences.getInt(
+                SoulKeysModeLinePresets.componentKey(
+                        SoulKeysModeLine.ComponentId.SUGGESTIONS, "gap"), 1))) * density;
+        float panelLeft = key.x + getPaddingLeft() + inset;
+        float panelWidth = key.width - inset * 2.0f;
+        float buttonWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
+                panelWidth, gap, values);
+        float buttonLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
+                panelLeft, panelWidth, gap, values, slot);
+        if (buttonWidth <= 0.0f || buttonLeft < 0.0f) return false;
+        float top = key.y + getPaddingTop() + 1.5f * density;
+        float bottom = key.y + getPaddingTop() + key.height - 1.5f * density;
+        bounds.set((int) Math.floor(buttonLeft), (int) Math.floor(top),
+                (int) Math.ceil(buttonLeft + buttonWidth), (int) Math.ceil(bottom));
+        return bounds.width() > 0 && bounds.height() > 0;
+    }
+
+    private String getSoulKeysSuggestionAccessibilityDescription(int slot) {
+        Key key = findSoulKeysSuggestionKey();
+        if (key == null || key.soulKeysModeLineDisplay == null) return "";
+        String encoded = key.soulKeysModeLineDisplay.componentText(
+                SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        String[] values = SoulKeysModeLineSuggestionSlots.decode(encoded);
+        if (!SoulKeysModeLineSuggestionSlots.isPopulated(values, slot)) return "";
+        String role = slot == SoulKeysModeLineSuggestionSlots.HISTORY_INDEX
+                ? "History completion"
+                : (slot == SoulKeysModeLineSuggestionSlots.MAIN_INDEX
+                        ? "Main word suggestion" : "Similar word suggestion");
+        boolean command = "CMD".equals(key.soulKeysModeLineDisplay.componentText(
+                SoulKeysModeLine.ComponentId.STATUS));
+        return command
+                ? "Editor command " + role + ": " + values[slot]
+                        + ". Double-tap to run this command."
+                : role + ": " + values[slot] + ". Double-tap to insert this text.";
+    }
+
+    private android.view.accessibility.AccessibilityNodeInfo
+            createSoulKeysSuggestionAccessibilityNode(int slot) {
+        Rect bounds = new Rect();
+        if (!getSoulKeysSuggestionAccessibilityBounds(slot, bounds)) return null;
+        android.view.accessibility.AccessibilityNodeInfo info =
+                android.view.accessibility.AccessibilityNodeInfo.obtain();
+        info.setSource(this, SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE + slot);
+        info.setParent(this);
+        info.setPackageName(getContext().getPackageName());
+        info.setClassName(android.widget.Button.class.getName());
+        info.setBoundsInParent(bounds);
+        String description = getSoulKeysSuggestionAccessibilityDescription(slot);
+        info.setText(description);
+        info.setContentDescription(description);
+        info.setEnabled(isEnabled());
+        info.setVisibleToUser(true);
+        info.setClickable(true);
+        info.setFocusable(true);
+        info.setAccessibilityFocused(mSoulKeysAccessibilityFocusedSuggestionSlot == slot);
+        info.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+        info.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+        if (mSoulKeysAccessibilityFocusedSuggestionSlot == slot) {
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS);
+        }
+        return info;
+    }
+
+    private void sendSoulKeysSuggestionAccessibilityEvent(int slot, int eventType) {
+        if (slot < 0 || slot >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) return;
+        String description = getSoulKeysSuggestionAccessibilityDescription(slot);
+        if (description.isEmpty()) return;
+        android.view.accessibility.AccessibilityEvent event =
+                android.view.accessibility.AccessibilityEvent.obtain(eventType);
+        event.setPackageName(getContext().getPackageName());
+        event.setClassName(android.widget.Button.class.getName());
+        event.setEnabled(isEnabled());
+        event.setContentDescription(description);
+        event.setSource(this, SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE + slot);
+        sendAccessibilityEventUnchecked(event);
+    }
+
+    private boolean performSoulKeysSuggestionAccessibilityClick(int slot) {
+        Rect bounds = new Rect();
+        if (!getSoulKeysSuggestionAccessibilityBounds(slot, bounds)
+                || mKeyboardActionListener == null) return false;
+        Key key = findSoulKeysSuggestionKey();
+        if (key == null || key.codes == null || key.codes.length == 0) return false;
+        int code = key.getPrimaryCode();
+        mKeyboardActionListener.onPress(code);
+        mKeyboardActionListener.onKey(code, key.codes, bounds.centerX(), bounds.centerY());
+        mKeyboardActionListener.onRelease(code);
+        sendSoulKeysSuggestionAccessibilityEvent(slot,
+                android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED);
+        return true;
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(
+            android.view.accessibility.AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        for (int slot = 0; slot < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; slot++) {
+            Rect bounds = new Rect();
+            if (getSoulKeysSuggestionAccessibilityBounds(slot, bounds)) {
+                info.addChild(this, SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE + slot);
+            }
+        }
+    }
+
+    @Override
+    public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider() {
+        if (mSoulKeysSuggestionAccessibilityProvider == null) {
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            mSoulKeysSuggestionAccessibilityProvider =
+                    new android.view.accessibility.AccessibilityNodeProvider() {
+                @Override
+                public android.view.accessibility.AccessibilityNodeInfo
+                        createAccessibilityNodeInfo(int virtualViewId) {
+                    if (virtualViewId
+                            == android.view.accessibility.AccessibilityNodeProvider.HOST_VIEW_ID) {
+                        android.view.accessibility.AccessibilityNodeInfo host =
+                                android.view.accessibility.AccessibilityNodeInfo.obtain(
+                                        LatinKeyboardBaseView.this);
+                        LatinKeyboardBaseView.this.onInitializeAccessibilityNodeInfo(host);
+                        return host;
+                    }
+                    int slot = virtualViewId - SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE;
+                    return createSoulKeysSuggestionAccessibilityNode(slot);
+                }
+
+                @Override
+                public boolean performAction(int virtualViewId, int action,
+                        android.os.Bundle arguments) {
+                    int slot = virtualViewId - SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE;
+                    if (slot < 0 || slot >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) {
+                        return false;
+                    }
+                    if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) {
+                        return performSoulKeysSuggestionAccessibilityClick(slot);
+                    }
+                    if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS) {
+                        if (mSoulKeysAccessibilityFocusedSuggestionSlot == slot) return false;
+                        int previous = mSoulKeysAccessibilityFocusedSuggestionSlot;
+                        mSoulKeysAccessibilityFocusedSuggestionSlot = slot;
+                        if (previous >= 0) sendSoulKeysSuggestionAccessibilityEvent(
+                                previous, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                        sendSoulKeysSuggestionAccessibilityEvent(
+                                slot, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
+                        return true;
+                    }
+                    if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                            && mSoulKeysAccessibilityFocusedSuggestionSlot == slot) {
+                        mSoulKeysAccessibilityFocusedSuggestionSlot = -1;
+                        sendSoulKeysSuggestionAccessibilityEvent(
+                                slot, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                        return true;
+                    }
+                    return false;
+                }
+
+                @Override
+                public android.view.accessibility.AccessibilityNodeInfo findFocus(int focus) {
+                    if (focus != android.view.accessibility.AccessibilityNodeInfo.FOCUS_ACCESSIBILITY
+                            || mSoulKeysAccessibilityFocusedSuggestionSlot < 0) return null;
+                    return createSoulKeysSuggestionAccessibilityNode(
+                            mSoulKeysAccessibilityFocusedSuggestionSlot);
+                }
+            };
+        }
+        return mSoulKeysSuggestionAccessibilityProvider;
+    }
+
+    private int findSoulKeysSuggestionAccessibilitySlotAt(float x, float y) {
+        for (int slot = 0; slot < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; slot++) {
+            Rect bounds = new Rect();
+            if (getSoulKeysSuggestionAccessibilityBounds(slot, bounds)
+                    && bounds.contains((int) x, (int) y)) return slot;
+        }
+        return -1;
+    }
+
+    private boolean isSoulKeysTouchExplorationEnabled() {
+        android.view.accessibility.AccessibilityManager manager =
+                (android.view.accessibility.AccessibilityManager) getContext()
+                        .getSystemService(android.content.Context.ACCESSIBILITY_SERVICE);
+        return manager != null && manager.isTouchExplorationEnabled();
+    }
+
+    @Override
+    public boolean dispatchHoverEvent(android.view.MotionEvent event) {
+        if (!isSoulKeysTouchExplorationEnabled()) return super.dispatchHoverEvent(event);
+        int action = event.getActionMasked();
+        int next = action == android.view.MotionEvent.ACTION_HOVER_EXIT
+                ? -1 : findSoulKeysSuggestionAccessibilitySlotAt(event.getX(), event.getY());
+        int previous = mSoulKeysHoveredSuggestionSlot;
+        if (previous != next) {
+            if (previous >= 0) sendSoulKeysSuggestionAccessibilityEvent(previous,
+                    android.view.accessibility.AccessibilityEvent.TYPE_VIEW_HOVER_EXIT);
+            mSoulKeysHoveredSuggestionSlot = next;
+            if (next >= 0) sendSoulKeysSuggestionAccessibilityEvent(next,
+                    android.view.accessibility.AccessibilityEvent.TYPE_VIEW_HOVER_ENTER);
+        }
+        if (previous >= 0 || next >= 0) return true;
+        return super.dispatchHoverEvent(event);
+    }
+'''
+    source = source.replace(draw_anchor, accessibility_helper + draw_anchor)
     render_branch_anchor = (
         "            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =\n"
         "                    soulKeyStyleSnapshot.resolve(key);\n"
