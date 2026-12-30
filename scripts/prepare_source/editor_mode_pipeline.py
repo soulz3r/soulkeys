@@ -32,6 +32,11 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysInputIdentity = "";
+    private final String[] mSoulKeysWordSuggestionSlots =
+            new String[SoulKeysModeLineSuggestionSlots.SLOT_COUNT];
+    private int mSoulKeysWordSuggestionCount;
+    private long mSoulKeysWordSuggestionRevision;
+
     private long mSoulKeysGlobePressStartedAtMs = 0L;
     private boolean mSoulKeysLayoutPressArmed;
     private boolean mSoulKeysLayoutLongPressTriggered;
@@ -130,6 +135,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysQuotedInsertActive = false;
             mSoulKeysGotoLinePromptActive = false;
             mSoulKeysConsumedHardwareKeys.clear();
+            clearSoulKeysModeLineWordSuggestions();
         }
     }
 
@@ -147,6 +153,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysInputIdentity = "";
+        clearSoulKeysModeLineWordSuggestions();
         mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
@@ -173,6 +180,35 @@ def prepare_editor_modes(java_dir: Path) -> None:
     text = text.replace(finish_view_anchor, finish_view_new)
 
     method = load_template_fragments("editor_mode")
+    suggestion_setter_anchor = """        if (mCandidateView != null) {
+            mCandidateView.setSuggestions(suggestions, completions,
+                    typedWordValid, haveMinimalSuggestion);
+        }
+    }
+
+    private void updateSuggestions() {"""
+    suggestion_setter_new = """        if (mCandidateView != null) {
+            mCandidateView.setSuggestions(suggestions, completions,
+                    typedWordValid, haveMinimalSuggestion);
+        }
+        updateSoulKeysModeLineWordSuggestions(suggestions);
+    }
+
+    private void updateSuggestions() {"""
+    if text.count(suggestion_setter_anchor) != 1:
+        fail("Could not connect the upstream candidate-list lifecycle")
+    text = text.replace(suggestion_setter_anchor, suggestion_setter_new)
+
+    stale_candidate_anchor = """            mComposing.setLength(0);
+            mPredicting = false;
+            postUpdateSuggestions();"""
+    if text.count(stale_candidate_anchor) != 1:
+        fail("Could not locate cursor-driven prediction invalidation")
+    text = text.replace(stale_candidate_anchor, """            clearSoulKeysModeLineWordSuggestions();
+            mComposing.setLength(0);
+            mPredicting = false;
+            postUpdateSuggestions();")
+
     soft_press_anchor = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
             playKeyClick(primaryCode);
