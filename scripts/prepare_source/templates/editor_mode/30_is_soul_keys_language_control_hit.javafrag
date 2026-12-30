@@ -142,8 +142,8 @@
                 // Batch grouping is optional; a host may still accept the commit.
             }
             boolean correcting = false;
+            if (!pickSuggestion(suggestion, correcting)) return false;
             mJustAccepted = true;
-            pickSuggestion(suggestion, correcting);
             TextEntryState.acceptedSuggestion(
                     mComposing == null ? "" : mComposing.toString(), suggestion);
             if (mAutoSpace && !correcting) {
