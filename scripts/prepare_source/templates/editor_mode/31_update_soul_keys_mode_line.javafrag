@@ -264,22 +264,58 @@
         return action.label;
     }
 
+    private SoulKeysModeLine.Display getSoulKeysModeLineSuggestionDisplay() {
+        if (mKeyboardSwitcher == null) return null;
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null || view.getKeyboard() == null) return null;
+        for (Keyboard.Key key : view.getKeyboard().getKeys()) {
+            if (key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    && key.soulKeysModeLineDisplay != null) {
+                return key.soulKeysModeLineDisplay;
+            }
+        }
+        return null;
+    }
+
     @Override
     public void onKeyPressPosition(int pointerId, int primaryCode, int x, int y) {
         SoulKeysModeLine.ComponentId component =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         int pressedIndex = component == SoulKeysModeLine.ComponentId.SUGGESTIONS
                 ? getSoulKeysModeLineSuggestionIndex(x) : -1;
-        setSoulKeysModeLinePressedSuggestion(pointerId, pressedIndex);
+        SoulKeysModeLine.Display displaySnapshot =
+                component == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        ? getSoulKeysModeLineSuggestionDisplay() : null;
+        setSoulKeysModeLinePressedSuggestion(pointerId, pressedIndex, displaySnapshot);
+    }
+
+    @Override
+    public void onKeyReleaseSnapshot(int pointerId, int primaryCode) {
+        SoulKeysModeLine.ComponentId component =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            mSoulKeysPendingSuggestionReleaseDisplay =
+                    mSoulKeysSuggestionPresses.displayForPointer(pointerId);
+            mSoulKeysPendingSuggestionReleaseSlot =
+                    mSoulKeysSuggestionPresses.slotForPointer(pointerId);
+        } else {
+            mSoulKeysPendingSuggestionReleaseDisplay = null;
+            mSoulKeysPendingSuggestionReleaseSlot = -1;
+        }
     }
 
     @Override
     public void onKeyReleasePosition(int pointerId, int primaryCode) {
-        setSoulKeysModeLinePressedSuggestion(pointerId, -1);
+        int nextMask = mSoulKeysSuggestionPresses.release(pointerId);
+        if (nextMask == mSoulKeysPressedSuggestionMask) return;
+        mSoulKeysPressedSuggestionMask = nextMask;
+        invalidateSoulKeysModeLineSuggestionPresses();
     }
 
-    private void setSoulKeysModeLinePressedSuggestion(int pointerId, int pressedIndex) {
-        int nextMask = mSoulKeysSuggestionPresses.update(pointerId, pressedIndex);
+    private void setSoulKeysModeLinePressedSuggestion(
+            int pointerId, int pressedIndex, SoulKeysModeLine.Display displaySnapshot) {
+        int nextMask = mSoulKeysSuggestionPresses.update(
+                pointerId, pressedIndex, displaySnapshot);
         if (nextMask == mSoulKeysPressedSuggestionMask) return;
         mSoulKeysPressedSuggestionMask = nextMask;
         invalidateSoulKeysModeLineSuggestionPresses();
@@ -287,6 +323,8 @@
 
     private void clearSoulKeysModeLineSuggestionPresses() {
         int nextMask = mSoulKeysSuggestionPresses.clear();
+        mSoulKeysPendingSuggestionReleaseDisplay = null;
+        mSoulKeysPendingSuggestionReleaseSlot = -1;
         if (nextMask == mSoulKeysPressedSuggestionMask) return;
         mSoulKeysPressedSuggestionMask = nextMask;
         invalidateSoulKeysModeLineSuggestionPresses();
