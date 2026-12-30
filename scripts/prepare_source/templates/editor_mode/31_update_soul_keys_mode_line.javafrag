@@ -149,7 +149,7 @@
         display = display.with(SoulKeysModeLine.ComponentId.CUSTOM,
                 modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         SoulKeysModeLineConfig suggestionConfig =
-                SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences);
+                SoulKeysModeLinePreferenceReader.readStoredPreferences(modeLinePreferences);
         if (!suggestionsEnabled || restricted) {
             suggestionConfig = suggestionConfig.withVisibility(
                     SoulKeysModeLine.ComponentId.SUGGESTIONS, false);
