@@ -610,8 +610,17 @@ final class SoulKeysSettingsModeLinePages {
                     saveAndRender();
                 })
                 .setNeutralButton("Reset component", (dialog, which) -> {
-                    host.prefs.edit().remove(labelKey).remove(scaleKey)
-                            .remove(colorKey).remove(weightKey).remove(paddingKey).apply();
+                    android.content.SharedPreferences.Editor reset = host.prefs.edit()
+                            .remove(labelKey).remove(scaleKey).remove(colorKey)
+                            .remove(weightKey).remove(paddingKey);
+                    if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                        for (String setting : new String[] {"shape", "fill", "radius", "gap",
+                                "border", "borderColor", "fillColor", "textColor",
+                                "borderColorValue", "inactiveOpacity"}) {
+                            reset.remove(SoulKeysModeLinePresets.componentKey(component, setting));
+                        }
+                    }
+                    reset.apply();
                     saveAndRender();
                 })
                 .setNegativeButton("Close", null)
