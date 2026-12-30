@@ -470,6 +470,18 @@ for marker in (
 ):
     if marker not in editor_mode_pipeline:
         sys.exit("IME suggestion lifecycle is missing: " + marker)
+
+suggestion_presentation_source = source(
+    "scripts/prepare_source/suggestion_presentation.py"
+)
+for marker in (
+    "isSoulKeysModeLineWordPredictionsEnabled()",
+    "mShowSuggestions || mSuggestionForceOn || soulKeysWordPredictions",
+    "!suggestionsDisabled() || soulKeysWordPredictions",
+    'SUGGESTIONS_SOURCE_KEY, \"contextual\"',
+):
+    if marker not in suggestion_presentation_source:
+        sys.exit("SoulKeys word suggestions must not depend on legacy candidate visibility: " + marker)
 if ("SoulKeysModeLineSuggestionRenderer.draw(" not in renderer_java
         or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java):
     sys.exit("Live keyboard and Settings preview must use the same suggestion renderer.")
