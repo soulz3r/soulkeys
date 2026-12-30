@@ -48,7 +48,7 @@
         String source = preferences.getString(
                 SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
         if (enabled && !"commands".equals(source) && !mCompletionOn
-                && mSuggest != null && isPredictionOn() && !mPasswordText) {
+                && mSuggest != null && isPredictionWanted() && !mPasswordText) {
             SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
                     getCurrentInputConnection(), getCurrentInputEditorInfo());
             if (!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()) {
