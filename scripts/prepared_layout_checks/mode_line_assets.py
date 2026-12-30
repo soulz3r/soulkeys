@@ -480,6 +480,9 @@ if any(marker not in editor_mode_pipeline for marker in (
         "clearSoulKeysModeLineWordSuggestions();", "mSoulKeysSuggestionHistory.clear();")):
     sys.exit("IME suggestion lifecycle is missing: " + marker)
 
+suggestion_input_template = source("scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag")
+if "editorAdapter.textBeforeCursor(" not in suggestion_input_template or "connection.getTextBeforeCursor(" in suggestion_input_template: sys.exit("Suggestion refresh must route host text reads through the guarded editor adapter.")
+
 suggestion_presentation_source = source(
     "scripts/prepare_source/suggestion_presentation.py"
 )
