@@ -331,7 +331,7 @@ if ("componentSettings" not in profile_store
 
 if ("static String cursorPosition(" not in mode_line_api
         or "formatCursorPosition(" not in mode_line_api
-        or 'RIGHT_POSITION_FORMAT_KEY, "line-column"' not in renderer_java):
+        or 'RIGHT_POSITION_FORMAT_KEY, "column-only"' not in renderer_java):
     sys.exit("SoulKeysModeLine must own the cursor-position formatter.")
 if "static String availableBindings(" not in keymap_api:
     sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
