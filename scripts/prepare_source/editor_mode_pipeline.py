@@ -36,12 +36,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 return true;
             }
         };
+        CharSequence normalizedPreviousWord =
+                previousWord.toString().toLowerCase(java.util.Locale.ROOT);
         WordComposer empty = new WordComposer();
         if (mUserBigramDictionary != null) {
-            mUserBigramDictionary.getBigrams(empty, previousWord, callback, null);
+            mUserBigramDictionary.getBigrams(empty, normalizedPreviousWord, callback, null);
         }
         if (mContactsDictionary != null) {
-            mContactsDictionary.getBigrams(empty, previousWord, callback, null);
+            mContactsDictionary.getBigrams(empty, normalizedPreviousWord, callback, null);
         }
         if (mMainDict != null) {
             String[] firstLetterGroups = {"abcdefghijklm", "nopqrstuvwxyz"};
