@@ -36,7 +36,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private final String[] mSoulKeysWordSuggestionSlots =
             new String[SoulKeysModeLineSuggestionSlots.SLOT_COUNT];
     private int mSoulKeysWordSuggestionCount;
-    private long mSoulKeysWordSuggestionRevision;
     private boolean mSoulKeysWordSuggestionIsNextWord;
     private String mSoulKeysNextWordContext = "";
 
