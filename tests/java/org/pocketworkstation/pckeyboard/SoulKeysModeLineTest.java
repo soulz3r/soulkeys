@@ -683,7 +683,8 @@ final class SoulKeysModeLineTest {
                         && centerPrefix.region == SoulKeysModeLineSections.Region.CENTER
                         && centerPrefix.x + anchored.centerWidth / 2
                                 == anchored.startX + anchored.rowWidth / 2
-                        && rightPosition == null && globe != null
+                        && rightPosition != null && globe != null
+                        && rightPosition.x + rightPosition.width <= globe.x
                         && globe.x + globe.width == anchored.startX + anchored.rowWidth,
                 "Left and Right stay edge-anchored while Center remains geometrically centered");
         check(anchored.leftWidth + anchored.rightWidth <= anchored.rowWidth
