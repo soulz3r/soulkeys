@@ -397,6 +397,20 @@ for marker in (
     if marker not in suggestion_engine:
         sys.exit("Upstream next-word prediction integration is missing: " + marker)
 for marker in (
+    "candidate_strip_anchor =",
+    "isSoulKeysModeLineSuggestionsEnabled()",
+    "super.setCandidatesViewShown(false);",
+    "if (mCandidateViewContainer == null) onCreateCandidatesView();",
+):
+    if marker not in editor_mode_pipeline:
+        sys.exit("Mode-line suggestions must suppress the duplicate upstream candidate strip: " + marker)
+if "removeCandidateViewContainer()" in editor_mode_pipeline[
+        editor_mode_pipeline.find("candidate_strip_anchor ="):
+        editor_mode_pipeline.find("ime.write_text(text, encoding=\"utf-8\")")]:
+    sys.exit("Candidate-strip suppression must preserve the upstream CandidateView data store.")
+if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_template:
+    sys.exit("Candidate-strip visibility must be controlled by the mode-line suggestion setting.")
+for marker in (
     "updateSoulKeysModeLineWordSuggestions(suggestions)",
     "clearSoulKeysModeLineWordSuggestions();",
 ):
