@@ -402,6 +402,8 @@ for marker in (
     "acceptSoulKeysNextWordSuggestion(suggestions[index])",
     "getTextBeforeCursor(256, 0)",
     "mSoulKeysNextWordContext.contentEquals(currentContext)",
+    "SoulKeysModeLineSuggestionContext.previousWord(",
+    "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
     "matchesSnapshot(rendered, suggestions)",
     "addToBigramDictionary(suggestion, 1)",
     "pickSuggestion(suggestion, correcting)",
