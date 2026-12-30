@@ -4,7 +4,7 @@
 - Integrate the pinned Hacker's Keyboard Suggest engine rather than adding a parallel lexical engine. Show up to three in-progress-word candidates, learned/dictionary next-word candidates after a word boundary, or editor command hints while an Emacs/Readline prefix is pending.
 - Add Contextual, Words-only and Commands-only source modes. In Contextual mode, active editor command hints take priority over lexical predictions.
 - Validate candidate snapshots and touch geometry so empty slots, inter-button gaps and stale candidates cannot select a different result.
-- Preserve normal word acceptance through the upstream manual candidate path. Add guarded next-word acceptance that checks the preceding word and records the intended previous-word to chosen-word bigram before commit.
+- Preserve normal word acceptance through the upstream manual candidate path. Add guarded next-word acceptance that rechecks the preceding word, commits through the normal acceptance path, and records the previous-word to chosen-word bigram only after acceptance succeeds.
 - Suppress lexical suggestions and learning for password/sensitive fields, terminal-owned buffers and editors that do not permit text access.
 - Add a dedicated Suggestions settings page with enablement, source mode, button shape and surface, custom fill/text/border colors, spacing, inset, corner radius, border width, text scale, font weight and inactive-slot opacity.
 - Share the button renderer between the live keyboard and Settings preview. Persist new values through named mode-line profiles and Settings backup/restore; reset all live mode-line settings without deleting named profiles.
