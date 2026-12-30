@@ -306,7 +306,7 @@ final class SoulKeysSettingsModeLinePages {
                 .putString(SoulKeysModeLinePresets.SHAPE_KEY, preset.shape)
                 .putString(SoulKeysModeLinePresets.TYPEFACE_KEY, preset.typeface)
                 .putString(SoulKeysModeLinePresets.SURFACE_KEY, preset.surface)
-                .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only")
+                .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column")
                 .putInt(SoulKeysModeLinePresets.GAP_KEY, preset.gap)
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
@@ -487,14 +487,14 @@ final class SoulKeysSettingsModeLinePages {
                 SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0, 24, 1, 0, " dp");
         addModeLineChoices(section, "Cursor position format",
                 SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY,
-                new String[] {"column-only", "line-column", "compact", "short", "line-only"},
-                new String[] {"Column", "Ln · Col", "12:4", "L12:C4", "Line"},
-                "column-only");
+                new String[] {"line-column", "compact", "short", "line-only", "column-only"},
+                new String[] {"Ln · Col", "12:4", "L12:C4", "Line", "Column"},
+                "line-column");
         addModeLineChoices(section, "Language control",
                 SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
-                new String[] {"code-globe", "globe-code", "globe", "code"},
-                new String[] {"Code + globe", "Globe + code", "Globe only", "Code only"},
-                "code-globe");
+                new String[] {"globe-code", "globe", "code", "code-globe"},
+                new String[] {"Globe + code", "Globe only", "Code only", "Code + globe"},
+                "globe-code");
         addStepper(section, "Globe size",
                 SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 70, 140, 5, 100, "%");
 
