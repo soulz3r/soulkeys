@@ -213,7 +213,7 @@ for marker in (
         sys.exit("Pointer tracking must report per-slot press, move and release: " + marker)
 if ("soulKeysModeLinePressedSuggestionMask = 0" not in mode_line_renderer_source
         or "key.soulKeysModeLinePressedSuggestionMask," not in mode_line_runtime
-        or "mSoulKeysSuggestionPresses.update(pointerId, pressedIndex)" not in suggestion_mode_line
+        or "pointerId, pressedIndex, displaySnapshot)" not in suggestion_mode_line
         or "mSoulKeysPressedSuggestionMask" not in suggestion_mode_line
         or "int update(int pointerId, int slot)" not in press_model
         or "int clear()" not in press_model):
