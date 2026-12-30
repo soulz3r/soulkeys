@@ -10,6 +10,7 @@ final class SoulKeysModeLineTest {
     static void run() {
         testStableComponentContract();
         testSuggestionSlots();
+        testSuggestionStripLayout();
         testImmutableSnapshots();
         testContextAndPrivacy();
         testUserConfiguration();
@@ -64,6 +65,42 @@ final class SoulKeysModeLineTest {
                         && edgeEncoded.equals(display.withConfiguration(
                                 SoulKeysModeLineConfig.defaults()).suggestions),
                 "display snapshots preserve leading and trailing empty suggestion slots");
+    }
+
+    private static void testSuggestionStripLayout() {
+        SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
+        String encoded = SoulKeysModeLineSuggestionSlots.encode(
+                new String[] {"alpha", "bravo", "charlie"});
+        SoulKeysModeLine.Display words = new SoulKeysModeLine.Display(
+                "STD", "", "", "Ln 1 · Col 1", encoded)
+                .with(SoulKeysModeLine.ComponentId.LAYOUT, "STD")
+                .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
+                .withConfiguration(config);
+        SoulKeysModeLineLayout.Result wordLayout = SoulKeysModeLineLayout.arrange(
+                words, config, 360, 1.0f, 100, 0);
+        SoulKeysModeLineLayout.Entry wordButtons =
+                wordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        check(wordButtons != null && wordButtons.width >= 72,
+                "three word buttons retain a useful minimum touch width in a 360 dp row");
+
+        SoulKeysModeLine.Display commands = words
+                .with(SoulKeysModeLine.ComponentId.MODE, "R")
+                .with(SoulKeysModeLine.ComponentId.STATUS, "C-X")
+                .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x");
+        SoulKeysModeLineLayout.Result commandLayout = SoulKeysModeLineLayout.arrange(
+                commands, config, 360, 1.0f, 100, 0);
+        SoulKeysModeLineLayout.Entry commandButtons =
+                commandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        check(commandButtons != null && commandButtons.width >= 72
+                        && commandLayout.find(SoulKeysModeLine.ComponentId.PREFIX) != null,
+                "pending command hints keep their three-button strip and prefix when space permits");
+
+        SoulKeysModeLineLayout.Result denseCommandLayout = SoulKeysModeLineLayout.arrange(
+                commands, config, 360, 1.0f, 100, 4);
+        SoulKeysModeLineLayout.Entry denseButtons =
+                denseCommandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        check(denseButtons != null && denseButtons.width >= 72,
+                "suggestion buttons keep priority over optional center labels in dense layouts");
     }
 
     private static void testStableComponentContract() {
