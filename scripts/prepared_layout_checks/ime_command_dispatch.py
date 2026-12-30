@@ -153,7 +153,7 @@ hardware_consume = ime_source.find(
 if hardware_dispatch < 0 or hardware_consume < hardware_dispatch:
     sys.exit("Hardware keys must consume one-shot modifiers after every dispatch.")
 touch_dispatch = ime_source.find(
-    "boolean soulKeysCommandHandled = handleSoulKeysEditorCommand(primaryCode);")
+    "boolean soulKeysCommandHandled = safeHandleSoulKeysEditorCommand(primaryCode);")
 touch_consume = ime_source.find(
     "mSoulKeysInputController.consumeLatchedModifiers();", touch_dispatch)
 if touch_dispatch < 0 or touch_consume < touch_dispatch:
