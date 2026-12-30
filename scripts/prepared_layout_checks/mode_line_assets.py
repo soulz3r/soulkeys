@@ -351,6 +351,13 @@ for marker in (
     if marker not in suggestion_slots:
         sys.exit("Three-slot suggestion model is missing: " + marker)
 for marker in (
+    "if (!underline && !outlineOnly)",
+    "int effectiveBorder = underline ? 0",
+    "label.setTextSize(textSize)",
+):
+    if marker not in suggestion_renderer:
+        sys.exit("Suggestion button shape or per-slot label fitting is incomplete: " + marker)
+for marker in (
     "SoulKeysModeLineSuggestionSlots.decode(encoded)",
     'componentKey(component, "shape")',
     'componentKey(component, "fill")',
