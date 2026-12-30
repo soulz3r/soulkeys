@@ -205,7 +205,7 @@ final class SoulKeysModeLineTest {
         history.remember("help");
         check("help".equals(history.match("he")),
                 "the left slot chooses the newest word matching the typed prefix");
-        check("hello".equals(history.match("HEL")),
+        check("hello".equals(history.match("HELL")),
                 "history prefix matching is case-insensitive");
         check("second".equals(history.match("se")),
                 "a different prefix selects its matching historical word");
