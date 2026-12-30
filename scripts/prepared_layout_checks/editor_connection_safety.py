@@ -1,0 +1,97 @@
+"""Guarded Android editor-connection boundary checks for generated command paths."""
+
+from .common import *
+
+adapter_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
+adapter = adapter_path.read_text(encoding="utf-8")
+for method in (
+    "public boolean deleteSurroundingText(",
+    "public boolean commitText(",
+    "public boolean setSelectionForEditing(",
+    "public String selectedText(",
+    "public ExtractedText extractedText(",
+    "public String textBeforeCursor(",
+    "public String textAfterCursor(",
+    "public ExtractedText completeText(",
+):
+    if method not in adapter:
+        sys.exit("The guarded editor adapter is missing: " + method)
+
+for operation in (
+    "connection.deleteSurroundingText(",
+    "connection.commitText(",
+    "connection.setSelection(",
+    "connection.getSelectedText(",
+    "connection.getExtractedText(",
+    "connection.getTextBeforeCursor(",
+    "connection.getTextAfterCursor(",
+):
+    if operation not in adapter:
+        sys.exit("The guarded adapter no longer owns host access: " + operation)
+    offset = adapter.find(operation)
+    if "catch (RuntimeException ignored)" not in adapter[offset:offset + 1200]:
+        sys.exit("Host editor failures must fail closed for: " + operation)
+
+template_root = base / "scripts/prepare_source/templates/editor_mode"
+safe_templates = (
+    "02_apply_soul_keys_edit.javafrag",
+    "04_get_soul_keys_cursor_offset.javafrag",
+    "06_get_soul_keys_marked_text.javafrag",
+    "07_handle_soul_keys_region.javafrag",
+    "09_handle_soul_keys_region_case.javafrag",
+    "10_clear_soul_keys_search.javafrag",
+    "12_update_soul_keys_search.javafrag",
+    "22a_editor_navigation.javafrag",
+    "22b_editor_text_edits.javafrag",
+    "22c_editor_word_operations.javafrag",
+    "22d_editor_buffer_operations.javafrag",
+    "22e_editor_region_operations.javafrag",
+    "26_move_soul_keys_cursor_with_selection.javafrag",
+    "28_go_to_soul_keys_line.javafrag",
+)
+unsafe_calls = (
+    "ic.deleteSurroundingText(",
+    "ic.commitText(",
+    "ic.setSelection(",
+    "ic.getSelectedText(",
+    "ic.getExtractedText(",
+    "ic.getTextBeforeCursor(",
+    "ic.getTextAfterCursor(",
+)
+for name in safe_templates:
+    source = (template_root / name).read_text(encoding="utf-8")
+    for call in unsafe_calls:
+        if call in source:
+            sys.exit(f"{name} bypasses the guarded editor adapter: {call}")
+    if "SoulKeysEditorAdapter adapter" not in source:
+        sys.exit(f"{name} must create the guarded editor adapter.")
+
+suggestions = (template_root / "30_is_soul_keys_language_control_hit.javafrag").read_text(
+    encoding="utf-8")
+for marker in (
+    "adapter.textBeforeCursor(",
+    "editorAdapter.textBeforeCursor(",
+    "if (!editorAdapter.mayReadText()) return false;",
+    "if (batchStarted)",
+    "finally {",
+    "catch (RuntimeException ignored)",
+):
+    if marker not in suggestions:
+        sys.exit("Suggestion input must fail closed around host editors: " + marker)
+for unsafe in ("connection.getTextBeforeCursor(", "connection.getTextAfterCursor("):
+    if unsafe in suggestions:
+        sys.exit("Suggestions must not read host text outside SoulKeysEditorAdapter: " + unsafe)
+
+practice = (template_root / "20_report_soul_keys_guide_practice_command.javafrag").read_text(
+    encoding="utf-8")
+if ("connection.performPrivateCommand(" not in practice
+        or "catch (RuntimeException ignored)" not in practice):
+    sys.exit("Optional guide-practice callbacks must not interrupt text input.")
+
+navigation = (template_root / "27_move_soul_keys_cursor.javafrag").read_text(
+    encoding="utf-8")
+if ("sendDownUpKeyEvents(actualCode)" not in navigation
+        or "catch (RuntimeException ignored)" not in navigation):
+    sys.exit("Host navigation failures must not escape the IME callback.")
+
+print("[OK] Guarded editor-connection contracts are consistent.")
