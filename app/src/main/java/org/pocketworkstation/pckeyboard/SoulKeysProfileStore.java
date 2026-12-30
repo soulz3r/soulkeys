@@ -240,6 +240,10 @@ public final class SoulKeysProfileStore {
         value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
         value.put("customText", preferences.getString(
                 SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
+        value.put("suggestionsEnabled", preferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true));
+        value.put("suggestionsSource", preferences.getString(
+                SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual"));
         JSONObject componentSettings = new JSONObject();
         for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
             if (!entry.getKey().startsWith("soulkeys_mode_line_component_")) continue;
@@ -393,6 +397,13 @@ public final class SoulKeysProfileStore {
         String animation = value == null ? "none" : value.optString("animation", "none");
         String customText = value == null ? ""
                 : value.optString("customText", "");
+        boolean suggestionsEnabled = value == null
+                || value.optBoolean("suggestionsEnabled", true);
+        String suggestionsSource = value == null ? "contextual"
+                : value.optString("suggestionsSource", "contextual");
+        if (!"contextual".equals(suggestionsSource)
+                && !"words".equals(suggestionsSource)
+                && !"commands".equals(suggestionsSource)) suggestionsSource = "contextual";
         String actions = value == null ? ""
                 : value.optString("actions", "");
         boolean legacyDefaultPreset = "neovim".equals(preset)
@@ -482,23 +493,30 @@ public final class SoulKeysProfileStore {
                         Math.max(70, Math.min(140, rightGlobeScale)))
                 .putBoolean(SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY, rightDivider)
                 .putString(SoulKeysModeLineActions.STORAGE_KEY,
-                        SoulKeysModeLineActions.normalizeStorage(actions));
+                        SoulKeysModeLineActions.normalizeStorage(actions))
+                .putBoolean(SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, suggestionsEnabled)
+                .putString(SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, suggestionsSource);
         for (String key : preferences.getAll().keySet()) {
             if (key.startsWith("soulkeys_mode_line_component_")) editor.remove(key);
         }
         if (componentSettings != null) {
             for (SoulKeysModeLine.ComponentId component : SoulKeysModeLine.ComponentId.values()) {
                 String prefix = SoulKeysModeLinePresets.componentKey(component, "");
-                for (String setting : new String[] {"label", "scale", "padding", "color", "weight"}) {
+                for (String setting : new String[] {"label", "scale", "padding", "color", "weight", "shape", "fill", "radius", "gap", "border", "borderColor", "fillColor"}) {
                     String key = prefix + setting;
                     if (!componentSettings.has(key) || componentSettings.isNull(key)) continue;
                     Object settingValue = componentSettings.opt(key);
-                    if ("scale".equals(setting) || "padding".equals(setting)) {
+                    if ("scale".equals(setting) || "padding".equals(setting)
+                            || "radius".equals(setting) || "gap".equals(setting)
+                            || "border".equals(setting)) {
                         if (settingValue instanceof Number) {
                             int number = ((Number) settingValue).intValue();
-                            editor.putInt(key, "scale".equals(setting)
-                                    ? Math.max(75, Math.min(140, number))
-                                    : Math.max(0, Math.min(12, number)));
+                            if ("scale".equals(setting)) number = Math.max(75, Math.min(140, number));
+                            else if ("padding".equals(setting)) number = Math.max(0, Math.min(12, number));
+                            else if ("radius".equals(setting)) number = Math.max(0, Math.min(14, number));
+                            else if ("gap".equals(setting)) number = Math.max(0, Math.min(8, number));
+                            else number = Math.max(0, Math.min(3, number));
+                            editor.putInt(key, number);
                         }
                     } else if (settingValue instanceof String) {
                         editor.putString(key, (String) settingValue);
