@@ -52,6 +52,18 @@ final class SoulKeysModeLineTest {
                         && !SoulKeysModeLineSuggestionSlots.matchesSnapshot(
                                 encoded, new String[] {"alpha", "", "delta"}),
                 "stale displayed candidates are rejected instead of selecting a replacement");
+
+        String[] edgeSlots = {"", "middle", ""};
+        String edgeEncoded = SoulKeysModeLineSuggestionSlots.encode(edgeSlots);
+        SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
+                "STD", "", "", "", edgeEncoded).with(
+                        SoulKeysModeLine.ComponentId.SUGGESTIONS, edgeEncoded);
+        check(edgeEncoded.equals(display.suggestions)
+                        && edgeEncoded.equals(display.componentText(
+                                SoulKeysModeLine.ComponentId.SUGGESTIONS))
+                        && edgeEncoded.equals(display.withConfiguration(
+                                SoulKeysModeLineConfig.defaults()).suggestions),
+                "display snapshots preserve leading and trailing empty suggestion slots");
     }
 
     private static void testStableComponentContract() {
