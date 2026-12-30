@@ -1,3 +1,16 @@
+## 2026-12-30 — Full 0.0.9 runtime hardening checkpoint
+
+- **Branch/version:** Active branch `0.0.9-suggestions`, app `0.0.9`, Android versionCode `9000`. Current source head after the audited changes: `d72fc56c3847888ccb236446251be2ac08cbec3e`.
+- **Hot-path persistence:** Added a pure `readStoredPreferences` path and moved live IME status refresh, keyboard geometry, renderer divider lookup and keyboard preview away from the migrating preference reader. Rendering and input-triggered refresh no longer migrate preferences or capture active profiles.
+- **Editor-host safety:** Centralized guarded Android `InputConnection` reads and mutations in `SoulKeysEditorAdapter`; updated active generated command templates to use it. Host editor exceptions now fail closed for text reads, selections, commits, deletions, navigation and shortcuts. Added checks against direct unguarded calls in active templates.
+- **Input lifecycle:** Guarded the key-release callback against a detached or replaced keyboard view before accessing its keyboard object.
+- **Suggestion acceptance/privacy:** Guarded next-word lookups and commits, made batch-edit cleanup best effort, record history only after successful acceptance, and train the personal bigram only after the normal acceptance path. Added sentence-ending suppression, including closing quotes/brackets, with separate previous-word extraction tests.
+- **Three fixed inner slots:** Corrected the live renderer, Settings preview and hit geometry so the Suggestions panel always contains three equal fixed positions while any candidate is present. Empty candidates render as dim inactive slots; empty slots and gaps do not accept touches. The whole panel still collapses when all candidates are empty or the center lane cannot fit the 96 dp minimum.
+- **Profile migration:** Extracted a pure migration helper. Older saved profiles preserve explicit cursor-format/language-order choices and only receive `line-column` / `globe-code` when those fields are absent. Host tests cover explicit, missing and current-schema values.
+- **CI verification:** Source and JVM workflow run [52770752711](https://github.com/soulz3r/soulkeys/actions/runs/52770752711) passed on commit `d72fc56c3847888ccb236446251be2ac08cbec3e`. It passed branch/version checks, shell/Python validation, host-JVM tests, pinned upstream fetch, source preparation, prepared-source integration, Android SDK installation, debug APK build, APK identity/signature/alignment verification, checksum generation and artifact upload.
+- **Not performed:** No FreeBSD local `bash scripts/test-local.sh` run from this connection and no physical Android install, typing, TalkBack, orientation or settings round-trip acceptance. CI is not a substitute for those checks.
+- **Release state:** No tag, release, merge or publication. `main` and the original `0.0.9` ref remain unchanged at `5fd2d81f2567bb8123345aa227aa77e23124bb39`.
+
 ## 2026-12-30 — Fix validation guard syntax
 
 - The prepared-source run caught a missing closing parenthesis in the newly added active-marker assertion. Corrected the Python syntax; runtime code is unchanged by this fix.
