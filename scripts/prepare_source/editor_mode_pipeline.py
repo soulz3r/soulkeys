@@ -1,8 +1,5 @@
 """IME editor-command source preparation."""
-
 from .common import *
-
-
 def prepare_editor_modes(java_dir: Path) -> None:
     """Add persistent editor-mode selection and the shared SoulKeys Emacs dispatcher."""
     main = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
@@ -10,8 +7,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     if 'SoulKeysPreferences.getLegacyEditorMode(keyboardPrefs)' not in main_text:
         fail("SoulKeys editor engine selector was not generated")
     main.write_text(main_text, encoding="utf-8")
-
-
     ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
     text = ime.read_text(encoding="utf-8")
     class_anchor = """public class LatinIME extends InputMethodService implements
@@ -49,7 +44,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private int mSoulKeysPressedSuggestionMask;
     private SoulKeysModeLine.Display mSoulKeysPendingSuggestionReleaseDisplay;
     private int mSoulKeysPendingSuggestionReleaseSlot = -1;
-
     private long mSoulKeysGlobePressStartedAtMs = 0L;
     private boolean mSoulKeysLayoutPressArmed;
     private boolean mSoulKeysLayoutLongPressTriggered;
