@@ -423,6 +423,14 @@ for marker in (
     if marker not in editor_mode_pipeline:
         sys.exit("The upstream candidate data store must survive candidate-strip hiding: " + marker)
 for marker in (
+    "suggestion_preference_anchor =",
+    "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
+    "setCandidatesViewShown(isPredictionOn());",
+    "updateSoulKeysModeLine();",
+):
+    if marker not in editor_mode_pipeline:
+        sys.exit("Suggestion visibility changes must update both live surfaces immediately: " + marker)
+for marker in (
     "updateSoulKeysModeLineWordSuggestions(suggestions)",
     "clearSoulKeysModeLineWordSuggestions();",
 ):
