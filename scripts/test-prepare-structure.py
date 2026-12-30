@@ -243,6 +243,7 @@ required_check_modules = {
     "settings_defaults.py",
     "settings_guides.py",
     "practice_input.py",
+    "editor_connection_safety.py",
 }
 available_check_modules = {path.name for path in CHECK_PACKAGE.glob("*.py")}
 missing_checks = sorted(required_check_modules - available_check_modules)
