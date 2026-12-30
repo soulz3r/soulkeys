@@ -140,6 +140,10 @@ final class SoulKeysSettingsModeLinePages {
         addModeLineChoices(appearance, "Text color", colorKey,
                 new String[] {"auto", "accent", "text", "muted"},
                 new String[] {"Auto", "Accent", "Text", "Muted"}, "auto");
+        addModeLineChoices(appearance, "Border color",
+                SoulKeysModeLinePresets.componentKey(component, "borderColor"),
+                new String[] {"accent", "muted", "text"},
+                new String[] {"Accent", "Muted", "Text"}, "muted");
         addModeLineChoices(appearance, "Font weight", weightKey,
                 new String[] {"bold", "medium"}, new String[] {"Bold", "Medium"}, "bold");
         addComponentStepper(appearance, "Text scale", scaleKey, 75, 140, 5, 100, "%");
