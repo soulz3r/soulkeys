@@ -400,7 +400,7 @@ final class SoulKeysModeLineKeyRenderer {
             boolean plainStatusline, int componentTextColor, boolean componentBold) {
         if (value == null || value.trim().isEmpty()) return;
         float rowScale = Math.max(0.90f,
-                Math.min(1.20f, bounds.height() / (18.0f * unit)));
+                Math.min(1.20f, bounds.height() / (20.0f * unit)));
         float labelSize = (id == SoulKeysModeLine.ComponentId.BRAND ? 11.0f
                 : (id == SoulKeysModeLine.ComponentId.MODE ? 9.8f
                 : (id == SoulKeysModeLine.ComponentId.POSITION ? 8.0f : 8.6f)))
@@ -494,7 +494,7 @@ final class SoulKeysModeLineKeyRenderer {
             Canvas canvas, RectF bounds, int accent, float unit,
             float scale, float horizontalOffsetDp) {
         float centerY = bounds.centerY();
-        float radius = Math.min(bounds.height() * 0.24f, bounds.width() * 0.18f) * scale;
+        float radius = Math.min(bounds.height() * 0.20f, bounds.width() * 0.15f) * scale;
         float centerX = bounds.centerX() + horizontalOffsetDp * unit;
         RenderScratch scratch = scratch();
         Paint globe = resetPaint(scratch.globe);

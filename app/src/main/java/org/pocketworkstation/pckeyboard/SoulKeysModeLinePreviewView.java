@@ -182,6 +182,8 @@ final class SoulKeysModeLinePreviewView extends View {
         int rowBase = Math.max(20, Math.round(30.0f * unit));
         float rowHeight = Math.min(deck.height() - 4.0f * unit,
                 rowBase * Math.max(100, Math.min(180, heightPercent)) / 100.0f);
+        float textRowScale = Math.max(0.90f,
+                Math.min(1.20f, (rowHeight - 2.0f * unit) / (20.0f * unit)));
         float rowTop = deck.centerY() - rowHeight * 0.5f;
         float leftOffset = deck.left + 2.0f * unit;
         float phase = (android.os.SystemClock.uptimeMillis() % 1200L) / 1200.0f;
@@ -279,7 +281,8 @@ final class SoulKeysModeLinePreviewView extends View {
                     SoulKeysModeLinePresets.componentKey(component.id, "weight"), "bold"));
             float size = (component.id == SoulKeysModeLine.ComponentId.BRAND ? 10.0f
                     : (component.id == SoulKeysModeLine.ComponentId.MODE ? 9.2f : 8.0f))
-                    * unit * textScale / 100.0f * componentScale / 100.0f;
+                    * unit * textScale / 100.0f * componentScale / 100.0f
+                    * textRowScale;
             Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
             int automaticColor = (component.id == SoulKeysModeLine.ComponentId.MODE
                     || component.id == SoulKeysModeLine.ComponentId.BRAND
