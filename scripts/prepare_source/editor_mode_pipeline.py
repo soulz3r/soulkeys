@@ -376,7 +376,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 mSoulKeysInputController.consumeLatchedModifiers();
                 syncSoulKeysModifiers();
                 updateSoulKeysModeLine();
-                mKeyboardSwitcher.onKey(primaryCode);
+                if (mKeyboardSwitcher != null) mKeyboardSwitcher.onKey(primaryCode);
                 mEnteredText = null;
                 return;
             }
@@ -469,7 +469,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         if (isSoulKeysSoftModifier(primaryCode)) {
             updateSoulKeysModeLine();
-            mKeyboardSwitcher.onKey(primaryCode);
+            if (mKeyboardSwitcher != null) mKeyboardSwitcher.onKey(primaryCode);
             syncSoulKeysModifiers();
             updateSoulKeysModeLine();
             mEnteredText = null;
@@ -481,7 +481,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         syncSoulKeysModifiers();
         if (soulKeysCommandHandled) {
             updateSoulKeysModeLine();
-            mKeyboardSwitcher.onKey(primaryCode);
+            if (mKeyboardSwitcher != null) mKeyboardSwitcher.onKey(primaryCode);
             syncSoulKeysModifiers();
             updateSoulKeysModeLine();
             mEnteredText = null;
@@ -532,7 +532,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }"""
     if text.count(ctrl_anchor) != 1:
         fail("Could not locate generated Ctrl modifier state")
-    text = text.replace(ctrl_anchor, """        mKeyboardSwitcher.setCtrlIndicator(val);
+    text = text.replace(ctrl_anchor, """        if (mKeyboardSwitcher != null) mKeyboardSwitcher.setCtrlIndicator(val);
         mModCtrl = val;
         if (!val) mSoulKeysInputController.clearControlLatch();
         updateSoulKeysModeLine();
@@ -543,7 +543,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
     }"""
     if text.count(alt_anchor) != 1:
         fail("Could not locate generated Alt modifier state")
-    text = text.replace(alt_anchor, """        mKeyboardSwitcher.setAltIndicator(val);
+    text = text.replace(alt_anchor, """        if (mKeyboardSwitcher != null) mKeyboardSwitcher.setAltIndicator(val);
         mModAlt = val;
         if (!val) mSoulKeysInputController.clearMetaLatch();
         updateSoulKeysModeLine();
