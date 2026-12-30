@@ -1,6 +1,8 @@
     private Boolean handleSoulKeysEditorWordCommand(
             InputConnection ic, String command, int argument, boolean hasNumericArgument,
             boolean textRestricted, String before, String after) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
         if ("backward-word".equals(command)) {
@@ -94,8 +96,8 @@
                     converted = word.substring(0, firstLength).toUpperCase(java.util.Locale.ROOT)
                             + word.substring(firstLength).toLowerCase(java.util.Locale.ROOT);
                 }
-                ic.deleteSurroundingText(0, wordEnd);
-                ic.commitText(after.substring(0, wordStart) + converted, 1);
+                adapter.deleteSurroundingText(0, wordEnd);
+                adapter.commitText(after.substring(0, wordStart) + converted, 1);
             }
             return Boolean.TRUE;
         }
