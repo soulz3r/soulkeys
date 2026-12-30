@@ -17,10 +17,10 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
 | Standard QWERTY keyboard layout | Implemented and device-accepted in 0.0.8.6; Terminal remains the default |
-| Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.10 |
+| Unicode character picker | Available from both Standard symbol pages; saved favorites and custom sets remain planned for 0.1.0 |
 | Configurable mode-line components | Implemented baseline; 0.0.9 adds three center suggestion buttons, with local/device acceptance pending |
 | Three-button word and command suggestions | Implemented on `0.0.9-suggestions`; local build and physical-device acceptance pending |
-| Saved character favorites and custom character sets | Planned for 0.0.8.10 |
+| Saved character favorites and custom character sets | Planned for 0.1.0 |
 
 The Readline command set is a documented SoulKeys editing profile, not a claim of complete desktop GNU Readline compatibility. Its Settings guide derives bindings from the runtime map and provides explanations and replayable demonstrations. Host-JVM tests check edit plans against resulting text and cursor positions, while prepared-source checks audit built-in bindings against runtime executor branches. Android editors expose different capabilities through <code>InputConnection</code>, so search, full-buffer navigation and undo still depend on the host editor.
 
@@ -99,7 +99,7 @@ On-screen and physical keyboard events enter Android through different callbacks
 
 ## Build and test
 
-The build is a custom Android toolchain pipeline rather than a Gradle project. It fetches the pinned upstream source, creates a disposable prepared source tree, compiles Android resources and Java, builds the upstream dictionary JNI library, and packages a locally signed debug APK. GitHub CI validates source preparation and host-JVM behavior but deliberately does not build or publish APKs; the APK build remains a local acceptance step.
+The build is a custom Android toolchain pipeline rather than a Gradle project. It fetches the pinned upstream source, creates a disposable prepared source tree, compiles Android resources and Java, builds the upstream dictionary JNI library, and packages a locally signed debug APK. GitHub CI runs source validation, host-JVM tests, prepared-source integration, Android SDK compilation, APK signing/alignment checks and checksum generation. The CI APK is a debug validation artifact, not a release; local FreeBSD validation and physical-device acceptance remain required.
 
 Requirements include:
 
@@ -164,7 +164,7 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-## Current development — 0.0.8.7
+## Historical architecture baseline — 0.0.8.7
 
 The 0.0.8.7 milestone replaces the old hard-coded status strip with a small component system:
 
@@ -176,4 +176,4 @@ The 0.0.8.7 milestone replaces the old hard-coded status strip with a small comp
 - Preserve restricted-field privacy and terminal-owned input. The component provider must not expose protected editor text.
 - Keep component visibility and ordering as a later configuration milestone.
 
-This milestone establishes the renderer and state contract. It does not add suggestions, a mode selector or per-component customization.
+This historical milestone established the renderer and state contract. The current `0.0.9-suggestions` milestone adds contextual suggestion buttons on top of that architecture.
