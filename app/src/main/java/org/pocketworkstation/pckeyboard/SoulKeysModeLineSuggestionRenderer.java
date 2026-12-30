@@ -61,7 +61,7 @@ final class SoulKeysModeLineSuggestionRenderer {
         }
         float gap = gapDp * unit;
         float buttonWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
-                bounds.width(), gap, values);
+                bounds.width(), gap);
         if (buttonWidth <= 0.0f) return;
         float buttonHeight = bounds.height();
         float radius = Math.min(radiusDp * unit, buttonHeight * 0.5f);
@@ -74,9 +74,8 @@ final class SoulKeysModeLineSuggestionRenderer {
         Paint label = scratch.label;
         for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++) {
             boolean populated = SoulKeysModeLineSuggestionSlots.isPopulated(values, i);
-            if (!populated) continue;
             float left = SoulKeysModeLineSuggestionSlots.slotLeft(
-                    bounds.left, bounds.width(), gap, values, i);
+                    bounds.left, bounds.width(), gap, i);
             RectF button = scratch.button;
             boolean slotPressed = (pressedMask & (1 << i)) != 0;
             boolean slotAccepted = acceptedIndex == i;
@@ -91,11 +90,13 @@ final class SoulKeysModeLineSuggestionRenderer {
             boolean primary = i == SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
             boolean underline = "underline".equals(shape);
             boolean outlineOnly = "outline".equals(shape) || "transparent".equals(fillMode);
-            if (underline && populated) {
+            if (underline) {
                 fill.reset();
                 fill.setAntiAlias(true);
                 fill.setColor(slotPressed ? palette[2] : borderColor);
-                fill.setAlpha(220 * opacity / 100);
+                fill.setAlpha(Math.round(
+                        (populated ? 220 : 220 * inactiveOpacity / 100)
+                                * opacity / 100.0f * acceptOpacity));
                 RectF line = scratch.underline;
                 float lineHeight = primary ? Math.max(1.4f, unit * 1.5f)
                         : Math.max(1.0f, unit * 1.2f);
