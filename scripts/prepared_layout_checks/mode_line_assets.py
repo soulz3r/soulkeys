@@ -409,7 +409,7 @@ for marker in (
     "SoulKeysModeLineSuggestionSlots.hitIndex(",
     "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(index, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
-    "adapter.textBeforeCursor(\n                        SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS)",
+    "String beforeContext = adapter.textBeforeCursor(",
     "mSoulKeysNextWordContext.contentEquals(currentContext)",
     "mSoulKeysWordSuggestionPrefix = mComposing == null",
     "mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)",
