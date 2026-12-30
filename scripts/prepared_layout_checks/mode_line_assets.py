@@ -340,6 +340,9 @@ suggestion_renderer = source(
 suggestion_template = source(
     "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
 )
+suggestion_mode_line_template = source(
+    "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
+)
 suggestion_engine = source("scripts/prepare_source/suggestion_engine.py")
 for marker in (
     "SLOT_COUNT = 3",
@@ -408,7 +411,7 @@ if "removeCandidateViewContainer()" in editor_mode_pipeline[
         editor_mode_pipeline.find("candidate_strip_anchor ="):
         editor_mode_pipeline.find("ime.write_text(text, encoding=\"utf-8\")")]:
     sys.exit("Candidate-strip suppression must preserve the upstream CandidateView data store.")
-if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_template:
+if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_mode_line_template:
     sys.exit("Candidate-strip visibility must be controlled by the mode-line suggestion setting.")
 for marker in (
     "finish_candidates_anchor =",
