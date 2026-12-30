@@ -80,7 +80,7 @@ final class SoulKeysModeLineTest {
                 words, config, 360, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry wordButtons =
                 wordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(wordButtons != null && wordButtons.width >= 72,
+        check(wordButtons != null && wordButtons.width >= 96,
                 "three word buttons retain a useful minimum touch width in a 360 dp row");
 
         SoulKeysModeLine.Display commands = words
@@ -88,10 +88,10 @@ final class SoulKeysModeLineTest {
                 .with(SoulKeysModeLine.ComponentId.STATUS, "C-X")
                 .with(SoulKeysModeLine.ComponentId.PREFIX, "C-x");
         SoulKeysModeLineLayout.Result commandLayout = SoulKeysModeLineLayout.arrange(
-                commands, config, 360, 1.0f, 100, 0);
+                commands, config, 480, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry commandButtons =
                 commandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(commandButtons != null && commandButtons.width >= 72
+        check(commandButtons != null && commandButtons.width >= 96
                         && commandLayout.find(SoulKeysModeLine.ComponentId.PREFIX) != null,
                 "pending command hints keep their three-button strip and prefix when space permits");
 
@@ -99,7 +99,7 @@ final class SoulKeysModeLineTest {
                 commands, config, 360, 1.0f, 100, 4);
         SoulKeysModeLineLayout.Entry denseButtons =
                 denseCommandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(denseButtons != null && denseButtons.width >= 72,
+        check(denseButtons != null && denseButtons.width >= 96,
                 "suggestion buttons keep priority over optional center labels in dense layouts");
     }
 
