@@ -370,7 +370,7 @@ for marker in (
 for marker in (
     "if (!underline && !outlineOnly)",
     "int effectiveBorder = underline ? 0",
-    "if (underline && populated)",
+    "if (underline)",
     "canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill)",
     "label.setTextSize(textSize * (primary ? 1.06f : 1.0f))",
 ):
