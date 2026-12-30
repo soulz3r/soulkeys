@@ -4,16 +4,11 @@
         if (!adapter.mayReadText()) {
             return mLastSelectionEnd >= 0 ? mLastSelectionEnd : -1;
         }
-        if (ic != null) {
-            android.view.inputmethod.ExtractedTextRequest request =
-                    new android.view.inputmethod.ExtractedTextRequest();
-            android.view.inputmethod.ExtractedText extracted =
-                    ic.getExtractedText(request, 0);
-            if (extracted != null && extracted.text != null && extracted.startOffset >= 0
-                    && extracted.selectionEnd >= 0
-                    && extracted.selectionEnd <= extracted.text.length()) {
-                return extracted.startOffset + extracted.selectionEnd;
-            }
+        android.view.inputmethod.ExtractedText extracted = adapter.extractedText();
+        if (extracted != null && extracted.text != null && extracted.startOffset >= 0
+                && extracted.selectionEnd >= 0
+                && extracted.selectionEnd <= extracted.text.length()) {
+            return extracted.startOffset + extracted.selectionEnd;
         }
         return mLastSelectionEnd >= 0 ? mLastSelectionEnd : -1;
     }
