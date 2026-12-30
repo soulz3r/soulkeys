@@ -11,11 +11,17 @@ final class SoulKeysModeLineSuggestionContext {
             String wordSeparators, String sentenceSeparators) {
         if (beforeCursor == null || beforeCursor.length() == 0) return "";
         int end = beforeCursor.length();
+        boolean sentenceBoundary = false;
         while (end > 0 && isSeparator(
                 beforeCursor.charAt(end - 1), wordSeparators, sentenceSeparators)) {
+            char separator = beforeCursor.charAt(end - 1);
+            if (sentenceSeparators != null
+                    && sentenceSeparators.indexOf(separator) >= 0) {
+                sentenceBoundary = true;
+            }
             end--;
         }
-        if (end == 0) return "";
+        if (sentenceBoundary || end == 0) return "";
         int start = end;
         while (start > 0 && !isSeparator(
                 beforeCursor.charAt(start - 1), wordSeparators, sentenceSeparators)) {
