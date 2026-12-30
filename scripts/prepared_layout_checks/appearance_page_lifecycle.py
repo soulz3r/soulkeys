@@ -47,8 +47,9 @@ for marker in (
 for page_id in (
         "PAGE_APPEARANCE_CLASS_STYLES",
         "PAGE_APPEARANCE_INDIVIDUAL"):
-    if page_id + ".equals(page)" not in appearance_source:
-        sys.exit("Appearance registry does not include the editor destination: " + page_id)
+    if page_id not in appearance_source or page_id + ".equals(page)" not in activity_source:
+        sys.exit("Appearance overview or direct Activity route is missing the editor destination: "
+                 + page_id)
 
 for marker in (
         'else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS.equals(page))',

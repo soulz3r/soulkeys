@@ -1,5 +1,10 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Direct Appearance route contract
+
+- Adjusted the remaining page-ID assertions to check that the overview cards still reference each editor ID while `SettingsActivity` owns the `.equals(page)` routing. The overview no longer needs dead duplicate route branches.
+- This keeps the direct-page navigation contract testable without restoring the broken duplicate builder path.
+
 ## 2026-12-30 — Appearance routing validator alignment
 
 - Updated both prepared-source validators that still expected `SoulKeysSettingsAppearancePages` to instantiate key-style editors. They now assert that `SoulKeysSettingsActivity.renderPage` dispatches class and individual pages to the direct host and that the overview has no duplicate editor construction.

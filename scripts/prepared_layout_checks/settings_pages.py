@@ -192,8 +192,9 @@ if ("isAppearancePage(requestedPage)" not in settings_source
         or "settingsKeyStylePages.buildIndividualKeyEditor(root)" not in settings_source):
     sys.exit("Focused key-appearance editors must be routed through SettingsActivity.renderPage.")
 for page_id in ("PAGE_APPEARANCE_CLASS_STYLES", "PAGE_APPEARANCE_INDIVIDUAL"):
-    if page_id + ".equals(page)" not in appearance_pages_source:
-        sys.exit("Appearance destination is missing from its shared page registry: " + page_id)
+    if (page_id not in appearance_pages_source
+            or page_id + ".equals(page)" not in settings_source):
+        sys.exit("Appearance card or direct SettingsActivity route is missing: " + page_id)
 key_style_source = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java"
 ).read_text(encoding="utf-8")
