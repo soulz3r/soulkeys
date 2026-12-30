@@ -407,9 +407,12 @@ for marker in (
 ):
     if marker not in editor_mode_pipeline:
         sys.exit("Mode-line suggestions must suppress the duplicate upstream candidate strip: " + marker)
-if "removeCandidateViewContainer()" in editor_mode_pipeline[
-        editor_mode_pipeline.find("candidate_strip_anchor ="):
-        editor_mode_pipeline.find("ime.write_text(text, encoding=\"utf-8\")")]:
+candidate_strip_start = editor_mode_pipeline.find("candidate_strip_anchor =")
+candidate_strip_end = editor_mode_pipeline.find("finish_candidates_anchor =", candidate_strip_start)
+candidate_strip_hook = editor_mode_pipeline[candidate_strip_start:candidate_strip_end]
+if candidate_strip_start < 0 or candidate_strip_end <= candidate_strip_start:
+    sys.exit("Candidate-strip visibility and candidate-store lifecycle hooks are incomplete.")
+if "removeCandidateViewContainer()" in candidate_strip_hook:
     sys.exit("Candidate-strip suppression must preserve the upstream CandidateView data store.")
 if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_mode_line_template:
     sys.exit("Candidate-strip visibility must be controlled by the mode-line suggestion setting.")
