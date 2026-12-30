@@ -62,6 +62,22 @@ def prepare_suggestion_presentation(java_dir: Path) -> None:
     text = text.replace(
         suggestion_preference_anchor, suggestion_preference_replacement, 1)
 
+    learning_anchor = """    private void checkAddToDictionary(CharSequence suggestion,
+            int frequencyDelta, boolean addToBigramDictionary) {
+        if (suggestion == null || suggestion.length() < 1)
+            return;"""
+    learning_replacement = """    private void checkAddToDictionary(CharSequence suggestion,
+            int frequencyDelta, boolean addToBigramDictionary) {
+        SharedPreferences learningPreferences =
+                PreferenceManager.getDefaultSharedPreferences(this);
+        if (!learningPreferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false)) return;
+        if (suggestion == null || suggestion.length() < 1)
+            return;"""
+    if text.count(learning_anchor) != 1:
+        fail("Could not gate Hacker's Keyboard automatic word and bigram learning")
+    text = text.replace(learning_anchor, learning_replacement, 1)
+
     prediction_wanted_anchor = """    private boolean isPredictionWanted() {
         return (mShowSuggestions || mSuggestionForceOn) && !suggestionsDisabled();
     }"""

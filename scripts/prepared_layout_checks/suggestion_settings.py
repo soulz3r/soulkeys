@@ -20,6 +20,9 @@ backup = (
 presets = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePresets.java"
 ).read_text(encoding="utf-8")
+suggestion_presentation = (
+    base / "scripts/prepare_source/suggestion_presentation.py"
+).read_text(encoding="utf-8")
 
 for marker in (
         "PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS",
@@ -39,6 +42,11 @@ for marker in (
 
 if "PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)" not in settings_activity:
     sys.exit("Suggestion settings page is not registered with mode-line navigation.")
+
+if ("learning_anchor =" not in suggestion_presentation
+        or "SUGGESTIONS_LEARN_KEY, false" not in suggestion_presentation
+        or "Could not gate Hacker's Keyboard automatic word and bigram learning" not in suggestion_presentation):
+    sys.exit("The Learn from typing setting must guard upstream AutoDictionary and bigram writes.")
 
 mode_line_reset = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLineReset.java"

@@ -101,7 +101,7 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addSuggestionsSettings(LinearLayout root) {
         LinearLayout source = host.section(root, "SUGGESTION SOURCE",
-                "Contextual mode switches between command hints and word candidates. Contacts are not used. Recent-word history stays in this input session; saved next-word learning is optional.");
+                "Contextual mode switches between command hints and word candidates. Contacts are not used. Recent-word history stays in this input session; saved word and next-word learning is off unless enabled.");
         Switch enabled = new Switch(host);
         enabled.setText("Show suggestion buttons");
         enabled.setTextSize(host.sp(14));
