@@ -97,7 +97,7 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
         int padding = Math.max(0, Math.min(12, preferences.getInt(
                 SoulKeysModeLinePresets.componentKey(
                         SoulKeysModeLine.ComponentId.SUGGESTIONS, "padding"), 0)));
-        float inset = (2.0f + padding) * density;
+        float inset = (5.0f + padding) * density;
         float gap = Math.max(0, Math.min(8, preferences.getInt(
                 SoulKeysModeLinePresets.componentKey(
                         SoulKeysModeLine.ComponentId.SUGGESTIONS, "gap"), 1))) * density;
