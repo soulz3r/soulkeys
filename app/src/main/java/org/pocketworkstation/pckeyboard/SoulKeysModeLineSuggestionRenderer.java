@@ -11,6 +11,7 @@ import android.graphics.Typeface;
 final class SoulKeysModeLineSuggestionRenderer {
     private static final class Scratch {
         final RectF button = new RectF();
+        final RectF underline = new RectF();
         final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -72,7 +73,7 @@ final class SoulKeysModeLineSuggestionRenderer {
                     fill.setColor(textColor);
                     fill.setAlpha(220 * opacity / 100);
                     float lineHeight = Math.max(1.0f, unit * 1.2f);
-                    RectF line = button;
+                    RectF line = scratch.underline;
                     line.set(left + 4.0f * unit, button.bottom - lineHeight,
                             left + buttonWidth - 4.0f * unit, button.bottom);
                     canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill);
