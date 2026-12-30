@@ -232,7 +232,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();"""
-    soft_press_new = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
+    soft_press_new = """        if (mKeyboardSwitcher == null) return;
+        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
             playKeyClick(primaryCode);
         }
@@ -295,8 +296,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return;
         }
         // vibrate();
-        final boolean distinctMultiTouch = mKeyboardSwitcher
-                .hasDistinctMultitouch();
+        if (mKeyboardSwitcher == null || releasedInputView == null) {
+            mSoulKeysGlobePressStartedAtMs = 0L;
+            clearSoulKeysModeLineSuggestionPresses();
+            syncSoulKeysModifiers();
+            return;
+        }
+        final boolean distinctMultiTouch = mKeyboardSwitcher.hasDistinctMultitouch();
         InputConnection ic = getCurrentInputConnection();"""
     if text.count(soft_release_anchor) != 1:
         fail("Could not normalize on-screen Ctrl/Alt release events")
@@ -331,7 +337,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysLayoutPressReleasedAtMs = 0L;
         }
         updateSoulKeysModeLine();
-        mKeyboardSwitcher.onCancelInput();
+        if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();
     }"""
     if text.count(soft_cancel_anchor) != 1:
         fail("Could not reset SoulKeys modifier state on input cancellation")
