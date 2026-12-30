@@ -119,7 +119,7 @@ for marker in (
     "trimSideToBudget(left, sideLimit",
     "trimSideToBudget(right, sideLimit",
     "case SUGGESTIONS: return 96;",
-    "case SUGGESTIONS: return 144;",
+    "case SUGGESTIONS: return 168;",
 ):
     if marker not in mode_line_layout:
         sys.exit(f"Section layout is missing its required behavior: {marker}")

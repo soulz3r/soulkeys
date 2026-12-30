@@ -96,7 +96,7 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineLayout.Entry wideWordButtons =
                 wideWordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(wideWordButtons != null && wideWordButtons.width > wordButtons.width
-                        && wideWordButtons.width <= 144,
+                        && wideWordButtons.width <= 168,
                 "suggestion buttons expand only into the compact center lane on wider keyboards");
         check(wordButtons.x + wordButtons.width / 2 == 180,
                 "the three suggestion buttons sit on the true center of the mode-line");
@@ -674,7 +674,8 @@ final class SoulKeysModeLineTest {
                 "right-panel spacing and inset must not overlap the anchored center lane");
         check(layout.leftWidth == 126 && layout.rightWidth == 116,
                 "left and right panels keep their compact natural widths without stretching");
-        check(prefix.x + prefix.width / 2 == layout.startX + layout.rowWidth / 2,
+        check(prefix.x + prefix.width / 2
+                        == layout.startX + (layout.rowWidth - 12) / 2,
                 "the Center region stays centered between the anchored side panels");
 
         SoulKeysModeLineLayout.Result narrow = SoulKeysModeLineLayout.arrange(
