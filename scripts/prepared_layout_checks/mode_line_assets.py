@@ -398,7 +398,6 @@ for marker in (
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",
     "SoulKeysModeLineSuggestionSlots.hitIndex(",
-    "x, left, width, gap, suggestions)",
     "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(index, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0)",
@@ -406,7 +405,6 @@ for marker in (
     "mSoulKeysWordSuggestionPrefix = mComposing == null",
     "mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)",
     "mSoulKeysWordSuggestionPrefix.contentEquals(beforePrefix)",
-    "if (commandSuggestionMode)",
     "SoulKeysModeLineSuggestionContext.previousWord(",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS",
     "SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY",
@@ -485,16 +483,5 @@ for marker in (
     if marker not in suggestion_presentation_source:
         sys.exit("SoulKeys word suggestions must not depend on legacy candidate visibility: " + marker)
 if ("SoulKeysModeLineSuggestionRenderer.draw(" not in renderer_java
-        or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java
-        or "hasAny(component.value)" not in mode_line_layout):
+        or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java):
     sys.exit("Live keyboard and Settings preview must use the same suggestion renderer.")
-for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY",
-            "SUGGESTIONS_LEARN_KEY"):
-    if (key not in mode_line_presets or key not in mode_line_settings
-            or key not in profile_store or key not in backup):
-        sys.exit("Suggestion source settings must be wired through UI, profiles and backup: " + key)
-for setting in ('"shape"', '"fill"', '"radius"', '"gap"', '"border"',
-                '"borderColor"', '"fillColor"', '"textColor"',
-                '"borderColorValue"', '"inactiveOpacity"'):
-    if setting not in mode_line_settings or setting not in profile_store or setting not in backup:
-        sys.exit("Suggestion-button appearance must persist through profiles and backup: " + setting)

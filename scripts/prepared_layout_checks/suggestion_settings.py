@@ -24,6 +24,37 @@ suggestion_presentation = (
     base / "scripts/prepare_source/suggestion_presentation.py"
 ).read_text(encoding="utf-8")
 
+suggestion_renderer = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionRenderer.java"
+).read_text(encoding="utf-8")
+suggestion_touch = (
+    base / "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
+).read_text(encoding="utf-8")
+suggestion_mode_line = (
+    base / "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
+).read_text(encoding="utf-8")
+mode_line_layout = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineLayout.java"
+).read_text(encoding="utf-8")
+
+for marker in (
+        "slotWidth(bounds.width(), gap, values)",
+        "slotLeft(bounds.left, bounds.width(), gap, values, i)",
+        "if (!populated) continue",
+        "label.setTextSize(textSize * (primary ? 1.06f : 1.0f))"):
+    if marker not in suggestion_renderer:
+        sys.exit("Adaptive suggestion button rendering is incomplete: " + marker)
+for marker in (
+        "SoulKeysModeLineSuggestionSlots.hitIndex(",
+        "x, left, width, gap, suggestions)",
+        "matchesSnapshot(rendered, suggestions)"):
+    if marker not in suggestion_touch:
+        sys.exit("Suggestion drawing and touch geometry must share the same collapsed-slot snapshot: " + marker)
+if "if (commandSuggestionMode)" not in suggestion_mode_line:
+    sys.exit("Command hints must be explicitly distinguished from word candidates.")
+if "hasAny(component.value)" not in mode_line_layout:
+    sys.exit("Empty encoded suggestion slots must collapse the entire center component.")
+
 for marker in (
         "PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS",
         "PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)",
