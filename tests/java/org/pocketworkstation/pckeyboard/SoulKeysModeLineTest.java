@@ -10,6 +10,7 @@ final class SoulKeysModeLineTest {
     static void run() {
         testStableComponentContract();
         testSuggestionSlots();
+        testProfileMigration();
         testSuggestionPresses();
         testSuggestionHistory();
         testSuggestionContext();
@@ -270,6 +271,35 @@ final class SoulKeysModeLineTest {
         check(wideLanguage != null
                         && wideLanguage.x + wideLanguage.width == wideCommandLayout.rowWidth,
                 "the language control remains anchored to the right edge as the center grows");
+    }
+
+    private static void testProfileMigration() {
+        SoulKeysModeLineProfileMigration.Result customized =
+                SoulKeysModeLineProfileMigration.migrate(
+                        "mode,status", true, "column-only", true, "code-globe", 4, 5);
+        check(customized.visible.contains("position")
+                        && "column-only".equals(customized.rightPositionFormat)
+                        && "code-globe".equals(customized.rightLanguageStyle)
+                        && customized.sectionVersion == 5,
+                "legacy profile migration preserves explicit cursor and language choices");
+
+        SoulKeysModeLineProfileMigration.Result defaults =
+                SoulKeysModeLineProfileMigration.migrate(
+                        "mode,status", false, null, false, null, 4, 5);
+        check(defaults.visible.contains("position")
+                        && "line-column".equals(defaults.rightPositionFormat)
+                        && "globe-code".equals(defaults.rightLanguageStyle)
+                        && defaults.sectionVersion == 5,
+                "legacy profile migration fills missing 0.8.9 mode-line defaults");
+
+        SoulKeysModeLineProfileMigration.Result current =
+                SoulKeysModeLineProfileMigration.migrate(
+                        "mode,status", true, "short", true, "globe", 5, 5);
+        check("mode,status".equals(current.visible)
+                        && "short".equals(current.rightPositionFormat)
+                        && "globe".equals(current.rightLanguageStyle)
+                        && current.sectionVersion == 5,
+                "current profile schema does not rewrite saved user options");
     }
 
     private static void testSuggestionPresses() {
