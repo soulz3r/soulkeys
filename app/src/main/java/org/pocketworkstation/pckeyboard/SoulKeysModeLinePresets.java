@@ -40,6 +40,7 @@ public final class SoulKeysModeLinePresets {
     public static final String RIGHT_DIVIDER_KEY = "soulkeys_mode_line_right_divider";
     public static final String SUGGESTIONS_ENABLED_KEY = "soulkeys_mode_line_suggestions_enabled";
     public static final String SUGGESTIONS_SOURCE_KEY = "soulkeys_mode_line_suggestions_source";
+    public static final String SUGGESTIONS_LEARN_KEY = "soulkeys_mode_line_suggestions_learn";
 
 
     public static String componentKey(

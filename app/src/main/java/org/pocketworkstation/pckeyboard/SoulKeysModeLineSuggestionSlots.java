@@ -61,6 +61,62 @@ public final class SoulKeysModeLineSuggestionSlots {
         return panelLeft + index * (width + gap);
     }
 
+    private static int populatedCount(String[] values) {
+        int count = 0;
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (isPopulated(values, i)) count++;
+        }
+        return count;
+    }
+
+    private static float effectiveGap(float width, float gap, int count) {
+        if (count <= 1) return 0.0f;
+        return Math.min(gap, width / (count - 1));
+    }
+
+    /** Width of each visible button after empty logical slots collapse. */
+    public static float slotWidth(float panelWidth, float gap, String[] values) {
+        int count = populatedCount(values);
+        if (panelWidth <= 0.0f || gap < 0.0f || count == 0) return 0.0f;
+        float fittedGap = effectiveGap(panelWidth, gap, count);
+        return Math.max(0.0f, (panelWidth - fittedGap * (count - 1)) / count);
+    }
+
+    /** Position of a populated slot, retaining its stable logical index. */
+    public static float slotLeft(
+            float panelLeft, float panelWidth, float gap, String[] values, int index) {
+        if (!isPopulated(values, index)) return -1.0f;
+        int count = populatedCount(values);
+        float width = slotWidth(panelWidth, gap, values);
+        float fittedGap = effectiveGap(panelWidth, gap, count);
+        int preceding = 0;
+        for (int i = 0; i < index; i++) {
+            if (isPopulated(values, i)) preceding++;
+        }
+        return panelLeft + preceding * (width + fittedGap);
+    }
+
+    /** Hit-tests only visible buttons, returning the original logical slot index. */
+    public static int hitIndex(
+            float x, float left, float width, float gap, String[] values) {
+        if (width <= 0.0f || gap < 0.0f || x < left || x >= left + width) return -1;
+        int count = populatedCount(values);
+        float buttonWidth = slotWidth(width, gap, values);
+        if (count == 0 || buttonWidth <= 0.0f) return -1;
+        float fittedGap = effectiveGap(width, gap, count);
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            if (!isPopulated(values, i)) continue;
+            float buttonLeft = slotLeft(left, width, fittedGap, values, i);
+            if (x >= buttonLeft && x < buttonLeft + buttonWidth) return i;
+        }
+        return -1;
+    }
+
+    /** Separator-only snapshots have no visible candidates. */
+    public static boolean hasAny(String encoded) {
+        return populatedCount(decode(encoded)) > 0;
+    }
+
     /** Returns the active slot under x, or -1 for outer padding, gaps or invalid geometry. */
     public static int hitIndex(float x, float left, float width, float gap) {
         if (width <= 0.0f || gap < 0.0f || x < left || x >= left + width) return -1;

@@ -210,8 +210,11 @@ public final class SoulKeysModeLineLayout {
     private static boolean hasValue(
             SoulKeysModeLine.Display display, SoulKeysModeLine.ComponentId id) {
         SoulKeysModeLine.Component component = display.component(id);
-        return component != null && component.value != null
-                && !component.value.trim().isEmpty();
+        if (component == null || component.value == null) return false;
+        if (id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            return SoulKeysModeLineSuggestionSlots.hasAny(component.value);
+        }
+        return !component.value.trim().isEmpty();
     }
 
     private static void fitPair(Section left, Section right,

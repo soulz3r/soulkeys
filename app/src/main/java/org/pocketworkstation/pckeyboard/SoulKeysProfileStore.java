@@ -244,6 +244,8 @@ public final class SoulKeysProfileStore {
                 SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true));
         value.put("suggestionsSource", preferences.getString(
                 SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual"));
+        value.put("suggestionsLearn", preferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false));
         JSONObject componentSettings = new JSONObject();
         for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
             if (!entry.getKey().startsWith("soulkeys_mode_line_component_")) continue;
@@ -413,6 +415,8 @@ public final class SoulKeysProfileStore {
                 : value.optString("customText", "");
         boolean suggestionsEnabled = value == null
                 || value.optBoolean("suggestionsEnabled", true);
+        boolean suggestionsLearn = value != null
+                && value.optBoolean("suggestionsLearn", false);
         String suggestionsSource = value == null ? "contextual"
                 : value.optString("suggestionsSource", "contextual");
         if (!"contextual".equals(suggestionsSource)
@@ -509,7 +513,8 @@ public final class SoulKeysProfileStore {
                 .putString(SoulKeysModeLineActions.STORAGE_KEY,
                         SoulKeysModeLineActions.normalizeStorage(actions))
                 .putBoolean(SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, suggestionsEnabled)
-                .putString(SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, suggestionsSource);
+                .putString(SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, suggestionsSource)
+                .putBoolean(SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, suggestionsLearn);
         for (String key : preferences.getAll().keySet()) {
             if (key.startsWith("soulkeys_mode_line_component_")) editor.remove(key);
         }

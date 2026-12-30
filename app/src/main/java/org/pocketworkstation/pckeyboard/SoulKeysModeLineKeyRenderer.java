@@ -351,7 +351,10 @@ final class SoulKeysModeLineKeyRenderer {
         } else if (componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
             SoulKeysModeLineSuggestionRenderer.draw(canvas, bounds, value,
                     prefs, palette, unit, componentTextScale, typeface,
-                    componentTextColor, componentBold, key.pressed);
+                    componentTextColor, componentBold, key.pressed,
+                    key.soulKeysModeLineDisplay != null
+                            && "CMD".equals(key.soulKeysModeLineDisplay.componentText(
+                                    SoulKeysModeLine.ComponentId.STATUS)));
         } else {
             drawComponentValue(canvas, bounds, componentId, value,
                     textColor, muted, accent, unit, componentTextScale,

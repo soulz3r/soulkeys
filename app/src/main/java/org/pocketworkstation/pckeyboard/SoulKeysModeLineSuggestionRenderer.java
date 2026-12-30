@@ -26,7 +26,8 @@ final class SoulKeysModeLineSuggestionRenderer {
 
     static void draw(Canvas canvas, RectF bounds, String encoded,
             SharedPreferences preferences, int[] palette, float unit, float scale,
-            String typeface, int textColor, boolean bold, boolean pressed) {
+            String typeface, int textColor, boolean bold, boolean pressed,
+            boolean commandMode) {
         if (canvas == null || bounds == null || preferences == null || palette == null
                 || palette.length < 6 || bounds.width() <= 0.0f || bounds.height() <= 0.0f) return;
         String[] values = SoulKeysModeLineSuggestionSlots.decode(encoded);
@@ -60,7 +61,7 @@ final class SoulKeysModeLineSuggestionRenderer {
         }
         float gap = gapDp * unit;
         float buttonWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
-                bounds.width(), gap);
+                bounds.width(), gap, values);
         if (buttonWidth <= 0.0f) return;
         float buttonHeight = bounds.height();
         float radius = Math.min(radiusDp * unit, buttonHeight * 0.5f);
@@ -72,12 +73,14 @@ final class SoulKeysModeLineSuggestionRenderer {
         Paint border = scratch.border;
         Paint label = scratch.label;
         for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++) {
+            boolean populated = SoulKeysModeLineSuggestionSlots.isPopulated(values, i);
+            if (!populated) continue;
             float left = SoulKeysModeLineSuggestionSlots.slotLeft(
-                    bounds.left, bounds.width(), gap, i);
+                    bounds.left, bounds.width(), gap, values, i);
             RectF button = scratch.button;
             button.set(left, bounds.top + 0.5f * unit,
                     left + buttonWidth, bounds.bottom - 0.5f * unit);
-            boolean populated = SoulKeysModeLineSuggestionSlots.isPopulated(values, i);
+            boolean primary = i == SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
             boolean underline = "underline".equals(shape);
             boolean outlineOnly = "outline".equals(shape) || "transparent".equals(fillMode);
             if (underline && populated) {
@@ -86,9 +89,11 @@ final class SoulKeysModeLineSuggestionRenderer {
                 fill.setColor(pressed ? palette[2] : borderColor);
                 fill.setAlpha(220 * opacity / 100);
                 RectF line = scratch.underline;
-                float lineHeight = Math.max(1.0f, unit * 1.2f);
-                line.set(left + 2.0f * unit, button.bottom - lineHeight,
-                        left + buttonWidth - 2.0f * unit, button.bottom);
+                float lineHeight = primary ? Math.max(1.4f, unit * 1.5f)
+                        : Math.max(1.0f, unit * 1.2f);
+                float lineInset = primary ? 2.0f * unit : 3.0f * unit;
+                line.set(left + lineInset, button.bottom - lineHeight,
+                        left + buttonWidth - lineInset, button.bottom);
                 if (line.width() > 0.0f) {
                     canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill);
                 }
@@ -102,40 +107,52 @@ final class SoulKeysModeLineSuggestionRenderer {
                 else canvas.drawRoundRect(button, radius, radius, fill);
             }
             int effectiveBorder = underline ? 0
-                    : ("outline".equals(shape) ? Math.max(1, borderDp) : borderDp);
+                    : ("outline".equals(shape) || commandMode
+                            ? Math.max(1, borderDp) : borderDp);
             if (effectiveBorder > 0 || "outline".equals(shape)) {
                 border.reset();
                 border.setAntiAlias(true);
                 border.setStyle(Paint.Style.STROKE);
-                border.setColor(borderColor);
+                border.setColor(commandMode ? palette[5] : borderColor);
                 border.setStrokeWidth(Math.max(0.7f * unit, effectiveBorder * unit));
                 border.setAlpha((populated ? 190 : 190 * inactiveOpacity / 100) * opacity / 100);
                 if (radius <= 0.0f) canvas.drawRect(button, border);
                 else canvas.drawRoundRect(button, radius, radius, border);
             }
-            boolean historySlot = i == SoulKeysModeLineSuggestionSlots.HISTORY_INDEX;
-            if (!populated && !historySlot) continue;
             label.reset();
             label.setAntiAlias(true);
-            label.setColor(populated ? effectiveTextColor : palette[4]);
-            label.setAlpha(populated ? 255 : 150);
-            label.setTextSize(textSize);
-            label.setTextAlign(historySlot ? Paint.Align.LEFT : Paint.Align.CENTER);
-            int weight = bold ? Typeface.BOLD : Typeface.NORMAL;
+            label.setColor(effectiveTextColor);
+            label.setAlpha(255);
+            label.setTextSize(textSize * (primary ? 1.06f : 1.0f));
+            label.setTextAlign(Paint.Align.CENTER);
+            int weight = bold || primary ? Typeface.BOLD : Typeface.NORMAL;
             label.setTypeface("mono".equals(typeface)
                     ? Typeface.create("monospace", weight)
                     : ("condensed".equals(typeface)
                             ? Typeface.create("sans-serif-condensed", weight)
                             : Typeface.create("sans-serif-medium", weight)));
             label.setTextSize(textSize);
-            String buttonValue = historySlot
-                    ? (populated ? "\u21B6 " + values[i] : "\u21B6") : values[i];
-            String fitted = fit(buttonValue, label, Math.max(0.0f, button.width() - 3.0f * unit));
+            String buttonValue = values[i];
+            String fitted = fit(buttonValue, label,            String fitted = fit(buttonValue, label, Math.max(0.0f, button.width() - 3.0f * unit));
             if (!fitted.isEmpty()) {
                 float baseline = button.centerY()
                         - (label.ascent() + label.descent()) * 0.5f;
-                float textX = historySlot ? button.left + 2.0f * unit : button.centerX();
-                canvas.drawText(fitted, textX, baseline, label);
+                canvas.drawText(fitted, button.centerX(), baseline, label);
+                if (primary && !underline) {
+                    fill.reset();
+                    fill.setAntiAlias(true);
+                    fill.setColor(palette[5]);
+                    fill.setAlpha(165 * opacity / 100);
+                    float markerWidth = Math.min(button.width() - 4.0f * unit,
+                            Math.max(8.0f * unit, label.measureText(fitted) + 4.0f * unit));
+                    RectF marker = scratch.underline;
+                    marker.set(button.centerX() - markerWidth * 0.5f,
+                            button.bottom - Math.max(1.0f, unit),
+                            button.centerX() + markerWidth * 0.5f, button.bottom);
+                    if (marker.width() > 0.0f) {
+                        canvas.drawRoundRect(marker, unit * 0.5f, unit * 0.5f, fill);
+                    }
+                }
             }
         }
     }

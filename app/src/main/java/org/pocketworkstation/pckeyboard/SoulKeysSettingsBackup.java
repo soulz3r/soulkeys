@@ -89,7 +89,8 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_sound_delete", "soulkeys_sound_enter",
             "soulkeys_sound_modifiers", "soulkeys_sound_function",
             SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY,
-            SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY));
+            SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY,
+            SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY));
 
     private SoulKeysSettingsBackup() {
     }

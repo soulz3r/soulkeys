@@ -40,9 +40,7 @@ def prepare_suggestions(java_dir: Path) -> None:
         if (mUserBigramDictionary != null) {
             mUserBigramDictionary.getBigrams(empty, normalizedPreviousWord, callback, null);
         }
-        if (mContactsDictionary != null) {
-            mContactsDictionary.getBigrams(empty, normalizedPreviousWord, callback, null);
-        }
+        // Contacts-derived candidates are intentionally excluded from this path.
         if (mMainDict != null) {
             String[] firstLetterGroups = {"abcdefghijklm", "nopqrstuvwxyz"};
             for (String group : firstLetterGroups) {

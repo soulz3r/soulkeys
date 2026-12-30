@@ -110,6 +110,10 @@
         }
         boolean suggestionsEnabled = modeLinePreferences.getBoolean(
                 SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+        String source = modeLinePreferences.getString(
+                SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
+        boolean commandSuggestionMode = suggestionsEnabled && !restricted && !terminalOwned
+                && !"words".equals(source) && soulKeysModeLineCommandSuggestions().length > 0;
         String[] suggestionSlots = restricted
                 ? new String[3] : soulKeysModeLineSuggestions();
         display = display.with(SoulKeysModeLine.ComponentId.SUGGESTIONS,
@@ -117,7 +121,8 @@
         if (!restricted && !terminalOwned
                 && (mSoulKeysSearchActive || mSoulKeysMark >= 0
                         || (pendingPrefix != null && !pendingPrefix.isEmpty()))) {
-            display = display.with(SoulKeysModeLine.ComponentId.STATUS, "");
+            display = display.with(SoulKeysModeLine.ComponentId.STATUS,
+                    commandSuggestionMode ? "CMD" : "");
         }
         // The mode glyph already identifies the active engine; avoid a redundant
         // "TERMINAL" label consuming space in the compact default statusline.
@@ -176,7 +181,17 @@
             return "Tap to switch keyboard layout (Standard / Terminal). Hold to choose the editing engine.";
         }
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            return "Left matches the typed prefix against recently accepted words; middle accepts the main suggestion; right accepts a similar alternative.";
+            String source = preferences.getString(
+                    SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
+            String[] commands = "words".equals(source)
+                    ? new String[0] : soulKeysModeLineCommandSuggestions();
+            if (commands.length > 0) {
+                return "Command hints (CMD). Populated buttons run editor commands; empty slots are hidden.";
+            }
+            String[] values = soulKeysModeLineSuggestions();
+            return "Word suggestions. History: " + values[0]
+                    + ". Main: " + values[1] + ". Similar: " + values[2]
+                    + ". Populated buttons insert text; empty slots are hidden.";
         }
         SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
                 preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);

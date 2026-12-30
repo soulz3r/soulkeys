@@ -320,14 +320,16 @@ final class SoulKeysModeLinePreviewView extends View {
             }
             if (component.id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
                 RectF suggestionBounds = new RectF(
-                        key.left + (1.0f + componentPadding) * unit,
+                        key.left + (2.0f + componentPadding) * unit,
                         key.top + 1.0f * unit,
-                        key.right - (1.0f + componentPadding) * unit,
+                        key.right - (2.0f + componentPadding) * unit,
                         key.bottom - 1.0f * unit);
                 SoulKeysModeLineSuggestionRenderer.draw(canvas, suggestionBounds,
                         component.value, preferences, colors, unit,
                         textScale / 100.0f * componentScale / 100.0f,
-                        typeface, text.getColor(), componentBold, false);
+                        typeface, text.getColor(), componentBold, false,
+                        "CMD".equals(display.componentText(
+                                SoulKeysModeLine.ComponentId.STATUS)));
             } else {
                 String fitted = fit(sample, text, Math.max(0.0f, textBounds.width() - 2.0f * unit));
                 if (!fitted.isEmpty()) {

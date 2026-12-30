@@ -101,7 +101,7 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addSuggestionsSettings(LinearLayout root) {
         LinearLayout source = host.section(root, "SUGGESTION SOURCE",
-                "Contextual mode shows editor command hints while a prefix is pending, word candidates while typing, and next-word predictions after a word boundary.");
+                "Contextual mode switches between command hints and word candidates. Contacts are not used. Recent-word history stays in this input session; saved next-word learning is optional.");
         Switch enabled = new Switch(host);
         enabled.setText("Show suggestion buttons");
         enabled.setTextSize(host.sp(14));
@@ -119,6 +119,19 @@ final class SoulKeysSettingsModeLinePages {
                 SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY,
                 new String[] {"contextual", "words", "commands"},
                 new String[] {"Contextual", "Words", "Commands"}, "contextual");
+        Switch learn = new Switch(host);
+        learn.setText("Learn from typing");
+        learn.setTextSize(host.sp(14));
+        learn.setTextColor(host.textColor());
+        learn.setChecked(host.prefs.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false));
+        learn.setOnCheckedChangeListener((button, checked) -> {
+            host.prefs.edit().putBoolean(
+                    SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, checked).apply();
+            saveAndRender();
+        });
+        source.addView(learn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
 
         SoulKeysModeLine.ComponentId component = SoulKeysModeLine.ComponentId.SUGGESTIONS;
         String shapeKey = SoulKeysModeLinePresets.componentKey(component, "shape");
@@ -150,7 +163,7 @@ final class SoulKeysSettingsModeLinePages {
                 new String[] {"bold", "medium"}, new String[] {"Bold", "Medium"}, "bold");
         addComponentStepper(appearance, "Text scale", scaleKey, 75, 140, 5, 100, "%");
         addComponentStepper(appearance, "Horizontal inset", paddingKey, 0, 12, 1, 0, " dp");
-        addComponentStepper(appearance, "Button spacing", gapKey, 0, 8, 1, 2, " dp");
+        addComponentStepper(appearance, "Button spacing", gapKey, 0, 8, 1, 1, " dp");
         addComponentStepper(appearance, "Button corner radius", radiusKey, 0, 14, 1, 4, " dp");
         addComponentStepper(appearance, "Button border", borderKey, 0, 3, 1, 1, " dp");
         addComponentStepper(appearance, "Inactive slot opacity", inactiveOpacityKey,

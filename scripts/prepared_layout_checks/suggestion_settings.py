@@ -27,6 +27,8 @@ for marker in (
         "addSuggestionsSettings(root)",
         "SUGGESTIONS_ENABLED_KEY",
         "SUGGESTIONS_SOURCE_KEY",
+        "SUGGESTIONS_LEARN_KEY",
+        "Learn from typing",
         "Button shape",
         "Button surface",
         "Horizontal inset",
@@ -50,7 +52,8 @@ for marker in (
 if "SoulKeysSettingsModeLineReset.reset(host.prefs)" not in settings_controls:
     sys.exit("Settings controls must delegate mode-line reset to its focused owner.")
 
-for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY"):
+for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY",
+            "SUGGESTIONS_LEARN_KEY"):
     if key not in presets or key not in profile_store or key not in backup:
         sys.exit("Suggestion source preferences must persist through profiles and backups: " + key)
 

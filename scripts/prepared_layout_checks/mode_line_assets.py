@@ -401,7 +401,7 @@ for marker in (
     "mSoulKeysWordSuggestionIsNextWord",
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",
-    "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap)",
+    "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap, suggestions)",
     "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(index, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0)",
@@ -409,8 +409,10 @@ for marker in (
     "mSoulKeysWordSuggestionPrefix = mComposing == null",
     "mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)",
     "mSoulKeysWordSuggestionPrefix.contentEquals(beforePrefix)",
+    "commandSuggestionMode ? \"CMD\" : \"\"",
     "SoulKeysModeLineSuggestionContext.previousWord(",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS",
+    "SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY",
     "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
     "matchesSnapshot(rendered, suggestions)",
     "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
@@ -422,6 +424,7 @@ for marker in (
     "getNextWordSuggestions(",
     "mUserBigramDictionary.getBigrams(empty, normalizedPreviousWord",
     "mMainDict.getBigrams(prefix, normalizedPreviousWord",
+    "Contacts-derived candidates are intentionally excluded",
 ):
     if marker not in suggestion_engine:
         sys.exit("Upstream next-word prediction integration is missing: " + marker)
@@ -487,7 +490,8 @@ for marker in (
 if ("SoulKeysModeLineSuggestionRenderer.draw(" not in renderer_java
         or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java):
     sys.exit("Live keyboard and Settings preview must use the same suggestion renderer.")
-for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY"):
+for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY",
+            "SUGGESTIONS_LEARN_KEY"):
     if (key not in mode_line_presets or key not in mode_line_settings
             or key not in profile_store or key not in backup):
         sys.exit("Suggestion source settings must be wired through UI, profiles and backup: " + key)

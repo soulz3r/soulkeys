@@ -76,6 +76,36 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 2)
                         && !SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 3),
                 "only populated valid suggestion slots can be selected");
+        String[] oneVisible = {"", "middle", ""};
+        check(SoulKeysModeLineSuggestionSlots.slotWidth(
+                        panelWidth, panelGap, oneVisible) == panelWidth
+                        && SoulKeysModeLineSuggestionSlots.slotLeft(
+                                panelLeft, panelWidth, panelGap, oneVisible, 1) == panelLeft
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(
+                                panelLeft + panelWidth * 0.5f, panelLeft,
+                                panelWidth, panelGap, oneVisible) == 1
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(
+                                panelLeft + 1.0f, panelLeft,
+                                panelWidth, panelGap, oneVisible) == 1,
+                "a single populated logical slot expands to the panel width and preserves its index");
+        String[] twoVisible = {"history", "", "similar"};
+        float twoWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
+                panelWidth, panelGap, twoVisible);
+        float thirdVisibleLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
+                panelLeft, panelWidth, panelGap, twoVisible, 2);
+        check(Math.abs(twoWidth - (panelWidth - panelGap) / 2.0f) < 0.001f
+                        && Math.abs(thirdVisibleLeft - (panelLeft + twoWidth + panelGap)) < 0.001f
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(
+                                thirdVisibleLeft + twoWidth * 0.5f, panelLeft,
+                                panelWidth, panelGap, twoVisible) == 2
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(
+                                panelLeft + twoWidth + panelGap * 0.5f, panelLeft,
+                                panelWidth, panelGap, twoVisible) == -1,
+                "two populated slots expand evenly while preserving their logical indices and gap");
+        check(!SoulKeysModeLineSuggestionSlots.hasAny(
+                        SoulKeysModeLineSuggestionSlots.encode(new String[] {"", "", ""}))
+                        && SoulKeysModeLineSuggestionSlots.hasAny(encoded),
+                "separator-only snapshots do not count as visible suggestion content");
         check(SoulKeysModeLineSuggestionSlots.matchesSnapshot(encoded, decoded)
                         && !SoulKeysModeLineSuggestionSlots.matchesSnapshot(
                                 encoded, new String[] {"alpha", "beta", "gamma"})
@@ -112,6 +142,16 @@ final class SoulKeysModeLineTest {
                 .with(SoulKeysModeLine.ComponentId.LAYOUT, "STD")
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .withConfiguration(config);
+        String emptyEncoded = SoulKeysModeLineSuggestionSlots.encode(
+                new String[] {"", "", ""});
+        SoulKeysModeLine.Display noWords = words.with(
+                SoulKeysModeLine.ComponentId.SUGGESTIONS, emptyEncoded)
+                .withConfiguration(config);
+        SoulKeysModeLineLayout.Result noWordLayout = SoulKeysModeLineLayout.arrange(
+                noWords, config, 360, 1.0f, 100, 0);
+        check(noWordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS) == null
+                        && noWordLayout.centerWidth == 0,
+                "separator-only suggestions collapse the entire center panel");
         SoulKeysModeLineLayout.Result wordLayout = SoulKeysModeLineLayout.arrange(
                 words, config, 360, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry wordButtons =
