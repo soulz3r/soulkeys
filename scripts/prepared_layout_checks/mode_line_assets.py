@@ -124,8 +124,8 @@ if "android.content.SharedPreferences" in mode_line_config:
 if ("SharedPreferences" not in mode_line_preference_reader
         or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in mode_line_preference_reader
         or "SoulKeysModeLine.ComponentId.POSITION, true" not in mode_line_preference_reader
-        or 'RIGHT_POSITION_FORMAT_KEY, "line-column"' not in mode_line_preference_reader
-        or "CONFIG_VERSION = 5" not in mode_line_config
+        or 'RIGHT_POSITION_FORMAT_KEY, "column-only"' not in mode_line_preference_reader
+        or "CONFIG_VERSION = 6" not in mode_line_config
         or "readStoredPreferences" not in mode_line_preference_reader
         or "preferences.edit()" in mode_line_preference_reader.split("public static SoulKeysModeLineConfig fromPreferences", 1)[0]):
     sys.exit("The platform adapter must load saved center alignment.")
