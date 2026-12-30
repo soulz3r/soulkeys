@@ -73,7 +73,8 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
     down_anchor = """        showKeyPreviewAndUpdateKey(keyIndex);
     }"""
     down_replacement = """        showKeyPreviewAndUpdateKey(keyIndex);
-        if (isValidKeyIndex(keyIndex) && mListener instanceof OnRepeatKeyListener) {
+        if (isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null
+                && mListener instanceof OnRepeatKeyListener) {
             ((OnRepeatKeyListener) mListener).onKeyPressPosition(
                     mKeys[keyIndex].getPrimaryCode(), x, y);
         }
@@ -87,7 +88,7 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
     move_replacement = """        showKeyPreviewAndUpdateKey(keyState.getKeyIndex());
         if (mListener instanceof OnRepeatKeyListener) {
             int activeKeyIndex = keyState.getKeyIndex();
-            if (isValidKeyIndex(activeKeyIndex)) {
+            if (isValidKeyIndex(activeKeyIndex) && mKeys[activeKeyIndex].codes != null) {
                 ((OnRepeatKeyListener) mListener).onKeyPressPosition(
                         mKeys[activeKeyIndex].getPrimaryCode(), x, y);
             } else if (oldKey != null) {
@@ -110,7 +111,8 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
         }
         if (mListener instanceof OnRepeatKeyListener) {
             ((OnRepeatKeyListener) mListener).onKeyReleasePosition(
-                    isValidKeyIndex(keyIndex) ? mKeys[keyIndex].getPrimaryCode() : -1);
+                    isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null
+                            ? mKeys[keyIndex].getPrimaryCode() : -1);
         }
 
         if (isValidKeyIndex(keyIndex))"""

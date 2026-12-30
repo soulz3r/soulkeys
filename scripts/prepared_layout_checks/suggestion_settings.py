@@ -75,6 +75,9 @@ for marker in (
 
 if "PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)" not in settings_activity:
     sys.exit("Suggestion settings page is not registered with mode-line navigation.")
+if ("Words uses dictionary/history candidates only" not in settings_mode_line
+        or "Commands shows pending Emacs/Readline actions only" not in settings_mode_line):
+    sys.exit("Suggestion source modes must be documented separately.")
 
 if ("learning_anchor =" not in suggestion_presentation
         or "SUGGESTIONS_LEARN_KEY, false" not in suggestion_presentation

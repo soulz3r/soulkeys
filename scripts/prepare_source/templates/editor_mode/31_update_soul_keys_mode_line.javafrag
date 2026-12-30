@@ -184,15 +184,26 @@
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
             String source = preferences.getString(
                     SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
-            String[] commands = "words".equals(source)
-                    ? new String[0] : soulKeysModeLineCommandSuggestions();
-            if (commands.length > 0) {
-                return "Command hints (CMD). Populated buttons run editor commands; empty slots are hidden.";
-            }
             String[] values = soulKeysModeLineSuggestions();
-            return "Word suggestions. History: " + values[0]
-                    + ". Main: " + values[1] + ". Similar: " + values[2]
-                    + ". Populated buttons insert text; empty slots are hidden.";
+            String left = SoulKeysModeLineSuggestionSlots.isPopulated(values, 0)
+                    ? values[0] : "empty";
+            String middle = SoulKeysModeLineSuggestionSlots.isPopulated(values, 1)
+                    ? values[1] : "empty";
+            String right = SoulKeysModeLineSuggestionSlots.isPopulated(values, 2)
+                    ? values[2] : "empty";
+            if ("commands".equals(source)
+                    || (!"words".equals(source)
+                            && soulKeysModeLineCommandSuggestions().length > 0)) {
+                if (middle.equals("empty") && right.equals("empty")) {
+                    return "Command hints. No editor command is pending.";
+                }
+                return "Command hints. Left: " + left + ". Middle: " + middle
+                        + ". Right: " + right
+                        + ". Populated buttons run editor commands.";
+            }
+            return "Word suggestions. History: " + left + ". Main: " + middle
+                    + ". Similar: " + right
+                    + ". Populated buttons insert text.";
         }
         SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
                 preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
