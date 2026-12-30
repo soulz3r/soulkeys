@@ -479,9 +479,9 @@ final class SoulKeysSettingsModeLinePages {
                 "column-only");
         addModeLineChoices(section, "Language control",
                 SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
-                new String[] {"globe-code", "globe", "code"},
-                new String[] {"Globe + code", "Globe only", "Code only"},
-                "globe-code");
+                new String[] {"code-globe", "globe-code", "globe", "code"},
+                new String[] {"Code + globe", "Globe + code", "Globe only", "Code only"},
+                "code-globe");
         addStepper(section, "Globe size",
                 SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 70, 140, 5, 100, "%");
 

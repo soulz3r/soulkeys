@@ -228,7 +228,7 @@ public final class SoulKeysProfileStore {
         value.put("rightPositionFormat", preferences.getString(
                 SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
         value.put("rightLanguageStyle", preferences.getString(
-                SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code"));
+                SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "code-globe"));
         value.put("rightGlobeScale", preferences.getInt(
                 SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 100));
         value.put("rightDivider", preferences.getBoolean(
@@ -390,11 +390,12 @@ public final class SoulKeysProfileStore {
                 && !"column-only".equals(rightPositionFormat)) {
             rightPositionFormat = "column-only";
         }
-        String rightLanguageStyle = value == null ? "globe-code"
-                : value.optString("rightLanguageStyle", "globe-code");
-        if (!"globe-code".equals(rightLanguageStyle)
+        String rightLanguageStyle = value == null ? "code-globe"
+                : value.optString("rightLanguageStyle", "code-globe");
+        if (!"code-globe".equals(rightLanguageStyle)
+                && !"globe-code".equals(rightLanguageStyle)
                 && !"globe".equals(rightLanguageStyle)
-                && !"code".equals(rightLanguageStyle)) rightLanguageStyle = "globe-code";
+                && !"code".equals(rightLanguageStyle)) rightLanguageStyle = "code-globe";
         int rightGlobeScale = value == null ? 100 : value.optInt("rightGlobeScale", 100);
         boolean rightDivider = value != null && value.optBoolean("rightDivider", false);
         JSONObject componentSettings = value == null ? null

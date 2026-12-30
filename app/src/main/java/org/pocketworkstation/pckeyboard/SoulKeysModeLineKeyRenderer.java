@@ -313,21 +313,26 @@ final class SoulKeysModeLineKeyRenderer {
                 componentColorMode, accent, muted, textColor, automaticColor);
         if (componentId == SoulKeysModeLine.ComponentId.LANGUAGE) {
             String languageStyle = prefs.getString(
-                    SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code");
+                    SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "code-globe");
             int globeScale = clamp(prefs.getInt(
                     SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 100), 70, 140);
+            boolean codeBeforeGlobe = "code-globe".equals(languageStyle);
             if (!"code".equals(languageStyle)) {
                 drawGlobe(canvas, bounds, accent, unit, globeScale / 100.0f,
-                        "globe".equals(languageStyle));
+                        "globe".equals(languageStyle), codeBeforeGlobe);
             }
             if (!"globe".equals(languageStyle)) {
                 Paint languagePaint = textPaint(typeface, componentTextColor,
                         7.2f * unit * componentTextScale, componentBold);
-                languagePaint.setTextAlign(Paint.Align.CENTER);
+                languagePaint.setTextAlign(codeBeforeGlobe
+                        ? Paint.Align.LEFT : Paint.Align.CENTER);
                 float codeWidth = bounds.width()
-                        * ("globe-code".equals(languageStyle) ? 0.52f : 0.88f);
-                float codeX = bounds.centerX()
-                        + ("globe-code".equals(languageStyle) ? bounds.width() * 0.22f : 0.0f);
+                        * (codeBeforeGlobe ? 0.48f
+                                : ("globe-code".equals(languageStyle) ? 0.52f : 0.88f));
+                float codeX = codeBeforeGlobe ? bounds.left + 1.5f * unit
+                        : (bounds.centerX()
+                                + ("globe-code".equals(languageStyle)
+                                        ? bounds.width() * 0.22f : 0.0f));
                 canvas.drawText(value.isEmpty() ? "EN" : fit(value, languagePaint, codeWidth),
                         codeX, bounds.centerY()
                                 - (languagePaint.ascent() + languagePaint.descent()) * 0.5f,
@@ -480,11 +485,12 @@ final class SoulKeysModeLineKeyRenderer {
 
     private static void drawGlobe(
             Canvas canvas, RectF bounds, int accent, float unit,
-            float scale, boolean centered) {
-        float centerX = centered ? bounds.centerX()
-                : bounds.centerX() - bounds.width() * 0.19f;
+            float scale, boolean centered, boolean farRight) {
         float centerY = bounds.centerY();
         float radius = Math.min(bounds.height() * 0.24f, bounds.width() * 0.18f) * scale;
+        float centerX = centered ? bounds.centerX()
+                : (farRight ? bounds.right - radius - 1.5f * unit
+                        : bounds.centerX() - bounds.width() * 0.19f);
         RenderScratch scratch = scratch();
         Paint globe = resetPaint(scratch.globe);
         globe.setColor(accent);

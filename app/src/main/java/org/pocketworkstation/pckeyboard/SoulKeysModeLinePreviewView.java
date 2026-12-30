@@ -304,15 +304,19 @@ final class SoulKeysModeLinePreviewView extends View {
                     key.top, key.right - (2.0f + componentPadding) * unit, key.bottom);
             if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE) {
                 String languageStyle = preferences.getString(
-                        SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code");
+                        SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "code-globe");
                 if (!"code".equals(languageStyle)) {
                     float globeScale = Math.max(70, Math.min(140, preferences.getInt(
                             SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 100))) / 100.0f;
                     drawGlobe(canvas, key, colors[5], unit, globeScale,
-                            "globe".equals(languageStyle));
+                            "globe".equals(languageStyle), "code-globe".equals(languageStyle));
                 }
                 if ("globe".equals(languageStyle)) sample = "";
                 else if ("code".equals(languageStyle)) textBounds = key;
+                else if ("code-globe".equals(languageStyle)) {
+                    text.setTextAlign(Paint.Align.LEFT);
+                    textBounds.right = key.centerX() - unit;
+                }
             }
             if (component.id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
                 RectF suggestionBounds = new RectF(
@@ -330,10 +334,13 @@ final class SoulKeysModeLinePreviewView extends View {
                     float x = leftAligned ? textBounds.left + 1.5f * unit
                             : (rightAligned ? textBounds.right - 1.5f * unit
                                     : textBounds.centerX());
+                    String languageStyle = preferences.getString(
+                            SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "code-globe");
                     if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE
-                            && !"code".equals(preferences.getString(
-                                    SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
-                                    "globe-code"))) {
+                            && "code-globe".equals(languageStyle)) {
+                        x = textBounds.left + 1.5f * unit;
+                    } else if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE
+                            && "globe-code".equals(languageStyle)) {
                         x += textBounds.width() * 0.22f;
                     }
                     canvas.drawText(fitted, x,
@@ -451,14 +458,15 @@ final class SoulKeysModeLinePreviewView extends View {
 
     private static void drawGlobe(
             Canvas canvas, RectF key, int accent, float unit,
-            float scale, boolean centered) {
+            float scale, boolean centered, boolean farRight) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(accent);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(0.8f, unit * 0.8f));
         float radius = key.height() * 0.19f * scale;
         float x = centered ? key.centerX()
-                : key.centerX() - key.width() * 0.24f;
+                : (farRight ? key.right - radius - 1.5f * unit
+                        : key.centerX() - key.width() * 0.24f);
         canvas.drawCircle(x, key.centerY(), radius, paint);
         canvas.drawOval(new RectF(x - radius * 0.42f,
                 key.centerY() - radius, x + radius * 0.42f,
