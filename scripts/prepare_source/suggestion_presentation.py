@@ -1,0 +1,58 @@
+"""Keep the upstream candidate model while routing its visible UI to the mode line."""
+
+from .common import *
+
+
+def prepare_suggestion_presentation(java_dir: Path) -> None:
+    """Suppress the legacy candidate strip when the mode line owns suggestions."""
+    ime = java_dir / "org/pocketworkstation/pckeyboard/LatinIME.java"
+    text = ime.read_text(encoding="utf-8")
+
+        candidate_strip_anchor = """    private void setCandidatesViewShownInternal(boolean shown,
+                boolean needsInputViewShown) {"""
+        candidate_strip_new = """    private void setCandidatesViewShownInternal(boolean shown,
+                boolean needsInputViewShown) {
+            if (isSoulKeysModeLineSuggestionsEnabled()) {
+                // Keep CandidateView as the upstream selection-data store, but show
+                // suggestions only in the three mode-line buttons.
+                if (mCandidateViewContainer == null) onCreateCandidatesView();
+                super.setCandidatesViewShown(false);
+                return;
+            }"""
+        if text.count(candidate_strip_anchor) != 1:
+            fail("Could not locate the upstream candidate-strip visibility callback")
+        text = text.replace(candidate_strip_anchor, candidate_strip_new, 1)
+    
+        finish_candidates_anchor = """    public void onFinishCandidatesView(boolean finishingInput) {
+            //Log.i(TAG, "onFinishCandidatesView(), mCandidateViewContainer=" + mCandidateViewContainer);
+            super.onFinishCandidatesView(finishingInput);
+            if (mCandidateViewContainer != null) {
+                removeCandidateViewContainer();
+            }
+        }"""
+        finish_candidates_replacement = """    public void onFinishCandidatesView(boolean finishingInput) {
+            //Log.i(TAG, "onFinishCandidatesView(), mCandidateViewContainer=" + mCandidateViewContainer);
+            super.onFinishCandidatesView(finishingInput);
+            if (!isSoulKeysModeLineSuggestionsEnabled()
+                    && mCandidateViewContainer != null) {
+                removeCandidateViewContainer();
+            }
+        }"""
+        if text.count(finish_candidates_anchor) != 1:
+            fail("Could not preserve the upstream candidate data store while the mode-line owns suggestions")
+        text = text.replace(finish_candidates_anchor, finish_candidates_replacement, 1)
+    
+        suggestion_preference_anchor = """        updateKeyboardOptions();
+            if (needReload) {"""
+        suggestion_preference_replacement = """        if (SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)) {
+                setCandidatesViewShown(isPredictionOn());
+                updateSoulKeysModeLine();
+            }
+            updateKeyboardOptions();
+            if (needReload) {"""
+        if text.count(suggestion_preference_anchor) != 1:
+            fail("Could not connect the mode-line suggestion toggle to the live IME")
+        text = text.replace(
+            suggestion_preference_anchor, suggestion_preference_replacement, 1)
+
+    ime.write_text(text, encoding="utf-8")
