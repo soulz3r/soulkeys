@@ -231,8 +231,7 @@
             } else {
                 mSoulKeysSuggestionHistory.remember(suggestions[index]);
             }
-            int dictionaryRank = index == SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX ? 1 : 0;
-            pickSuggestionManually(dictionaryRank, suggestions[index]);
+            pickSuggestionManually(index, suggestions[index]);
             return true;
         }
         String[] chords = suggestions[index].trim().split("\\s+");
