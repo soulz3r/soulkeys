@@ -199,6 +199,16 @@ if not (execute_block.find("if (!acceptSoulKeysNextWordSuggestion(")
         < execute_block.find("mSoulKeysSuggestionHistory.remember(suggestions[index])")):
     sys.exit("Suggestion history must be recorded only after acceptance succeeds.")
 
+mode_line_refresh = (
+    template_root / "31_update_soul_keys_mode_line.javafrag"
+).read_text(encoding="utf-8")
+refresh_start = mode_line_refresh.find("public void updateSoulKeysModeLine()")
+refresh_block = mode_line_refresh[refresh_start:refresh_start + 500]
+if (refresh_start < 0
+        or not (refresh_block.find("if (mKeyboardSwitcher == null) return;")
+                < refresh_block.find("mKeyboardSwitcher.getInputView()")):
+    sys.exit("Mode-line refresh must tolerate keyboard-switcher teardown at its own entry point.")
+
 modifier_sync = (
     template_root / "15_sync_soul_keys_modifiers.javafrag"
 ).read_text(encoding="utf-8")
