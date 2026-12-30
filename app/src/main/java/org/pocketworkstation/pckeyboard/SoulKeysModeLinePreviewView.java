@@ -278,8 +278,7 @@ final class SoulKeysModeLinePreviewView extends View {
             boolean componentBold = !"medium".equals(preferences.getString(
                     SoulKeysModeLinePresets.componentKey(component.id, "weight"), "bold"));
             float size = (component.id == SoulKeysModeLine.ComponentId.BRAND ? 10.0f
-                    : (component.id == SoulKeysModeLine.ComponentId.MODE ? 9.2f
-                    : (component.id == SoulKeysModeLine.ComponentId.POSITION ? 8.0f : 8.0f)))
+                    : (component.id == SoulKeysModeLine.ComponentId.MODE ? 9.2f : 8.0f))
                     * unit * textScale / 100.0f * componentScale / 100.0f;
             Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
             int automaticColor = (component.id == SoulKeysModeLine.ComponentId.MODE
