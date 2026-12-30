@@ -96,6 +96,7 @@ for marker in ("soulkeys_hint_scale", "soulkeys_hint_opacity",
     if marker in preview_integer_keys:
         sys.exit(f"Keyboard hint preference has duplicate popup-preview ownership: {marker}")
 
+profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
 profile_migration = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineProfileMigration.java").read_text(encoding="utf-8")
 profile_migration_tests = (base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java").read_text(encoding="utf-8")
 for marker in (
@@ -120,7 +121,6 @@ for marker in (
     if marker not in profile_migration_tests:
         sys.exit("Saved mode-line profile migration lacks a regression test: " + marker)
 
-profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
 for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
                "SoulKeysKeyboardSettings.deleteProfile"):
     if marker not in profile_store:
