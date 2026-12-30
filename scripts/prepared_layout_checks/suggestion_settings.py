@@ -41,7 +41,9 @@ for marker in (
 for marker in (
         '"hello. world "',
         '"hello. second "',
-        "next-word context survives sentence punctuation"):
+        "endsAtSentenceBoundary(",
+        "sentence boundaries include closing marks but exclude commas and ordinary spaces",
+        "sentence-ending contexts are rejected without corrupting previous-word extraction"):
     if marker not in suggestion_tests:
         sys.exit("Next-word sentence-boundary behavior is missing a regression test: " + marker)
 
