@@ -199,7 +199,7 @@ public final class SoulKeysProfileStore {
         value.put("visible", config.visibilityStorage());
         value.put("density", config.density());
         value.put("alignment", config.alignment());
-        value.put("preset", presetDefaults.id);
+        value.put("preset", presetId);
         value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, presetDefaults.width));
         value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, presetDefaults.height));
         value.put("rowHeightScale", preferences.getInt(
