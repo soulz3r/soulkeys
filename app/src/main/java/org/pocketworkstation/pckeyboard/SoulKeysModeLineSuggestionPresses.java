@@ -24,8 +24,7 @@ final class SoulKeysModeLineSuggestionPresses {
         if (slot < 0 || slot >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) slot = -1;
         Integer previousValue = pointerSlots.get(pointerId);
         int previous = previousValue == null ? -1 : previousValue;
-        boolean tracked = previousValue != null;
-        if (!tracked) pointerSlots.put(pointerId, -1);
+        if (previousValue == null) pointerSlots.put(pointerId, -1);
         if (display != null && !pointerDisplays.containsKey(pointerId)) {
             pointerDisplays.put(pointerId, display);
         }
@@ -56,6 +55,17 @@ final class SoulKeysModeLineSuggestionPresses {
             slotCounts[previousValue]--;
         }
         return mask();
+    }
+
+    /** Press-time display identity retained until the pointer's key action completes. */
+    SoulKeysModeLine.Display displayForPointer(int pointerId) {
+        return pointerDisplays.get(pointerId);
+    }
+
+    /** Current logical slot for the pointer, or -1 when outside populated buttons. */
+    int slotForPointer(int pointerId) {
+        Integer slot = pointerSlots.get(pointerId);
+        return slot == null ? -1 : slot;
     }
 
     /** Releases every tracked pointer during input-session or view cleanup. */
