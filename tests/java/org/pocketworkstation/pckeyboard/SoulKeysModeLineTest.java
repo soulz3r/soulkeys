@@ -274,6 +274,17 @@ final class SoulKeysModeLineTest {
     }
 
     private static void testProfileMigration() {
+        SoulKeysModeLinePresets.Preset neovim =
+                SoulKeysModeLinePresets.find("neovim");
+        check(neovim != null && neovim.width == 100 && neovim.height == 24
+                        && neovim.gap == 0 && neovim.radius == 0
+                        && neovim.opacity == 100 && "theme".equals(neovim.palette)
+                        && "square".equals(neovim.shape)
+                        && "mono".equals(neovim.typeface)
+                        && "line".equals(neovim.surface)
+                        && "none".equals(neovim.animation),
+                "Neovim preset exposes canonical defaults for profile capture and restore");
+
         SoulKeysModeLineProfileMigration.Result customized =
                 SoulKeysModeLineProfileMigration.migrate(
                         "mode,status", true, "column-only", true, "code-globe", 4, 5);
