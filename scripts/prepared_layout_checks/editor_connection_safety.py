@@ -7,6 +7,11 @@ pipeline = (base / "scripts/prepare_source/editor_mode_pipeline.py").read_text(
     encoding="utf-8")
 
 
+def has_runtime_guard(source: str) -> bool:
+    return ("catch (RuntimeException ignored)" in source
+            or "catch (RuntimeException | AbstractMethodError ignored)" in source)
+
+
 adapter_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
 adapter = adapter_path.read_text(encoding="utf-8")
 for method in (
@@ -34,7 +39,7 @@ for operation in (
     if operation not in adapter:
         sys.exit("The guarded adapter no longer owns host access: " + operation)
     offset = adapter.find(operation)
-    if "catch (RuntimeException ignored)" not in adapter[offset:offset + 1200]:
+    if not has_runtime_guard(adapter[offset:offset + 1200]):
         sys.exit("Host editor failures must fail closed for: " + operation)
 
 keyboard_model = (base / "scripts/prepare_source/keyboard_model_defaults.py").read_text(
@@ -105,7 +110,7 @@ for marker in (
 
 for method in ("public boolean supportsUndo()", "public boolean supportsRedo()"):
     offset = adapter.find(method)
-    if offset < 0 or "catch (RuntimeException ignored)" not in adapter[offset:offset + 500]:
+    if offset < 0 or not has_runtime_guard(adapter[offset:offset + 500]):
         sys.exit("Optional undo/redo metadata must fail closed when host extras are malformed: " + method)
 
 vim_adapter = (
@@ -191,7 +196,7 @@ for fragment_path in sorted(template_root.glob("*.javafrag")):
                      + ", ".join(calls))
         for call in calls:
             offset = fragment.find(call)
-            if "catch (RuntimeException ignored)" not in fragment[offset:offset + 700]:
+            if not has_runtime_guard(fragment[offset:offset + 700]):
                 sys.exit("Optional suggestion batch edits must fail closed: " + call)
         continue
     sys.exit(fragment_path.name + " bypasses the guarded editor adapter: "
@@ -230,10 +235,11 @@ for marker in (
     "if (!editorAdapter.mayReadText()) return false;",
     "if (batchStarted)",
     "finally {",
-    "catch (RuntimeException ignored)",
 ):
     if marker not in suggestions:
         sys.exit("Suggestion input must fail closed around host editors: " + marker)
+if not has_runtime_guard(suggestions):
+    sys.exit("Suggestion input must fail closed around host editors.")
 for unsafe in ("connection.getTextBeforeCursor(", "connection.getTextAfterCursor("):
     if unsafe in suggestions:
         sys.exit("Suggestions must not read host text outside SoulKeysEditorAdapter: " + unsafe)
@@ -244,7 +250,7 @@ manual_accept_body = suggestions[manual_accept:suggestions.find(
     "private boolean executeSoulKeysModeLineSuggestionInternal(int index)", manual_accept)]
 if (manual_accept < 0
         or "return executeSoulKeysModeLineSuggestionInternal(index);" not in manual_accept_body
-        or "catch (RuntimeException ignored)" not in manual_accept_body):
+        or not has_runtime_guard(manual_accept_body)):
     sys.exit("Manual suggestion acceptance must fail closed when the upstream editor path throws.")
 internal_accept = suggestions[suggestions.find(
     "private boolean executeSoulKeysModeLineSuggestionInternal(int index)"):]
@@ -254,7 +260,7 @@ if ("pickSuggestionManually(index, suggestions[index]);" not in internal_accept
 
 synthetic_dispatch = internal_accept[internal_accept.find("boolean handled = false;"):]
 synthetic_dispatch = synthetic_dispatch[:synthetic_dispatch.find("return handled;")]
-if ("catch (RuntimeException ignored)" not in synthetic_dispatch
+if (not has_runtime_guard(synthetic_dispatch)
         or "finally {" not in synthetic_dispatch
         or "mSoulKeysSoftInputAdapter.onRelease(" not in synthetic_dispatch
         or "consumeLatchedModifiers()" not in synthetic_dispatch):
@@ -263,7 +269,7 @@ if ("catch (RuntimeException ignored)" not in synthetic_dispatch
 next_words_call = "nextWords = mSuggest.getNextWordSuggestions(previousWord, 2)"
 next_words_offset = suggestions.find(next_words_call)
 if (next_words_offset < 0
-        or "catch (RuntimeException ignored)" not in suggestions[next_words_offset:next_words_offset + 350]):
+        or not has_runtime_guard(suggestions[next_words_offset:next_words_offset + 350])):
     sys.exit("Dictionary next-word failures must not escape a typing callback.")
 if ("A dictionary learning failure must not undo accepted text." not in suggestions
         or "if (connection == null || !editorAdapter.mayReadText()) return false;" not in suggestions
