@@ -1,5 +1,5 @@
     private void syncSoulKeysModifiers() {
-        if (mKeyboardSwitcher == null) return;
+        if (mKeyboardSwitcher == null || mKeyboardSwitcher.getInputView() == null) return;
         boolean control = mSoulKeysInputController.isControlActive();
         boolean meta = mSoulKeysInputController.isMetaActive();
         boolean controlLocked = mSoulKeysInputController.isControlLocked();
