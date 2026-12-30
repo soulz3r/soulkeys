@@ -100,4 +100,78 @@ def prepare_suggestion_presentation(java_dir: Path) -> None:
     text = text.replace(
         prediction_wanted_anchor, prediction_wanted_replacement, 1)
 
+    pick_suggestion_anchor = """    private void pickSuggestion(CharSequence suggestion, boolean correcting) {
+        LatinKeyboardView inputView = mKeyboardSwitcher.getInputView();
+        int shiftState = getShiftState();
+        if (shiftState == Keyboard.SHIFT_LOCKED || shiftState == Keyboard.SHIFT_CAPS_LOCKED) {
+            suggestion = suggestion.toString().toUpperCase(); // all UPPERCASE
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            rememberReplacedWord(suggestion);
+            ic.commitText(suggestion, 1);
+        }
+        saveWordInHistory(suggestion);
+        mPredicting = false;
+        mCommittedLength = suggestion.length();
+        ((LatinKeyboard) inputView.getKeyboard()).setPreferredLetters(null);
+        // If we just corrected a word, then don't show punctuations
+        if (!correcting) {
+            setNextSuggestions();
+        }
+        updateShiftKeyState(getCurrentInputEditorInfo());
+    }"""
+    pick_suggestion_replacement = """    private boolean pickSuggestion(CharSequence suggestion, boolean correcting) {
+        if (suggestion == null || mKeyboardSwitcher == null) return false;
+        LatinKeyboardView inputView = mKeyboardSwitcher.getInputView();
+        if (inputView == null || !(inputView.getKeyboard() instanceof LatinKeyboard)) {
+            return false;
+        }
+        int shiftState = getShiftState();
+        if (shiftState == Keyboard.SHIFT_LOCKED || shiftState == Keyboard.SHIFT_CAPS_LOCKED) {
+            suggestion = suggestion.toString().toUpperCase(java.util.Locale.ROOT);
+        }
+        InputConnection ic = getCurrentInputConnection();
+        SoulKeysEditorAdapter editorAdapter = new SoulKeysEditorAdapter(
+                ic, getCurrentInputEditorInfo());
+        if (ic == null || !editorAdapter.mayReadText()) return false;
+        try {
+            rememberReplacedWord(suggestion);
+        } catch (RuntimeException ignored) {
+            // Optional replacement bookkeeping must not block a valid commit.
+        }
+        if (!editorAdapter.commitText(suggestion, 1)) return false;
+
+        // The editor has accepted the text. Later UI or dictionary failures must not
+        // report rejection, retry the candidate, or train an incorrect replacement.
+        mPredicting = false;
+        mCommittedLength = suggestion.length();
+        try {
+            saveWordInHistory(suggestion);
+        } catch (RuntimeException ignored) {
+            // Text is already committed; history is optional.
+        }
+        try {
+            ((LatinKeyboard) inputView.getKeyboard()).setPreferredLetters(null);
+        } catch (RuntimeException ignored) {
+            // The keyboard may have been replaced after the host accepted the text.
+        }
+        if (!correcting) {
+            try {
+                setNextSuggestions();
+            } catch (RuntimeException ignored) {
+                // Candidate refresh must not undo or misreport accepted text.
+            }
+        }
+        try {
+            updateShiftKeyState(getCurrentInputEditorInfo());
+        } catch (RuntimeException ignored) {
+            // Shift-state refresh is independent from the committed text.
+        }
+        return true;
+    }"""
+    if text.count(pick_suggestion_anchor) != 1:
+        fail("Could not locate the pinned upstream manual suggestion acceptance method")
+    text = text.replace(pick_suggestion_anchor, pick_suggestion_replacement, 1)
+
     ime.write_text(text, encoding="utf-8")
