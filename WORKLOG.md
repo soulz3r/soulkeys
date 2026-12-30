@@ -1,5 +1,17 @@
 # SoulKeys Work Log
 
+## Current checkpoint — 2026-12-30: 0.0.9 suggestions
+
+- Active branch: `0.0.9-suggestions`, isolated from both `main` and the original `0.0.9` ref.
+- App version: `0.0.9`; Android versionCode: `9000`; APK name: `soulkeys-0.0.9.apk`.
+- Latest published pre-release: `v0.0.8.9`; 0.0.9 remains development-only.
+- Implementation: three fixed center suggestion slots; pinned Hacker's Keyboard word and bigram candidate engine; contextual command hints; source selector; privacy gates; stale-snapshot protection; guarded next-word commit and bigram learning; shared live/preview button renderer; dedicated source/style controls; custom colors; profile and backup/restore persistence; reset preserving named profiles.
+- Regression coverage: pure-Java slot/hit/snapshot tests plus prepared-source checks for prediction, touch dispatch, rendering, Settings, reset, profile and backup wiring.
+- CI history: source-validation exposed two repository structure limits (prepared-layout module over 500 lines; shared Settings controls over 420 lines). The checks and reset behavior have been split into `suggestion_settings.py` and `SoulKeysSettingsModeLineReset.java`. The latest source-validation run for the current head still needs confirmation.
+- Not performed: no FreeBSD local test/build, no APK generation on the user's PC, and no physical Android device acceptance. These remain explicit gates.
+- Next: verify the current source-validation result; then run `bash scripts/test-local.sh` on FreeBSD and test the candidate on the Realme C71. No tag, release or merge to `main`.
+
+---
 ## Current checkpoint
 
 - State: updated release candidate prepared, pending workflow installation, local and physical-device acceptance
