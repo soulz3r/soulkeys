@@ -117,9 +117,13 @@ final class SoulKeysModeLinePreviewView extends View {
                 ? preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100) : 100;
         boolean sampleContext = previewPreset != null && selected != null
                 && !"neovim".equals(selected.id);
+        boolean suggestionsEnabled = preferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+        String sampleSuggestions = suggestionsEnabled
+                ? SoulKeysModeLineSuggestionSlots.encode(new String[] {"word", "next", "hint"}) : "";
         SoulKeysModeLine.Display display = new SoulKeysModeLine.Display(
                 "⌘", sampleContext ? "ACTIVE" : "", sampleContext ? "TEXT" : "",
-                "Ln 12 · Col 4", sampleContext ? "C-x f  ·  C-x u" : "")
+                "Ln 12 · Col 4", sampleSuggestions)
                 .with(SoulKeysModeLine.ComponentId.ENGINE, sampleContext ? "READLINE" : "")
                 .with(SoulKeysModeLine.ComponentId.LAYOUT, sampleContext ? "TERMINAL" : "")
                 .with(SoulKeysModeLine.ComponentId.SELECTION, sampleContext ? "MARK" : "")
@@ -300,17 +304,29 @@ final class SoulKeysModeLinePreviewView extends View {
                 if ("globe".equals(languageStyle)) sample = "";
                 else if ("code".equals(languageStyle)) textBounds = key;
             }
-            String fitted = fit(sample, text, Math.max(0.0f, textBounds.width() - 4.0f * unit));
-            if (!fitted.isEmpty()) {
-                float x = textBounds.centerX();
-                if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE
-                        && !"code".equals(preferences.getString(
-                                SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
-                                "globe-code"))) {
-                    x += textBounds.width() * 0.22f;
+            if (component.id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                RectF suggestionBounds = new RectF(
+                        key.left + (5.0f + componentPadding) * unit,
+                        key.top + 2.0f * unit,
+                        key.right - (5.0f + componentPadding) * unit,
+                        key.bottom - 2.0f * unit);
+                SoulKeysModeLineSuggestionRenderer.draw(canvas, suggestionBounds,
+                        component.value, preferences, colors, unit,
+                        textScale / 100.0f * componentScale / 100.0f,
+                        typeface, text.getColor(), componentBold, false);
+            } else {
+                String fitted = fit(sample, text, Math.max(0.0f, textBounds.width() - 4.0f * unit));
+                if (!fitted.isEmpty()) {
+                    float x = textBounds.centerX();
+                    if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE
+                            && !"code".equals(preferences.getString(
+                                    SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
+                                    "globe-code"))) {
+                        x += textBounds.width() * 0.22f;
+                    }
+                    canvas.drawText(fitted, x,
+                            key.centerY() - (text.ascent() + text.descent()) * 0.5f, text);
                 }
-                canvas.drawText(fitted, x,
-                        key.centerY() - (text.ascent() + text.descent()) * 0.5f, text);
             }
             if ("components".equals(borderScope) && borderWidth > 0) {
                 Paint componentBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
