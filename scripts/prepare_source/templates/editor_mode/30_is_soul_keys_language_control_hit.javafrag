@@ -91,6 +91,27 @@
         }
     }
 
+    private void acceptSoulKeysNextWordSuggestion(CharSequence suggestion) {
+        if (suggestion == null || suggestion.length() == 0) return;
+        InputConnection connection = getCurrentInputConnection();
+        if (connection == null) return;
+        connection.beginBatchEdit();
+        boolean correcting = TextEntryState.isCorrecting();
+        addToBigramDictionary(suggestion, 1);
+        mJustAccepted = true;
+        pickSuggestion(suggestion, correcting);
+        TextEntryState.acceptedSuggestion(mComposing.toString(), suggestion);
+        if (mAutoSpace && !correcting) {
+            sendSpace();
+            mJustAddedAutoSpace = true;
+        }
+        if (!correcting) {
+            TextEntryState.typedCharacter((char) ASCII_SPACE, true);
+            setNextSuggestions();
+        }
+        connection.endBatchEdit();
+    }
+
     private int getSoulKeysModeLineSuggestionIndex(int x) {
         String[] suggestions = soulKeysModeLineSuggestions();
         if (mKeyboardSwitcher == null) return -1;
@@ -136,7 +157,7 @@
                 if (TextUtils.isEmpty(before) || !isWordSeparator(before.charAt(0))
                         || TextUtils.isEmpty(previousWord)
                         || !mSoulKeysNextWordContext.contentEquals(previousWord)) return false;
-                pickSuggestionManually(1, suggestions[index]);
+                acceptSoulKeysNextWordSuggestion(suggestions[index]);
                 return true;
             }
             java.util.List<CharSequence> live = mCandidateView.getSuggestions();
