@@ -42,6 +42,15 @@ for marker in (
     if marker not in ime_source:
         sys.exit(f"Prepared editor runtime is missing an audited behavior: {marker}")
 
+settings_source = (
+    read_prepared_source(
+        "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePages.java",
+        "prepared guide Settings pages")
+    + read_prepared_source(
+        "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePreview.java",
+        "prepared guide preview model")
+)
+
 for marker in (
     "addGuideCommandReference",
     "SoulKeysGuidePreview.forCommand(command)",
