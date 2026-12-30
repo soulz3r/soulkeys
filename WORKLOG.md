@@ -1,5 +1,11 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Narrow-lane assertion correction
+
+- Follow-up to `5252b5b`: the first JVM run reached the new narrow-lane assertion and showed that the test compared against the suggestion component's internal item gap rather than the actual center-to-right section gap. The test now uses the layout's section gap.
+- Updated the prepared-source animation check to match the wrapped assignment in the Java template. The earlier run stopped in host-JVM tests before prepared-source validation; this aligns the check without weakening its requirement.
+- No FreeBSD local build or physical-device test was performed.
+
 ## 2026-12-30 — Narrow layout, acceptance feedback and validation follow-up
 
 - Branch: `0.0.9-suggestions`; starting head: `3e0be43751f1548210c5faad5408f9bf92b27cac`. VERSION remains `0.0.9`; Android versionCode remains `9000`.

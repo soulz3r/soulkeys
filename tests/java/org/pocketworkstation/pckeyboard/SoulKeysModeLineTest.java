@@ -182,7 +182,7 @@ final class SoulKeysModeLineTest {
                 compactLane.find(SoulKeysModeLine.ComponentId.LANGUAGE);
         check(compactSuggestions != null && compactSuggestions.width >= 96
                         && compactLanguage != null && compactLanguage.width >= 44
-                        && compactSuggestions.x + compactSuggestions.width + compactSuggestions.gap
+                        && compactSuggestions.x + compactSuggestions.width + compactLane.gap
                                 == compactLanguage.x
                         && compactLanguage.x + compactLanguage.width
                                 == compactLane.startX + compactLane.rowWidth,
