@@ -87,8 +87,12 @@
                                 // A host editor may not expose cursor capitalization safely.
                             }
                             mSoulKeysSuggestionHistory.remember(previousWord);
-                            java.util.List<CharSequence> nextWords =
-                                    mSuggest.getNextWordSuggestions(previousWord, 2);
+                            java.util.List<CharSequence> nextWords;
+                            try {
+                                nextWords = mSuggest.getNextWordSuggestions(previousWord, 2);
+                            } catch (RuntimeException ignored) {
+                                nextWords = java.util.Collections.emptyList();
+                            }
                             int slot = SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
                             if (nextWords != null) for (CharSequence candidate : nextWords) {
                                 if (slot > SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX) break;
