@@ -137,7 +137,8 @@
             String rendered = key.soulKeysModeLineDisplay == null ? ""
                     : key.soulKeysModeLineDisplay.componentText(SoulKeysModeLine.ComponentId.SUGGESTIONS);
             if (!SoulKeysModeLineSuggestionSlots.matchesSnapshot(rendered, suggestions)) return -1;
-            float left = key.x + inset;
+            float left = key.x + view.getPaddingLeft();
+            left += inset;
             float width = key.width - inset * 2.0f;
             int index = SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap);
             return SoulKeysModeLineSuggestionSlots.isPopulated(suggestions, index) ? index : -1;
