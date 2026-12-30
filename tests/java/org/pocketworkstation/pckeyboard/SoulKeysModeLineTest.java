@@ -1034,17 +1034,26 @@ final class SoulKeysModeLineTest {
                         "hello ", wordSeparators, sentenceSeparators))
                         && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
                                 "hello, ", wordSeparators, sentenceSeparators))
-                        && SoulKeysModeLineSuggestionContext.previousWord(
-                                "hello. ", wordSeparators, sentenceSeparators).isEmpty()
-                        && SoulKeysModeLineSuggestionContext.previousWord(
-                                "hello!", wordSeparators, sentenceSeparators).isEmpty()
-                        && SoulKeysModeLineSuggestionContext.previousWord(
-                                "hello?! ", wordSeparators, sentenceSeparators).isEmpty()
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello. ", wordSeparators, sentenceSeparators))
+                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello!", wordSeparators, sentenceSeparators))
                         && "second".equals(SoulKeysModeLineSuggestionContext.previousWord(
                                 "hello. second ", wordSeparators, sentenceSeparators))
                         && SoulKeysModeLineSuggestionContext.previousWord(
                                 "!? ", wordSeparators, sentenceSeparators).isEmpty(),
-                "next-word context rejects sentence-ending punctuation and stops at empty boundaries");
+                "previous-word extraction stays independent of sentence-boundary policy");
+        check(SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                        "hello. ", sentenceSeparators)
+                        && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello! ", sentenceSeparators)
+                        && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello?! ", sentenceSeparators)
+                        && !SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello, ", sentenceSeparators)
+                        && !SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                "hello. second ", sentenceSeparators),
+                "sentence-ending contexts are rejected without corrupting previous-word extraction");
         SoulKeysModeLine.Display pending = SoulKeysModeLine.describe(
                 "readline", false, false, "C-x", false, false, "",
                 false, false, false, "Ln 2 · Col 3", "C-x C-f  ·  C-x u");
