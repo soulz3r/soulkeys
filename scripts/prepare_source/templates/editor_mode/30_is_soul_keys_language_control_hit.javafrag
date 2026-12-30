@@ -170,6 +170,7 @@
                 if (TextUtils.isEmpty(before) || !isWordSeparator(before.charAt(0))
                         || TextUtils.isEmpty(previousWord)
                         || TextUtils.isEmpty(mSoulKeysNextWordContext)
+                        || TextUtils.isEmpty(currentContext)
                         || !mSoulKeysNextWordContext.contentEquals(currentContext)) return false;
                 acceptSoulKeysNextWordSuggestion(suggestions[index]);
                 return true;
