@@ -331,9 +331,9 @@ final class SoulKeysModeLineKeyRenderer {
                         languagePaint);
             }
         } else if (componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            drawSuggestions(canvas, bounds, value, textColor, accent, muted, unit,
-                    componentTextScale, typeface, plainStatusline,
-                    componentTextColor, componentBold);
+            SoulKeysModeLineSuggestionRenderer.draw(canvas, bounds, value,
+                    prefs, palette, unit, componentTextScale, typeface,
+                    componentTextColor, componentBold, key.pressed);
         } else {
             drawComponentValue(canvas, bounds, componentId, value,
                     textColor, muted, accent, unit, componentTextScale,
