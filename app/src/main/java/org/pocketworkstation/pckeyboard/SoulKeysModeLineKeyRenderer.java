@@ -298,9 +298,9 @@ final class SoulKeysModeLineKeyRenderer {
                 SoulKeysModeLinePresets.componentKey(componentId, "weight"), "bold"));
         float componentTextScale = scale * componentScale / 100.0f;
         RectF bounds = scratch.bounds;
-        bounds.set((5.0f + componentPadding) * unit, 2.0f * unit,
-                Math.max((5.0f + componentPadding) * unit,
-                        key.width - (5.0f + componentPadding) * unit),
+        bounds.set((2.0f + componentPadding) * unit, 2.0f * unit,
+                Math.max((2.0f + componentPadding) * unit,
+                        key.width - (2.0f + componentPadding) * unit),
                 Math.max(2.0f * unit, key.height - 2.0f * unit));
         int automaticColor = componentId == SoulKeysModeLine.ComponentId.MODE
                 || componentId == SoulKeysModeLine.ComponentId.BRAND
@@ -397,7 +397,19 @@ final class SoulKeysModeLineKeyRenderer {
                 || id == SoulKeysModeLine.ComponentId.SELECTION
                 || id == SoulKeysModeLine.ComponentId.SEARCH ? accent : textColor;
         Paint paint = textPaint(typeface, componentTextColor, labelSize, componentBold);
-        paint.setTextAlign(Paint.Align.CENTER);
+        boolean leftAligned = id == SoulKeysModeLine.ComponentId.MODE
+                || id == SoulKeysModeLine.ComponentId.STATUS
+                || id == SoulKeysModeLine.ComponentId.ENGINE
+                || id == SoulKeysModeLine.ComponentId.LAYOUT
+                || id == SoulKeysModeLine.ComponentId.DETAIL
+                || id == SoulKeysModeLine.ComponentId.MODIFIERS
+                || id == SoulKeysModeLine.ComponentId.CUSTOM
+                || id == SoulKeysModeLine.ComponentId.BRAND;
+        boolean rightAligned = id == SoulKeysModeLine.ComponentId.POSITION;
+        paint.setTextAlign(leftAligned ? Paint.Align.LEFT
+                : (rightAligned ? Paint.Align.RIGHT : Paint.Align.CENTER));
+        float textX = leftAligned ? bounds.left + 1.5f * unit
+                : (rightAligned ? bounds.right - 1.5f * unit : bounds.centerX());
         String fitted = fit(value, paint, Math.max(0.0f, bounds.width() - 6.0f * unit));
         if (fitted.isEmpty()) return;
         float baseline = bounds.centerY() - (paint.ascent() + paint.descent()) * 0.5f;
@@ -414,12 +426,14 @@ final class SoulKeysModeLineKeyRenderer {
             float markerWidth = Math.min(bounds.width() - 3.0f * unit,
                     Math.max(8.0f * unit, paint.measureText(fitted) + 8.0f * unit));
             RectF selected = scratch().selected;
-            selected.set(bounds.centerX() - markerWidth * 0.5f,
-                    bounds.bottom - 3.2f * unit, bounds.centerX() + markerWidth * 0.5f,
-                    bounds.bottom - 1.4f * unit);
+            float markerLeft = leftAligned ? textX
+                    : (rightAligned ? textX - markerWidth
+                            : bounds.centerX() - markerWidth * 0.5f);
+            selected.set(markerLeft, bounds.bottom - 3.2f * unit,
+                    markerLeft + markerWidth, bounds.bottom - 1.4f * unit);
             canvas.drawRoundRect(selected, unit, unit, marker);
         }
-        canvas.drawText(fitted, bounds.centerX(), baseline, paint);
+        canvas.drawText(fitted, textX, baseline, paint);
     }
 
     private static void drawSuggestions(Canvas canvas, RectF bounds, String encoded,

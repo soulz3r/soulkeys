@@ -94,7 +94,7 @@ final class SoulKeysSettingsModeLinePages {
             return "Tune dimensions and visual treatment without changing component placement.";
         }
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)) {
-            return "The existing center area stays in place. Customize the three equal candidate buttons and choose which suggestions they display.";
+            return "The left button finds completions from your recent accepted words. The middle and right buttons use Hacker's Keyboard dictionary predictions.";
         }
         return "Animation is optional. The minimal default remains still and flat.";
     }

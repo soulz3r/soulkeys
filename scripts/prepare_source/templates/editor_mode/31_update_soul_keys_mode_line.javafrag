@@ -176,7 +176,7 @@
             return "Tap to switch keyboard layout (Standard / Terminal). Hold to choose the editing engine.";
         }
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            return "Left cycles recent accepted-word history; middle accepts the main suggestion; right accepts a similar alternative.";
+            return "Left matches the typed prefix against recently accepted words; middle accepts the main suggestion; right accepts a similar alternative.";
         }
         SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
                 preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);

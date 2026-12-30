@@ -120,7 +120,7 @@ final class SoulKeysModeLineSuggestionRenderer {
             label.setColor(populated ? effectiveTextColor : palette[4]);
             label.setAlpha(populated ? 255 : 150);
             label.setTextSize(textSize);
-            label.setTextAlign(Paint.Align.CENTER);
+            label.setTextAlign(historySlot ? Paint.Align.LEFT : Paint.Align.CENTER);
             int weight = bold ? Typeface.BOLD : Typeface.NORMAL;
             label.setTypeface("mono".equals(typeface)
                     ? Typeface.create("monospace", weight)
@@ -134,7 +134,8 @@ final class SoulKeysModeLineSuggestionRenderer {
             if (!fitted.isEmpty()) {
                 float baseline = button.centerY()
                         - (label.ascent() + label.descent()) * 0.5f;
-                canvas.drawText(fitted, button.centerX(), baseline, label);
+                float textX = historySlot ? button.left + 3.0f * unit : button.centerX();
+                canvas.drawText(fitted, textX, baseline, label);
             }
         }
     }

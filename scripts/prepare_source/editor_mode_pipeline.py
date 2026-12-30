@@ -140,6 +140,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysQuotedInsertActive = false;
             mSoulKeysGotoLinePromptActive = false;
             mSoulKeysConsumedHardwareKeys.clear();
+            mSoulKeysSuggestionHistory.clear();
             clearSoulKeysModeLineWordSuggestions();
         }
     }
@@ -158,6 +159,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysInputIdentity = "";
+        mSoulKeysSuggestionHistory.clear();
         clearSoulKeysModeLineWordSuggestions();
         mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();"""

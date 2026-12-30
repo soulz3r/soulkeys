@@ -87,8 +87,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         if (display == null || preferences == null || mKeys == null) return;
         SoulKeysModeLineConfig config =
                 SoulKeysModeLinePreferenceReader.fromPreferences(preferences);
-        int horizontalInset = Math.max(0, Math.round(mHorizontalPad * 0.5f));
-        int componentViewportWidth = Math.max(1, mDisplayWidth - horizontalInset * 2);
+        int componentViewportWidth = Math.max(1, mDisplayWidth);
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
                 display, config, componentViewportWidth, mSoulKeysModeLineDensity,
                 preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100),
@@ -107,7 +106,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
             if (componentId == null) continue;
             SoulKeysModeLineLayout.Entry entry = componentEntries.get(componentId);
-            int targetX = entry == null ? -10000 : entry.x + horizontalInset;
+            int targetX = entry == null ? -10000 : entry.x;
             int targetWidth = entry == null ? 0 : entry.width;
             int targetGap = entry == null ? 0 : entry.gap;
             int targetHeight = entry == null ? 0

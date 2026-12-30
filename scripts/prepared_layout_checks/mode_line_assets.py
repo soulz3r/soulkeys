@@ -341,8 +341,10 @@ suggestion_history = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionHistory.java"
 )
 if ("void remember(CharSequence value)" not in suggestion_history
-        or "void advance()" not in suggestion_history or "MAX_ENTRIES = 12" not in suggestion_history):
-    sys.exit("The left suggestion button must expose bounded, cycling accepted-word history.")
+        or "String match(CharSequence prefix" not in suggestion_history
+        or "void clear()" not in suggestion_history
+        or "MAX_ENTRIES = 12" not in suggestion_history):
+    sys.exit("The left suggestion button must expose bounded, prefix-matched accepted-word history.")
 suggestion_template = source(
     "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
 )
@@ -396,7 +398,7 @@ for marker in (
 for marker in (
     "soulKeysModeLineCommandSuggestions()",
     "mSoulKeysWordSuggestionSlots",
-    "mSoulKeysSuggestionHistory.current()", "mSoulKeysSuggestionHistory.advance()",
+    "mSoulKeysSuggestionHistory.match(mSoulKeysWordSuggestionPrefix",
     "mSoulKeysWordSuggestionIsNextWord",
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",
@@ -470,6 +472,7 @@ for marker in (
 for marker in (
     "updateSoulKeysModeLineWordSuggestions(suggestions)",
     "clearSoulKeysModeLineWordSuggestions();",
+    "mSoulKeysSuggestionHistory.clear();",
 ):
     if marker not in editor_mode_pipeline:
         sys.exit("IME suggestion lifecycle is missing: " + marker)

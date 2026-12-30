@@ -198,19 +198,31 @@ final class SoulKeysModeLineTest {
 
     private static void testSuggestionHistory() {
         SoulKeysModeLineSuggestionHistory history = new SoulKeysModeLineSuggestionHistory();
-        check(history.current().isEmpty(), "history starts empty");
-        history.remember("first");
+        check(history.size() == 0 && history.match("he").isEmpty(),
+                "history starts empty and has no prefix match");
+        history.remember("hello");
         history.remember("second");
-        check("second".equals(history.current()), "the newest accepted word is shown first");
-        history.advance();
-        check("first".equals(history.current()), "the history button cycles to older accepted words");
-        history.advance();
-        check("second".equals(history.current()), "history cycling wraps at the oldest entry");
-        history.remember("FIRST");
-        check("first".equals(history.current()) && history.size() == 2,
-                "remembering a repeated word selects its existing history entry");
+        history.remember("help");
+        check("help".equals(history.match("he")),
+                "the left slot chooses the newest word matching the typed prefix");
+        check("hello".equals(history.match("HEL")),
+                "history prefix matching is case-insensitive");
+        check("second".equals(history.match("se")),
+                "a different prefix selects its matching historical word");
+        check(history.match("hello").isEmpty(),
+                "an exact historical word is not offered as an autocomplete completion");
+        check("hello".equals(history.match("he", "help")),
+                "history skips a match already shown by the dictionary");
+        check(history.match("").isEmpty() && history.match(null).isEmpty(),
+                "empty prefixes never expose unrelated history");
+        history.remember("HELLO");
+        check("HELLO".equals(history.match("he")) && history.size() == 3,
+                "remembering an existing word refreshes it to most-recent position");
         history.remember(" ");
-        check(history.size() == 2, "empty values are not added to history");
+        check(history.size() == 3, "empty values are not added to history");
+        history.clear();
+        check(history.size() == 0 && history.match("he").isEmpty(),
+                "history is cleared when the editor input session ends");
     }
 
     private static void testSuggestionContext() {

@@ -289,9 +289,19 @@ final class SoulKeysModeLinePreviewView extends View {
                             ? Typeface.create("sans-serif-condensed", weight)
                             : Typeface.create("sans-serif-medium", weight)));
             text.setTextSize(size);
-            text.setTextAlign(Paint.Align.CENTER);
-            RectF textBounds = new RectF(key.left + (4.0f + componentPadding) * unit,
-                    key.top, key.right - (4.0f + componentPadding) * unit, key.bottom);
+            boolean leftAligned = component.id == SoulKeysModeLine.ComponentId.MODE
+                    || component.id == SoulKeysModeLine.ComponentId.STATUS
+                    || component.id == SoulKeysModeLine.ComponentId.ENGINE
+                    || component.id == SoulKeysModeLine.ComponentId.LAYOUT
+                    || component.id == SoulKeysModeLine.ComponentId.DETAIL
+                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS
+                    || component.id == SoulKeysModeLine.ComponentId.CUSTOM
+                    || component.id == SoulKeysModeLine.ComponentId.BRAND;
+            boolean rightAligned = component.id == SoulKeysModeLine.ComponentId.POSITION;
+            text.setTextAlign(leftAligned ? Paint.Align.LEFT
+                    : (rightAligned ? Paint.Align.RIGHT : Paint.Align.CENTER));
+            RectF textBounds = new RectF(key.left + (2.0f + componentPadding) * unit,
+                    key.top, key.right - (2.0f + componentPadding) * unit, key.bottom);
             if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE) {
                 String languageStyle = preferences.getString(
                         SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code");
@@ -306,9 +316,9 @@ final class SoulKeysModeLinePreviewView extends View {
             }
             if (component.id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
                 RectF suggestionBounds = new RectF(
-                        key.left + (5.0f + componentPadding) * unit,
+                        key.left + (2.0f + componentPadding) * unit,
                         key.top + 2.0f * unit,
-                        key.right - (5.0f + componentPadding) * unit,
+                        key.right - (2.0f + componentPadding) * unit,
                         key.bottom - 2.0f * unit);
                 SoulKeysModeLineSuggestionRenderer.draw(canvas, suggestionBounds,
                         component.value, preferences, colors, unit,
@@ -317,7 +327,9 @@ final class SoulKeysModeLinePreviewView extends View {
             } else {
                 String fitted = fit(sample, text, Math.max(0.0f, textBounds.width() - 4.0f * unit));
                 if (!fitted.isEmpty()) {
-                    float x = textBounds.centerX();
+                    float x = leftAligned ? textBounds.left + 1.5f * unit
+                            : (rightAligned ? textBounds.right - 1.5f * unit
+                                    : textBounds.centerX());
                     if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE
                             && !"code".equals(preferences.getString(
                                     SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
