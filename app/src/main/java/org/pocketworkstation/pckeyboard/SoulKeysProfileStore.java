@@ -371,24 +371,27 @@ public final class SoulKeysProfileStore {
         }
         int rightGap = value == null ? 0 : value.optInt("rightGap", 0);
         int rightInset = value == null ? 0 : value.optInt("rightInset", 0);
-        String rightPositionFormat = value == null ? "line-column"
-                : value.optString("rightPositionFormat", "line-column");
-        String rightLanguageStyle = value == null ? "globe-code"
-                : value.optString("rightLanguageStyle", "globe-code");
-        if (value != null
-                && value.optInt("sectionVersion", 0) < SoulKeysModeLineConfig.CONFIG_VERSION) {
-            if (!("," + visible + ",").contains(",position,")) visible += ",position";
+        int storedSectionVersion = value == null ? SoulKeysModeLineConfig.CONFIG_VERSION
+                : value.optInt("sectionVersion", 0);
+        SoulKeysModeLineProfileMigration.Result migration =
+                SoulKeysModeLineProfileMigration.migrate(
+                        visible,
+                        value != null && value.has("rightPositionFormat")
+                                && !value.isNull("rightPositionFormat"),
+                        value == null ? null : value.optString("rightPositionFormat", null),
+                        value != null && value.has("rightLanguageStyle")
+                                && !value.isNull("rightLanguageStyle"),
+                        value == null ? null : value.optString("rightLanguageStyle", null),
+                        storedSectionVersion, SoulKeysModeLineConfig.CONFIG_VERSION);
+        visible = migration.visible;
+        String rightPositionFormat = migration.rightPositionFormat;
+        String rightLanguageStyle = migration.rightLanguageStyle;
+        if (value != null && migration.sectionVersion != storedSectionVersion) {
             try {
                 value.put("visible", visible);
-                if (!value.has("rightPositionFormat") || value.isNull("rightPositionFormat")) {
-                    rightPositionFormat = "line-column";
-                    value.put("rightPositionFormat", rightPositionFormat);
-                }
-                if (!value.has("rightLanguageStyle") || value.isNull("rightLanguageStyle")) {
-                    rightLanguageStyle = "globe-code";
-                    value.put("rightLanguageStyle", rightLanguageStyle);
-                }
-                value.put("sectionVersion", SoulKeysModeLineConfig.CONFIG_VERSION);
+                value.put("rightPositionFormat", rightPositionFormat);
+                value.put("rightLanguageStyle", rightLanguageStyle);
+                value.put("sectionVersion", migration.sectionVersion);
                 profiles.put(id, value);
                 writeModeLineProfiles(preferences, profiles);
             } catch (JSONException ignored) { }
