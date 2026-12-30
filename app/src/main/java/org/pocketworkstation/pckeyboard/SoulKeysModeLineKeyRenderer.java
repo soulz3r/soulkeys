@@ -422,13 +422,17 @@ final class SoulKeysModeLineKeyRenderer {
             Paint marker = resetPaint(scratch().marker);
             marker.setColor(accent);
             marker.setAlpha(90);
-            float markerWidth = Math.min(bounds.width() - 3.0f * unit,
-                    Math.max(8.0f * unit, paint.measureText(fitted) + 8.0f * unit));
-            RectF selected = scratch().selected;
-            selected.set(bounds.centerX() - markerWidth * 0.5f,
-                    bounds.bottom - 3.2f * unit, bounds.centerX() + markerWidth * 0.5f,
-                    bounds.bottom - 1.4f * unit);
-            canvas.drawRoundRect(selected, unit, unit, marker);
+            float markerWidth = Math.max(0.0f, Math.min(
+                    bounds.width() - 3.0f * unit,
+                    Math.max(8.0f * unit, paint.measureText(fitted) + 8.0f * unit)));
+            if (markerWidth > 0.0f && bounds.height() > 3.2f * unit) {
+                RectF selected = scratch().selected;
+                selected.set(bounds.centerX() - markerWidth * 0.5f,
+                        bounds.bottom - 3.2f * unit,
+                        bounds.centerX() + markerWidth * 0.5f,
+                        bounds.bottom - 1.4f * unit);
+                canvas.drawRoundRect(selected, unit, unit, marker);
+            }
         }
         canvas.drawText(fitted, bounds.centerX(), baseline, paint);
     }
