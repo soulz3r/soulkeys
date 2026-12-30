@@ -154,6 +154,49 @@ for name in safe_templates:
             and "SoulKeysEditorAdapter editorAdapter" not in source):
         sys.exit(f"{name} must use the guarded editor adapter.")
 
+raw_host_operations = (
+    "deleteSurroundingText",
+    "commitText",
+    "setSelection",
+    "getSelectedText",
+    "getExtractedText",
+    "getTextBeforeCursor",
+    "getTextAfterCursor",
+    "sendKeyEvent",
+    "beginBatchEdit",
+    "endBatchEdit",
+    "performPrivateCommand",
+)
+for fragment_path in sorted(template_root.glob("*.javafrag")):
+    fragment = fragment_path.read_text(encoding="utf-8")
+    calls = []
+    for receiver in ("ic", "connection"):
+        for operation in raw_host_operations:
+            marker = receiver + "." + operation + "("
+            if marker in fragment:
+                calls.append(marker)
+    if not calls:
+        continue
+    if fragment_path.name == "20_report_soul_keys_guide_practice_command.javafrag":
+        if calls != ["connection.performPrivateCommand("] or (
+                "catch (RuntimeException ignored)" not in fragment):
+            sys.exit("Guide reporting must remain the only optional raw host command: "
+                     + ", ".join(calls))
+        continue
+    if fragment_path.name == "30_is_soul_keys_language_control_hit.javafrag":
+        if any(call not in (
+                "connection.beginBatchEdit(", "connection.endBatchEdit(")
+                for call in calls):
+            sys.exit("Suggestion input must use the guarded adapter for host operations: "
+                     + ", ".join(calls))
+        for call in calls:
+            offset = fragment.find(call)
+            if "catch (RuntimeException ignored)" not in fragment[offset:offset + 700]:
+                sys.exit("Optional suggestion batch edits must fail closed: " + call)
+        continue
+    sys.exit(fragment_path.name + " bypasses the guarded editor adapter: "
+             + ", ".join(calls))
+
 suggestions = (template_root / "30_is_soul_keys_language_control_hit.javafrag").read_text(
     encoding="utf-8")
 suggestion_context = (
