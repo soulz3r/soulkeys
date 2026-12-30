@@ -400,7 +400,7 @@ for marker in (
     "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap)",
     "pickSuggestionManually(index, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
-    "getTextBeforeCursor(256, 0)",
+    "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0)",
     "mSoulKeysNextWordContext.contentEquals(currentContext)",
     "mSoulKeysWordSuggestionPrefix = mComposing == null",
     "mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)",
