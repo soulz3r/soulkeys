@@ -193,6 +193,11 @@ for marker in (
         sys.exit("Suggestion slots must expose distinct TalkBack virtual buttons: " + marker)
 if "TYPE_WINDOW_CONTENT_CHANGED" not in mode_line_template:
     sys.exit("TalkBack suggestion nodes must refresh when candidate text changes.")
+if "(5.0f + componentPadding) * unit" not in mode_line_runtime:
+    sys.exit("Suggestion visuals must retain their 5 dp inner horizontal inset.")
+if ("float inset = (5.0f + padding) * density;" not in suggestion_touch
+        or "float inset = (5.0f + padding) * density;" not in mode_line_renderer_source):
+    sys.exit("Suggestion touch and TalkBack bounds must match the renderer's 5 dp inset.")
 if ("animateSoulKeysSuggestionAcceptance(final int slot)" not in suggestion_mode_line
         or "setDuration(150L)" not in suggestion_mode_line
         or "key.soulKeysModeLineSuggestionAcceptProgress =" not in suggestion_mode_line
