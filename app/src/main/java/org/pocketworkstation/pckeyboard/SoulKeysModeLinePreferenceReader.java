@@ -60,6 +60,7 @@ public final class SoulKeysModeLinePreferenceReader {
                     .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
                     .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
                     .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column")
+                    .putString(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code")
                     .putInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
                             SoulKeysModeLineConfig.CONFIG_VERSION)
                     .apply();
