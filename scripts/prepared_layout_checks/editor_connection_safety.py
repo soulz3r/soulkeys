@@ -94,6 +94,7 @@ safe_templates = (
     "22c_editor_word_operations.javafrag",
     "22d_editor_buffer_operations.javafrag",
     "22e_editor_region_operations.javafrag",
+    "22_handle_soul_keys_editor_command.javafrag",
     "26_move_soul_keys_cursor_with_selection.javafrag",
     "28_go_to_soul_keys_line.javafrag",
 )
