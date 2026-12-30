@@ -120,6 +120,13 @@ if ("connection.performPrivateCommand(" not in practice
         or "catch (RuntimeException ignored)" not in practice):
     sys.exit("Optional guide-practice callbacks must not interrupt text input.")
 
+pipeline = (base / "scripts/prepare_source/editor_mode_pipeline.py").read_text(
+    encoding="utf-8")
+if ("releasedInputView = mKeyboardSwitcher == null" not in pipeline
+        or "releasedKeyboard instanceof LatinKeyboard" not in pipeline
+        or "((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())" in pipeline):
+    sys.exit("Key release must tolerate a detached or replaced keyboard view.")
+
 navigation = (template_root / "27_move_soul_keys_cursor.javafrag").read_text(
     encoding="utf-8")
 if ("sendDownUpKeyEvents(actualCode)" not in navigation
