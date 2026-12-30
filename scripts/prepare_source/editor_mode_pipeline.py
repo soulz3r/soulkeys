@@ -467,7 +467,12 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 SoulKeysModeLine.Display currentDisplay =
                         getSoulKeysModeLineSuggestionDisplay();
                 if (suggestionIndex >= 0 && suggestionIndex == pressedSlot
-                        && pressedDisplay != null && pressedDisplay == currentDisplay
+                        && pressedDisplay != null && currentDisplay != null
+                        && android.text.TextUtils.equals(
+                                pressedDisplay.componentText(
+                                        SoulKeysModeLine.ComponentId.SUGGESTIONS),
+                                currentDisplay.componentText(
+                                        SoulKeysModeLine.ComponentId.SUGGESTIONS))
                         && executeSoulKeysModeLineSuggestion(suggestionIndex)) {
                     animateSoulKeysSuggestionAcceptance(suggestionIndex);
                 }
