@@ -111,6 +111,13 @@ public final class SoulKeysModeLineLayout {
         Section center = collect(display, config, SoulKeysModeLineSections.Region.CENTER);
         Section right = collect(display, config, SoulKeysModeLineSections.Region.RIGHT);
 
+        if (containsSuggestions(center)) {
+            int suggestionMinimum = Math.max(0, Math.round(96.0f * density));
+            int sideLimit = Math.max(0,
+                    (rowWidth - rightInset - suggestionMinimum - 2 * gap) / 2);
+            trimSideToBudget(left, sideLimit, density, gap, false);
+            trimSideToBudget(right, sideLimit, density, rightGap, true);
+        }
         int leftMinimum = minimumWidth(left.ids, density, gap);
         int rightMinimum = minimumWidth(right.ids, density, rightGap);
         int centerBudgetForAnchors = Math.max(0,
@@ -221,6 +228,20 @@ public final class SoulKeysModeLineLayout {
     private static boolean containsSuggestions(Section section) {
         return section != null
                 && section.ids.contains(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+    }
+
+    private static void trimSideToBudget(Section section, int budget,
+            float density, int gap, boolean preserveLanguage) {
+        while (!section.ids.isEmpty()
+                && minimumWidth(section.ids, density, gap) > budget) {
+            int remove = section.ids.size() - 1;
+            if (preserveLanguage
+                    && section.ids.get(remove) == SoulKeysModeLine.ComponentId.LANGUAGE) {
+                remove--;
+            }
+            if (remove < 0) break;
+            section.ids.remove(remove);
+        }
     }
 
     /** Keeps the three-button strip ahead of optional center labels under width pressure. */
