@@ -76,7 +76,9 @@
                     if (!TextUtils.isEmpty(before) && isWordSeparator(before.charAt(0))) {
                         String previousWord = SoulKeysModeLineSuggestionContext.previousWord(
                                 beforeContext, mWordSeparators, mSentenceSeparators);
-                        if (!TextUtils.isEmpty(previousWord)) {
+                        if (!TextUtils.isEmpty(previousWord)
+                                && !SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                        beforeContext, mSentenceSeparators)) {
                             EditorInfo editorInfo = getCurrentInputEditorInfo();
                             boolean capitalizeNextWord = false;
                             try {
@@ -244,6 +246,8 @@
                         currentContext, mWordSeparators, mSentenceSeparators);
                 if (TextUtils.isEmpty(before) || !isWordSeparator(before.charAt(0))
                         || TextUtils.isEmpty(previousWord)
+                        || SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
+                                currentContext, mSentenceSeparators)
                         || TextUtils.isEmpty(mSoulKeysNextWordContext)
                         || TextUtils.isEmpty(currentContext)
                         || !mSoulKeysNextWordContext.contentEquals(currentContext)) return false;
