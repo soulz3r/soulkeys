@@ -161,6 +161,9 @@
             if (componentId == null) continue;
             SoulKeysModeLine.Component component = display.component(componentId);
             key.soulKeysModeLineDisplay = display;
+            key.soulKeysModeLinePressedSuggestionMask =
+                    componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                            ? mSoulKeysPressedSuggestionMask : 0;
             key.label = component == null ? "" : component.value;
             key.hint = soulKeysModeLineAccessibilityHint(componentId, modeLinePreferences);
             key.altHint = componentId.key;
@@ -211,22 +214,34 @@
     }
 
     @Override
-    public void onKeyPressPosition(int primaryCode, int x, int y) {
+    public void onKeyPressPosition(int pointerId, int primaryCode, int x, int y) {
         SoulKeysModeLine.ComponentId component =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         int pressedIndex = component == SoulKeysModeLine.ComponentId.SUGGESTIONS
                 ? getSoulKeysModeLineSuggestionIndex(x) : -1;
-        setSoulKeysModeLinePressedSuggestionIndex(pressedIndex);
+        setSoulKeysModeLinePressedSuggestion(pointerId, pressedIndex);
     }
 
     @Override
-    public void onKeyReleasePosition(int primaryCode) {
-        setSoulKeysModeLinePressedSuggestionIndex(-1);
+    public void onKeyReleasePosition(int pointerId, int primaryCode) {
+        setSoulKeysModeLinePressedSuggestion(pointerId, -1);
     }
 
-    private void setSoulKeysModeLinePressedSuggestionIndex(int pressedIndex) {
-        if (mSoulKeysPressedSuggestionIndex == pressedIndex) return;
-        mSoulKeysPressedSuggestionIndex = pressedIndex;
+    private void setSoulKeysModeLinePressedSuggestion(int pointerId, int pressedIndex) {
+        int nextMask = mSoulKeysSuggestionPresses.update(pointerId, pressedIndex);
+        if (nextMask == mSoulKeysPressedSuggestionMask) return;
+        mSoulKeysPressedSuggestionMask = nextMask;
+        invalidateSoulKeysModeLineSuggestionPresses();
+    }
+
+    private void clearSoulKeysModeLineSuggestionPresses() {
+        int nextMask = mSoulKeysSuggestionPresses.clear();
+        if (nextMask == mSoulKeysPressedSuggestionMask) return;
+        mSoulKeysPressedSuggestionMask = nextMask;
+        invalidateSoulKeysModeLineSuggestionPresses();
+    }
+
+    private void invalidateSoulKeysModeLineSuggestionPresses() {
         if (mKeyboardSwitcher == null) return;
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null || view.getKeyboard() == null) return;
@@ -234,7 +249,7 @@
             if (key.soulKeysModeLineComponentId
                     != SoulKeysModeLine.ComponentId.SUGGESTIONS
                     || key.width <= 0 || key.height <= 0) continue;
-            key.soulKeysModeLinePressedSuggestionIndex = pressedIndex;
+            key.soulKeysModeLinePressedSuggestionMask = mSoulKeysPressedSuggestionMask;
             view.invalidateKey(key);
         }
     }

@@ -41,7 +41,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private boolean mSoulKeysWordSuggestionIsNextWord;
     private String mSoulKeysNextWordContext = "";
     private String mSoulKeysWordSuggestionPrefix = "";
-    private int mSoulKeysPressedSuggestionIndex = -1;
+    private final SoulKeysModeLineSuggestionPresses mSoulKeysSuggestionPresses =
+            new SoulKeysModeLineSuggestionPresses();
+    private int mSoulKeysPressedSuggestionMask;
 
     private long mSoulKeysGlobePressStartedAtMs = 0L;
     private boolean mSoulKeysLayoutPressArmed;
@@ -143,6 +145,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysConsumedHardwareKeys.clear();
             mSoulKeysSuggestionHistory.clear();
             clearSoulKeysModeLineWordSuggestions();
+            clearSoulKeysModeLineSuggestionPresses();
         }
     }
 
@@ -162,6 +165,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysInputIdentity = "";
         mSoulKeysSuggestionHistory.clear();
         clearSoulKeysModeLineWordSuggestions();
+        clearSoulKeysModeLineSuggestionPresses();
         mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
@@ -172,6 +176,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInputView(finishingInput);"""
     finish_view_new = """    public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
+        clearSoulKeysModeLineSuggestionPresses();
         // The view can hide while the same editor session remains active.
         // Clear transient modifiers, but preserve Vim mode, parser and undo state.
         mSoulKeysInputController.resetSession();

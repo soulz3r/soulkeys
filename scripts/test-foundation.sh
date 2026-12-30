@@ -25,6 +25,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePresets.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionSlots.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionPresses.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionContext.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionHistory.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineLayout.java" \

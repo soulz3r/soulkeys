@@ -10,6 +10,7 @@ final class SoulKeysModeLineTest {
     static void run() {
         testStableComponentContract();
         testSuggestionSlots();
+        testSuggestionPresses();
         testSuggestionHistory();
         testSuggestionContext();
         testSuggestionStripLayout();
@@ -234,6 +235,32 @@ final class SoulKeysModeLineTest {
         check(wideLanguage != null
                         && wideLanguage.x + wideLanguage.width == wideCommandLayout.rowWidth,
                 "the language control remains anchored to the right edge as the center grows");
+    }
+
+    private static void testSuggestionPresses() {
+        SoulKeysModeLineSuggestionPresses presses =
+                new SoulKeysModeLineSuggestionPresses();
+        check(presses.update(1, 0) == 1,
+                "a pointer press highlights the left history slot");
+        check(presses.update(2, 2) == 5,
+                "a second pointer can press the right slot without clearing the first");
+        check(presses.update(3, 0) == 5,
+                "two pointers can share the same pressed slot");
+        check(presses.update(1, -1) == 5,
+                "releasing one pointer preserves slots still held by other pointers");
+        check(presses.update(3, -1) == 4,
+                "the left slot clears only after its final pointer releases");
+        check(presses.update(2, 1) == 2,
+                "a pointer moving between slots updates the pressed mask");
+        check(presses.update(2, 1) == 2,
+                "duplicate pointer-position updates do not change the pressed mask");
+        check(presses.update(2, -1) == 0,
+                "releasing the final pointer clears the pressed mask");
+        check(presses.update(4, 9) == 0 && presses.update(4, -1) == 0,
+                "invalid logical slots never enter pressed state");
+        presses.update(5, 1);
+        check(presses.clear() == 0 && presses.update(5, -1) == 0,
+                "input-session cleanup releases every tracked pointer");
     }
 
     private static void testSuggestionHistory() {

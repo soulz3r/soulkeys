@@ -352,7 +352,7 @@ final class SoulKeysModeLineKeyRenderer {
             SoulKeysModeLineSuggestionRenderer.draw(canvas, bounds, value,
                     prefs, palette, unit, componentTextScale, typeface,
                     componentTextColor, componentBold,
-                    key.soulKeysModeLinePressedSuggestionIndex,
+                    key.soulKeysModeLinePressedSuggestionMask,
                     key.soulKeysModeLineDisplay != null
                             && "CMD".equals(key.soulKeysModeLineDisplay.componentText(
                                     SoulKeysModeLine.ComponentId.STATUS)));

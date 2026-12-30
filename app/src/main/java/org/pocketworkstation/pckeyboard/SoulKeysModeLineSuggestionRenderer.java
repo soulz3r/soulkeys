@@ -26,7 +26,7 @@ final class SoulKeysModeLineSuggestionRenderer {
 
     static void draw(Canvas canvas, RectF bounds, String encoded,
             SharedPreferences preferences, int[] palette, float unit, float scale,
-            String typeface, int textColor, boolean bold, int pressedIndex,
+            String typeface, int textColor, boolean bold, int pressedMask,
             boolean commandMode) {
         if (canvas == null || bounds == null || preferences == null || palette == null
                 || palette.length < 6 || bounds.width() <= 0.0f || bounds.height() <= 0.0f) return;
@@ -78,7 +78,7 @@ final class SoulKeysModeLineSuggestionRenderer {
             float left = SoulKeysModeLineSuggestionSlots.slotLeft(
                     bounds.left, bounds.width(), gap, values, i);
             RectF button = scratch.button;
-            boolean slotPressed = pressedIndex == i;
+            boolean slotPressed = (pressedMask & (1 << i)) != 0;
             float pressInset = slotPressed ? Math.max(0.5f, unit * 0.7f) : 0.0f;
             button.set(left + pressInset, bounds.top + 0.5f * unit + pressInset * 0.35f,
                     left + buttonWidth - pressInset,

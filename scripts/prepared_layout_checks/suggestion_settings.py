@@ -126,13 +126,23 @@ mode_line_renderer_source = (
 mode_line_runtime = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
 ).read_text(encoding="utf-8")
+suggestion_mode_line = (
+    base / "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
+).read_text(encoding="utf-8")
+press_model = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionPresses.java"
+).read_text(encoding="utf-8")
 for marker in (
-        "onKeyPressPosition(int primaryCode, int x, int y)",
-        "onKeyReleasePosition(int primaryCode)",
+        "onKeyPressPosition(int pointerId, int primaryCode, int x, int y)",
+        "onKeyReleasePosition(int pointerId, int primaryCode)",
         "onKeyPressPosition(",
         "onKeyReleasePosition("):
     if marker not in pointer_tracker:
         sys.exit("Pointer tracking must report per-slot press, move and release: " + marker)
-if ("soulKeysModeLinePressedSuggestionIndex = -1" not in mode_line_renderer_source
-        or "key.soulKeysModeLinePressedSuggestionIndex," not in mode_line_runtime):
+if ("soulKeysModeLinePressedSuggestionMask = 0" not in mode_line_renderer_source
+        or "key.soulKeysModeLinePressedSuggestionMask," not in mode_line_runtime
+        or "mSoulKeysSuggestionPresses.update(pointerId, pressedIndex)" not in suggestion_mode_line
+        or "mSoulKeysPressedSuggestionMask" not in suggestion_mode_line
+        or "int update(int pointerId, int slot)" not in press_model
+        or "int clear()" not in press_model):
     sys.exit("The live keyboard must render an independent pressed suggestion slot.")
