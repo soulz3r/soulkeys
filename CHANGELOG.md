@@ -1,3 +1,15 @@
+## 0.0.9 — Contextual suggestion buttons (development, not released)
+
+- Keep the existing mode-line panel, Left / Center / Right regions, presets and row geometry intact; use the existing center `SUGGESTIONS` component as three equal, stable, independently tappable buttons.
+- Integrate the pinned Hacker's Keyboard Suggest engine rather than adding a parallel lexical engine. Show up to three in-progress-word candidates, learned/dictionary next-word candidates after a word boundary, or editor command hints while an Emacs/Readline prefix is pending.
+- Add Contextual, Words-only and Commands-only source modes. In Contextual mode, active editor command hints take priority over lexical predictions.
+- Validate candidate snapshots and touch geometry so empty slots, inter-button gaps and stale candidates cannot select a different result.
+- Preserve normal word acceptance through the upstream manual candidate path. Add guarded next-word acceptance that checks the preceding word and records the intended previous-word to chosen-word bigram before commit.
+- Suppress lexical suggestions and learning for password/sensitive fields, terminal-owned buffers and editors that do not permit text access.
+- Add a dedicated Suggestions settings page with enablement, source mode, button shape and surface, custom fill/text/border colors, spacing, inset, corner radius, border width, text scale, font weight and inactive-slot opacity.
+- Share the button renderer between the live keyboard and Settings preview. Persist new values through named mode-line profiles and Settings backup/restore; reset all live mode-line settings without deleting named profiles.
+- Add host regression coverage for fixed slot encoding, gap/bounds hit-testing and stale-snapshot rejection, plus prepared-source contracts for the IME, renderer, Settings, reset, profile and backup paths.
+- Local FreeBSD build and physical-device acceptance remain required. No release tag or GitHub Release is created by this development checkpoint.
 ## 0.0.8.8 — Section-based mode-line architecture (development, not released)
 
 - Make Left, Center and Right first-class, persisted layout regions instead of treating section membership as metadata on a flat component list.
