@@ -6,6 +6,14 @@
     }
 
     public void updateSoulKeysModeLine() {
+        try {
+            updateSoulKeysModeLineInternal();
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Mode-line refresh failed; retaining the last rendered layout", failure);
+        }
+    }
+
+    private void updateSoulKeysModeLineInternal() {
         if (mKeyboardSwitcher == null) return;
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null) return;
@@ -279,6 +287,7 @@
 
     @Override
     public void onKeyPressPosition(int pointerId, int primaryCode, int x, int y) {
+        try {
         SoulKeysModeLine.ComponentId component =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         int pressedIndex = component == SoulKeysModeLine.ComponentId.SUGGESTIONS
@@ -287,10 +296,14 @@
                 component == SoulKeysModeLine.ComponentId.SUGGESTIONS
                         ? getSoulKeysModeLineSuggestionDisplay() : null;
         setSoulKeysModeLinePressedSuggestion(pointerId, pressedIndex, displaySnapshot);
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion press tracking failed", failure);
+        }
     }
 
     @Override
     public void onKeyReleaseSnapshot(int pointerId, int primaryCode) {
+        try {
         SoulKeysModeLine.ComponentId component =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
@@ -302,14 +315,23 @@
             mSoulKeysPendingSuggestionReleaseDisplay = null;
             mSoulKeysPendingSuggestionReleaseSlot = -1;
         }
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion release snapshot failed", failure);
+            mSoulKeysPendingSuggestionReleaseDisplay = null;
+            mSoulKeysPendingSuggestionReleaseSlot = -1;
+        }
     }
 
     @Override
     public void onKeyReleasePosition(int pointerId, int primaryCode) {
+        try {
         int nextMask = mSoulKeysSuggestionPresses.release(pointerId);
         if (nextMask == mSoulKeysPressedSuggestionMask) return;
         mSoulKeysPressedSuggestionMask = nextMask;
         invalidateSoulKeysModeLineSuggestionPresses();
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion release tracking failed", failure);
+        }
     }
 
     private void setSoulKeysModeLinePressedSuggestion(
@@ -331,6 +353,7 @@
     }
 
     private void invalidateSoulKeysModeLineSuggestionPresses() {
+        try {
         if (mKeyboardSwitcher == null) return;
         LatinKeyboardView view = mKeyboardSwitcher.getInputView();
         if (view == null || view.getKeyboard() == null) return;
@@ -344,5 +367,8 @@
             key.soulKeysModeLineSuggestionAcceptProgress =
                     mSoulKeysSuggestionAcceptProgress;
             view.invalidateKey(key);
+        }
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion press invalidation failed", failure);
         }
     }
