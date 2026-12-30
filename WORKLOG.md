@@ -1,5 +1,11 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Prepared-source matcher escape correction
+
+- Corrected the animation progress matcher to interpret the wrapped Java assignment as a newline in the Python check. This does not loosen the source contract.
+- The narrow-lane test now compares the Suggestions panel against the actual section gap, not its internal component gap.
+- The Source/JVM workflow for this updated head is the final validation gate currently in progress; no local FreeBSD or physical-device run has occurred.
+
 ## 2026-12-30 — Narrow-lane assertion correction
 
 - Follow-up to `5252b5b`: the first JVM run reached the new narrow-lane assertion and showed that the test compared against the suggestion component's internal item gap rather than the actual center-to-right section gap. The test now uses the layout's section gap.
