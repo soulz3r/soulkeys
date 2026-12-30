@@ -12,6 +12,7 @@ modules = (
     "live_appearance_refresh",
     "readline_editor",
     "settings_pages",
+    "settings_command_runtime",
     "appearance_page_lifecycle",
     "key_customization",
     "keycap_geometry",
