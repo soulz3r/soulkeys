@@ -10,6 +10,7 @@ final class SoulKeysModeLineTest {
     static void run() {
         testStableComponentContract();
         testSuggestionSlots();
+        testSuggestionContext();
         testSuggestionStripLayout();
         testImmutableSnapshots();
         testContextAndPrivacy();
@@ -101,6 +102,30 @@ final class SoulKeysModeLineTest {
                 denseCommandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(denseButtons != null && denseButtons.width >= 96,
                 "suggestion buttons keep priority over optional center labels in dense layouts");
+    }
+
+    private static void testSuggestionContext() {
+        String words = " \\t.,;:!?";
+        String sentences = ".!?";
+        check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                        "hello ", words, sentences)),
+                "next-word context reads the final completed word after a single word");
+        check("world".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                        "hello world ", words, sentences)),
+                "next-word context reads the immediate previous word, not the older word");
+        check("world".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                        "hello. world ", words, sentences)),
+                "next-word context works after the first word of a new sentence");
+        check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
+                        "hello, ", words, sentences)),
+                "non-sentence punctuation does not discard usable word context");
+        check(SoulKeysModeLineSuggestionContext.previousWord(
+                        "hello. ", words, sentences).isEmpty()
+                        && SoulKeysModeLineSuggestionContext.previousWord(
+                                " \\t ", words, sentences).isEmpty()
+                        && SoulKeysModeLineSuggestionContext.previousWord(
+                                "", words, sentences).isEmpty(),
+                "empty and sentence-ending contexts do not produce next-word predictions");
     }
 
     private static void testStableComponentContract() {
