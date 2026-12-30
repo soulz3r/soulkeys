@@ -458,8 +458,16 @@ def prepare_editor_modes(java_dir: Path) -> None:
                             SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
                 }
             } else if (modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                SoulKeysModeLine.Display pressedDisplay =
+                        mSoulKeysPendingSuggestionReleaseDisplay;
+                int pressedSlot = mSoulKeysPendingSuggestionReleaseSlot;
+                mSoulKeysPendingSuggestionReleaseDisplay = null;
+                mSoulKeysPendingSuggestionReleaseSlot = -1;
                 int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
-                if (suggestionIndex >= 0
+                SoulKeysModeLine.Display currentDisplay =
+                        getSoulKeysModeLineSuggestionDisplay();
+                if (suggestionIndex >= 0 && suggestionIndex == pressedSlot
+                        && pressedDisplay != null && pressedDisplay == currentDisplay
                         && executeSoulKeysModeLineSuggestion(suggestionIndex)) {
                     animateSoulKeysSuggestionAcceptance(suggestionIndex);
                 }
