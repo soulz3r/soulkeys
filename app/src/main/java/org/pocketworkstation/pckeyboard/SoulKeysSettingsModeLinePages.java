@@ -44,6 +44,9 @@ final class SoulKeysSettingsModeLinePages {
             host.addPageCard(root, "◌", "Motion & effects",
                     "Choose optional animation effects and tune their speed.",
                     SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION, "ANIMATION");
+            host.addPageCard(root, "▤", "Suggestions",
+                    "Choose word predictions or editor hints, then customize all three center buttons.",
+                    SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS, "3 BUTTONS");
             host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
             return;
         }
@@ -62,6 +65,8 @@ final class SoulKeysSettingsModeLinePages {
             addSurfaceStyle(root);
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page)) {
             addMotion(root);
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)) {
+            addSuggestionsSettings(root);
         }
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
     }
@@ -71,6 +76,7 @@ final class SoulKeysSettingsModeLinePages {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)) return "Section layout";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)) return "Components";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) return "Appearance & geometry";
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)) return "Suggestion buttons";
         return "Motion & effects";
     }
 
@@ -87,9 +93,85 @@ final class SoulKeysSettingsModeLinePages {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) {
             return "Tune dimensions and visual treatment without changing component placement.";
         }
+        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)) {
+            return "The existing center area stays in place. Customize the three equal candidate buttons and choose which suggestions they display.";
+        }
         return "Animation is optional. The minimal default remains still and flat.";
     }
 
+    private void addSuggestionsSettings(LinearLayout root) {
+        LinearLayout source = host.section(root, "SUGGESTION SOURCE",
+                "Contextual mode shows editor command hints while a prefix is pending; otherwise it shows the current word's top dictionary candidates.");
+        Switch enabled = new Switch(host);
+        enabled.setText("Show suggestion buttons");
+        enabled.setTextSize(host.sp(14));
+        enabled.setTextColor(host.textColor());
+        enabled.setChecked(host.prefs.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true));
+        enabled.setOnCheckedChangeListener((button, checked) -> {
+            host.prefs.edit().putBoolean(
+                    SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, checked).apply();
+            saveAndRender();
+        });
+        source.addView(enabled, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
+        addModeLineChoices(source, "Candidate source",
+                SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY,
+                new String[] {"contextual", "words", "commands"},
+                new String[] {"Contextual", "Words", "Commands"}, "contextual");
+
+        SoulKeysModeLine.ComponentId component = SoulKeysModeLine.ComponentId.SUGGESTIONS;
+        String shapeKey = SoulKeysModeLinePresets.componentKey(component, "shape");
+        String fillKey = SoulKeysModeLinePresets.componentKey(component, "fill");
+        String radiusKey = SoulKeysModeLinePresets.componentKey(component, "radius");
+        String gapKey = SoulKeysModeLinePresets.componentKey(component, "gap");
+        String borderKey = SoulKeysModeLinePresets.componentKey(component, "border");
+        String scaleKey = SoulKeysModeLinePresets.componentKey(component, "scale");
+        String colorKey = SoulKeysModeLinePresets.componentKey(component, "color");
+        String weightKey = SoulKeysModeLinePresets.componentKey(component, "weight");
+        LinearLayout appearance = host.section(root, "BUTTON APPEARANCE",
+                "These controls affect only the three suggestion buttons, not the rest of the mode line.");
+        addModeLineChoices(appearance, "Button shape", shapeKey,
+                new String[] {"key", "pill", "flat", "outline", "underline"},
+                new String[] {"Key", "Pill", "Flat", "Outline", "Underline"}, "key");
+        addModeLineChoices(appearance, "Button surface", fillKey,
+                new String[] {"raised", "surface", "accent", "transparent", "custom"},
+                new String[] {"Raised", "Keyboard", "Accent", "Transparent", "Custom"}, "raised");
+        addModeLineChoices(appearance, "Text color", colorKey,
+                new String[] {"auto", "accent", "text", "muted"},
+                new String[] {"Auto", "Accent", "Text", "Muted"}, "auto");
+        addModeLineChoices(appearance, "Font weight", weightKey,
+                new String[] {"bold", "medium"}, new String[] {"Bold", "Medium"}, "bold");
+        addComponentStepper(appearance, "Text scale", scaleKey, 75, 140, 5, 100, "%");
+        addComponentStepper(appearance, "Button spacing", gapKey, 0, 8, 1, 2, " dp");
+        addComponentStepper(appearance, "Button corner radius", radiusKey, 0, 14, 1, 4, " dp");
+        addComponentStepper(appearance, "Button border", borderKey, 0, 3, 1, 1, " dp");
+
+        LinearLayout custom = host.section(root, "CUSTOM BUTTON COLOR",
+                "Used only when Button surface is set to Custom. Enter a six-digit hex color such as #8BCF9A.");
+        String customColorKey = SoulKeysModeLinePresets.componentKey(component, "fillColor");
+        EditText color = new EditText(host);
+        color.setSingleLine(true);
+        color.setFilters(new InputFilter[] {new InputFilter.LengthFilter(7)});
+        color.setTextSize(host.sp(14));
+        color.setTextColor(host.textColor());
+        color.setHint("#8BCF9A");
+        color.setText(host.prefs.getString(customColorKey, "#344152"));
+        custom.addView(color, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        Button saveColor = host.action("Save custom button color", false, view -> {
+            String value = color.getText().toString().trim();
+            try {
+                android.graphics.Color.parseColor(value);
+                host.prefs.edit().putString(customColorKey, value).apply();
+                saveAndRender();
+            } catch (IllegalArgumentException invalid) {
+                color.setError("Use a valid color such as #8BCF9A");
+            }
+        });
+        custom.addView(saveColor, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
+    }
     private void addLivePreview(LinearLayout root) {
         LinearLayout previewSection = host.section(root, "LIVE PREVIEW",
                 "The current layout updates as you change settings below.");
