@@ -102,6 +102,11 @@ final class SoulKeysModeLineTest {
                 denseCommandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(denseButtons != null && denseButtons.width >= 96,
                 "suggestion buttons keep priority over optional center labels in dense layouts");
+        int denseSectionWidth = denseCommandLayout.leftWidth
+                + denseCommandLayout.centerWidth + denseCommandLayout.rightWidth
+                + 2 * denseCommandLayout.gap;
+        check(denseSectionWidth == denseCommandLayout.rowWidth,
+                "left, center and right mode-line sections expand to fill the available row");
     }
 
     private static void testSuggestionContext() {
