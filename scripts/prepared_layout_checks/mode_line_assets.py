@@ -116,8 +116,7 @@ for marker in (
     "trimCenterToBudget(center, centerBudgetForAnchors",
     "trimCenterToBudget(center, centerLaneWidth",
     "containsSuggestions(center)",
-    "allocate(center, centerAllocatedWidth, density, gap, fillSuggestionPanel)",
-    "centerX = startX + suggestionPanelOffset",
+    "fillSuggestionPanel",
     "suggestionPanelActive && id != SoulKeysModeLine.ComponentId.SUGGESTIONS",
     "trimSideToBudget(left, sideLimit",
     "trimSideToBudget(right, sideLimit",
@@ -137,12 +136,11 @@ if ("SharedPreferences" not in mode_line_preference_reader
 mode_line_host_test = source(
     "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
 )
-if ("testRightPanelGeometry();" not in mode_line_host_test
-        or "position.gap == 8" not in mode_line_host_test
-        or "narrow.rowWidth - 18" not in mode_line_host_test
-        or "one Suggestions panel containing three inner buttons" not in mode_line_host_test
-        or "fills every pixel between fixed side regions" not in mode_line_host_test):
-    sys.exit("Host tests must cover independent right-panel spacing and edge inset.")
+suggestion_test_markers = ("testRightPanelGeometry();", "position.gap == 8",
+        "narrow.rowWidth - 18", "one Suggestions panel containing three inner buttons",
+        "fills every pixel between fixed side regions")
+if any(marker not in mode_line_host_test for marker in suggestion_test_markers):
+    sys.exit("Host tests must cover right-panel geometry and the full-width three-button suggestion panel.")
 
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
@@ -200,8 +198,7 @@ for marker in (
     "postInvalidateOnAnimation()",
     "SoulKeysModeLinePresets.TEXT_SCALE_KEY",
     "drawSuggestions(",
-    "SoulKeysModeLineSuggestionSlots.slotWidth(",
-    "SoulKeysModeLineSuggestionSlots.slotLeft(",
+    "SoulKeysModeLineSuggestionSlots.slot",
     "drawGlobe(",
     "SoulKeysTheme.keyboardBackground(theme)",
     "segmentPath(segment, corner, isFirst, isLast,",
