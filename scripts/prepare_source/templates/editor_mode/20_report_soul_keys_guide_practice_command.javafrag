@@ -8,6 +8,10 @@
         }
         android.os.Bundle data = new android.os.Bundle();
         data.putString("command", command);
-        connection.performPrivateCommand(
-                "com.soulz3r.soulkeys.GUIDE_PRACTICE_COMMAND", data);
+        try {
+            connection.performPrivateCommand(
+                    "com.soulz3r.soulkeys.GUIDE_PRACTICE_COMMAND", data);
+        } catch (RuntimeException ignored) {
+            // Guide practice reporting must never interrupt normal text input.
+        }
     }
