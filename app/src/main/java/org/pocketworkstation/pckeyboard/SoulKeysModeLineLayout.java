@@ -129,8 +129,9 @@ public final class SoulKeysModeLineLayout {
             fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
         } else {
             int centerMinimum = minimumWidth(center.ids, density, gap);
-            int centerTarget = containsSuggestions(center)
-                    ? preferredWidth(center.ids, density, gap) : centerMinimum;
+            // Reserve the three-button strip at its minimum width first.
+            // Optional center labels must never consume the space needed to keep it visible.
+            int centerTarget = centerMinimum;
             int sideLimit = Math.max(0,
                     (rowWidth - rightInset - centerTarget - 2 * gap) / 2);
             int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
