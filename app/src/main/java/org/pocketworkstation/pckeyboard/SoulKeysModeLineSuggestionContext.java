@@ -1,0 +1,33 @@
+package org.pocketworkstation.pckeyboard;
+
+/** Extracts the completed word immediately before a cursor boundary. */
+final class SoulKeysModeLineSuggestionContext {
+    private SoulKeysModeLineSuggestionContext() {
+    }
+
+    static String previousWord(CharSequence beforeCursor,
+            String wordSeparators, String sentenceSeparators) {
+        if (beforeCursor == null || beforeCursor.length() == 0) return "";
+        int end = beforeCursor.length();
+        boolean sentenceBoundary = false;
+        while (end > 0 && isSeparator(beforeCursor.charAt(end - 1), wordSeparators)) {
+            char separator = beforeCursor.charAt(end - 1);
+            if (sentenceSeparators != null && sentenceSeparators.indexOf(separator) >= 0) {
+                sentenceBoundary = true;
+            }
+            end--;
+        }
+        if (sentenceBoundary || end == 0) return "";
+        int start = end;
+        while (start > 0 && !isSeparator(beforeCursor.charAt(start - 1), wordSeparators)) {
+            start--;
+        }
+        if (start == end) return "";
+        return beforeCursor.subSequence(start, end).toString();
+    }
+
+    private static boolean isSeparator(char value, String separators) {
+        return Character.isWhitespace(value)
+                || (separators != null && separators.indexOf(value) >= 0);
+    }
+}
