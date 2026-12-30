@@ -137,8 +137,8 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
         check(config.isVisible(SoulKeysModeLine.ComponentId.POSITION),
                 "the default Neovim-style mode-line keeps its cursor column component");
-        check(SoulKeysModeLineConfig.CONFIG_VERSION == 5,
-                "the 0.0.8.9 cursor-readout migration has a distinct persisted config version");
+        check(SoulKeysModeLineConfig.CONFIG_VERSION == 6,
+                "the column-only cursor-readout migration has a distinct persisted config version");
         check("Col 4".equals(SoulKeysModeLine.formatCursorPosition(
                         "Ln 12 · Col 4", "column-only")),
                 "column-only mode-line formatting omits the line number");
@@ -287,29 +287,29 @@ final class SoulKeysModeLineTest {
 
         SoulKeysModeLineProfileMigration.Result customized =
                 SoulKeysModeLineProfileMigration.migrate(
-                        "mode,status", true, "column-only", true, "code-globe", 4, 5);
+                        "mode,status", true, "column-only", true, "code-globe", 4, 6);
         check(customized.visible.contains("position")
                         && "column-only".equals(customized.rightPositionFormat)
                         && "code-globe".equals(customized.rightLanguageStyle)
-                        && customized.sectionVersion == 5,
+                        && customized.sectionVersion == 6,
                 "legacy profile migration preserves explicit cursor and language choices");
 
         SoulKeysModeLineProfileMigration.Result defaults =
                 SoulKeysModeLineProfileMigration.migrate(
-                        "mode,status", false, null, false, null, 4, 5);
+                        "mode,status", false, null, false, null, 4, 6);
         check(defaults.visible.contains("position")
-                        && "line-column".equals(defaults.rightPositionFormat)
+                        && "column-only".equals(defaults.rightPositionFormat)
                         && "globe-code".equals(defaults.rightLanguageStyle)
-                        && defaults.sectionVersion == 5,
+                        && defaults.sectionVersion == 6,
                 "legacy profile migration fills missing 0.8.9 mode-line defaults");
 
         SoulKeysModeLineProfileMigration.Result current =
                 SoulKeysModeLineProfileMigration.migrate(
-                        "mode,status", true, "short", true, "globe", 5, 5);
+                        "mode,status", true, "short", true, "globe", 5, 6);
         check("mode,status".equals(current.visible)
                         && "short".equals(current.rightPositionFormat)
                         && "globe".equals(current.rightLanguageStyle)
-                        && current.sectionVersion == 5,
+                        && current.sectionVersion == 6,
                 "current profile schema does not rewrite saved user options");
     }
 
