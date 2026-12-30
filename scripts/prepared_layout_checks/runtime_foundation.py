@@ -276,8 +276,14 @@ for operation in (
     "connection.commitText(sequence, 1)",
 ):
     offset = editor_adapter.find(operation)
-    if offset < 0 or "catch (RuntimeException ignored)" not in editor_adapter[offset:offset + 1000]:
+    if offset < 0 or not any(
+            catch in editor_adapter[offset:offset + 1000]
+            for catch in (
+                "catch (RuntimeException ignored)",
+                "catch (RuntimeException | AbstractMethodError ignored)")):
         sys.exit("Host InputConnection failures must fail closed for: " + operation)
+if "AbstractMethodError" not in editor_adapter:
+    sys.exit("Legacy editor InputConnection methods must fail closed on older Android versions.")
 suggestion_template = (
     base / "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
 ).read_text(encoding="utf-8")
