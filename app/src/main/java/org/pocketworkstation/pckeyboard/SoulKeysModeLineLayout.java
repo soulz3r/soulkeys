@@ -151,7 +151,7 @@ public final class SoulKeysModeLineLayout {
         int startX = (viewportWidthPx - rowWidth) / 2;
         ArrayList<Entry> entries = new ArrayList<Entry>();
         append(entries, left, startX, gap);
-        int centerX = startX + (rowWidth - center.width) / 2;
+        int centerX = startX + (rowWidth - rightInset - center.width) / 2;
         if (!center.ids.isEmpty()) {
             int sideInset = Math.max(left.width, right.width);
             if (sideInset > 0) sideInset += gap;
