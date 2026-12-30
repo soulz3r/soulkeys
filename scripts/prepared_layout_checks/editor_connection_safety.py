@@ -55,6 +55,19 @@ for source_name, source in (
     if "SoulKeysModeLinePreferenceReader.fromPreferences(" in source:
         sys.exit(source_name + " must not run preference migration during refresh or drawing.")
 
+profiles = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(
+    encoding="utf-8")
+for marker in (
+    'RIGHT_POSITION_FORMAT_KEY, "line-column"',
+    'RIGHT_LANGUAGE_STYLE_KEY, "globe-code"',
+    'rightPositionFormat = value == null ? "line-column"',
+    'rightLanguageStyle = value == null ? "globe-code"',
+    'value.put("rightPositionFormat", rightPositionFormat)',
+    'value.put("rightLanguageStyle", "globe-code")',
+):
+    if marker not in profiles:
+        sys.exit("Saved mode-line profiles must preserve classic display defaults: " + marker)
+
 template_root = base / "scripts/prepare_source/templates/editor_mode"
 safe_templates = (
     "02_apply_soul_keys_edit.javafrag",
