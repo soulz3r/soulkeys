@@ -327,6 +327,18 @@ if ("if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in c
         or "clearSoulKeysModeLineSuggestionPresses();" not in cancel_callback):
     sys.exit("Touch cancellation must clear suggestion press state and tolerate an unavailable keyboard switcher.")
 
+pointer_tracker = (base / "scripts/prepare_source/pointer_tracker.py").read_text(
+    encoding="utf-8")
+release_replacements = pointer_tracker.split('    up_replacement = """')
+if len(release_replacements) != 2:
+    sys.exit("Pointer release must have exactly one replacement block.")
+release_callback = release_replacements[1].split('"""', 1)[0]
+snapshot_position = release_callback.find("onKeyReleaseSnapshot(")
+dispatch_position = release_callback.find("detectAndSendKey(")
+release_position = release_callback.find("onKeyReleasePosition(")
+if not (0 <= snapshot_position < dispatch_position < release_position):
+    sys.exit("Suggestion press snapshots must be captured before key dispatch and released afterward.")
+
 for marker in (
         "if (mKeyboardSwitcher != null) mKeyboardSwitcher.onKey(primaryCode);",
         "if (mKeyboardSwitcher != null) mKeyboardSwitcher.setCtrlIndicator(val);",
