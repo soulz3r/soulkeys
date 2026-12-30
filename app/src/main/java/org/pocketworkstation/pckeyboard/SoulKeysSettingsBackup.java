@@ -26,6 +26,7 @@ public final class SoulKeysSettingsBackup {
             SoulKeysModeLinePresets.BORDER_COLOR_KEY,
             SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY,
             SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
+            SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY,
             "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
@@ -87,7 +88,8 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_sound_characters", "soulkeys_sound_space",
             "soulkeys_sound_delete", "soulkeys_sound_enter",
             "soulkeys_sound_modifiers", "soulkeys_sound_function",
-            SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY));
+            SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY,
+            SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY));
 
     private SoulKeysSettingsBackup() {
     }
@@ -275,6 +277,9 @@ public final class SoulKeysSettingsBackup {
                 int number = ((Number) value).intValue();
                 if (key.endsWith("_scale")) number = clamp(number, 75, 140);
                 else if (key.endsWith("_padding")) number = clamp(number, 0, 12);
+                else if (key.endsWith("_radius")) number = clamp(number, 0, 14);
+                else if (key.endsWith("_gap")) number = clamp(number, 0, 8);
+                else if (key.endsWith("_border")) number = clamp(number, 0, 3);
                 editor.putInt(key, number);
                 imported++;
             } else if (value instanceof String) {
@@ -298,13 +303,18 @@ public final class SoulKeysSettingsBackup {
             String setting = key.substring(prefix.length());
             return "label".equals(setting) || "scale".equals(setting)
                     || "padding".equals(setting) || "color".equals(setting)
-                    || "weight".equals(setting);
+                    || "weight".equals(setting) || "shape".equals(setting)
+                    || "fill".equals(setting) || "radius".equals(setting)
+                    || "gap".equals(setting) || "border".equals(setting)
+                    || "borderColor".equals(setting) || "fillColor".equals(setting);
         }
         return false;
     }
 
     private static boolean isModeLineComponentIntegerPreference(String key) {
-        return key != null && (key.endsWith("_scale") || key.endsWith("_padding"));
+        return key != null && (key.endsWith("_scale") || key.endsWith("_padding")
+                || key.endsWith("_radius") || key.endsWith("_gap")
+                || key.endsWith("_border"));
     }
 
     private static int clamp(int value, int min, int max) {
