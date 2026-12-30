@@ -12,6 +12,15 @@ def has_runtime_guard(source: str) -> bool:
             or "catch (RuntimeException | AbstractMethodError ignored)" in source)
 
 
+safe_dispatch = (
+    template_root / "22f_safe_editor_dispatch.javafrag"
+).read_text(encoding="utf-8")
+if ("safeHandleSoulKeysEditorCommand(primaryCode)" not in pipeline
+        or "return handleSoulKeysEditorCommand(primaryCode);" not in safe_dispatch
+        or "catch (RuntimeException | AbstractMethodError failure)" not in safe_dispatch
+        or "falling back to the upstream key path" not in safe_dispatch):
+    sys.exit("Optional editor-command failures must not escape normal Android key dispatch.")
+
 adapter_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
 adapter = adapter_path.read_text(encoding="utf-8")
 for method in (
