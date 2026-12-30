@@ -160,8 +160,10 @@ if "mSoulKeysSearchBackward ? \"?\" : \"/\"" not in mode_line_template:
 if "display = display.with(SoulKeysModeLine.ComponentId.STATUS, \"\")" not in mode_line_template:
     sys.exit("Temporary context must not be duplicated in both Status and Center.")
 
-if ('? "STD" : "TERM"' not in mode_line_template):
-    sys.exit("The default mode-line must expose a compact physical keyboard-layout value.")
+if ('? "STD" : "⌨"' not in mode_line_template):
+    sys.exit("The default mode-line must expose a compact physical keyboard glyph.")
+if 'String engineName = "";' not in mode_line_template:
+    sys.exit("The default mode-line must not repeat the terminal layout as an engine label.")
 if ("drawSoulKeysModeLineComponent" not in mode_line_renderer
         or "SoulKeysModeLineKeyRenderer.draw" not in mode_line_renderer
         or "lowestPriority" in mode_line_renderer
