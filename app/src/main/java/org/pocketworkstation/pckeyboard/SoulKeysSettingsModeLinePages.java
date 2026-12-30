@@ -306,7 +306,7 @@ final class SoulKeysSettingsModeLinePages {
                 .putString(SoulKeysModeLinePresets.SHAPE_KEY, preset.shape)
                 .putString(SoulKeysModeLinePresets.TYPEFACE_KEY, preset.typeface)
                 .putString(SoulKeysModeLinePresets.SURFACE_KEY, preset.surface)
-                .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column")
+                .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only")
                 .putInt(SoulKeysModeLinePresets.GAP_KEY, preset.gap)
                 .putInt(SoulKeysModeLinePresets.RADIUS_KEY, preset.radius)
                 .putInt(SoulKeysModeLinePresets.OPACITY_KEY, preset.opacity)
@@ -487,9 +487,9 @@ final class SoulKeysSettingsModeLinePages {
                 SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0, 24, 1, 0, " dp");
         addModeLineChoices(section, "Cursor position format",
                 SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY,
-                new String[] {"line-column", "compact", "short", "line-only", "column-only"},
+                new String[] {"column-only", "compact", "short", "line-only", "column-only"},
                 new String[] {"Ln · Col", "12:4", "L12:C4", "Line", "Column"},
-                "line-column");
+                "column-only");
         addModeLineChoices(section, "Language control",
                 SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
                 new String[] {"globe-code", "globe", "code", "code-globe"},
