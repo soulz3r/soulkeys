@@ -285,8 +285,8 @@ final class SoulKeysModeLineKeyRenderer {
         }
         if (componentId == SoulKeysModeLine.ComponentId.POSITION
                 && labelOverride.isEmpty()) {
-            value = formatPosition(value, prefs.getString(
-                    SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column"));
+            value = SoulKeysModeLine.formatCursorPosition(value, prefs.getString(
+                    SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
         }
         int componentScale = clamp(prefs.getInt(
                 SoulKeysModeLinePresets.componentKey(componentId, "scale"), 100), 75, 140);
@@ -490,21 +490,6 @@ final class SoulKeysModeLineKeyRenderer {
         if ("muted".equals(mode)) return muted;
         if ("text".equals(mode)) return text;
         return automatic;
-    }
-
-    private static String formatPosition(String value, String format) {
-        if (value == null || value.trim().isEmpty()) return "";
-        int lineStart = value.indexOf("Ln ");
-        int columnStart = value.indexOf("Col ");
-        int separator = value.indexOf(" · ");
-        if (lineStart < 0 || columnStart < 0 || separator < 0) return value;
-        String line = value.substring(lineStart + 3, separator).trim();
-        String column = value.substring(columnStart + 4).trim();
-        if ("compact".equals(format)) return line + ":" + column;
-        if ("line-only".equals(format)) return "Ln " + line;
-        if ("column-only".equals(format)) return "Col " + column;
-        if ("short".equals(format)) return "L" + line + ":C" + column;
-        return "Ln " + line + " · Col " + column;
     }
 
     private static boolean isFirstVisibleRight(

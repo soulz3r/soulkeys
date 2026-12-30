@@ -261,6 +261,22 @@ public final class SoulKeysModeLine {
         return "Ln " + line + " · Col " + column;
     }
 
+    /** Applies the selected compact position format to a complete cursor snapshot. */
+    public static String formatCursorPosition(String value, String format) {
+        if (value == null || value.trim().isEmpty()) return "";
+        int lineStart = value.indexOf("Ln ");
+        int columnStart = value.indexOf("Col ");
+        int separator = value.indexOf(" · ");
+        if (lineStart < 0 || columnStart < 0 || separator < 0) return value;
+        String line = value.substring(lineStart + 3, separator).trim();
+        String column = value.substring(columnStart + 4).trim();
+        if ("compact".equals(format)) return line + ":" + column;
+        if ("line-only".equals(format)) return "Ln " + line;
+        if ("column-only".equals(format)) return "Col " + column;
+        if ("short".equals(format)) return "L" + line + ":C" + column;
+        return "Ln " + line + " · Col " + column;
+    }
+
     private static int displayWidth(int codePoint) {
         int type = Character.getType(codePoint);
         if (type == Character.NON_SPACING_MARK

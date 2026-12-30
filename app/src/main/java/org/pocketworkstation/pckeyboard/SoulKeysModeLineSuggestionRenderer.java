@@ -113,10 +113,12 @@ final class SoulKeysModeLineSuggestionRenderer {
                 if (radius <= 0.0f) canvas.drawRect(button, border);
                 else canvas.drawRoundRect(button, radius, radius, border);
             }
-            if (!populated) continue;
+            boolean historySlot = i == SoulKeysModeLineSuggestionSlots.HISTORY_INDEX;
+            if (!populated && !historySlot) continue;
             label.reset();
             label.setAntiAlias(true);
-            label.setColor(effectiveTextColor);
+            label.setColor(populated ? effectiveTextColor : palette[4]);
+            label.setAlpha(populated ? 255 : 150);
             label.setTextSize(textSize);
             label.setTextAlign(Paint.Align.CENTER);
             int weight = bold ? Typeface.BOLD : Typeface.NORMAL;
@@ -126,7 +128,9 @@ final class SoulKeysModeLineSuggestionRenderer {
                             ? Typeface.create("sans-serif-condensed", weight)
                             : Typeface.create("sans-serif-medium", weight)));
             label.setTextSize(textSize);
-            String fitted = fit(values[i], label, Math.max(0.0f, button.width() - 6.0f * unit));
+            String buttonValue = historySlot
+                    ? (populated ? "\u21B6 " + values[i] : "\u21B6") : values[i];
+            String fitted = fit(buttonValue, label, Math.max(0.0f, button.width() - 6.0f * unit));
             if (!fitted.isEmpty()) {
                 float baseline = button.centerY()
                         - (label.ascent() + label.descent()) * 0.5f;

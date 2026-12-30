@@ -226,7 +226,7 @@ public final class SoulKeysProfileStore {
         value.put("rightGap", preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0));
         value.put("rightInset", preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         value.put("rightPositionFormat", preferences.getString(
-                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column"));
+                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
         value.put("rightLanguageStyle", preferences.getString(
                 SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code"));
         value.put("rightGlobeScale", preferences.getInt(
@@ -368,14 +368,25 @@ public final class SoulKeysProfileStore {
         }
         int rightGap = value == null ? 0 : value.optInt("rightGap", 0);
         int rightInset = value == null ? 0 : value.optInt("rightInset", 0);
-        String rightPositionFormat = value == null ? "line-column"
-                : value.optString("rightPositionFormat", "line-column");
+        String rightPositionFormat = value == null ? "column-only"
+                : value.optString("rightPositionFormat", "column-only");
+        if (value != null
+                && value.optInt("sectionVersion", 0) < SoulKeysModeLineConfig.CONFIG_VERSION) {
+            if (!("," + visible + ",").contains(",position,")) visible += ",position";
+            rightPositionFormat = "column-only";
+            try {
+                value.put("visible", visible);
+                value.put("rightPositionFormat", rightPositionFormat);
+                value.put("sectionVersion", SoulKeysModeLineConfig.CONFIG_VERSION);
+                writeModeLineProfiles(preferences, modeLineProfiles(preferences));
+            } catch (JSONException ignored) { }
+        }
         if (!"line-column".equals(rightPositionFormat)
                 && !"compact".equals(rightPositionFormat)
                 && !"short".equals(rightPositionFormat)
                 && !"line-only".equals(rightPositionFormat)
                 && !"column-only".equals(rightPositionFormat)) {
-            rightPositionFormat = "line-column";
+            rightPositionFormat = "column-only";
         }
         String rightLanguageStyle = value == null ? "globe-code"
                 : value.optString("rightLanguageStyle", "globe-code");

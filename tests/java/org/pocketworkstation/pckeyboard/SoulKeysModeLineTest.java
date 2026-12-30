@@ -10,6 +10,7 @@ final class SoulKeysModeLineTest {
     static void run() {
         testStableComponentContract();
         testSuggestionSlots();
+        testSuggestionHistory();
         testSuggestionContext();
         testSuggestionStripLayout();
         testImmutableSnapshots();
@@ -32,6 +33,11 @@ final class SoulKeysModeLineTest {
         check(decoded.length == 3 && "alpha".equals(decoded[0])
                         && decoded[1].isEmpty() && "gamma".equals(decoded[2]),
                 "suggestion slots preserve three positions and empty candidates");
+        String[] roles = SoulKeysModeLineSuggestionSlots.compose("history", "primary", "similar");
+        check("history".equals(roles[SoulKeysModeLineSuggestionSlots.HISTORY_INDEX])
+                        && "primary".equals(roles[SoulKeysModeLineSuggestionSlots.MAIN_INDEX])
+                        && "similar".equals(roles[SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX]),
+                "history is left, the main prediction is centered, and a similar choice is right");
         check(encoded.chars().filter(value ->
                         value == SoulKeysModeLineSuggestionSlots.SEPARATOR).count() == 2,
                 "suggestion encoding always has exactly three slots");
@@ -92,10 +98,13 @@ final class SoulKeysModeLineTest {
 
     private static void testSuggestionStripLayout() {
         SoulKeysModeLineConfig config = SoulKeysModeLineConfig.defaults();
-        check(!config.isVisible(SoulKeysModeLine.ComponentId.POSITION),
-                "the default Neovim-style mode-line omits the cursor line and column");
-        check(SoulKeysModeLineConfig.CONFIG_VERSION == 3,
-                "the line-number visibility migration has a distinct persisted config version");
+        check(config.isVisible(SoulKeysModeLine.ComponentId.POSITION),
+                "the default Neovim-style mode-line keeps its cursor column component");
+        check(SoulKeysModeLineConfig.CONFIG_VERSION == 4,
+                "the column-only position migration has a distinct persisted config version");
+        check("Col 4".equals(SoulKeysModeLine.formatCursorPosition(
+                        "Ln 12 · Col 4", "column-only")),
+                "column-only mode-line formatting omits the line number");
         String encoded = SoulKeysModeLineSuggestionSlots.encode(
                 new String[] {"alpha", "bravo", "charlie"});
         SoulKeysModeLine.Display words = new SoulKeysModeLine.Display(
@@ -185,6 +194,23 @@ final class SoulKeysModeLineTest {
         check(wideLanguage != null
                         && wideLanguage.x + wideLanguage.width == wideCommandLayout.rowWidth,
                 "the language control remains anchored to the right edge as the center grows");
+    }
+
+    private static void testSuggestionHistory() {
+        SoulKeysModeLineSuggestionHistory history = new SoulKeysModeLineSuggestionHistory();
+        check(history.current().isEmpty(), "history starts empty");
+        history.remember("first");
+        history.remember("second");
+        check("second".equals(history.current()), "the newest accepted word is shown first");
+        history.advance();
+        check("first".equals(history.current()), "the history button cycles to older accepted words");
+        history.advance();
+        check("second".equals(history.current()), "history cycling wraps at the oldest entry");
+        history.remember("FIRST");
+        check("first".equals(history.current()) && history.size() == 2,
+                "remembering a repeated word selects its existing history entry");
+        history.remember(" ");
+        check(history.size() == 2, "empty values are not added to history");
     }
 
     private static void testSuggestionContext() {
@@ -296,7 +322,7 @@ final class SoulKeysModeLineTest {
                         && defaults.order().get(5) == SoulKeysModeLine.ComponentId.CUSTOM
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.STATUS)
-                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.POSITION)
+                        && defaults.isVisible(SoulKeysModeLine.ComponentId.POSITION)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
@@ -513,7 +539,7 @@ final class SoulKeysModeLineTest {
                 "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
         SoulKeysModeLinePresets.Preset neovim = SoulKeysModeLinePresets.find("neovim");
         check(neovim != null && neovim.minimal
-                        && "mode,status,prefix,search,selection,suggestions,language"
+                        && "mode,status,prefix,search,selection,suggestions,position,language"
                                 .equals(neovim.visible)
                         && "theme".equals(neovim.palette)
                         && "square".equals(neovim.shape)

@@ -3,9 +3,21 @@ package org.pocketworkstation.pckeyboard;
 /** Stable three-slot encoding and hit geometry shared by rendering and touch dispatch. */
 public final class SoulKeysModeLineSuggestionSlots {
     public static final int SLOT_COUNT = 3;
+    public static final int HISTORY_INDEX = 0;
+    public static final int MAIN_INDEX = 1;
+    public static final int SIMILAR_INDEX = 2;
     public static final char SEPARATOR = '\u001f';
 
     private SoulKeysModeLineSuggestionSlots() {
+    }
+
+    /** Places recent history left, the primary prediction in the middle and its alternative right. */
+    public static String[] compose(String history, String main, String similar) {
+        return new String[] {safe(history), safe(main), safe(similar)};
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value.trim();
     }
 
     /** Always returns exactly three slots, including intentionally empty slots. */

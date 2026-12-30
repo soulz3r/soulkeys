@@ -44,7 +44,7 @@ public final class SoulKeysModeLinePreferenceReader {
             // The compact default no longer shows cursor line/column. Migrate the
             // active configuration once while preserving all other user choices.
             config = config.withVisibility(
-                    SoulKeysModeLine.ComponentId.POSITION, false);
+                    SoulKeysModeLine.ComponentId.POSITION, true);
             preferences.edit()
                     .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
                     .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
@@ -53,6 +53,7 @@ public final class SoulKeysModeLinePreferenceReader {
                     .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                     .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
                     .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
+                    .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only")
                     .putInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
                             SoulKeysModeLineConfig.CONFIG_VERSION)
                     .apply();

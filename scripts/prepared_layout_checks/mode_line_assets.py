@@ -1,13 +1,10 @@
 """Mode-line section layout, interaction and persistence checks."""
-
 from .common import *
-
 def source(relative: str) -> str:
     path = base / relative
     if not path.is_file():
         sys.exit(f"Missing mode-line source: {relative}")
     return path.read_text(encoding="utf-8")
-
 view_source = source(
     "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
 )
@@ -17,7 +14,6 @@ if any(marker in view_source for marker in (
         "emacsLogo.draw(canvas)",
 )):
     sys.exit("The generated mode-line renderer must not reference deferred editor logos.")
-
 mode_line_renderer = source("scripts/prepare_source/mode_line_renderer.py")
 mode_line_template = source(
     "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
@@ -64,7 +60,6 @@ preferences = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreferences.java"
 )
 keyboard_switcher = source("scripts/prepare_source/keyboard_switcher.py")
-
 default_visible_match = re.search(
     r'DEFAULT_VISIBLE\s*=\s*"([^"]+)"', mode_line_config
 )
@@ -73,7 +68,7 @@ if default_visible_match is None:
 default_visible = set(default_visible_match.group(1).split(","))
 if default_visible.intersection({"brand", "engine", "detail", "modifiers", "custom"}):
     sys.exit("The default statusline must not expose optional developer metadata.")
-if ("layout" in default_visible or "position" in default_visible
+if ("layout" in default_visible or "position" not in default_visible
         or not {"mode", "status", "prefix", "search", "selection", "suggestions",
                 "language"}.issubset(default_visible)):
     sys.exit("The default must keep the redundant layout indicator hidden and retain contextual components.")
@@ -93,7 +88,6 @@ if preset_count < 30:
 if ("MINIMAL STATUSLINES" not in mode_line_settings
         or "ADVANCED DESIGNS" not in mode_line_settings):
     sys.exit("The preset gallery must separate minimal and advanced designs.")
-
 for marker in ("LEFT_DEFAULTS", "CENTER_DEFAULTS", "RIGHT_DEFAULTS",
                "case SELECTION:", "case PREFIX:", "case LANGUAGE:"):
     if marker not in mode_line_sections:
@@ -129,10 +123,10 @@ if "android.content.SharedPreferences" in mode_line_config:
     sys.exit("The pure mode-line configuration model must not depend on Android APIs.")
 if ("SharedPreferences" not in mode_line_preference_reader
         or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in mode_line_preference_reader
-        or "SoulKeysModeLine.ComponentId.POSITION, false" not in mode_line_preference_reader
-        or "CONFIG_VERSION = 3" not in mode_line_config):
+        or "SoulKeysModeLine.ComponentId.POSITION, true" not in mode_line_preference_reader
+        or 'RIGHT_POSITION_FORMAT_KEY, "column-only"' not in mode_line_preference_reader
+        or "CONFIG_VERSION = 4" not in mode_line_config):
     sys.exit("The platform adapter must load saved center alignment.")
-
 mode_line_host_test = source(
     "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
 )
@@ -161,7 +155,6 @@ if "mSoulKeysSearchBackward ? \"?\" : \"/\"" not in mode_line_template:
     sys.exit("Search context must render its query in the Center section.")
 if "display = display.with(SoulKeysModeLine.ComponentId.STATUS, \"\")" not in mode_line_template:
     sys.exit("Temporary context must not be duplicated in both Status and Center.")
-
 if 'String layoutName = "";' not in mode_line_template:
     sys.exit("The separate keyboard-layout component must remain empty and hidden.")
 if 'String engineName = "";' not in mode_line_template:
@@ -171,7 +164,6 @@ if ("drawSoulKeysModeLineComponent" not in mode_line_renderer
         or "lowestPriority" in mode_line_renderer
         or "soulKeysModeLineHitTargets" in mode_line_renderer):
     sys.exit("Prepared renderer must use the component-key renderer, not the removed flat renderer.")
-
 for marker in (
     "mSoulKeysLayoutPressReleasedAtMs",
     "completedAt - pressedAt",
@@ -189,7 +181,6 @@ for marker in (
 ):
     if marker not in editor_mode_pipeline:
         sys.exit(f"Visible component action or globe gesture is missing: {marker}")
-
 for marker in (
     'prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")',
     'prefs.getBoolean("soulkeys_reduce_motion", false)',
@@ -333,7 +324,9 @@ if ("componentSettings" not in profile_store
         or "public static String componentKey(" not in mode_line_presets):
     sys.exit("Per-component style overrides must survive profiles and settings backup.")
 
-if "static String cursorPosition(" not in mode_line_api:
+if ("static String cursorPosition(" not in mode_line_api
+        or "formatCursorPosition(" not in mode_line_api
+        or 'RIGHT_POSITION_FORMAT_KEY, "column-only"' not in renderer_java):
     sys.exit("SoulKeysModeLine must own the cursor-position formatter.")
 if "static String availableBindings(" not in keymap_api:
     sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
@@ -344,6 +337,12 @@ suggestion_slots = source(
 suggestion_renderer = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionRenderer.java"
 )
+suggestion_history = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionHistory.java"
+)
+if ("void remember(CharSequence value)" not in suggestion_history
+        or "void advance()" not in suggestion_history or "MAX_ENTRIES = 12" not in suggestion_history):
+    sys.exit("The left suggestion button must expose bounded, cycling accepted-word history.")
 suggestion_template = source(
     "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
 )
@@ -353,7 +352,8 @@ suggestion_mode_line_template = source(
 suggestion_engine = source("scripts/prepare_source/suggestion_engine.py")
 suggestion_presentation = source("scripts/prepare_source/suggestion_presentation.py")
 for marker in (
-    "SLOT_COUNT = 3",
+    "SLOT_COUNT = 3", "HISTORY_INDEX = 0", "MAIN_INDEX = 1", "SIMILAR_INDEX = 2",
+    "compose(String history, String main, String similar)",
     "public static String encode(String[] values)",
     "public static int hitIndex(",
     "public static boolean isPopulated(",
@@ -396,6 +396,7 @@ for marker in (
 for marker in (
     "soulKeysModeLineCommandSuggestions()",
     "mSoulKeysWordSuggestionSlots",
+    "mSoulKeysSuggestionHistory.current()", "mSoulKeysSuggestionHistory.advance()",
     "mSoulKeysWordSuggestionIsNextWord",
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",

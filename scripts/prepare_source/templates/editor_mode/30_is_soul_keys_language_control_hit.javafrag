@@ -24,7 +24,8 @@
         String[] commands = "words".equals(source)
                 ? new String[0] : soulKeysModeLineCommandSuggestions();
         if (commands.length > 0) {
-            return java.util.Arrays.copyOf(commands, SoulKeysModeLineSuggestionSlots.SLOT_COUNT);
+            return SoulKeysModeLineSuggestionSlots.compose("", commands[0],
+                    commands.length > 1 ? commands[1] : "");
         }
         if ("commands".equals(source)) return new String[0];
         return java.util.Arrays.copyOf(mSoulKeysWordSuggestionSlots,
@@ -51,15 +52,19 @@
             SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
                     getCurrentInputConnection(), getCurrentInputEditorInfo());
             if (!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()) {
-                if (mPredicting && candidates != null) {
+                mSoulKeysWordSuggestionSlots[SoulKeysModeLineSuggestionSlots.HISTORY_INDEX] =
+                        mSoulKeysSuggestionHistory.current();
+                if (mPredicting) {
                     mSoulKeysWordSuggestionPrefix = mComposing == null
                             ? "" : mComposing.toString();
-                    for (CharSequence candidate : candidates) {
-                        if (mSoulKeysWordSuggestionCount >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) break;
+                    int slot = SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
+                    if (candidates != null) for (CharSequence candidate : candidates) {
+                        if (slot > SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX) break;
                         if (candidate == null) continue;
                         String value = candidate.toString().trim();
                         if (value.isEmpty()) continue;
-                        mSoulKeysWordSuggestionSlots[mSoulKeysWordSuggestionCount++] = value;
+                        mSoulKeysWordSuggestionSlots[slot++] = value;
+                        mSoulKeysWordSuggestionCount++;
                     }
                 } else if (!mPredicting) {
                     InputConnection connection = getCurrentInputConnection();
@@ -75,11 +80,14 @@
                             EditorInfo editorInfo = getCurrentInputEditorInfo();
                             boolean capitalizeNextWord = editorInfo != null
                                     && getCursorCapsMode(connection, editorInfo) != 0;
+                            mSoulKeysSuggestionHistory.remember(previousWord);
+                            mSoulKeysWordSuggestionSlots[SoulKeysModeLineSuggestionSlots.HISTORY_INDEX] =
+                                    mSoulKeysSuggestionHistory.current();
                             java.util.List<CharSequence> nextWords =
-                                    mSuggest.getNextWordSuggestions(previousWord,
-                                            SoulKeysModeLineSuggestionSlots.SLOT_COUNT);
+                                    mSuggest.getNextWordSuggestions(previousWord, 2);
+                            int slot = SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
                             for (CharSequence candidate : nextWords) {
-                                if (mSoulKeysWordSuggestionCount >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) break;
+                                if (slot > SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX) break;
                                 if (candidate == null) continue;
                                 String value = candidate.toString().trim();
                                 if (value.isEmpty()) continue;
@@ -87,11 +95,12 @@
                                     value = Character.toUpperCase(value.charAt(0))
                                             + value.substring(1);
                                 }
-                                mSoulKeysWordSuggestionSlots[mSoulKeysWordSuggestionCount++] = value;
+                                mSoulKeysWordSuggestionSlots[slot++] = value;
+                                mSoulKeysWordSuggestionCount++;
                             }
                             mSoulKeysWordSuggestionIsNextWord =
-                                    mSoulKeysWordSuggestionCount > 0
-                                            && !TextUtils.isEmpty(beforeContext);
+                                    !TextUtils.isEmpty(beforeContext)
+                                            && !TextUtils.isEmpty(previousWord);
                             if (mSoulKeysWordSuggestionIsNextWord) {
                                 mSoulKeysNextWordContext = beforeContext.toString();
                             } else {
@@ -197,6 +206,11 @@
                         || TextUtils.isEmpty(mSoulKeysNextWordContext)
                         || TextUtils.isEmpty(currentContext)
                         || !mSoulKeysNextWordContext.contentEquals(currentContext)) return false;
+                if (index == SoulKeysModeLineSuggestionSlots.HISTORY_INDEX) {
+                    mSoulKeysSuggestionHistory.advance();
+                } else {
+                    mSoulKeysSuggestionHistory.remember(suggestions[index]);
+                }
                 acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord);
                 return true;
             }
@@ -212,7 +226,13 @@
             java.util.List<CharSequence> live = mCandidateView.getSuggestions();
             if (live == null || index >= live.size()
                     || !suggestions[index].contentEquals(live.get(index))) return false;
-            pickSuggestionManually(index, suggestions[index]);
+            if (index == SoulKeysModeLineSuggestionSlots.HISTORY_INDEX) {
+                mSoulKeysSuggestionHistory.advance();
+            } else {
+                mSoulKeysSuggestionHistory.remember(suggestions[index]);
+            }
+            int dictionaryRank = index == SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX ? 1 : 0;
+            pickSuggestionManually(dictionaryRank, suggestions[index]);
             return true;
         }
         String[] chords = suggestions[index].trim().split("\\s+");
