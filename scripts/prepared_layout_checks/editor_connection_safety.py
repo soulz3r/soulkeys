@@ -186,9 +186,10 @@ if not (execute_block.find("if (!acceptSoulKeysNextWordSuggestion(")
 modifier_sync = (
     template_root / "15_sync_soul_keys_modifiers.javafrag"
 ).read_text(encoding="utf-8")
-if not (modifier_sync.find("if (mKeyboardSwitcher == null) return;")
+if not (modifier_sync.find(
+        "if (mKeyboardSwitcher == null || mKeyboardSwitcher.getInputView() == null) return;")
         < modifier_sync.find("mKeyboardSwitcher.getInputView()")):
-    sys.exit("Modifier synchronization must tolerate an unavailable keyboard switcher.")
+    sys.exit("Modifier synchronization must tolerate an unavailable keyboard view.")
 
 for marker in (
     'soft_press_new = """',
@@ -199,15 +200,27 @@ for marker in (
 press_callback = pipeline.split('soft_press_new = """', 1)[1].split('"""', 1)[0]
 release_callback = pipeline.split('soft_release_new = """', 1)[1].split('"""', 1)[0]
 cancel_callback = pipeline.split('soft_cancel_new = """', 1)[1].split('"""', 1)[0]
-if "if (mKeyboardSwitcher == null) return;" not in press_callback:
-    sys.exit("Key press must not dereference a detached keyboard switcher.")
+if ("pressedInputView = mKeyboardSwitcher == null" not in press_callback
+        or "if (pressedInputView == null || pressedInputView.getKeyboard() == null) return;"
+                not in press_callback):
+    sys.exit("Key press must not dereference a detached keyboard view.")
 if not (release_callback.find(
-        "if (mKeyboardSwitcher == null || releasedInputView == null)")
+        "if (mKeyboardSwitcher == null || releasedInputView == null")
         < release_callback.find("mKeyboardSwitcher.hasDistinctMultitouch()")):
     sys.exit("Key release must stop safely when its keyboard view has detached.")
+if "releasedKeyboard == null" not in release_callback:
+    sys.exit("Key release must guard a replaced keyboard model.")
 if ("if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in cancel_callback
         or "clearSoulKeysModeLineSuggestionPresses();" not in cancel_callback):
     sys.exit("Touch cancellation must clear suggestion press state and tolerate an unavailable keyboard switcher.")
+
+on_key_start = pipeline.find("    onkey_body_new = ")
+if on_key_start < 0:
+    sys.exit("Generated key dispatch replacement is missing.")
+on_key_block = pipeline[on_key_start:pipeline.find('"""', pipeline.find('"""', on_key_start) + 3)]
+if ("activeInputView = mKeyboardSwitcher == null" not in on_key_block
+        or "if (activeInputView == null || activeInputView.getKeyboard() == null)" not in on_key_block):
+    sys.exit("Normal key dispatch must stop safely when the keyboard view has detached.")
 
 practice = (template_root / "20_report_soul_keys_guide_practice_command.javafrag").read_text(
     encoding="utf-8")
