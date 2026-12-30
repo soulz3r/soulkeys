@@ -340,10 +340,9 @@ suggestion_renderer = source(
 suggestion_history = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionHistory.java"
 )
-if ("void remember(CharSequence value)" not in suggestion_history
-        or "String match(CharSequence prefix" not in suggestion_history
-        or "void clear()" not in suggestion_history
-        or "MAX_ENTRIES = 12" not in suggestion_history):
+if any(marker not in suggestion_history for marker in (
+        "void remember(CharSequence value)", "String match(CharSequence prefix",
+        "void clear()", "MAX_ENTRIES = 12")):
     sys.exit("The left suggestion button must expose bounded, prefix-matched accepted-word history.")
 suggestion_template = source(
     "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
@@ -469,13 +468,10 @@ for marker in (
 ):
     if marker not in suggestion_presentation:
         sys.exit("Suggestion visibility changes must refresh both live surfaces immediately: " + marker)
-for marker in (
-    "updateSoulKeysModeLineWordSuggestions(suggestions)",
-    "clearSoulKeysModeLineWordSuggestions();",
-    "mSoulKeysSuggestionHistory.clear();",
-):
-    if marker not in editor_mode_pipeline:
-        sys.exit("IME suggestion lifecycle is missing: " + marker)
+if any(marker not in editor_mode_pipeline for marker in (
+        "updateSoulKeysModeLineWordSuggestions(suggestions)",
+        "clearSoulKeysModeLineWordSuggestions();", "mSoulKeysSuggestionHistory.clear();")):
+    sys.exit("IME suggestion lifecycle is missing: " + marker)
 
 suggestion_presentation_source = source(
     "scripts/prepare_source/suggestion_presentation.py"
