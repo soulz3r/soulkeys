@@ -104,13 +104,13 @@ jobs:
           fi
           keytool_error="$RUNNER_TEMP/soulkeys-keytool-error.log"
           if ! keytool -list -keystore "$key_store" \
-              -storepass "$SOULKEYS_KEYSTORE_PASSWORD" >/dev/null 2>"$keytool_error"; then
+              -storepass "$SOULKEYS_KEYSTORE_PASSWORD" >"$keytool_error" 2>&1; then
             echo "[ERROR] Cannot open the existing SoulKeys keystore. Check the original keystore bytes and SOULKEYS_KEYSTORE_PASSWORD." >&2
             cat "$keytool_error" >&2
             exit 1
           fi
           if ! keytool -list -keystore "$key_store" \
-              -storepass "$SOULKEYS_KEYSTORE_PASSWORD" -alias soulkeys >/dev/null 2>"$keytool_error"; then
+              -storepass "$SOULKEYS_KEYSTORE_PASSWORD" -alias soulkeys >"$keytool_error" 2>&1; then
             echo "[ERROR] The existing keystore opens, but it does not contain the required alias 'soulkeys'." >&2
             cat "$keytool_error" >&2
             exit 1
