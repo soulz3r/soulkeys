@@ -11,7 +11,7 @@
                     && mLastSelectionStart != mLastSelectionEnd) {
                 int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
                 int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
-                if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                if (!adapter.setSelectionForEditing(start, end) || !adapter.commitText("", 1)) {
                     return SoulKeysCommandResult.FAILED;
                 }
                 mSoulKeysMark = -1;
@@ -20,28 +20,28 @@
             int point = mLastSelectionEnd;
             SoulKeysReadline.Region region = getSoulKeysActiveRegion(point);
             if (region == null) return SoulKeysCommandResult.NO_OP;
-            if (!ic.setSelection(region.start, region.end) || !ic.commitText("", 1)) {
+            if (!adapter.setSelectionForEditing(region.start, region.end) || !adapter.commitText("", 1)) {
                 return SoulKeysCommandResult.FAILED;
             }
             mSoulKeysMark = -1;
             return SoulKeysCommandResult.EXECUTED;
         }
 
-        CharSequence selected = ic.getSelectedText(0);
+        String selected = adapter.selectedText();
         if (selected != null && selected.length() > 0) {
             String value = selected.toString();
             if (!kill) {
                 rememberSoulKeysKill(value);
                 return SoulKeysCommandResult.EXECUTED;
             }
-            if (!ic.commitText("", 1)) {
+            if (!adapter.commitText("", 1)) {
                 if (mLastSelectionStart < 0 || mLastSelectionEnd < 0
                         || mLastSelectionStart == mLastSelectionEnd) {
                     return SoulKeysCommandResult.FAILED;
                 }
                 int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
                 int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
-                if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+                if (!adapter.setSelectionForEditing(start, end) || !adapter.commitText("", 1)) {
                     return SoulKeysCommandResult.FAILED;
                 }
             }
@@ -56,7 +56,7 @@
             if (!kill) return SoulKeysCommandResult.UNSUPPORTED;
             int start = Math.min(mLastSelectionStart, mLastSelectionEnd);
             int end = Math.max(mLastSelectionStart, mLastSelectionEnd);
-            if (!ic.setSelection(start, end) || !ic.commitText("", 1)) {
+            if (!adapter.setSelectionForEditing(start, end) || !adapter.commitText("", 1)) {
                 return SoulKeysCommandResult.FAILED;
             }
             mSoulKeysMark = -1;
@@ -76,7 +76,7 @@
             return SoulKeysCommandResult.EXECUTED;
         }
 
-        if (!ic.setSelection(region.start, region.end) || !ic.commitText("", 1)) {
+        if (!adapter.setSelectionForEditing(region.start, region.end) || !adapter.commitText("", 1)) {
             return SoulKeysCommandResult.FAILED;
         }
         rememberSoulKeysKill(value);
