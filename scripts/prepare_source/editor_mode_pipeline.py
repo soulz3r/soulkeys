@@ -589,4 +589,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
         fail("Could not preserve the upstream candidate data store while the mode-line owns suggestions")
     text = text.replace(finish_candidates_anchor, finish_candidates_replacement, 1)
 
+    suggestion_preference_anchor = """        updateKeyboardOptions();
+        if (needReload) {"""
+    suggestion_preference_replacement = """        if (SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)) {
+            setCandidatesViewShown(isPredictionOn());
+            updateSoulKeysModeLine();
+        }
+        updateKeyboardOptions();
+        if (needReload) {"""
+    if text.count(suggestion_preference_anchor) != 1:
+        fail("Could not connect the mode-line suggestion toggle to the live IME")
+    text = text.replace(
+        suggestion_preference_anchor, suggestion_preference_replacement, 1)
+
     ime.write_text(text, encoding="utf-8")
