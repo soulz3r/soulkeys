@@ -373,14 +373,21 @@ public final class SoulKeysProfileStore {
         int rightInset = value == null ? 0 : value.optInt("rightInset", 0);
         String rightPositionFormat = value == null ? "line-column"
                 : value.optString("rightPositionFormat", "line-column");
+        String rightLanguageStyle = value == null ? "globe-code"
+                : value.optString("rightLanguageStyle", "globe-code");
         if (value != null
                 && value.optInt("sectionVersion", 0) < SoulKeysModeLineConfig.CONFIG_VERSION) {
             if (!("," + visible + ",").contains(",position,")) visible += ",position";
-            rightPositionFormat = "line-column";
             try {
                 value.put("visible", visible);
-                value.put("rightPositionFormat", rightPositionFormat);
-                value.put("rightLanguageStyle", "globe-code");
+                if (!value.has("rightPositionFormat") || value.isNull("rightPositionFormat")) {
+                    rightPositionFormat = "line-column";
+                    value.put("rightPositionFormat", rightPositionFormat);
+                }
+                if (!value.has("rightLanguageStyle") || value.isNull("rightLanguageStyle")) {
+                    rightLanguageStyle = "globe-code";
+                    value.put("rightLanguageStyle", rightLanguageStyle);
+                }
                 value.put("sectionVersion", SoulKeysModeLineConfig.CONFIG_VERSION);
                 profiles.put(id, value);
                 writeModeLineProfiles(preferences, profiles);
@@ -393,8 +400,6 @@ public final class SoulKeysProfileStore {
                 && !"column-only".equals(rightPositionFormat)) {
             rightPositionFormat = "line-column";
         }
-        String rightLanguageStyle = value == null ? "globe-code"
-                : value.optString("rightLanguageStyle", "globe-code");
         if (!"code-globe".equals(rightLanguageStyle)
                 && !"globe-code".equals(rightLanguageStyle)
                 && !"globe".equals(rightLanguageStyle)
