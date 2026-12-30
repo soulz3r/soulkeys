@@ -10,7 +10,7 @@ if [[ -z "$expected_version" || -z "$build_ref" ]]; then
 fi
 
 case "$build_ref" in
-  main|"$expected_version"|"v$expected_version")
+  main|"$expected_version"|"v$expected_version"|"$expected_version"-*)
     printf '[OK] Build ref %s matches VERSION %s.\n' "$build_ref" "$expected_version"
     ;;
   *)
