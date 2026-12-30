@@ -88,12 +88,12 @@ if region_handler < 0:
     sys.exit("Missing the result-based InputConnection region handler.")
 region_handler_source = ime_source[region_handler:region_handler + 5200]
 for marker in (
-    "getSelectedText(0)",
+    "adapter.selectedText()",
     "getSoulKeysActiveRegion(point)",
     "getSoulKeysMarkedText(ic, region, point)",
     "mLastSelectionStart != mLastSelectionEnd",
-    "ic.setSelection(start, end)",
-    'ic.commitText("", 1)',
+    "adapter.setSelectionForEditing(start, end)",
+    'adapter.commitText("", 1)',
     "SoulKeysCommandResult.EXECUTED",
     "SoulKeysCommandResult.NO_OP",
     "SoulKeysCommandResult.UNSUPPORTED",
@@ -108,7 +108,7 @@ if active_region < 0 or "resolveAbsoluteRegion(mSoulKeysMark, point)" not in ime
         active_region:active_region + 700]:
     sys.exit("Region handling must support both stored marks and native Android selections.")
 exchange_branch = ime_source.find('if ("exchange-point-and-mark".equals(command))')
-if exchange_branch < 0 or "ic.setSelection(point, mSoulKeysMark)" not in ime_source[
+if exchange_branch < 0 or "adapter.setSelectionForEditing(point, mSoulKeysMark)" not in ime_source[
         exchange_branch:exchange_branch + 500]:
     sys.exit("Exchange-point-and-mark must swap the active point and stored mark.")
 
@@ -243,7 +243,7 @@ if (handler_start < 0 or password_policy_guard < handler_start
     sys.exit("Editor commands must block password fields and gate all text reads before editor operations.")
 
 cursor_helper = ime_source.find("private int getSoulKeysCursorOffset(InputConnection ic)")
-cursor_read = ime_source.find("ic.getExtractedText(request, 0)", cursor_helper)
+cursor_read = ime_source.find("adapter.extractedText()", cursor_helper)
 cursor_privacy_guard = ime_source.find("if (!adapter.mayReadText())", cursor_helper)
 if (cursor_helper < 0 or cursor_privacy_guard < cursor_helper
         or cursor_read < cursor_privacy_guard):
