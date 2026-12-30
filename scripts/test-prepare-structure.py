@@ -73,6 +73,7 @@ required_modules = {
     "editor_activity.py",
     "editor_mode_pipeline.py",
     "suggestion_engine.py",
+    "suggestion_presentation.py",
     "repeatable_keys.py",
     "shift_behavior.py",
     "pointer_tracker.py",
