@@ -411,6 +411,12 @@ if "removeCandidateViewContainer()" in editor_mode_pipeline[
 if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_template:
     sys.exit("Candidate-strip visibility must be controlled by the mode-line suggestion setting.")
 for marker in (
+    "finish_candidates_anchor =",
+    "if (!isSoulKeysModeLineSuggestionsEnabled()",
+):
+    if marker not in editor_mode_pipeline:
+        sys.exit("The upstream candidate data store must survive candidate-strip hiding: " + marker)
+for marker in (
     "updateSoulKeysModeLineWordSuggestions(suggestions)",
     "clearSoulKeysModeLineWordSuggestions();",
 ):
