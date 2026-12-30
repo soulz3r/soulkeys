@@ -228,9 +228,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         SoulKeysModeLine.ComponentId pressedModeLineComponent =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
-        if (pressedModeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
-                || pressedModeLineComponent == SoulKeysModeLine.ComponentId.MODE
-                || pressedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+        if (pressedModeLineComponent == SoulKeysModeLine.ComponentId.MODE) {
             mSoulKeysLayoutPressArmed = true;
             mSoulKeysLayoutLongPressTriggered = false;
             mSoulKeysLayoutPressStartedAtMs = android.os.SystemClock.uptimeMillis();
@@ -264,9 +262,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 .keyReleased();
         SoulKeysModeLine.ComponentId releasedModeLineComponent =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
-        if (releasedModeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
-                || releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE
-                || releasedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+        if (releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE) {
             mSoulKeysLayoutPressReleasedAtMs = android.os.SystemClock.uptimeMillis();
             mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
             mSoulKeysLayoutPressArmed = false;
@@ -392,9 +388,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         SoulKeysModeLine.ComponentId modeLineComponent =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         if (modeLineComponent != null) {
-            if (modeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
-                    || modeLineComponent == SoulKeysModeLine.ComponentId.MODE
-                    || modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+            if (modeLineComponent == SoulKeysModeLine.ComponentId.MODE) {
                 long pressedAt = mSoulKeysLayoutPressStartedAtMs;
                 long completedAt = mSoulKeysLayoutPressReleasedAtMs > 0L
                         ? mSoulKeysLayoutPressReleasedAtMs

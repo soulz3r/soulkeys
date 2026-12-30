@@ -75,9 +75,10 @@ if default_visible_match is None:
 default_visible = set(default_visible_match.group(1).split(","))
 if default_visible.intersection({"brand", "engine", "detail", "modifiers", "custom"}):
     sys.exit("The default statusline must not expose optional developer metadata.")
-if not {"mode", "status", "layout", "prefix", "search", "selection", "suggestions",
-        "position", "language"}.issubset(default_visible):
-    sys.exit("The default must show the physical layout and contextual components only when they have values.")
+if ("layout" in default_visible
+        or not {"mode", "status", "prefix", "search", "selection", "suggestions",
+                "position", "language"}.issubset(default_visible)):
+    sys.exit("The default must keep the redundant layout indicator hidden and retain contextual components.")
 if ('p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets
         or 'case "neovim": case "lualine": return "theme";' not in mode_line_presets):
     sys.exit("Neovim must remain the canonical theme-matched default preset.")
@@ -175,11 +176,8 @@ for marker in (
     "completedAt - pressedAt",
     "modeLineComponentForKeyCode(primaryCode)",
     "pressedModeLineComponent == SoulKeysModeLine.ComponentId.MODE",
-    "pressedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE",
     "releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE",
-    "releasedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE",
     "modeLineComponent == SoulKeysModeLine.ComponentId.MODE",
-    "modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE",
     "toggleSoulKeysKeyboardLayout()",
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",
     "getSoulKeysModeLineSuggestionIndex(x)",
@@ -268,8 +266,9 @@ if ("showComponentSettings" not in mode_line_settings
     sys.exit("Settings must expose component-level tuning, full-row border and right-panel controls.")
 if ("usesLayoutGesture" not in mode_line_actions
         or "Tap: switch layout  ·  Hold: choose editing engine" not in mode_line_settings
-        or "fixed tap/hold gestures" not in mode_line_settings):
-    sys.exit("Settings must explain fixed Mode / Engine / Layout gestures instead of offering ignored actions.")
+        or "Only the far-left Mode glyph switches keyboard layout" not in mode_line_settings
+        or "ids.remove(SoulKeysModeLine.ComponentId.LAYOUT)" not in mode_line_settings):
+    sys.exit("Settings must expose one layout gesture on the far-left Mode glyph, not a duplicate Layout component.")
 if ("!usesLayoutGesture(component)" not in mode_line_actions
         or "normalizeStorage(storedModeLineActions)" not in preferences
         or "legacyDefaultVisibility" not in mode_line_profile_store):

@@ -41,15 +41,14 @@ public final class SoulKeysModeLineActions {
 
     /** Components with tap/hold semantics must never expose a competing generic tap action. */
     public static boolean usesLayoutGesture(SoulKeysModeLine.ComponentId component) {
-        return component == SoulKeysModeLine.ComponentId.MODE
-                || component == SoulKeysModeLine.ComponentId.ENGINE
-                || component == SoulKeysModeLine.ComponentId.LAYOUT;
+        return component == SoulKeysModeLine.ComponentId.MODE;
     }
 
     /** Globe, completion chips and fixed layout gestures own dedicated handlers. */
     public static boolean supportsTapAction(SoulKeysModeLine.ComponentId component) {
         return component != null
                 && !usesLayoutGesture(component)
+                && component != SoulKeysModeLine.ComponentId.LAYOUT
                 && component != SoulKeysModeLine.ComponentId.LANGUAGE
                 && component != SoulKeysModeLine.ComponentId.SUGGESTIONS;
     }

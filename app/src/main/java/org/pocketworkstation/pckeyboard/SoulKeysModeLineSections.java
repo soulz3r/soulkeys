@@ -19,7 +19,6 @@ public final class SoulKeysModeLineSections {
         SoulKeysModeLine.ComponentId.MODE,
         SoulKeysModeLine.ComponentId.STATUS,
         SoulKeysModeLine.ComponentId.ENGINE,
-        SoulKeysModeLine.ComponentId.LAYOUT,
         SoulKeysModeLine.ComponentId.DETAIL,
         SoulKeysModeLine.ComponentId.MODIFIERS,
         SoulKeysModeLine.ComponentId.CUSTOM,
@@ -58,7 +57,8 @@ public final class SoulKeysModeLineSections {
         appendUnique(normalizedRight, right, true, normalizedLeft, normalizedCenter);
 
         for (SoulKeysModeLine.ComponentId id : allComponents()) {
-            if (contains(normalizedLeft, id) || contains(normalizedCenter, id)
+            if (id == SoulKeysModeLine.ComponentId.LAYOUT
+                    || contains(normalizedLeft, id) || contains(normalizedCenter, id)
                     || contains(normalizedRight, id)) {
                 continue;
             }
@@ -251,7 +251,8 @@ public final class SoulKeysModeLineSections {
             List<SoulKeysModeLine.ComponentId> priorTwo) {
         if (source == null) return;
         for (SoulKeysModeLine.ComponentId id : source) {
-            if (id == null || target.contains(id)
+            if (id == null || id == SoulKeysModeLine.ComponentId.LAYOUT
+                    || target.contains(id)
                     || (priorOne != null && priorOne.contains(id))
                     || (priorTwo != null && priorTwo.contains(id))
                     || (!allowLanguage && id == SoulKeysModeLine.ComponentId.LANGUAGE)) {

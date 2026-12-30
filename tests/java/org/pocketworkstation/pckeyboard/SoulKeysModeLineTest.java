@@ -81,14 +81,25 @@ final class SoulKeysModeLineTest {
                 words, config, 360, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry wordButtons =
                 wordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(wordButtons != null && wordButtons.width >= 96,
-                "three word buttons retain a useful minimum touch width in a 360 dp row");
+        check(wordButtons != null && wordButtons.width >= 96 && wordButtons.width <= 144,
+                "three word buttons retain useful, compact touch widths in a 360 dp row");
+        check(!config.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
+                        && !config.withVisibility(
+                                SoulKeysModeLine.ComponentId.LAYOUT, true).isVisible(
+                                        SoulKeysModeLine.ComponentId.LAYOUT),
+                "the redundant layout indicator stays hidden, including after legacy customization");
+        check(words.withConfiguration(config).component(
+                        SoulKeysModeLine.ComponentId.LAYOUT) == null,
+                "the statusline never renders a separate keyboard-layout switcher");
         SoulKeysModeLineLayout.Result wideWordLayout = SoulKeysModeLineLayout.arrange(
                 words, config, 480, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry wideWordButtons =
                 wideWordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(wideWordButtons != null && wideWordButtons.width > wordButtons.width,
-                "ordinary typing suggestions expand across wider keyboards");
+        check(wideWordButtons != null && wideWordButtons.width == wordButtons.width
+                        && wideWordButtons.width <= 144,
+                "suggestion buttons keep a compact maximum width on wider keyboards");
+        check(wordButtons.x + wordButtons.width / 2 == 180,
+                "the three suggestion buttons sit on the true center of the mode-line");
 
         SoulKeysModeLine.Display commands = words
                 .with(SoulKeysModeLine.ComponentId.MODE, "R")
@@ -108,11 +119,16 @@ final class SoulKeysModeLineTest {
                 denseCommandLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(denseButtons != null && denseButtons.width >= 96,
                 "suggestion buttons keep priority over optional center labels in dense layouts");
-        int denseSectionWidth = denseCommandLayout.leftWidth
-                + denseCommandLayout.centerWidth + denseCommandLayout.rightWidth
-                + 2 * denseCommandLayout.gap;
-        check(denseSectionWidth == denseCommandLayout.rowWidth,
-                "left, center and right mode-line sections expand to fill the available row");
+        check(denseCommandLayout.leftWidth <= 126
+                        && denseCommandLayout.rightWidth <= 116,
+                "left and right controls keep compact natural widths instead of stretching");
+        SoulKeysModeLineLayout.Entry densePrefix =
+                denseCommandLayout.find(SoulKeysModeLine.ComponentId.PREFIX);
+        SoulKeysModeLineLayout.Entry denseLanguage =
+                denseCommandLayout.find(SoulKeysModeLine.ComponentId.LANGUAGE);
+        check(densePrefix == null
+                        || densePrefix.x + densePrefix.width <= denseLanguage.x,
+                "the centered suggestion lane never collides with the anchored right panel");
         SoulKeysModeLineLayout.Result wideCommandLayout = SoulKeysModeLineLayout.arrange(
                 commands, config, 640, 1.0f, 100, 4);
         SoulKeysModeLineLayout.Entry wideButtons =
@@ -328,6 +344,7 @@ final class SoulKeysModeLineTest {
         SoulKeysModeLineSections defaults = SoulKeysModeLineSections.defaults();
         check(defaults.left().get(0) == SoulKeysModeLine.ComponentId.MODE
                         && defaults.left().get(1) == SoulKeysModeLine.ComponentId.STATUS
+                        && defaults.regionOf(SoulKeysModeLine.ComponentId.LAYOUT) == null
                         && defaults.center().get(0) == SoulKeysModeLine.ComponentId.PREFIX
                         && defaults.center().get(1) == SoulKeysModeLine.ComponentId.SEARCH
                         && defaults.center().get(2) == SoulKeysModeLine.ComponentId.SELECTION
@@ -655,8 +672,10 @@ final class SoulKeysModeLineTest {
         check(left.x + left.width <= prefix.x
                         && prefix.x + prefix.width <= position.x,
                 "right-panel spacing and inset must not overlap the anchored center lane");
-        check(layout.leftWidth == layout.rightWidth,
-                "the left and right panels use balanced widths around the centered lane");
+        check(layout.leftWidth == 54 && layout.rightWidth == 116,
+                "left and right panels keep their compact natural widths without stretching");
+        check(prefix.x + prefix.width / 2 == layout.startX + layout.rowWidth / 2,
+                "the Center region stays centered between the anchored side panels");
 
         SoulKeysModeLineLayout.Result narrow = SoulKeysModeLineLayout.arrange(
                 display, config, 220, 1.0f, 100, 3, 12, 18);
@@ -712,7 +731,7 @@ final class SoulKeysModeLineTest {
         check(SoulKeysModeLineActions.supportsTapAction(brand)
                         && !SoulKeysModeLineActions.supportsTapAction(
                                 SoulKeysModeLine.ComponentId.MODE)
-                        && !SoulKeysModeLineActions.supportsTapAction(engine)
+                        && SoulKeysModeLineActions.supportsTapAction(engine)
                         && !SoulKeysModeLineActions.supportsTapAction(layout)
                         && !SoulKeysModeLineActions.supportsTapAction(
                                 SoulKeysModeLine.ComponentId.LANGUAGE)
@@ -720,9 +739,9 @@ final class SoulKeysModeLineTest {
                                 SoulKeysModeLine.ComponentId.SUGGESTIONS)
                         && SoulKeysModeLineActions.usesLayoutGesture(
                                 SoulKeysModeLine.ComponentId.MODE)
-                        && SoulKeysModeLineActions.usesLayoutGesture(engine)
-                        && SoulKeysModeLineActions.usesLayoutGesture(layout),
-                "Mode, Engine and Layout share fixed tap/hold gestures without generic action overrides");
+                        && !SoulKeysModeLineActions.usesLayoutGesture(engine)
+                        && !SoulKeysModeLineActions.usesLayoutGesture(layout),
+                "Only the far-left Mode glyph owns fixed layout gestures; other components do not duplicate them");
         check(SoulKeysModeLineActions.defaultFor(brand)
                         == SoulKeysModeLineActions.Action.OPEN_HOME
                         && SoulKeysModeLineActions.defaultFor(engine)

@@ -138,12 +138,10 @@ public final class SoulKeysModeLineLayout {
                     preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(
                     preferredWidth(right.ids, density, rightGap), sideLimit);
-            // Keep equal side lanes so Center remains geometrically centered.
-            // The wider side determines both lanes; shorter controls stretch
-            // into the matching lane instead of leaving a dead gap.
-            int sideLaneBudget = Math.max(leftBudget, rightBudget);
-            allocate(left, sideLaneBudget, density, gap);
-            allocate(right, sideLaneBudget, density, rightGap);
+            // Keep both side groups compact and edge-anchored. The center uses
+            // a symmetric safe lane based on the wider side group.
+            allocate(left, leftBudget, density, gap);
+            allocate(right, rightBudget, density, rightGap);
             int actualSideMaximum = Math.max(left.width, right.width);
             int centerLaneWidth = Math.max(0,
                     rowWidth - rightInset - 2 * (actualSideMaximum + gap));
@@ -303,7 +301,8 @@ public final class SoulKeysModeLineLayout {
         section.width = 0;
         if (count == 0) return;
         int minimumTotal = minimumWidth(section.ids, density, gap);
-        int available = Math.max(minimumTotal, budget);
+        int available = Math.max(minimumTotal,
+                Math.min(budget, preferredWidth(section.ids, density, gap)));
         int extra = Math.max(0, available - minimumTotal);
         int weightTotal = 0;
         int[] minimums = new int[count];

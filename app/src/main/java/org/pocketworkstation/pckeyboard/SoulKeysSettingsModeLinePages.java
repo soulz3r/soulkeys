@@ -22,7 +22,7 @@ final class SoulKeysSettingsModeLinePages {
     void build(LinearLayout root, String page) {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
             host.addPageHeader(root, "Mode line",
-                    "Configure the dedicated seventh row. Layout controls use consistent tap and hold gestures; other components remain customizable.");
+                    "Configure the dedicated seventh row. The far-left Mode glyph switches keyboard layout on tap and opens the editor picker on hold.");
             addLivePreview(root);
             LinearLayout summary = host.section(root, "ACTIVE DESIGN",
                     "The selected preset is the starting point. Every section, component and visual detail remains editable.");
@@ -674,7 +674,7 @@ final class SoulKeysSettingsModeLinePages {
     private void addModeLineComponents(LinearLayout root) {
         SoulKeysModeLineConfig config = currentModeLineConfig();
         LinearLayout sections = host.section(root, "COMPONENT VISIBILITY & ACTIONS",
-                "Enable the information you need. Layout controls keep fixed gestures; other supported components can be assigned custom actions.");
+                "Enable the information you need. Only the far-left Mode glyph switches keyboard layout; other supported components can be assigned custom actions.");
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.LEFT, false, true);
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.CENTER, false, true);
         addModeLineSection(sections, config, SoulKeysModeLineSections.Region.RIGHT, false, true);
@@ -728,7 +728,7 @@ final class SoulKeysSettingsModeLinePages {
         switch (region) {
         case LEFT:
             heading = "LEFT";
-            description = "Mode, physical layout and persistent editor state. Items stay anchored to the left edge.";
+            description = "The far-left Mode glyph owns the layout gesture. Other persistent state stays anchored to the left edge.";
             break;
         case CENTER:
             heading = "CENTER";
@@ -741,7 +741,10 @@ final class SoulKeysSettingsModeLinePages {
             break;
         }
         LinearLayout section = host.section(root, heading, description);
-        java.util.List<SoulKeysModeLine.ComponentId> ids = config.sections().in(region);
+        java.util.ArrayList<SoulKeysModeLine.ComponentId> ids =
+                new java.util.ArrayList<SoulKeysModeLine.ComponentId>(
+                        config.sections().in(region));
+        ids.remove(SoulKeysModeLine.ComponentId.LAYOUT);
         if (ids.isEmpty()) {
             TextView empty = host.text("Empty section · hidden until you add a component.",
                     12, host.mutedColor());
