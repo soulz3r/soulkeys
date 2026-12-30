@@ -123,17 +123,6 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
         }
 
         if (isValidKeyIndex(keyIndex))"""
-    up_replacement = """        if (!mIsRepeatableKey) {
-            detectAndSendKey(keyIndex, x, y, eventTime);
-        }
-        if (mListener instanceof OnRepeatKeyListener) {
-            ((OnRepeatKeyListener) mListener).onKeyReleasePosition(
-                    mPointerId,
-                    isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null
-                            ? mKeys[keyIndex].getPrimaryCode() : -1);
-        }
-
-        if (isValidKeyIndex(keyIndex))"""
     if tracker_text.count(up_anchor) != 1:
         fail("Could not locate PointerTracker release-position callback")
     tracker_text = tracker_text.replace(up_anchor, up_replacement)
