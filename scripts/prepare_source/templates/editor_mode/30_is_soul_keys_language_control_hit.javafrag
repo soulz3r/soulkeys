@@ -124,14 +124,14 @@
         }
     }
 
-    private void acceptSoulKeysNextWordSuggestion(
+    private boolean acceptSoulKeysNextWordSuggestion(
             CharSequence suggestion, CharSequence previousWord) {
         if (suggestion == null || suggestion.length() == 0
-                || TextUtils.isEmpty(previousWord)) return;
+                || TextUtils.isEmpty(previousWord)) return false;
         InputConnection connection = getCurrentInputConnection();
         SoulKeysEditorAdapter editorAdapter = new SoulKeysEditorAdapter(
                 connection, getCurrentInputEditorInfo());
-        if (connection == null || !editorAdapter.mayReadText()) return;
+        if (connection == null || !editorAdapter.mayReadText()) return false;
         boolean batchStarted = false;
         try {
             try {
@@ -140,19 +140,6 @@
                 // Batch grouping is optional; a host may still accept the commit.
             }
             boolean correcting = false;
-            SharedPreferences learningPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-            if (learningPreferences.getBoolean(
-                        SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false)
-                    && mUserBigramDictionary != null
-                    && (mCorrectionMode == Suggest.CORRECTION_FULL
-                            || mCorrectionMode == Suggest.CORRECTION_FULL_BIGRAM)) {
-                try {
-                    mUserBigramDictionary.addBigrams(
-                            previousWord.toString(), suggestion.toString());
-                } catch (RuntimeException ignored) {
-                    // A dictionary learning failure must not block text acceptance.
-                }
-            }
             mJustAccepted = true;
             pickSuggestion(suggestion, correcting);
             TextEntryState.acceptedSuggestion(
@@ -165,8 +152,24 @@
                 TextEntryState.typedCharacter((char) ASCII_SPACE, true);
                 setNextSuggestions();
             }
+            SharedPreferences learningPreferences =
+                    PreferenceManager.getDefaultSharedPreferences(this);
+            if (learningPreferences.getBoolean(
+                        SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false)
+                    && mUserBigramDictionary != null
+                    && (mCorrectionMode == Suggest.CORRECTION_FULL
+                            || mCorrectionMode == Suggest.CORRECTION_FULL_BIGRAM)) {
+                try {
+                    mUserBigramDictionary.addBigrams(
+                            previousWord.toString(), suggestion.toString());
+                } catch (RuntimeException ignored) {
+                    // A dictionary learning failure must not undo accepted text.
+                }
+            }
+            return true;
         } catch (RuntimeException ignored) {
             clearSoulKeysModeLineWordSuggestions();
+            return false;
         } finally {
             if (batchStarted) {
                 try {
@@ -244,8 +247,10 @@
                         || TextUtils.isEmpty(mSoulKeysNextWordContext)
                         || TextUtils.isEmpty(currentContext)
                         || !mSoulKeysNextWordContext.contentEquals(currentContext)) return false;
+                if (!acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)) {
+                    return false;
+                }
                 mSoulKeysSuggestionHistory.remember(suggestions[index]);
-                acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord);
                 return true;
             }
             if (TextUtils.isEmpty(mSoulKeysWordSuggestionPrefix)
