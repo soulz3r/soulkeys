@@ -344,6 +344,7 @@ suggestion_mode_line_template = source(
     "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
 )
 suggestion_engine = source("scripts/prepare_source/suggestion_engine.py")
+suggestion_presentation = source("scripts/prepare_source/suggestion_presentation.py")
 for marker in (
     "SLOT_COUNT = 3",
     "public static String encode(String[] values)",
@@ -404,24 +405,24 @@ for marker in (
     "isSoulKeysModeLineSuggestionsEnabled()",
     "super.setCandidatesViewShown(false);",
     "if (mCandidateViewContainer == null) onCreateCandidatesView();",
+    "finish_candidates_anchor =",
+    "if (!isSoulKeysModeLineSuggestionsEnabled()",
+    "suggestion_preference_anchor =",
+    "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
+    "setCandidatesViewShown(isPredictionOn());",
+    "updateSoulKeysModeLine();",
 ):
-    if marker not in editor_mode_pipeline:
-        sys.exit("Mode-line suggestions must suppress the duplicate upstream candidate strip: " + marker)
-candidate_strip_start = editor_mode_pipeline.find("candidate_strip_anchor =")
-candidate_strip_end = editor_mode_pipeline.find("finish_candidates_anchor =", candidate_strip_start)
-candidate_strip_hook = editor_mode_pipeline[candidate_strip_start:candidate_strip_end]
+    if marker not in suggestion_presentation:
+        sys.exit("Mode-line suggestion visibility integration is incomplete: " + marker)
+candidate_strip_start = suggestion_presentation.find("candidate_strip_anchor =")
+candidate_strip_end = suggestion_presentation.find("finish_candidates_anchor =", candidate_strip_start)
+candidate_strip_hook = suggestion_presentation[candidate_strip_start:candidate_strip_end]
 if candidate_strip_start < 0 or candidate_strip_end <= candidate_strip_start:
     sys.exit("Candidate-strip visibility and candidate-store lifecycle hooks are incomplete.")
 if "removeCandidateViewContainer()" in candidate_strip_hook:
     sys.exit("Candidate-strip suppression must preserve the upstream CandidateView data store.")
 if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_mode_line_template:
     sys.exit("Candidate-strip visibility must be controlled by the mode-line suggestion setting.")
-for marker in (
-    "finish_candidates_anchor =",
-    "if (!isSoulKeysModeLineSuggestionsEnabled()",
-):
-    if marker not in editor_mode_pipeline:
-        sys.exit("The upstream candidate data store must survive candidate-strip hiding: " + marker)
 for marker in (
     "suggestion_preference_anchor =",
     "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
