@@ -31,7 +31,10 @@ final class SoulKeysModeLineProfileMigration {
                 ? storedLanguageStyle : "globe-code";
         int nextVersion = storedVersion;
         if (storedVersion < currentVersion) {
-            if (!(("," + nextVisible + ",").contains(",position,"))) {
+            // The position component was introduced in profile schema 5. Later
+            // cursor-format migrations must not rewrite a user's visibility choices.
+            if (storedVersion < 5
+                    && !(("," + nextVisible + ",").contains(",position,"))) {
                 nextVisible = nextVisible.isEmpty()
                         ? "position" : nextVisible + ",position";
             }
