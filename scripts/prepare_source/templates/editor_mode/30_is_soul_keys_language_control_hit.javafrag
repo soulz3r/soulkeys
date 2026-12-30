@@ -48,7 +48,7 @@
         String source = preferences.getString(
                 SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
         if (enabled && !"commands".equals(source) && !mCompletionOn
-                && mSuggest != null && isPredictionWanted() && !mPasswordText) {
+                && mSuggest != null && isPredictionOn() && !mPasswordText) {
             SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
                     getCurrentInputConnection(), getCurrentInputEditorInfo());
             if (!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()) {
@@ -85,14 +85,14 @@
                                 capitalizeNextWord = editorInfo != null
                                         && getCursorCapsMode(
                                                 getCurrentInputConnection(), editorInfo) != 0;
-                            } catch (RuntimeException ignored) {
+                            } catch (RuntimeException | AbstractMethodError ignored) {
                                 // A host editor may not expose cursor capitalization safely.
                             }
                             mSoulKeysSuggestionHistory.remember(previousWord);
                             java.util.List<CharSequence> nextWords;
                             try {
                                 nextWords = mSuggest.getNextWordSuggestions(previousWord, 2);
-                            } catch (RuntimeException ignored) {
+                            } catch (RuntimeException | AbstractMethodError ignored) {
                                 nextWords = java.util.Collections.emptyList();
                             }
                             int slot = SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
@@ -138,7 +138,7 @@
         try {
             try {
                 batchStarted = connection.beginBatchEdit();
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | AbstractMethodError ignored) {
                 // Batch grouping is optional; a host may still accept the commit.
             }
             boolean correcting = false;
@@ -164,19 +164,19 @@
                 try {
                     mUserBigramDictionary.addBigrams(
                             previousWord.toString(), suggestion.toString());
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException | AbstractMethodError ignored) {
                     // A dictionary learning failure must not undo accepted text.
                 }
             }
             return true;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             clearSoulKeysModeLineWordSuggestions();
             return false;
         } finally {
             if (batchStarted) {
                 try {
                     connection.endBatchEdit();
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException | AbstractMethodError ignored) {
                     // The host owns this connection and may discard it mid-transaction.
                 }
             }
@@ -230,7 +230,7 @@
     private boolean executeSoulKeysModeLineSuggestion(int index) {
         try {
             return executeSoulKeysModeLineSuggestionInternal(index);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             clearSoulKeysModeLineWordSuggestions();
             syncSoulKeysModifiers();
             return false;
@@ -309,7 +309,7 @@
                         android.view.ViewConfiguration.getDoubleTapTimeout());
             }
             handled = handleSoulKeysEditorCommand(keyCode, keyName);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             handled = false;
         } finally {
             try {
@@ -324,7 +324,7 @@
                             android.os.SystemClock.uptimeMillis(),
                             android.view.ViewConfiguration.getDoubleTapTimeout());
                 }
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | AbstractMethodError ignored) {
                 // A detached input view must not leave command dispatch half-finished.
             }
             mSoulKeysInputController.consumeLatchedModifiers();
