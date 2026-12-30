@@ -954,7 +954,7 @@ final class SoulKeysModeLineTest {
     }
 
     private static void testContextAndPrivacy() {
-        String wordSeparators = " \\t\\n,";
+        String wordSeparators = " ,";
         String sentenceSeparators = ".!?";
         check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
                         "hello ", wordSeparators, sentenceSeparators))
