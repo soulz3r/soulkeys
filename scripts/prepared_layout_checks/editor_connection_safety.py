@@ -2,6 +2,7 @@
 
 from .common import *
 
+
 adapter_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
 adapter = adapter_path.read_text(encoding="utf-8")
 for method in (
