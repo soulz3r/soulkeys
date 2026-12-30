@@ -78,31 +78,36 @@ final class SoulKeysModeLineTest {
                         && !SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 3),
                 "only populated valid suggestion slots can be selected");
         String[] oneVisible = {"", "middle", ""};
-        check(SoulKeysModeLineSuggestionSlots.slotWidth(
-                        panelWidth, panelGap, oneVisible) == panelWidth
-                        && SoulKeysModeLineSuggestionSlots.slotLeft(
-                                panelLeft, panelWidth, panelGap, oneVisible, 1) == panelLeft
+        float fixedOneWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
+                panelWidth, panelGap, oneVisible);
+        float fixedMiddleLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
+                panelLeft, panelWidth, panelGap, oneVisible, 1);
+        check(Math.abs(fixedOneWidth - innerWidth) < 0.001f
+                        && Math.abs(fixedMiddleLeft - secondLeft) < 0.001f
                         && SoulKeysModeLineSuggestionSlots.hitIndex(
-                                panelLeft + panelWidth * 0.5f, panelLeft,
+                                fixedMiddleLeft + fixedOneWidth * 0.5f, panelLeft,
                                 panelWidth, panelGap, oneVisible) == 1
                         && SoulKeysModeLineSuggestionSlots.hitIndex(
-                                panelLeft + 1.0f, panelLeft,
-                                panelWidth, panelGap, oneVisible) == 1,
-                "a single populated logical slot expands to the panel width and preserves its index");
-        String[] twoVisible = {"history", "", "similar"};
-        float twoWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
-                panelWidth, panelGap, twoVisible);
-        float thirdVisibleLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
-                panelLeft, panelWidth, panelGap, twoVisible, 2);
-        check(Math.abs(twoWidth - (panelWidth - panelGap) / 2.0f) < 0.001f
-                        && Math.abs(thirdVisibleLeft - (panelLeft + twoWidth + panelGap)) < 0.001f
+                                firstLeft + innerWidth * 0.5f, panelLeft,
+                                panelWidth, panelGap, oneVisible) == -1
                         && SoulKeysModeLineSuggestionSlots.hitIndex(
-                                thirdVisibleLeft + twoWidth * 0.5f, panelLeft,
+                                thirdLeft + innerWidth * 0.5f, panelLeft,
+                                panelWidth, panelGap, oneVisible) == -1,
+                "one populated slot keeps its fixed center position and empty slots stay inactive");
+        String[] twoVisible = {"history", "", "similar"};
+        float fixedTwoWidth = SoulKeysModeLineSuggestionSlots.slotWidth(
+                panelWidth, panelGap, twoVisible);
+        float fixedThirdLeft = SoulKeysModeLineSuggestionSlots.slotLeft(
+                panelLeft, panelWidth, panelGap, twoVisible, 2);
+        check(Math.abs(fixedTwoWidth - innerWidth) < 0.001f
+                        && Math.abs(fixedThirdLeft - thirdLeft) < 0.001f
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(
+                                fixedThirdLeft + fixedTwoWidth * 0.5f, panelLeft,
                                 panelWidth, panelGap, twoVisible) == 2
                         && SoulKeysModeLineSuggestionSlots.hitIndex(
-                                panelLeft + twoWidth + panelGap * 0.5f, panelLeft,
+                                secondLeft + innerWidth * 0.5f, panelLeft,
                                 panelWidth, panelGap, twoVisible) == -1,
-                "two populated slots expand evenly while preserving their logical indices and gap");
+                "two populated slots retain fixed equal geometry and the empty center stays inactive");
         check(!SoulKeysModeLineSuggestionSlots.hasAny(
                         SoulKeysModeLineSuggestionSlots.encode(new String[] {"", "", ""}))
                         && SoulKeysModeLineSuggestionSlots.hasAny(encoded),
