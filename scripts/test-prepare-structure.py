@@ -110,8 +110,8 @@ if line_count(ROOT / "scripts/soulkeys_motion.py") > 320:
 if not TEMPLATE_DIR.is_dir():
     fail("the ordered editor-mode Java template directory is missing")
 fragments = sorted(TEMPLATE_DIR.glob("*.javafrag"))
-if len(fragments) != 44:
-    fail(f"expected 44 ordered Java fragments, found {len(fragments)}")
+if len(fragments) != 45:
+    fail(f"expected 45 ordered Java fragments, found {len(fragments)}")
 fragment_names = {path.name for path in fragments}
 for number in range(1, 36):
     prefix = f"{number:02d}_"
