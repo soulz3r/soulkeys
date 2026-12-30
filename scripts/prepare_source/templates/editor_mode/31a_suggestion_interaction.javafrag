@@ -1,0 +1,140 @@
+    private String soulKeysModeLineAccessibilityHint(
+            SoulKeysModeLine.ComponentId component,
+            android.content.SharedPreferences preferences) {
+        if (component == SoulKeysModeLine.ComponentId.LANGUAGE) {
+            return "Tap to open SoulKeys mode-line settings. Hold to open Android keyboard picker.";
+        }
+        if (component == SoulKeysModeLine.ComponentId.LAYOUT
+                || component == SoulKeysModeLine.ComponentId.MODE
+                || component == SoulKeysModeLine.ComponentId.ENGINE) {
+            return "Tap to switch keyboard layout (Standard / Terminal). Hold to choose the editing engine.";
+        }
+        if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            String source = preferences.getString(
+                    SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
+            String[] values = soulKeysModeLineSuggestions();
+            String left = SoulKeysModeLineSuggestionSlots.isPopulated(values, 0)
+                    ? values[0] : "empty";
+            String middle = SoulKeysModeLineSuggestionSlots.isPopulated(values, 1)
+                    ? values[1] : "empty";
+            String right = SoulKeysModeLineSuggestionSlots.isPopulated(values, 2)
+                    ? values[2] : "empty";
+            if ("commands".equals(source)
+                    || (!"words".equals(source)
+                            && soulKeysModeLineCommandSuggestions().length > 0)) {
+                if (middle.equals("empty") && right.equals("empty")) {
+                    return "Command hints. No editor command is pending.";
+                }
+                return "Command hints. Left: " + left + ". Middle: " + middle
+                        + ". Right: " + right
+                        + ". Populated buttons run editor commands.";
+            }
+            return "Word suggestions. History: " + left + ". Main: " + middle
+                    + ". Similar: " + right
+                    + ". Populated buttons insert text.";
+        }
+        SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
+                preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
+        return action.label;
+    }
+
+    private SoulKeysModeLine.Display getSoulKeysModeLineSuggestionDisplay() {
+        if (mKeyboardSwitcher == null) return null;
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null || view.getKeyboard() == null) return null;
+        for (Keyboard.Key key : view.getKeyboard().getKeys()) {
+            if (key.soulKeysModeLineComponentId == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    && key.soulKeysModeLineDisplay != null) {
+                return key.soulKeysModeLineDisplay;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void onKeyPressPosition(int pointerId, int primaryCode, int x, int y) {
+        try {
+        SoulKeysModeLine.ComponentId component =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        int pressedIndex = component == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                ? getSoulKeysModeLineSuggestionIndex(x) : -1;
+        SoulKeysModeLine.Display displaySnapshot =
+                component == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        ? getSoulKeysModeLineSuggestionDisplay() : null;
+        setSoulKeysModeLinePressedSuggestion(pointerId, pressedIndex, displaySnapshot);
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion press tracking failed", failure);
+        }
+    }
+
+    @Override
+    public void onKeyReleaseSnapshot(int pointerId, int primaryCode) {
+        try {
+        SoulKeysModeLine.ComponentId component =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            mSoulKeysPendingSuggestionReleaseDisplay =
+                    mSoulKeysSuggestionPresses.displayForPointer(pointerId);
+            mSoulKeysPendingSuggestionReleaseSlot =
+                    mSoulKeysSuggestionPresses.slotForPointer(pointerId);
+        } else {
+            mSoulKeysPendingSuggestionReleaseDisplay = null;
+            mSoulKeysPendingSuggestionReleaseSlot = -1;
+        }
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion release snapshot failed", failure);
+            mSoulKeysPendingSuggestionReleaseDisplay = null;
+            mSoulKeysPendingSuggestionReleaseSlot = -1;
+        }
+    }
+
+    @Override
+    public void onKeyReleasePosition(int pointerId, int primaryCode) {
+        try {
+        int nextMask = mSoulKeysSuggestionPresses.release(pointerId);
+        if (nextMask == mSoulKeysPressedSuggestionMask) return;
+        mSoulKeysPressedSuggestionMask = nextMask;
+        invalidateSoulKeysModeLineSuggestionPresses();
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion release tracking failed", failure);
+        }
+    }
+
+    private void setSoulKeysModeLinePressedSuggestion(
+            int pointerId, int pressedIndex, SoulKeysModeLine.Display displaySnapshot) {
+        int nextMask = mSoulKeysSuggestionPresses.update(
+                pointerId, pressedIndex, displaySnapshot);
+        if (nextMask == mSoulKeysPressedSuggestionMask) return;
+        mSoulKeysPressedSuggestionMask = nextMask;
+        invalidateSoulKeysModeLineSuggestionPresses();
+    }
+
+    private void clearSoulKeysModeLineSuggestionPresses() {
+        int nextMask = mSoulKeysSuggestionPresses.clear();
+        mSoulKeysPendingSuggestionReleaseDisplay = null;
+        mSoulKeysPendingSuggestionReleaseSlot = -1;
+        if (nextMask == mSoulKeysPressedSuggestionMask) return;
+        mSoulKeysPressedSuggestionMask = nextMask;
+        invalidateSoulKeysModeLineSuggestionPresses();
+    }
+
+    private void invalidateSoulKeysModeLineSuggestionPresses() {
+        try {
+        if (mKeyboardSwitcher == null) return;
+        LatinKeyboardView view = mKeyboardSwitcher.getInputView();
+        if (view == null || view.getKeyboard() == null) return;
+        for (Keyboard.Key key : view.getKeyboard().getKeys()) {
+            if (key.soulKeysModeLineComponentId
+                    != SoulKeysModeLine.ComponentId.SUGGESTIONS
+                    || key.width <= 0 || key.height <= 0) continue;
+            key.soulKeysModeLinePressedSuggestionMask = mSoulKeysPressedSuggestionMask;
+            key.soulKeysModeLineAcceptedSuggestionIndex =
+                    mSoulKeysAcceptedSuggestionIndex;
+            key.soulKeysModeLineSuggestionAcceptProgress =
+                    mSoulKeysSuggestionAcceptProgress;
+            view.invalidateKey(key);
+        }
+        } catch (RuntimeException failure) {
+            android.util.Log.e("SoulKeys", "Suggestion press invalidation failed", failure);
+        }
+    }
