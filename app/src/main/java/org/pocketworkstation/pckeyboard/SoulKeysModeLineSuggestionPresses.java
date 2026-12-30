@@ -57,17 +57,6 @@ final class SoulKeysModeLineSuggestionPresses {
         return mask();
     }
 
-    /** Press-time display identity retained until the pointer's key action completes. */
-    SoulKeysModeLine.Display displayForPointer(int pointerId) {
-        return pointerDisplays.get(pointerId);
-    }
-
-    /** Current logical slot for the pointer, or -1 when outside populated buttons. */
-    int slotForPointer(int pointerId) {
-        Integer slot = pointerSlots.get(pointerId);
-        return slot == null ? -1 : slot;
-    }
-
     /** Releases every tracked pointer during input-session or view cleanup. */
     int clear() {
         pointerSlots.clear();
