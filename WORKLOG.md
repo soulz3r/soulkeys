@@ -1,5 +1,15 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Final Source/JVM and APK gate passed
+
+- Final code head: `34550e4edb15d65363f0bafb79d845cfe8947585` on `0.0.9-suggestions`. VERSION `0.0.9`, Android versionCode `9000`.
+- GitHub Actions Source and JVM validation: PASS, run [52752926095](https://github.com/soulz3r/soulkeys/actions/runs/52752926095). Passed branch/version, shell syntax, Python compilation, source-preparation structure, host-JVM regression tests, pinned upstream fetch, disposable source preparation, prepared-source integration, Android SDK setup, debug APK build, APK identity/signature/alignment verification, checksum generation and artifact upload.
+- APK identity: `com.soulz3r.soulkeys`, versionName `0.0.9`, versionCode `9000`. APK SHA-256: `20a629e4c6d37b16387a2f54911f15d15dbabb60f2b40713b30a08fc3ae46ab3`.
+- Installable debug artifact: [Actions artifact 18241762069](https://github.com/soulz3r/soulkeys/actions/runs/52752926095/artifacts/18241762069), containing `soulkeys-0.0.9.apk` and `SHA256SUMS`; expires 2027-01-13.
+- Appearance audit remains at 160 lines, does not call `removeAllViews()`, and only requires visible title + controls. Direct editor builders are routed through `SettingsActivity.renderPage`; no duplicate Key classes / Individual keys page-builder calls remain in `SoulKeysSettingsAppearancePages`.
+- No FreeBSD `bash scripts/test-local.sh` run was possible from this environment. No physical Realme C71 install, UI, TalkBack, or orientation/device acceptance was performed. Use the device checklist below before treating this as accepted.
+- No merge, tag or release was created. `main` and plain `0.0.9` remain unchanged at `5fd2d81f2567bb8123345aa227aa77e23124bb39`.
+
 ## 2026-12-30 — Scope the duplicate-route check to editor builders
 
 - Narrowed the Appearance validator so it rejects only duplicate calls to `buildKeyClassEditor(root)` or `buildIndividualKeyEditor(root)` from `SoulKeysSettingsAppearancePages`.
