@@ -133,8 +133,8 @@ final class SoulKeysModeLineTest {
         }
         check(suggestionPanelCount == 1,
                 "the keyboard creates one Suggestions panel containing three inner buttons");
-        check(wordButtons.x + wordButtons.width / 2 == 180,
-                "the three suggestion buttons sit on the true center of the mode-line");
+        check(wordButtons.x == wordLayout.startX + wordLayout.leftWidth + wordLayout.gap,
+                "the full-width suggestion panel begins after the anchored left group");
 
         SoulKeysModeLine.Display commands = words
                 .with(SoulKeysModeLine.ComponentId.MODE, "R")
