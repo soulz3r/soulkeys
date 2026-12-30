@@ -9,6 +9,7 @@ final class SoulKeysModeLineTest {
 
     static void run() {
         testStableComponentContract();
+        testSuggestionSlots();
         testImmutableSnapshots();
         testContextAndPrivacy();
         testUserConfiguration();
@@ -20,6 +21,31 @@ final class SoulKeysModeLineTest {
         testDefaultBorderConfiguration();
         testIndividualComponentKeycodes();
         testActionRegistry();
+    }
+
+    private static void testSuggestionSlots() {
+        String[] values = {"alpha", "", "gamma"};
+        String encoded = SoulKeysModeLineSuggestionSlots.encode(values);
+        String[] decoded = SoulKeysModeLineSuggestionSlots.decode(encoded);
+        check(decoded.length == 3 && "alpha".equals(decoded[0])
+                        && decoded[1].isEmpty() && "gamma".equals(decoded[2]),
+                "suggestion slots preserve three positions and empty candidates");
+        check(encoded.chars().filter(value ->
+                        value == SoulKeysModeLineSuggestionSlots.SEPARATOR).count() == 2,
+                "suggestion encoding always has exactly three slots");
+        check(SoulKeysModeLineSuggestionSlots.hitIndex(12.0f, 10.0f, 100.0f, 4.0f) == 0
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(55.0f, 10.0f, 100.0f, 4.0f) == 1
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(90.0f, 10.0f, 100.0f, 4.0f) == 2,
+                "three equal suggestion buttons map to their exact touch slots");
+        check(SoulKeysModeLineSuggestionSlots.hitIndex(42.0f, 10.0f, 100.0f, 4.0f) == -1
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(110.0f, 10.0f, 100.0f, 4.0f) == -1
+                        && SoulKeysModeLineSuggestionSlots.hitIndex(5.0f, 10.0f, 100.0f, 4.0f) == -1,
+                "suggestion gaps and out-of-bounds touches never select a candidate");
+        check(SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 0)
+                        && !SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 1)
+                        && SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 2)
+                        && !SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 3),
+                "only populated valid suggestion slots can be selected");
     }
 
     private static void testStableComponentContract() {
