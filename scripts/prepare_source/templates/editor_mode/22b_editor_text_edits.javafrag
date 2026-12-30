@@ -1,6 +1,8 @@
     private Boolean handleSoulKeysEditorTextCommand(
             InputConnection ic, String command, int argument, boolean hasNumericArgument,
             boolean textRestricted, String before, String after) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         if ("delete-char".equals(command)) {
             if (textRestricted) {
                 moveSoulKeysCursor(argument < 0
@@ -60,7 +62,7 @@
         }
         if ("yank".equals(command)) {
             if (!mSoulKeysKillBuffer.isEmpty()) {
-                ic.commitText(mSoulKeysKillBuffer, 1);
+                adapter.commitText(mSoulKeysKillBuffer, 1);
                 mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
                 mSoulKeysCanRotateYank = true;
             }
@@ -82,8 +84,8 @@
                             if (!replacement.equals(mSoulKeysKillBuffer)) {
                                 mSoulKeysKillRingIndex = ringCandidate;
                                 mSoulKeysKillBuffer = replacement;
-                                ic.deleteSurroundingText(mSoulKeysLastYankLength, 0);
-                                ic.commitText(mSoulKeysKillBuffer, 1);
+                                adapter.deleteSurroundingText(mSoulKeysLastYankLength, 0);
+                                adapter.commitText(mSoulKeysKillBuffer, 1);
                                 mSoulKeysLastYankLength = mSoulKeysKillBuffer.length();
                                 break;
                             }
