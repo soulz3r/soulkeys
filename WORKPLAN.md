@@ -148,11 +148,11 @@ A customization is complete only when its value is normalized, displayed correct
 
 ## Execution rules
 
-- Work on `0.0.8.9` only unless the user explicitly authorizes another branch.
-- Do not wait for GitHub Actions before continuing independent work.
-- Use the local PC build/test workflow and the user's physical phone for device acceptance.
-- Do not build or provide APKs unless explicitly requested.
+- Work only on `0.0.9-suggestions` for the active 0.0.9 development task. Keep `main` and the original `0.0.9` ref untouched.
+- Do not wait for GitHub Actions before continuing independent work; inspect completed runs as one verification source.
+- Use `bash scripts/test-local.sh` on the user's FreeBSD PC and manual physical-device scenarios for acceptance.
+- CI debug APKs are validation artifacts only. Do not tag, publish, merge, or distribute a release without explicit user approval.
 - Do not claim tests, builds, CI or device checks passed unless actually performed.
 - Keep each task's implementation, tests, docs, settings and persistence connected.
 - Checkpoint after meaningful changes in `WORKLOG.md` and `.work/state.json`.
-- The requested 12-hour target cannot override platform session limits or guarantee an uninterrupted background loop.
+- The public version ceiling remains `0.1.0`; do not create a public version beyond it.
