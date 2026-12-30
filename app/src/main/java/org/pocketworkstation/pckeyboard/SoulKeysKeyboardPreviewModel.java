@@ -123,7 +123,7 @@ final class SoulKeysKeyboardPreviewModel {
                 .with(SoulKeysModeLine.ComponentId.LANGUAGE, "EN")
                 .with(SoulKeysModeLine.ComponentId.CUSTOM,
                         preferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""))
-                .withConfiguration(SoulKeysModeLinePreferenceReader.fromPreferences(preferences));
+                .withConfiguration(SoulKeysModeLinePreferenceReader.readStoredPreferences(preferences));
         keyboard.applySoulKeysModeLineLayout(display, preferences);
         for (Keyboard.Key key : keyboard.getKeys()) {
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
