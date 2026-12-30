@@ -528,19 +528,25 @@ final class SoulKeysSettingsModeLinePages {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(host.dp(12), host.dp(4), host.dp(12), host.dp(4));
 
-        TextView labelTitle = host.text("LABEL OVERRIDE", 10, host.mutedColor());
-        labelTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-        content.addView(labelTitle, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(28)));
-        EditText label = new EditText(host);
-        label.setSingleLine(true);
-        label.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
-        label.setTextSize(host.sp(14));
-        label.setTextColor(host.textColor());
-        label.setHint("Automatic live value");
-        label.setText(host.prefs.getString(labelKey, ""));
-        content.addView(label, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        final EditText label = new EditText(host);
+        if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            content.addView(host.text(
+                    "Suggestion labels are dynamic candidates and cannot be replaced with static text.",
+                    12, host.mutedColor()));
+        } else {
+            TextView labelTitle = host.text("LABEL OVERRIDE", 10, host.mutedColor());
+            labelTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+            content.addView(labelTitle, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(28)));
+            label.setSingleLine(true);
+            label.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
+            label.setTextSize(host.sp(14));
+            label.setTextColor(host.textColor());
+            label.setHint("Automatic live value");
+            label.setText(host.prefs.getString(labelKey, ""));
+            content.addView(label, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        }
 
         addComponentStepper(content, "Text size", scaleKey, 75, 140, 5, 100, "%");
         addComponentStepper(content, "Horizontal inset", paddingKey, 0, 12, 1, 0, " dp");
@@ -554,7 +560,9 @@ final class SoulKeysSettingsModeLinePages {
         new AlertDialog.Builder(host)
                 .setTitle(modeLineComponentLabel(component))
                 .setView(content)
-                .setPositiveButton("Save label", (dialog, which) -> {
+                .setPositiveButton(
+                        component == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                                ? "Save styling" : "Save label", (dialog, which) -> {
                     host.prefs.edit().putString(labelKey,
                             label.getText().toString().trim()).apply();
                     saveAndRender();
