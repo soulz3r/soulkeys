@@ -8,7 +8,7 @@ Read `AGENTS.md`, `WORKPLAN.md`, `WORKLOG.md`, `.work/state.json`, and this file
 
 The mode-line design is intentionally unchanged. Its existing center `SUGGESTIONS` component displays exactly three equal, independently tappable slots. Contextual source mode prefers pending editor-command hints, otherwise word or next-word predictions. Words-only and Commands-only modes are also available.
 
-The implementation reuses the pinned Hacker's Keyboard `Suggest` engine, adds a small next-word Bigram API preparation module, and includes privacy gates, stale-snapshot validation, source-specific acceptance, custom button rendering shared by the live keyboard and Settings preview, source/style settings, profile/backup persistence and mode-line reset that preserves saved profiles.
+The implementation reuses the pinned Hacker's Keyboard `Suggest` engine, adds a small next-word Bigram API preparation module, and includes privacy gates, stale-snapshot validation, source-specific acceptance, fixed three-slot rendering with visible inactive placeholders, custom button rendering shared by the live keyboard and Settings preview, source/style settings, profile/backup persistence and mode-line reset that preserves saved profiles. Active editor command templates route host text reads and mutations through guarded `SoulKeysEditorAdapter` methods. Live mode-line refresh, keyboard geometry and preview use pure preference reads so migration/profile writes stay out of drawing/input hot paths. Saved-profile migration preserves explicit cursor/language settings and supplies missing defaults only.
 
 Important new modules:
 - `app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionSlots.java`
@@ -20,11 +20,11 @@ Important new modules:
 
 ## Next actions
 
-1. Inspect the newest `Source and JVM validation` workflow run for the current `0.0.9-suggestions` head. Earlier runs caught and prompted fixes for the 500-line prepared-layout limit and 420-line Settings controls limit; do not assume the latest run passes.
-2. If source validation passes, verify host-JVM tests, upstream source preparation, prepared-layout checks, Android debug APK compile and APK verification in that same run.
-3. The user must then run `bash scripts/test-local.sh` on their FreeBSD machine. This is the canonical local gate and builds `build/soulkeys-0.0.9.apk` only after the tests.
-4. The user must install the APK on the physical Android device and test word candidates, next-word candidates/casing/bigram learning, pending command hints, stale candidate taps, password/private/terminal suppression, customization, profile switching and backup/restore.
-5. Record exact outcomes in `WORKLOG.md`, `.work/state.json` and `WORKPLAN.md`. Do not claim 0.0.9 complete until local and physical-device gates pass.
+1. The latest Source/JVM validation passed at code commit `d72fc56c3847888ccb236446251be2ac08cbec3e` (run `52770752711`), including host-JVM tests, prepared-source integration, Android debug APK build and APK verification. Re-run this gate after any further source change.
+2. The user must run `bash scripts/test-local.sh` on their FreeBSD machine. This is the canonical local gate and builds `build/soulkeys-0.0.9.apk` only after the tests.
+3. Install that exact local APK on the physical Android device and test word candidates, next-word candidates/casing/bigram learning, sentence boundaries, pending command hints, stale candidate taps, password/private/terminal suppression, fixed inactive empty slots, customization, profile switching and backup/restore.
+4. Also test portrait/landscape, rapid press/release/cancel, keyboard switching, TalkBack, narrow widths and high display/font scaling.
+5. Record exact local/device outcomes in `WORKLOG.md`, `.work/state.json` and `WORKPLAN.md`. Do not tag or publish until local and physical-device gates pass.
 
 ## Boundaries
 
