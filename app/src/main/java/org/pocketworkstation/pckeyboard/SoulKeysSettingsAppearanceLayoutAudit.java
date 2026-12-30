@@ -11,7 +11,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
-
 /** Verifies editor controls while treating keyboard and keypress previews as optional. */
 final class SoulKeysSettingsAppearanceLayoutAudit {
     private final SoulKeysSettingsActivity host;

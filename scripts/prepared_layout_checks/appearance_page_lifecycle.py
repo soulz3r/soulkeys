@@ -188,7 +188,7 @@ for marker in (
         "boolean isAppearanceEditorPage(String page)",
         "private void collectAppearanceEditorLayout(",
         "void auditAppearanceEditorLayout(",
-        "Appearance editor layout OK page=",
+        "Appearance editor controls OK page=",
         "Appearance editor layout incomplete page="):
     if marker not in appearance_audit_source:
         sys.exit("Appearance editor layout audit is missing: " + marker)

@@ -23,6 +23,27 @@ presets = (
 suggestion_presentation = (
     base / "scripts/prepare_source/suggestion_presentation.py"
 ).read_text(encoding="utf-8")
+suggestion_engine = (
+    base / "scripts/prepare_source/suggestion_engine.py"
+).read_text(encoding="utf-8")
+suggestion_tests = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
+).read_text(encoding="utf-8")
+
+if "mContactsDictionary" in suggestion_engine:
+    sys.exit("Next-word suggestions must not query contacts-derived candidates.")
+for marker in (
+        "Contacts-derived candidates are intentionally excluded from this path.",
+        "mUserBigramDictionary.getBigrams(",
+        "mMainDict.getBigrams("):
+    if marker not in suggestion_engine:
+        sys.exit("Next-word suggestions must use the privacy-safe dictionary and bigram path: " + marker)
+for marker in (
+        '"hello. world "',
+        '"hello. second "',
+        "next-word context survives sentence punctuation"):
+    if marker not in suggestion_tests:
+        sys.exit("Next-word sentence-boundary behavior is missing a regression test: " + marker)
 
 suggestion_renderer = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionRenderer.java"
@@ -36,6 +57,11 @@ suggestion_mode_line = (
 mode_line_layout = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineLayout.java"
 ).read_text(encoding="utf-8")
+for marker in (
+        "leftMinimum - rightMinimum - leftCenterGap - rightCenterGap",
+        "case LANGUAGE: return 44;"):
+    if marker not in mode_line_layout:
+        sys.exit("Narrow Suggestions and globe hit-target geometry is incomplete: " + marker)
 
 for marker in (
         "SoulKeysModeLineSuggestionSlots.slotWidth(",

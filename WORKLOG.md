@@ -1,5 +1,27 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Narrow layout, acceptance feedback and validation follow-up
+
+- Branch: `0.0.9-suggestions`; starting head: `3e0be43751f1548210c5faad5408f9bf92b27cac`. VERSION remains `0.0.9`; Android versionCode remains `9000`.
+- Kept the Appearance audit within the 160-line source-module cap and aligned the prepared-source assertion with its `Appearance editor controls OK` diagnostic. The audit requires the page title and at least one visible control, not preview dimensions.
+- Fixed suggestion layout budgeting to measure the actual left/right side groups when the center contains Suggestions. The old symmetric reservation could suppress a 96 dp panel despite the real lane fitting it. The globe now reserves a 44 dp minimum/preferred hit width; the Suggestions strip collapses when its 96 dp panel no longer fits.
+- Added JVM regressions for a narrow asymmetric layout that still fits the strip and for deterministic collapse while retaining a tappable globe. Added privacy/source checks for contacts exclusion and sentence-boundary regression coverage.
+- Completed the existing 150 ms accepted-slot feedback path: candidate acceptance starts a short inset/opacity animation, the live renderer receives per-frame progress, and input-session cleanup cancels/resets it. Settings preview remains static.
+- TalkBack virtual buttons for populated suggestion slots were added at the preceding head `caea8e0`; their separate virtual nodes and word/command descriptions are retained. This has source-level checks, not physical TalkBack verification.
+- Remaining deferred polish: broader low-contrast shape/style combinations and a more capable prediction-ranking model. Current ranking remains the pinned dictionary/bigram search with frequency, length and lexical ordering. Contacts remain excluded; personal dictionary/bigram learning remains opt-in.
+- The previous Source/JVM run on `3e0be43` failed because the audit file was 161 lines against a 160-line cap. This commit corrects that one-line excess and the test's expected audit log marker; rerun validation on this commit.
+- Not performed: no FreeBSD `bash scripts/test-local.sh` run and no physical-device acceptance on the Realme C71. See the device checklist below; do not treat CI as device acceptance.
+
+### Remaining device acceptance checklist
+
+- Open Key classes and Individual keys; verify neither page is replaced by an audit diagnostic.
+- Change a key-class style and confirm the live keyboard updates without an IME restart.
+- Apply an individual-key override and confirm only that key changes.
+- Exercise suggestions while typing, after sentence punctuation, in command-hint and word modes, with Suggestions disabled, in password/restricted fields, and with a stale slot tap.
+- Check portrait, landscape, high-density scaling and 180% mode-line row height.
+- Switch named profiles and verify mode-line suggestion and key-style settings survive backup/restore.
+- Verify TalkBack exposes each populated suggestion as its own action and describes command-vs-word acceptance accurately.
+
 ## 2026-12-30 — Appearance editor audit correction
 
 - Branch: `0.0.9-suggestions`; starting head: `4c95f65a3e8b20d8c84c69ca42adf9c7e95d8912`. VERSION remains `0.0.9`; Android versionCode remains `9000`.

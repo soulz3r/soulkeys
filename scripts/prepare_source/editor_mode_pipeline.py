@@ -41,6 +41,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private boolean mSoulKeysWordSuggestionIsNextWord;
     private String mSoulKeysNextWordContext = "";
     private String mSoulKeysWordSuggestionPrefix = "";
+    private int mSoulKeysAcceptedSuggestionIndex = -1;
+    private float mSoulKeysSuggestionAcceptProgress = 1.0f;
+    private android.animation.ValueAnimator mSoulKeysSuggestionAcceptanceAnimator;
     private final SoulKeysModeLineSuggestionPresses mSoulKeysSuggestionPresses =
             new SoulKeysModeLineSuggestionPresses();
     private int mSoulKeysPressedSuggestionMask;
@@ -434,6 +437,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
                 if (suggestionIndex >= 0) {
                     executeSoulKeysModeLineSuggestion(suggestionIndex);
+                    animateSoulKeysSuggestionAcceptance(suggestionIndex);
                 }
             } else {
                 executeSoulKeysModeLineComponentAction(modeLineComponent);

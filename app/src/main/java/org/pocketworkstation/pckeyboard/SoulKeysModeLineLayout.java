@@ -120,9 +120,17 @@ public final class SoulKeysModeLineLayout {
         }
         int leftMinimum = minimumWidth(left.ids, density, gap);
         int rightMinimum = minimumWidth(right.ids, density, rightGap);
-        int centerBudgetForAnchors = Math.max(0,
-                rowWidth - rightInset
-                        - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
+        int centerBudgetForAnchors;
+        if (containsSuggestions(center)) {
+            int leftCenterGap = left.ids.isEmpty() ? 0 : gap;
+            int rightCenterGap = right.ids.isEmpty() ? 0 : gap;
+            centerBudgetForAnchors = Math.max(0, rowWidth - rightInset
+                    - leftMinimum - rightMinimum - leftCenterGap - rightCenterGap);
+        } else {
+            centerBudgetForAnchors = Math.max(0,
+                    rowWidth - rightInset
+                            - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
+        }
         trimCenterToBudget(center, centerBudgetForAnchors, density, gap);
 
         boolean fillSuggestionPanel = false;
@@ -367,7 +375,7 @@ public final class SoulKeysModeLineLayout {
         if (id == null) return 36;
         switch (id) {
         case BRAND: return 22;
-        case LANGUAGE: return 32;
+        case LANGUAGE: return 44;
         case MODE: return 36;
         case STATUS: return 38;
         case ENGINE:
@@ -388,7 +396,7 @@ public final class SoulKeysModeLineLayout {
         if (id == null) return 44;
         switch (id) {
         case BRAND: return 28;
-        case LANGUAGE: return 38;
+        case LANGUAGE: return 44;
         case MODE: return 48;
         case STATUS: return 54;
         case ENGINE:

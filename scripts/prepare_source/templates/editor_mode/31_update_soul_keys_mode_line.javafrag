@@ -183,6 +183,46 @@
         }
     }
 
+    private void animateSoulKeysSuggestionAcceptance(final int slot) {
+        if (slot < 0 || slot >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) return;
+        if (mSoulKeysSuggestionAcceptanceAnimator != null) {
+            mSoulKeysSuggestionAcceptanceAnimator.cancel();
+            mSoulKeysSuggestionAcceptanceAnimator = null;
+        }
+        mSoulKeysAcceptedSuggestionIndex = slot;
+        mSoulKeysSuggestionAcceptProgress = 0.0f;
+        final android.animation.ValueAnimator animator =
+                android.animation.ValueAnimator.ofFloat(0.0f, 1.0f);
+        mSoulKeysSuggestionAcceptanceAnimator = animator;
+        animator.setDuration(150L);
+        animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        animator.addUpdateListener(animation -> {
+            if (mSoulKeysSuggestionAcceptanceAnimator != animator) return;
+            mSoulKeysSuggestionAcceptProgress =
+                    ((Float) animation.getAnimatedValue()).floatValue();
+            invalidateSoulKeysModeLineSuggestionPresses();
+        });
+        animator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                if (mSoulKeysSuggestionAcceptanceAnimator != animator) return;
+                mSoulKeysSuggestionAcceptanceAnimator = null;
+                mSoulKeysAcceptedSuggestionIndex = -1;
+                mSoulKeysSuggestionAcceptProgress = 1.0f;
+                invalidateSoulKeysModeLineSuggestionPresses();
+            }
+        });
+        animator.start();
+    }
+
+    private void clearSoulKeysSuggestionAcceptance() {
+        android.animation.ValueAnimator animator = mSoulKeysSuggestionAcceptanceAnimator;
+        mSoulKeysSuggestionAcceptanceAnimator = null;
+        if (animator != null) animator.cancel();
+        mSoulKeysAcceptedSuggestionIndex = -1;
+        mSoulKeysSuggestionAcceptProgress = 1.0f;
+        invalidateSoulKeysModeLineSuggestionPresses();
+    }
+
     private String soulKeysModeLineAccessibilityHint(
             SoulKeysModeLine.ComponentId component,
             android.content.SharedPreferences preferences) {

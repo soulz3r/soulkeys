@@ -173,6 +173,36 @@ final class SoulKeysModeLineTest {
                 wideWordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
         check(wideWordButtons != null && wideWordButtons.width > wordButtons.width,
                 "the suggestion panel expands with all available horizontal space on wider keyboards");
+
+        SoulKeysModeLineLayout.Result compactLane = SoulKeysModeLineLayout.arrange(
+                words, config, 180, 1.0f, 80, 4);
+        SoulKeysModeLineLayout.Entry compactSuggestions =
+                compactLane.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        SoulKeysModeLineLayout.Entry compactLanguage =
+                compactLane.find(SoulKeysModeLine.ComponentId.LANGUAGE);
+        check(compactSuggestions != null && compactSuggestions.width >= 96
+                        && compactLanguage != null && compactLanguage.width >= 44
+                        && compactSuggestions.x + compactSuggestions.width + compactSuggestions.gap
+                                == compactLanguage.x
+                        && compactLanguage.x + compactLanguage.width
+                                == compactLane.startX + compactLane.rowWidth,
+                "a narrow asymmetric lane preserves a usable Suggestions panel and globe hit target");
+
+        SoulKeysModeLineLayout.Result collapsedLane = SoulKeysModeLineLayout.arrange(
+                words, config, 175, 1.0f, 80, 4);
+        SoulKeysModeLineLayout.Entry collapsedSuggestions =
+                collapsedLane.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+        SoulKeysModeLineLayout.Entry collapsedLanguage =
+                collapsedLane.find(SoulKeysModeLine.ComponentId.LANGUAGE);
+        check(collapsedSuggestions == null && collapsedLanguage != null
+                        && collapsedLanguage.width >= 44,
+                "when the narrow center cannot fit, Suggestions collapse while the globe stays tappable");
+        int compactPreviousRight = collapsedLane.startX;
+        for (SoulKeysModeLineLayout.Entry entry : collapsedLane.entries()) {
+            check(entry.width > 0 && entry.x >= compactPreviousRight,
+                    "collapsed narrow components retain positive, non-overlapping hit targets");
+            compactPreviousRight = entry.x + entry.width + entry.gap;
+        }
         check(wordButtons.x == wordLayout.startX + wordLayout.leftWidth + wordLayout.gap
                         && wordButtons.x + wordButtons.width + wordLayout.gap
                                 == wordLayout.startX + wordLayout.rowWidth - wordLayout.rightWidth,
@@ -826,7 +856,7 @@ final class SoulKeysModeLineTest {
         check(left.x + left.width <= prefix.x
                         && prefix.x + prefix.width <= position.x,
                 "right-panel spacing and inset must not overlap the anchored center lane");
-        check(layout.leftWidth == 106 && layout.rightWidth == 98,
+        check(layout.leftWidth == 106 && layout.rightWidth == 104,
                 "left and right panels keep their compact natural widths without stretching");
         check(prefix.x + prefix.width / 2
                         == layout.startX + (layout.rowWidth - 12) / 2,
