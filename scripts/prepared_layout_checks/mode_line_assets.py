@@ -340,6 +340,7 @@ suggestion_renderer = source(
 suggestion_template = source(
     "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
 )
+suggestion_engine = source("scripts/prepare_source/suggestion_engine.py")
 for marker in (
     "SLOT_COUNT = 3",
     "public static String encode(String[] values)",
@@ -378,6 +379,10 @@ for marker in (
     "getNextWordSuggestions(",
     "mUserBigramDictionary.getBigrams(empty, normalizedPreviousWord",
     "mMainDict.getBigrams(prefix, normalizedPreviousWord",
+):
+    if marker not in suggestion_engine:
+        sys.exit("Upstream next-word prediction integration is missing: " + marker)
+for marker in (
     "updateSoulKeysModeLineWordSuggestions(suggestions)",
     "clearSoulKeysModeLineWordSuggestions();",
 ):
