@@ -322,7 +322,7 @@ public final class SoulKeysModeLineLayout {
         case SEARCH:
         case PREFIX: return 40;
         case POSITION: return 52;
-        case SUGGESTIONS: return 72;
+        case SUGGESTIONS: return 96;
         default: return 40;
         }
     }
