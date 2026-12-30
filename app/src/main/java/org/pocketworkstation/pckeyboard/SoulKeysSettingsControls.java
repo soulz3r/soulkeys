@@ -413,7 +413,6 @@ final class SoulKeysSettingsControls {
         detailsParams.bottomMargin = host.dp(8);
         root.addView(details, detailsParams);
     }
-
     void addFilterChips(LinearLayout parent, String[] values,
             String selected, SoulKeysSettingsActivity.FilterAction action) {
         SoulKeysSettingsFilterChips.add(host, parent, values, selected, action);
