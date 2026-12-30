@@ -346,7 +346,7 @@ final class SoulKeysModeLineTest {
         check(SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
                         "hello. ", sentences)
                         && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
-                                "hello.\\\"", sentences)
+                                "hello.\"", sentences)
                         && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
                                 "hello! ", sentences)
                         && SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(
