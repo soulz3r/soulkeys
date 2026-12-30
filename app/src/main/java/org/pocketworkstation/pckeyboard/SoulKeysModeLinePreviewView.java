@@ -261,6 +261,16 @@ final class SoulKeysModeLinePreviewView extends View {
             }
             int componentScale = Math.max(75, Math.min(140, preferences.getInt(
                     SoulKeysModeLinePresets.componentKey(component.id, "scale"), 100)));
+            boolean outerComponent = component.id == SoulKeysModeLine.ComponentId.BRAND
+                    || component.id == SoulKeysModeLine.ComponentId.MODE
+                    || component.id == SoulKeysModeLine.ComponentId.STATUS
+                    || component.id == SoulKeysModeLine.ComponentId.ENGINE
+                    || component.id == SoulKeysModeLine.ComponentId.DETAIL
+                    || component.id == SoulKeysModeLine.ComponentId.MODIFIERS
+                    || component.id == SoulKeysModeLine.ComponentId.CUSTOM
+                    || component.id == SoulKeysModeLine.ComponentId.POSITION
+                    || component.id == SoulKeysModeLine.ComponentId.LANGUAGE;
+            if (outerComponent) componentScale = Math.round(componentScale * 0.90f);
             int componentPadding = Math.max(0, Math.min(12, preferences.getInt(
                     SoulKeysModeLinePresets.componentKey(component.id, "padding"), 0)));
             String componentColor = preferences.getString(
