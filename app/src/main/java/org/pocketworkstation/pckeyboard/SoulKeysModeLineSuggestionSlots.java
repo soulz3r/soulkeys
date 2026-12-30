@@ -48,6 +48,11 @@ public final class SoulKeysModeLineSuggestionSlots {
         return -1;
     }
 
+    /** Rejects a tap when the visible candidate snapshot no longer matches current data. */
+    public static boolean matchesSnapshot(String rendered, String[] current) {
+        return rendered != null && rendered.equals(encode(current));
+    }
+
     public static boolean isPopulated(String[] values, int index) {
         return values != null && index >= 0 && index < SLOT_COUNT
                 && index < values.length && values[index] != null
