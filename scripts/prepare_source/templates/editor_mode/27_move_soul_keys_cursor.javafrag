@@ -11,5 +11,9 @@
             else if (keyCode == KeyEvent.KEYCODE_PAGE_UP) actualCode = KeyEvent.KEYCODE_PAGE_DOWN;
             else if (keyCode == KeyEvent.KEYCODE_PAGE_DOWN) actualCode = KeyEvent.KEYCODE_PAGE_UP;
         }
-        for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(actualCode);
+        try {
+            for (int i = 0; i < bounded; i++) sendDownUpKeyEvents(actualCode);
+        } catch (RuntimeException ignored) {
+            // A host editor can detach its InputConnection during navigation.
+        }
     }
