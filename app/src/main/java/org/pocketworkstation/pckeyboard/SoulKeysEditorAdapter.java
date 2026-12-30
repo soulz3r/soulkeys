@@ -217,17 +217,25 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
     /** Host opt-in: generic undo shortcuts are sent only when explicitly advertised. */
     @Override
     public boolean supportsUndo() {
-        return editorInfo != null && mayReadText() && editorInfo.extras != null
-                && SoulKeysEditorCapabilities.supportsUndoRedo(
-                        editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false));
+        if (editorInfo == null || !mayReadText() || editorInfo.extras == null) return false;
+        try {
+            return SoulKeysEditorCapabilities.supportsUndoRedo(
+                    editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false));
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     /** Host opt-in: generic redo shortcuts are sent only when explicitly advertised. */
     @Override
     public boolean supportsRedo() {
-        return editorInfo != null && mayReadText() && editorInfo.extras != null
-                && SoulKeysEditorCapabilities.supportsUndoRedo(
-                        editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false));
+        if (editorInfo == null || !mayReadText() || editorInfo.extras == null) return false;
+        try {
+            return SoulKeysEditorCapabilities.supportsUndoRedo(
+                    editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false));
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     @Override
