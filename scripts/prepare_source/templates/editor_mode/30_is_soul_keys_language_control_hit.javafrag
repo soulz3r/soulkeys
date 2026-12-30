@@ -34,26 +34,54 @@
     private void clearSoulKeysModeLineWordSuggestions() {
         java.util.Arrays.fill(mSoulKeysWordSuggestionSlots, "");
         mSoulKeysWordSuggestionCount = 0;
+        mSoulKeysWordSuggestionIsNextWord = false;
+        mSoulKeysNextWordContext = "";
         mSoulKeysWordSuggestionRevision++;
     }
 
     private void updateSoulKeysModeLineWordSuggestions(java.util.List<CharSequence> candidates) {
         clearSoulKeysModeLineWordSuggestions();
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-        if (preferences.getBoolean(SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true)
-                && !"commands".equals(preferences.getString(
-                        SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual"))
-                && candidates != null && mPredicting && !mCompletionOn
+        boolean enabled = preferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+        String source = preferences.getString(
+                SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
+        if (enabled && !"commands".equals(source) && !mCompletionOn
                 && mSuggest != null && isPredictionOn() && !mPasswordText) {
             SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
                     getCurrentInputConnection(), getCurrentInputEditorInfo());
             if (!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()) {
-                for (CharSequence candidate : candidates) {
-                    if (mSoulKeysWordSuggestionCount >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) break;
-                    if (candidate == null) continue;
-                    String value = candidate.toString().trim();
-                    if (value.isEmpty()) continue;
-                    mSoulKeysWordSuggestionSlots[mSoulKeysWordSuggestionCount++] = value;
+                if (mPredicting && candidates != null) {
+                    for (CharSequence candidate : candidates) {
+                        if (mSoulKeysWordSuggestionCount >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) break;
+                        if (candidate == null) continue;
+                        String value = candidate.toString().trim();
+                        if (value.isEmpty()) continue;
+                        mSoulKeysWordSuggestionSlots[mSoulKeysWordSuggestionCount++] = value;
+                    }
+                } else if (!mPredicting) {
+                    InputConnection connection = getCurrentInputConnection();
+                    CharSequence before = connection == null ? null
+                            : connection.getTextBeforeCursor(1, 0);
+                    if (!TextUtils.isEmpty(before) && isWordSeparator(before.charAt(0))) {
+                        CharSequence previousWord = EditingUtil.getPreviousWord(
+                                connection, mWordSeparators);
+                        if (!TextUtils.isEmpty(previousWord)) {
+                            java.util.List<CharSequence> nextWords =
+                                    mSuggest.getNextWordSuggestions(previousWord,
+                                            SoulKeysModeLineSuggestionSlots.SLOT_COUNT);
+                            for (CharSequence candidate : nextWords) {
+                                if (mSoulKeysWordSuggestionCount >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) break;
+                                if (candidate == null) continue;
+                                String value = candidate.toString().trim();
+                                if (value.isEmpty()) continue;
+                                mSoulKeysWordSuggestionSlots[mSoulKeysWordSuggestionCount++] = value;
+                            }
+                            mSoulKeysWordSuggestionIsNextWord = mSoulKeysWordSuggestionCount > 0;
+                            mSoulKeysNextWordContext = mSoulKeysWordSuggestionIsNextWord
+                                    ? previousWord.toString() : "";
+                        }
+                    }
                 }
             }
         }
@@ -62,6 +90,7 @@
             updateSoulKeysModeLine();
         }
     }
+
     private int getSoulKeysModeLineSuggestionIndex(int x) {
         String[] suggestions = soulKeysModeLineSuggestions();
         if (mKeyboardSwitcher == null) return -1;
@@ -98,12 +127,22 @@
         boolean commandSuggestion = !"words".equals(source) && commands.length > 0;
         if (!commandSuggestion) {
             if (mCandidateView == null) return false;
+            if (mSoulKeysWordSuggestionIsNextWord) {
+                InputConnection connection = getCurrentInputConnection();
+                CharSequence before = connection == null ? null
+                        : connection.getTextBeforeCursor(1, 0);
+                CharSequence previousWord = connection == null ? null
+                        : EditingUtil.getPreviousWord(connection, mWordSeparators);
+                if (TextUtils.isEmpty(before) || !isWordSeparator(before.charAt(0))
+                        || TextUtils.isEmpty(previousWord)
+                        || !mSoulKeysNextWordContext.contentEquals(previousWord)) return false;
+                pickSuggestionManually(1, suggestions[index]);
+                return true;
+            }
             java.util.List<CharSequence> live = mCandidateView.getSuggestions();
             if (live == null || index >= live.size()
                     || !suggestions[index].contentEquals(live.get(index))) return false;
             pickSuggestionManually(index, suggestions[index]);
-            clearSoulKeysModeLineWordSuggestions();
-            updateSoulKeysModeLine();
             return true;
         }
         String[] chords = suggestions[index].trim().split("\\s+");
