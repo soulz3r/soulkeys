@@ -112,7 +112,11 @@ for marker in (
     "rowWidth - right.width - rightInset, rightGap",
     "rightGapDp",
     "rightInsetDp",
-    "trimToBudget",
+    "trimCenterToBudget(center, centerBudgetForAnchors",
+    "trimCenterToBudget(center, actualCenterBudget",
+    "containsSuggestions(center)",
+    "case SUGGESTIONS: return 72;",
+    "case SUGGESTIONS: return 144;",
 ):
     if marker not in mode_line_layout:
         sys.exit(f"Section layout is missing its required behavior: {marker}")
