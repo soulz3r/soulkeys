@@ -382,6 +382,9 @@ for marker in (
     'componentKey(component, "inactiveOpacity")',
     "for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++)",
     "SoulKeysModeLineSuggestionSlots.slot",
+    "slotWidth(bounds.width(), gap, values)",
+    "slotLeft(bounds.left, bounds.width(), gap, values, i)",
+    "if (!populated) continue",
 ):
     if marker not in suggestion_renderer:
         sys.exit("Shared suggestion-button renderer is missing: " + marker)
@@ -399,6 +402,7 @@ for marker in (
     "getNextWordSuggestions(previousWord",
     "getSoulKeysModeLineSuggestionIndex(int x)",
     "SoulKeysModeLineSuggestionSlots.hitIndex(",
+    "x, left, width, gap, suggestions)",
     "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(index, suggestions[index])",
     "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0)",
@@ -406,7 +410,7 @@ for marker in (
     "mSoulKeysWordSuggestionPrefix = mComposing == null",
     "mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)",
     "mSoulKeysWordSuggestionPrefix.contentEquals(beforePrefix)",
-    "commandSuggestionMode ? \"CMD\" : \"\"",
+    "if (commandSuggestionMode)",
     "SoulKeysModeLineSuggestionContext.previousWord(",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS",
     "SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY",
@@ -485,7 +489,8 @@ for marker in (
     if marker not in suggestion_presentation_source:
         sys.exit("SoulKeys word suggestions must not depend on legacy candidate visibility: " + marker)
 if ("SoulKeysModeLineSuggestionRenderer.draw(" not in renderer_java
-        or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java):
+        or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java
+        or "hasAny(component.value)" not in mode_line_layout):
     sys.exit("Live keyboard and Settings preview must use the same suggestion renderer.")
 for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY",
             "SUGGESTIONS_LEARN_KEY"):
