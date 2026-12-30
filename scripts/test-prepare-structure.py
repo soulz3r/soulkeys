@@ -231,6 +231,7 @@ required_check_modules = {
     "live_appearance_refresh.py",
     "readline_editor.py",
     "settings_pages.py",
+    "settings_command_runtime.py",
     "appearance_page_lifecycle.py",
     "key_customization.py",
     "keycap_geometry.py",
