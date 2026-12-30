@@ -62,4 +62,26 @@ def prepare_suggestion_presentation(java_dir: Path) -> None:
     text = text.replace(
         suggestion_preference_anchor, suggestion_preference_replacement, 1)
 
+    prediction_wanted_anchor = """    private boolean isPredictionWanted() {
+        return (mShowSuggestions || mSuggestionForceOn) && !suggestionsDisabled();
+    }"""
+    prediction_wanted_replacement = """    private boolean isSoulKeysModeLineWordPredictionsEnabled() {
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        return preferences.getBoolean(
+                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true)
+                && !\"commands\".equals(preferences.getString(
+                        SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, \"contextual\"));
+    }
+
+    private boolean isPredictionWanted() {
+        boolean soulKeysWordPredictions =
+                isSoulKeysModeLineWordPredictionsEnabled();
+        return (mShowSuggestions || mSuggestionForceOn || soulKeysWordPredictions)
+                && (!suggestionsDisabled() || soulKeysWordPredictions);
+    }"""
+    if text.count(prediction_wanted_anchor) != 1:
+        fail("Could not decouple SoulKeys word predictions from legacy visibility preferences")
+    text = text.replace(
+        prediction_wanted_anchor, prediction_wanted_replacement, 1)
+
     ime.write_text(text, encoding="utf-8")
