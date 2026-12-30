@@ -200,18 +200,27 @@ public final class SoulKeysProfileStore {
         value.put("density", config.density());
         value.put("alignment", config.alignment());
         value.put("preset", presetId);
-        value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, presetDefaults.width));
-        value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, presetDefaults.height));
+        value.put("width", preferences.getInt(
+                SoulKeysModeLinePresets.WIDTH_KEY, presetDefaults.width));
+        value.put("height", preferences.getInt(
+                SoulKeysModeLinePresets.HEIGHT_KEY, presetDefaults.height));
         value.put("rowHeightScale", preferences.getInt(
                 SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
                 presetDefaults.rowHeightScale));
-        value.put("palette", preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, presetDefaults.palette));
-        value.put("shape", preferences.getString(SoulKeysModeLinePresets.SHAPE_KEY, presetDefaults.shape));
-        value.put("typeface", preferences.getString(SoulKeysModeLinePresets.TYPEFACE_KEY, presetDefaults.typeface));
-        value.put("surface", preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, presetDefaults.surface));
-        value.put("gap", preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, presetDefaults.gap));
-        value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, presetDefaults.radius));
-        value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, presetDefaults.opacity));
+        value.put("palette", preferences.getString(
+                SoulKeysModeLinePresets.PALETTE_KEY, presetDefaults.palette));
+        value.put("shape", preferences.getString(
+                SoulKeysModeLinePresets.SHAPE_KEY, presetDefaults.shape));
+        value.put("typeface", preferences.getString(
+                SoulKeysModeLinePresets.TYPEFACE_KEY, presetDefaults.typeface));
+        value.put("surface", preferences.getString(
+                SoulKeysModeLinePresets.SURFACE_KEY, presetDefaults.surface));
+        value.put("gap", preferences.getInt(
+                SoulKeysModeLinePresets.GAP_KEY, presetDefaults.gap));
+        value.put("radius", preferences.getInt(
+                SoulKeysModeLinePresets.RADIUS_KEY, presetDefaults.radius));
+        value.put("opacity", preferences.getInt(
+                SoulKeysModeLinePresets.OPACITY_KEY, presetDefaults.opacity));
         value.put("textScale", preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100));
         value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY,
                 SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH));
