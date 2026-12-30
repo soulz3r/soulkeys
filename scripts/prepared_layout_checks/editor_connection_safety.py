@@ -78,11 +78,11 @@ preference_reader = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreferenceReader.java"
 ).read_text(encoding="utf-8")
 for marker in (
-    '.putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column")',
+    '.putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only")',
     '.putString(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code")',
 ):
     if marker not in preference_reader:
-        sys.exit("The v5 preference migration must restore classic mode-line defaults: " + marker)
+        sys.exit("The v6 preference migration must restore column-only cursor defaults: " + marker)
 
 profiles = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(
     encoding="utf-8")
@@ -103,7 +103,7 @@ for marker in (
 for marker in (
     "boolean hasPositionFormat",
     "boolean hasLanguageStyle",
-    'storedPositionFormat : "line-column"',
+    'storedPositionFormat : "column-only"',
     'storedLanguageStyle : "globe-code"',
     "storedVersion < currentVersion",
 ):
