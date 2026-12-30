@@ -378,6 +378,12 @@ for marker in (
     if marker not in suggestion_renderer:
         sys.exit("Shared suggestion-button renderer is missing: " + marker)
 for marker in (
+    "if (enabled && !\"commands\".equals(source) && !mCompletionOn",
+    "!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()",
+):
+    if marker not in suggestion_template:
+        sys.exit("Lexical suggestions must remain disabled in protected and terminal-owned fields: " + marker)
+for marker in (
     "soulKeysModeLineCommandSuggestions()",
     "mSoulKeysWordSuggestionSlots",
     "mSoulKeysWordSuggestionIsNextWord",
