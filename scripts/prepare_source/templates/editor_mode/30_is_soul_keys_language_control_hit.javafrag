@@ -228,6 +228,16 @@
     }
 
     private boolean executeSoulKeysModeLineSuggestion(int index) {
+        try {
+            return executeSoulKeysModeLineSuggestionInternal(index);
+        } catch (RuntimeException ignored) {
+            clearSoulKeysModeLineWordSuggestions();
+            syncSoulKeysModifiers();
+            return false;
+        }
+    }
+
+    private boolean executeSoulKeysModeLineSuggestionInternal(int index) {
         String[] suggestions = soulKeysModeLineSuggestions();
         if (!SoulKeysModeLineSuggestionSlots.isPopulated(suggestions, index)) return false;
         String[] commands = soulKeysModeLineCommandSuggestions();
@@ -287,22 +297,38 @@
         else if (keyName.codePointCount(0, keyName.length()) == 1) keyCode = keyName.codePointAt(0);
         else keyCode = 0;
         if (keyCode == 0) return false;
-        if (control) {
-            mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_CTRL_LEFT, "Ctrl",
-                    android.os.SystemClock.uptimeMillis(), android.view.ViewConfiguration.getDoubleTapTimeout());
-        } else if (meta) {
-            mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_ALT_LEFT, "Alt",
-                    android.os.SystemClock.uptimeMillis(), android.view.ViewConfiguration.getDoubleTapTimeout());
+        boolean handled = false;
+        try {
+            if (control) {
+                mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_CTRL_LEFT, "Ctrl",
+                        android.os.SystemClock.uptimeMillis(),
+                        android.view.ViewConfiguration.getDoubleTapTimeout());
+            } else if (meta) {
+                mSoulKeysSoftInputAdapter.onPress(LatinKeyboardView.KEYCODE_ALT_LEFT, "Alt",
+                        android.os.SystemClock.uptimeMillis(),
+                        android.view.ViewConfiguration.getDoubleTapTimeout());
+            }
+            handled = handleSoulKeysEditorCommand(keyCode, keyName);
+        } catch (RuntimeException ignored) {
+            handled = false;
+        } finally {
+            try {
+                if (control) {
+                    mSoulKeysSoftInputAdapter.onRelease(
+                            LatinKeyboardView.KEYCODE_CTRL_LEFT, "Ctrl",
+                            android.os.SystemClock.uptimeMillis(),
+                            android.view.ViewConfiguration.getDoubleTapTimeout());
+                } else if (meta) {
+                    mSoulKeysSoftInputAdapter.onRelease(
+                            LatinKeyboardView.KEYCODE_ALT_LEFT, "Alt",
+                            android.os.SystemClock.uptimeMillis(),
+                            android.view.ViewConfiguration.getDoubleTapTimeout());
+                }
+            } catch (RuntimeException ignored) {
+                // A detached input view must not leave command dispatch half-finished.
+            }
+            mSoulKeysInputController.consumeLatchedModifiers();
+            syncSoulKeysModifiers();
         }
-        boolean handled = handleSoulKeysEditorCommand(keyCode, keyName);
-        if (control) {
-            mSoulKeysSoftInputAdapter.onRelease(LatinKeyboardView.KEYCODE_CTRL_LEFT, "Ctrl",
-                    android.os.SystemClock.uptimeMillis(), android.view.ViewConfiguration.getDoubleTapTimeout());
-        } else if (meta) {
-            mSoulKeysSoftInputAdapter.onRelease(LatinKeyboardView.KEYCODE_ALT_LEFT, "Alt",
-                    android.os.SystemClock.uptimeMillis(), android.view.ViewConfiguration.getDoubleTapTimeout());
-        }
-        mSoulKeysInputController.consumeLatchedModifiers();
-        syncSoulKeysModifiers();
         return handled;
     }
