@@ -86,7 +86,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
             android.content.SharedPreferences preferences) {
         if (display == null || preferences == null || mKeys == null) return;
         SoulKeysModeLineConfig config =
-                SoulKeysModeLinePreferenceReader.fromPreferences(preferences);
+                SoulKeysModeLinePreferenceReader.readStoredPreferences(preferences);
         int componentViewportWidth = Math.max(1, mDisplayWidth);
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
                 display, config, componentViewportWidth, mSoulKeysModeLineDensity,
