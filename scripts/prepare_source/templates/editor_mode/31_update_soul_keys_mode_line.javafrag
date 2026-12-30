@@ -110,7 +110,7 @@
         }
         boolean suggestionsEnabled = modeLinePreferences.getBoolean(
                 SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
-        String[] suggestionSlots = restricted || terminalOwned
+        String[] suggestionSlots = restricted
                 ? new String[3] : soulKeysModeLineSuggestions();
         display = display.with(SoulKeysModeLine.ComponentId.SUGGESTIONS,
                 suggestionsEnabled ? SoulKeysModeLineSuggestionSlots.encode(suggestionSlots) : "");
@@ -146,7 +146,7 @@
                 modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         SoulKeysModeLineConfig suggestionConfig =
                 SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences);
-        if (!suggestionsEnabled || restricted || terminalOwned) {
+        if (!suggestionsEnabled || restricted) {
             suggestionConfig = suggestionConfig.withVisibility(
                     SoulKeysModeLine.ComponentId.SUGGESTIONS, false);
         }
