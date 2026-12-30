@@ -58,8 +58,7 @@ final class SoulKeysSettingsControls {
     void chooseSoundPack(LinearLayout parent, final String value, String label) {
         boolean selected = value.equals(host.prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         LinearLayout row = new LinearLayout(host);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
 
         Button select = new Button(host);
         select.setTag(new String[] {value, label});
