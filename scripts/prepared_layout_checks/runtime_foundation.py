@@ -121,6 +121,24 @@ for marker in (
     if marker not in profile_migration_tests:
         sys.exit("Saved mode-line profile migration lacks a regression test: " + marker)
 
+for marker in (
+    "SoulKeysModeLinePresets.find(presetId)",
+    "SoulKeysModeLinePresets.find(preset)",
+    "presetDefaults.width",
+    "presetDefaults.height",
+    "presetDefaults.palette",
+    "presetDefaults.shape",
+    "presetDefaults.typeface",
+    "presetDefaults.surface",
+    "presetDefaults.gap",
+    "presetDefaults.radius",
+    "presetDefaults.opacity",
+    "presetDefaults.animation",
+    'value.put("preset", presetId)',
+):
+    if marker not in profile_store:
+        sys.exit("Saved mode-line profiles must derive missing style values from the selected preset: " + marker)
+
 for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
                "SoulKeysKeyboardSettings.deleteProfile"):
     if marker not in profile_store:
