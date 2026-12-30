@@ -69,44 +69,29 @@ public final class SoulKeysModeLineSuggestionSlots {
         return count;
     }
 
-    private static float effectiveGap(float width, float gap, int count) {
-        if (count <= 1) return 0.0f;
-        return Math.min(gap, width / (count - 1));
-    }
-
-    /** Width of each visible button after empty logical slots collapse. */
+    /** Button width remains one third of the panel when only some candidates exist. */
     public static float slotWidth(float panelWidth, float gap, String[] values) {
-        int count = populatedCount(values);
-        if (panelWidth <= 0.0f || gap < 0.0f || count == 0) return 0.0f;
-        float fittedGap = effectiveGap(panelWidth, gap, count);
-        return Math.max(0.0f, (panelWidth - fittedGap * (count - 1)) / count);
+        if (populatedCount(values) == 0) return 0.0f;
+        return slotWidth(panelWidth, gap);
     }
 
-    /** Position of a populated slot, retaining its stable logical index. */
+    /** Empty slots keep their place but do not expose a touch target. */
     public static float slotLeft(
             float panelLeft, float panelWidth, float gap, String[] values, int index) {
         if (!isPopulated(values, index)) return -1.0f;
-        int count = populatedCount(values);
-        float width = slotWidth(panelWidth, gap, values);
-        float fittedGap = effectiveGap(panelWidth, gap, count);
-        int preceding = 0;
-        for (int i = 0; i < index; i++) {
-            if (isPopulated(values, i)) preceding++;
-        }
-        return panelLeft + preceding * (width + fittedGap);
+        return slotLeft(panelLeft, panelWidth, gap, index);
     }
 
-    /** Hit-tests only visible buttons, returning the original logical slot index. */
+    /** Hit-tests fixed logical slots and accepts only slots with a displayed candidate. */
     public static int hitIndex(
             float x, float left, float width, float gap, String[] values) {
-        if (width <= 0.0f || gap < 0.0f || x < left || x >= left + width) return -1;
-        int count = populatedCount(values);
-        float buttonWidth = slotWidth(width, gap, values);
-        if (count == 0 || buttonWidth <= 0.0f) return -1;
-        float fittedGap = effectiveGap(width, gap, count);
+        if (width <= 0.0f || gap < 0.0f || x < left || x >= left + width
+                || populatedCount(values) == 0) return -1;
+        float buttonWidth = slotWidth(width, gap);
+        if (buttonWidth <= 0.0f) return -1;
         for (int i = 0; i < SLOT_COUNT; i++) {
             if (!isPopulated(values, i)) continue;
-            float buttonLeft = slotLeft(left, width, fittedGap, values, i);
+            float buttonLeft = slotLeft(left, width, gap, i);
             if (x >= buttonLeft && x < buttonLeft + buttonWidth) return i;
         }
         return -1;
