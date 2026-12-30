@@ -305,7 +305,7 @@ final class SoulKeysModeLineTest {
 
         SoulKeysModeLineProfileMigration.Result current =
                 SoulKeysModeLineProfileMigration.migrate(
-                        "mode,status", true, "short", true, "globe", 5, 6);
+                        "mode,status", true, "short", true, "globe", 6, 6);
         check("mode,status".equals(current.visible)
                         && "short".equals(current.rightPositionFormat)
                         && "globe".equals(current.rightLanguageStyle)
