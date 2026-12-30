@@ -5,6 +5,7 @@
 - Restored the earlier preferred/minimum widths for existing components. The new three-button Suggestions panel retains its 96 dp minimum and 168 dp preferred width, and its current hit geometry, animation, accessibility and collapse logic remain unchanged.
 - Restored `line-column` as the cursor-format default for preset application and Settings, with config migration version 5 to correct existing `0.0.9` installs. Restored `globe-code` (globe + code) as the default language-control arrangement.
 - Changed only mode-line rendering, preview, component sizing, cursor-format migration/defaults, the related prepared-source assertions, and this work-log entry. No suggestions engine, command routing, IME input, key appearance, settings navigation, app version, tag, release, or `main` changes.
+- The first Source/JVM run caught one stale host test that still expected migration version 4; the test now expects version 5 and names the restored cursor-readout migration. The optional `column-only` formatter remains covered as an available user-selected style.
 - Validation is pending on this final branch head. No FreeBSD local gate or physical Realme C71 acceptance has been run in this checkpoint.
 
 # SoulKeys Work Log
