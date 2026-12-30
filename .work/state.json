@@ -12,13 +12,11 @@
   "current_task_id": "0.0.9-contextual-suggestions",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Run bash scripts/test-local.sh on the user's FreeBSD machine using commit cd66b24db62e72efbabdec94299b963acb8e1dbc, then install the exact resulting build/soulkeys-0.0.9.apk on the Realme C71 and complete typing, sentence-boundary, suggestion acceptance/learning, command hint, privacy, profile/backup, orientation and TalkBack checks. Record actual outcomes. Do not tag, publish, merge or modify main/original 0.0.9.",
-  "last_checkpoint_at": "2026-12-30T15:04:23Z",
+  "next_action": "Run bash scripts/test-local.sh on the user's FreeBSD machine from the latest 0.0.9-suggestions branch head, then install the exact resulting build/soulkeys-0.0.9.apk on the Realme C71 and complete typing, sentence-boundary, suggestion acceptance/learning, command hint, privacy, profile/backup, orientation and TalkBack checks. The latest source changes include duplicate suggestion-press accessor removal and a fix ensuring the press-time display snapshot is captured before key dispatch. Record actual outcomes. Do not tag, publish, merge or modify main/original 0.0.9.",
+  "last_checkpoint_at": "2026-12-30T21:09:00+06:00",
   "session_continuation_required": true,
   "limitations": [
-    "GitHub Source/JVM and Android debug APK validation passed at commit cd66b24db62e72efbabdec94299b963acb8e1dbc (run 52776225987).",
-    "CI APK identity: com.soulz3r.soulkeys, versionName 0.0.9, versionCode 9000; SHA-256 65d4375aa78ac6671ece475ddc0b4b2f0be32bc67475a95ab60b75f72051e764.",
-    "Installable debug validation artifact 18252485255 expires 2027-01-13; it is not a release.",
+    "Previous GitHub Source/JVM and Android debug APK validation passed at commit cd66b24db62e72efbabdec94299b963acb8e1dbc (run 52776225987); it predates the latest suggestion press lifecycle changes.",
     "No local FreeBSD bash scripts/test-local.sh build has been performed from this source connection.",
     "No physical Android device installation or acceptance has been performed from this source connection.",
     "Do not modify main, merge branches, create or alter tags, publish releases, or raise public version above the 0.1.0 ceiling."
