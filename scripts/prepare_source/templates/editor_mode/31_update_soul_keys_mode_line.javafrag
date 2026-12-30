@@ -119,10 +119,9 @@
                         || (pendingPrefix != null && !pendingPrefix.isEmpty()))) {
             display = display.with(SoulKeysModeLine.ComponentId.STATUS, "");
         }
-        String engineName = mSoulKeysEditorMode == null
-                || "default".equalsIgnoreCase(mSoulKeysEditorMode)
-                ? "STANDARD" : ("readline".equalsIgnoreCase(mSoulKeysEditorMode)
-                        ? "TERMINAL" : mSoulKeysEditorMode.toUpperCase(java.util.Locale.ROOT));
+        // The mode glyph already identifies the active engine; avoid a redundant
+        // "TERMINAL" label consuming space in the compact default statusline.
+        String engineName = "";
         String modifierState = (mModCtrl ? "CTRL " : "")
                 + (mModAlt ? "ALT" : "");
         display = display.with(SoulKeysModeLine.ComponentId.ENGINE, engineName);
