@@ -26,7 +26,7 @@ final class SoulKeysModeLineProfileMigration {
             int storedVersion, int currentVersion) {
         String nextVisible = visible == null ? "" : visible;
         String positionFormat = hasPositionFormat && storedPositionFormat != null
-                ? storedPositionFormat : "line-column";
+                ? storedPositionFormat : "column-only";
         String languageStyle = hasLanguageStyle && storedLanguageStyle != null
                 ? storedLanguageStyle : "globe-code";
         int nextVersion = storedVersion;
