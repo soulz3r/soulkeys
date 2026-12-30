@@ -1,6 +1,8 @@
     private Boolean handleSoulKeysEditorBufferCommand(
             InputConnection ic, String command, int argument, boolean hasNumericArgument,
             boolean textRestricted, String before, String after) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         if ("beginning-of-buffer".equals(command) || "end-of-buffer".equals(command)) {
             if (textRestricted) return Boolean.TRUE;
             android.view.inputmethod.ExtractedText extracted =
@@ -9,7 +11,7 @@
             int target = "beginning-of-buffer".equals(command)
                     ? extracted.startOffset
                     : extracted.startOffset + extracted.text.length();
-            ic.setSelection(target, target);
+            adapter.setSelectionForEditing(target, target);
             return Boolean.TRUE;
         }
         if ("keyboard-quit".equals(command)) {
@@ -23,7 +25,7 @@
         }
         if ("exchange-point-and-mark".equals(command)) {
             int point = getSoulKeysCursorOffset(ic);
-            if (point >= 0 && mSoulKeysMark >= 0 && ic.setSelection(point, mSoulKeysMark)) {
+            if (point >= 0 && mSoulKeysMark >= 0 && adapter.setSelectionForEditing(point, mSoulKeysMark)) {
                 mSoulKeysMark = point;
             }
             return Boolean.TRUE;
@@ -33,7 +35,7 @@
                     getSoulKeysCompleteExtractedText(ic);
             if (extracted == null) return Boolean.FALSE;
             mSoulKeysMark = extracted.startOffset;
-            ic.setSelection(extracted.startOffset,
+            adapter.setSelectionForEditing(extracted.startOffset,
                     extracted.startOffset + extracted.text.length());
             return Boolean.TRUE;
         }
@@ -74,8 +76,8 @@
                 }
             }
             if (end > start) {
-                ic.setSelection(extracted.startOffset + start, extracted.startOffset + end);
-                ic.commitText("", 1);
+                adapter.setSelectionForEditing(extracted.startOffset + start, extracted.startOffset + end);
+                adapter.commitText("", 1);
             }
             return Boolean.TRUE;
         }
@@ -96,10 +98,10 @@
                 String replacement = currentLine + "\n" + previousLine
                         + (hasTrailingNewline ? "\n" : "");
                 int newPoint = previousStart + Math.max(0, point - lineStart);
-                ic.setSelection(extracted.startOffset + previousStart,
+                adapter.setSelectionForEditing(extracted.startOffset + previousStart,
                         extracted.startOffset + currentEnd + (hasTrailingNewline ? 1 : 0));
-                ic.commitText(replacement, 1);
-                ic.setSelection(extracted.startOffset + newPoint,
+                adapter.commitText(replacement, 1);
+                adapter.setSelectionForEditing(extracted.startOffset + newPoint,
                         extracted.startOffset + newPoint);
             }
             return Boolean.TRUE;
