@@ -158,6 +158,13 @@ public final class SoulKeysProfileStore {
 
     private static JSONObject currentModeLineProfile(SharedPreferences preferences)
             throws JSONException {
+        String presetId = preferences.getString(
+                SoulKeysModeLinePresets.PRESET_KEY, "neovim");
+        SoulKeysModeLinePresets.Preset presetDefaults =
+                SoulKeysModeLinePresets.find(presetId);
+        if (presetDefaults == null) {
+            presetDefaults = SoulKeysModeLinePresets.find("neovim");
+        }
         String visible = preferences.getString(SoulKeysModeLineConfig.VISIBILITY_KEY,
                 SoulKeysModeLineConfig.DEFAULT_VISIBLE);
         int density = preferences.getInt(SoulKeysModeLineConfig.DENSITY_KEY,
@@ -192,19 +199,19 @@ public final class SoulKeysProfileStore {
         value.put("visible", config.visibilityStorage());
         value.put("density", config.density());
         value.put("alignment", config.alignment());
-        value.put("preset", preferences.getString(SoulKeysModeLinePresets.PRESET_KEY, "neovim"));
-        value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, 100));
-        value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, 32));
+        value.put("preset", presetDefaults.id);
+        value.put("width", preferences.getInt(SoulKeysModeLinePresets.WIDTH_KEY, presetDefaults.width));
+        value.put("height", preferences.getInt(SoulKeysModeLinePresets.HEIGHT_KEY, presetDefaults.height));
         value.put("rowHeightScale", preferences.getInt(
                 SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
-                SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE));
-        value.put("palette", preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, "phosphor"));
-        value.put("shape", preferences.getString(SoulKeysModeLinePresets.SHAPE_KEY, "bevel"));
-        value.put("typeface", preferences.getString(SoulKeysModeLinePresets.TYPEFACE_KEY, "sans"));
-        value.put("surface", preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, "metal"));
-        value.put("gap", preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 7));
-        value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, 8));
-        value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 92));
+                presetDefaults.rowHeightScale));
+        value.put("palette", preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, presetDefaults.palette));
+        value.put("shape", preferences.getString(SoulKeysModeLinePresets.SHAPE_KEY, presetDefaults.shape));
+        value.put("typeface", preferences.getString(SoulKeysModeLinePresets.TYPEFACE_KEY, presetDefaults.typeface));
+        value.put("surface", preferences.getString(SoulKeysModeLinePresets.SURFACE_KEY, presetDefaults.surface));
+        value.put("gap", preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, presetDefaults.gap));
+        value.put("radius", preferences.getInt(SoulKeysModeLinePresets.RADIUS_KEY, presetDefaults.radius));
+        value.put("opacity", preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, presetDefaults.opacity));
         value.put("textScale", preferences.getInt(SoulKeysModeLinePresets.TEXT_SCALE_KEY, 100));
         value.put("border", preferences.getInt(SoulKeysModeLinePresets.BORDER_KEY,
                 SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH));
@@ -237,7 +244,7 @@ public final class SoulKeysProfileStore {
         value.put("accent", preferences.getString("soulkeys_mode_line_accent", "theme"));
         value.put("animationSpeed", preferences.getInt(
                 SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100));
-        value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "glow"));
+        value.put("animation", preferences.getString(SoulKeysModeLinePresets.ANIMATION_KEY, presetDefaults.animation));
         value.put("customText", preferences.getString(
                 SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         value.put("suggestionsEnabled", preferences.getBoolean(
@@ -313,19 +320,29 @@ public final class SoulKeysProfileStore {
         int alignment = value == null ? SoulKeysModeLineConfig.DEFAULT_ALIGNMENT
                 : value.optInt("alignment", SoulKeysModeLineConfig.DEFAULT_ALIGNMENT);
         String preset = value == null ? "neovim" : value.optString("preset", "neovim");
-        int width = value == null ? 100 : value.optInt("width", 100);
-        int height = value == null ? 24 : value.optInt("height", 24);
+        SoulKeysModeLinePresets.Preset presetDefaults =
+                SoulKeysModeLinePresets.find(preset);
+        if (presetDefaults == null) {
+            presetDefaults = SoulKeysModeLinePresets.find("neovim");
+        }
+        int width = value == null ? presetDefaults.width
+                : value.optInt("width", presetDefaults.width);
+        int height = value == null ? presetDefaults.height
+                : value.optInt("height", presetDefaults.height);
         int rowHeightScale = value == null
-                ? SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE
-                : value.optInt("rowHeightScale",
-                        SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE);
-        String palette = value == null ? "phosphor" : value.optString("palette", "phosphor");
-        String shape = value == null ? "square" : value.optString("shape", "square");
-        String typeface = value == null ? "mono" : value.optString("typeface", "mono");
-        String surface = value == null ? "flat" : value.optString("surface", "flat");
-        int gap = value == null ? 0 : value.optInt("gap", 0);
-        int radius = value == null ? 0 : value.optInt("radius", 0);
-        int opacity = value == null ? 100 : value.optInt("opacity", 100);
+                ? presetDefaults.rowHeightScale
+                : value.optInt("rowHeightScale", presetDefaults.rowHeightScale);
+        String palette = value == null ? presetDefaults.palette
+                : value.optString("palette", presetDefaults.palette);
+        String shape = value == null ? presetDefaults.shape
+                : value.optString("shape", presetDefaults.shape);
+        String typeface = value == null ? presetDefaults.typeface
+                : value.optString("typeface", presetDefaults.typeface);
+        String surface = value == null ? presetDefaults.surface
+                : value.optString("surface", presetDefaults.surface);
+        int gap = value == null ? presetDefaults.gap : value.optInt("gap", presetDefaults.gap);
+        int radius = value == null ? presetDefaults.radius : value.optInt("radius", presetDefaults.radius);
+        int opacity = value == null ? presetDefaults.opacity : value.optInt("opacity", presetDefaults.opacity);
         int textScale = value == null ? 100 : value.optInt("textScale", 100);
         int border = value == null ? SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH
                 : value.optInt("border", SoulKeysModeLinePresets.DEFAULT_BORDER_WIDTH);
@@ -419,7 +436,8 @@ public final class SoulKeysProfileStore {
                 && !"solid".equals(style) && !"outline".equals(style)) {
             style = "flat";
         }
-        String animation = value == null ? "none" : value.optString("animation", "none");
+        String animation = value == null ? presetDefaults.animation
+                : value.optString("animation", presetDefaults.animation);
         String customText = value == null ? ""
                 : value.optString("customText", "");
         boolean suggestionsEnabled = value == null
