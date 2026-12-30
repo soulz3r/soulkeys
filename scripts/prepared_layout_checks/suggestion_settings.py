@@ -38,8 +38,10 @@ mode_line_layout = (
 ).read_text(encoding="utf-8")
 
 for marker in (
-        "slotWidth(bounds.width(), gap, values)",
-        "slotLeft(bounds.left, bounds.width(), gap, values, i)",
+        "SoulKeysModeLineSuggestionSlots.slotWidth(",
+        "bounds.width(), gap, values)",
+        "SoulKeysModeLineSuggestionSlots.slotLeft(",
+        "bounds.left, bounds.width(), gap, values, i)",
         "if (!populated) continue",
         "label.setTextSize(textSize * (primary ? 1.06f : 1.0f))"):
     if marker not in suggestion_renderer:
