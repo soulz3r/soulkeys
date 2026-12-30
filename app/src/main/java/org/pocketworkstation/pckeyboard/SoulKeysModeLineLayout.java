@@ -301,8 +301,8 @@ public final class SoulKeysModeLineLayout {
         for (int i = 0; i < count; i++) {
             SoulKeysModeLine.ComponentId id = section.ids.get(i);
             minimums[i] = Math.max(1, Math.round(minimumWidthDp(id) * density));
-            weights[i] = Math.max(0, Math.round(
-                    (preferredWidthDp(id) - minimumWidthDp(id)) * density));
+            weights[i] = Math.max(1, Math.round(
+                    Math.max(1, preferredWidthDp(id) - minimumWidthDp(id)) * density));
             weightTotal += weights[i];
         }
         int assigned = 0;
