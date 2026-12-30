@@ -168,12 +168,13 @@ mode_line_renderer_source = (
 mode_line_template = (
     base / "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
 ).read_text(encoding="utf-8")
+mode_line_template += "\n" + (
+    base / "scripts/prepare_source/templates/editor_mode/31a_suggestion_interaction.javafrag"
+).read_text(encoding="utf-8")
 mode_line_runtime = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
 ).read_text(encoding="utf-8")
-suggestion_mode_line = (
-    base / "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
-).read_text(encoding="utf-8")
+suggestion_mode_line = mode_line_template
 press_model = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionPresses.java"
 ).read_text(encoding="utf-8")
