@@ -274,7 +274,6 @@ if ("SoulKeysTheme.keyboardBackground(theme)" not in preview_java
         or "RIGHT_GAP_KEY" not in preview_java
         or "RIGHT_INSET_KEY" not in preview_java):
     sys.exit("The preset preview must match the full-row outline, individual component styling and right-panel geometry.")
-
 if ("LEFT / CENTER / RIGHT" not in mode_line_settings
         or "addModeLineSection" not in mode_line_settings
         or "chooseSection" not in mode_line_settings
@@ -288,7 +287,6 @@ if ("host.sp(14)" not in mode_line_settings
             "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsUiComponents.java"
         )):
     sys.exit("Mode-line settings typography must use responsive scaling.")
-
 for key in ("LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "CONFIG_VERSION_KEY"):
     if key not in mode_line_config or key not in preferences:
         sys.exit(f"Section persistence or migration is missing {key}.")
@@ -297,7 +295,6 @@ if ("migrateModeLineSections(preferences)" not in preferences
     sys.exit("Legacy flat configuration must be migrated once into persisted sections.")
 if 'key.startsWith("soulkeys_mode_line_")' not in keyboard_switcher:
     sys.exit("Mode-line preference changes must invalidate the live keyboard renderer.")
-
 profile_store = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
 )
@@ -307,7 +304,6 @@ backup = source(
 for key in ("LEFT_KEY", "CENTER_KEY", "RIGHT_KEY", "CONFIG_VERSION_KEY"):
     if key not in profile_store or key not in backup:
         sys.exit(f"Profiles and backup/restore must preserve {key}.")
-
 for key in (
     "BORDER_SCOPE_KEY", "BORDER_OPACITY_KEY", "BORDER_INSET_KEY",
     "BORDER_RADIUS_KEY", "BORDER_COLOR_KEY", "RIGHT_GAP_KEY", "RIGHT_INSET_KEY",
