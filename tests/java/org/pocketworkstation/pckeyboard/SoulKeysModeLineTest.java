@@ -126,6 +126,14 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineSuggestionContext.previousWord(
                                 "", words, sentences).isEmpty(),
                 "empty and sentence-ending contexts do not produce next-word predictions");
+        StringBuilder clipped = new StringBuilder();
+        for (int i = 0; i < SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS; i++) {
+            clipped.append('x');
+        }
+        check(SoulKeysModeLineSuggestionContext.previousWord(
+                        clipped.toString(), words, sentences).isEmpty(),
+                "a word clipped by the lookback window is not used as a prediction seed");
+
     }
 
     private static void testStableComponentContract() {
