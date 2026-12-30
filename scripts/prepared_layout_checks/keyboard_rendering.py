@@ -314,11 +314,11 @@ for marker in (
     "hardwareKeyName = \"Delete\"",
     "hardwareKeyName = \"PageUp\"",
     "handleSoulKeysEditorCommand(primaryCode, hardwareKeyName)",
-    "getSelectedText(0)",
+    "adapter.selectedText()",
     "deleteSurroundingText",
     "moveSoulKeysCursorWithSelection",
     "horizontalMoveTarget",
-    "ic.setSelection(target, target)",
+    "adapter.setSelectionForEditing(target, target)",
     "mSoulKeysConsumedHardwareKeys",
     "boolean textRestricted",
 ):
