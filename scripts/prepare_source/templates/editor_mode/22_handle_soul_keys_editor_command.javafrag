@@ -83,7 +83,7 @@
             }
             SoulKeysCommandResult quoteResult = literal == null
                     ? SoulKeysCommandResult.NO_OP
-                    : (ic.commitText(literal, 1)
+                    : (editorAdapter.commitText(literal, 1)
                             ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
             return reportSoulKeysCommandResult(quoteResult, "quoted insertion");
         }
