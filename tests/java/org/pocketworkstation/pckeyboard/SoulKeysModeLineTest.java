@@ -649,6 +649,8 @@ final class SoulKeysModeLineTest {
         check(left.x + left.width <= prefix.x
                         && prefix.x + prefix.width <= position.x,
                 "right-panel spacing and inset must not overlap the anchored center lane");
+        check(layout.leftWidth == layout.rightWidth,
+                "the left and right panels use balanced widths around the centered lane");
 
         SoulKeysModeLineLayout.Result narrow = SoulKeysModeLineLayout.arrange(
                 display, config, 220, 1.0f, 100, 3, 12, 18);
