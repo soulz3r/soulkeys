@@ -101,7 +101,7 @@ final class SoulKeysSettingsModeLinePages {
 
     private void addSuggestionsSettings(LinearLayout root) {
         LinearLayout source = host.section(root, "SUGGESTION SOURCE",
-                "Contextual mode shows editor command hints while a prefix is pending; otherwise it shows the current word's top dictionary candidates.");
+                "Contextual mode shows editor command hints while a prefix is pending, word candidates while typing, and next-word predictions after a word boundary.");
         Switch enabled = new Switch(host);
         enabled.setText("Show suggestion buttons");
         enabled.setTextSize(host.sp(14));
