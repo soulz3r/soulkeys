@@ -1,0 +1,16 @@
+    private boolean safeHandleSoulKeysEditorCommand(int primaryCode) {
+        try {
+            return handleSoulKeysEditorCommand(primaryCode);
+        } catch (RuntimeException | AbstractMethodError failure) {
+            android.util.Log.e("SoulKeys",
+                    "Editor command dispatch failed; falling back to the upstream key path",
+                    failure);
+            mSoulKeysEmacsEngine.clear();
+            mSoulKeysEmacsCommandExecutor.reset();
+            mSoulKeysVimCommandExecutor.reset();
+            mSoulKeysInputController.resetSession();
+            mSoulKeysMark = -1;
+            syncSoulKeysModifiers();
+            return false;
+        }
+    }
