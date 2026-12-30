@@ -1,0 +1,165 @@
+package org.pocketworkstation.pckeyboard;
+
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+
+/** Shared live-keyboard and Settings-preview renderer for the three suggestion buttons. */
+final class SoulKeysModeLineSuggestionRenderer {
+    private static final class Scratch {
+        final RectF button = new RectF();
+        final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
+    }
+
+    private static final ThreadLocal<Scratch> SCRATCH = new ThreadLocal<Scratch>() {
+        @Override protected Scratch initialValue() { return new Scratch(); }
+    };
+
+    private SoulKeysModeLineSuggestionRenderer() {
+    }
+
+    static void draw(Canvas canvas, RectF bounds, String encoded,
+            SharedPreferences preferences, int[] palette, float unit, float scale,
+            String typeface, int textColor, boolean bold, boolean pressed) {
+        if (canvas == null || bounds == null || preferences == null || palette == null
+                || palette.length < 6 || bounds.width() <= 0.0f || bounds.height() <= 0.0f) return;
+        String[] values = SoulKeysModeLineSuggestionSlots.decode(encoded);
+        SoulKeysModeLine.ComponentId component = SoulKeysModeLine.ComponentId.SUGGESTIONS;
+        String shape = preferences.getString(
+                SoulKeysModeLinePresets.componentKey(component, "shape"), "key");
+        String fillMode = preferences.getString(
+                SoulKeysModeLinePresets.componentKey(component, "fill"), "raised");
+        int gapDp = clamp(preferences.getInt(
+                SoulKeysModeLinePresets.componentKey(component, "gap"), 2), 0, 8);
+        int radiusDp = clamp(preferences.getInt(
+                SoulKeysModeLinePresets.componentKey(component, "radius"), 4), 0, 14);
+        int borderDp = clamp(preferences.getInt(
+                SoulKeysModeLinePresets.componentKey(component, "border"), 1), 0, 3);
+        String borderMode = preferences.getString(
+                SoulKeysModeLinePresets.componentKey(component, "borderColor"), "muted");
+        int opacity = clamp(preferences.getInt(SoulKeysModeLinePresets.OPACITY_KEY, 100), 20, 100);
+        int fillColor = fillColor(fillMode, preferences, component, palette);
+        int borderColor = componentColor(borderMode, palette);
+        float gap = gapDp * unit;
+        float buttonWidth = (bounds.width() - gap * 2.0f) / 3.0f;
+        if (buttonWidth <= 0.0f) return;
+        float buttonHeight = bounds.height();
+        float radius = Math.min(radiusDp * unit, buttonHeight * 0.5f);
+        if ("pill".equals(shape)) radius = buttonHeight * 0.5f;
+        else if ("flat".equals(shape)) radius = 0.0f;
+        float textSize = Math.max(5.0f, 7.0f * unit * scale);
+        Scratch scratch = SCRATCH.get();
+        Paint fill = scratch.fill;
+        Paint border = scratch.border;
+        Paint label = scratch.label;
+        for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++) {
+            float left = bounds.left + i * (buttonWidth + gap);
+            RectF button = scratch.button;
+            button.set(left, bounds.top + 1.0f * unit,
+                    left + buttonWidth, bounds.bottom - 1.0f * unit);
+            boolean populated = SoulKeysModeLineSuggestionSlots.isPopulated(values, i);
+            boolean underline = "underline".equals(shape);
+            boolean outlineOnly = "outline".equals(shape) || "transparent".equals(fillMode);
+            if (underline) {
+                if (populated) {
+                    fill.reset();
+                    fill.setAntiAlias(true);
+                    fill.setColor(textColor);
+                    fill.setAlpha(220 * opacity / 100);
+                    float lineHeight = Math.max(1.0f, unit * 1.2f);
+                    RectF line = button;
+                    line.set(left + 4.0f * unit, button.bottom - lineHeight,
+                            left + buttonWidth - 4.0f * unit, button.bottom);
+                    canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill);
+                }
+            } else if (!"flat".equals(shape) && !outlineOnly) {
+                fill.reset();
+                fill.setAntiAlias(true);
+                fill.setColor(pressed && populated ? palette[2] : fillColor);
+                fill.setAlpha((populated ? 255 : 34) * opacity / 100);
+                if (radius <= 0.0f) canvas.drawRect(button, fill);
+                else canvas.drawRoundRect(button, radius, radius, fill);
+            }
+            int effectiveBorder = "outline".equals(shape)
+                    ? Math.max(1, borderDp) : borderDp;
+            if (effectiveBorder > 0 || "outline".equals(shape)) {
+                border.reset();
+                border.setAntiAlias(true);
+                border.setStyle(Paint.Style.STROKE);
+                border.setColor(borderColor);
+                border.setStrokeWidth(Math.max(0.7f * unit, effectiveBorder * unit));
+                border.setAlpha((populated ? 190 : 42) * opacity / 100);
+                if (radius <= 0.0f) canvas.drawRect(button, border);
+                else canvas.drawRoundRect(button, radius, radius, border);
+            }
+            if (!populated) continue;
+            label.reset();
+            label.setAntiAlias(true);
+            label.setColor(textColor);
+            label.setTextSize(textSize);
+            label.setTextAlign(Paint.Align.CENTER);
+            int weight = bold ? Typeface.BOLD : Typeface.NORMAL;
+            label.setTypeface("mono".equals(typeface)
+                    ? Typeface.create("monospace", weight)
+                    : ("condensed".equals(typeface)
+                            ? Typeface.create("sans-serif-condensed", weight)
+                            : Typeface.create("sans-serif-medium", weight)));
+            String fitted = fit(values[i], label, Math.max(0.0f, button.width() - 6.0f * unit));
+            if (!fitted.isEmpty()) {
+                float baseline = button.centerY()
+                        - (label.ascent() + label.descent()) * 0.5f;
+                canvas.drawText(fitted, button.centerX(), baseline, label);
+            }
+        }
+    }
+
+    private static int fillColor(String mode, SharedPreferences preferences,
+            SoulKeysModeLine.ComponentId component, int[] palette) {
+        if ("accent".equals(mode)) return palette[5];
+        if ("surface".equals(mode)) return palette[0];
+        if ("custom".equals(mode)) {
+            try {
+                return Color.parseColor(preferences.getString(
+                        SoulKeysModeLinePresets.componentKey(component, "fillColor"), "#344152"));
+            } catch (IllegalArgumentException ignored) {
+                return palette[1];
+            }
+        }
+        return palette[1];
+    }
+
+    private static int componentColor(String mode, int[] palette) {
+        if ("accent".equals(mode)) return palette[5];
+        if ("text".equals(mode)) return palette[3];
+        return palette[4];
+    }
+
+    private static String fit(String value, Paint paint, float maximumWidth) {
+        if (value == null || value.isEmpty() || maximumWidth <= 0.0f) return "";
+        float original = paint.getTextSize();
+        float minimum = Math.max(5.0f, original * 0.65f);
+        for (int attempt = 0; attempt <= 4; attempt++) {
+            paint.setTextSize(Math.max(minimum, original * (1.0f - attempt * 0.08f)));
+            if (paint.measureText(value) <= maximumWidth) return value;
+        }
+        paint.setTextSize(minimum);
+        if (paint.measureText("…") > maximumWidth) return "";
+        int count = value.codePointCount(0, value.length());
+        while (count >= 0) {
+            String candidate = value.substring(0, value.offsetByCodePoints(0, count)) + "…";
+            if (paint.measureText(candidate) <= maximumWidth) return candidate;
+            if (count == 0) break;
+            count--;
+        }
+        return "";
+    }
+
+    private static int clamp(int value, int minimum, int maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+}
