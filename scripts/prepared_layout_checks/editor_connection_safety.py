@@ -118,6 +118,14 @@ for name in safe_templates:
 
 suggestions = (template_root / "30_is_soul_keys_language_control_hit.javafrag").read_text(
     encoding="utf-8")
+suggestion_context = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionContext.java"
+).read_text(encoding="utf-8")
+if "static boolean endsAtSentenceBoundary(" not in suggestion_context:
+    sys.exit("Next-word prediction must expose sentence-boundary detection.")
+if suggestions.count("SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(") < 2:
+    sys.exit("Next-word suggestions and acceptance must both reject sentence-ending contexts.")
+
 for marker in (
     "adapter.textBeforeCursor(",
     "editorAdapter.textBeforeCursor(",
