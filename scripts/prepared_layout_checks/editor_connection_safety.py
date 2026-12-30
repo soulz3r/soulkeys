@@ -221,6 +221,28 @@ for unsafe in ("connection.getTextBeforeCursor(", "connection.getTextAfterCursor
     if unsafe in suggestions:
         sys.exit("Suggestions must not read host text outside SoulKeysEditorAdapter: " + unsafe)
 
+manual_accept = suggestions.find(
+    "private boolean executeSoulKeysModeLineSuggestion(int index)")
+manual_accept_body = suggestions[manual_accept:suggestions.find(
+    "private boolean executeSoulKeysModeLineSuggestionInternal(int index)", manual_accept)]
+if (manual_accept < 0
+        or "return executeSoulKeysModeLineSuggestionInternal(index);" not in manual_accept_body
+        or "catch (RuntimeException ignored)" not in manual_accept_body):
+    sys.exit("Manual suggestion acceptance must fail closed when the upstream editor path throws.")
+internal_accept = suggestions[suggestions.find(
+    "private boolean executeSoulKeysModeLineSuggestionInternal(int index)"):]
+if ("pickSuggestionManually(index, suggestions[index]);" not in internal_accept
+        or "mSoulKeysSuggestionHistory.remember(suggestions[index]);" not in internal_accept):
+    sys.exit("Manual word suggestions must retain the normal acceptance and history path.")
+
+synthetic_dispatch = internal_accept[internal_accept.find("boolean handled = false;"):]
+synthetic_dispatch = synthetic_dispatch[:synthetic_dispatch.find("return handled;")]
+if ("catch (RuntimeException ignored)" not in synthetic_dispatch
+        or "finally {" not in synthetic_dispatch
+        or "mSoulKeysSoftInputAdapter.onRelease(" not in synthetic_dispatch
+        or "consumeLatchedModifiers()" not in synthetic_dispatch):
+    sys.exit("Synthetic Ctrl/Alt command hints must release modifiers even when dispatch fails.")
+
 next_words_call = "nextWords = mSuggest.getNextWordSuggestions(previousWord, 2)"
 next_words_offset = suggestions.find(next_words_call)
 if (next_words_offset < 0
