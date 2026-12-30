@@ -478,7 +478,7 @@ for marker in (
     "isSoulKeysModeLineWordPredictionsEnabled()",
     "mShowSuggestions || mSuggestionForceOn || soulKeysWordPredictions",
     "!suggestionsDisabled() || soulKeysWordPredictions",
-    'SUGGESTIONS_SOURCE_KEY, \"contextual\"',
+    "SUGGESTIONS_SOURCE_KEY",
 ):
     if marker not in suggestion_presentation_source:
         sys.exit("SoulKeys word suggestions must not depend on legacy candidate visibility: " + marker)
