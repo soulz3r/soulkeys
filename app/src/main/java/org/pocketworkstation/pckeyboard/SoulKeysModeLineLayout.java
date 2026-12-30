@@ -390,7 +390,7 @@ public final class SoulKeysModeLineLayout {
         case STATUS: return 54;
         case ENGINE:
         case CUSTOM: return 58;
-        case SUGGESTIONS: return 156;
+        case SUGGESTIONS: return 168;
         case LAYOUT:
         case DETAIL:
         case POSITION: return 52;
