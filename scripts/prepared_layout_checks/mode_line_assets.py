@@ -403,6 +403,7 @@ for marker in (
     "getTextBeforeCursor(256, 0)",
     "mSoulKeysNextWordContext.contentEquals(currentContext)",
     "SoulKeysModeLineSuggestionContext.previousWord(",
+    "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS",
     "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
     "matchesSnapshot(rendered, suggestions)",
     "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
