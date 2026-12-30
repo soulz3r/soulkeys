@@ -232,7 +232,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
         }
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();"""
-    soft_press_new = """        if (mKeyboardSwitcher == null) return;
+    soft_press_new = """        LatinKeyboardView pressedInputView = mKeyboardSwitcher == null
+                ? null : mKeyboardSwitcher.getInputView();
+        if (pressedInputView == null || pressedInputView.getKeyboard() == null) return;
         if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
             playKeyClick(primaryCode);
@@ -296,7 +298,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
             return;
         }
         // vibrate();
-        if (mKeyboardSwitcher == null || releasedInputView == null) {
+        if (mKeyboardSwitcher == null || releasedInputView == null
+                || releasedKeyboard == null) {
             mSoulKeysGlobePressStartedAtMs = 0L;
             clearSoulKeysModeLineSuggestionPresses();
             syncSoulKeysModifiers();
@@ -411,6 +414,13 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
+        LatinKeyboardView activeInputView = mKeyboardSwitcher == null
+                ? null : mKeyboardSwitcher.getInputView();
+        if (activeInputView == null || activeInputView.getKeyboard() == null) {
+            mSoulKeysGlobePressStartedAtMs = 0L;
+            clearSoulKeysModeLineSuggestionPresses();
+            return;
+        }
         SoulKeysModeLine.ComponentId modeLineComponent =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
         if (modeLineComponent != null) {
