@@ -203,8 +203,9 @@ if not (release_callback.find(
         "if (mKeyboardSwitcher == null || releasedInputView == null)")
         < release_callback.find("mKeyboardSwitcher.hasDistinctMultitouch()")):
     sys.exit("Key release must stop safely when its keyboard view has detached.")
-if "if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in cancel_callback:
-    sys.exit("Touch cancellation must tolerate an unavailable keyboard switcher.")
+if ("if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in cancel_callback
+        or "clearSoulKeysModeLineSuggestionPresses();" not in cancel_callback):
+    sys.exit("Touch cancellation must clear suggestion press state and tolerate an unavailable keyboard switcher.")
 
 practice = (template_root / "20_report_soul_keys_guide_practice_command.javafrag").read_text(
     encoding="utf-8")
