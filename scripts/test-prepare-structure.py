@@ -231,6 +231,7 @@ required_check_modules = {
     "live_appearance_refresh.py",
     "readline_editor.py",
     "settings_pages.py",
+    "suggestion_settings.py",
     "settings_command_runtime.py",
     "appearance_page_lifecycle.py",
     "key_customization.py",
@@ -598,6 +599,7 @@ for module_name in (
         "keyboard_rendering.py",
         "readline_editor.py",
         "settings_pages.py",
+        "suggestion_settings.py",
         "appearance_page_lifecycle.py",
         "settings_guides.py",
         "practice_input.py"):
