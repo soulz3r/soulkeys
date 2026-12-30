@@ -78,19 +78,7 @@ final class SoulKeysModeLineSuggestionRenderer {
             boolean populated = SoulKeysModeLineSuggestionSlots.isPopulated(values, i);
             boolean underline = "underline".equals(shape);
             boolean outlineOnly = "outline".equals(shape) || "transparent".equals(fillMode);
-            if (underline) {
-                if (populated) {
-                    fill.reset();
-                    fill.setAntiAlias(true);
-                    fill.setColor(textColor);
-                    fill.setAlpha(220 * opacity / 100);
-                    float lineHeight = Math.max(1.0f, unit * 1.2f);
-                    RectF line = scratch.underline;
-                    line.set(left + 4.0f * unit, button.bottom - lineHeight,
-                            left + buttonWidth - 4.0f * unit, button.bottom);
-                    canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill);
-                }
-            } else if (!"flat".equals(shape) && !outlineOnly) {
+            if (!underline && !outlineOnly) {
                 fill.reset();
                 fill.setAntiAlias(true);
                 fill.setColor(pressed && populated ? palette[2] : fillColor);
@@ -98,8 +86,8 @@ final class SoulKeysModeLineSuggestionRenderer {
                 if (radius <= 0.0f) canvas.drawRect(button, fill);
                 else canvas.drawRoundRect(button, radius, radius, fill);
             }
-            int effectiveBorder = "outline".equals(shape)
-                    ? Math.max(1, borderDp) : borderDp;
+            int effectiveBorder = underline ? 0
+                    : ("outline".equals(shape) ? Math.max(1, borderDp) : borderDp);
             if (effectiveBorder > 0 || "outline".equals(shape)) {
                 border.reset();
                 border.setAntiAlias(true);
@@ -122,6 +110,7 @@ final class SoulKeysModeLineSuggestionRenderer {
                     : ("condensed".equals(typeface)
                             ? Typeface.create("sans-serif-condensed", weight)
                             : Typeface.create("sans-serif-medium", weight)));
+            label.setTextSize(textSize);
             String fitted = fit(values[i], label, Math.max(0.0f, button.width() - 6.0f * unit));
             if (!fitted.isEmpty()) {
                 float baseline = button.centerY()
