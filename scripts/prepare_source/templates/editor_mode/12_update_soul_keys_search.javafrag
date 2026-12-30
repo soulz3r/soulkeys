@@ -1,4 +1,6 @@
     private boolean updateSoulKeysSearch(InputConnection ic, boolean advance) {
+        SoulKeysEditorAdapter adapter =
+                new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
         android.view.inputmethod.ExtractedText extracted =
                 getSoulKeysCompleteExtractedText(ic);
         if (extracted == null) {
@@ -6,7 +8,7 @@
             return false;
         }
         if (mSoulKeysSearchQuery.isEmpty()) {
-            ic.setSelection(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
+            adapter.setSelectionForEditing(mSoulKeysSearchOriginStart, mSoulKeysSearchOriginEnd);
             mSoulKeysSearchMatchStart = -1;
             mSoulKeysSearchNoMatchShown = false;
             return true;
@@ -26,7 +28,7 @@
         if (match >= 0) {
             mSoulKeysSearchMatchStart = match;
             mSoulKeysSearchNoMatchShown = false;
-            ic.setSelection(match, match + mSoulKeysSearchQuery.length());
+            adapter.setSelectionForEditing(match, match + mSoulKeysSearchQuery.length());
         } else if (!mSoulKeysSearchNoMatchShown) {
             android.widget.Toast.makeText(this, "No match", android.widget.Toast.LENGTH_SHORT).show();
             mSoulKeysSearchNoMatchShown = true;
