@@ -105,8 +105,8 @@ final class SoulKeysModeLinePreviewView extends View {
         float unit = Math.max(1.0f, density);
         int keyboardBackground = SoulKeysTheme.keyboardBackground(theme);
         canvas.drawColor(keyboardBackground);
-        RectF deck = new RectF(3.0f * unit, 3.0f * unit,
-                getWidth() - 3.0f * unit, getHeight() - 3.0f * unit);
+        RectF deck = new RectF(2.0f * unit, 2.0f * unit,
+                getWidth() - 2.0f * unit, getHeight() - 2.0f * unit);
         Paint deckPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         deckPaint.setColor(keyboardBackground);
         deckPaint.setAlpha(255);
@@ -174,7 +174,7 @@ final class SoulKeysModeLinePreviewView extends View {
         display = display.withConfiguration(config);
 
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
-                display, config, Math.max(1, Math.round(deck.width() - 8.0f * unit)),
+                display, config, Math.max(1, Math.round(deck.width() - 4.0f * unit)),
                 density, widthPercent,
                 preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0),
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0),
@@ -183,7 +183,7 @@ final class SoulKeysModeLinePreviewView extends View {
         float rowHeight = Math.min(deck.height() - 4.0f * unit,
                 rowBase * Math.max(100, Math.min(180, heightPercent)) / 100.0f);
         float rowTop = deck.centerY() - rowHeight * 0.5f;
-        float leftOffset = deck.left + 4.0f * unit;
+        float leftOffset = deck.left + 2.0f * unit;
         float phase = (android.os.SystemClock.uptimeMillis() % 1200L) / 1200.0f;
         if (!"none".equals(animation)) postInvalidateOnAnimation();
         int index = 0;
@@ -209,8 +209,8 @@ final class SoulKeysModeLinePreviewView extends View {
                 sectionDivider.setColor(colors[4]);
                 sectionDivider.setAlpha(180);
                 sectionDivider.setStrokeWidth(Math.max(0.7f, unit));
-                canvas.drawLine(key.left - 3.0f * unit, key.top + 4.0f * unit,
-                        key.left - 3.0f * unit, key.bottom - 4.0f * unit,
+                canvas.drawLine(key.left - 3.0f * unit, key.top + 3.0f * unit,
+                        key.left - 3.0f * unit, key.bottom - 3.0f * unit,
                         sectionDivider);
                 rightDividerDrawn = true;
             }
@@ -229,8 +229,8 @@ final class SoulKeysModeLinePreviewView extends View {
                     divider.setColor(colors[5]);
                     divider.setAlpha(74);
                     divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
-                    canvas.drawLine(key.left, key.top + 5.0f * unit,
-                            key.left, key.bottom - 5.0f * unit, divider);
+                    canvas.drawLine(key.left, key.top + 3.0f * unit,
+                            key.left, key.bottom - 3.0f * unit, divider);
                 }
             }
             boolean highlighted = !plainStatusline && (component.id == SoulKeysModeLine.ComponentId.MODE
@@ -245,9 +245,9 @@ final class SoulKeysModeLinePreviewView extends View {
                 marker.setColor(colors[5]);
                 marker.setAlpha(190);
                 marker.setStrokeWidth(Math.max(1.0f, unit));
-                canvas.drawLine(key.left + 5.0f * unit, key.bottom - 2.0f * unit,
-                        Math.max(key.left + 5.0f * unit, key.right - 5.0f * unit),
-                        key.bottom - 2.0f * unit, marker);
+                canvas.drawLine(key.left + 3.0f * unit, key.bottom - 1.5f * unit,
+                        Math.max(key.left + 3.0f * unit, key.right - 3.0f * unit),
+                        key.bottom - 1.5f * unit, marker);
             }
 
             String sample = previewValue(component.id, component.value);
@@ -279,7 +279,7 @@ final class SoulKeysModeLinePreviewView extends View {
                     SoulKeysModeLinePresets.componentKey(component.id, "weight"), "bold"));
             float size = (component.id == SoulKeysModeLine.ComponentId.BRAND ? 10.0f
                     : (component.id == SoulKeysModeLine.ComponentId.MODE ? 9.2f
-                    : (component.id == SoulKeysModeLine.ComponentId.POSITION ? 7.4f : 8.0f)))
+                    : (component.id == SoulKeysModeLine.ComponentId.POSITION ? 8.0f : 8.0f)))
                     * unit * textScale / 100.0f * componentScale / 100.0f;
             Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
             int automaticColor = (component.id == SoulKeysModeLine.ComponentId.MODE
@@ -300,8 +300,8 @@ final class SoulKeysModeLinePreviewView extends View {
                             : Typeface.create("sans-serif-medium", weight)));
             text.setTextSize(size);
             text.setTextAlign(Paint.Align.CENTER);
-            RectF textBounds = new RectF(key.left + (4.0f + componentPadding) * unit,
-                    key.top, key.right - (4.0f + componentPadding) * unit, key.bottom);
+            RectF textBounds = new RectF(key.left + (2.0f + componentPadding) * unit,
+                    key.top, key.right - (2.0f + componentPadding) * unit, key.bottom);
             if (component.id == SoulKeysModeLine.ComponentId.LANGUAGE) {
                 String languageStyle = preferences.getString(
                         SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "code-globe");
@@ -318,16 +318,16 @@ final class SoulKeysModeLinePreviewView extends View {
             }
             if (component.id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
                 RectF suggestionBounds = new RectF(
-                        key.left + (2.0f + componentPadding) * unit,
-                        key.top + 2.0f * unit,
-                        key.right - (2.0f + componentPadding) * unit,
-                        key.bottom - 2.0f * unit);
+                        key.left + (1.0f + componentPadding) * unit,
+                        key.top + 1.0f * unit,
+                        key.right - (1.0f + componentPadding) * unit,
+                        key.bottom - 1.0f * unit);
                 SoulKeysModeLineSuggestionRenderer.draw(canvas, suggestionBounds,
                         component.value, preferences, colors, unit,
                         textScale / 100.0f * componentScale / 100.0f,
                         typeface, text.getColor(), componentBold, false);
             } else {
-                String fitted = fit(sample, text, Math.max(0.0f, textBounds.width() - 4.0f * unit));
+                String fitted = fit(sample, text, Math.max(0.0f, textBounds.width() - 2.0f * unit));
                 if (!fitted.isEmpty()) {
                     boolean leftGroup = component.id == SoulKeysModeLine.ComponentId.MODE
                             || component.id == SoulKeysModeLine.ComponentId.STATUS

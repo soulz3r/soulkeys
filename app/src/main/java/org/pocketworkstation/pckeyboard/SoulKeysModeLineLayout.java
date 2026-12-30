@@ -363,42 +363,42 @@ public final class SoulKeysModeLineLayout {
     public static int minimumWidthDp(SoulKeysModeLine.ComponentId id) {
         if (id == null) return 36;
         switch (id) {
-        case BRAND: return 24;
-        case LANGUAGE: return 36;
-        case MODE: return 40;
-        case STATUS: return 40;
+        case BRAND: return 22;
+        case LANGUAGE: return 32;
+        case MODE: return 36;
+        case STATUS: return 38;
         case ENGINE:
         case DETAIL:
-        case CUSTOM: return 48;
+        case CUSTOM: return 40;
         case LAYOUT:
-        case MODIFIERS: return 44;
+        case MODIFIERS: return 38;
         case SELECTION:
         case SEARCH:
-        case PREFIX: return 40;
-        case POSITION: return 52;
+        case PREFIX: return 36;
+        case POSITION: return 44;
         case SUGGESTIONS: return 96;
-        default: return 40;
+        default: return 36;
         }
     }
 
     public static int preferredWidthDp(SoulKeysModeLine.ComponentId id) {
-        if (id == null) return 48;
+        if (id == null) return 44;
         switch (id) {
-        case BRAND: return 30;
-        case LANGUAGE: return 42;
-        case MODE: return 54;
-        case STATUS: return 68;
+        case BRAND: return 28;
+        case LANGUAGE: return 38;
+        case MODE: return 48;
+        case STATUS: return 54;
         case ENGINE:
-        case CUSTOM: return 72;
-        case SUGGESTIONS: return 168;
+        case CUSTOM: return 58;
+        case SUGGESTIONS: return 156;
         case LAYOUT:
         case DETAIL:
-        case POSITION: return 66;
+        case POSITION: return 52;
         case SELECTION:
         case SEARCH:
         case PREFIX:
-        case MODIFIERS: return 58;
-        default: return 48;
+        case MODIFIERS: return 48;
+        default: return 44;
         }
     }
 

@@ -208,14 +208,14 @@ final class SoulKeysModeLineKeyRenderer {
                 divider.setTextAlign(Paint.Align.CENTER);
                 float baseline = segment.centerY()
                         - (divider.ascent() + divider.descent()) * 0.5f;
-                canvas.drawText("|", 2.8f * unit, baseline, divider);
+                canvas.drawText("|", 1.8f * unit, baseline, divider);
             } else {
                 Paint divider = resetPaint(scratch.divider);
                 divider.setColor(accent);
                 divider.setAlpha(66);
                 divider.setStrokeWidth(Math.max(0.7f, 0.8f * unit));
-                canvas.drawLine(0.0f, 5.0f * unit, 0.0f,
-                        Math.max(5.0f * unit, key.height - 5.0f * unit), divider);
+                canvas.drawLine(0.0f, 3.0f * unit, 0.0f,
+                        Math.max(3.0f * unit, key.height - 3.0f * unit), divider);
             }
         }
 
@@ -224,8 +224,8 @@ final class SoulKeysModeLineKeyRenderer {
             activeEdge.setColor(accent);
             activeEdge.setAlpha(210);
             activeEdge.setStrokeWidth(Math.max(1.0f, 1.2f * unit));
-            canvas.drawLine(4.0f * unit, key.height - 1.8f * unit,
-                    Math.max(4.0f * unit, key.width - 4.0f * unit),
+            canvas.drawLine(3.0f * unit, key.height - 1.8f * unit,
+                    Math.max(3.0f * unit, key.width - 3.0f * unit),
                     key.height - 1.8f * unit, activeEdge);
         }
 
@@ -269,8 +269,8 @@ final class SoulKeysModeLineKeyRenderer {
             sectionDivider.setAlpha(180);
             sectionDivider.setStrokeWidth(Math.max(0.7f * unit, 1.0f));
             float dividerX = -3.0f * unit;
-            canvas.drawLine(dividerX, 4.0f * unit,
-                    dividerX, key.height - 4.0f * unit, sectionDivider);
+            canvas.drawLine(dividerX, 3.0f * unit,
+                    dividerX, key.height - 3.0f * unit, sectionDivider);
         }
 
         SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
@@ -308,10 +308,10 @@ final class SoulKeysModeLineKeyRenderer {
                 SoulKeysModeLinePresets.componentKey(componentId, "weight"), "bold"));
         float componentTextScale = scale * componentScale / 100.0f;
         RectF bounds = scratch.bounds;
-        bounds.set((5.0f + componentPadding) * unit, 2.0f * unit,
-                Math.max((5.0f + componentPadding) * unit,
-                        key.width - (5.0f + componentPadding) * unit),
-                Math.max(2.0f * unit, key.height - 2.0f * unit));
+        bounds.set((2.0f + componentPadding) * unit, 1.0f * unit,
+                Math.max((2.0f + componentPadding) * unit,
+                        key.width - (2.0f + componentPadding) * unit),
+                Math.max(1.0f * unit, key.height - 1.0f * unit));
         int automaticColor = componentId == SoulKeysModeLine.ComponentId.MODE
                 || componentId == SoulKeysModeLine.ComponentId.BRAND
                 || componentId == SoulKeysModeLine.ComponentId.PREFIX
@@ -424,7 +424,7 @@ final class SoulKeysModeLineKeyRenderer {
         boolean rightGroup = id == SoulKeysModeLine.ComponentId.POSITION;
         float textX = bounds.centerX() + (leftGroup ? -2.0f * unit
                 : (rightGroup ? 2.0f * unit : 0.0f));
-        String fitted = fit(value, paint, Math.max(0.0f, bounds.width() - 6.0f * unit));
+        String fitted = fit(value, paint, Math.max(0.0f, bounds.width() - 2.0f * unit));
         if (fitted.isEmpty()) return;
         float baseline = bounds.centerY() - (paint.ascent() + paint.descent()) * 0.5f;
         if (!plainStatusline && (id == SoulKeysModeLine.ComponentId.MODE
@@ -437,12 +437,12 @@ final class SoulKeysModeLineKeyRenderer {
             Paint marker = resetPaint(scratch().marker);
             marker.setColor(accent);
             marker.setAlpha(90);
-            float markerWidth = Math.min(bounds.width() - 3.0f * unit,
-                    Math.max(8.0f * unit, paint.measureText(fitted) + 8.0f * unit));
+            float markerWidth = Math.min(bounds.width() - 2.0f * unit,
+                    Math.max(8.0f * unit, paint.measureText(fitted) + 4.0f * unit));
             RectF selected = scratch().selected;
             float markerLeft = textX - markerWidth * 0.5f;
-            selected.set(markerLeft, bounds.bottom - 3.2f * unit,
-                    markerLeft + markerWidth, bounds.bottom - 1.4f * unit);
+            selected.set(markerLeft, bounds.bottom - 2.4f * unit,
+                    markerLeft + markerWidth, bounds.bottom - 1.0f * unit);
             canvas.drawRoundRect(selected, unit, unit, marker);
         }
         canvas.drawText(fitted, textX, baseline, paint);

@@ -36,7 +36,7 @@ final class SoulKeysModeLineSuggestionRenderer {
         String fillMode = preferences.getString(
                 SoulKeysModeLinePresets.componentKey(component, "fill"), "raised");
         int gapDp = clamp(preferences.getInt(
-                SoulKeysModeLinePresets.componentKey(component, "gap"), 2), 0, 8);
+                SoulKeysModeLinePresets.componentKey(component, "gap"), 1), 0, 8);
         int radiusDp = clamp(preferences.getInt(
                 SoulKeysModeLinePresets.componentKey(component, "radius"), 4), 0, 14);
         int borderDp = clamp(preferences.getInt(
@@ -75,8 +75,8 @@ final class SoulKeysModeLineSuggestionRenderer {
             float left = SoulKeysModeLineSuggestionSlots.slotLeft(
                     bounds.left, bounds.width(), gap, i);
             RectF button = scratch.button;
-            button.set(left, bounds.top + 1.0f * unit,
-                    left + buttonWidth, bounds.bottom - 1.0f * unit);
+            button.set(left, bounds.top + 0.5f * unit,
+                    left + buttonWidth, bounds.bottom - 0.5f * unit);
             boolean populated = SoulKeysModeLineSuggestionSlots.isPopulated(values, i);
             boolean underline = "underline".equals(shape);
             boolean outlineOnly = "outline".equals(shape) || "transparent".equals(fillMode);
@@ -87,8 +87,8 @@ final class SoulKeysModeLineSuggestionRenderer {
                 fill.setAlpha(220 * opacity / 100);
                 RectF line = scratch.underline;
                 float lineHeight = Math.max(1.0f, unit * 1.2f);
-                line.set(left + 4.0f * unit, button.bottom - lineHeight,
-                        left + buttonWidth - 4.0f * unit, button.bottom);
+                line.set(left + 2.0f * unit, button.bottom - lineHeight,
+                        left + buttonWidth - 2.0f * unit, button.bottom);
                 if (line.width() > 0.0f) {
                     canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill);
                 }
@@ -130,11 +130,11 @@ final class SoulKeysModeLineSuggestionRenderer {
             label.setTextSize(textSize);
             String buttonValue = historySlot
                     ? (populated ? "\u21B6 " + values[i] : "\u21B6") : values[i];
-            String fitted = fit(buttonValue, label, Math.max(0.0f, button.width() - 6.0f * unit));
+            String fitted = fit(buttonValue, label, Math.max(0.0f, button.width() - 3.0f * unit));
             if (!fitted.isEmpty()) {
                 float baseline = button.centerY()
                         - (label.ascent() + label.descent()) * 0.5f;
-                float textX = historySlot ? button.left + 3.0f * unit : button.centerX();
+                float textX = historySlot ? button.left + 2.0f * unit : button.centerX();
                 canvas.drawText(fitted, textX, baseline, label);
             }
         }

@@ -757,7 +757,7 @@ final class SoulKeysModeLineTest {
         check(left.x + left.width <= prefix.x
                         && prefix.x + prefix.width <= position.x,
                 "right-panel spacing and inset must not overlap the anchored center lane");
-        check(layout.leftWidth == 126 && layout.rightWidth == 116,
+        check(layout.leftWidth == 106 && layout.rightWidth == 98,
                 "left and right panels keep their compact natural widths without stretching");
         check(prefix.x + prefix.width / 2
                         == layout.startX + (layout.rowWidth - 12) / 2,
