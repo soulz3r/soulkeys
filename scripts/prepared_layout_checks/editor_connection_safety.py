@@ -2,6 +2,8 @@
 
 from .common import *
 
+template_root = base / "scripts/prepare_source/templates/editor_mode"
+
 
 adapter_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
 adapter = adapter_path.read_text(encoding="utf-8")
@@ -79,7 +81,6 @@ for marker in (
     if marker not in profiles:
         sys.exit("Saved mode-line profiles must preserve classic display defaults: " + marker)
 
-template_root = base / "scripts/prepare_source/templates/editor_mode"
 safe_templates = (
     "02_apply_soul_keys_edit.javafrag",
     "04_get_soul_keys_cursor_offset.javafrag",
