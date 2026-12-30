@@ -113,7 +113,7 @@ for marker in (
     "rightGapDp",
     "rightInsetDp",
     "trimCenterToBudget(center, centerBudgetForAnchors",
-    "trimCenterToBudget(center, actualCenterBudget",
+    "trimCenterToBudget(center, centerLaneWidth",
     "containsSuggestions(center)",
     "trimSideToBudget(left, sideLimit",
     "trimSideToBudget(right, sideLimit",
