@@ -1016,14 +1016,18 @@ final class SoulKeysModeLineTest {
         check("hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
                         "hello ", wordSeparators, sentenceSeparators))
                         && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
-                                "hello. ", wordSeparators, sentenceSeparators))
-                        && "hello".equals(SoulKeysModeLineSuggestionContext.previousWord(
-                                "hello!", wordSeparators, sentenceSeparators))
+                                "hello, ", wordSeparators, sentenceSeparators))
+                        && SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello. ", wordSeparators, sentenceSeparators).isEmpty()
+                        && SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello!", wordSeparators, sentenceSeparators).isEmpty()
+                        && SoulKeysModeLineSuggestionContext.previousWord(
+                                "hello?! ", wordSeparators, sentenceSeparators).isEmpty()
                         && "second".equals(SoulKeysModeLineSuggestionContext.previousWord(
                                 "hello. second ", wordSeparators, sentenceSeparators))
                         && SoulKeysModeLineSuggestionContext.previousWord(
                                 "!? ", wordSeparators, sentenceSeparators).isEmpty(),
-                "next-word context survives sentence punctuation and stops at empty boundaries");
+                "next-word context rejects sentence-ending punctuation and stops at empty boundaries");
         SoulKeysModeLine.Display pending = SoulKeysModeLine.describe(
                 "readline", false, false, "C-x", false, false, "",
                 false, false, false, "Ln 2 · Col 3", "C-x C-f  ·  C-x u");
