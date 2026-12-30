@@ -70,24 +70,27 @@
                                     mSoulKeysWordSuggestionSlots[SoulKeysModeLineSuggestionSlots.MAIN_INDEX],
                                     mSoulKeysWordSuggestionSlots[SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX]);
                 } else if (!mPredicting) {
-                    InputConnection connection = getCurrentInputConnection();
-                    CharSequence before = connection == null ? null
-                            : connection.getTextBeforeCursor(1, 0);
-                    CharSequence beforeContext = connection == null ? null
-                            : connection.getTextBeforeCursor(
-                                    SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS, 0);
+                    String before = adapter.textBeforeCursor(1);
+                    String beforeContext = adapter.textBeforeCursor(
+                            SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS);
                     if (!TextUtils.isEmpty(before) && isWordSeparator(before.charAt(0))) {
                         String previousWord = SoulKeysModeLineSuggestionContext.previousWord(
                                 beforeContext, mWordSeparators, mSentenceSeparators);
                         if (!TextUtils.isEmpty(previousWord)) {
                             EditorInfo editorInfo = getCurrentInputEditorInfo();
-                            boolean capitalizeNextWord = editorInfo != null
-                                    && getCursorCapsMode(connection, editorInfo) != 0;
+                            boolean capitalizeNextWord = false;
+                            try {
+                                capitalizeNextWord = editorInfo != null
+                                        && getCursorCapsMode(
+                                                getCurrentInputConnection(), editorInfo) != 0;
+                            } catch (RuntimeException ignored) {
+                                // A host editor may not expose cursor capitalization safely.
+                            }
                             mSoulKeysSuggestionHistory.remember(previousWord);
                             java.util.List<CharSequence> nextWords =
                                     mSuggest.getNextWordSuggestions(previousWord, 2);
                             int slot = SoulKeysModeLineSuggestionSlots.MAIN_INDEX;
-                            for (CharSequence candidate : nextWords) {
+                            if (nextWords != null) for (CharSequence candidate : nextWords) {
                                 if (slot > SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX) break;
                                 if (candidate == null) continue;
                                 String value = candidate.toString().trim();
@@ -123,28 +126,41 @@
                 || TextUtils.isEmpty(previousWord)) return;
         InputConnection connection = getCurrentInputConnection();
         if (connection == null) return;
-        connection.beginBatchEdit();
-        boolean correcting = false;
-        SharedPreferences learningPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-        if (learningPreferences.getBoolean(
-                    SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false)
-                && mUserBigramDictionary != null
-                && (mCorrectionMode == Suggest.CORRECTION_FULL
-                        || mCorrectionMode == Suggest.CORRECTION_FULL_BIGRAM)) {
-            mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString());
+        boolean batchStarted = false;
+        try {
+            batchStarted = connection.beginBatchEdit();
+            boolean correcting = false;
+            SharedPreferences learningPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+            if (learningPreferences.getBoolean(
+                        SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false)
+                    && mUserBigramDictionary != null
+                    && (mCorrectionMode == Suggest.CORRECTION_FULL
+                            || mCorrectionMode == Suggest.CORRECTION_FULL_BIGRAM)) {
+                mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString());
+            }
+            mJustAccepted = true;
+            pickSuggestion(suggestion, correcting);
+            TextEntryState.acceptedSuggestion(
+                    mComposing == null ? "" : mComposing.toString(), suggestion);
+            if (mAutoSpace && !correcting) {
+                sendSpace();
+                mJustAddedAutoSpace = true;
+            }
+            if (!correcting) {
+                TextEntryState.typedCharacter((char) ASCII_SPACE, true);
+                setNextSuggestions();
+            }
+        } catch (RuntimeException ignored) {
+            clearSoulKeysModeLineWordSuggestions();
+        } finally {
+            if (batchStarted) {
+                try {
+                    connection.endBatchEdit();
+                } catch (RuntimeException ignored) {
+                    // The host owns this connection and may discard it mid-transaction.
+                }
+            }
         }
-        mJustAccepted = true;
-        pickSuggestion(suggestion, correcting);
-        TextEntryState.acceptedSuggestion(mComposing.toString(), suggestion);
-        if (mAutoSpace && !correcting) {
-            sendSpace();
-            mJustAddedAutoSpace = true;
-        }
-        if (!correcting) {
-            TextEntryState.typedCharacter((char) ASCII_SPACE, true);
-            setNextSuggestions();
-        }
-        connection.endBatchEdit();
     }
 
     private int getSoulKeysModeLineSuggestionIndex(int x) {
@@ -199,11 +215,13 @@
         String source = preferences.getString(SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
         boolean commandSuggestion = !"words".equals(source) && commands.length > 0;
         if (!commandSuggestion) {
+            SoulKeysEditorAdapter editorAdapter = new SoulKeysEditorAdapter(
+                    getCurrentInputConnection(), getCurrentInputEditorInfo());
+            if (!editorAdapter.mayReadText()) return false;
             if (mSoulKeysWordSuggestionIsNextWord) {
-                InputConnection connection = getCurrentInputConnection();
-                CharSequence before = connection.getTextBeforeCursor(1, 0);
-                CharSequence currentContext = connection.getTextBeforeCursor(
-                        mSoulKeysNextWordContext.length(), 0);
+                String before = editorAdapter.textBeforeCursor(1);
+                String currentContext = editorAdapter.textBeforeCursor(
+                        mSoulKeysNextWordContext.length());
                 String previousWord = SoulKeysModeLineSuggestionContext.previousWord(
                         currentContext, mWordSeparators, mSentenceSeparators);
                 if (TextUtils.isEmpty(before) || !isWordSeparator(before.charAt(0))
@@ -218,9 +236,8 @@
             if (TextUtils.isEmpty(mSoulKeysWordSuggestionPrefix)
                     || mComposing == null
                     || !mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)) return false;
-            InputConnection connection = getCurrentInputConnection();
-            CharSequence beforePrefix = connection == null ? null
-                    : connection.getTextBeforeCursor(mSoulKeysWordSuggestionPrefix.length(), 0);
+            String beforePrefix = editorAdapter.textBeforeCursor(
+                    mSoulKeysWordSuggestionPrefix.length());
             if (TextUtils.isEmpty(beforePrefix)
                     || !mSoulKeysWordSuggestionPrefix.contentEquals(beforePrefix)) return false;
             if (!syncSoulKeysModeLineCandidateView(suggestions)) return false;
