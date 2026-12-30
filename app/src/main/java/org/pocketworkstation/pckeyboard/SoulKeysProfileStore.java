@@ -226,9 +226,9 @@ public final class SoulKeysProfileStore {
         value.put("rightGap", preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0));
         value.put("rightInset", preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         value.put("rightPositionFormat", preferences.getString(
-                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
+                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column"));
         value.put("rightLanguageStyle", preferences.getString(
-                SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "code-globe"));
+                SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code"));
         value.put("rightGlobeScale", preferences.getInt(
                 SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY, 100));
         value.put("rightDivider", preferences.getBoolean(
@@ -371,15 +371,16 @@ public final class SoulKeysProfileStore {
         }
         int rightGap = value == null ? 0 : value.optInt("rightGap", 0);
         int rightInset = value == null ? 0 : value.optInt("rightInset", 0);
-        String rightPositionFormat = value == null ? "column-only"
-                : value.optString("rightPositionFormat", "column-only");
+        String rightPositionFormat = value == null ? "line-column"
+                : value.optString("rightPositionFormat", "line-column");
         if (value != null
                 && value.optInt("sectionVersion", 0) < SoulKeysModeLineConfig.CONFIG_VERSION) {
             if (!("," + visible + ",").contains(",position,")) visible += ",position";
-            rightPositionFormat = "column-only";
+            rightPositionFormat = "line-column";
             try {
                 value.put("visible", visible);
                 value.put("rightPositionFormat", rightPositionFormat);
+                value.put("rightLanguageStyle", "globe-code");
                 value.put("sectionVersion", SoulKeysModeLineConfig.CONFIG_VERSION);
                 profiles.put(id, value);
                 writeModeLineProfiles(preferences, profiles);
@@ -390,14 +391,14 @@ public final class SoulKeysProfileStore {
                 && !"short".equals(rightPositionFormat)
                 && !"line-only".equals(rightPositionFormat)
                 && !"column-only".equals(rightPositionFormat)) {
-            rightPositionFormat = "column-only";
+            rightPositionFormat = "line-column";
         }
-        String rightLanguageStyle = value == null ? "code-globe"
-                : value.optString("rightLanguageStyle", "code-globe");
+        String rightLanguageStyle = value == null ? "globe-code"
+                : value.optString("rightLanguageStyle", "globe-code");
         if (!"code-globe".equals(rightLanguageStyle)
                 && !"globe-code".equals(rightLanguageStyle)
                 && !"globe".equals(rightLanguageStyle)
-                && !"code".equals(rightLanguageStyle)) rightLanguageStyle = "code-globe";
+                && !"code".equals(rightLanguageStyle)) rightLanguageStyle = "globe-code";
         int rightGlobeScale = value == null ? 100 : value.optInt("rightGlobeScale", 100);
         boolean rightDivider = value != null && value.optBoolean("rightDivider", false);
         JSONObject componentSettings = value == null ? null
