@@ -417,9 +417,9 @@ for marker in (
     "SoulKeysModeLineSuggestionContext.previousWord(",
     "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS",
     "SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY",
-    "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
+    "mUserBigramDictionary.addBigrams(",
     "matchesSnapshot(rendered, suggestions)",
-    "mUserBigramDictionary.addBigrams(previousWord.toString(), suggestion.toString())",
+    "mUserBigramDictionary.addBigrams(",
     "pickSuggestion(suggestion, correcting)",
 ):
     if marker not in suggestion_template:
