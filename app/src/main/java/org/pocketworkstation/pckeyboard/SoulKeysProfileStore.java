@@ -300,7 +300,8 @@ public final class SoulKeysProfileStore {
 
     private static void applyModeLineProfile(SharedPreferences preferences, String id) {
         if (preferences == null) return;
-        JSONObject value = modeLineProfiles(preferences).optJSONObject(id);
+        JSONObject profiles = modeLineProfiles(preferences);
+        JSONObject value = profiles.optJSONObject(id);
         String order = value == null ? SoulKeysModeLineConfig.DEFAULT_ORDER
                 : value.optString("order", SoulKeysModeLineConfig.DEFAULT_ORDER);
         String visible = value == null ? SoulKeysModeLineConfig.DEFAULT_VISIBLE
@@ -378,7 +379,8 @@ public final class SoulKeysProfileStore {
                 value.put("visible", visible);
                 value.put("rightPositionFormat", rightPositionFormat);
                 value.put("sectionVersion", SoulKeysModeLineConfig.CONFIG_VERSION);
-                writeModeLineProfiles(preferences, modeLineProfiles(preferences));
+                profiles.put(id, value);
+                writeModeLineProfiles(preferences, profiles);
             } catch (JSONException ignored) { }
         }
         if (!"line-column".equals(rightPositionFormat)
