@@ -83,6 +83,7 @@ jobs:
             "ndk;27.2.12479018"
 
       - name: Configure stable CI test signing key
+        if: hashFiles('.github/keys/soulkeys-ci-test.p12.b64') != ''
         # This public development-only key keeps test APK signatures stable across CI runs.
         # Release workflows must use their separate protected release signing key.
         run: |
