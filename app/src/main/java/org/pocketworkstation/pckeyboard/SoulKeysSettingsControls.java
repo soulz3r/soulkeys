@@ -218,15 +218,8 @@ final class SoulKeysSettingsControls {
     void addResetButton(LinearLayout root, String page) {
         Button reset = host.action("Reset section to defaults", false, view -> {
             SharedPreferences.Editor editor = host.prefs.edit();
-            String modeLineProfileId = null;
             if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) {
-                modeLineProfileId = SoulKeysProfileStore.activeId(host.prefs);
-                for (String key : host.prefs.getAll().keySet()) {
-                    if (key.startsWith("soulkeys_mode_line_")
-                            && !SoulKeysModeLineConfig.PROFILE_MAP_KEY.equals(key)) {
-                        editor.remove(key);
-                    }
-                }
+                SoulKeysSettingsModeLineReset.reset(host.prefs);
             } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)) {
                 editor.remove("soulkeys_theme")
                         .remove("soulkeys_custom_palette")
@@ -377,9 +370,6 @@ final class SoulKeysSettingsControls {
                 editor.remove("soulkeys_key_label_scale").remove("soulkeys_reduce_motion");
             }
             editor.apply();
-            if (modeLineProfileId != null && !modeLineProfileId.isEmpty()) {
-                SoulKeysProfileStore.captureModeLineProfile(host.prefs, modeLineProfileId);
-            }
             host.renderPage(host.currentPage);
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
