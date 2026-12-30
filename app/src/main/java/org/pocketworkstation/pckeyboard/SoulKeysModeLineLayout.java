@@ -293,8 +293,7 @@ public final class SoulKeysModeLineLayout {
         section.width = 0;
         if (count == 0) return;
         int minimumTotal = minimumWidth(section.ids, density, gap);
-        int available = Math.max(minimumTotal,
-                Math.min(budget, preferredWidth(section.ids, density, gap)));
+        int available = Math.max(minimumTotal, budget);
         int extra = Math.max(0, available - minimumTotal);
         int weightTotal = 0;
         int[] minimums = new int[count];
