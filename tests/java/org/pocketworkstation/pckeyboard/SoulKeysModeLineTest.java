@@ -95,9 +95,9 @@ final class SoulKeysModeLineTest {
                 words, config, 480, 1.0f, 100, 0);
         SoulKeysModeLineLayout.Entry wideWordButtons =
                 wideWordLayout.find(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-        check(wideWordButtons != null && wideWordButtons.width == wordButtons.width
+        check(wideWordButtons != null && wideWordButtons.width > wordButtons.width
                         && wideWordButtons.width <= 144,
-                "suggestion buttons keep a compact maximum width on wider keyboards");
+                "suggestion buttons expand only into the compact center lane on wider keyboards");
         check(wordButtons.x + wordButtons.width / 2 == 180,
                 "the three suggestion buttons sit on the true center of the mode-line");
 
@@ -246,15 +246,15 @@ final class SoulKeysModeLineTest {
 
     private static void testUserConfiguration() {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
-        check(defaults.order().size() == 14
-                        && defaults.order().get(13) == SoulKeysModeLine.ComponentId.LANGUAGE
-                        && defaults.order().get(6) == SoulKeysModeLine.ComponentId.CUSTOM
+        check(defaults.order().size() == 13
+                        && defaults.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE
+                        && defaults.order().get(5) == SoulKeysModeLine.ComponentId.CUSTOM
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.STATUS)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.POSITION)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.DETAIL)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
@@ -672,7 +672,7 @@ final class SoulKeysModeLineTest {
         check(left.x + left.width <= prefix.x
                         && prefix.x + prefix.width <= position.x,
                 "right-panel spacing and inset must not overlap the anchored center lane");
-        check(layout.leftWidth == 54 && layout.rightWidth == 116,
+        check(layout.leftWidth == 126 && layout.rightWidth == 116,
                 "left and right panels keep their compact natural widths without stretching");
         check(prefix.x + prefix.width / 2 == layout.startX + layout.rowWidth / 2,
                 "the Center region stays centered between the anchored side panels");
