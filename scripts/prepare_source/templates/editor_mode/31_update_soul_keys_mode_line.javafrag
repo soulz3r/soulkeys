@@ -127,7 +127,7 @@
                 + (mModAlt ? "ALT" : "");
         display = display.with(SoulKeysModeLine.ComponentId.ENGINE, engineName);
         String layoutName = SoulKeysPreferences.getKeyboardLayout(modeLinePreferences)
-                == SoulKeysModes.KeyboardLayout.STANDARD ? "STD" : "TERM";
+                == SoulKeysModes.KeyboardLayout.STANDARD ? "STD" : "⌨";
         display = display.with(SoulKeysModeLine.ComponentId.LAYOUT, layoutName);
         display = display.with(SoulKeysModeLine.ComponentId.SELECTION,
                 !restricted && !terminalOwned && mSoulKeysMark >= 0 ? "MARK" : "");
