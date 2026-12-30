@@ -424,6 +424,15 @@ if "removeCandidateViewContainer()" in candidate_strip_hook:
 if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_mode_line_template:
     sys.exit("Candidate-strip visibility must be controlled by the mode-line suggestion setting.")
 for marker in (
+    "String[] suggestionSlots = restricted",
+    "if (!suggestionsEnabled || restricted)",
+):
+    if marker not in suggestion_mode_line_template:
+        sys.exit("Terminal command hints must remain available without exposing terminal text: " + marker)
+if "restricted || terminalOwned ? new String[3]" in suggestion_mode_line_template:
+    sys.exit("Terminal ownership must suppress lexical predictions, not static editor command hints.")
+
+for marker in (
     "suggestion_preference_anchor =",
     "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
     "setCandidatesViewShown(isPredictionOn());",
