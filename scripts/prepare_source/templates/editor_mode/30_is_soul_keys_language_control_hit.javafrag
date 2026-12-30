@@ -66,6 +66,9 @@
                         CharSequence previousWord = EditingUtil.getPreviousWord(
                                 connection, mWordSeparators);
                         if (!TextUtils.isEmpty(previousWord)) {
+                            EditorInfo editorInfo = getCurrentInputEditorInfo();
+                            boolean capitalizeNextWord = editorInfo != null
+                                    && getCursorCapsMode(connection, editorInfo) != 0;
                             java.util.List<CharSequence> nextWords =
                                     mSuggest.getNextWordSuggestions(previousWord,
                                             SoulKeysModeLineSuggestionSlots.SLOT_COUNT);
@@ -74,6 +77,10 @@
                                 if (candidate == null) continue;
                                 String value = candidate.toString().trim();
                                 if (value.isEmpty()) continue;
+                                if (capitalizeNextWord && Character.isLetter(value.charAt(0))) {
+                                    value = Character.toUpperCase(value.charAt(0))
+                                            + value.substring(1);
+                                }
                                 mSoulKeysWordSuggestionSlots[mSoulKeysWordSuggestionCount++] = value;
                             }
                             mSoulKeysWordSuggestionIsNextWord = mSoulKeysWordSuggestionCount > 0;
