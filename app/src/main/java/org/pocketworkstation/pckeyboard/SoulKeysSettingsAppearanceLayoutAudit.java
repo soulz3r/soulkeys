@@ -5,12 +5,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 
-/** Verifies that focused key-appearance editors attach visible controls and previews. */
+/** Verifies editor controls while treating keyboard and keypress previews as optional. */
 final class SoulKeysSettingsAppearanceLayoutAudit {
     private final SoulKeysSettingsActivity host;
 
@@ -33,9 +35,12 @@ final class SoulKeysSettingsAppearanceLayoutAudit {
             if (value != null && value.length() > 0) {
                 metrics[0]++;
                 if (expectedTitle.contentEquals(value)) metrics[3] = 1;
+                String normalized = value.toString().toLowerCase(java.util.Locale.ROOT);
+                if (normalized.contains("preview unavailable")) metrics[9] = 1;
             }
         }
-        if (view instanceof Button || view instanceof EditText || view instanceof SeekBar) {
+        if (view instanceof Button || view instanceof EditText || view instanceof SeekBar
+                || view instanceof CompoundButton || view instanceof Spinner) {
             metrics[1]++;
         }
         if (view instanceof SoulKeysThemePreviewView) {
@@ -57,11 +62,16 @@ final class SoulKeysSettingsAppearanceLayoutAudit {
     }
 
     void auditAppearanceEditorLayout(final String page, final LinearLayout root) {
+        auditAppearanceEditorLayout(page, root, 0);
+    }
+
+    private void auditAppearanceEditorLayout(
+            final String page, final LinearLayout root, final int layoutPass) {
         final String expectedTitle =
                 SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES.equals(page)
                         ? "Key classes" : "Individual keys";
-        final ViewTreeObserver observer = root.getViewTreeObserver();
-        observer.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+        root.getViewTreeObserver().addOnGlobalLayoutListener(
+                new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override public void onGlobalLayout() {
                 ViewTreeObserver currentObserver = root.getViewTreeObserver();
                 if (currentObserver.isAlive()) {
@@ -73,21 +83,22 @@ final class SoulKeysSettingsAppearanceLayoutAudit {
                     return;
                 }
 
-                int[] metrics = new int[9];
+                int[] metrics = new int[10];
                 collectAppearanceEditorLayout(root, expectedTitle, metrics);
-                boolean visible = root.getWidth() > 0 && root.getHeight() > 0
-                        && host.settingsScrollView != null
-                        && host.settingsScrollView.getHeight() > 0
-                        && metrics[0] >= 8 && metrics[1] >= 6
-                        && metrics[2] == 1 && metrics[3] == 1
-                        && metrics[4] > 0 && metrics[5] > 0
-                        && metrics[6] == 1 && metrics[7] > 0 && metrics[8] > 0;
-                if (visible) {
-                    Log.i(SoulKeysSettingsActivity.TAG, "Appearance editor layout OK page=" + page
-                            + " root=" + root.getWidth() + "x" + root.getHeight()
-                            + " text=" + metrics[0] + " controls=" + metrics[1]
-                            + " keyboardPreview=" + metrics[4] + "x" + metrics[5]
-                            + " keypressPreview=" + metrics[7] + "x" + metrics[8]);
+                boolean controlsBuilt = metrics[1] > 0 && metrics[3] == 1;
+                boolean themePreviewAvailable = metrics[2] == 1
+                        && metrics[4] > 0 && metrics[5] > 0;
+                boolean keypressPreviewAvailable = metrics[6] == 1
+                        && metrics[7] > 0 && metrics[8] > 0;
+
+                if (controlsBuilt && layoutPass == 0
+                        && (!themePreviewAvailable || !keypressPreviewAvailable)) {
+                    // A delayed second pass distinguishes a missing preview from
+                    // a view that has not received its final measured bounds yet.
+                    root.post(() -> {
+                        root.requestLayout();
+                        auditAppearanceEditorLayout(page, root, 1);
+                    });
                     return;
                 }
 
@@ -96,40 +107,55 @@ final class SoulKeysSettingsAppearanceLayoutAudit {
                                 : host.settingsScrollView.getWidth() + "x"
                                         + host.settingsScrollView.getHeight())
                         + ", text=" + metrics[0] + ", controls=" + metrics[1]
-                        + ", themePreview=" + metrics[2]
-                        + ", keyboardPreview=" + metrics[4] + "x" + metrics[5]
+                        + ", themePreview=" + metrics[2] + " (" + metrics[4] + "x"
+                                        + metrics[5] + ")"
                         + ", keypressPreview=" + metrics[6] + " (" + metrics[7] + "x"
                                         + metrics[8] + ")"
                         + ", titleFound=" + (metrics[3] == 1);
+
+                if (controlsBuilt) {
+                    Log.i(SoulKeysSettingsActivity.TAG,
+                            "Appearance editor controls OK page=" + page + " " + diagnostic);
+                    if ((!themePreviewAvailable || !keypressPreviewAvailable)
+                            && metrics[9] == 0) {
+                        StringBuilder unavailable = new StringBuilder();
+                        if (!themePreviewAvailable) unavailable.append("Keyboard layout preview");
+                        if (!keypressPreviewAvailable) {
+                            if (unavailable.length() > 0) unavailable.append(" and ");
+                            unavailable.append("keypress preview");
+                        }
+                        unavailable.append(" is unavailable. The editor controls remain usable.");
+                        Log.w(SoulKeysSettingsActivity.TAG,
+                                "Appearance editor preview unavailable page=" + page
+                                        + " " + diagnostic);
+                        addAuditBanner(root, page, "Preview unavailable",
+                                unavailable.toString(), diagnostic);
+                    } else if (!themePreviewAvailable || !keypressPreviewAvailable) {
+                        Log.w(SoulKeysSettingsActivity.TAG,
+                                "Appearance editor preview unavailable page=" + page
+                                        + " " + diagnostic);
+                    }
+                    return;
+                }
+
                 Log.e(SoulKeysSettingsActivity.TAG,
                         "Appearance editor layout incomplete page=" + page + " " + diagnostic);
-
-                if (host.motionPreview != null) {
-                    host.motionPreview.stop();
-                    host.motionPreview = null;
-                }
-                host.themePreviewView = null;
-                root.removeAllViews();
-                host.addPageHeader(root, "Appearance editor needs attention",
-                        "SoulKeys detected that this editor did not attach its complete visible controls and keyboard preview.");
-                LinearLayout details = host.section(root, "RENDER DIAGNOSTIC",
-                        "This screen is intentionally showing the failure instead of leaving an empty page.");
-                details.addView(host.text("Destination: " + page, 12, host.textColor()));
-                details.addView(host.text(diagnostic, 12, host.mutedColor()));
-                details.addView(host.action("Retry editor", true,
-                        view -> host.renderPage(page)), new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
-                root.setVisibility(View.VISIBLE);
-                root.setAlpha(1.0f);
-                root.setTranslationY(0.0f);
-                if (host.settingsPageContainer != null) {
-                    host.settingsPageContainer.requestLayout();
-                }
-                if (host.settingsScrollView != null) {
-                    host.settingsScrollView.requestLayout();
-                    host.settingsScrollView.scrollTo(0, 0);
-                }
+                addAuditBanner(root, page, "Appearance editor needs attention",
+                        "The editor must attach its title and controls. Existing page content "
+                                + "was kept; Retry rebuilds through the normal Settings route.",
+                        diagnostic);
             }
         });
+    }
+
+    private void addAuditBanner(LinearLayout root, final String page,
+            String heading, String message, String diagnostic) {
+        LinearLayout banner = host.section(root, heading, message);
+        banner.addView(host.text(diagnostic, 12, host.mutedColor()));
+        banner.addView(host.action("Retry editor", true,
+                view -> host.renderPage(page)), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
+        root.addView(banner, 0);
+        root.requestLayout();
     }
 }

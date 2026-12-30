@@ -108,8 +108,7 @@ for marker in (
         'host.addPageHeader(root, "Appearance"',
         'host.addPageCard(root, "◉", "Colors & palettes"',
         'void buildAppearanceDetail(LinearLayout root, String page)',
-        "buildKeyClassEditor(root)",
-        "buildIndividualKeyEditor(root)",
+        "addAppearancePreview(root)",
         'host.addPageHeader(root, "Key typography"',
         'host.addPageHeader(root, "Keycap geometry"'):
     if marker not in appearance_source:
@@ -199,22 +198,35 @@ for marker in (
         "visible_text_exists()",
         "assert_visible_text()",
         "scroll_page_until_visible()",
+        "scroll_page_until_visible_optional()",
         'tap_text "Key classes & individual keys"',
         'tap_text "Key classes"',
         'tap_text "Individual keys"',
-        'assert_visible_text "LIVE KEYBOARD LAYOUT"',
+        'assert_visible_text "KEY CLASS"',
         'assert_visible_text "INDIVIDUAL KEY OVERRIDE"',
-        'scroll_page_until_visible "LIVE KEYPRESS PREVIEW"',
-        'assert_visible_text "Replay keypress"'):
+        'scroll_page_until_visible_optional "Replay keypress"'):
     if marker not in smoke_source:
-        sys.exit("Android UI smoke test does not exercise both key-style editors: " + marker)
+        sys.exit("Android UI smoke test does not exercise the key-style control pages: " + marker)
+if smoke_source.count('if scroll_page_until_visible_optional "Replay keypress"; then') != 2:
+    sys.exit("Both keypress previews must be optional in the Android UI smoke test.")
+if 'if scroll_page_until_visible_optional "LIVE KEYBOARD LAYOUT"; then' not in smoke_source:
+    sys.exit("Keyboard layout preview must be optional in the Android UI smoke test.")
 
 for marker in (
-        "view instanceof SoulKeysMotionDemoView",
-        "metrics[6] == 1 && metrics[7] > 0 && metrics[8] > 0",
-        "keypressPreview="):
+        "boolean controlsBuilt = metrics[1] > 0 && metrics[3] == 1;",
+        "boolean themePreviewAvailable =",
+        "boolean keypressPreviewAvailable =",
+        "layoutPass == 0",
+        "root.requestLayout()",
+        "Preview unavailable",
+        "root.addView(banner, 0)",
+        "host.renderPage(page)"):
     if marker not in appearance_audit_source:
-        sys.exit("Both appearance editors must attach a measured live keypress preview: " + marker)
+        sys.exit("Appearance audit must preserve usable controls when previews fail: " + marker)
+if "root.removeAllViews()" in appearance_audit_source:
+    sys.exit("Appearance editor audit must never wipe the successfully built page.")
+if "new SoulKeysSettingsKeyStylePages(host)" in appearance_source:
+    sys.exit("Appearance editors must only be built through SettingsActivity.renderPage.")
 for marker in (
         "visible-to-user",
         'node.get("hint", "")',
@@ -223,8 +235,6 @@ for marker in (
         'scroll_page_until_visible "Visible key label or code"'):
     if marker not in smoke_source:
         sys.exit("Appearance UI smoke test must interact with visible on-screen controls: " + marker)
-if smoke_source.count('assert_visible_text "Live keypress preview"') != 2:
-    sys.exit("Android UI smoke test must verify both accessible keypress previews.")
 
 for marker in (
         "private RuntimeException renderFailure;",

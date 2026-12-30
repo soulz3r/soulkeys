@@ -1,5 +1,14 @@
 # SoulKeys Work Log
 
+## 2026-12-30 — Appearance editor audit correction
+
+- Branch: `0.0.9-suggestions`; starting head: `4c95f65a3e8b20d8c84c69ca42adf9c7e95d8912`. VERSION remains `0.0.9`; Android versionCode remains `9000`.
+- Changed the key-class and individual-key layout audit so the exact page title and at least one visible control are the required page contract. Preview count and dimensions, root dimensions, and scroll viewport dimensions are diagnostics only.
+- When optional previews are absent or still have zero bounds, the audit retries after a second layout pass, then adds a non-destructive `Preview unavailable` banner. Existing controls are never removed. Existing builder-level preview warnings are recognized to avoid duplicate banners. A zero-control/title failure also retains the current page and offers Retry through `host.renderPage(page)`.
+- Removed duplicate editor construction from `SoulKeysSettingsAppearancePages.buildAppearanceDetail`; `SoulKeysSettingsActivity.renderPage` remains the only builder route, and `SoulKeysSettingsDirectPageHost.show` remains the display host.
+- Updated the emulator smoke script to require actual editor controls while reporting missing previews as warnings.
+- Source/JVM validation is pending for this correction. The FreeBSD local gate and physical-device acceptance have not been run.
+
 ## Current checkpoint — 2026-12-30: 0.0.9 suggestions
 
 - Active branch: `0.0.9-suggestions`, isolated from both `main` and the original `0.0.9` ref.

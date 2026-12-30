@@ -365,10 +365,6 @@ final class SoulKeysSettingsAppearancePages {
                     SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL,
                     target == null || target.trim().isEmpty() ? "CHOOSE A KEY"
                             : target.toUpperCase(java.util.Locale.ROOT));
-        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASS_STYLES.equals(page)) {
-            new SoulKeysSettingsKeyStylePages(host).buildKeyClassEditor(root);
-        } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_INDIVIDUAL.equals(page)) {
-            new SoulKeysSettingsKeyStylePages(host).buildIndividualKeyEditor(root);
         } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) {
             host.addPageHeader(root, "Keycap styling",
                     "Separate key shape and spacing from the way key surfaces are filled.");
