@@ -36,7 +36,6 @@
         mSoulKeysWordSuggestionCount = 0;
         mSoulKeysWordSuggestionIsNextWord = false;
         mSoulKeysNextWordContext = "";
-        mSoulKeysWordSuggestionRevision++;
     }
 
     private void updateSoulKeysModeLineWordSuggestions(java.util.List<CharSequence> candidates) {
@@ -85,7 +84,6 @@
                 }
             }
         }
-        mSoulKeysWordSuggestionRevision++;
         if (mKeyboardSwitcher != null && mKeyboardSwitcher.getInputView() != null) {
             updateSoulKeysModeLine();
         }
