@@ -75,7 +75,7 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
     }"""
     down_replacement = """        showKeyPreviewAndUpdateKey(keyIndex);
         if (mListener instanceof OnRepeatKeyListener) {
-            int primaryCode = isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null
+            int primaryCode = isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null && mKeys[keyIndex].codes.length > 0
                     ? mKeys[keyIndex].getPrimaryCode() : -1;
             ((OnRepeatKeyListener) mListener).onKeyPressPosition(
                     mPointerId, primaryCode, x, y);
@@ -92,6 +92,7 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
             int activeKeyIndex = keyState.getKeyIndex();
             int primaryCode = isValidKeyIndex(activeKeyIndex)
                     && mKeys[activeKeyIndex].codes != null
+                    && mKeys[activeKeyIndex].codes.length > 0
                     ? mKeys[activeKeyIndex].getPrimaryCode() : -1;
             ((OnRepeatKeyListener) mListener).onKeyPressPosition(
                     mPointerId, primaryCode, x, y);
@@ -119,6 +120,7 @@ def prepare_pointer_tracker(java_dir: Path) -> None:
             ((OnRepeatKeyListener) mListener).onKeyReleasePosition(
                     mPointerId,
                     isValidKeyIndex(keyIndex) && mKeys[keyIndex].codes != null
+                            && mKeys[keyIndex].codes.length > 0
                             ? mKeys[keyIndex].getPrimaryCode() : -1);
         }
 
