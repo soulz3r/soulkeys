@@ -53,23 +53,23 @@ final class SoulKeysModeAndReadlineTest {
                             true, true) == SoulKeysShiftState.SHIFT_CAPS,
                     "Android cursor capitalization must remain temporary, not locked");
     
-            check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.EMACS,
-                    "legacy Emacs setting must remain Emacs");
+            check(SoulKeysModes.EditorEngine.fromStorage("emacs") == SoulKeysModes.EditorEngine.READLINE,
+                    "legacy Emacs settings must migrate to Readline");
             check(SoulKeysModes.EditorEngine.fromStorage("readline") == SoulKeysModes.EditorEngine.READLINE,
                     "Readline setting must round-trip");
-            check(SoulKeysModes.EditorEngine.fromStorage("vim") == SoulKeysModes.EditorEngine.VIM,
-                    "Vim setting must be recognized");
+            check(SoulKeysModes.EditorEngine.fromStorage("vim") == SoulKeysModes.EditorEngine.READLINE,
+                    "legacy Vim settings must migrate to Readline");
             check(SoulKeysModes.EditorEngine.fromStorage("unknown") == SoulKeysModes.EditorEngine.STANDARD,
                     "unknown editor engine must fall back safely");
     
             SoulKeysModeLine.Display modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "", false, false, "", false, false, false);
-            check("EMACS".equals(modeLine.label) && "READY".equals(modeLine.hint)
+            check("⌘".equals(modeLine.label) && modeLine.hint.isEmpty()
                             && modeLine.detail.isEmpty(),
-                    "Emacs mode line starts in a clear ready state");
+                    "Readline mode line starts without an idle status label");
             modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "C-x", false, false, "", false, false, false);
-            check("EMACS".equals(modeLine.label) && "C-X".equals(modeLine.hint)
+            check("⌘".equals(modeLine.label) && "C-X".equals(modeLine.hint)
                             && modeLine.detail.isEmpty(),
                     "mode line promotes a pending Emacs prefix to the primary state chip");
             modeLine = SoulKeysModeLine.describe(
@@ -102,19 +102,19 @@ final class SoulKeysModeAndReadlineTest {
                     "mode line makes terminal-owned editing visible without claiming its state");
             modeLine = SoulKeysModeLine.describe(
                     "emacs", false, false, "", false, false, "", true, false, false);
-            check("MARK".equals(modeLine.hint) && "SET".equals(modeLine.detail),
-                    "mode line shows when a mark is active");
+            check("⌘".equals(modeLine.label) && modeLine.hint.isEmpty(),
+                    "stale Emacs mark state cannot expose the deferred mode line");
             modeLine = SoulKeysModeLine.vim("VISUAL", "");
-            check("VIM".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
+            check("V".equals(modeLine.label) && "VISUAL".equals(modeLine.hint),
                     "shared mode-line model supports Vim modal states");
             modeLine = SoulKeysModeLine.describe(
                     "readline", false, false, "", false, false, "", false, false, false);
-            check("READLINE".equals(modeLine.label) && "READY".equals(modeLine.hint),
+            check("⌘".equals(modeLine.label) && modeLine.hint.isEmpty(),
                     "Readline must have a distinct mode-line identity");
             modeLine = SoulKeysModeLine.describe(
                     "vim", false, false, "", false, false, "", false, false, false);
-            check("VIM".equals(modeLine.label) && "NOT READY".equals(modeLine.hint),
-                    "mode line never implies the not-yet-implemented Vim engine is active");
+            check("⌘".equals(modeLine.label) && modeLine.hint.isEmpty(),
+                    "mode line never exposes a deferred engine selected by stale state");
             check(SoulKeysModes.KEYCODE_MODE_LINE == -29001,
                     "mode-line display key uses its reserved non-text keycode");
             check(SoulKeysModes.KeyboardLayout.fromStorage("standard") == SoulKeysModes.KeyboardLayout.STANDARD,

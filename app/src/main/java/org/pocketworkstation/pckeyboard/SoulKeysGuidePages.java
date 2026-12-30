@@ -278,8 +278,7 @@ final class SoulKeysGuidePages {
                 emacs
                         ? "Emacs and Readline share some familiar motions, but not every shortcut "
                                 + "means the same thing. Each lesson points out the important differences."
-                        : "Readline shares several motions with Emacs. Its deletion rules are different, "
-                                + "so each lesson calls out the matching Emacs command and any semantic mismatch.",
+                        : "Learn the Readline movement, deletion, search and line-editing commands one step at a time.",
                 12, host.mutedColor()));
 
         if (emacs) addGuidePrefixCard(root, true);

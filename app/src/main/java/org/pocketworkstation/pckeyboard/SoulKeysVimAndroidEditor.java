@@ -11,6 +11,8 @@ import android.view.inputmethod.InputConnection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -23,23 +25,49 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     private static final int MAX_EXTRACTED_CHARS = 1024 * 1024;
     private static final AtomicLong NEXT_SESSION = new AtomicLong(1L);
+    private static final Map<InputConnection, Session> SESSIONS =
+            new WeakHashMap<InputConnection, Session>();
+
+    private static final class Session {
+        final long id;
+        final AtomicLong revision = new AtomicLong();
+
+        Session(long id) {
+            this.id = id;
+        }
+    }
 
     private final InputConnection connection;
     private final EditorInfo editorInfo;
     private final boolean terminalOwned;
     private final String identity;
+    private final Session session;
     private final long sessionId;
-    private long revision;
 
     public SoulKeysVimAndroidEditor(InputConnection connection, EditorInfo editorInfo,
             boolean terminalOwned) {
         this.connection = connection;
         this.editorInfo = editorInfo;
         this.terminalOwned = terminalOwned;
-        this.sessionId = NEXT_SESSION.getAndIncrement();
+        this.session = sessionFor(connection);
+        this.sessionId = session.id;
         String packageName = editorInfo == null ? "" : safe(editorInfo.packageName);
         int fieldId = editorInfo == null ? -1 : editorInfo.fieldId;
         this.identity = packageName + ":" + fieldId + ":" + sessionId;
+    }
+
+    private static synchronized Session sessionFor(InputConnection connection) {
+        if (connection == null) return new Session(NEXT_SESSION.getAndIncrement());
+        Session current = SESSIONS.get(connection);
+        if (current == null) {
+            current = new Session(NEXT_SESSION.getAndIncrement());
+            SESSIONS.put(connection, current);
+        }
+        return current;
+    }
+
+    public boolean isTerminalOwned() {
+        return terminalOwned;
     }
 
     @Override
@@ -59,6 +87,29 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         }
         return inputClass != InputType.TYPE_CLASS_NUMBER
                 || variation != InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
+    @Override
+    public SoulKeysVimViewport viewport(Snapshot snapshot) {
+        if (!isSafeForTextCommands() || terminalOwned
+                || !SoulKeysVimEditor.isValid(snapshot)
+                || editorInfo == null || editorInfo.extras == null) return null;
+        return SoulKeysVimViewportBridge.query(
+                editorInfo.extras.getBinder(SoulKeysVimViewportBridge.EXTRA_KEY), snapshot);
+    }
+
+    @Override
+    public SoulKeysVimMotion.Move semanticMotion(
+            Snapshot snapshot, String motion, int count) {
+        if (!isSafeForTextCommands() || terminalOwned
+                || !SoulKeysVimEditor.isValid(snapshot)
+                || editorInfo == null || editorInfo.extras == null) {
+            return SoulKeysVimMotion.unsupportedMove(
+                    snapshot == null ? 0 : snapshot.point(), -1);
+        }
+        return SoulKeysVimSemanticBridge.query(
+                editorInfo.extras.getBinder(SoulKeysVimSemanticBridge.EXTRA_KEY),
+                snapshot, motion, count);
     }
 
     @Override
@@ -96,13 +147,13 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         if (start < 0 || end < 0 || start > extracted.text.length()
                 || end > extracted.text.length()) return null;
         return new Snapshot(extracted.text.toString(), start, end,
-                true, revision, identity);
+                true, session.revision.get(), identity);
     }
 
     @Override
     public boolean setSelection(int anchor, int active) {
         Snapshot current = snapshot();
-        if (!isValid(current) || anchor < 0 || active < 0
+        if (!SoulKeysVimEditor.isValid(current) || anchor < 0 || active < 0
                 || anchor > current.text.length() || active > current.text.length()) return false;
         try {
             return connection.setSelection(anchor, active);
@@ -114,7 +165,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
     @Override
     public boolean replace(int start, int end, String replacement) {
         Snapshot current = snapshot();
-        if (!isValid(current) || replacement == null || start < 0 || end < start
+        if (!SoulKeysVimEditor.isValid(current) || replacement == null || start < 0 || end < start
                 || end > current.text.length()) return false;
         String updated = current.text.substring(0, start)
                 + replacement + current.text.substring(end);
@@ -128,19 +179,38 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         if (!isSafeForTextCommands() || !isWritable()
                 || expectedText == null || replacement == null) return false;
         Snapshot current = snapshot();
-        if (!isValid(current) || !expectedText.equals(current.text)
+        if (!SoulKeysVimEditor.isValid(current) || !expectedText.equals(current.text)
                 || selectionStart < 0 || selectionEnd < 0
                 || selectionStart > replacement.length()
                 || selectionEnd > replacement.length()) return false;
         boolean batch = false;
+        boolean selectionChanged = false;
+        boolean textCommitted = false;
         try {
+            // Batch editing is an optional grouping capability, not a prerequisite
+            // for InputConnection edits. Some valid hosts return false here.
             batch = connection.beginBatchEdit();
+            if (!expectedText.equals(snapshotText())) return false;
+            // commitText replaces an active composing region before it replaces the
+            // selection. Finish composition first so the full-buffer replacement
+            // cannot accidentally replace only the IME's current composing word.
+            if (!connection.finishComposingText()) return false;
             if (!connection.setSelection(0, current.text.length())) return false;
-            if (!connection.commitText(replacement, 1)) return false;
-            revision++;
-            connection.setSelection(selectionStart, selectionEnd);
+            selectionChanged = true;
+            if (!connection.commitText(replacement, 1)) {
+                restoreSelection(current);
+                return false;
+            }
+            textCommitted = true;
+            session.revision.incrementAndGet();
+            if (!connection.setSelection(selectionStart, selectionEnd)) {
+                rollbackDocument(current, replacement);
+                return false;
+            }
             return true;
         } catch (RuntimeException error) {
+            if (textCommitted) rollbackDocument(current, replacement);
+            else if (selectionChanged) restoreSelection(current);
             return false;
         } finally {
             if (batch) {
@@ -153,22 +223,56 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
         }
     }
 
+    private String snapshotText() {
+        Snapshot latest = snapshot();
+        return SoulKeysVimEditor.isValid(latest) ? latest.text : null;
+    }
+
+    private void restoreSelection(Snapshot snapshot) {
+        try {
+            connection.setSelection(snapshot.selectionStart, snapshot.selectionEnd);
+        } catch (RuntimeException ignored) {
+            // Selection restoration is best effort when the host has failed.
+        }
+    }
+
+    private void rollbackDocument(Snapshot original, String replacement) {
+        try {
+            Snapshot current = snapshot();
+            if (!SoulKeysVimEditor.isValid(current) || !replacement.equals(current.text)) return;
+            if (!connection.finishComposingText()) return;
+            if (!connection.setSelection(0, current.text.length())) return;
+            if (!connection.commitText(original.text, 1)) return;
+            session.revision.incrementAndGet();
+            restoreSelection(original);
+        } catch (RuntimeException ignored) {
+            // Never overwrite a document that no longer matches our committed replacement.
+        }
+    }
+
     @Override
     public boolean replaceRanges(List<Edit> edits) {
         Snapshot current = snapshot();
-        if (!isValid(current) || edits == null || edits.isEmpty()
+        if (!SoulKeysVimEditor.isValid(current) || edits == null || edits.isEmpty()
                 || !supportsAtomicMultiEdit()) return false;
-        ArrayList<Edit> ordered = new ArrayList<Edit>(edits);
+        ArrayList<Edit> ordered = new ArrayList<Edit>(edits.size());
+        for (Edit edit : edits) {
+            if (edit == null) return false;
+            ordered.add(edit);
+        }
         Collections.sort(ordered, (left, right) -> Integer.compare(right.start, left.start));
         StringBuilder updated = new StringBuilder(current.text);
         int previousStart = current.text.length() + 1;
+        boolean first = true;
         for (Edit edit : ordered) {
             if (edit == null || edit.start < 0 || edit.end < edit.start
-                    || edit.end > current.text.length() || edit.end > previousStart) return false;
+                    || edit.end > current.text.length() || edit.end > previousStart
+                    || (!first && edit.start >= previousStart)) return false;
             if (!isGraphemeBoundary(current.text, edit.start)
                     || !isGraphemeBoundary(current.text, edit.end)) return false;
             updated.replace(edit.start, edit.end, edit.replacement);
             previousStart = edit.start;
+            first = false;
         }
         return replaceDocument(current.text, updated.toString(),
                 Math.min(current.selectionStart, updated.length()),
@@ -177,10 +281,10 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
 
     @Override
     public boolean commitText(String text) {
-        if (connection == null || text == null) return false;
+        if (!isSafeForTextCommands() || text == null) return false;
         try {
             boolean accepted = connection.commitText(text, 1);
-            if (accepted) revision++;
+            if (accepted) session.revision.incrementAndGet();
             return accepted;
         } catch (RuntimeException error) {
             return false;
@@ -189,7 +293,7 @@ public final class SoulKeysVimAndroidEditor implements SoulKeysVimEditor {
 
     @Override
     public boolean sendDelete(boolean backwards) {
-        if (connection == null) return false;
+        if (!isSafeForTextCommands()) return false;
         int keyCode = backwards ? KeyEvent.KEYCODE_DEL : KeyEvent.KEYCODE_FORWARD_DEL;
         return sendKeyCode(keyCode);
     }

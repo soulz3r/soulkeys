@@ -71,9 +71,20 @@ public final class SoulKeysVimCommandExecutor {
     private int visualActive = -1;
     private int previousVisualAnchor = -1;
     private int previousVisualActive = -1;
+    private SoulKeysVimEngine.Mode previousVisualMode =
+            SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
     private int goalColumn = -1;
+    private int verticalMotionCursor = -1;
+    private String verticalMotionText;
+    private String verticalMotionIdentity;
+    private float viewportGoalX = Float.NaN;
+    private int viewportMotionCursor = -1;
+    private String viewportMotionText;
+    private String viewportMotionIdentity;
     private String lastFind;
     private SoulKeysVimEditor.Snapshot insertBefore;
+    private ChangeRecipe insertRecipe;
+    private boolean insertMarksAdjusted;
     private boolean insertTransaction;
     private String insertIdentity = "";
     private ArrayList<Integer> blockInsertPositions;
@@ -88,15 +99,49 @@ public final class SoulKeysVimCommandExecutor {
         final String action;
         final int count;
         final String insertedText;
+        final String deletedText;
+        final int startGraphemeDelta;
+        final int baseStart;
+        final int baseEnd;
 
         ChangeRecipe(String operator, String motion, String textObject,
                 String action, int count, String insertedText) {
+            this(operator, motion, textObject, action, count, insertedText,
+                    "", 0, -1, -1);
+        }
+
+        ChangeRecipe(String operator, String motion, String textObject,
+                String action, int count, String insertedText,
+                String deletedText, int startGraphemeDelta) {
+            this(operator, motion, textObject, action, count, insertedText,
+                    deletedText, startGraphemeDelta, -1, -1);
+        }
+
+        ChangeRecipe(String operator, String motion, String textObject,
+                String action, int count, String insertedText,
+                String deletedText, int startGraphemeDelta, int baseStart, int baseEnd) {
             this.operator = operator;
             this.motion = motion;
             this.textObject = textObject;
             this.action = action;
             this.count = count;
-            this.insertedText = insertedText;
+            this.insertedText = insertedText == null ? "" : insertedText;
+            this.deletedText = deletedText == null ? "" : deletedText;
+            this.startGraphemeDelta = startGraphemeDelta;
+            this.baseStart = baseStart;
+            this.baseEnd = baseEnd;
+        }
+    }
+
+    private static final class TextChange {
+        final int start;
+        final String deleted;
+        final String inserted;
+
+        TextChange(int start, String deleted, String inserted) {
+            this.start = start;
+            this.deleted = deleted;
+            this.inserted = inserted;
         }
     }
 
@@ -116,6 +161,10 @@ public final class SoulKeysVimCommandExecutor {
         return search;
     }
 
+    public synchronized boolean isBlockInsertActive() {
+        return blockInsertPositions != null && !blockInsertPositions.isEmpty();
+    }
+
     public synchronized Dispatch dispatch(String normalizedKey,
             long now, SoulKeysVimEditor editor) {
         if (editor == null) {
@@ -123,7 +172,12 @@ public final class SoulKeysVimCommandExecutor {
             return new Dispatch(parsed, SoulKeysCommandResult.UNSUPPORTED);
         }
         SoulKeysVimEngine.Mode beforeMode = engine.mode();
-        SoulKeysVimEditor.Snapshot before = safeSnapshot(editor);
+        // Ordinary Insert keystrokes are streamed directly to InputConnection.
+        // Re-reading an entire extracted document for every typed character is
+        // both unnecessary and prohibitively expensive in large editor buffers.
+        SoulKeysVimEditor.Snapshot before =
+                beforeMode == SoulKeysVimEngine.Mode.INSERT && blockInsertPositions == null
+                        ? null : safeSnapshot(editor);
         SoulKeysVimEngine.Result parsed = engine.dispatch(normalizedKey, now);
         SoulKeysCommandResult result = SoulKeysCommandResult.NOT_HANDLED;
 
@@ -157,19 +211,33 @@ public final class SoulKeysVimCommandExecutor {
         }
 
         if (parsed.status == SoulKeysVimEngine.Status.MODE_CHANGED
+                && isVisual(beforeMode) && !isVisual(parsed.mode)) {
+            int cursor = visualActive >= 0 ? visualActive
+                    : before == null ? -1 : before.point();
+            clearVisualState();
+            resetPreferredColumn();
+            if (before == null) return new Dispatch(parsed, SoulKeysCommandResult.UNSUPPORTED);
+            return new Dispatch(parsed, editor.setSelection(cursor, cursor)
+                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
+        }
+
+        if (parsed.status == SoulKeysVimEngine.Status.MODE_CHANGED
                 && isVisual(parsed.mode)) {
             if (before == null) return new Dispatch(parsed, SoulKeysCommandResult.UNSUPPORTED);
             if (!isVisual(beforeMode)) {
                 visualAnchor = before.point();
                 visualActive = before.point();
-                previousVisualAnchor = visualAnchor;
-                previousVisualActive = visualActive;
             } else if (visualAnchor < 0 || visualActive < 0) {
                 visualAnchor = before.anchor();
                 visualActive = before.point();
             }
             boolean selected = setVisualSelection(editor, before.text,
                     parsed.mode, visualAnchor, visualActive);
+            if (selected) {
+                previousVisualAnchor = visualAnchor;
+                previousVisualActive = visualActive;
+                previousVisualMode = parsed.mode;
+            }
             return new Dispatch(parsed, selected
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED);
         }
@@ -199,7 +267,11 @@ public final class SoulKeysVimCommandExecutor {
                     "block-insert-end".equals(command.name));
         }
         if ("replace-mode".equals(command.name)) {
-            if (before != null) beginInsertTransaction(before);
+            if (before != null) {
+                insertRecipe = new ChangeRecipe(null, null, null,
+                        "replace-mode", command.count, null);
+                beginInsertTransaction(before);
+            }
             return SoulKeysCommandResult.EXECUTED;
         }
         if ("replace-character".equals(command.name)) {
@@ -211,16 +283,29 @@ public final class SoulKeysVimCommandExecutor {
         }
         if ("find-character".equals(command.name)) {
             lastFind = command.target;
-            SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before == null ? null : before.text,
+            SoulKeysVimMotion.Move move = resolveMotion(
+                    before == null ? null : before.text,
                     before == null ? -1 : pointForCommand(command, before), command.target,
-                    command.count, goalColumn, command.explicitCount);
+                    command.count, command.explicitCount, editor, before);
             return applyMotion(move, command, editor, before);
         }
         if ("motion".equals(command.name)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
-            SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
-                    pointForCommand(command, before), command.motion, command.count,
-                    goalColumn, command.explicitCount);
+            String motion = resolveFindRepeatMotion(command.motion);
+            if (motion == null) return SoulKeysCommandResult.NO_OP;
+            if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_BLOCK
+                    && isViewportMotion(motion)) return SoulKeysCommandResult.UNSUPPORTED;
+            if ("j".equals(motion) || "k".equals(motion)) {
+                int origin = pointForCommand(command, before);
+                if (verticalMotionCursor != origin || verticalMotionText == null
+                        || !before.text.equals(verticalMotionText)
+                        || !before.identity.equals(verticalMotionIdentity)) {
+                    resetPreferredColumn();
+                }
+            }
+            SoulKeysVimMotion.Move move = resolveMotion(before.text,
+                    pointForCommand(command, before), motion, command.count,
+                    command.explicitCount, editor, before);
             return applyMotion(move, command, editor, before);
         }
         if ("operator".equals(command.name)) {
@@ -230,6 +315,50 @@ public final class SoulKeysVimCommandExecutor {
             return selectTextObject(command, editor, before);
         }
         return executeAction(command, editor, before);
+    }
+
+    private SoulKeysVimMotion.Move resolveMotion(String text,int point,String motion,
+            int count,boolean explicitCount,SoulKeysVimEditor editor,
+            SoulKeysVimEditor.Snapshot snapshot) {
+        SoulKeysVimMotionRegistry.Spec spec = SoulKeysVimMotionRegistry.get(motion);
+        if (spec != null
+                && spec.provider == SoulKeysVimMotionRegistry.Provider.EDITOR_SEMANTIC) {
+            if (editor == null || snapshot == null || text == null) {
+                return SoulKeysVimMotion.unsupportedMove(point, -1);
+            }
+            SoulKeysVimMotion.Move provided = editor.semanticMotion(snapshot, motion, count);
+            if (provided == null || !provided.supported) {
+                return SoulKeysVimMotion.unsupportedMove(point, -1);
+            }
+            if (!provided.found) return SoulKeysVimMotion.notFoundMove(point, -1);
+            if (provided.target < 0 || provided.target > text.length()
+                    || !SoulKeysVimMotion.isGraphemeBoundary(text, provided.target)) {
+                return SoulKeysVimMotion.unsupportedMove(point, -1);
+            }
+            return provided;
+        }
+        if (!isViewportMotion(motion)) {
+            return SoulKeysVimMotion.move(text,point,motion,count,goalColumn,explicitCount);
+        }
+        if (editor==null || snapshot==null || text==null) {
+            return SoulKeysVimMotion.unsupportedMove(point,-1);
+        }
+        SoulKeysVimViewport viewport=editor.viewport(snapshot);
+        if (viewport==null || !viewport.isValidFor(snapshot)) {
+            return SoulKeysVimMotion.unsupportedMove(point,-1);
+        }
+        float preferred=Float.NaN;
+        if (("gj".equals(motion)||"gk".equals(motion))
+                && viewportMotionCursor==point && text.equals(viewportMotionText)
+                && snapshot.identity.equals(viewportMotionIdentity)
+                && !Float.isNaN(viewportGoalX) && !Float.isInfinite(viewportGoalX)) {
+            preferred=viewportGoalX;
+        }
+        return viewport.move(text,point,motion,count,preferred);
+    }
+
+    private static boolean isViewportMotion(String motion) {
+        return SoulKeysVimMotionRegistry.requiresViewport(motion);
     }
 
     private SoulKeysCommandResult applyMotion(SoulKeysVimMotion.Move move,
@@ -244,6 +373,7 @@ public final class SoulKeysVimCommandExecutor {
             visualActive = target;
             previousVisualAnchor = anchor;
             previousVisualActive = target;
+            previousVisualMode = command.sourceMode;
             if (command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_LINE) {
                 int firstLine = Math.min(SoulKeysVimMotion.lineNumber(snapshot.text, anchor),
                         SoulKeysVimMotion.lineNumber(snapshot.text, target));
@@ -271,8 +401,21 @@ public final class SoulKeysVimCommandExecutor {
         } else if (!editor.setSelection(target, target)) {
             return SoulKeysCommandResult.FAILED;
         }
-        goalColumn = ("j".equals(command.motion) || "k".equals(command.motion))
-                ? move.goalColumn : -1;
+        if ("j".equals(command.motion) || "k".equals(command.motion)) {
+            goalColumn = move.goalColumn;
+            verticalMotionCursor = target;
+            verticalMotionText = snapshot.text;
+            verticalMotionIdentity = snapshot.identity;
+            resetViewportPreferredColumn();
+        } else if ("gj".equals(command.motion) || "gk".equals(command.motion)) {
+            viewportGoalX = move.goalX;
+            viewportMotionCursor = target;
+            viewportMotionText = snapshot.text;
+            viewportMotionIdentity = snapshot.identity;
+            resetLogicalPreferredColumn();
+        } else {
+            resetPreferredColumn();
+        }
         return target == snapshot.point() ? SoulKeysCommandResult.NO_OP
                 : SoulKeysCommandResult.EXECUTED;
     }
@@ -289,7 +432,46 @@ public final class SoulKeysVimCommandExecutor {
                     && blockResult != SoulKeysCommandResult.EXECUTED) engine.cancelToNormal();
             return blockResult;
         }
-        SoulKeysVimMotion.Range range = resolveOperatorRange(command, before);
+        String operatorMotion = resolveFindRepeatMotion(command.motion);
+        if (operatorMotion == null && command.textObject == null
+                && !"line".equals(command.motion)
+                && !"visual-selection".equals(command.motion)) {
+            if ("c".equals(command.operator)) engine.cancelToNormal();
+            return SoulKeysCommandResult.NO_OP;
+        }
+        if (operatorMotion != null && operatorMotion.length() > 1
+                && ("f".equals(operatorMotion.substring(0, 1))
+                    || "F".equals(operatorMotion.substring(0, 1))
+                    || "t".equals(operatorMotion.substring(0, 1))
+                    || "T".equals(operatorMotion.substring(0, 1)))) {
+            lastFind = operatorMotion;
+        }
+        int operationPoint = before.point();
+        if ("c".equals(command.operator) && "w".equals(operatorMotion)
+                && SoulKeysVimMotion.isNonBlankAt(before.text, operationPoint)) {
+            operatorMotion = "e";
+        } else if ("c".equals(command.operator) && "W".equals(operatorMotion)
+                && SoulKeysVimMotion.isNonBlankAt(before.text, operationPoint)) {
+            operatorMotion = "E";
+        }
+        boolean explicitSelection = isVisual(command.sourceMode)
+                || "line".equals(command.motion)
+                || "gn".equals(operatorMotion) || "gN".equals(operatorMotion);
+        SoulKeysVimMotion.Move preparedMotion = null;
+        if (command.textObject == null && !explicitSelection) {
+            preparedMotion = resolveMotion(before.text, operationPoint, operatorMotion,
+                    command.count, command.explicitCount, editor, before);
+            if (!preparedMotion.supported) {
+                if ("c".equals(command.operator)) engine.cancelToNormal();
+                return SoulKeysCommandResult.UNSUPPORTED;
+            }
+            if (!preparedMotion.found) {
+                if ("c".equals(command.operator)) engine.cancelToNormal();
+                return SoulKeysCommandResult.NO_OP;
+            }
+        }
+        SoulKeysVimMotion.Range range = resolveOperatorRange(
+                command, before, operatorMotion, preparedMotion);
         if (range == null) {
             if ("c".equals(command.operator)) engine.cancelToNormal();
             return SoulKeysCommandResult.NO_OP;
@@ -323,11 +505,15 @@ public final class SoulKeysVimCommandExecutor {
                             ? SoulKeysVimRegisters.Kind.LINEWISE
                             : SoulKeysVimRegisters.Kind.CHARACTERWISE,
                     command.register);
-            marks.adjustEdit(start, end, 0);
+            if (!"c".equals(command.operator)) marks.adjustEdit(start, end, 0);
             if (!editor.setSelection(start, start)) return SoulKeysCommandResult.FAILED;
             if ("c".equals(command.operator)) {
                 visualAnchor = -1;
                 visualActive = -1;
+                insertRecipe = new ChangeRecipe("c", operatorMotion,
+                        command.textObject, "change", command.count, null,
+                        before.text.substring(range.start, range.end), 0,
+                        range.start, range.end);
                 beginInsertTransaction(before);
                 return SoulKeysCommandResult.EXECUTED;
             }
@@ -385,7 +571,10 @@ public final class SoulKeysVimCommandExecutor {
             if ("c".equals(command.operator)) {
                 insertBlockFirstLine = selection.firstLine;
                 insertBlockLastLine = selection.lastLine;
+                insertRecipe = new ChangeRecipe(null, null, "block",
+                        "visual-block-change", command.count, null);
                 beginInsertTransaction(before);
+                insertMarksAdjusted = true;
                 if (!populateBlockInsertPositions(editor, after, selection.firstColumn, true)) {
                     engine.cancelToNormal();
                     blockInsertPositions = null;
@@ -494,6 +683,7 @@ public final class SoulKeysVimCommandExecutor {
             if (!editor.replaceRanges(padding)) return false;
             for (SoulKeysVimEditor.Edit edit : padding) {
                 marks.adjustEdit(edit.start, edit.end, edit.replacement.length());
+                insertMarksAdjusted = true;
             }
         }
         SoulKeysVimEditor.Snapshot current = safeSnapshot(editor);
@@ -557,6 +747,7 @@ public final class SoulKeysVimCommandExecutor {
         }
         for (SoulKeysVimEditor.Edit edit : edits) {
             marks.adjustEdit(edit.start, edit.end, edit.replacement.length());
+            insertMarksAdjusted = true;
         }
         sortOffsetsDescending(updated);
         blockInsertPositions = updated;
@@ -598,8 +789,37 @@ public final class SoulKeysVimCommandExecutor {
         visualActive = -1;
     }
 
+    private String resolveFindRepeatMotion(String motion) {
+        if (!";".equals(motion) && !",".equals(motion)) return motion;
+        if (lastFind == null || lastFind.length() < 2) return null;
+        String prefix = lastFind.substring(0, 1);
+        if (",".equals(motion)) {
+            if ("f".equals(prefix)) prefix = "F";
+            else if ("F".equals(prefix)) prefix = "f";
+            else if ("t".equals(prefix)) prefix = "T";
+            else if ("T".equals(prefix)) prefix = "t";
+        }
+        return prefix + lastFind.substring(1);
+    }
+
     private SoulKeysVimMotion.Range resolveOperatorRange(
             SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot) {
+        return resolveOperatorRange(command, snapshot, command.motion, null);
+    }
+
+    private SoulKeysVimMotion.Range resolveOperatorRange(
+            SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot,
+            String operatorMotion) {
+        return resolveOperatorRange(command, snapshot, operatorMotion, null);
+    }
+
+    private SoulKeysVimMotion.Range resolveOperatorRange(
+            SoulKeysVimEngine.Command command, SoulKeysVimEditor.Snapshot snapshot,
+            String operatorMotion, SoulKeysVimMotion.Move preparedMotion) {
+        operatorMotion = resolveFindRepeatMotion(operatorMotion);
+        if (operatorMotion == null && command.textObject == null
+                && !"line".equals(command.motion)
+                && !"visual-selection".equals(command.motion)) return null;
         String text = snapshot.text;
         int point = snapshot.point();
         if ("visual-selection".equals(command.motion)
@@ -628,6 +848,15 @@ public final class SoulKeysVimCommandExecutor {
             return SoulKeysVimMotion.createRange(low, inclusiveEnd,
                     SoulKeysVimMotion.RangeKind.CHARACTERWISE);
         }
+        if ("gn".equals(operatorMotion) || "gN".equals(operatorMotion)) {
+            SoulKeysVimSearch.Match match = search.repeatDirection(
+                    text, point, "gN".equals(operatorMotion), command.count);
+            if (!match.found || match.query == null) return null;
+            int end = Math.min(text.length(), match.offset + match.query.length());
+            if (!SoulKeysVimMotion.isGraphemeBoundary(text, end)) return null;
+            return SoulKeysVimMotion.createRange(
+                    match.offset, end, SoulKeysVimMotion.RangeKind.CHARACTERWISE);
+        }
         if ("line".equals(command.motion)) {
             int line = SoulKeysVimMotion.lineNumber(text, point);
             int lastLine = Math.min(SoulKeysVimMotion.lineCount(text) - 1,
@@ -645,10 +874,24 @@ public final class SoulKeysVimCommandExecutor {
                     text, point, command.textObject, command.count);
             return selection.supported && selection.found ? selection.range : null;
         }
-        if (command.motion == null) return null;
-        SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(text, point,
-                command.motion, command.count, goalColumn, command.explicitCount);
-        return SoulKeysVimMotion.operatorRange(text, point, move);
+        if (operatorMotion == null) return null;
+        SoulKeysVimMotion.Move move = preparedMotion != null ? preparedMotion
+                : SoulKeysVimMotion.move(text, point, operatorMotion, command.count,
+                        goalColumn, command.explicitCount);
+        if (("w".equals(operatorMotion) || "W".equals(operatorMotion))
+                && move.found
+                && move.target == SoulKeysVimMotion.lineStart(text, move.target)
+                && SoulKeysVimMotion.lineNumber(text, move.target)
+                        > SoulKeysVimMotion.lineNumber(text, point)) {
+            SoulKeysVimMotion.Move wordEnd = SoulKeysVimMotion.move(text, move.target,
+                    "w".equals(operatorMotion) ? "ge" : "gE", 1, -1, false);
+            if (wordEnd.found && wordEnd.target >= point
+                    && SoulKeysVimMotion.lineNumber(text, wordEnd.target)
+                            < SoulKeysVimMotion.lineNumber(text, move.target)) {
+                move = wordEnd;
+            }
+        }
+        return SoulKeysVimMotion.operatorRange(text, point, move, operatorMotion);
     }
 
     private SoulKeysCommandResult indentRange(SoulKeysVimEngine.Command command,
@@ -687,8 +930,15 @@ public final class SoulKeysVimCommandExecutor {
         else if ("gU".equals(command.operator)) converted = selected.toUpperCase(Locale.ROOT);
         else converted = toggleCase(selected);
         if (selected.equals(converted)) return SoulKeysCommandResult.NO_OP;
-        return replaceAndRecord(editor, before, range.start, range.end, converted,
-                range.start, range.start, false);
+        SoulKeysCommandResult result = replaceAndRecord(editor, before,
+                range.start, range.end, converted, range.start, range.start, false);
+        if (result == SoulKeysCommandResult.EXECUTED
+                && !"visual-selection".equals(command.motion)
+                && !isVisual(command.sourceMode)) {
+            lastChange = new ChangeRecipe(command.operator, command.motion,
+                    command.textObject, "case", command.count, null);
+        }
+        return result;
     }
 
     private static String toggleCase(String text) {
@@ -709,7 +959,8 @@ public final class SoulKeysVimCommandExecutor {
         String action = command.name;
         if ("undo".equals(action)) return undo(editor);
         if ("redo".equals(action)) return redo(editor);
-        if ("repeat-change".equals(action)) return repeatLastChange(editor, before, command.count);
+        if ("repeat-change".equals(action)) return repeatLastChange(
+                editor, before, command.count, command.explicitCount);
         if ("set-mark".equals(action)) {
             if (before == null || command.target == null || command.target.length() != 1) {
                 return SoulKeysCommandResult.UNSUPPORTED;
@@ -717,21 +968,26 @@ public final class SoulKeysVimCommandExecutor {
             marks.set(command.target.charAt(0), before.point());
             return SoulKeysCommandResult.EXECUTED;
         }
-        if ("jump-mark-line".equals(action) || "jump-mark-exact".equals(action)) {
-            if (before == null || command.target == null || command.target.length() != 1) {
-                return SoulKeysCommandResult.UNSUPPORTED;
-            }
-            Integer position = marks.jump(command.target.charAt(0));
+        if ("jump-mark-line".equals(action) || "jump-mark-exact".equals(action)
+                || "jump-previous-context-line".equals(action)
+                || "jump-previous-context-exact".equals(action)) {
+            if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
+            boolean previousContext = action.startsWith("jump-previous-context-");
+            Integer position = previousContext ? marks.previousContext()
+                    : command.target == null || command.target.length() != 1
+                            ? null : marks.jump(command.target.charAt(0));
             if (position == null || position < 0 || position > before.text.length()) {
                 return SoulKeysCommandResult.NO_OP;
             }
-            int target = "jump-mark-line".equals(action)
+            boolean linewise = action.endsWith("-line");
+            int target = linewise
                     ? firstNonBlank(before.text, SoulKeysVimMotion.lineStart(before.text, position),
                             SoulKeysVimMotion.lineEnd(before.text, position))
                     : position;
             marks.setPreviousContext(before.point());
-            return editor.setSelection(target, target)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            if (!editor.setSelection(target, target)) return SoulKeysCommandResult.FAILED;
+            resetPreferredColumn();
+            return SoulKeysCommandResult.EXECUTED;
         }
         if ("find-repeat".equals(action) || "find-repeat-opposite".equals(action)) {
             if (before == null || lastFind == null) return SoulKeysCommandResult.NO_OP;
@@ -752,16 +1008,68 @@ public final class SoulKeysVimCommandExecutor {
             SoulKeysVimSearch.Match match = search.repeat(before.text, before.point(),
                     "search-previous".equals(action), command.count);
             if (!match.found) return SoulKeysCommandResult.NO_OP;
-            return editor.setSelection(match.offset, match.offset)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            if (!editor.setSelection(match.offset, match.offset)) return SoulKeysCommandResult.FAILED;
+            resetPreferredColumn();
+            return SoulKeysCommandResult.EXECUTED;
         }
-        if ("search-word-forward".equals(action) || "search-word-backward".equals(action)) {
+        if ("search-word-forward".equals(action) || "search-word-backward".equals(action)
+                || "search-word-forward-partial".equals(action)
+                || "search-word-backward-partial".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
-            SoulKeysVimSearch.Match match = search.searchWord(before.text, before.point(),
-                    "search-word-backward".equals(action), command.count);
+            boolean backwards = "search-word-backward".equals(action)
+                    || "search-word-backward-partial".equals(action);
+            boolean wholeWord = !action.endsWith("-partial");
+            SoulKeysVimSearch.Match match = search.searchWord(
+                    before.text, before.point(), backwards, command.count, wholeWord);
             if (!match.found) return SoulKeysCommandResult.NO_OP;
             return editor.setSelection(match.offset, match.offset)
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+        }
+        if ("search-match-select-forward".equals(action)
+                || "search-match-select-backward".equals(action)
+                || "search-match-extend-forward".equals(action)
+                || "search-match-extend-backward".equals(action)) {
+            if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
+            boolean backwards = action.endsWith("backward");
+            SoulKeysVimSearch.Match match = search.repeatDirection(
+                    before.text, before.point(), backwards, command.count);
+            if (!match.found || match.query == null) return SoulKeysCommandResult.NO_OP;
+            int matchEnd = match.offset + match.query.length();
+            if (matchEnd > before.text.length()
+                    || !SoulKeysVimMotion.isGraphemeBoundary(before.text, match.offset)
+                    || !SoulKeysVimMotion.isGraphemeBoundary(before.text, matchEnd)) {
+                return SoulKeysCommandResult.FAILED;
+            }
+            int last = SoulKeysVimMotion.previousBoundary(before.text, matchEnd);
+            if ("search-match-select-forward".equals(action)
+                    || "search-match-select-backward".equals(action)) {
+                visualAnchor = match.offset;
+                visualActive = last;
+                previousVisualAnchor = visualAnchor;
+                previousVisualActive = visualActive;
+                previousVisualMode = SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
+                if (!editor.setSelection(visualAnchor, matchEnd)) {
+                    clearVisualState();
+                    return SoulKeysCommandResult.FAILED;
+                }
+                resetPreferredColumn();
+                engine.enterVisualCharacterMode();
+                return SoulKeysCommandResult.EXECUTED;
+            }
+            int anchor = visualAnchor >= 0 ? visualAnchor : before.anchor();
+            if (anchor < 0 || anchor > before.text.length()) return SoulKeysCommandResult.FAILED;
+            visualAnchor = anchor;
+            visualActive = backwards ? match.offset : last;
+            previousVisualAnchor = visualAnchor;
+            previousVisualActive = visualActive;
+            previousVisualMode = SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
+            engine.enterVisualCharacterMode();
+            if (!setVisualSelection(editor, before.text,
+                    SoulKeysVimEngine.Mode.VISUAL_CHARACTER, visualAnchor, visualActive)) {
+                return SoulKeysCommandResult.FAILED;
+            }
+            resetPreferredColumn();
+            return SoulKeysCommandResult.EXECUTED;
         }
         if ("search-accept-forward".equals(action) || "search-accept-backward".equals(action)) {
             return acceptSearch(command, editor, before);
@@ -771,8 +1079,15 @@ public final class SoulKeysVimCommandExecutor {
                 return SoulKeysCommandResult.NO_OP;
             }
             visualAnchor = previousVisualAnchor;
-            return editor.setSelection(previousVisualAnchor, previousVisualActive)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            visualActive = previousVisualActive;
+            if (!setVisualSelection(editor, before.text,
+                    previousVisualMode, visualAnchor, visualActive)) {
+                clearVisualState();
+                return SoulKeysCommandResult.FAILED;
+            }
+            engine.enterVisualMode(previousVisualMode);
+            resetPreferredColumn();
+            return SoulKeysCommandResult.EXECUTED;
         }
         if ("visual-swap".equals(action)) {
             if (before == null || !isVisual(command.sourceMode)) return SoulKeysCommandResult.NO_OP;
@@ -782,8 +1097,12 @@ public final class SoulKeysVimCommandExecutor {
             visualActive = active;
             previousVisualAnchor = anchor;
             previousVisualActive = active;
-            return setVisualSelection(editor, before.text, command.sourceMode, anchor, active)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            previousVisualMode = command.sourceMode;
+            if (!setVisualSelection(editor, before.text, command.sourceMode, anchor, active)) {
+                return SoulKeysCommandResult.FAILED;
+            }
+            resetPreferredColumn();
+            return SoulKeysCommandResult.EXECUTED;
         }
         if ("delete-character".equals(action) || "delete-previous-character".equals(action)) {
             return deleteCharacters(command, editor, before,
@@ -803,10 +1122,12 @@ public final class SoulKeysVimCommandExecutor {
             return SoulKeysCommandResult.EXECUTED;
         }
         if ("change-to-line-end".equals(action)) {
-            return changeRangeToInsert(before, editor,
-                    before == null ? -1 : before.point(),
-                    before == null ? -1 : SoulKeysVimMotion.lineEnd(before.text, before.point()),
-                    command.register);
+            int start = before == null ? -1 : before.point();
+            int end = before == null ? -1 : SoulKeysVimMotion.lineEnd(before.text, before.point());
+            insertRecipe = new ChangeRecipe("c", "$", null,
+                    "change", command.count, null,
+                    before == null ? "" : before.text.substring(start, end), 0, start, end);
+            return changeRangeToInsert(before, editor, start, end, command.register);
         }
         if ("yank-line".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
@@ -818,11 +1139,17 @@ public final class SoulKeysVimCommandExecutor {
         if ("substitute-character".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             int end = advanceGraphemes(before.text, before.point(), command.count);
+            insertRecipe = new ChangeRecipe("c", "substitute-character", null,
+                    "change", command.count, null,
+                    before.text.substring(before.point(), end), 0, before.point(), end);
             return changeRangeToInsert(before, editor, before.point(), end, command.register);
         }
         if ("substitute-line".equals(action)) {
             if (before == null) return SoulKeysCommandResult.UNSUPPORTED;
             SoulKeysVimMotion.Range range = lineRange(before.text, before.point(), command.count);
+            insertRecipe = new ChangeRecipe("c", "substitute-line", null,
+                    "change", command.count, null,
+                    before.text.substring(range.start, range.end), 0, range.start, range.end);
             return changeRangeToInsert(before, editor, range.start, range.end, command.register);
         }
         if ("join-lines".equals(action)) return joinLines(command, editor, before);
@@ -874,6 +1201,7 @@ public final class SoulKeysVimCommandExecutor {
             int end = advanceGraphemes(snapshot.text, start, 1);
             if (!editor.replace(start, end, value)) return SoulKeysCommandResult.FAILED;
             marks.adjustEdit(start, end, value.length());
+            insertMarksAdjusted = true;
             return editor.setSelection(start + value.length(), start + value.length())
                     ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
@@ -884,12 +1212,15 @@ public final class SoulKeysVimCommandExecutor {
 
     private SoulKeysCommandResult enterInsert(SoulKeysVimEngine.Command command,
             SoulKeysVimEditor editor, SoulKeysVimEditor.Snapshot before) {
+        resetPreferredColumn();
         if (before == null) {
             if (!"insert-before".equals(command.name)) return SoulKeysCommandResult.UNSUPPORTED;
             return editor.isWritable() ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
         }
         int point = before.point();
         String text = before.text;
+        insertRecipe = new ChangeRecipe(null, null, null,
+                command.name, command.count, null);
         beginInsertTransaction(before);
         if ("insert-after".equals(command.name)) {
             point = advanceGraphemes(text, point, 1);
@@ -905,7 +1236,6 @@ public final class SoulKeysVimCommandExecutor {
             String insertion = newline;
             if (end == text.length()) insertion = newline;
             if (!editor.replace(insertAt, insertAt, insertion)) return failInsert();
-            marks.adjustEdit(insertAt, insertAt, insertion.length());
             point = insertAt + insertion.length();
             return editor.setSelection(point, point)
                     ? SoulKeysCommandResult.EXECUTED : failInsert();
@@ -913,7 +1243,6 @@ public final class SoulKeysVimCommandExecutor {
             int start = SoulKeysVimMotion.lineStart(text, point);
             String newline = newlineFor(text);
             if (!editor.replace(start, start, newline)) return failInsert();
-            marks.adjustEdit(start, start, newline.length());
             point = start;
         }
         if (!editor.setSelection(point, point)) return failInsert();
@@ -922,6 +1251,8 @@ public final class SoulKeysVimCommandExecutor {
 
     private SoulKeysCommandResult failInsert() {
         insertBefore = null;
+        insertRecipe = null;
+        insertMarksAdjusted = false;
         insertTransaction = false;
         insertIdentity = "";
         blockInsertPositions = null;
@@ -934,23 +1265,57 @@ public final class SoulKeysVimCommandExecutor {
         if (before == null || !before.complete) return;
         insertBefore = before;
         insertIdentity = before.identity;
+        insertMarksAdjusted = false;
         insertTransaction = true;
     }
 
     private void finishInsertTransaction(SoulKeysVimEditor editor) {
+        resetPreferredColumn();
         if (!insertTransaction || insertBefore == null) {
             insertBefore = null;
+            insertRecipe = null;
+            insertMarksAdjusted = false;
             insertTransaction = false;
+            insertIdentity = "";
             return;
         }
         SoulKeysVimEditor.Snapshot after = safeSnapshot(editor);
         if (after != null && insertIdentity.equals(after.identity)
                 && !insertBefore.text.equals(after.text)) {
             pushUndo(insertBefore, after);
-            lastChange = new ChangeRecipe("c", null, null, "insert-session",
-                    1, after.text);
+            ChangeRecipe recipe = insertRecipe == null
+                    ? new ChangeRecipe(null, null, null, "replace", 1, null)
+                    : insertRecipe;
+            TextChange change;
+            if ("c".equals(recipe.operator) && recipe.baseStart >= 0
+                    && recipe.baseEnd >= recipe.baseStart) {
+                int suffixLength = insertBefore.text.length() - recipe.baseEnd;
+                int changedEnd = Math.max(recipe.baseStart,
+                        after.text.length() - suffixLength);
+                changedEnd = Math.min(after.text.length(), changedEnd);
+                int safeStart = Math.min(recipe.baseStart, after.text.length());
+                change = new TextChange(recipe.baseStart,
+                        insertBefore.text.substring(recipe.baseStart, recipe.baseEnd),
+                        after.text.substring(safeStart, changedEnd));
+            } else {
+                change = diff(insertBefore.text, after.text);
+            }
+            if (change != null) {
+                int startDelta = graphemeDistance(
+                        insertBefore.text, insertBefore.point(), change.start);
+                lastChange = new ChangeRecipe(recipe.operator, recipe.motion,
+                        recipe.textObject, recipe.action, recipe.count,
+                        change.inserted, change.deleted, startDelta,
+                        recipe.baseStart, recipe.baseEnd);
+                if (!insertMarksAdjusted) {
+                    marks.adjustEdit(change.start,
+                            change.start + change.deleted.length(), change.inserted.length());
+                }
+            }
         }
         insertBefore = null;
+        insertRecipe = null;
+        insertMarksAdjusted = false;
         insertTransaction = false;
         insertIdentity = "";
         blockInsertPositions = null;
@@ -969,7 +1334,6 @@ public final class SoulKeysVimCommandExecutor {
         registers.delete(removed, end > start && containsLineBreak(removed)
                 ? SoulKeysVimRegisters.Kind.LINEWISE
                 : SoulKeysVimRegisters.Kind.CHARACTERWISE, selectedRegister);
-        marks.adjustEdit(start, end, 0);
         if (!editor.setSelection(start, start)) return SoulKeysCommandResult.FAILED;
         beginInsertTransaction(before);
         return SoulKeysCommandResult.EXECUTED;
@@ -1020,10 +1384,17 @@ public final class SoulKeysVimCommandExecutor {
         if (nextStart < 0) return SoulKeysCommandResult.NO_OP;
         int nextEnd = SoulKeysVimMotion.lineEnd(text, nextStart);
         int left = lineEnd;
-        while (left > SoulKeysVimMotion.lineStart(text, start)
-                && Character.isWhitespace(text.charAt(left - 1))) left--;
+        while (left > SoulKeysVimMotion.lineStart(text, start)) {
+            int previous = SoulKeysVimMotion.previousBoundary(text, left);
+            if (!SoulKeysVimMotion.isWhitespaceAt(text, previous)) break;
+            left = previous;
+        }
         int right = nextStart;
-        while (right < nextEnd && Character.isWhitespace(text.charAt(right))) right++;
+        while (right < nextEnd && SoulKeysVimMotion.isWhitespaceAt(text, right)) {
+            int next = SoulKeysVimMotion.nextBoundary(text, right);
+            if (next <= right) break;
+            right = next;
+        }
         String separator = left > SoulKeysVimMotion.lineStart(text, start)
                 && right < nextEnd ? " " : "";
         return replaceAndRecord(editor, before, left, right, separator,
@@ -1192,12 +1563,17 @@ public final class SoulKeysVimCommandExecutor {
                     : selection.range.start;
             previousVisualAnchor = visualAnchor;
             previousVisualActive = visualActive;
-            return setVisualSelection(editor, before.text, command.sourceMode,
-                    visualAnchor, visualActive)
-                    ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+            previousVisualMode = command.sourceMode;
+            if (!setVisualSelection(editor, before.text, command.sourceMode,
+                    visualAnchor, visualActive)) return SoulKeysCommandResult.FAILED;
+            resetPreferredColumn();
+            return SoulKeysCommandResult.EXECUTED;
         }
-        return editor.setSelection(selection.range.start, selection.range.end)
-                ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+        if (!editor.setSelection(selection.range.start, selection.range.end)) {
+            return SoulKeysCommandResult.FAILED;
+        }
+        resetPreferredColumn();
+        return SoulKeysCommandResult.EXECUTED;
     }
 
     private SoulKeysCommandResult acceptSearch(SoulKeysVimEngine.Command command,
@@ -1207,8 +1583,9 @@ public final class SoulKeysVimCommandExecutor {
         SoulKeysVimSearch.Match match = search.accept(before.text, command.target,
                 backwards, before.point(), 1);
         if (!match.found) return SoulKeysCommandResult.NO_OP;
-        return editor.setSelection(match.offset, match.offset)
-                ? SoulKeysCommandResult.EXECUTED : SoulKeysCommandResult.FAILED;
+        if (!editor.setSelection(match.offset, match.offset)) return SoulKeysCommandResult.FAILED;
+        resetPreferredColumn();
+        return SoulKeysCommandResult.EXECUTED;
     }
 
     private SoulKeysCommandResult replaceAndRecord(SoulKeysVimEditor editor,
@@ -1224,12 +1601,16 @@ public final class SoulKeysVimCommandExecutor {
         if (!editor.setSelection(newStart, newEnd)) return SoulKeysCommandResult.FAILED;
         marks.adjustEdit(start, end, replacement.length());
         completeMutation(before, editor);
-        if (changeRecipe) lastChange = new ChangeRecipe(null, null, null,
-                "replace", 1, replacement);
+        if (changeRecipe) {
+            lastChange = new ChangeRecipe(null, null, null, "replace", 1,
+                    replacement, before.text.substring(start, end),
+                    graphemeDistance(before.text, before.point(), start));
+        }
         return SoulKeysCommandResult.EXECUTED;
     }
 
     private void completeMutation(SoulKeysVimEditor.Snapshot before, SoulKeysVimEditor editor) {
+        resetPreferredColumn();
         SoulKeysVimEditor.Snapshot after = safeSnapshot(editor);
         if (after == null || !before.identity.equals(after.identity)) {
             clearHistory();
@@ -1276,6 +1657,7 @@ public final class SoulKeysVimCommandExecutor {
         undoBytes -= entry.memoryCost();
         redo.addLast(entry);
         redoBytes += entry.memoryCost();
+        resetPreferredColumn();
         return SoulKeysCommandResult.EXECUTED;
     }
 
@@ -1297,37 +1679,132 @@ public final class SoulKeysVimCommandExecutor {
         redoBytes -= entry.memoryCost();
         undo.addLast(entry);
         undoBytes += entry.memoryCost();
+        resetPreferredColumn();
         return SoulKeysCommandResult.EXECUTED;
     }
 
     private SoulKeysCommandResult repeatLastChange(SoulKeysVimEditor editor,
-            SoulKeysVimEditor.Snapshot before, int count) {
+            SoulKeysVimEditor.Snapshot before, int count, boolean explicitCount) {
         if (lastChange == null || before == null) return SoulKeysCommandResult.NO_OP;
-        if (lastChange.action != null && "replace".equals(lastChange.action)) {
-            int end = advanceGraphemes(before.text, before.point(), count);
-            return replaceAndRecord(editor, before, before.point(), end,
-                    repeat(lastChange.insertedText, count),
-                    before.point() + lastChange.insertedText.length() * count,
-                    before.point() + lastChange.insertedText.length() * count, false);
+        int repetitions = explicitCount ? Math.max(1, count)
+                : Math.max(1, lastChange.count);
+
+        if ("change".equals(lastChange.action) && "c".equals(lastChange.operator)) {
+            if (lastChange.baseStart < 0 || lastChange.baseEnd < lastChange.baseStart) {
+                return SoulKeysCommandResult.UNSUPPORTED;
+            }
+            SoulKeysVimMotion.Range range;
+            if ("substitute-character".equals(lastChange.motion)) {
+                range = SoulKeysVimMotion.createRange(before.point(),
+                        advanceGraphemes(before.text, before.point(), repetitions),
+                        SoulKeysVimMotion.RangeKind.CHARACTERWISE);
+            } else if ("substitute-line".equals(lastChange.motion)) {
+                range = lineRange(before.text, before.point(), repetitions);
+            } else if (lastChange.textObject != null) {
+                SoulKeysVimTextObject.Selection selected = SoulKeysVimTextObject.select(
+                        before.text, before.point(), lastChange.textObject, repetitions);
+                range = selected.supported && selected.found ? selected.range : null;
+            } else {
+                SoulKeysVimMotion.Move move = resolveMotion(before.text,
+                        before.point(), lastChange.motion, repetitions, true, editor, before);
+                if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
+                if (!move.found) return SoulKeysCommandResult.NO_OP;
+                range = SoulKeysVimMotion.operatorRange(
+                        before.text, before.point(), move, lastChange.motion);
+            }
+            if (range == null) return SoulKeysCommandResult.NO_OP;
+            String inserted = repeat(lastChange.insertedText,
+                    explicitCount ? repetitions : 1);
+            int cursor = range.start + inserted.length();
+            return replaceAndRecord(editor, before, range.start, range.end,
+                    inserted, cursor, cursor, false);
         }
+
+        if ("case".equals(lastChange.action)) {
+            SoulKeysVimMotion.Range range;
+            if (lastChange.textObject != null) {
+                SoulKeysVimTextObject.Selection selected = SoulKeysVimTextObject.select(
+                        before.text, before.point(), lastChange.textObject, repetitions);
+                range = selected.supported && selected.found ? selected.range : null;
+            } else if ("line".equals(lastChange.motion)) {
+                range = lineRange(before.text, before.point(), repetitions);
+            } else {
+                SoulKeysVimMotion.Move move = resolveMotion(before.text,
+                        before.point(), lastChange.motion, repetitions, true, editor, before);
+                if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
+                if (!move.found) return SoulKeysCommandResult.NO_OP;
+                range = SoulKeysVimMotion.operatorRange(
+                        before.text, before.point(), move, lastChange.motion);
+            }
+            if (range == null || range.isEmpty()) return SoulKeysCommandResult.NO_OP;
+            String selectedText = before.text.substring(range.start, range.end);
+            String replacement;
+            if ("gu".equals(lastChange.operator)) {
+                replacement = selectedText.toLowerCase(Locale.ROOT);
+            } else if ("gU".equals(lastChange.operator)) {
+                replacement = selectedText.toUpperCase(Locale.ROOT);
+            } else {
+                replacement = toggleCase(selectedText);
+            }
+            if (replacement.equals(selectedText)) return SoulKeysCommandResult.NO_OP;
+            return replaceAndRecord(editor, before, range.start, range.end,
+                    replacement, range.start, range.start, false);
+        }
+
         if ("d".equals(lastChange.operator)) {
-            SoulKeysVimMotion.Move move = SoulKeysVimMotion.move(before.text,
-                    before.point(), lastChange.motion, count, goalColumn, true);
+            if ("block".equals(lastChange.textObject)) return SoulKeysCommandResult.UNSUPPORTED;
+            if ("line".equals(lastChange.motion)) {
+                return deleteRange(before, editor,
+                        lineRange(before.text, before.point(), repetitions), null);
+            }
+            if (lastChange.motion == null) return SoulKeysCommandResult.UNSUPPORTED;
+            SoulKeysVimMotion.Move move = resolveMotion(before.text,
+                    before.point(), lastChange.motion, repetitions, true, editor, before);
+            if (!move.supported) return SoulKeysCommandResult.UNSUPPORTED;
+            if (!move.found) return SoulKeysCommandResult.NO_OP;
             SoulKeysVimMotion.Range range = SoulKeysVimMotion.operatorRange(
-                    before.text, before.point(), move);
+                    before.text, before.point(), move, lastChange.motion);
             if (range == null) return SoulKeysCommandResult.NO_OP;
             return deleteRange(before, editor, range, null);
         }
         if ("x".equals(lastChange.operator)) {
-            int end = advanceGraphemes(before.text, before.point(), count);
+            int end = advanceGraphemes(before.text, before.point(), repetitions);
             return deleteRange(before, editor,
                     SoulKeysVimMotion.createRange(before.point(), end,
                             SoulKeysVimMotion.RangeKind.CHARACTERWISE), null);
         }
-        if ("replace".equals(lastChange.action) && lastChange.insertedText != null) {
-            int end = advanceGraphemes(before.text, before.point(), count);
-            return replaceAndRecord(editor, before, before.point(), end,
-                    repeat(lastChange.insertedText, count), before.point(), before.point(), false);
+
+        if ("replace".equals(lastChange.action)
+                || "insert-before".equals(lastChange.action)
+                || "insert-after".equals(lastChange.action)
+                || "insert-line-start".equals(lastChange.action)
+                || "insert-line-end".equals(lastChange.action)
+                || "open-line-below".equals(lastChange.action)
+                || "open-line-above".equals(lastChange.action)
+                || "replace-mode".equals(lastChange.action)) {
+            int start = offsetByGraphemes(before.text, before.point(),
+                    lastChange.startGraphemeDelta);
+            if ("insert-before".equals(lastChange.action)) start = before.point();
+            else if ("insert-after".equals(lastChange.action)) {
+                start = advanceGraphemes(before.text, before.point(), 1);
+            } else if ("insert-line-start".equals(lastChange.action)) {
+                start = firstNonBlank(before.text, SoulKeysVimMotion.lineStart(before.text, before.point()),
+                        SoulKeysVimMotion.lineEnd(before.text, before.point()));
+            } else if ("insert-line-end".equals(lastChange.action)
+                    || "open-line-below".equals(lastChange.action)) {
+                start = SoulKeysVimMotion.lineEnd(before.text, before.point());
+            } else if ("open-line-above".equals(lastChange.action)) {
+                start = SoulKeysVimMotion.lineStart(before.text, before.point());
+            } else if ("replace-mode".equals(lastChange.action)) {
+                start = before.point();
+            }
+            int deleteCount = SoulKeysVimMotion.graphemeCount(lastChange.deletedText)
+                    * repetitions;
+            int end = advanceGraphemes(before.text, start, deleteCount);
+            String replacement = repeat(lastChange.insertedText, repetitions);
+            int cursor = start + replacement.length();
+            return replaceAndRecord(editor, before, start, end, replacement,
+                    cursor, cursor, false);
         }
         return SoulKeysCommandResult.UNSUPPORTED;
     }
@@ -1360,12 +1837,54 @@ public final class SoulKeysVimCommandExecutor {
 
     private static int firstNonBlank(String text, int start, int end) {
         int position = start;
-        while (position < end) {
-            int codePoint = text.codePointAt(position);
-            if (!Character.isWhitespace(codePoint)) break;
-            position += Character.charCount(codePoint);
+        while (position < end && SoulKeysVimMotion.isWhitespaceAt(text, position)) {
+            int next = SoulKeysVimMotion.nextBoundary(text, position);
+            if (next <= position) break;
+            position = next;
         }
         return position;
+    }
+
+    private static int offsetByGraphemes(String text, int point, int delta) {
+        return delta < 0 ? retreatGraphemes(text, point, -delta)
+                : advanceGraphemes(text, point, delta);
+    }
+
+    private static int graphemeDistance(String text, int from, int to) {
+        if (from <= to) {
+            return SoulKeysVimMotion.graphemeCount(text.substring(
+                    Math.max(0, from), Math.min(text.length(), to)));
+        }
+        return -SoulKeysVimMotion.graphemeCount(text.substring(
+                Math.max(0, to), Math.min(text.length(), from)));
+    }
+
+    private static TextChange diff(String before, String after) {
+        int[] beforeBoundaries = SoulKeysVimMotion.graphemeBoundaries(before);
+        int[] afterBoundaries = SoulKeysVimMotion.graphemeBoundaries(after);
+        int beforeCount = beforeBoundaries.length - 1;
+        int afterCount = afterBoundaries.length - 1;
+        int prefix = 0;
+        while (prefix < beforeCount && prefix < afterCount
+                && before.substring(beforeBoundaries[prefix], beforeBoundaries[prefix + 1])
+                        .equals(after.substring(afterBoundaries[prefix], afterBoundaries[prefix + 1]))) {
+            prefix++;
+        }
+        int suffix = 0;
+        while (suffix < beforeCount - prefix && suffix < afterCount - prefix
+                && before.substring(beforeBoundaries[beforeCount - suffix - 1],
+                        beforeBoundaries[beforeCount - suffix])
+                        .equals(after.substring(afterBoundaries[afterCount - suffix - 1],
+                                afterBoundaries[afterCount - suffix]))) {
+            suffix++;
+        }
+        int beforeStart = beforeBoundaries[prefix];
+        int beforeEnd = beforeBoundaries[beforeCount - suffix];
+        int afterStart = afterBoundaries[prefix];
+        int afterEnd = afterBoundaries[afterCount - suffix];
+        return new TextChange(beforeStart,
+                before.substring(beforeStart, beforeEnd),
+                after.substring(afterStart, afterEnd));
     }
 
     private static int advanceGraphemes(String text, int point, int count) {
@@ -1478,11 +1997,46 @@ public final class SoulKeysVimCommandExecutor {
         return result.toString();
     }
 
+    private void resetPreferredColumn() {
+        resetLogicalPreferredColumn();
+        resetViewportPreferredColumn();
+    }
+
+    private void resetLogicalPreferredColumn() {
+        goalColumn=-1;
+        verticalMotionCursor=-1;
+        verticalMotionText=null;
+        verticalMotionIdentity=null;
+    }
+
+    private void resetViewportPreferredColumn() {
+        viewportGoalX=Float.NaN;
+        viewportMotionCursor=-1;
+        viewportMotionText=null;
+        viewportMotionIdentity=null;
+    }
+
     private void clearHistory() {
         undo.clear();
         redo.clear();
         undoBytes = 0;
         redoBytes = 0;
+    }
+
+    /** Closes editor-session transactions before Android ends or hides the input view. */
+    public synchronized void finishSession(SoulKeysVimEditor editor) {
+        SoulKeysVimEngine.Mode mode = engine.mode();
+        if (mode == SoulKeysVimEngine.Mode.INSERT
+                || mode == SoulKeysVimEngine.Mode.REPLACE) {
+            finishInsertTransaction(editor);
+            collapseNormalCursor(editor);
+        } else if (isVisual(mode) && editor != null && editor.isSafeForTextCommands()
+                && visualActive >= 0) {
+            editor.setSelection(visualActive, visualActive);
+        }
+        clearVisualState();
+        resetPreferredColumn();
+        engine.cancelToNormal();
     }
 
     public synchronized void reset() {
@@ -1495,9 +2049,12 @@ public final class SoulKeysVimCommandExecutor {
         visualActive = -1;
         previousVisualAnchor = -1;
         previousVisualActive = -1;
-        goalColumn = -1;
+        previousVisualMode = SoulKeysVimEngine.Mode.VISUAL_CHARACTER;
+        resetPreferredColumn();
         lastFind = null;
         insertBefore = null;
+        insertRecipe = null;
+        insertMarksAdjusted = false;
         insertTransaction = false;
         insertIdentity = "";
         blockInsertPositions = null;
@@ -1506,7 +2063,9 @@ public final class SoulKeysVimCommandExecutor {
 
     public synchronized boolean expire(long now, SoulKeysVimEditor editor) {
         boolean expired = engine.expire(now, SoulKeysVimKeymap.PREFIX_TIMEOUT_MS);
-        if (expired && editor != null) collapseNormalCursor(editor);
+        if (expired && editor != null && !isVisual(engine.mode())) {
+            collapseNormalCursor(editor);
+        }
         return expired;
     }
 

@@ -29,42 +29,140 @@
                                 ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
                                         + Math.max(1, mSoulKeysArgumentValue)
                                 : mSoulKeysEmacsEngine.pending()));
+        java.util.Map<String, String> modeLinePresetBindings = emacsMode
+                ? SoulKeysKeymap.defaultBindings()
+                : ("readline".equals(mSoulKeysEditorMode)
+                        ? SoulKeysReadlineKeymap.defaultBindings()
+                        : java.util.Collections.<String, String>emptyMap());
+        java.util.Map<String, String> modeLineCustomBindings = emacsMode
+                ? SoulKeysKeymapStore.customBindings(modeLinePreferences)
+                : java.util.Collections.<String, String>emptyMap();
         String availableBindings = pendingPrefix == null || pendingPrefix.isEmpty()
                 || mSoulKeysQuotedInsertActive || mSoulKeysArgumentActive
                 || mSoulKeysGotoLinePromptActive
-                ? "" : SoulKeysKeymap.availableBindings(emacsMode,
-                        SoulKeysKeymapStore.customBindings(modeLinePreferences), pendingPrefix);
-        SoulKeysModeLine.Display display = SoulKeysModeLine.describe(
-                mSoulKeysEditorMode, terminalOwned, restricted,
-                pendingPrefix, mSoulKeysSearchActive, mSoulKeysSearchBackward,
-                mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
-                cursorPosition, availableBindings);
+                ? "" : SoulKeysKeymap.availableBindings(
+                        modeLinePresetBindings, modeLineCustomBindings, pendingPrefix);
+        SoulKeysModeLine.Display display;
+        if ("vim".equals(mSoulKeysEditorMode)) {
+            if (terminalOwned) {
+                display = new SoulKeysModeLine.Display(
+                        "V", "HOST", "TERMINAL", "", "");
+            } else if (restricted) {
+                display = new SoulKeysModeLine.Display(
+                        "V", "PRIVATE", "PROTECTED", "", "");
+            } else {
+                SoulKeysVimEngine.Mode vimMode = mSoulKeysVimCommandExecutor.engine().mode();
+                String modalState;
+                String modalDetail = "";
+                switch (vimMode) {
+                case INSERT:
+                    modalState = "INSERT";
+                    break;
+                case REPLACE:
+                    modalState = "REPLACE";
+                    break;
+                case VISUAL_CHARACTER:
+                    modalState = "VISUAL";
+                    modalDetail = "CHAR";
+                    break;
+                case VISUAL_LINE:
+                    modalState = "VISUAL";
+                    modalDetail = "LINE";
+                    break;
+                case VISUAL_BLOCK:
+                    modalState = "VISUAL";
+                    modalDetail = "BLOCK";
+                    break;
+                case OPERATOR_PENDING:
+                    modalState = "OPERATOR";
+                    break;
+                case NORMAL:
+                default:
+                    modalState = "NORMAL";
+                    break;
+                }
+                String vimPending = mSoulKeysVimCommandExecutor.engine().pendingSequence();
+                if ((vimPending == null || vimPending.isEmpty())
+                        && mSoulKeysVimCommandExecutor.engine().hasPending()) {
+                    vimPending = Integer.toString(
+                            mSoulKeysVimCommandExecutor.engine().pendingCount());
+                }
+                SoulKeysModeLine.Display vimDisplay =
+                        SoulKeysModeLine.vim(modalState, vimPending);
+                display = new SoulKeysModeLine.Display(vimDisplay.label,
+                        vimDisplay.hint,
+                        vimDisplay.detail.isEmpty() ? modalDetail : vimDisplay.detail,
+                        cursorPosition, "");
+            }
+        } else {
+            display = SoulKeysModeLine.describe(
+                    mSoulKeysEditorMode, terminalOwned, restricted,
+                    pendingPrefix, mSoulKeysSearchActive, mSoulKeysSearchBackward,
+                    mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
+                    cursorPosition, availableBindings);
+        }
+        if (!restricted && !terminalOwned
+                && (mSoulKeysSearchActive || mSoulKeysMark >= 0
+                        || (pendingPrefix != null && !pendingPrefix.isEmpty()))) {
+            display = display.with(SoulKeysModeLine.ComponentId.STATUS, "");
+        }
+        String engineName = mSoulKeysEditorMode == null
+                || "default".equalsIgnoreCase(mSoulKeysEditorMode)
+                ? "STANDARD" : ("readline".equalsIgnoreCase(mSoulKeysEditorMode)
+                        ? "TERMINAL" : mSoulKeysEditorMode.toUpperCase(java.util.Locale.ROOT));
+        String modifierState = (mModCtrl ? "CTRL " : "")
+                + (mModAlt ? "ALT" : "");
+        display = display.with(SoulKeysModeLine.ComponentId.ENGINE, engineName);
+        String layoutName = SoulKeysPreferences.getKeyboardLayout(modeLinePreferences)
+                == SoulKeysModes.KeyboardLayout.STANDARD ? "STD" : "TERM";
+        display = display.with(SoulKeysModeLine.ComponentId.LAYOUT, layoutName);
+        display = display.with(SoulKeysModeLine.ComponentId.SELECTION,
+                !restricted && !terminalOwned && mSoulKeysMark >= 0 ? "MARK" : "");
+        display = display.with(SoulKeysModeLine.ComponentId.SEARCH,
+                mSoulKeysSearchActive && !restricted && !terminalOwned
+                        ? (mSoulKeysSearchBackward ? "?" : "/") + mSoulKeysSearchQuery : "");
+        display = display.with(SoulKeysModeLine.ComponentId.PREFIX,
+                !restricted && !terminalOwned ? pendingPrefix : "");
+        display = display.with(SoulKeysModeLine.ComponentId.MODIFIERS, modifierState);
         java.util.Locale activeLanguage = mLanguageSwitcher == null
                 ? null : mLanguageSwitcher.getInputLocale();
         String languageCode = activeLanguage == null ? "??"
                 : activeLanguage.getLanguage().toUpperCase(java.util.Locale.ROOT);
-        int languageCount = mLanguageSwitcher == null
-                ? 0 : mLanguageSwitcher.getLocaleCount();
-
-        boolean compactModeLine = "space".equals(
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                        .getString("soulkeys_mode_line_layout", "seventh"));
+        display = display.with(SoulKeysModeLine.ComponentId.LANGUAGE, languageCode);
+        display = display.with(SoulKeysModeLine.ComponentId.CUSTOM,
+                modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
+        display = display.withConfiguration(
+                SoulKeysModeLinePreferenceReader.fromPreferences(modeLinePreferences));
+        keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
         for (Keyboard.Key key : keyboard.getKeys()) {
-            if (key.codes == null || key.codes.length == 0) continue;
-            int code = key.codes[0];
-            if ((compactModeLine && code == ' ')
-                    || (!compactModeLine && code == SoulKeysModes.KEYCODE_MODE_LINE)) {
-                key.soulKeysModeLineEngine = display.label;
-                if (code == SoulKeysModes.KEYCODE_MODE_LINE) {
-                    key.label = "Editor status";
-                }
-                key.hint = display.hint;
-                key.altHint = display.detail;
-                key.soulKeysModeLinePosition = display.position;
-                key.soulKeysModeLineSuggestions = display.suggestions;
-                key.soulKeysModeLineLanguage = languageCode;
-                key.soulKeysModeLineLanguageCount = languageCount;
+            SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
+            if (componentId == null) continue;
+            SoulKeysModeLine.Component component = display.component(componentId);
+            key.soulKeysModeLineDisplay = display;
+            key.label = component == null ? "" : component.value;
+            key.hint = soulKeysModeLineAccessibilityHint(componentId, modeLinePreferences);
+            key.altHint = componentId.key;
+            if (key.width > 0 && key.height > 0) {
                 view.invalidateKey(key);
             }
         }
+    }
+
+    private String soulKeysModeLineAccessibilityHint(
+            SoulKeysModeLine.ComponentId component,
+            android.content.SharedPreferences preferences) {
+        if (component == SoulKeysModeLine.ComponentId.LANGUAGE) {
+            return "Tap to open SoulKeys mode-line settings. Hold to open Android keyboard picker.";
+        }
+        if (component == SoulKeysModeLine.ComponentId.LAYOUT
+                || component == SoulKeysModeLine.ComponentId.MODE
+                || component == SoulKeysModeLine.ComponentId.ENGINE) {
+            return "Tap to switch keyboard layout (Standard / Terminal). Hold to choose the editing engine.";
+        }
+        if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            return "Tap a command hint to execute that editor command.";
+        }
+        SoulKeysModeLineActions.Action action = SoulKeysModeLineActions.actionFor(
+                preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
+        return action.label;
     }

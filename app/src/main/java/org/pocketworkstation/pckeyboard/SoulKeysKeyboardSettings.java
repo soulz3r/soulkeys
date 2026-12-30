@@ -8,26 +8,30 @@ import org.json.JSONObject;
 /** Typed defaults, validation and per-profile storage for keyboard presentation and timing. */
 public final class SoulKeysKeyboardSettings {
     public static final String PROFILE_MAP_KEY = "soulkeys_keyboard_profiles";
-    private static final String MODE_LINE_DEFAULT_MIGRATION_KEY =
-            "soulkeys_mode_line_default_migrated_0_0_8";
+    private static final String MODE_LINE_SPACEBAR_MIGRATION_KEY =
+            "soulkeys_mode_line_spacebar_removed_0_0_8_7";
 
     public static final String[] STRING_KEYS = {
         "soulkeys_key_shape", "soulkeys_key_fill", "soulkeys_key_fill_custom_color",
-        "soulkeys_key_label_weight",
+        "soulkeys_key_label_weight", "soulkeys_key_font",
         "soulkeys_key_label_color", "soulkeys_key_label_alignment",
         "soulkeys_key_label_custom_color", "soulkeys_hint_font", "soulkeys_hint_weight",
         "soulkeys_hint_color", "soulkeys_hint_alignment", "soulkeys_hint_custom_color",
-        "soulkeys_mode_line_layout"
+        SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY,
+        SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY
     };
 
     public static final String[] INTEGER_KEYS = {
-        "soulkeys_key_shadow", "soulkeys_key_label_opacity",
-        "soulkeys_key_label_offset_y", "soulkeys_hint_scale", "soulkeys_hint_opacity",
+        "soulkeys_key_shadow", "soulkeys_key_fill_opacity", "soulkeys_key_label_opacity",
+        "soulkeys_key_label_offset_y", "soulkeys_key_radius", "soulkeys_key_gap",
+        "soulkeys_key_label_scale", "soulkeys_key_border_width",
+        "soulkeys_function_key_tint", "soulkeys_hint_scale", "soulkeys_hint_opacity",
         "soulkeys_hint_offset_x", "soulkeys_hint_offset_y", "soulkeys_repeat_start_delay",
         "soulkeys_repeat_interval"
     };
 
     public static final String[] BOOLEAN_KEYS = {
+        "soulkeys_key_labels_visible", "soulkeys_hint_visible",
         "soulkeys_sound_characters", "soulkeys_sound_space",
         "soulkeys_sound_delete", "soulkeys_sound_enter",
         "soulkeys_sound_modifiers", "soulkeys_sound_function"
@@ -40,6 +44,7 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_key_fill".equals(key)) return "theme";
         if ("soulkeys_key_fill_custom_color".equals(key)) return "#202C24";
         if ("soulkeys_key_label_weight".equals(key)) return "medium";
+        if ("soulkeys_key_font".equals(key)) return "system";
         if ("soulkeys_key_label_color".equals(key)) return "theme";
         if ("soulkeys_key_label_alignment".equals(key)) return "center";
         if ("soulkeys_key_label_custom_color".equals(key)) return "#C6CAD8";
@@ -48,13 +53,20 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_hint_color".equals(key)) return "theme";
         if ("soulkeys_hint_alignment".equals(key)) return "right";
         if ("soulkeys_hint_custom_color".equals(key)) return "#777D99";
-        if ("soulkeys_mode_line_layout".equals(key)) return "seventh";
+        if (SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY.equals(key)
+                || SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY.equals(key)) return "{}";
         return "";
     }
 
     private static int defaultInt(String key) {
-        if ("soulkeys_key_label_opacity".equals(key)
-                || "soulkeys_hint_opacity".equals(key)) return 100;
+        if ("soulkeys_key_radius".equals(key)) return 10;
+        if ("soulkeys_key_gap".equals(key)) return 2;
+        if ("soulkeys_key_label_scale".equals(key)) return 100;
+        if ("soulkeys_key_border_width".equals(key)) return 0;
+        if ("soulkeys_function_key_tint".equals(key)) return 100;
+        if ("soulkeys_key_fill_opacity".equals(key)) return 100;
+        if ("soulkeys_key_label_opacity".equals(key)) return 100;
+        if ("soulkeys_hint_opacity".equals(key)) return 75;
         if ("soulkeys_hint_scale".equals(key)) return 100;
         if ("soulkeys_repeat_start_delay".equals(key)) return 400;
         if ("soulkeys_repeat_interval".equals(key)) return 50;
@@ -70,6 +82,9 @@ public final class SoulKeysKeyboardSettings {
     }
 
     public static String normalizeString(String key, String value) {
+        if (SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY.equals(key)
+                || SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY.equals(key))
+            return SoulKeysKeyStyleOverrides.normalizeJson(key, value);
         if ("soulkeys_key_shape".equals(key))
             return oneOf(value, "rounded", "rounded", "square", "pill");
         if ("soulkeys_key_fill".equals(key))
@@ -79,6 +94,8 @@ public final class SoulKeysKeyboardSettings {
         if ("soulkeys_key_label_weight".equals(key)
                 || "soulkeys_hint_weight".equals(key))
             return oneOf(value, "medium", "regular", "medium", "bold");
+        if ("soulkeys_key_font".equals(key))
+            return oneOf(value, "system", "system", "sans", "serif", "monospace");
         if ("soulkeys_key_label_color".equals(key)
                 || "soulkeys_hint_color".equals(key))
             return oneOf(value, "theme", "theme", "accent", "muted", "custom");
@@ -90,8 +107,6 @@ public final class SoulKeysKeyboardSettings {
             return validColor(value) ? value.toUpperCase(java.util.Locale.ROOT) : "#C6CAD8";
         if ("soulkeys_hint_custom_color".equals(key))
             return validColor(value) ? value.toUpperCase(java.util.Locale.ROOT) : "#777D99";
-        if ("soulkeys_mode_line_layout".equals(key))
-            return oneOf(value, "seventh", "seventh", "space");
         return defaultString(key);
     }
 
@@ -107,6 +122,12 @@ public final class SoulKeysKeyboardSettings {
     }
 
     public static int normalizeInt(String key, int value) {
+        if ("soulkeys_key_fill_opacity".equals(key)) return clamp(value, 0, 100);
+        if ("soulkeys_key_radius".equals(key)) return clamp(value, 4, 16);
+        if ("soulkeys_key_gap".equals(key)) return clamp(value, 0, 6);
+        if ("soulkeys_key_label_scale".equals(key)) return clamp(value, 80, 120);
+        if ("soulkeys_key_border_width".equals(key)) return clamp(value, 0, 3);
+        if ("soulkeys_function_key_tint".equals(key)) return clamp(value, 0, 100);
         if ("soulkeys_key_shadow".equals(key)) return clamp(value, 0, 8);
         if ("soulkeys_key_label_opacity".equals(key)) return clamp(value, 10, 100);
         if ("soulkeys_key_label_offset_y".equals(key)) return clamp(value, -10, 10);
@@ -191,29 +212,29 @@ public final class SoulKeysKeyboardSettings {
     }
 
     public static void migrateDefaults(SharedPreferences preferences) {
+        if (preferences == null) return;
         boolean migrated;
         try {
-            migrated = preferences.getBoolean(MODE_LINE_DEFAULT_MIGRATION_KEY, false);
+            migrated = preferences.getBoolean(MODE_LINE_SPACEBAR_MIGRATION_KEY, false);
         } catch (RuntimeException ignored) {
             migrated = false;
         }
         if (migrated) return;
 
-        String storedLayout = null;
-        try {
-            storedLayout = preferences.getString("soulkeys_mode_line_layout", null);
-        } catch (RuntimeException ignored) { }
-
-        SharedPreferences.Editor editor = preferences.edit();
-        if ("space".equals(storedLayout)) {
-            // The old sanitizer persisted its compact fallback, so old installs
-            // cannot distinguish that default from an explicit compact selection.
-            // Apply the new full-row default once; users can still choose compact.
-            editor.putString("soulkeys_mode_line_layout", "seventh");
+        // The mode line is now always a dedicated seventh row. Remove the old
+        // choice from top-level preferences and previously captured profiles.
+        JSONObject profiles = readProfiles(preferences);
+        java.util.Iterator<String> profileIds = profiles.keys();
+        while (profileIds.hasNext()) {
+            JSONObject profile = profiles.optJSONObject(profileIds.next());
+            if (profile != null) profile.remove("soulkeys_mode_line_layout");
         }
-        editor.putBoolean(MODE_LINE_DEFAULT_MIGRATION_KEY, true).apply();
+        preferences.edit()
+                .remove("soulkeys_mode_line_layout")
+                .putString(PROFILE_MAP_KEY, profiles.toString())
+                .putBoolean(MODE_LINE_SPACEBAR_MIGRATION_KEY, true)
+                .apply();
     }
-
     public static void sanitizePreferences(SharedPreferences preferences) {
         if (preferences == null) return;
         migrateDefaults(preferences);
@@ -225,6 +246,18 @@ public final class SoulKeysKeyboardSettings {
         JSONObject profiles = readProfiles(preferences);
         try {
             profiles.put(id, capture(preferences));
+            preferences.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
+        } catch (JSONException ignored) { }
+    }
+
+    public static void copyProfile(SharedPreferences preferences,
+            String sourceId, String targetId) {
+        if (preferences == null || sourceId == null || targetId == null) return;
+        JSONObject profiles = readProfiles(preferences);
+        JSONObject source = profiles.optJSONObject(sourceId);
+        if (source == null) return;
+        try {
+            profiles.put(targetId, new JSONObject(source.toString()));
             preferences.edit().putString(PROFILE_MAP_KEY, profiles.toString()).apply();
         } catch (JSONException ignored) { }
     }

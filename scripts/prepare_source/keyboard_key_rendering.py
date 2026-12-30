@@ -13,10 +13,10 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        // Read hint controls once per keyboard redraw.\n"
         + "        final SharedPreferences soulHintPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulHintDensity = getResources().getDisplayMetrics().density;\n"
-        + "        final float soulHintScale = Math.max(0.60f, Math.min(1.40f, soulHintPrefs.getInt(\"soulkeys_hint_scale\", 100) / 100.0f));\n"
-        + "        final int soulHintOpacity = Math.max(10, Math.min(100, soulHintPrefs.getInt(\"soulkeys_hint_opacity\", 75)));\n"
-        + "        final int soulHintOffsetX = Math.max(-12, Math.min(12, soulHintPrefs.getInt(\"soulkeys_hint_offset_x\", 0)));\n"
-        + "        final int soulHintOffsetY = Math.max(-12, Math.min(12, soulHintPrefs.getInt(\"soulkeys_hint_offset_y\", 0)));\n"
+        + "        final float soulHintScale = Math.max(0.60f, Math.min(1.40f, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_scale\") / 100.0f));\n"
+        + "        final int soulHintOpacity = Math.max(10, Math.min(100, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_opacity\")));\n"
+        + "        final int soulHintOffsetX = Math.max(-12, Math.min(12, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_offset_x\")));\n"
+        + "        final int soulHintOffsetY = Math.max(-12, Math.min(12, SoulKeysKeyboardSettings.integer(soulHintPrefs, \"soulkeys_hint_offset_y\")));\n"
         + "        final int hintEdgeInset = Math.round((10.0f + soulHintOffsetX) * soulHintDensity);\n",
     )
 
@@ -30,9 +30,9 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
 
     hint_baseline_replacements = (
         ("int baseline = padding.top + hintLabelHeight * 12/10;",
-         "int baseline = padding.top + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+         "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
         ("int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10;",
-         "int baseline = padding.top + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
+         "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals(\"\") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);"),
     )
     for old_baseline, new_baseline in hint_baseline_replacements:
         if base_text.count(old_baseline) != 1:
@@ -48,23 +48,21 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        // Read visual preferences once per redraw, never once per key.\n"
         + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
         + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
-        + "        final float soulLabelScale = Math.max(0.80f, Math.min(1.20f, soulPrefs.getInt(\"soulkeys_key_label_scale\", 100) / 100.0f));\n"
-        + "        final String soulKeyFont = soulPrefs.getString(\"soulkeys_key_font\", \"system\");\n"
-        + "        final int soulKeyBorderWidth = Math.max(0, Math.min(3, soulPrefs.getInt(\"soulkeys_key_border_width\", 0)));\n"
-        + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, soulPrefs.getInt(\"soulkeys_function_key_tint\", 100))) / 100.0f;\n"
-        + "        final float keyCapInset = soulDensity * Math.max(0, soulPrefs.getInt(\"soulkeys_key_gap\", 2)) * 0.5f;\n"
-        + "        final float keyCapRadius = soulDensity * Math.max(4, Math.min(20, soulPrefs.getInt(\"soulkeys_key_radius\", 10)));\n"
-        + "        final String soulPressAnimation = soulPrefs.getString(\"soulkeys_press_animation\", soulPrefs.getBoolean(\"soulkeys_press_scale\", true) ? \"spring\" : \"off\");\n"
-        + "        final float soulPressIntensity = Math.max(50, Math.min(150, soulPrefs.getInt(\"soulkeys_press_intensity\", 100))) / 100.0f;\n"
-        + "        final String soulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\");\n"
+        + "        final float soulLabelScale = SoulKeysKeycapGeometry.globalLabelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"));\n"
+        + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_function_key_tint\"))) / 100.0f;\n"
+        + "        final float keyCapInset = soulDensity * Math.max(0, Math.min(6, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_gap\"))) * 0.5f;\n"
+        + "        String soulTheme = \"phosphor\";\n"
+        + "        try { String configuredSoulTheme = soulPrefs.getString(\"soulkeys_theme\", \"phosphor\"); if (SoulKeysTheme.isValid(configuredSoulTheme)) soulTheme = configuredSoulTheme; } catch (RuntimeException ignored) { }\n"
         + "        canvas.drawColor(SoulKeysTheme.keyboardBackground(soulTheme));\n"
         + "        final int soulTextColor = SoulKeysTheme.text(soulTheme, mKeyTextColor);\n"
         + "        final int soulHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);\n"
         + "        final int soulAccentColor = SoulKeysTheme.accent(soulTheme);\n"
         + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
+        + "        final SoulKeysKeyStyleOverrides.Snapshot soulKeyStyleSnapshot = SoulKeysKeyStyleOverrides.snapshot(soulPrefs);\n"
+        + "        final boolean soulPrimaryLabelsVisible = SoulKeysKeyboardSettings.bool(soulPrefs, \"soulkeys_key_labels_visible\");\n"
         + "        paintHint.setColor(soulHintColor);\n"
-        + "        paintHint.setAlpha(Math.round(soulHintOpacity * 2.55f));\n"
-        + "        String soulHintFont = soulHintPrefs.getString(\"soulkeys_hint_font\", \"system\");\n"
+        + "        paintHint.setAlpha(255);\n"
+        + "        String soulHintFont = SoulKeysKeyboardSettings.string(soulHintPrefs, \"soulkeys_hint_font\");\n"
         + "        String soulHintFamily = \"monospace\".equals(soulHintFont) ? \"monospace\" : (\"serif\".equals(soulHintFont) ? \"serif\" : \"sans-serif\");\n"
         + "        paintHint.setTypeface(Typeface.create(soulHintFamily, Typeface.NORMAL));\n"
         + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
@@ -82,6 +80,8 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         fail("Could not locate the key label color assignment")
     base_text = base_text.replace(
         paint_color_anchor,
+        "            final SoulKeysKeyStyleOverrides.Style soulKeyStyle =\n"
+        "                    soulKeyStyleSnapshot.resolve(key);\n"
         "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
     )
 
@@ -110,41 +110,37 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             canvas.translate(key.x + kbdPaddingLeft, key.y + kbdPaddingTop);
             boolean soulKeyPressed = false;
             boolean soulKeyChecked = false;
-            boolean soulKeyFunction = false;
             for (int state : drawableState) {
                 if (state == android.R.attr.state_pressed) soulKeyPressed = true;
                 else if (state == android.R.attr.state_checked) soulKeyChecked = true;
-                else if (state == android.R.attr.state_single) soulKeyFunction = true;
             }
+            boolean soulKeyFunction =
+                    SoulKeysKeyIdentity.isFunctionClass(soulKeyStyle.keyClass);
+            final String soulKeyPressAnimation = soulKeyStyle.pressAnimation;
+            final float soulPressIntensity = Math.max(0.0f,
+                    Math.min(2.0f, soulKeyStyle.pressIntensity / 100.0f));
+            final int soulKeyPressColor = soulKeyStyle.pressColor;
             float soulPressRaw = getSoulPressProgress(key);
-            float soulPressLimit = "spring".equals(soulPressAnimation) ? 1.12f : 1.0f;
-            float soulPressVisual = "off".equals(soulPressAnimation)
+            boolean soulPressAnimationEnabled = SoulKeysInteractionMotion.isAnimationEnabled(
+                    soulKeyPressAnimation, SoulKeysPreferences.getBoolean(soulPrefs, "soulkeys_reduce_motion", false));
+            float soulPressVisual = !soulPressAnimationEnabled
                     ? (soulKeyPressed ? 1.0f : 0.0f)
-                    : Math.max(0.0f, Math.min(soulPressLimit, soulPressRaw));
-            float soulPressStrength = "impact".equals(soulPressAnimation) ? 0.075f
-                    : ("bounce".equals(soulPressAnimation) ? 0.085f
-                    : ("glow".equals(soulPressAnimation) ? 0.025f
-                    : ("pulse".equals(soulPressAnimation) ? 0.06f
-                    : ("squish".equals(soulPressAnimation) ? 0.09f
-                    : ("tilt".equals(soulPressAnimation) ? 0.035f
-                    : ("soft".equals(soulPressAnimation) ? 0.032f : 0.055f)))))) * soulPressIntensity;
-            if (!"off".equals(soulPressAnimation)) {
-                float pressProgress = Math.max(0.0f,
-                        Math.min(soulPressLimit, soulPressRaw));
-                float pressScaleX = 1.0f - pressProgress * soulPressStrength;
-                float pressScaleY = pressScaleX;
-                if ("squish".equals(soulPressAnimation)) {
-                    pressScaleX = 1.0f + 0.025f * pressProgress * soulPressIntensity;
-                    pressScaleY = 1.0f - 0.09f * pressProgress * soulPressIntensity;
-                } else if ("tilt".equals(soulPressAnimation)) {
-                    float direction = key.x + key.width * 0.5f
-                            < mKeyboard.getMinWidth() * 0.5f ? 1.0f : -1.0f;
-                    canvas.rotate(direction * 1.35f * pressProgress * soulPressIntensity,
-                            key.width * 0.5f, key.height * 0.5f);
-                    pressScaleX = 1.0f - 0.02f * pressProgress * soulPressIntensity;
-                    pressScaleY = pressScaleX;
-                }
-                canvas.scale(pressScaleX, pressScaleY,
+                    : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
+            SoulKeysInteractionMotion.Frame soulPressFrame =
+                    !soulPressAnimationEnabled ? null
+                    : SoulKeysInteractionMotion.evaluatePress(
+                            soulKeyPressAnimation, soulPressVisual,
+                            SoulKeysInteractionMotion.reusableFrame());
+            if (soulPressFrame != null) {
+                float scaleX = 1.0f
+                        + (soulPressFrame.scaleX - 1.0f) * soulPressIntensity;
+                float scaleY = 1.0f
+                        + (soulPressFrame.scaleY - 1.0f) * soulPressIntensity;
+                canvas.translate(soulPressFrame.translateX * soulDensity * soulPressIntensity,
+                        soulPressFrame.translateY * soulDensity * soulPressIntensity);
+                canvas.rotate(soulPressFrame.rotation * soulPressIntensity,
+                        key.width * 0.5f, key.height * 0.5f);
+                canvas.scale(Math.max(0.04f, scaleX), Math.max(0.04f, scaleY),
                         key.width * 0.5f, key.height * 0.5f);
             }
             float soulLayerProgress = getSoulLayerFrameProgress(key);
@@ -180,14 +176,14 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 soulKeyRestColor = SoulKeysTheme.pressedBackground(soulTheme);
             } else {
                 int soulKeyBaseFillColor = SoulKeysTheme.background(soulTheme);
-                if ("accent".equals(soulKeyFillMode)) {
+                if ("accent".equals(soulKeyStyle.fillMode)) {
                     soulKeyBaseFillColor = soulAccentColor;
-                } else if ("function".equals(soulKeyFillMode)) {
+                } else if ("function".equals(soulKeyStyle.fillMode)) {
                     soulKeyBaseFillColor = SoulKeysTheme.functionBackground(soulTheme);
-                } else if ("custom".equals(soulKeyFillMode)) {
-                    soulKeyBaseFillColor = soulConfiguredKeyFillColor;
+                } else if ("custom".equals(soulKeyStyle.fillMode)) {
+                    soulKeyBaseFillColor = soulKeyStyle.fillColor;
                 }
-                if (soulKeyFunction && !"function".equals(soulKeyFillMode)) {
+                if (soulKeyFunction && !"function".equals(soulKeyStyle.fillMode)) {
                     soulKeyBaseFillColor = blendSoulMotionColor(
                             soulKeyBaseFillColor,
                             SoulKeysTheme.functionBackground(soulTheme), soulFunctionKeyTint);
@@ -208,41 +204,52 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 soulKeyBackgroundColor = blendSoulMotionColor(
                         soulKeyBackgroundColor, soulAccentColor, shiftPulse);
             }
-            if (soulPressVisual > 0.001f && !"off".equals(soulPressAnimation)) {
-                soulKeyPulsePaint.setColor(soulAccentColor);
-                int glowPasses = "glow".equals(soulPressAnimation) ? 3 : 1;
+            if (soulPressFrame != null && soulPressFrame.colorMix > 0.001f) {
+                soulKeyBackgroundColor = blendSoulMotionColor(
+                        soulKeyBackgroundColor, soulKeyPressColor,
+                        soulPressFrame.colorMix * soulPressIntensity);
+            }
+            if (soulPressFrame != null && (soulPressFrame.glow > 0.001f
+                    || soulPressFrame.ripple > 0.001f)) {
+                canvas.save();
+                canvas.clipRect(0.0f, 0.0f, key.width, key.height);
+                soulKeyPulsePaint.setColor(soulKeyPressColor);
+                int glowPasses = soulPressFrame.glow > 0.62f ? 3 : 1;
                 for (int glowPass = 0; glowPass < glowPasses; glowPass++) {
                     soulKeyPulseBounds.set(keyContentBounds);
-                    float spread = "glow".equals(soulPressAnimation)
-                            ? (0.8f + glowPass * 1.7f) * soulPressIntensity * soulDensity
-                            : ("pulse".equals(soulPressAnimation)
-                                    ? (1.0f - Math.min(1.0f, soulPressVisual)) * 2.5f * soulPressIntensity * soulDensity
-                                    : 0.0f);
+                    float spread = (soulPressFrame.glow * 2.4f
+                            + soulPressFrame.ripple * 3.2f
+                            + glowPass * 1.25f) * soulPressIntensity * soulDensity;
                     soulKeyPulseBounds.inset(-soulDensity - spread, -soulDensity - spread);
-                    int pulseAlpha = "impact".equals(soulPressAnimation) ? 82
-                            : ("glow".equals(soulPressAnimation) ? 76 - glowPass * 18
-                                    : ("pulse".equals(soulPressAnimation) ? 132 : 60));
-                    soulKeyPulsePaint.setAlpha(Math.max(0, Math.min(255,
-                            Math.round(pulseAlpha * Math.min(1.0f, soulPressVisual)
-                                    * (mBackgroundAlpha / 255.0f)))));
-                    float stroke = "impact".equals(soulPressAnimation) ? 1.1f
-                            : ("glow".equals(soulPressAnimation) ? 1.5f - glowPass * 0.3f
-                                    : ("pulse".equals(soulPressAnimation) ? 1.35f : 0.75f));
-                    soulKeyPulsePaint.setStrokeWidth(soulDensity * stroke);
+                    float strength = Math.max(soulPressFrame.glow,
+                            soulPressFrame.ripple * 0.65f);
+                    int pulseAlpha = Math.max(0, Math.min(190,
+                            Math.round(150.0f * strength * soulPressIntensity
+                                    * (mBackgroundAlpha / 255.0f)
+                                    * (1.0f - glowPass * 0.22f))));
+                    pulseAlpha = pulseAlpha * Color.alpha(soulKeyPressColor) / 255;
+                    soulKeyPulsePaint.setAlpha(pulseAlpha);
+                    soulKeyPulsePaint.setStrokeWidth(soulDensity
+                            * Math.max(0.5f, 1.5f - glowPass * 0.28f));
                     canvas.drawRoundRect(soulKeyPulseBounds,
                             soulKeyDrawRadius + soulDensity + spread,
                             soulKeyDrawRadius + soulDensity + spread, soulKeyPulsePaint);
                 }
+                canvas.restore();
             }
-            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);
-            soulKeyBackgroundPaint.setAlpha(mBackgroundAlpha);
+            soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(
+                    soulKeyBackgroundColor, Math.max(0, Math.min(100,
+                            Math.round(mBackgroundAlpha * soulKeyStyle.fillOpacity / 255.0f)))));
+            soulKeyBackgroundPaint.setAlpha(255);
             canvas.drawRoundRect(keyContentBounds, keyCapRadius, keyCapRadius,
                     soulKeyBackgroundPaint);
-            if (soulKeyBorderWidth > 0) {
-                soulKeyBorderPaint.setColor(SoulKeysTheme.functionBackground(soulTheme));
-                soulKeyBorderPaint.setAlpha(Math.max(0, Math.min(255, mBackgroundAlpha)));
-                soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyBorderWidth);
-                float borderInset = soulDensity * soulKeyBorderWidth * 0.5f;
+            if (soulKeyStyle.borderWidth > 0) {
+                soulKeyBorderPaint.setColor(SoulKeysTheme.withOpacity(
+                        soulKeyStyle.borderColor, Math.max(0, Math.min(100,
+                                Math.round(mBackgroundAlpha * 100.0f / 255.0f)))));
+                soulKeyBorderPaint.setAlpha(255);
+                soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyStyle.borderWidth);
+                float borderInset = soulDensity * soulKeyStyle.borderWidth * 0.5f;
                 RectF borderBounds = new RectF(keyContentBounds);
                 borderBounds.inset(borderInset, borderInset);
                 canvas.drawRoundRect(borderBounds, Math.max(0.0f, keyCapRadius - borderInset),
@@ -260,9 +267,9 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
     # Scale primary labels and corner hints from SoulKeys appearance preferences.
     label_scales = (
         ("labelSize = (int)(mLabelTextSize * mLabelScale);",
-         "labelSize = (int)(mLabelTextSize * mLabelScale * soulLabelScale);", 1),
+         "labelSize = (int)(mLabelTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"), soulKeyStyle.labelScale));", 1),
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
-         "labelSize = (int)(mKeyTextSize * mLabelScale * soulLabelScale);", 1),
+         "labelSize = (int)(mKeyTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"), soulKeyStyle.labelScale));", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
          "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale);", 2),
     )
@@ -271,14 +278,35 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             fail("Could not locate all upstream key-label size calculations")
         base_text = base_text.replace(old_label, new_label)
 
+    label_fit_anchor = """                paint.setTextSize(labelSize);
+
+                final int labelHeight = getLabelHeight(paint, labelSize);"""
+    label_fit_replacement = """                int soulFittedLabelSize = labelSize;
+                paint.setTextSize(soulFittedLabelSize);
+                float soulMeasuredLabelWidth = Math.max(1.0f, paint.measureText(label));
+                int soulMeasuredLabelHeight = Math.max(1,
+                        getLabelHeight(paint, soulFittedLabelSize));
+                float soulLabelFit = SoulKeysKeycapGeometry.textScale(
+                        keyContentBounds.width(), keyContentBounds.height(),
+                        soulMeasuredLabelWidth, soulMeasuredLabelHeight);
+                if (soulLabelFit < 1.0f) {
+                    soulFittedLabelSize = Math.max(1,
+                            Math.round(soulFittedLabelSize * soulLabelFit));
+                    paint.setTextSize(soulFittedLabelSize);
+                }
+                final int labelHeight = getLabelHeight(paint, soulFittedLabelSize);"""
+    if base_text.count(label_fit_anchor) != 1:
+        fail("Could not locate the primary key-label measurement block")
+    base_text = base_text.replace(label_fit_anchor, label_fit_replacement)
+
     font_anchor = "                paint.setFakeBoldText(key.isCursor);\n"
     if base_text.count(font_anchor) != 1:
         fail("Could not locate the key label typeface assignment")
-    font_replacement = """                if ("monospace".equals(soulKeyFont)) {
+    font_replacement = """                if ("monospace".equals(soulKeyStyle.font)) {
                     paint.setTypeface(Typeface.MONOSPACE);
-                } else if ("sans".equals(soulKeyFont)) {
+                } else if ("sans".equals(soulKeyStyle.font)) {
                     paint.setTypeface(Typeface.SANS_SERIF);
-                } else if ("serif".equals(soulKeyFont)) {
+                } else if ("serif".equals(soulKeyStyle.font)) {
                     paint.setTypeface(Typeface.SERIF);
                 }
     """ + font_anchor

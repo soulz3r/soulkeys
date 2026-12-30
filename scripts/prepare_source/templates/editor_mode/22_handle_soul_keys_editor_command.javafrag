@@ -1,5 +1,8 @@
     private boolean handleSoulKeysEditorCommand(
             int primaryCode, String hardwareKeyName) {
+        if ("vim".equals(mSoulKeysEditorMode)) {
+            return handleSoulKeysVimCommand(primaryCode, hardwareKeyName);
+        }
         final boolean controlActive = mSoulKeysInputController.isControlActive();
         final boolean metaActive = mSoulKeysInputController.isMetaActive();
         final InputConnection ic = getCurrentInputConnection();

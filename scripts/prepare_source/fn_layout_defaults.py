@@ -129,3 +129,53 @@ def prepare_fn_layout_defaults(res_dir: Path) -> None:
                 key.set(keyboard_attr("isRepeatable"), "true")
     
     fn_tree.write(fn_layout, encoding="utf-8", xml_declaration=True)
+
+    full_layout_path = res_dir / "xml/kbd_full.xml"
+    if not full_layout_path.is_file():
+        fail(f"Required full Terminal layout is missing: {full_layout_path}")
+    try:
+        full_root = ET.parse(full_layout_path).getroot()
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {full_layout_path}: {exc}")
+    full_rows = [node for node in full_root if node.tag == "Row"]
+    try:
+        full_layout_rows = int(full_root.get(
+            keyboard_attr("layoutRows"), str(len(full_rows))))
+    except ValueError:
+        fail("Invalid layoutRows value in kbd_full.xml")
+    from .mode_line_layout import create_mode_line_row
+    full_root.append(create_mode_line_row())
+    full_root.set(keyboard_attr("layoutRows"), str(full_layout_rows))
+    full_seventh = res_dir / "xml/kbd_full_seventh.xml"
+    ET.ElementTree(full_root).write(
+        full_seventh, encoding="utf-8", xml_declaration=True)
+
+    def write_mode_line_variant(source_root: ET.Element, source_name: str,
+            output_name: str) -> None:
+        root = ET.fromstring(ET.tostring(source_root, encoding="utf-8"))
+        rows = [node for node in root if node.tag == "Row"]
+        if not rows:
+            fail(f"Function layout has no rows: {source_name}")
+        from .mode_line_layout import create_mode_line_row
+        mode_line_row = create_mode_line_row()
+        root.append(mode_line_row)
+        try:
+            original_rows = int(root.get(keyboard_attr("layoutRows"), str(len(rows))))
+        except ValueError:
+            fail(f"Invalid layoutRows value in {source_name}")
+        root.set(keyboard_attr("layoutRows"), str(original_rows))
+        output = res_dir / "xml" / output_name
+        ET.ElementTree(root).write(output, encoding="utf-8", xml_declaration=True)
+
+    write_mode_line_variant(
+        fn_tree.getroot(), "kbd_compact_fn.xml", "kbd_compact_fn_seventh.xml")
+
+    full_fn_path = res_dir / "xml/kbd_full_fn.xml"
+    if not full_fn_path.is_file():
+        fail(f"Required full function layout is missing: {full_fn_path}")
+    try:
+        full_fn_root = ET.parse(full_fn_path).getroot()
+    except ET.ParseError as exc:
+        fail(f"Cannot parse {full_fn_path}: {exc}")
+    write_mode_line_variant(
+        full_fn_root, "kbd_full_fn.xml", "kbd_full_fn_seventh.xml")

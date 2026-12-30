@@ -93,8 +93,10 @@ Word classes:
 | Motion | Exact behavior |
 | --- | --- |
 | h / l | Move one grapheme cluster left / right. Never move beyond the first or last character of a non-empty logical line in Normal mode. |
-| j / k | Move to the same preferred grapheme column on the next / previous logical line, clamped to its final character. Repeated movement keeps the goal column. As an operator motion, these are linewise. |
-| gj / gk | Move by displayed visual rows only when the host exposes a reliable visual-row capability; otherwise return unsupported and leave the cursor unchanged. |
+| j / k | Move to the same preferred display-cell column on the next / previous logical line, clamped to its final character. Repeated movement keeps the goal column until another cursor movement, edit or external cursor reposition. As an operator motion, these are linewise. |
+| gj / gk | Move by displayed visual rows while preserving horizontal screen position. They remain characterwise operator motions. |
+| g0 / g^ / g$ / gm | Move to the start, first non-blank, end or half-screen-width position of the current displayed row. g$ includes its destination; the others are exclusive. |
+| gM | Move to the midpoint of the current logical line's text. A count selects the corresponding percentage of the line. |
 | w / W | Move to the beginning of the next small word / WORD. |
 | e / E | Move to the end of the current or next small word / WORD. |
 | b / B | Move to the beginning of the previous small word / WORD. |
@@ -103,18 +105,20 @@ Word classes:
 | ^ | Move to the first non-blank grapheme of the logical line. |
 | $ | Move to the final grapheme of the logical line. A count moves to the final grapheme of that many logical lines down. |
 | gg / G | Move to the first line / final line. A count selects that 1-based line. |
-| f{char} / F{char} | Find the next / previous matching grapheme on the current line and land on it. |
-| t{char} / T{char} | Find the next / previous matching grapheme on the current line and land immediately before / after it. |
+| f{char} / F{char} | Find the next / previous matching grapheme on the current line. f is inclusive; F is exclusive. |
+| t{char} / T{char} | Find the next / previous matching grapheme on the current line and land before / after it. t is inclusive; T is exclusive. |
 | ; / , | Repeat the last f, F, t or T in the same / opposite direction. |
 | % | Jump between matching (), [] or {} delimiters using nesting-aware matching in the complete document. |
 | { / } | Move to the previous / next paragraph boundary. Paragraphs are separated by one or more blank logical lines. |
 | ( / ) | Move to the previous / next sentence boundary. Sentence punctuation is ., ! or ?, followed by optional closing punctuation and whitespace. |
 | + / - | Move to the first non-blank grapheme of the next / previous logical line. |
 | _ | Move to the first non-blank grapheme of the current line plus the counted number of lines downward. |
-| \| | Move to the counted grapheme column, 1-based, on the current logical line. |
-| H / M / L | Move to the top / middle / bottom visible editor row only when the host exposes viewport geometry; otherwise report unsupported. |
+| \| | Move to the counted display-cell column, 1-based, on the current logical line. |
+| H / M / L | Move to the first non-blank position of the count-selected top / middle / bottom visible logical line. These are linewise motions. |
+| [( / [{ / ]) / ]} | Move to the previous unmatched opening or next unmatched closing parenthesis / brace. Nested delimiters are balanced and the motion is characterwise exclusive. |
+| [m / [M / ]m / ]M | Move to previous / next method boundaries. These require a cooperating editor's structural-motion provider and never guess from braces alone. |
 
-Normal-mode horizontal motions do not cross line boundaries. Linewise motions and operators use logical line terminators and preserve the document's newline convention where the host exposes it. The cursor is clamped safely on empty lines and at end of document.
+Normal-mode horizontal motions do not cross logical line boundaries. Visual-row motions use the optional editor-owned bridge described in [VIM-EDITOR-BRIDGE.md](VIM-EDITOR-BRIDGE.md). Editors without the bridge, or with stale/incomplete layout data, report unsupported and leave the cursor unchanged. The map is checked against document length, selection and a document fingerprint; it contains offsets and caret geometry, never document text. gM remains a separate logical-line motion. Linewise motions and operators use logical line terminators and preserve the document's newline convention where the host exposes it. The cursor is clamped safely on empty lines and at end of document.
 
 ### Operator inclusivity
 
@@ -268,3 +272,21 @@ Capabilities are explicit. Unsupported viewport movement, host clipboard access,
 - The user verifies the exact candidate on a physical Android device in at least two different editor apps and records host limitations.
 
 0.0.8.6 owns the beginner-friendly Vim guide, generated command reference, keybinding configuration and interactive practice curriculum. The engine contract and engine tests belong to 0.0.8.5; the guide must be generated from the same canonical registry in the later milestone.
+
+
+## Reference differential testing
+
+Run the foundation suite first, then compare the text-based motion resolver against
+an installed Vim or Neovim:
+
+```sh
+bash scripts/test-foundation.sh
+python3 scripts/test-vim-reference.py
+```
+
+The differential corpus covers representative word, line, find-character, count,
+and unmatched-block motions using ASCII fixtures so Vim byte columns and Java UTF-16
+offsets are directly comparable. The regular foundation suite remains responsible
+for Unicode graphemes, operator ranges, Visual selections and editor-provider
+validation. Viewport-dependent motions require a cooperating editor and are tested
+through the viewport bridge fixtures instead of this terminal reference runner.

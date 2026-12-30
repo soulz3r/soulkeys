@@ -108,8 +108,8 @@ if line_count(ROOT / "scripts/soulkeys_motion.py") > 320:
 if not TEMPLATE_DIR.is_dir():
     fail("the ordered editor-mode Java template directory is missing")
 fragments = sorted(TEMPLATE_DIR.glob("*.javafrag"))
-if len(fragments) != 40:
-    fail(f"expected 40 ordered Java fragments, found {len(fragments)}")
+if len(fragments) != 44:
+    fail(f"expected 44 ordered Java fragments, found {len(fragments)}")
 fragment_names = {path.name for path in fragments}
 for number in range(1, 36):
     prefix = f"{number:02d}_"
@@ -121,6 +121,10 @@ for suffix in (
     "22c_editor_word_operations.javafrag",
     "22d_editor_buffer_operations.javafrag",
     "22e_editor_region_operations.javafrag",
+    "36_handle_soul_keys_vim_command.javafrag",
+    "37_schedule_soul_keys_vim_prefix_expiry.javafrag",
+    "38_handle_soul_keys_vim_text.javafrag",
+    "39_dispatch_soul_keys_mode_line_action.javafrag",
 ):
     if suffix not in fragment_names:
         fail(f"missing extracted command-family template {suffix}")
@@ -170,6 +174,25 @@ required_command_helpers = {
     "handleSoulKeysEditorRegionCommand",
 }
 template_source = "\n".join(path.read_text(encoding="utf-8") for path in fragments)
+required_mode_line_actions = {
+    "executeSoulKeysModeLineComponentAction",
+    "switchSoulKeysEditorEngine",
+    "openSoulKeysSettingsPage",
+}
+missing_actions = sorted(name for name in required_mode_line_actions if name not in template_source)
+if missing_actions:
+    fail("missing mode-line action helpers: " + ", ".join(missing_actions))
+
+editor_pipeline_source = (
+    PACKAGE / "editor_mode_pipeline.py"
+).read_text(encoding="utf-8")
+for marker in (
+    "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent)",
+    "getSoulKeysModeLineSuggestionIndex(x)",
+):
+    if marker not in editor_pipeline_source:
+        fail("missing direct component-key input dispatch: " + marker)
 missing_helpers = sorted(name for name in required_command_helpers if name not in template_source)
 if missing_helpers:
     fail("missing editor command-family helpers: " + ", ".join(missing_helpers))
@@ -204,8 +227,17 @@ required_check_modules = {
     "ime_command_dispatch.py",
     "runtime_foundation.py",
     "keyboard_rendering.py",
+    "live_appearance_refresh.py",
     "readline_editor.py",
     "settings_pages.py",
+    "appearance_page_lifecycle.py",
+    "key_customization.py",
+    "keycap_geometry.py",
+    "popup_geometry.py",
+    "settings_guide_walkthrough.py",
+    "settings_controls.py",
+    "settings_defaults.py",
+    "settings_guides.py",
     "practice_input.py",
 }
 available_check_modules = {path.name for path in CHECK_PACKAGE.glob("*.py")}
@@ -222,10 +254,13 @@ if line_count(runner) > 80:
 JAVA_SOURCE = ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard"
 JAVA_LIMITS = {
     "SoulKeysSettingsActivity.java": 1000,
+    "SoulKeysSettingsAppearanceLayoutAudit.java": 160,
+    "SoulKeysSettingsDirectPageHost.java": 100,
+    "SoulKeysSettingsLayout.java": 150,
     "SoulKeysSettingsUiComponents.java": 420,
     "SoulKeysSettingsControls.java": 420,
     "SoulKeysSettingsNavigation.java": 420,
-    "SoulKeysSettingsAppearancePages.java": 520,
+    "SoulKeysSettingsAppearancePages.java": 560,
     "SoulKeysSettingsMotionSoundPages.java": 520,
     "SoulKeysSettingsFeedbackPages.java": 520,
     "SoulKeysSettingsHomePages.java": 520,
@@ -240,7 +275,15 @@ JAVA_LIMITS = {
     "SoulKeysGuideMotionDemoRenderer.java": 400,
     "SoulKeysMotionDrawingBase.java": 180,
     "SoulKeysMotionTransitionRenderer.java": 150,
-    "SoulKeysMotionInteractionRenderer.java": 280,
+    "SoulKeysMotionInteractionRenderer.java": 220,
+    "SoulKeysKeyPressPreviewRenderer.java": 240,
+    "SoulKeysPopupGeometry.java": 150,
+    "SoulKeysPopupTiming.java": 80,
+    "SoulKeysKeycapGeometry.java": 120,
+    "SoulKeysKeyboardPreviewModel.java": 250,
+    "SoulKeysThemePreviewView.java": 350,
+    "SoulKeysThemePreviewModeLineRenderer.java": 90,
+    "SoulKeysSettingsKeyStylePages.java": 540,
     "SoulKeysGuideCatalog.java": 300,
     "SoulKeysGuideCommandReference.java": 350,
     "SoulKeysGuideCurriculum.java": 330,
@@ -263,25 +306,108 @@ for filename, limit in JAVA_LIMITS.items():
     if line_count(path) > limit:
         fail(f"{filename} is {line_count(path)} lines; the limit is {limit}")
 
-motion_base_source = (JAVA_SOURCE / "SoulKeysMotionDrawingBase.java").read_text(
+editor_mode_pipeline_source = (
+    PACKAGE / "editor_mode_pipeline.py").read_text(encoding="utf-8")
+if "public void onStartInput(EditorInfo attribute, boolean restarting)" not in editor_mode_pipeline_source:
+    fail("Vim mode must initialize from the Android editor-session callback")
+if "boolean sameEditorSession = restarting" not in editor_mode_pipeline_source:
+    fail("Vim restart handling must distinguish the same editor session")
+finish_view_block = editor_mode_pipeline_source.split(
+    'finish_view_new = """', 1)[1].split('"""', 1)[0]
+if "finishSoulKeysVimSession()" in finish_view_block or (
+        "mSoulKeysVimCommandExecutor.reset()" in finish_view_block):
+    fail("hiding the keyboard view must preserve the active Vim editor session")
+finish_input_block = editor_mode_pipeline_source.split(
+    'finish_input_new = """', 1)[1].split('"""', 1)[0]
+if finish_input_block.find("finishSoulKeysVimSession()") > finish_input_block.find(
+        "super.onFinishInput()"):
+    fail("Vim edit transactions must finalize before the Android input connection closes")
+
+vim_command_source = (
+    TEMPLATE_DIR / "36_handle_soul_keys_vim_command.javafrag").read_text(
+        encoding="utf-8")
+escape_case = vim_command_source.find("case LatinKeyboardView.KEYCODE_ESCAPE:")
+if escape_case < 0 or 'key = "Esc";' not in vim_command_source[escape_case:escape_case + 250]:
+    fail("Vim command dispatch must consume the on-screen Escape key before LatinIME fallback")
+for command_contract in (
+        "final InputConnection connection = getCurrentInputConnection();",
+        "final EditorInfo info = getCurrentInputEditorInfo();",
+        "if (connection == null || info == null) return false;"):
+    if command_contract not in vim_command_source:
+        fail("Vim command dispatch is missing stable input-context guard: " + command_contract)
+
+vim_text_source = (
+    TEMPLATE_DIR / "38_handle_soul_keys_vim_text.javafrag").read_text(
+        encoding="utf-8")
+if vim_text_source.count("if (connection == null || info == null) return false;") != 2:
+    fail("Vim text dispatch must guard both text and token callbacks before resetting state")
+
+vim_engine_source = (
+    JAVA_SOURCE / "SoulKeysVimEngine.java").read_text(encoding="utf-8")
+if "return result(Status.CANCELLED, null);" not in vim_engine_source:
+    fail("Vim Escape must be consumed even when Normal mode has no pending command")
+if "public synchronized long pendingGeneration()" not in vim_engine_source:
+    fail("Vim parser must expose a generation token for pending-prefix timers")
+vim_expiry_source = (
+    TEMPLATE_DIR / "37_schedule_soul_keys_vim_prefix_expiry.javafrag").read_text(
+        encoding="utf-8")
+for expiry_contract in (
+        "final String pendingSequence, final long pendingGeneration",
+        "pendingGeneration != engine.pendingGeneration()"):
+    if expiry_contract not in vim_expiry_source:
+        fail("Vim timeout callback is missing stale-generation protection: " + expiry_contract)
+
+vim_android_adapter_source = (
+    JAVA_SOURCE / "SoulKeysVimAndroidEditor.java").read_text(encoding="utf-8")
+for adapter_contract in (
+        "public boolean isTerminalOwned()",
+        "return terminalOwned;",
+        "SoulKeysVimEditor.isValid(current)",
+        "private static final Map<InputConnection, Session> SESSIONS",
+        "private static synchronized Session sessionFor(InputConnection connection)",
+        "session.revision.incrementAndGet()"):
+    if adapter_contract not in vim_android_adapter_source:
+        fail("Vim Android editor adapter is missing contract: " + adapter_contract)
+if "if (!isValid(current)" in vim_android_adapter_source:
+    fail("Vim Android editor must qualify snapshot validation through its interface")
+
+motion_catalog_source = (JAVA_SOURCE / "SoulKeysInteractionMotion.java").read_text(
     encoding="utf-8")
 for helper in (
-        "protected long pressDownDuration(String selectedStyle)",
-        "protected long pressUpDuration(String selectedStyle)",
-        "protected long popupEntryDuration(String selectedStyle)",
-        "protected long popupExitDuration(String selectedStyle)"):
-    if helper not in motion_base_source:
-        fail("motion interaction renderer is missing shared helper: " + helper)
+        "public static long pressDurationMillis(String style, boolean pressing)",
+        "public static long popupEntryDurationMillis(String style)",
+        "public static long popupExitDurationMillis(String style)"):
+    if helper not in motion_catalog_source:
+        fail("shared motion catalog is missing duration helper: " + helper)
+
+duration_contracts = {
+    "SoulKeysMotionDemoView.java": (
+        "pressDurationMillis(", "popupEntryDurationMillis(", "popupExitDurationMillis("),
+    "SoulKeysMotionInteractionRenderer.java": (
+        "popupEntryDurationMillis(", "popupExitDurationMillis("),
+    "SoulKeysKeyPressPreviewRenderer.java": ("pressDurationMillis(",),
+}
+for filename, helpers in duration_contracts.items():
+    renderer_source = (JAVA_SOURCE / filename).read_text(encoding="utf-8")
+    for helper in helpers:
+        if "SoulKeysInteractionMotion." + helper not in renderer_source:
+            fail(filename + " must use shared duration helper: " + helper)
+
+interaction_renderer_source = (
+    JAVA_SOURCE / "SoulKeysMotionInteractionRenderer.java").read_text(encoding="utf-8")
+if "keyPressPreview.draw(" not in interaction_renderer_source:
+    fail("motion interaction renderer must delegate keypress previews to the shared key renderer")
 
 settings_activity_source = (JAVA_SOURCE / "SoulKeysSettingsActivity.java").read_text(
     encoding="utf-8")
 for call in (
-        "guidePages.buildGuideChapter(root, true,",
         "guidePages.buildGuideChapter(root, false,",
-        "guidePages.buildGuideLesson(root, true,",
         "guidePages.buildGuideLesson(root, false,"):
     if call not in settings_activity_source:
-        fail("settings navigation must delegate guide pages: " + call)
+        fail("settings navigation must delegate the active Readline guide: " + call)
+if ("guidePages.buildGuideChapter(root, true," in settings_activity_source
+        or "guidePages.buildGuideLesson(root, true," in settings_activity_source):
+    fail("Settings navigation must not expose deferred Emacs guide builders")
 if "            buildGuideChapter(root," in settings_activity_source or (
         "            buildGuideLesson(root," in settings_activity_source):
     fail("settings activity calls guide page builders outside their owner")
@@ -317,6 +443,8 @@ required_foundation_sources = {
     "SoulKeysEmacsLineNavigation.java",
     "SoulKeysGuideScenarioCatalog.java",
     "SoulKeysTestSupport.java",
+    "SoulKeysPopupGeometryTest.java",
+    "SoulKeysKeycapGeometryTest.java",
     "SoulKeysGuidePracticeTest.java",
     "SoulKeysConfigurationTest.java",
     "SoulKeysEditorOperationsTest.java",
@@ -427,6 +555,8 @@ for misplaced_test in (
              + misplaced_test)
 
 prepared_runner_source = runner.read_text(encoding="utf-8")
+if '"appearance_page_lifecycle"' not in prepared_runner_source:
+    fail("Appearance page lifecycle checks are not imported by the prepared-layout runner")
 if "from importlib import import_module" not in prepared_runner_source:
     fail("prepared-layout suites must be imported as isolated Python modules")
 if "import_module(f\".{module}\", package=\"prepared_layout_checks\")" not in prepared_runner_source:
@@ -460,11 +590,14 @@ if "keyboard_profile_source = keyboard_profile_path.read_text(encoding=\"utf-8\"
 
 for module_name in (
         "layout_assets.py",
+        "mode_line_assets.py",
         "ime_command_dispatch.py",
         "runtime_foundation.py",
         "keyboard_rendering.py",
         "readline_editor.py",
         "settings_pages.py",
+        "appearance_page_lifecycle.py",
+        "settings_guides.py",
         "practice_input.py"):
     module_source = (CHECK_PACKAGE / module_name).read_text(encoding="utf-8")
     if "from .common import *" not in module_source:
@@ -475,7 +608,7 @@ dispatch_check_source = (CHECK_PACKAGE / "ime_command_dispatch.py").read_text(
 if r"mKeyboardSwitcher.onKey(primaryCode);\\n" in dispatch_check_source:
     fail("touch modifier regression check must match a real newline, not a literal backslash-n")
 
-settings_check_source = (CHECK_PACKAGE / "settings_pages.py").read_text(
+settings_check_source = (CHECK_PACKAGE / "settings_guides.py").read_text(
     encoding="utf-8")
 if "practice_report_template =" not in settings_check_source or (
         "practice_dispatch_template =" not in settings_check_source):
@@ -485,15 +618,27 @@ if "if marker not in prepare_source:" in settings_check_source:
 
 practice_check_source = (CHECK_PACKAGE / "practice_input.py").read_text(
     encoding="utf-8")
-if '"soulkeys_mode_line_layout" not in ime_source' not in practice_check_source:
-    fail("prepared IME checks must verify use of the canonical mode-line preference")
+if ('"SoulKeysModes.modeLineComponentForKeyCode(primaryCode)" not in ime_source'
+        not in practice_check_source
+        or '"SoulKeysModes.keyCodeForModeLineComponent(" not in ime_source'
+        not in practice_check_source):
+    fail("prepared IME checks must verify the dedicated component-key dispatcher")
 for marker in (
         'keyboard_settings_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"',
-        'if ("soulkeys_mode_line_layout".equals(key)) return "seventh";',
-        'editor.putString("soulkeys_mode_line_layout", "seventh");'):
+        'private static final String MODE_LINE_SPACEBAR_MIGRATION_KEY',
+        '.remove("soulkeys_mode_line_layout")',
+        'profile.remove("soulkeys_mode_line_layout")',
+        'public static void migrateDefaults(SharedPreferences preferences)'):
     if marker not in practice_check_source:
-        fail("seventh-row defaults and migration must be checked in their canonical owner: "
+        fail("seventh-row layout and obsolete Spacebar preference migration must be checked: "
              + marker)
+
+foundation_runner = (ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysFoundationTest.java").read_text(
+    encoding="utf-8")
+mode_line_test = (ROOT / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java").read_text(
+    encoding="utf-8")
+if "SoulKeysModeLineTest.run();" not in foundation_runner or "testImmutableSnapshots();" not in mode_line_test:
+    fail("the immutable mode-line component regression suite must be part of host-JVM acceptance")
 if "ime_source.count(" in practice_check_source:
     fail("prepared IME behavior must not be defined by literal occurrence counts")
 

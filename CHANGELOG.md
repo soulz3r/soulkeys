@@ -1,12 +1,106 @@
-# Changelog
+## 0.0.8.8 — Section-based mode-line architecture (development, not released)
 
-## 0.0.8.5 — Independent Vim modal editing engine (development)
+- Make Left, Center and Right first-class, persisted layout regions instead of treating section membership as metadata on a flat component list.
+- Route live IME snapshots and real keyboard-key geometry through the same section configuration and layout engine.
+- Anchor Left and Right to the row edges and Center to the true row midpoint; collapse empty sections and trim temporary context before persistent edge controls.
+- Replace the flat component list in Settings with a three-region editor, per-region ordering, explicit cross-region moves, visibility controls and per-component tap actions.
+- Keep Mode, live Status, cursor Position and the pinned globe as the minimal baseline. Prefix, Search, Selection and Suggestions are enabled as contextual components but render only while they contain relevant state.
+- Make the Neovim preset a quiet square, flat, monospaced, no-animation statusline. Keep the larger preset gallery under Advanced designs.
+- Persist section membership and order in profiles and settings backup/restore; migrate legacy flat order without discarding custom layouts.
+- Update section layout, empty-center, edge anchoring, action and migration regression coverage.
+- Organize the mode-line editor into Presets, Section layout, Components, Appearance & geometry, and Motion & effects subpages; keep a live preview in a separate pinned panel above the scrolling controls.
+- Add the same pinned-preview host for appearance, motion and character-preview style pages. Page caching preserves each page's preview across navigation.
+- Scale settings typography against the current display's available dimensions while leaving Android dp touch-target dimensions intact. Let long option labels wrap and allow palette tiles to grow instead of clipping inside fixed-height parents.
+- Add prepared-source checks for the new page routes, sticky-preview lifecycle, responsive typography and dynamic text layout.
+- Give the minimal Neovim-style default and newly selected presets a subtle muted whole-row border, with width, opacity, inset, color and independent corner-radius controls. Users can still choose per-component outlines or turn the border off.
+- Add one shared outline around the complete visible Left / Center / Right mode-line, with selectable whole-row, per-component or no-border modes plus width, opacity, inset and color controls.
+- Add independent per-component label override, text scale, horizontal inset, text color and font-weight settings.
+- Expand the Right panel with its own component gap and edge inset, cursor position formats, globe-only / code-only / combined language display, globe scale and optional section divider.
+- Apply right-panel geometry to the live keyboard layout and pinned preview; retain the keyboard background as the mode-line surface.
+- Preserve the new border, component and right-panel options in named mode-line profiles and Settings backup/restore.
 
-- Start the dedicated Vim engine milestone on the published 0.0.8.4 baseline.
-- Specify the Normal, Insert, Replace, Visual and Operator-pending state model, composable counts, typed motions, operators, text objects, registers, marks, search, independent undo and dot-repeat in `docs/VIM.md`.
-- Require grapheme-safe cursor/edit boundaries, explicit Android editor capabilities, terminal ownership and strict password/no-personalized-learning protections.
-- Keep Vim resolution and execution independent from the Emacs dispatcher and require touch/hardware behavioral parity.
+- Source validation, host-JVM tests, prepared-source integration and CI Android build/package/alignment checks passed for candidate commit `540ce354f2d8fae1f3e439829c09955846b3c528`. Local FreeBSD build and physical-device acceptance remain unconfirmed.
+- The `v0.0.8.8` tag now points to that candidate. Signed release workflow run [52340388830](https://github.com/soulz3r/soulkeys/actions/runs/52340388830) failed during persistent signing-key import, and no GitHub Release was published. Do not recreate the tag.
 
+## 0.0.8.9 — Unified keyboard customization (development, not released)
+
+Planned development scope:
+
+- Unify keycap backgrounds, fills, outlines, geometry, shadows and opacity with class-level styling and individual key overrides.
+- Customize primary and secondary key labels, including font family, weight, scale, color, alignment and padding.
+- Add at least 20 real key-press animation styles, all powered by shared definitions used by both the Settings preview and the live keyboard.
+- Add key-class and individual-key press overrides for animation style, speed, intensity and effect color; make the interactive Settings key preview resolve the same key appearance, animation and timing configuration as the live keyboard.
+- Add a discoverable key-preview popup editor for surfaces, colors, border, radius, shadow, padding, width and height.
+- Add at least 20 distinct popup-entry and 20 distinct popup-exit motions using the same runtime/preview engine.
+- Provide independent appearance and motion presets plus one coherent keyboard preset.
+- Preserve settings through profiles and backup/restore, respect reduced-motion settings and test runtime performance.
+- Do not expose placeholder settings: every advertised control must change real runtime behavior and have regression coverage.
+- Keep key-class and individual-key controls directly in the scrollable editor instead of displacing them with a pinned full-keyboard preview; open individual customization with a representative key selected for the active class, offer common-key shortcuts, and retain the resolved live keypress preview.
+- Route the class-style and individual-key editor pages directly from the main Settings renderer; keep route IDs, destination builders and page labels in sync, and show a visible diagnostic for unregistered Appearance destinations instead of allowing an empty page.
+- Log the selected editor destination and test both direct routes through the prepared-layout regression suite.
+
+- Keep Mode, Editor engine and Keyboard layout on one fixed interaction contract: tap changes the physical keyboard layout; hold opens the editing-engine picker.
+- Remove obsolete custom tap-action overrides for those fixed-gesture components during preference migration; keep custom tap actions available for other supported components.
+- Show the active physical layout as a compact STD / TERM statusline component in the minimal Neovim default, and use Terminal consistently in current Settings summaries.
+- Add prepared-layout regression guards for visible key-class, individual-key and live-preview sections.
+- Resolve individual-key inheritance from the key's actual label/code class rather than the currently selected class tab, keeping the editor values and live preview aligned with the physical keyboard renderer.
+- Use primary-code identities for Enter, Space and Shift shortcuts so icon labels do not change which key receives an individual override; unknown special codes defer to the selected class instead of guessing.
+- Keep the interactive keypress preview aligned with live key padding, shape and shadow geometry, and render readable glyphs for code-addressed keys.
+- Add pure-Java regression coverage for letter, symbol, action, space, modifier and utility class inference plus representative class samples.
+- Connect class and individual-key customization changes to a lifecycle-managed live-keyboard preference listener; refresh the full dirty drawing buffer on the UI queue and unregister cleanly when the keyboard view detaches.
+- Add a focused prepared-source regression suite for listener registration, full-buffer invalidation and detach cleanup.
+
+Implementation and rendering-audit additions:
+- Added a post-layout visibility audit for the Key classes and Individual keys editors. It verifies the page root, title, interactive controls, and measured keyboard-layout and animated keypress previews; on failure it replaces an empty/incomplete screen with an actionable diagnostic.
+- New editor visits start at the top so stale saved scroll positions cannot hide the preview and controls.
+- The live keyboard preview catches drawing/model failures and renders an on-canvas diagnostic instead of silently remaining blank. The animated keypress preview has the same failure-visible guard, accessible status, and canvas recovery.
+- Expanded the Android emulator smoke test to open both editors and verify their keyboard previews, controls, and keypress-preview sections. The test now checks on-screen accessibility bounds and EditText hints so off-screen nodes cannot satisfy a visibility assertion.
+
+## 0.0.8.7 — Configurable mode-line system (published prerelease)
+
+- Replace the fixed status strip with an independently configurable component renderer on the dedicated seventh row.
+- Add live Engine, Selection, Search, Pending Command, and Held Modifiers components alongside context, command hints, cursor position, custom text, optional mode glyph, optional brand mark, and optional language control.
+- Make the default layout icon-free and remove the idle READY status; identify the active editor with text.
+- Make the language label and globe control genuinely optional instead of leaving a permanent icon when the component is hidden.
+- Reserve sufficient row height for a 16–42 dp visible mode-line surface and redraw the keyboard immediately when geometry or component settings change.
+- Add 27 presets, including Developer HUD, Command Flow, and Selection Focus.
+- Add independent text scale, border width, Glass/Solid/Outline surface styles, width, height, spacing, radius, opacity, density, alignment, visibility, and ordering controls.
+- Add continuously animated Glow, Pulse, Soft, Breathe, Scan, Orbit, and Ripple effects; respect independent mode-line speed and global reduced-motion settings.
+- Add an independently selectable keyboard-layout element and six accent choices, with matching live preview, profile persistence, and settings backup/restore.
+- Animate the settings preview using the same selected effect and timing as the keyboard renderer.
+- Persist all mode-line geometry and surface styling in named profiles and JSON backup/restore.
+- Migrate untouched legacy Phosphor defaults and saved Phosphor profiles to the cleaner icon-free layout without overwriting customized layouts.
+- Extend prepared-source regression checks for default visibility, component registration, presets, animation wiring, row geometry, profile/backup persistence, and live preference refresh.
+- Exact-commit build validation and physical-device acceptance remain pending. No release or tag has been created.
+
+## 0.0.8.6 — Input reliability and editor compatibility (published GitHub pre-release)
+
+- Harden the existing Standard and Readline experience across touch and hardware input, layouts, Android editor compatibility, privacy and lifecycle behavior.
+- Preserve the existing normalized input controller and apply narrow fixes with regression coverage.
+- Publish the signed APK and SHA256SUMS as GitHub pre-release v0.0.8.6.
+
+
+This milestone is focused on validating and hardening the existing Standard and Readline experience. It intentionally adds no new editing engine or major feature surface.
+
+- Consolidate outstanding physical-device checks for on-screen and hardware modifiers, repeats, cancellation and multi-key sequences.
+- Validate Terminal and Standard QWERTY layouts, touch targets, Shift output and layout switching on the device.
+- Exercise active Readline command families across representative Android editors and document host-dependent capabilities.
+- Recheck restricted-field privacy, terminal ownership, focus changes and input-session lifecycle.
+- Add targeted regression coverage for every confirmed defect before changing the responsible runtime layer.
+- Require exact-commit CI, complete local verification and physical-device/editor acceptance before publishing.
+
+## 0.0.8.5 — Readline-focused application and deferred editor modes
+
+- Keep Standard and Readline as the only editing modes exposed by the active application.
+- Keep Readline as the default mode and preserve the separation between keyboard layout and editing behaviour.
+- Preserve the Emacs and Vim implementations, their tests and their design contracts in source for future work, while disabling their application entry points.
+- Normalize legacy Emacs/Vim preferences and imported profiles to Readline.
+- Remove deferred editor selectors, guide entry points, home shortcuts, search results, deep-link destinations and mode-line branding from the active application.
+- Keep the active Readline guide free of deferred-engine comparison copy.
+- Archive deferred Emacs/Vim design documents under `docs/deferred/`.
+- Align prepared-source checks with the current Readline mode-line identity and absent deferred logo assets.
+- Split prepared-layout guide assertions into a focused module so the source-structure checks remain within their size limits.
+- Add a version-specific signed GitHub pre-release workflow and acceptance checklist for direct APK sideloading.
 
 ## 0.0.8.4 — Beginner-friendly editing tutorials and configuration (development)
 

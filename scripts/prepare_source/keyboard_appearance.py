@@ -60,7 +60,10 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     replace_once(
         "        paintHint.setColor(soulHintColor);",
-        "        paintHint.setColor(soulConfiguredHintColor);",
+        '''        paintHint.setColor(SoulKeysTheme.withOpacity(soulConfiguredHintColor,
+                SoulKeysKeyboardSettings.bool(soulHintPrefs, "soulkeys_hint_visible")
+                        ? soulHintOpacity : 0));
+        paintHint.setAlpha(255);''',
         "hint text color",
     )
     replace_once(
@@ -80,45 +83,64 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
 
     replace_once(
         "            paint.setColor(key.isCursor ? soulCursorColor : soulTextColor);",
-        '''            paint.setColor(key.isCursor ? soulCursorColor : soulConfiguredLabelColor);
-            paint.setAlpha(soulKeyLabelOpacity * 255 / 100);''',
+        '''            paint.setColor(SoulKeysTheme.withOpacity(
+                    key.isCursor ? soulCursorColor : soulKeyStyle.labelColor,
+                    soulPrimaryLabelsVisible ? soulKeyStyle.labelOpacity : 0));
+            paint.setAlpha(255);''',
         "primary label color and opacity",
     )
 
     replace_once(
-        '''                paint.setFakeBoldText(key.isCursor);
-''',
-        '''                int soulLabelTypefaceStyle = "bold".equals(soulKeyLabelWeight)
+        "                int soulFittedLabelSize = labelSize;",
+        """                String soulLabelFamily = "monospace".equals(soulKeyStyle.font)
+                        ? "monospace" : ("serif".equals(soulKeyStyle.font)
+                                ? "serif" : ("sans".equals(soulKeyStyle.font)
+                                        ? "sans-serif" : "sans-serif"));
+                int soulLabelTypefaceStyle = "bold".equals(soulKeyStyle.labelWeight)
+                        || ("medium".equals(soulKeyStyle.labelWeight)
+                                && !"system".equals(soulKeyStyle.font))
                         ? Typeface.BOLD : Typeface.NORMAL;
-                if ("medium".equals(soulKeyLabelWeight) && !"system".equals(soulKeyFont)) {
-                    soulLabelTypefaceStyle = Typeface.BOLD;
-                }
                 Typeface soulLabelTypeface = Typeface.create(
-                        paint.getTypeface(), soulLabelTypefaceStyle);
-                if ("medium".equals(soulKeyLabelWeight) && "system".equals(soulKeyFont)) {
+                        soulLabelFamily, soulLabelTypefaceStyle);
+                if ("medium".equals(soulKeyStyle.labelWeight)
+                        && "system".equals(soulKeyStyle.font)) {
                     soulLabelTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
                 }
                 paint.setTypeface(soulLabelTypeface);
                 paint.setFakeBoldText(key.isCursor);
-''',
-        "primary label font weight",
+                int soulFittedLabelSize = labelSize;""",
+        "primary label family and weight before text fitting",
     )
 
     replace_once(
         "final int centerX = (key.width + padding.left - padding.right) / 2;",
-        '''final int centerX = "left".equals(soulKeyLabelAlignment) ? padding.left
-                        : ("right".equals(soulKeyLabelAlignment) ? key.width - padding.right
+        '''final int centerX = "left".equals(soulKeyStyle.alignment)
+                        ? padding.left + Math.round(keyCapInset + stylePaddingX)
+                        : ("right".equals(soulKeyStyle.alignment)
+                                ? key.width - padding.right - Math.round(keyCapInset + stylePaddingX)
                                 : (key.width + padding.left - padding.right) / 2);
-                paint.setTextAlign("left".equals(soulKeyLabelAlignment) ? Paint.Align.LEFT
-                        : ("right".equals(soulKeyLabelAlignment) ? Paint.Align.RIGHT : Paint.Align.CENTER));''',
+                paint.setTextAlign("left".equals(soulKeyStyle.alignment) ? Paint.Align.LEFT
+                        : ("right".equals(soulKeyStyle.alignment)
+                                ? Paint.Align.RIGHT : Paint.Align.CENTER));''',
         "primary label alignment",
     )
     replace_once(
         "final float baseline = centerY\n                        + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR;",
-        "final float baseline = centerY + labelHeight * KEY_LABEL_VERTICAL_ADJUSTMENT_FACTOR\n"
+        "final float baseline = centerY + labelHeight * SoulKeysKeycapGeometry.LABEL_VERTICAL_ADJUSTMENT\n"
         "                        + Math.round(soulKeyLabelOffsetY * soulDensity);",
         "primary label vertical offset",
     )
+
+    # Hint-baseline geometry is owned by prepare_keyboard_key_rendering,
+    # which runs before this appearance pass. Validate its output instead of
+    # trying to patch the original upstream anchors a second time.
+    prepared_hint_baselines = (
+        "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
+        'float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
+    )
+    for marker in prepared_hint_baselines:
+        if source.count(marker) != 1:
+            fail("Could not locate the prepared key hint baseline")
 
     hint_x_anchor = "int x = key.width - padding.right - hintEdgeInset;"
     if source.count(hint_x_anchor) != 2:
@@ -126,7 +148,8 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
     source = source.replace(
         hint_x_anchor,
         '''int x = "left".equals(soulHintAlignment)
-                            ? padding.left + hintEdgeInset : key.width - padding.right - hintEdgeInset;''',
+                            ? padding.left + Math.round(keyCapInset + stylePaddingX) + hintEdgeInset
+                            : key.width - padding.right - Math.round(keyCapInset + stylePaddingX) - hintEdgeInset;''',
     )
 
     replace_once(
@@ -143,24 +166,34 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         '''            keyContentBounds.set(keyCapInset, keyCapInset,
                     Math.max(keyCapInset, key.width - keyCapInset),
                     Math.max(keyCapInset, key.height - keyCapInset));
-            float soulKeyDrawRadius = "square".equals(soulKeyShape) ? 0.0f
-                    : ("pill".equals(soulKeyShape)
-                            ? Math.min(keyContentBounds.width(), keyContentBounds.height()) * 0.5f
-                            : keyCapRadius);''',
+            float stylePaddingX = SoulKeysKeycapGeometry.contentInset(
+                    keyContentBounds.width(), soulKeyStyle.paddingX, soulDensity);
+            float stylePaddingY = SoulKeysKeycapGeometry.contentInset(
+                    keyContentBounds.height(), soulKeyStyle.paddingY, soulDensity);
+            keyContentBounds.inset(stylePaddingX, stylePaddingY);
+            float soulKeyDrawRadius = SoulKeysKeycapGeometry.radius(
+                    keyContentBounds.width(), keyContentBounds.height(),
+                    soulKeyStyle.radius, soulKeyStyle.shape, soulDensity);''',
         "keycap shape calculation",
     )
 
     replace_once(
-        "            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);",
-        '''            if (soulKeyShadow > 0) {
+        "            soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(",
+        '''            if (soulKeyStyle.shadow > 0) {
+                canvas.save();
+                canvas.clipRect(0.0f, 0.0f, key.width, key.height);
                 RectF soulShadowBounds = new RectF(keyContentBounds);
-                float soulShadowOffset = soulKeyShadow * soulDensity * 0.35f;
+                float soulShadowOffset = soulKeyStyle.shadow * soulDensity * 0.35f;
                 soulShadowBounds.offset(0.0f, soulShadowOffset);
                 soulKeyShadowPaint.setColor(Color.argb(72, 0, 0, 0));
+                soulKeyShadowPaint.setAlpha(Math.max(0, Math.min(72,
+                        Math.round(72.0f * mBackgroundAlpha / 255.0f))));
                 canvas.drawRoundRect(soulShadowBounds, soulKeyDrawRadius,
                         soulKeyDrawRadius, soulKeyShadowPaint);
+                canvas.restore();
             }
-            soulKeyBackgroundPaint.setColor(soulKeyBackgroundColor);''',
+            soulKeyBackgroundPaint.setColor(SoulKeysTheme.withOpacity(
+''',
         "keycap shadow drawing",
     )
     replace_once(

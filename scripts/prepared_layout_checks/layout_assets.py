@@ -8,7 +8,38 @@ if not root.is_file():
     sys.exit("Missing prepared compact keyboard. Run ./build.sh --no-serve first.")
 
 ns = "{http://schemas.android.com/apk/res-auto}"
+mode_line_component_names = (
+    "brand", "mode", "status", "engine", "layout", "detail",
+    "suggestions", "position", "selection", "search", "prefix",
+    "modifiers", "custom", "language",
+)
+mode_line_component_codes = [
+    "@integer/soulkeys_keycode_mode_line_" + name
+    for name in mode_line_component_names
+]
+
+
+def require_mode_line_component_row(row, description):
+    keys = list(row.findall("Key")) if row is not None else []
+    codes = [key.get(ns + "codes") for key in keys]
+    if codes != mode_line_component_codes:
+        sys.exit(f"{description} must contain the fourteen individual component keys in stable order.")
+    if any(key.get(ns + "keyWidth") != "1%p" for key in keys):
+        sys.exit(f"{description} component keys must be separately sized by the runtime layout model.")
+
+
 layout = ET.parse(root).getroot()
+height_defaults_path = base / "build/work/res/values/size-defaults.xml"
+if not height_defaults_path.is_file():
+    sys.exit("Missing prepared keyboard size defaults.")
+height_defaults_root = ET.parse(height_defaults_path).getroot()
+height_defaults = {
+    node.get("name"): (node.text or "").strip()
+    for node in height_defaults_root.findall("string")
+}
+if (height_defaults.get("default_height_portrait") != "30%"
+        or height_defaults.get("default_height_landscape") != "30%"):
+    sys.exit("SoulKeys typing-key height must default to 30% in both orientations.")
 keys = list(layout.iter("Key"))
 rows = [node for node in layout if node.tag == "Row"]
 if len(rows) != 6 or layout.get(ns + "layoutRows") != "6":
@@ -21,8 +52,10 @@ arrow_codes = {
 }
 if any(key.get(ns + "codes") in arrow_codes for key in keys):
     sys.exit("The main keyboard must not expose dedicated arrow keys.")
-if any(key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line" for key in keys):
-    sys.exit("Compact default must render the status on the Space key, not a separate key.")
+if any(key.get(ns + "codes") in mode_line_component_codes
+       or key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
+       for key in keys):
+    sys.exit("The six-row base template must not contain mode-line component keys.")
 
 bottom = list(rows[-1].findall("Key"))
 bottom_codes = [key.get(ns + "codes") for key in bottom]
@@ -37,19 +70,75 @@ if widths[0] != 18.635 or widths[2] != 18.635:
 
 
 seventh_path = root.parent / "kbd_compact_seventh.xml"
+switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
+switcher_source = switcher_path.read_text(encoding="utf-8")
+if "return R.xml.kbd_compact_seventh;" not in switcher_source:
+    sys.exit("The active Terminal layout must always select its dedicated seventh-row resource.")
+if "return R.xml.soulkeys_standard_seventh;" not in switcher_source:
+    sys.exit("The active Standard QWERTY layout must always select its dedicated seventh-row resource.")
+
+for symbol_name in ("kbd_symbols_seventh.xml", "kbd_symbols_shift_seventh.xml"):
+    symbol_path = root.parent / symbol_name
+    if not symbol_path.is_file():
+        sys.exit(f"Missing dedicated Terminal symbol mode-line resource: {symbol_name}")
+    symbol_root = ET.parse(symbol_path).getroot()
+    symbol_rows = [node for node in symbol_root if node.tag == "Row"]
+    base_symbol_root = ET.parse(
+        root.parent / symbol_name.replace("_seventh", "")
+    ).getroot()
+    base_symbol_rows = [node for node in base_symbol_root if node.tag == "Row"]
+    base_symbol_layout_rows = base_symbol_root.get(ns + "layoutRows", "4")
+    if (len(symbol_rows) != len(base_symbol_rows) + 1
+            or symbol_root.get(ns + "layoutRows") != base_symbol_layout_rows):
+        sys.exit(f"Terminal symbol page must add a measured row without shrinking its typing-row budget: {symbol_name}")
+    require_mode_line_component_row(
+        symbol_rows[-1] if symbol_rows else None, f"Terminal symbol page {symbol_name}")
+    if any(key.get(ns + "codes") in mode_line_component_codes
+           or key.get(ns + "codes") == "@integer/soulkeys_keycode_mode_line"
+           for key in ET.parse(root.parent / symbol_name.replace("_seventh", "")).getroot().iter("Key")):
+        sys.exit(f"Base Terminal symbol page must not contain mode-line component keys: {symbol_name}")
+
+for function_name in ("kbd_compact_fn_seventh.xml", "kbd_full_fn_seventh.xml"):
+    function_path = root.parent / function_name
+    if not function_path.is_file():
+        sys.exit(f"Missing dedicated function-layer mode-line resource: {function_name}")
+    function_root = ET.parse(function_path).getroot()
+    function_rows = [node for node in function_root if node.tag == "Row"]
+    base_function_root = ET.parse(
+        root.parent / function_name.replace("_seventh", "")
+    ).getroot()
+    base_function_rows = [node for node in base_function_root if node.tag == "Row"]
+    if (len(function_rows) != len(base_function_rows) + 1
+            or function_root.get(ns + "layoutRows") != base_function_root.get(ns + "layoutRows")):
+        sys.exit(f"Function layout must add the mode-line outside the typing-row height budget: {function_name}")
+    require_mode_line_component_row(
+        function_rows[-1] if function_rows else None, f"Function layer {function_name}")
+
 if not seventh_path.is_file():
     sys.exit("Missing the seventh-row mode-line layout.")
 seventh = ET.parse(seventh_path).getroot()
 seventh_rows = [node for node in seventh if node.tag == "Row"]
-if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "7":
-    sys.exit("Full mode-line layout must contain seven keyboard rows.")
-top_keys = list(seventh_rows[0].findall("Key"))
-if len(top_keys) != 1 or top_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line":
-    sys.exit("Seventh row must contain exactly one dedicated mode-line display.")
-if top_keys[0].get(ns + "keyWidth") != "100%p" or top_keys[0].get(ns + "isModifier") != "true":
-    sys.exit("Seventh-row mode line must span the row and remain display-only.")
-if seventh_rows[0].get(ns + "keyHeight") != "30dp":
-    sys.exit("Seventh-row mode line height must be increased to 30dp.")
+if len(seventh_rows) != 7 or seventh.get(ns + "layoutRows") != "6":
+    sys.exit("Mode-line layout must add a seventh physical row without changing the six-row typing height budget.")
+require_mode_line_component_row(seventh_rows[-1], "Terminal appended mode-line sizing row")
+
+full_terminal_path = root.parent / "kbd_full.xml"
+full_terminal_seventh_path = root.parent / "kbd_full_seventh.xml"
+if not full_terminal_path.is_file() or not full_terminal_seventh_path.is_file():
+    sys.exit("Full Terminal keyboard and its seventh-row variant must both exist.")
+full_terminal = ET.parse(full_terminal_path).getroot()
+full_terminal_rows = [node for node in full_terminal if node.tag == "Row"]
+if any(key.get(ns + "codes") in mode_line_component_codes for key in full_terminal.iter("Key")):
+    sys.exit("The base full Terminal keyboard must not contain mode-line component keys.")
+full_terminal_seventh = ET.parse(full_terminal_seventh_path).getroot()
+full_terminal_seventh_rows = [node for node in full_terminal_seventh if node.tag == "Row"]
+if (len(full_terminal_seventh_rows) != len(full_terminal_rows) + 1
+        or full_terminal_seventh.get(ns + "layoutRows")
+                != full_terminal.get(ns + "layoutRows")):
+    sys.exit("Full Terminal mode-line layout must add one measured row outside the typing height budget.")
+require_mode_line_component_row(
+    full_terminal_seventh_rows[-1], "Full Terminal appended mode-line sizing row")
+
 if any(key.get(ns + "codes") == "@integer/key_fn" for key in seventh.iter("Key")):
     sys.exit("Seventh-row layout must not reintroduce the Fn key.")
 backslash_label = chr(92) * 2
@@ -199,14 +288,10 @@ standard_seventh = ET.parse(standard_seventh_path).getroot()
 standard_seventh_rows = [
     node for node in standard_seventh if node.tag == "Row"
 ]
-if standard_seventh.get(ns + "layoutRows") != "6" or len(standard_seventh_rows) != len(standard_rows) + 1:
-    sys.exit("Standard QWERTY seventh-row variant must add one physical row.")
-standard_mode_keys = standard_seventh_rows[0].findall("Key")
-if (standard_seventh_rows[0].get(ns + "keyHeight") != "30dp"
-        or len(standard_mode_keys) != 1
-        or standard_mode_keys[0].get(ns + "codes") != "@integer/soulkeys_keycode_mode_line"
-        or standard_mode_keys[0].get(ns + "keyWidth") != "100%p"):
-    sys.exit("Standard QWERTY dedicated mode-line row has invalid geometry or key output.")
+if standard_seventh.get(ns + "layoutRows") != "5" or len(standard_seventh_rows) != len(standard_rows) + 1:
+    sys.exit("Standard QWERTY mode-line variant must add one physical row outside the five-row typing height budget.")
+require_mode_line_component_row(
+    standard_seventh_rows[-1], "Standard QWERTY appended mode-line sizing row")
 
 for name in (
     "soulkeys_standard_symbols.xml",
@@ -251,14 +336,11 @@ for name in (
     if not symbol_path.is_file():
         sys.exit(f"Missing Standard symbols seventh-row page: {name}")
     symbol_root = ET.parse(symbol_path).getroot()
-    top_rows = symbol_root.findall("Row")
-    if (symbol_root.get(ns + "layoutRows") != "5"
-            or not top_rows
-            or top_rows[0].get(ns + "keyHeight") != "30dp"
-            or len(top_rows[0].findall("Key")) != 1
-            or top_rows[0].find("Key").get(ns + "codes")
-                != "@integer/soulkeys_keycode_mode_line"):
-        sys.exit(f"Standard symbols seventh-row mode-line geometry is invalid: {name}")
+    mode_rows = symbol_root.findall("Row")
+    if symbol_root.get(ns + "layoutRows") != "4" or not mode_rows:
+        sys.exit(f"Standard symbols seventh-row layout is invalid: {name}")
+    require_mode_line_component_row(
+        mode_rows[-1], f"Standard symbols appended mode-line sizing row {name}")
 
 
 icon_source = base / "assets/icons/app_icon.jpg"
@@ -304,65 +386,3 @@ manifest = ET.parse(manifest_path).getroot()
 application = manifest.find("application")
 if application is None or application.get("{http://schemas.android.com/apk/res/android}icon") != "@mipmap/ic_launcher":
     sys.exit("Android manifest is not using the generated SoulKeys launcher icon.")
-
-view_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
-if not view_path.is_file():
-    sys.exit("Missing prepared keyboard renderer.")
-view_source = view_path.read_text(encoding="utf-8")
-emacs_logo = base / "app/src/main/res/drawable/soulkeys_editor_emacs.xml"
-emacs_logo_root = ET.parse(emacs_logo).getroot()
-if len(emacs_logo_root.findall("path")) != 1:
-    sys.exit("The Emacs logo must be a transparent foreground mark without its purple background.")
-if "R.drawable.soulkeys_editor_emacs" not in view_source or "boolean emacsIdentity" not in view_source:
-    sys.exit("The Emacs mode line must draw the transparent GNU Emacs logo asset.")
-if 'boolean readlineIdentity = "READLINE".equals(engine);' not in view_source:
-    sys.exit("The Readline mode line must have its own terminal identity.")
-readline_identity_start = view_source.find("} else if (readlineIdentity) {")
-readline_identity_end = view_source.find("} else {", readline_identity_start + 1)
-if (readline_identity_start < 0 or readline_identity_end < readline_identity_start
-        or 'canvas.drawText(">_", identity.centerX()' not in view_source[
-            readline_identity_start:readline_identity_end]
-        or "canvas.drawRoundRect(identity" in view_source[
-            readline_identity_start:readline_identity_end]):
-    sys.exit("Readline must show a plain terminal prompt mark without a logo badge.")
-if 'identityText = "EMACS".equals(engine)' in view_source:
-    sys.exit("The Emacs mode line must not replace its logo with a Unicode lambda.")
-mode_line_renderer_path = base / "scripts/prepare_source/mode_line_renderer.py"
-mode_line_renderer_source = mode_line_renderer_path.read_text(encoding="utf-8")
-mode_line_template_path = (
-    base / "scripts/prepare_source/templates/editor_mode/"
-    "31_update_soul_keys_mode_line.javafrag"
-)
-mode_line_template_source = mode_line_template_path.read_text(encoding="utf-8")
-mode_line_api_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLine.java"
-)
-mode_line_api_source = mode_line_api_path.read_text(encoding="utf-8")
-keymap_api_path = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
-)
-keymap_api_source = keymap_api_path.read_text(encoding="utf-8")
-
-for marker in (
-    "boolean emacsIdentity",
-    "emacsLogo.draw(canvas)",
-    "Paint.Align.RIGHT",
-    "soulKeysModeLinePosition",
-    "soulKeysModeLineSuggestions",
-):
-    if marker not in mode_line_renderer_source:
-        sys.exit(f"Mode-line renderer preparation is missing visual support: {marker}")
-
-for marker in (
-    "SoulKeysModeLine.cursorPosition",
-    "SoulKeysKeymap.availableBindings",
-):
-    if marker not in mode_line_template_source:
-        sys.exit(f"Prepared IME mode-line integration is missing: {marker}")
-
-if "static String cursorPosition(" not in mode_line_api_source:
-    sys.exit("SoulKeysModeLine does not own the cursor-position formatter.")
-if "static String availableBindings(" not in keymap_api_source:
-    sys.exit("SoulKeysKeymap does not own the prefix-binding formatter.")
-if "R.drawable.soulkeys_editor_emacs" not in view_source:
-    sys.exit("The generated keyboard renderer does not consume the Emacs identity drawable.")

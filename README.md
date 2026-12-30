@@ -2,31 +2,26 @@
 
 **A configurable Android keyboard for deliberate text editing.**
 
-SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. Its four editing profiles are Standard, Readline, Emacs, and Vim. **Readline is the default editing profile when no mode has been saved**; Standard and Emacs remain selectable alternatives. Keyboard layouts and editing profiles are independent: Standard QWERTY is a layout, while Readline, Emacs, and Vim define text-editing behavior. The goal is not to imitate a desktop keyboard visually; it is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
+SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. The active application exposes two editing modes: **Standard** and **Readline**. Readline is the default when no mode has been saved. Keyboard layouts and editing behaviour are independent: Standard QWERTY is a layout, while Standard and Readline determine how text commands are handled. The goal is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** The current development version and active branch are 0.0.8.4. The latest published GitHub pre-release is 0.0.8.3. The 0.0.8.3 Emacs command executor and behavioral tests are complete. The 0.0.8.4 learning system uses a shared curriculum for Readline and Emacs, with chapter and lesson pages, persistent completion and practice state, data-driven animated demos/self-checks, prerequisite guidance, two-way comparisons and Emacs keybinding configuration actions. This is not the 0.1.0 feature-complete release. Vim remains a planned editing engine.
+> **Development status:** The active development branch and app version are `0.0.8.7`. The [0.0.8.6 GitHub pre-release](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.6) is published with its APK and `SHA256SUMS`. The active application exposes Standard and Readline only; the previous Emacs and Vim implementations remain preserved but disabled. Version 0.0.8.7 is the mode-line component foundation: a dedicated seventh row, immutable component state, responsive rendering, and a right-aligned globe control. The spacebar remains a normal typing key. See the [0.0.8.7 development plan](docs/0.0.8.7-PLAN.md). This is not the 0.1.0 feature-complete release.
 
 ## Current state
 
 | Area | Current status |
 | --- | --- |
 | Terminal-oriented keyboard layout | Available |
-| Readline editing profile and guide | Default editing profile; implemented with release-candidate behavior checks |
+| Readline editing profile and guide | Default editing profile; included in the published 0.0.8.5 baseline |
 | Standard editing profile | Available as an optional editor path |
-| Emacs editing profile and guide | Command executor and behavioral tests implemented in 0.0.8.3; shared beginner tutorial system implemented in 0.0.8.4 |
-| Emacs binding reference and practice screen | Shared curriculum with chaptered lessons, live demos, command-aware practice, saved progress and practice state, prerequisite guidance, dynamic custom/disabled binding status, and direct configure/disable/restore actions |
-| Custom Emacs key bindings | Available |
 | Seven-row mode-line layout | Available and enabled by default |
-| Compact mode-line layout | Available as an optional alternative |
 | Default sound pack | Akko Lavenders (sound output remains opt-in) |
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
-| Standard QWERTY keyboard layout | Implemented as an optional layout; final physical-device acceptance is a release gate; Terminal remains the default |
-| Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.9 |
-| Complete Vim editing engine | Planned; not implemented in 0.0.8.4 |
-| Configurable mode-line components | Planned for 0.1.0 |
-| Saved character favorites and custom character sets | Planned for 0.0.8.9 |
+| Standard QWERTY keyboard layout | Implemented and device-accepted in 0.0.8.6; Terminal remains the default |
+| Unicode character picker | Available from both Standard symbol pages; saved favorites planned for 0.0.8.10 |
+| Configurable mode-line components | Planned for 0.0.8.8 |
+| Saved character favorites and custom character sets | Planned for 0.0.8.10 |
 
-The Readline and Emacs command sets are documented SoulKeys editing profiles, not claims of complete desktop GNU Readline or GNU Emacs compatibility. Both Settings guides derive their bindings from the runtime maps and provide an explanation plus a replayable animated editor demonstration for each built-in command. The shared host-JVM suite now checks editor edit plans against resulting text and cursor positions, while prepared-source checks audit every built-in binding against a runtime executor branch. Android editors still expose different capabilities through <code>InputConnection</code>, so search, region operations, full-buffer navigation and undo depend on the host editor. Device/editor acceptance remains a release gate.
+The Readline command set is a documented SoulKeys editing profile, not a claim of complete desktop GNU Readline compatibility. Its Settings guide derives bindings from the runtime map and provides explanations and replayable demonstrations. Host-JVM tests check edit plans against resulting text and cursor positions, while prepared-source checks audit built-in bindings against runtime executor branches. Android editors expose different capabilities through <code>InputConnection</code>, so search, full-buffer navigation and undo still depend on the host editor.
 
 ### Readline mode
 
@@ -34,28 +29,7 @@ Readline is a separate editing profile with its own binding registry and guide. 
 
 This is a SoulKeys Readline-style Android text-editing profile, not a promise to implement shell history, terminal completion, macros, or other host-specific GNU Readline features in every Android text field. Search and undo depend on the capabilities exposed by the current editor.
 
-### Emacs mode
-
-Emacs mode uses Ctrl (<code>C-</code>) and Meta (<code>M-</code>) bindings, multi-chord commands, numeric arguments, mark/point regions, a kill ring, search, navigation, and text transformations. On-screen Ctrl and Alt follow Shift's tap lifecycle: tap once to enable, tap again slowly to cancel, double-tap to lock, and tap again to unlock.
-
-A few important examples:
-
-- <code>C-a</code> / <code>C-e</code>: beginning/end of line.
-- <code>C-f</code> / <code>C-b</code>: forward/backward character.
-- <code>M-f</code> / <code>M-b</code>: forward/backward word.
-- <code>C-Space</code>, move, <code>C-w</code>: set a mark, extend a region, then kill it.
-- <code>M-Backspace</code> / <code>M-d</code>: kill the previous/next word.
-- <code>C-y</code>: yank the latest kill-ring entry.
-- <code>C-s</code> / <code>C-r</code>: incremental forward/reverse search where the editor exposes a complete buffer.
-- <code>M-g g</code>: enter a line number and jump to it.
-
-**Important:** <code>C-w</code> means *kill the active region*. It does not mean “delete the previous word.” Use <code>M-Backspace</code> for backward word deletion or <code>M-d</code> for forward word deletion.
-
-The 0.0.8.4 learning system is being built around shared, data-driven lessons for Readline, Emacs and the future Vim guide. The guide now follows an overview → chapter → individual lesson flow for both Readline and Emacs. Each lesson has its own active shortcut, explanation, animated demo, editable practice field and cross-mode comparison. Practice checks require the exact SoulKeys command sequence and expected text/cursor/selection; manual cursor repositioning, typing or pasting cannot produce a pass. Unobservable host-dependent operations are guided-only. Persistent learning progress and direct configuration links remain in progress. See docs/LEARNING-GUIDE-SYSTEM.md.
-
-### Vim mode
-
-The Vim Settings page remains a roadmap/learning placeholder in 0.0.8.3. It does not claim that Vim editing commands execute yet. The planned Vim profile will have its own mode-state machine, binding registry, command reference, examples, and practice editor.
+The active application currently exposes Standard and Readline only. The other editor implementations and their tests are preserved as deferred source, but their Settings, guide, profile and mode-line entry points are disabled.
 
 ## 0.1.0 product target
 
@@ -65,19 +39,17 @@ The 0.1.0 release target is a complete, coherent keyboard product rather than a 
 
 - Standard QWERTY layout for everyday typing.
 - A documented, complete SoulKeys Readline editing profile.
-- A documented, complete SoulKeys Emacs editing profile.
-- A documented, complete SoulKeys Vim editing profile.
 - A shared input pipeline so touch and physical keyboard events reach the mode engines through consistent normalized key events.
 
-“Complete” means every command listed in the supported SoulKeys profile has a working implementation, a reachable keyboard binding, a Settings explanation, and a regression test. It does not mean implementing every GNU Emacs or Vim feature, plugin, or desktop application command.
+“Complete” means every command listed in the active Readline profile has a working implementation, a reachable keyboard binding, a Settings explanation, and a regression test.
 
 ### Seventh-row mode line
 
 - The seventh row is enabled by default.
 - The mode line is configurable: users can choose which components appear, their order, and mode-specific content.
 - The Standard-mode mode line also presents word completions and suggestions.
-- The Emacs, Vim, and Standard logos are mode selectors. Tapping a logo switches to that editing mode.
-- The globe control is fixed at the far right. Tapping it opens SoulKeys Settings; holding it opens Android's system keyboard picker.
+- The mode line displays the active Standard or Readline identity and editor status. It is not an editor-mode selector.
+- The globe control is fixed at the far right. Tapping it cycles enabled input languages or opens the language selector; holding it opens Android's system keyboard picker.
 
 ### Character panel
 
@@ -90,7 +62,7 @@ Standard mode will include a dedicated character panel rather than a conventiona
 
 ### Settings and learning
 
-Each editing mode will have its own Settings area with its supported commands, explanations, examples, and a practice editor. Configuration will be stored independently from UI screens so layout, mode-line, mode, and character-library preferences survive upgrades and future UI changes.
+The Readline guide provides supported commands, explanations, examples and a practice editor. Configuration is stored independently from UI screens so layout, mode-line, editing behaviour and character-library preferences survive upgrades and future UI changes.
 
 ## After 0.1.0
 
@@ -106,11 +78,10 @@ The AI, speech, and translation features will be separate services with explicit
 
 SoulKeys retains selected Hacker's Keyboard components for the Android keyboard foundation while owning its product UI, editing modes, preferences, and feature logic.
 
-- <code>SoulKeysReadlineKeymap</code> is the independent Readline-style binding map.
-- <code>SoulKeysKeymap</code> is the canonical Emacs binding map and validates shortcuts and command names.
-- <code>SoulKeysEmacsEngine</code> is the shared platform-independent modifier-key dispatcher for normalized chords, multi-key prefixes, expiry, custom overrides, and disabled bindings.
-- <code>SoulKeysReadlineGuide</code> generates the Readline reference from its active preset map.
-- <code>SoulKeysEmacsGuide</code> builds the Settings reference from the active binding map, keeping displayed shortcuts aligned with the resolver.
+- <code>SoulKeysReadlineKeymap</code> is the active, independent Readline-style binding map.
+- <code>SoulKeysEmacsEngine</code> currently supplies shared normalized key-sequence dispatch used by the active Readline path; its Emacs editing profile remains disabled.
+- <code>SoulKeysReadlineGuide</code> generates the visible command reference from the active preset map.
+- The previous Emacs and Vim implementations remain preserved in source, but are not selectable or exposed by the current application.
 - <code>SoulKeysReadline</code> contains host-JVM-testable text and Unicode algorithms.
 - <code>SoulKeysEditorAdapter</code> is the boundary for Android <code>InputConnection</code> and <code>EditorInfo</code> capabilities.
 - <code>SoulKeysCommandResult</code> distinguishes successful, no-op, unsupported, and failed region operations.
@@ -192,11 +163,16 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
-## 0.0.8.3 development milestone
+## Current development — 0.0.8.7
 
-SoulKeys 0.0.8.3 completes the documented Emacs executor foundation. Its Android versionName is `0.0.8.3`, versionCode is `8003`, and local APK name is `soulkeys-0.0.8.3.apk`. The branch-level build preflight rejects a milestone branch whose name does not match the version in `VERSION`, before Android build tools or the APK compiler run.
+The 0.0.8.7 milestone replaces the old hard-coded status strip with a small component system:
 
-The Emacs contract in `docs/EMACS.md` defines supported default and custom-only commands, exact movement and editing semantics, signed numeric arguments, mark and region behavior, kill-ring/yank rotation, search, insertion, transformation, cancellation, host capability handling, and explicit execution outcomes. `SoulKeysEmacsCommandExecutor` contains the platform-independent edit operations; fake-editor host tests assert resulting document text, point, mark, selection, kill-ring state, and undo/redo capability outcomes.
+- Give each mode-line component a stable identifier, immutable value and layout priority.
+- Render one component snapshot through a dedicated seventh-row surface on Terminal, Standard QWERTY and symbol layouts.
+- Use a compact modern hierarchy: SoulKeys identity, editing mode, live state, contextual information, cursor position and language.
+- Keep the language/globe control fixed at the far right. Tap cycles enabled input languages or opens the language selector; hold opens Android's system keyboard picker.
+- Remove the old Spacebar mode-line path and migrate its saved preference out of profiles and settings.
+- Preserve restricted-field privacy and terminal-owned input. The component provider must not expose protected editor text.
+- Keep component visibility and ordering as a later configuration milestone.
 
-Terminal-owned input remains terminal-owned. Password and no-personalized-learning fields are excluded from text snapshots. The remaining acceptance gate is running the full local suite, building the exact 0.0.8.3 APK, and testing the Emacs workflow in representative Android editors on the physical device. No 0.0.8.3 release tag has been created.
-
+This milestone establishes the renderer and state contract. It does not add suggestions, a mode selector or per-component customization.

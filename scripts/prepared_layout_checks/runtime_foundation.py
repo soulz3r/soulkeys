@@ -26,6 +26,8 @@ activity = activity_path.read_text(encoding="utf-8")
 for page_module in (
         "SoulKeysSettingsAppearancePages.java",
         "SoulKeysSettingsMotionSoundPages.java",
+        "SoulKeysSettingsKeyStylePages.java",
+        "SoulKeysSettingsKeyStyleControls.java",
         "SoulKeysSettingsFeedbackPages.java",
         "SoulKeysSettingsHomePages.java",
         "SoulKeysSettingsKeyboardProfilePages.java",
@@ -38,11 +40,38 @@ for page_module in (
     if not page_path.is_file():
         sys.exit(f"Missing Settings customization owner: {page_module}")
     activity += "\n" + page_path.read_text(encoding="utf-8")
-for marker in ("PREVIEW APPEARANCE", "PREVIEW POSITION & SIZE",
+feedback_pages_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsFeedbackPages.java"
+)
+feedback_pages_source = feedback_pages_path.read_text(encoding="utf-8")
+for marker in (
+    "host.getResources().getDisplayMetrics().density",
+    "android.util.DisplayMetrics display = host.getResources().getDisplayMetrics()",
+):
+    if marker not in feedback_pages_source:
+        sys.exit("Feedback preview geometry must resolve display metrics through its Settings host.")
+for obsolete in (
+    "float density = getResources().getDisplayMetrics().density;",
+    "android.util.DisplayMetrics display = getResources().getDisplayMetrics();",
+):
+    if obsolete in feedback_pages_source:
+        sys.exit("Feedback page helper must not call Activity methods without its host.")
+
+key_press_preview_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyPressPreviewRenderer.java"
+)
+key_press_preview_source = key_press_preview_path.read_text(encoding="utf-8")
+if "import android.graphics.Color;" not in key_press_preview_source or "Color.argb(" not in key_press_preview_source:
+    sys.exit("Keypress preview renderer must import the Android Color API it uses.")
+
+for marker in ("PAGE_FEEDBACK_APPEARANCE", "Preview appearance",
+               "PAGE_FEEDBACK_POSITION", "POSITION & SIZE",
                "PREVIEW BEHAVIOUR", "ENTRY ANIMATION", "EXIT ANIMATION",
                "MOTION INTENSITY", "INTERRUPTION BEHAVIOUR",
                "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
-               "Shift & alternate hints"):
+               "Shift & alternate hints", "KEYPRESS BEHAVIOUR",
+               "LIVE KEYPRESS PREVIEW", "pressAnimation", "pressIntensity",
+               "pressSpeed", "pressColor"):
     if marker not in activity:
         sys.exit(f"Settings UI is missing a planned customization section: {marker}")
 
@@ -54,6 +83,18 @@ for marker in ("soulkeys_hint_font", "soulkeys_hint_scale", "soulkeys_hint_opaci
                "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
     if marker not in keyboard_settings_source:
         sys.exit(f"Profile settings are missing hint typography persistence: {marker}")
+preview_settings_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPreviewSettings.java"
+).read_text(encoding="utf-8")
+preview_string_keys = preview_settings_source.split("public static final String[] STRING_KEYS", 1)[1].split("};", 1)[0]
+preview_integer_keys = preview_settings_source.split("public static final String[] INTEGER_KEYS", 1)[1].split("};", 1)[0]
+for marker in ("soulkeys_hint_font", "soulkeys_hint_weight", "soulkeys_hint_color"):
+    if marker in preview_string_keys:
+        sys.exit(f"Keyboard hint preference has duplicate popup-preview ownership: {marker}")
+for marker in ("soulkeys_hint_scale", "soulkeys_hint_opacity",
+               "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
+    if marker in preview_integer_keys:
+        sys.exit(f"Keyboard hint preference has duplicate popup-preview ownership: {marker}")
 
 profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
 for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
@@ -68,6 +109,10 @@ for marker in ("SoulKeysKeyboardSettings.PROFILE_MAP_KEY", "soulkeys_key_fill",
                "soulkeys_sound_characters", "soulkeys_key_shape"):
     if marker not in backup_source:
         sys.exit(f"Settings backup is missing keyboard settings support: {marker}")
+for marker in ("soulkeys_hint_font", "soulkeys_hint_scale",
+               "soulkeys_hint_opacity", "soulkeys_hint_offset_x", "soulkeys_hint_offset_y"):
+    if marker not in backup_source:
+        sys.exit(f"Settings backup is missing keyboard hint preferences: {marker}")
 
 sound_manager_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSoundManager.java"
 sound_manager = sound_manager_path.read_text(encoding="utf-8")
@@ -168,8 +213,11 @@ renderer_source = renderer_path.read_text(encoding="utf-8")
 for logo in ("soulkeys_editor_emacs.xml", "soulkeys_editor_vim.xml"):
     source_logo = base / "app/src/main/res/drawable" / logo
     generated_logo = base / "build/work/res/drawable" / logo
-    if not source_logo.is_file() or not generated_logo.is_file():
-        sys.exit(f"Missing bundled editor logo drawable: {logo}")
+    if source_logo.exists() or generated_logo.exists():
+        sys.exit(f"Deferred editor logo must not be bundled in the active app: {logo}")
+if ("R.drawable.soulkeys_editor_emacs" in renderer_source
+        or "R.drawable.soulkeys_editor_vim" in renderer_source):
+    sys.exit("The active mode-line renderer must not reference deferred editor logos.")
 
 third_party_assets = base / "app/src/main/assets/third-party"
 for license_file in ("EDITOR-LOGOS-NOTICE.txt", "MONKEYTYPE-GPL-3.0.txt", "VIM-LICENSE.txt"):

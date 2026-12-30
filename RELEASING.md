@@ -1,99 +1,76 @@
-# Releasing SoulKeys 0.0.8.4
+# Releasing SoulKeys 0.0.8.9
 
-SoulKeys 0.0.8.4 is a GitHub pre-release for direct APK sideloading, not a Google Play release. Pushing the annotated `v0.0.8.4` tag triggers `.github/workflows/release-0.0.8.4.yml`. It builds the tagged source with the existing persistent release keystore, verifies package identity/signature/alignment, creates `SHA256SUMS`, and publishes the APK plus checksum.
+## Current candidate state
 
-**Do not create or push the tag until the exact candidate passes local and device acceptance in [docs/RELEASE-0.0.8.4.md](docs/RELEASE-0.0.8.4.md) and the release is explicitly approved.** The user builds and tests the candidate APK locally.
+- Branch: `0.0.8.9`
+- Version: `0.0.8.9`
+- Android versionCode: `8009`
+- APK: `soulkeys-0.0.8.9.apk`
+- Tag: `v0.0.8.9` does not exist yet.
+- Latest published pre-release: `v0.0.8.7`.
+- Release workflow: `.github/workflows/release-0.0.8.9.yml` is prepared to build and publish a signed GitHub pre-release.
+- Local FreeBSD build and physical-device acceptance for the final live-appearance refresh fix are still pending.
 
-## 1. Sync and identify the candidate
+**Do not create or push `v0.0.8.9` until the exact candidate commit passes local verification and physical-device acceptance.** Do not modify the existing `v0.0.8.8` tag or its failed release attempt.
+
+## 1. Confirm the candidate source
 
 ```zsh
 cd ~/Projects/soulkeys
-git fetch --prune origin
-git switch 0.0.8.4
-git pull --ff-only origin 0.0.8.4
-test "$(git branch --show-current)" = "0.0.8.4"
-test "$(scripts/version.sh --name)" = "0.0.8.4"
-test "$(scripts/version.sh --code)" = "8004"
-test "$(scripts/version.sh --apk)" = "soulkeys-0.0.8.4.apk"
-test "$(scripts/version.sh --tag)" = "v0.0.8.4"
-test -z "$(git status --porcelain)"
-test -z "$(git ls-remote origin refs/tags/v0.0.8.4)"
+git status --short --branch
+git branch --show-current
+git log -1 --oneline
+scripts/version.sh --all
 ```
 
-Keep branch, `VERSION`, Android metadata, APK filename, changelog and tag aligned. Do not merge this branch into `main` as part of the release.
+The active branch must be `0.0.8.9`, the working tree must be clean, and the version output must report versionCode `8009`.
 
 ## 2. Run local acceptance
 
 ```zsh
-./setup.sh
+python3 -m py_compile scripts/soulkeys_motion.py scripts/test-prepare-structure.py scripts/test-prepared-layout.py scripts/prepared_layout_checks/keyboard_rendering.py scripts/prepared_layout_checks/live_appearance_refresh.py
+python3 scripts/test-prepare-structure.py
 bash scripts/test-version.sh
 bash scripts/test-foundation.sh
-python3 scripts/test-prepare-structure.py
-./scripts/test-local.sh
+./scripts/test-local.sh 2>&1 | tee /tmp/soulkeys-build.log
+build_status=$pipestatus[1]
+print "Build exit status: $build_status"
 ```
 
-The local gate includes source/structure validation, host-JVM regressions, prepared-source integration, Android compilation, package metadata, APK signature and 16 KB alignment. Complete the tutorial, progress, practice-persistence, keybinding and Ctrl/Alt visual-lock checks in the 0.0.8.4 checklist on the exact APK.
+The exact resulting APK must pass signature, 16 KB alignment, package identity and prepared-layout checks.
 
-For an optional emulator Settings smoke test after the local build:
+## 3. Complete physical-device acceptance
 
-```zsh
-./scripts/test-local.sh --emulator
-```
+Follow [docs/RELEASE-0.0.8.9.md](docs/RELEASE-0.0.8.9.md) on the Realme C71 running Android 16. In particular, verify that changing a class or individual-key style refreshes the actual keyboard, not just the Settings preview, without restarting the IME. Record the candidate commit and APK SHA-256.
 
-That smoke test covers the Java-only Settings surface. It does not replace physical IME, native-library or editor acceptance.
+## 4. Check persistent signing configuration
 
-## 3. Verify CI for the exact commit
-
-The `Source and JVM validation` workflow must be successful on the candidate SHA:
-
-```zsh
-gh run list --repo soulz3r/soulkeys --branch 0.0.8.4 --limit 10
-```
-
-Confirm the latest push run is green for the exact commit built and tested locally. This workflow validates source preparation, host-JVM behavior and prepared-source integration; it intentionally does not assemble an APK.
-
-## 4. Verify persistent signing secrets
-
-The release workflow requires these repository secrets:
-
-- `SOULKEYS_RELEASE_KEYSTORE_BASE64`
-- `SOULKEYS_KEYSTORE_PASSWORD`
-- `SOULKEYS_KEY_PASSWORD`
+The 0.0.8.8 release workflow previously failed during the persistent signing-key import step. Inspect that failed run before creating the 0.0.8.9 tag. List secret names only:
 
 ```zsh
 gh auth status
 gh secret list --repo soulz3r/soulkeys
 ```
 
-The values are intentionally not readable through GitHub CLI. Use the existing persistent release keystore. Never generate a replacement or commit the keystore. Android requires the same signing certificate to update an installed release in place.
+Required repository Actions secrets:
 
-## 5. Publish only after explicit approval
+- `SOULKEYS_RELEASE_KEYSTORE_BASE64`
+- `SOULKEYS_KEYSTORE_PASSWORD`
+- `SOULKEYS_KEY_PASSWORD`
 
-Before tagging, confirm the candidate branch is clean, the local Android acceptance passes, the exact commit has green CI, the device/editor checklist is complete and all three signing secrets exist.
+Never print, paste or expose secret values. Use the existing persistent keystore; never generate a replacement signing key.
 
-Only after explicit release approval:
+## 5. Tag only the accepted candidate
 
-```zsh
-test "$(git branch --show-current)" = "0.0.8.4"
-test "$(scripts/version.sh --tag)" = "v0.0.8.4"
-test -z "$(git status --porcelain)"
-test -z "$(git ls-remote origin refs/tags/v0.0.8.4)"
-git tag -a v0.0.8.4 -m "SoulKeys 0.0.8.4"
-git push origin v0.0.8.4
-```
-
-The tag push starts the signed release workflow. Monitor it:
+After all local and device checks pass, confirm the branch is clean and tag the exact validated commit:
 
 ```zsh
-gh run list --repo soulz3r/soulkeys --workflow release-0.0.8.4.yml --limit 5
-RUN_ID="$(gh run list --repo soulz3r/soulkeys --workflow release-0.0.8.4.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
-test -n "$RUN_ID"
-gh run watch "$RUN_ID" --repo soulz3r/soulkeys --exit-status
-gh release view v0.0.8.4 --repo soulz3r/soulkeys
+git tag -a v0.0.8.9 -m "SoulKeys 0.0.8.9"
+git push origin v0.0.8.9
 ```
 
-Confirm the pre-release contains `soulkeys-0.0.8.4.apk` and `SHA256SUMS`. If the workflow fails, fix the cause; do not force-move or recreate the tag.
+The tag starts the release workflow. Verify that the GitHub pre-release contains `soulkeys-0.0.8.9.apk` and `SHA256SUMS`, then compare the APK signing certificate with the existing published SoulKeys certificate.
 
-## Distribution scope
+## Distribution
 
-This is a GitHub pre-release for direct sideloading. Google Play publication, store listing preparation and store-policy checks are separate work. Do not merge to `main`, create the release tag or publish without explicit approval.
+This is a GitHub pre-release for direct APK sideloading, not a Google Play release. Keep `main` unchanged unless separately authorized.

@@ -1,0 +1,121 @@
+# SoulKeys Work Log
+
+## Current checkpoint
+
+- State: updated release candidate prepared, pending workflow installation, local and physical-device acceptance
+- Authorized branch: `0.0.8.8`
+- Latest published pre-release: `0.0.8.6`
+- Branch VERSION: `0.0.8.8` (candidate, not released)
+- Android versionCode: `8008`
+- Public version ceiling: `0.1.0`
+- Current task: `0.0.8.8` release acceptance
+- Implementation status: section-based mode-line layout, minimal Neovim default, enabled muted whole-row border (1 dp / 65% opacity / 6 dp radius), per-component and Off options, component tuning, right-panel controls, pinned responsive Settings previews, profile/backup persistence, migration and release checklist are committed. Release workflow is prepared on the feature branch and requires a workflow-only PR to `main`.
+- Verification status: source-level consistency checks were performed, but no local FreeBSD build or physical-device acceptance has been performed. Tag `v0.0.8.8` was pushed prematurely to the pre-border-update commit; no GitHub Release exists because the workflow was absent from the default branch. The tag must be replaced only after all release gates pass.
+- Next action: merge the workflow-only PR to `main`, pull the updated `0.0.8.8` branch, pass `./scripts/test-local.sh`, test the candidate APK on the Realme C71, verify signing secrets, then replace the premature tag and trigger the prerelease. Begin keyboard customization on `0.0.8.9` only after publication.
+
+## 2026-12-28 — 0.0.8.8 release-candidate preparation
+
+- Added release identity and acceptance files for version 0.0.8.8 / versionCode 8008, plus the signed tag-triggered prerelease workflow.
+- Removed the stale CI workaround that treated the tracked 0.0.8.8 branch as version 0.0.8.7.
+- Added the muted enabled whole-row border default (1 dp, 65% opacity, muted palette color) and an independent 6 dp border-radius setting. Updated live rendering, pinned preview, preset application, one-time migration for old borderless defaults, profiles, backup/restore, and host regression coverage.
+- Updated prepared-source assertions and release documentation for the bordered default, separate radius, default-branch workflow PR, premature tag recovery and signing-secret checks.
+- Tag `v0.0.8.8` exists but points to the pre-border-update commit. GitHub has no Release for it because the workflow is missing from `main`. A workflow-only PR to `main` is the required infrastructure fix.
+- Workflow-only PR #13 is open: https://github.com/soulz3r/soulkeys/pull/13. It adds the missing release workflow to `main` without merging feature code.
+- Added migration for legacy named profiles that predate the border-scope field: non-custom profiles adopt the muted default, while custom profiles that had no border scope remain borderless.
+- Release remains blocked on merging PR #13, local FreeBSD automated build, physical-device acceptance and confirmation of the existing signing secrets. No APK was built in this session.
+
+## 2026-12-28 — Mode-line border and panel refinement
+
+- Added a single full-row outline that spans the visible mode-line components, with row / per-component / off modes, adjustable width, opacity, inset and color.
+- Added per-component label, text scale, horizontal inset, color and weight options.
+- Added Right-panel spacing and edge inset, cursor formats, language control modes, globe scale and divider.
+- Updated the live preview, keyboard layout, named mode-line profile snapshots, settings backup/restore and prepared-source assertions.
+- Verification remains pending on the user's FreeBSD build host and physical Android device; no APK, tag, release or merge to `main`.
+
+## 2026-12-28 12:14 +06:00 — returned to 0.0.8.7
+
+- **User direction:** Stop using the separate `0.1.0-development` branch and return to `0.0.8.7`, continuing the 0.1.0 product roadmap.
+- **Branch verification:** `0.0.8.7` exists at `669d14dbea1a50c47bb5e65d9ba286eba0638164`. `0.1.0-development` remains at `76afdee43e05779c9fa84a78505615e922267128`. `main` remains at `7641aefebc71881cd62c062c72cb4204a2c575f1`.
+- **Changes:** Replaced the placeholder `WORKPLAN.md` on `0.0.8.7` with the full 13-step 0.1.0 roadmap. Updated `.work/state.json` to authorize `0.0.8.7` and resume task `0.1.0-01`.
+- **Branch handling:** No merge, deletion, tag, release or change to `main`. The separate `0.1.0-development` branch is left untouched and is no longer the active work branch.
+- **Verification:** Read the current workplan, worklog, state, continuation guide, agent instructions and 0.0.8.7 milestone plan from the selected branch before updating. The 0.0.8.7 branch still has public version `0.0.8.7`.
+- **Tests/build/device:** No local test, build, APK generation or physical-device test was performed in this branch-switch checkpoint.
+- **12-hour target:** The original target end remains 12:25:44 +06:00. The current time is close to that deadline; this does not imply a continuous background process was running.
+- **Next:** Continue the baseline audit and roadmap implementation on `0.0.8.7`.
+
+## Verified starting point
+
+- The 0.0.8.7 branch contains the mode-line implementation documented in `docs/0.0.8.7-PLAN.md`.
+- The project uses a custom Android source-preparation/build pipeline rather than a conventional Gradle project.
+- Do not edit disposable fetched upstream source or generated build output instead of the SoulKeys-owned preparation/overlay sources.
+- Keep local PC builds and real-phone testing as the acceptance loop.
+
+## Rules
+
+- Never record an unrun test as passed.
+- Never infer physical-device acceptance from a successful build.
+- Do not wait for GitHub Actions before continuing independent work.
+- Do not generate or provide APKs unless explicitly requested.
+- Keep `main` untouched unless the user explicitly authorizes a merge or release operation.
+
+## 2026-12-28 — 0.0.8.8 mode-line interaction checkpoint
+
+- **User direction:** Continue development on branch 0.0.8.8; do not use main, merge or publish a release.
+- **Branch:** All implementation changes in this checkpoint are on 0.0.8.8, based on the existing 0.0.8.7 development baseline. The tracked public VERSION remains 0.0.8.7; CI uses an ephemeral 0.0.8.8 build version.
+- **Globe behavior:** Tap opens the SoulKeys mode-line settings page. Long-press opens Android's keyboard picker. The globe remains drawn and hit-testable when its optional language label is hidden. Press timing is captured on the real keyboard press callback and cleared on cancellation and input lifecycle transitions.
+- **Hit testing:** Suggestion chips reserve the globe region. Globe, suggestion and component action coordinates include the keyboard view's left padding to match canvas drawing.
+- **Action architecture:** Added stable component action IDs, per-component tap-action settings, visible tappable pills, runtime dispatch, and reusable action lookup. Actions persist in named profiles and settings backups. Only actions with actual runtime destinations are exposed; the character-panel action remains deferred until a runtime panel exists.
+- **Regression coverage:** Added host-JVM tests for action defaults/overrides, reserved components, malformed mappings, action-table resolution and bounded hit targets. Prepared-source checks verify action dispatch, press timing, globe visibility/hit testing, persistence and real action destinations.
+- **CI verification:** GitHub Source/JVM workflow run 52244581895 passed on source commit 7d3e531c128e26c554f0136dc8974e498ac49b25, including source validation, host-JVM tests, prepared-source integration, debug APK compilation, APK verification and checksum generation.
+- **Not yet verified:** Local FreeBSD build and physical-device interaction, profile/backup round-trip on device, and TalkBack behavior. CI success does not replace those checks.
+- **Release state:** No 0.0.8.8 release/tag was created. No changes to main.
+- **Next:** Pull 0.0.8.8 on the user's PC, run the local build gate with the ephemeral version override, then test globe tap/hold, suggestion-chip isolation, custom actions, profiles/backup and accessibility on the real phone.
+
+## 2026-12-28 — individual-key mode-line and real row geometry
+
+- **User direction:** The mode-line must be a real row of individual tappable keys, match normal key height by default, grow when configured, and use genuinely distinct animated design presets.
+- **Component-key architecture:** The seventh row uses fourteen independent Android key objects and distinct component keycodes. Rendering, pressed state, labels, action dispatch and accessibility hints are attached to each real key. The old single-wide-key/x-coordinate overlay approach is no longer the interaction architecture.
+- **Actual row placement:** Moved the generated mode-line row to the bottom of Compact Terminal, full Terminal, Standard QWERTY, Terminal symbols, Standard symbols, and function-layer resources. Each layout now preserves its own normal keyboard rows and appends the mode-line as the seventh/last row.
+- **Height behavior:** The 100% baseline is the normal keyboard row height. The user-controlled scale supports 100–180%. The row-height setting rebuilds the keyboard; the keyboard model recalculates its total measured height so larger keycaps are not clipped. The mode-line's touch geometry is invalidated only when component key geometry changes.
+- **Full Terminal parity:** Added `kbd_full_seventh.xml` and switched full Terminal mode to that resource. Prepared-source checks require the full Terminal base/variant pair and fourteen-key bottom row.
+- **Preset gallery:** The 27-preset catalogue uses different component arrangements, palettes, shapes, surfaces, typefaces, dimensions and animations. Preset cards display miniature independent keycaps and descriptive names; the live preview row baseline was increased to reflect real keycap height.
+- **Action system:** Component tap actions are configurable and dispatched by component keycode. Globe tap/hold and completion-chip execution keep dedicated handlers. Per-key accessibility hints describe the actual action.
+- **Validation structure:** Split mode-line visual/preset checks into `scripts/prepared_layout_checks/mode_line_assets.py`; the general layout check is now within the repository's module size limit. The prepared-layout runner and repository structure guard both require the new module.
+- **CI:** Source/JVM workflow run `52257071081` completed successfully on commit `99f67bd58b63b77e313b29aa6579c7c3833d44f0`. It passed source validation, host-JVM tests, prepared-source integration, Android debug APK compilation, APK verification, checksum generation and artifact upload.
+- **Branch/version:** Active branch `0.0.8.8`; tracked `VERSION` remains `0.0.8.7` and CI uses an ephemeral `0.0.8.8` build version. `main` remains at `7641aefebc71881cd62c062c72cb4204a2c575f1`. No tag or release was created.
+- **Not yet verified:** Local FreeBSD build and real-phone acceptance, including keypress hit behavior at multiple row heights, profile/backup round-trip, animation smoothness, restricted fields and TalkBack. CI success does not replace device acceptance.
+- **Next:** Pull the current `.8.8` branch on the user's PC, run the local build gate with the temporary version file, then test the actual bottom-row keys at 100%, 120%, 150% and 180%, all layouts, custom actions, presets and accessibility.
+
+
+## 2026-12-28 — section-based mode-line implementation checkpoint
+
+- **User direction:** Finish the actual Left / Center / Right mode-line architecture on `0.0.8.8`; do not stop after adding the section data model.
+- **Live configuration:** Added a canonical `fromPreferences` loader. The IME status snapshot and Android keyboard geometry now both load the persisted section model, while legacy flat settings remain readable for migration.
+- **Layout engine:** Added a section-aware layout policy that anchors Left and Right to the row edges, centers the Center group around the real midpoint, collapses empty sections, preserves the pinned Language control and trims temporary Center context before persistent edge controls. Removed priority-based component placement from the component identity and prepared renderer.
+- **Settings:** Replaced the flat global component list with distinct Left, Center and Right editors. Components can be reordered within their region or moved explicitly to another region; visibility and per-component tap-action controls remain available.
+- **Default:** Made Neovim the clean default: monospaced, square, flat, no animation, zero component gap. Mode and conditional Status stay on the left, contextual Prefix/Search/Selection/Suggestions are enabled but appear only when populated, and Position plus the pinned globe stay on the right. Advanced presets remain available separately.
+- **Migration and persistence:** Added one-time section migration, preserved custom layouts, synchronized the legacy flattened order with semantic regions, and included the section keys/version in settings backup. Updated profile defaults and migration for untouched legacy Neovim/Phosphor profiles.
+- **Preview:** Changed the live default preview to remain idle/minimal rather than showing fabricated search, selection and completion activity. Advanced preset cards may still use illustrative context.
+- **Regression coverage:** Updated tests for section ordering, true group centering, empty-center collapse, default visibility, pinned Language and visible component actions. Updated prepared-source guards for section rendering, component-key creation, actions, globe press/hold and profile/backup persistence.
+- **Documentation:** Updated `CHANGELOG.md`, `ROADMAP.md` and `WORKPLAN.md` to describe the section-based implementation and its acceptance requirements.
+- **Branch/version:** Changes are on `0.0.8.8`; tracked `VERSION` is `0.0.8.8` for development. The latest published pre-release remains `v0.0.8.6`. No tag, release, APK build or merge to `main` was performed.
+- **Not verified:** No source/JVM test suite, prepared-source checks, FreeBSD build or physical-device acceptance was run for these changes. The source checks may still reveal corrections; the feature must not be marked complete until local verification and device testing pass.
+
+
+## 2026-12-28 — settings subpages, pinned previews and responsive controls
+
+- **Navigation:** Broke the mode-line editor into an overview plus dedicated Presets, Section layout, Components, Appearance & geometry, and Motion & effects pages. Back navigation returns to the Mode line overview; settings actions remain on the current subpage where appropriate.
+- **Pinned previews:** Added a dedicated preview container above the persistent settings ScrollView. Mode-line, keyboard appearance, motion and character-preview style pages move their preview into this container, while the settings controls scroll independently. The page cache stores and restores each page's preview view.
+- **Responsive layout:** Typography scales using current display metrics, while layout dimensions and touch targets continue to use Android density-independent pixels. Long option tiles and palette labels wrap, their height is content-driven, and shared settings columns/cards no longer clip children. Character-preview sizing and palette controls use the same responsive text scale.
+- **Regression checks:** Updated prepared-source checks to assert the focused mode-line routes, pinned-preview lifecycle, responsive text sizing and wrapping rather than expecting the former one-page editor.
+- **Not verified:** GitHub source updates are committed on `0.0.8.8`, but these prepared checks have not been executed, and no local host tests, FreeBSD build or physical-device test has been run. Preview positioning, caching, narrow-screen wrapping and touch-target behavior still require the local build and phone acceptance loop.
+
+
+## 2026-12-29 — 0.0.8.9 whole-keyboard customization audit started
+
+- User requested an end-to-end project pass: each customization must match the real Android keyboard, including actual key sizes, popup geometry, all edge cases and complete testing.
+- Confirmed branch `0.0.8.9`, tracked VERSION `0.0.8.9`, current branch HEAD before audit `2e5d329680085a6c07a6f142b78e84e85dd30b16`. No main/release/tag operations are authorized.
+- Corrected stale project workplan/state that still described `0.0.8.8` as active. Added an ordered checklist from source-of-truth through runtime geometry, press states, popup placement, preview parity, persistence, integration, tests and device acceptance.
+- Initial source trace: `scripts/prepare_source/keyboard_popup_preview.py` injects the real character popup sizing/positioning into the prepared `LatinKeyboardBaseView`; keycap drawing and per-key press effects are injected by `keyboard_key_rendering.py`, `keyboard_appearance.py` and the motion templates.
+- Confirmed source-level defect candidate: automatic popup width currently takes `max(mPreviewText.getMeasuredWidth(), key.width + horizontal text padding)`. This couples the popup surface width to the physical pressed key width, even though the popup is a separately customizable text surface. It can make the popup surface as wide as or wider than a wide physical key before custom padding/border is considered. Fix and add regression coverage before assessing further popup edge cases.
+- Verification status at checkpoint: repository/source inspection only. No local FreeBSD build, Android build, full test suite or physical-device test has been run for this audit. Continue to record exact test outcomes and do not claim device acceptance.

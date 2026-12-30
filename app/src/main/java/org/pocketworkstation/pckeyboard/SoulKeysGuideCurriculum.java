@@ -57,7 +57,7 @@ public final class SoulKeysGuideCurriculum {
             if ("emacs".equals(mode)) {
                 this.relatedMode = readlineRelation(command);
             } else if ("readline".equals(mode)) {
-                this.relatedMode = emacsRelation(command);
+                this.relatedMode = "";
             } else {
                 this.relatedMode = vimStatus();
             }
@@ -218,7 +218,7 @@ public final class SoulKeysGuideCurriculum {
 
     private static String commonMistakeFor(String mode, String command) {
         if ("kill-region".equals(command) && "emacs".equals(mode)) return "Do not treat C-w as backward-word deletion in Emacs. It kills the active mark-to-point region.";
-        if ("unix-word-rubout".equals(command)) return "Readline C-w deletes backward to whitespace. It does not require a mark and does not kill an Emacs region.";
+        if ("unix-word-rubout".equals(command)) return "Readline C-w deletes backward to the previous whitespace boundary. It works directly from the cursor and does not require a selection.";
         if ("universal-argument".equals(command) && "emacs".equals(mode)) return "Emacs C-u starts or multiplies a numeric argument. It is not Readline's line-discard command.";
         if ("backward-kill-word".equals(command)) return "This deletes text before the cursor. M-d is the forward word-kill command.";
         if ("kill-word".equals(command)) return "This deletes text after the cursor. M-Backspace is the backward word-kill command.";

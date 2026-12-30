@@ -6,7 +6,8 @@
         int metaState = event.getMetaState();
         boolean control = mSoulKeysInputController.isControlActive();
         boolean alt = mSoulKeysInputController.isMetaActive();
-        boolean waiting = mSoulKeysEmacsEngine.hasPending()
+        boolean waiting = "vim".equals(mSoulKeysEditorMode)
+                || mSoulKeysEmacsEngine.hasPending()
                 || mSoulKeysArgumentActive || mSoulKeysQuotedInsertActive
                 || mSoulKeysGotoLinePromptActive;
         if (!control && !alt && !waiting) {

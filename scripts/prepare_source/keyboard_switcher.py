@@ -36,24 +36,35 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
     if text.count(compact_constant) != 1:
         fail("Could not locate compact Fn resource constant")
     compact_selector = """    private int compactKeyboardXml() {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"))
-                ? R.xml.kbd_compact_seventh : R.xml.kbd_compact;
+        return R.xml.kbd_compact_seventh;
     }
-    
+
+    private int fullTerminalKeyboardXml() {
+        return R.xml.kbd_full_seventh;
+    }
+
     """
     text = text.replace(compact_constant, compact_constant + "\n" + compact_selector)
     old_compact_choice = "return new KeyboardId(mFullMode == 1 ? KBD_COMPACT : KBD_FULL,"
     if text.count(old_compact_choice) != 1:
         fail("Could not locate compact keyboard resource selection")
     text = text.replace(old_compact_choice,
-            "return new KeyboardId(mFullMode == 1 ? compactKeyboardXml() : KBD_FULL,")
+            "return new KeyboardId(mFullMode == 1 ? compactKeyboardXml() : fullTerminalKeyboardXml(),")
     
     old_listener = """        } else if (LatinIMESettings.PREF_SETTINGS_KEY.equals(key)) {
             updateSettingsKeyState(sharedPreferences);
             recreateInputView();
         }"""
-    new_listener = """        } else if ("soulkeys_mode_line_layout".equals(key)) {
+    new_listener = """        } else if ("soulkeys_mode_line_height".equals(key)
+                || SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY.equals(key)) {
+            mKeyboards.clear();
+            setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+            mInputMethodService.updateSoulKeysModeLine();
+        } else if (key != null && (key.startsWith("soulkeys_mode_line_")
+                || "soulkeys_reduce_motion".equals(key)
+                || "soulkeys_motion_speed".equals(key))) {
+            mInputMethodService.updateSoulKeysModeLine();
+        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
             mKeyboards.clear();
             setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
             mInputMethodService.updateSoulKeysModeLine();

@@ -146,17 +146,10 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
 
     def with_mode_line(root: ET.Element, row_count: int) -> ET.Element:
         clone = ET.fromstring(ET.tostring(root, encoding="utf-8"))
-        mode_row = ET.Element("Row", {
-            keyboard_attr("keyHeight"): "30dp",
-            keyboard_attr("verticalGap"): "0px",
-        })
-        mode_row.append(ET.Element("Key", {
-            keyboard_attr("codes"): "@integer/soulkeys_keycode_mode_line",
-            keyboard_attr("keyWidth"): "100%p",
-            keyboard_attr("isModifier"): "true",
-        }))
-        clone.insert(0, mode_row)
-        clone.set(keyboard_attr("layoutRows"), str(row_count + 1))
+        from .mode_line_layout import create_mode_line_row
+        mode_row = create_mode_line_row()
+        clone.append(mode_row)
+        clone.set(keyboard_attr("layoutRows"), str(row_count))
         return clone
 
     write_layout(xml_dir / "soulkeys_standard.xml", qwerty_root)
@@ -217,23 +210,37 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     source = replace_once(
         source,
         """    private KeyboardId makeSymbolsId(boolean hasVoice) {
-        if (mFullMode == 1) {""",
+        if (mFullMode == 1) {
+            return new KeyboardId(KBD_COMPACT_FN, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        } else if (mFullMode == 2) {
+            return new KeyboardId(KBD_FULL_FN, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        }
+        return new KeyboardId(KBD_SYMBOLS,""",
         """    private KeyboardId makeSymbolsId(boolean hasVoice) {
         if (isStandardLayout()) {
             return new KeyboardId(standardSymbolsXml(false), KEYBOARDMODE_SYMBOLS, false, hasVoice);
         }
-        if (mFullMode == 1) {""",
-        "Standard symbol page routing",
+        if (mFullMode == 1) {
+            return new KeyboardId(R.xml.kbd_compact_fn_seventh, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        } else if (mFullMode == 2) {
+            return new KeyboardId(R.xml.kbd_full_fn_seventh, KEYBOARDMODE_SYMBOLS, true, hasVoice);
+        }
+        return new KeyboardId(R.xml.kbd_symbols_seventh,""",
+        "Standard and Terminal symbol page routing",
     )
     source = replace_once(
         source,
         """    private KeyboardId makeSymbolsShiftedId(boolean hasVoice) {
-        if (mFullMode > 0)""",
+        if (mFullMode > 0)
+            return null;
+        return new KeyboardId(KBD_SYMBOLS_SHIFT,""",
         """    private KeyboardId makeSymbolsShiftedId(boolean hasVoice) {
         if (isStandardLayout()) {
             return new KeyboardId(standardSymbolsXml(true), KEYBOARDMODE_SYMBOLS, false, hasVoice);
         }
-        if (mFullMode > 0)""",
+        if (mFullMode > 0)
+            return null;
+        return new KeyboardId(R.xml.kbd_symbols_shift_seventh,""",
         "Standard shifted symbol page routing",
     )
     source = replace_once(
@@ -255,7 +262,7 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
         """                        KBD_SYMBOLS,
                         mHasSettingsKey ? KEYBOARDMODE_SYMBOLS_WITH_SETTINGS_KEY
                                 : KEYBOARDMODE_SYMBOLS, false, hasVoice);""",
-        """                        isStandardLayout() ? standardSymbolsXml(false) : KBD_SYMBOLS,
+        """                        isStandardLayout() ? standardSymbolsXml(false) : R.xml.kbd_symbols_seventh,
                         mHasSettingsKey ? KEYBOARDMODE_SYMBOLS_WITH_SETTINGS_KEY
                                 : KEYBOARDMODE_SYMBOLS, false, hasVoice);""",
         "Standard symbols resource selection",
@@ -268,7 +275,8 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
                     || id.mXml == R.xml.soulkeys_standard_symbols_shift
                     || id.mXml == R.xml.soulkeys_standard_symbols_shift_seventh;
             keyboard.setVoiceMode(
-                    hasVoiceButton(id.mXml == R.xml.kbd_symbols || standardSymbols), mHasVoice);""",
+                    hasVoiceButton(id.mXml == R.xml.kbd_symbols
+                            || id.mXml == R.xml.kbd_symbols_seventh || standardSymbols), mHasVoice);""",
         "Standard symbols voice key routing",
     )
     source = replace_once(
@@ -281,14 +289,17 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     )
     source = replace_once(
         source,
-        """        } else if ("soulkeys_mode_line_layout".equals(key)) {
-            mKeyboards.clear();""",
-        """        } else if ("soulkeys_mode_line_layout".equals(key)
-                || SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
+        """        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
+            mKeyboards.clear();
+            setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+            mInputMethodService.updateSoulKeysModeLine();""",
+        """        } else if (SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)) {
             mSymbolsId = makeSymbolsId(mHasVoice && !mVoiceOnPrimary);
             mSymbolsShiftedId = makeSymbolsShiftedId(mHasVoice && !mVoiceOnPrimary);
-            mKeyboards.clear();""",
-        "Keyboard layout and mode-line preference listener",
+            mKeyboards.clear();
+            setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+            mInputMethodService.updateSoulKeysModeLine();""",
+        "Keyboard layout preference listener",
     )
 
     helper = """    private boolean isStandardLayout() {
@@ -298,20 +309,12 @@ def prepare_standard_layouts(java_dir: Path, res_dir: Path) -> None:
     }
 
     private int standardKeyboardXml() {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        return "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"))
-                ? R.xml.soulkeys_standard_seventh : R.xml.soulkeys_standard;
+        return R.xml.soulkeys_standard_seventh;
     }
 
     private int standardSymbolsXml(boolean shifted) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mInputMethodService);
-        boolean seventh = "seventh".equals(prefs.getString("soulkeys_mode_line_layout", "seventh"));
-        if (shifted) {
-            return seventh ? R.xml.soulkeys_standard_symbols_shift_seventh
-                    : R.xml.soulkeys_standard_symbols_shift;
-        }
-        return seventh ? R.xml.soulkeys_standard_symbols_seventh
-                : R.xml.soulkeys_standard_symbols;
+        return shifted ? R.xml.soulkeys_standard_symbols_shift_seventh
+                : R.xml.soulkeys_standard_symbols_seventh;
     }
 
 """

@@ -10,10 +10,7 @@ public final class SoulKeysVimKeymap {
     public static final int MAX_COUNT = 9999;
     public static final long PREFIX_TIMEOUT_MS = 1500L;
 
-    private static final Set<String> MOTIONS = immutable(
-            "h", "j", "k", "l", "w", "W", "e", "E", "b", "B", "ge", "gE",
-            "0", "^", "$", "gg", "G", "f", "F", "t", "T", ";", ",", "%",
-            "{", "}", "(", ")", "+", "-", "_", "|", "H", "M", "L", "gj", "gk");
+    private static final Set<String> MOTIONS = SoulKeysVimMotionRegistry.sequences();
 
     private static final Set<String> OPERATORS = immutable(
             "d", "c", "y", ">", "<", "=", "gu", "gU", "g~");
@@ -26,7 +23,7 @@ public final class SoulKeysVimKeymap {
             "delete-to-line-end", "change-to-line-end", "yank-line",
             "substitute-character", "substitute-line", "replace-character",
             "join-lines", "toggle-case-character", "put-after", "put-before",
-            "undo", "redo", "repeat-change",
+            "undo", "redo", "repeat-change", "jump-older", "jump-newer",
             "search-next", "search-previous", "search-word-forward",
             "search-word-backward", "set-mark", "jump-mark-line",
             "jump-mark-exact", "search-begin-forward", "search-begin-backward",
@@ -35,7 +32,8 @@ public final class SoulKeysVimKeymap {
     private static final Set<String> TEXT_OBJECTS = immutable(
             "iw", "aw", "iW", "aW", "i\"", "a\"", "i'", "a'",
             "i(", "a(", "i)", "a)", "i[", "a[", "i]", "a]",
-            "i{", "a{", "i}", "a}", "ip", "ap");
+            "i{", "a{", "i}", "a}", "i<", "a<", "i>", "a>",
+            "ib", "ab", "iB", "aB", "is", "as", "it", "at", "ip", "ap");
 
     private static final Set<String> REGISTERS = buildRegisters();
 
@@ -105,7 +103,11 @@ public final class SoulKeysVimKeymap {
                 || "i[".equals(object) || "a[".equals(object)
                 || "i]".equals(object) || "a]".equals(object)
                 || "i{".equals(object) || "a{".equals(object)
-                || "i}".equals(object) || "a}".equals(object);
+                || "i}".equals(object) || "a}".equals(object)
+                || "i<".equals(object) || "a<".equals(object)
+                || "i>".equals(object) || "a>".equals(object)
+                || "ib".equals(object) || "ab".equals(object)
+                || "iB".equals(object) || "aB".equals(object);
     }
 
     public static String backtickObject(boolean around) {

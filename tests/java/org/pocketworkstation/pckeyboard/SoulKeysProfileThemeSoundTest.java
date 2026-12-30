@@ -5,6 +5,30 @@ import static org.pocketworkstation.pckeyboard.SoulKeysTestSupport.check;
 
 final class SoulKeysProfileThemeSoundTest {
     static void runBody() {
+            check(SoulKeysTheme.withOpacity(0x80ffffff, 50) == 0x40ffffff,
+                    "opacity must multiply, not replace, an ARGB color's alpha channel");
+            check(SoulKeysTheme.withOpacity(0x40abcdef, 0) == 0x00abcdef,
+                    "zero opacity must preserve RGB while clearing alpha");
+            check(SoulKeysTheme.withOpacity(0xffabcdef, 100) == 0xffabcdef,
+                    "full opacity must preserve the original color");
+            check(SoulKeysInteractionMotion.popupEntryDurationMillis("bounce", 275L) == 275L,
+                    "popup entry preview must honor the configured duration");
+            check(SoulKeysInteractionMotion.popupExitDurationMillis("fade", 125L) == 125L,
+                    "popup exit preview must honor the configured duration");
+            check(SoulKeysInteractionMotion.popupEntryDurationMillis("bounce", 1L) == 60L
+                            && SoulKeysInteractionMotion.popupExitDurationMillis("fade", 999L) == 400L,
+                    "configured popup durations must stay inside the shared timing bounds");
+            check(SoulKeysInteractionMotion.popupEntryDurationMillis("off", 275L) == 1L
+                            && SoulKeysInteractionMotion.popupExitDurationMillis("off", 125L) == 1L,
+                    "disabled popup animations must remain instantaneous");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 0.0f) == 0xff000000,
+                    "color blend at zero must preserve the source");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 1.0f) == 0xffffffff,
+                    "color blend at one must preserve the destination");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, 0.5f) == 0xff808080,
+                    "color blend midpoint must interpolate every channel");
+            check(SoulKeysTheme.blend(0xff000000, 0xffffffff, Float.NaN) == 0xff000000,
+                    "invalid color blend progress must safely use the source color");
             SoulKeysProfile defaults = SoulKeysProfile.terminalDefault();
             check(defaults.getLayout() == SoulKeysModes.KeyboardLayout.TERMINAL,
                     "Terminal default layout");

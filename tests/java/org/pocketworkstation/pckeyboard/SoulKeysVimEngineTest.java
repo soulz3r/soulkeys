@@ -16,7 +16,10 @@ final class SoulKeysVimEngineTest {
         testCountsAndOperators();
         testTextObjectsAndRegisters();
         testFindReplaceAndSearch();
+        testGraphemeAwareSearchEditing();
         testVisualAndCancellation();
+        testEscapeIsAlwaysConsumed();
+        testStalePrefixGeneration();
         testPrefixesAndTimeout();
     }
 
@@ -84,12 +87,29 @@ final class SoulKeysVimEngineTest {
                 "4dd deletes four lines");
 
         engine.reset();
+        key(engine, "g", 29L);
+        result = key(engine, "o", 29L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "go".equals(result.command.motion),
+                "go is parsed as a complete g-prefixed byte-position motion");
+
+        engine.reset();
         result = key(engine, "0", 30L);
         check("0".equals(result.command.motion) && result.command.count == 1,
                 "zero without a count is the start-of-line motion");
 
         engine.reset();
-        result = key(engine, "G", 31L);
+        key(engine, "d", 31L);
+        result = key(engine, "0", 32L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "operator".equals(result.command.name)
+                        && "d".equals(result.command.operator)
+                        && "0".equals(result.command.motion)
+                        && result.mode == SoulKeysVimEngine.Mode.NORMAL,
+                "d0 completes the pending operator with the start-of-line motion");
+
+        engine.reset();
+        result = key(engine, "G", 33L);
         check("G".equals(result.command.motion) && !result.command.explicitCount,
                 "G without a count retains its special last-line meaning");
 
@@ -115,6 +135,34 @@ final class SoulKeysVimEngineTest {
         result = key(engine, "w", 45L);
         check(result.command.count == SoulKeysVimKeymap.MAX_COUNT,
                 "motion counts saturate at the documented safe maximum");
+
+        engine.reset();
+        key(engine, "g", 50L);
+        key(engine, "u", 51L);
+        result = key(engine, "u", 52L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "gu".equals(result.command.operator)
+                        && "line".equals(result.command.motion)
+                        && result.mode == SoulKeysVimEngine.Mode.NORMAL,
+                "guu parses as a linewise lowercase operator");
+
+        engine.reset();
+        key(engine, "g", 60L);
+        key(engine, "U", 61L);
+        result = key(engine, "U", 62L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "gU".equals(result.command.operator)
+                        && "line".equals(result.command.motion),
+                "gUU parses as a linewise uppercase operator");
+
+        engine.reset();
+        key(engine, "g", 70L);
+        key(engine, "~", 71L);
+        result = key(engine, "~", 72L);
+        check(result.status == SoulKeysVimEngine.Status.COMMAND
+                        && "g~".equals(result.command.operator)
+                        && "line".equals(result.command.motion),
+                "g~~ parses as a linewise case-toggle operator");
     }
 
     private static void testTextObjectsAndRegisters() {
@@ -202,6 +250,23 @@ final class SoulKeysVimEngineTest {
                 "search acceptance clears its prompt and returns to a clean Normal state");
     }
 
+    private static void testGraphemeAwareSearchEditing() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        engine.dispatch("/", 1L);
+        engine.dispatch("e\u0301", 2L);
+        check("/e\u0301".equals(engine.pendingSequence()),
+                "search appends a complete combining grapheme");
+        engine.dispatch("Backspace", 3L);
+        check("/".equals(engine.pendingSequence()),
+                "search Backspace removes an entire combining grapheme");
+        engine.dispatch("👩‍💻", 4L);
+        check("/👩‍💻".equals(engine.pendingSequence()),
+                "search appends a joined emoji as one grapheme");
+        engine.dispatch("Backspace", 5L);
+        check("/".equals(engine.pendingSequence()),
+                "search Backspace removes a joined emoji as one grapheme");
+    }
+
     private static void testVisualAndCancellation() {
         SoulKeysVimEngine engine = new SoulKeysVimEngine();
         SoulKeysVimEngine.Result result = key(engine, "v", 1L);
@@ -238,6 +303,40 @@ final class SoulKeysVimEngineTest {
         check(result.status == SoulKeysVimEngine.Status.INVALID
                         && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
                 "invalid multi-key commands clear pending parser state safely");
+    }
+
+    private static void testEscapeIsAlwaysConsumed() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        SoulKeysVimEngine.Result result = key(engine, "Esc", 1L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && result.consumed()
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "Escape is consumed in idle Normal mode and cannot fall through to LatinIME");
+
+        key(engine, "g", 2L);
+        result = key(engine, "Esc", 3L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL
+                        && !engine.hasPending(),
+                "Escape cancels an incomplete prefix and remains owned by Vim");
+
+        key(engine, "i", 4L);
+        result = key(engine, "Esc", 5L);
+        check(result.status == SoulKeysVimEngine.Status.CANCELLED
+                        && engine.mode() == SoulKeysVimEngine.Mode.NORMAL,
+                "Escape exits Insert mode through the same consumed path");
+    }
+
+    private static void testStalePrefixGeneration() {
+        SoulKeysVimEngine engine = new SoulKeysVimEngine();
+        SoulKeysVimEngine.Result first = key(engine, "g", 10L);
+        long oldGeneration = first.pendingGeneration;
+        key(engine, "z", 11L);
+        SoulKeysVimEngine.Result replacement = key(engine, "g", 12L);
+        check("g".equals(replacement.pendingSequence)
+                        && replacement.pendingGeneration != oldGeneration
+                        && replacement.pendingGeneration == engine.pendingGeneration(),
+                "a replacement pending prefix receives a distinct timeout generation");
     }
 
     private static void testPrefixesAndTimeout() {
@@ -284,5 +383,47 @@ final class SoulKeysVimEngineTest {
         result = key(engine, "u", 45L);
         check(result.status == SoulKeysVimEngine.Status.INVALID,
                 "an operator cannot be nested inside a second g-prefixed operator");
+
+        for (String sequence : new String[] {
+                "[(", "[{", "])", "]}", "[m", "[M", "]m", "]M"
+        }) {
+            engine.reset();
+            key(engine, sequence.substring(0, 1), 48L);
+            SoulKeysVimEngine.Result blockMotion =
+                    key(engine, sequence.substring(1), 49L);
+            check(blockMotion.command != null && "motion".equals(blockMotion.command.name)
+                            && sequence.equals(blockMotion.command.motion),
+                    sequence + " is parsed as a complete unmatched-block motion");
+        }
+
+        engine.reset();
+        key(engine, "g", 50L);
+        result = key(engine, "*", 51L);
+        check("search-word-forward-partial".equals(result.command.name),
+                "g* parses as a partial-word search command");
+        engine.reset();
+        key(engine, "g", 52L);
+        result = key(engine, "#", 53L);
+        check("search-word-backward-partial".equals(result.command.name),
+                "g# parses as a backward partial-word search command");
+
+        engine.reset();
+        key(engine, "g", 54L);
+        result = key(engine, "n", 55L);
+        check("search-match-select-forward".equals(result.command.name),
+                "gn parses as a Visual match-selection command");
+        engine.reset();
+        key(engine, "v", 56L);
+        key(engine, "g", 57L);
+        result = key(engine, "N", 58L);
+        check("search-match-extend-backward".equals(result.command.name)
+                        && result.command.sourceMode == SoulKeysVimEngine.Mode.VISUAL_CHARACTER,
+                "gN in Visual mode parses as a backward selection extension");
+        engine.reset();
+        key(engine, "d", 59L);
+        key(engine, "g", 60L);
+        result = key(engine, "n", 61L);
+        check("d".equals(result.command.operator) && "gn".equals(result.command.motion),
+                "dgn parses as an operator applied to the next search match");
     }
 }

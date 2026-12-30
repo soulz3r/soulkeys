@@ -14,8 +14,31 @@ final class SoulKeysConfigurationTest {
                         == SoulKeysModes.EditorEngine.STANDARD,
                 "an explicitly saved legacy Standard choice must remain Standard");
         check(SoulKeysModes.EditorEngine.fromStorage("emacs")
-                        == SoulKeysModes.EditorEngine.EMACS,
-                "saved Emacs mode must remain Emacs");
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "legacy Emacs selections must fall back to Readline");
+        check(SoulKeysModes.EditorEngine.fromStorage("vim")
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "legacy Vim selections must fall back to Readline");
+        check(!SoulKeysModes.EditorEngine.EMACS.isAvailable()
+                        && !SoulKeysModes.EditorEngine.VIM.isAvailable()
+                        && SoulKeysModes.EditorEngine.normalizeForApplication(
+                                SoulKeysModes.EditorEngine.EMACS)
+                                == SoulKeysModes.EditorEngine.READLINE
+                        && SoulKeysModes.EditorEngine.normalizeForApplication(
+                                SoulKeysModes.EditorEngine.VIM)
+                                == SoulKeysModes.EditorEngine.READLINE,
+                "deferred engine identifiers remain in source but are unavailable to the app");
+        java.util.HashMap<String, String> oldEmacsProfile =
+                new java.util.HashMap<String, String>();
+        oldEmacsProfile.put("editor_engine", "emacs");
+        java.util.HashMap<String, String> oldVimProfile =
+                new java.util.HashMap<String, String>();
+        oldVimProfile.put("editor_engine", "vim");
+        check(SoulKeysProfile.fromMap(oldEmacsProfile).getEditorEngine()
+                        == SoulKeysModes.EditorEngine.READLINE
+                        && SoulKeysProfile.fromMap(oldVimProfile).getEditorEngine()
+                                == SoulKeysModes.EditorEngine.READLINE,
+                "imported profiles cannot reactivate deferred engines");
         check(SoulKeysProfile.fromMap(new java.util.HashMap<String, String>())
                         .getEditorEngine() == SoulKeysModes.EditorEngine.READLINE,
                 "a profile without an editor mode must inherit the Readline default");
@@ -34,9 +57,9 @@ final class SoulKeysConfigurationTest {
         check(SoulKeysModes.EditorEngine.defaultEngine()
                         == SoulKeysModes.EditorEngine.READLINE,
                 "Changing the keyboard layout must not change the default editing engine");
-        check(SoulKeysModes.EditorEngine.fromStorage("emacs")
-                        == SoulKeysModes.EditorEngine.EMACS,
-                "An explicit Emacs editing engine must remain an independent setting");
+        check(SoulKeysModes.EditorEngine.fromStorage("vim")
+                        == SoulKeysModes.EditorEngine.READLINE,
+                "The dormant Vim identifier must not be restored as an active setting");
     }
 
     private static void testBackupIntegerValidation() {

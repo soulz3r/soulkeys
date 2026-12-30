@@ -267,10 +267,16 @@ public final class SoulKeysKeymap {
     /** Returns visible, actionable next chords from the same map used by resolve(). */
     public static String availableBindings(
             boolean emacsEnabled, Map<String, String> customBindings, String prefix) {
+        return availableBindings(emacsEnabled ? EMACS_DEFAULTS
+                : Collections.<String, String>emptyMap(), customBindings, prefix);
+    }
+
+    public static String availableBindings(Map<String, String> presetBindings,
+            Map<String, String> customBindings, String prefix) {
         String normalized = normalizeShortcut(prefix);
         if (normalized == null) return "";
         LinkedHashMap<String, String> effective = new LinkedHashMap<String, String>();
-        if (emacsEnabled) effective.putAll(EMACS_DEFAULTS);
+        if (presetBindings != null) effective.putAll(presetBindings);
         if (customBindings != null) {
             for (Map.Entry<String, String> entry : customBindings.entrySet()) {
                 String key = normalizeShortcut(entry.getKey());

@@ -5,7 +5,7 @@ public final class SoulKeysVimEngine {
     public enum Mode { NORMAL, INSERT, VISUAL_CHARACTER, VISUAL_LINE, VISUAL_BLOCK, OPERATOR_PENDING, REPLACE }
     public enum Status { NOT_HANDLED, MODE_CHANGED, PENDING, COMMAND, CANCELLED, INVALID }
 
-    private enum Awaiting { NONE, G_PREFIX, FIND_TARGET, REPLACE_TARGET, REGISTER, MARK_SET, MARK_LINE, MARK_EXACT, TEXT_OBJECT, SEARCH_FORWARD, SEARCH_BACKWARD }
+    private enum Awaiting { NONE, G_PREFIX, SECTION_PREFIX, FIND_TARGET, REPLACE_TARGET, REGISTER, MARK_SET, MARK_LINE, MARK_EXACT, TEXT_OBJECT, SEARCH_FORWARD, SEARCH_BACKWARD }
 
     public static final class Command {
         public final String name;
@@ -68,13 +68,16 @@ public final class SoulKeysVimEngine {
         public final Command command;
         public final String pendingSequence;
         public final int pendingCount;
+        public final long pendingGeneration;
 
-        private Result(Status status, Mode mode, Command command, String pending, int count) {
+        private Result(Status status, Mode mode, Command command, String pending,
+                int count, long pendingGeneration) {
             this.status = status;
             this.mode = mode;
             this.command = command;
             this.pendingSequence = pending;
             this.pendingCount = count;
+            this.pendingGeneration = pendingGeneration;
         }
 
         public boolean consumed() { return status != Status.NOT_HANDLED; }
@@ -91,8 +94,23 @@ public final class SoulKeysVimEngine {
     private String selectedRegister;
     private StringBuilder searchQuery;
     private long pendingSince;
+    private long pendingGeneration;
 
     public synchronized Mode mode() { return mode; }
+
+    public synchronized long pendingGeneration() { return pendingGeneration; }
+
+    synchronized void enterVisualCharacterMode() {
+        enterVisualMode(Mode.VISUAL_CHARACTER);
+    }
+
+    synchronized void enterVisualMode(Mode visualMode) {
+        if (!visual(visualMode)) return;
+        mode = visualMode;
+        clearPending();
+        selectedRegister = null;
+        clearCount();
+    }
 
     public synchronized String pendingSequence() {
         if (awaiting == Awaiting.SEARCH_FORWARD || awaiting == Awaiting.SEARCH_BACKWARD) {
@@ -116,6 +134,7 @@ public final class SoulKeysVimEngine {
 
     public synchronized Result dispatch(String key, long now) {
         if (key == null || key.isEmpty()) return result(Status.NOT_HANDLED, null);
+        pendingGeneration++;
         String token = normalize(key);
         if (isEscape(token)) return escape();
 
@@ -135,11 +154,15 @@ public final class SoulKeysVimEngine {
         if (awaiting == Awaiting.FIND_TARGET) return findInput(token);
         if (awaiting == Awaiting.REPLACE_TARGET) return replaceInput(token);
         if (awaiting == Awaiting.G_PREFIX) return gInput(token, now);
+        if (awaiting == Awaiting.SECTION_PREFIX) return sectionInput(token);
         if (awaiting == Awaiting.TEXT_OBJECT) return textObjectInput(token);
 
         if (token.length() == 1 && token.charAt(0) >= '0' && token.charAt(0) <= '9') {
             int digit = token.charAt(0) - '0';
-            if (digit == 0 && !hasCount) return motion("0");
+            if (digit == 0 && !hasCount) {
+                return mode == Mode.OPERATOR_PENDING
+                        ? operatorInput(token, now) : motion("0");
+            }
             appendCount(digit);
             return result(Status.PENDING, null);
         }
@@ -155,6 +178,7 @@ public final class SoulKeysVimEngine {
     private Result normalInput(String key, long now) {
         int n = effectiveCount();
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if ("[".equals(key) || "]".equals(key)) return begin(Awaiting.SECTION_PREFIX, key, now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if ("r".equals(key)) return begin(Awaiting.REPLACE_TARGET, "r", now);
         if ("m".equals(key)) return begin(Awaiting.MARK_SET, "m", now);
@@ -216,12 +240,18 @@ public final class SoulKeysVimEngine {
     }
 
     private Result operatorInput(String key, long now) {
+        if (("gu".equals(pendingOperator) && "u".equals(key))
+                || ("gU".equals(pendingOperator) && "U".equals(key))
+                || ("g~".equals(pendingOperator) && "~".equals(key))) {
+            return completeOperator("line", null);
+        }
         if (SoulKeysVimKeymap.isOperator(key)) {
             if (!pendingOperator.equals(key)) return invalid();
             return completeOperator("line", null);
         }
         if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if ("[".equals(key) || "]".equals(key)) return begin(Awaiting.SECTION_PREFIX, key, now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if (SoulKeysVimKeymap.isMotion(key)) return completeOperator(key, null);
         return invalid();
@@ -246,6 +276,7 @@ public final class SoulKeysVimEngine {
         }
         if ("o".equals(key)) return action("visual-swap", n, null);
         if ("g".equals(key)) return begin(Awaiting.G_PREFIX, "g", now);
+        if ("[".equals(key) || "]".equals(key)) return begin(Awaiting.SECTION_PREFIX, key, now);
         if (oneOf(key, "f", "F", "t", "T")) return begin(Awaiting.FIND_TARGET, key, now);
         if ("i".equals(key) || "a".equals(key)) return begin(Awaiting.TEXT_OBJECT, key, now);
         if ("p".equals(key) || "P".equals(key)) {
@@ -312,13 +343,23 @@ public final class SoulKeysVimEngine {
         awaiting = Awaiting.NONE;
         prefix = "";
         if (pendingOperator != null) {
-            if ("g".equals(key) || "e".equals(key) || "E".equals(key)) {
+            if (oneOf(key, "g", "e", "E", "_", "0", "^", "m", "M", "$", "j", "k", "o", "n", "N")) {
                 return completeOperator("g" + key, null);
             }
             return invalid();
         }
         if ("g".equals(key)) return motion("gg");
-        if (oneOf(key, "e", "E", "j", "k")) return motion("g" + key);
+        if (oneOf(key, "e", "E", "j", "k", "_", "0", "^", "m", "M", "$", "o")) {
+            return motion("g" + key);
+        }
+        if ("*".equals(key)) return action("search-word-forward-partial", effectiveCount(), null);
+        if ("#".equals(key)) return action("search-word-backward-partial", effectiveCount(), null);
+        if ("n".equals(key) || "N".equals(key)) {
+            return action(visual(mode)
+                    ? ("n".equals(key) ? "search-match-extend-forward" : "search-match-extend-backward")
+                    : ("n".equals(key) ? "search-match-select-forward" : "search-match-select-backward"),
+                    effectiveCount(), null);
+        }
         if ("v".equals(key)) return action("restore-visual", effectiveCount(), null);
         if (oneOf(key, "u", "U", "~")) {
             if (visual(mode)) {
@@ -341,6 +382,16 @@ public final class SoulKeysVimEngine {
             return result(Status.MODE_CHANGED, null);
         }
         return invalid();
+    }
+
+    private Result sectionInput(String key) {
+        String sequence = prefix + key;
+        if (!oneOf(sequence, "[[", "]]", "][", "[]",
+                "[(", "[{", "])", "]}", "[m", "[M", "]m", "]M")) return invalid();
+        if (pendingOperator != null) return completeOperator(sequence, null);
+        awaiting = Awaiting.NONE;
+        prefix = "";
+        return motion(sequence);
     }
 
     private Result textObjectInput(String key) {
@@ -412,6 +463,16 @@ public final class SoulKeysVimEngine {
     }
 
     private Result markInput(String target, String action) {
+        if ("jump-mark-line".equals(action) && "'".equals(target)) {
+            awaiting = Awaiting.NONE;
+            prefix = "";
+            return action("jump-previous-context-line", 1, null);
+        }
+        if ("jump-mark-exact".equals(action) && "`".equals(target)) {
+            awaiting = Awaiting.NONE;
+            prefix = "";
+            return action("jump-previous-context-exact", 1, null);
+        }
         if (target.length() != 1 || !asciiLetter(target.charAt(0))) return invalid();
         awaiting = Awaiting.NONE;
         prefix = "";
@@ -432,8 +493,11 @@ public final class SoulKeysVimEngine {
         }
         if ("Backspace".equals(key)) {
             if (searchQuery != null && searchQuery.length() > 0) {
-                int start = searchQuery.offsetByCodePoints(searchQuery.length(), -1);
-                searchQuery.delete(start, searchQuery.length());
+                int[] boundaries = SoulKeysVimMotion.graphemeBoundaries(searchQuery.toString());
+                if (boundaries.length > 1) {
+                    searchQuery.delete(boundaries[boundaries.length - 2],
+                            boundaries[boundaries.length - 1]);
+                }
             }
             return result(Status.PENDING, null);
         }
@@ -441,7 +505,9 @@ public final class SoulKeysVimEngine {
         if (oneOf(key, "Enter", "Tab", "Delete", "Esc", "Ctrl-v")) {
             return result(Status.PENDING, null);
         }
-        if (searchQuery != null && searchQuery.codePointCount(0, searchQuery.length()) < 256) {
+        if (searchQuery != null
+                && SoulKeysVimMotion.graphemeCount(searchQuery.toString()) < 256
+                && SoulKeysVimMotion.graphemeCount(key) == 1) {
             searchQuery.append(key);
         }
         return result(Status.PENDING, null);
@@ -510,18 +576,20 @@ public final class SoulKeysVimEngine {
     }
 
     private Result escape() {
-        boolean hadPending = hasPending() || mode != Mode.NORMAL;
         clearPending();
         selectedRegister = null;
         clearCount();
         mode = Mode.NORMAL;
-        return result(hadPending ? Status.CANCELLED : Status.NOT_HANDLED, null);
+        // Escape always belongs to Vim, including when already in Normal mode.
+        // It must never fall through to LatinIME's host-Escape or dismiss path.
+        return result(Status.CANCELLED, null);
     }
 
     public synchronized boolean expire(long now, long timeoutMillis) {
         if (awaiting == Awaiting.NONE && pendingOperator == null && selectedRegister == null) return false;
         long timeout = Math.max(0L, timeoutMillis);
         if (now < pendingSince || now - pendingSince < timeout) return false;
+        pendingGeneration++;
         clearPending();
         selectedRegister = null;
         clearCount();
@@ -530,6 +598,7 @@ public final class SoulKeysVimEngine {
     }
 
     public synchronized void cancelToNormal() {
+        pendingGeneration++;
         mode = Mode.NORMAL;
         clearPending();
         clearCount();
@@ -573,7 +642,8 @@ public final class SoulKeysVimEngine {
     }
 
     private Result result(Status status, Command command) {
-        return new Result(status, mode, command, pendingSequence(), pendingCount());
+        return new Result(status, mode, command, pendingSequence(), pendingCount(),
+                pendingGeneration);
     }
 
     private static boolean visual(Mode mode) {
@@ -606,6 +676,8 @@ public final class SoulKeysVimEngine {
         if ("Delete".equalsIgnoreCase(value)) return "Delete";
         if ("Ctrl-v".equalsIgnoreCase(value) || "C-v".equalsIgnoreCase(value)) return "Ctrl-v";
         if ("Ctrl-r".equalsIgnoreCase(value) || "C-r".equalsIgnoreCase(value)) return "Ctrl-r";
+        if ("Ctrl-o".equalsIgnoreCase(value) || "C-o".equalsIgnoreCase(value)) return "Ctrl-o";
+        if ("Ctrl-i".equalsIgnoreCase(value) || "C-i".equalsIgnoreCase(value)) return "Ctrl-i";
         if ("Ctrl-[".equalsIgnoreCase(value) || "C-[".equalsIgnoreCase(value)) return "Ctrl-[";
         if ("Space".equalsIgnoreCase(value) || " ".equals(key)) return " ";
         return value;
@@ -632,6 +704,8 @@ public final class SoulKeysVimEngine {
         if ("P".equals(key)) return "put-before";
         if ("u".equals(key)) return "undo";
         if ("Ctrl-r".equals(key)) return "redo";
+        if ("Ctrl-o".equals(key)) return "jump-older";
+        if ("Ctrl-i".equals(key)) return "jump-newer";
         if (".".equals(key)) return "repeat-change";
         if ("n".equals(key)) return "search-next";
         if ("N".equals(key)) return "search-previous";

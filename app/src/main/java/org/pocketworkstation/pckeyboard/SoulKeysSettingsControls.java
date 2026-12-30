@@ -65,7 +65,7 @@ final class SoulKeysSettingsControls {
         select.setTag(new String[] {value, label});
         select.setAllCaps(false);
         select.setText(label + (selected ? "  ✓" : ""));
-        select.setTextSize(13);
+        select.setTextSize(host.sp(13));
         host.styleSettingsButton(select, selected, 12);
         select.setContentDescription(label + (selected ? ", selected" : ""));
         select.setOnClickListener(view -> {
@@ -73,13 +73,17 @@ final class SoulKeysSettingsControls {
             if (host.previewSounds != null) host.previewSounds.configure(host.prefs);
             host.settingsUiComponents.updateSoundPackChoices(parent, value);
         });
+        select.setMinWidth(0);
+        select.setMinimumWidth(0);
+        select.setMinHeight(host.dp(48));
+        select.setMinimumHeight(host.dp(48));
         row.addView(select, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+                0, host.dp(48), 1.0f));
 
         Button preview = new Button(host);
         preview.setAllCaps(false);
         preview.setText("Preview");
-        preview.setTextSize(12);
+        preview.setTextSize(host.sp(12));
         host.styleSettingsButton(preview, false, 12);
         preview.setOnClickListener(view -> {
             if (host.previewSounds != null) {
@@ -87,14 +91,18 @@ final class SoulKeysSettingsControls {
                 host.previewSounds.preview(value, 'a');
             }
         });
+        preview.setMinHeight(host.dp(48));
+        preview.setMinimumHeight(host.dp(48));
+        preview.setMinWidth(0);
+        preview.setMinimumWidth(0);
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                host.dp(88), LinearLayout.LayoutParams.WRAP_CONTENT);
+                host.dp(88), host.dp(48));
         previewParams.leftMargin = host.dp(8);
         row.addView(preview, previewParams);
 
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = host.dp(7);
+        rowParams.topMargin = host.dp(8);
         parent.addView(row, rowParams);
     }
 
@@ -110,12 +118,14 @@ final class SoulKeysSettingsControls {
 
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin = host.dp(16);
+        rowParams.topMargin = host.dp(12);
         parent.addView(row, rowParams);
 
         SeekBar slider = new SeekBar(host);
         slider.setMax(max - min);
-        int initial = Math.max(min, Math.min(max, host.prefs.getInt(key, fallback)));
+        slider.setMinimumHeight(host.dp(44));
+        int initial = Math.max(min, Math.min(max,
+                SoulKeysPreferences.getInt(host.prefs, key, fallback)));
         slider.setProgress(initial - min);
         slider.setProgressTintList(android.content.res.ColorStateList.valueOf(host.accentColor()));
         slider.setThumbTintList(android.content.res.ColorStateList.valueOf(host.accentColor()));
@@ -129,10 +139,14 @@ final class SoulKeysSettingsControls {
                         && host.themePreviewView != null) {
                     host.previewIntegerOverrides.put(key, selected);
                     host.themePreviewView.invalidate();
-                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK.equals(host.currentPage)) {
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE.equals(host.currentPage)) {
                     host.previewIntegerOverrides.put(key, selected);
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(host.currentPage)
+                        && host.motionPreview != null) {
+                    host.previewIntegerOverrides.put(key, selected);
+                    host.motionPreview.invalidate();
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
@@ -142,13 +156,21 @@ final class SoulKeysSettingsControls {
                 host.previewIntegerOverrides.remove(key);
                 if (host.isAppearancePage(host.currentPage) && host.themePreviewView != null) {
                     host.themePreviewView.invalidate();
-                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK.equals(host.currentPage)) {
+                } else if (SoulKeysSettingsActivity.PAGE_FEEDBACK_APPEARANCE.equals(host.currentPage)) {
                     View demo = bar.getRootView().findViewWithTag("soulkeys-preview-demo");
                     if (demo instanceof TextView) host.stylePreviewDemo((TextView) demo);
+                } else if ((SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(host.currentPage)
+                        || SoulKeysSettingsActivity.PAGE_FEEDBACK_POSITION.equals(host.currentPage))
+                        && host.motionPreview != null) {
+                    host.motionPreview.play(host.motionDemoKind,
+                            SoulKeysPreviewSettings.string(host.prefs, "soulkeys_preview_entry_animation"));
                 }
             }
         });
-        parent.addView(slider);
+        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44));
+        sliderParams.topMargin = host.dp(2);
+        parent.addView(slider, sliderParams);
     }
 
     void addToggle(LinearLayout parent, String title, String detail,
@@ -156,6 +178,7 @@ final class SoulKeysSettingsControls {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(host.dp(48));
 
         TextView label = host.text(title, 14, host.textColor());
         label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -179,12 +202,16 @@ final class SoulKeysSettingsControls {
             if (SoulKeysSettingsActivity.PAGE_HOME.equals(host.currentPage)) host.updateHomeSummaries();
         });
         row.addView(toggle);
-        parent.addView(row);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
+        rowParams.topMargin = host.dp(6);
+        parent.addView(row, rowParams);
 
         TextView help = host.text(detail, 12, host.mutedColor());
         LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        helpParams.topMargin = host.dp(3);
+        helpParams.topMargin = host.dp(2);
+        helpParams.bottomMargin = host.dp(4);
         parent.addView(help, helpParams);
     }
 
@@ -218,10 +245,41 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_hint_weight")
                         .remove("soulkeys_hint_color")
                         .remove("soulkeys_hint_alignment")
-                        .remove("soulkeys_hint_custom_color");
-            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)) {
+                        .remove("soulkeys_hint_custom_color")
+                        .remove("soulkeys_key_fill_opacity")
+                        .remove("soulkeys_key_labels_visible")
+                        .remove("soulkeys_hint_visible")
+                        .remove(SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY)
+                        .remove(SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY);
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_COLORS.equals(page)
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_PALETTES.equals(page)) {
                 editor.remove("soulkeys_theme").remove("soulkeys_custom_palette");
-            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)) {
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_PRESETS.equals(page)) {
+                editor.remove("soulkeys_theme")
+                        .remove("soulkeys_custom_palette")
+                        .remove("soulkeys_key_radius")
+                        .remove("soulkeys_key_gap")
+                        .remove("soulkeys_key_border_width")
+                        .remove("soulkeys_function_key_tint")
+                        .remove("soulkeys_key_font")
+                        .remove("soulkeys_key_label_scale")
+                        .remove("soulkeys_key_shape")
+                        .remove("soulkeys_key_fill")
+                        .remove("soulkeys_key_fill_custom_color")
+                        .remove("soulkeys_key_fill_opacity")
+                        .remove("soulkeys_key_shadow")
+                        .remove("soulkeys_key_label_weight")
+                        .remove("soulkeys_key_label_opacity")
+                        .remove("soulkeys_press_animation")
+                        .remove("soulkeys_press_speed")
+                        .remove("soulkeys_press_intensity")
+                        .remove("soulkeys_popup_animation")
+                        .remove("soulkeys_popup_speed");
+                SoulKeysPreviewSettings.resetPopupAppearance(editor);
+                SoulKeysPreviewSettings.resetMotion(editor);
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_KEYS.equals(page)
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_GEOMETRY.equals(page)
+                    || SoulKeysSettingsActivity.PAGE_APPEARANCE_FILL.equals(page)) {
                 editor.remove("soulkeys_key_radius")
                         .remove("soulkeys_key_gap")
                         .remove("soulkeys_key_border_width")
@@ -229,7 +287,11 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_key_shape")
                         .remove("soulkeys_key_fill")
                         .remove("soulkeys_key_fill_custom_color")
+                        .remove("soulkeys_key_fill_opacity")
                         .remove("soulkeys_key_shadow");
+            } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_CLASSES.equals(page)) {
+                editor.remove(SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY)
+                        .remove(SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY);
             } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_LABELS.equals(page)) {
                 editor.remove("soulkeys_key_font")
                         .remove("soulkeys_key_label_scale")
@@ -238,6 +300,7 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_key_label_alignment")
                         .remove("soulkeys_key_label_custom_color")
                         .remove("soulkeys_key_label_opacity")
+                        .remove("soulkeys_key_labels_visible")
                         .remove("soulkeys_key_label_offset_y");
             } else if (SoulKeysSettingsActivity.PAGE_APPEARANCE_HINTS.equals(page)) {
                 editor.remove("soulkeys_hint_font")
@@ -248,6 +311,7 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_hint_weight")
                         .remove("soulkeys_hint_color")
                         .remove("soulkeys_hint_alignment")
+                        .remove("soulkeys_hint_visible")
                         .remove("soulkeys_hint_custom_color");
             } else if (SoulKeysSettingsActivity.PAGE_MOTION_SHIFT.equals(page)) {
                 editor.remove("soulkeys_shift_animation").remove("soulkeys_shift_speed");
@@ -258,6 +322,7 @@ final class SoulKeysSettingsControls {
                         .remove("soulkeys_press_speed").remove("soulkeys_press_intensity");
             } else if (SoulKeysSettingsActivity.PAGE_MOTION_POPUP.equals(page)) {
                 editor.remove("soulkeys_popup_animation").remove("soulkeys_popup_speed");
+                SoulKeysPreviewSettings.resetPopupAppearance(editor);
                 SoulKeysPreviewSettings.resetMotion(editor);
             } else if (SoulKeysSettingsActivity.PAGE_MOTION.equals(page)) {
                 SoulKeysPreviewSettings.resetMotion(editor);
@@ -307,14 +372,14 @@ final class SoulKeysSettingsControls {
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48));
-        params.topMargin = host.dp(18);
+        params.topMargin = host.dp(16);
         root.addView(reset, params);
     }
 
     void addPageHeader(LinearLayout root, String title, String subtitle) {
         LinearLayout headingRow = new LinearLayout(host);
         headingRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView heading = host.text(title, 27, host.textColor());
+        TextView heading = host.text(title, 24, host.textColor());
         heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         headingRow.addView(heading, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
@@ -331,7 +396,7 @@ final class SoulKeysSettingsControls {
                 host.styleSettingsButton(control, selected, 13);
             });
             pin.setContentDescription(pinned ? "Unpin this settings page" : "Pin this settings page");
-            pin.setTextSize(11);
+            pin.setTextSize(host.sp(11));
             pin.setPadding(host.dp(8), 0, host.dp(8), 0);
             headingRow.addView(pin, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, host.dp(40)));
@@ -342,39 +407,14 @@ final class SoulKeysSettingsControls {
         details.setLineSpacing(host.dp(2), 1.0f);
         LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailsParams.topMargin = host.dp(5);
-        detailsParams.bottomMargin = host.dp(7);
+        detailsParams.topMargin = host.dp(4);
+        detailsParams.bottomMargin = host.dp(8);
         root.addView(details, detailsParams);
     }
 
     void addFilterChips(LinearLayout parent, String[] values,
             String selected, SoulKeysSettingsActivity.FilterAction action) {
-        HorizontalScrollView scroll = new HorizontalScrollView(host);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout chips = new LinearLayout(host);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        for (String value : values) {
-            Button chip = new Button(host);
-            boolean active = value.equals(selected);
-            chip.setText(value);
-            chip.setAllCaps(false);
-            chip.setTextSize(12);
-            chip.setMinHeight(host.dp(48));
-            chip.setMinimumHeight(host.dp(48));
-            chip.setPadding(host.dp(14), 0, host.dp(14), 0);
-            host.styleSettingsButton(chip, active, 20);
-            chip.setOnClickListener(view -> action.choose(value));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, host.dp(48));
-            params.rightMargin = host.dp(7);
-            chips.addView(chip, params);
-        }
-        scroll.addView(chips);
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(52));
-        scrollParams.topMargin = host.dp(10);
-        parent.addView(scroll, scrollParams);
+        SoulKeysSettingsFilterChips.add(host, parent, values, selected, action);
     }
-
 
 }

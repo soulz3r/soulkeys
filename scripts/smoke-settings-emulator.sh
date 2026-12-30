@@ -102,6 +102,78 @@ for node in candidates:
     sleep 1
 }
 
+visible_text_exists() {
+    local target="$1"
+    adb shell uiautomator dump /sdcard/soulkeys-window.xml >/dev/null
+    read -r screen_width screen_height < <(adb shell wm size | python3 -c '
+import re
+import sys
+sizes = re.findall(r"(\d+)x(\d+)", sys.stdin.read())
+if not sizes:
+    raise SystemExit("Could not determine display size")
+print(*map(int, sizes[-1]))
+')
+    adb shell cat /sdcard/soulkeys-window.xml | tr -d '\r' | python3 -c '
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+target = sys.argv[1]
+screen_width = int(sys.argv[2])
+screen_height = int(sys.argv[3])
+root = ET.fromstring(sys.stdin.read())
+for node in root.iter("node"):
+    value = node.get("text", "")
+    description = node.get("content-desc", "")
+    hint = node.get("hint", "")
+    if target not in value and target not in description and target not in hint:
+        continue
+    if node.get("visible-to-user", "true") != "true":
+        continue
+    bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if not bounds:
+        continue
+    left, top, right, bottom = map(int, bounds.groups())
+    if (left >= 0 and top >= 0 and right <= screen_width and bottom <= screen_height
+            and right > left and bottom > top):
+        raise SystemExit(0)
+raise SystemExit(1)
+' "$target" "$screen_width" "$screen_height"
+}
+
+
+assert_visible_text() {
+    local target="$1"
+    if visible_text_exists "$target"; then
+        return
+    fi
+    echo "[ERROR] Expected visible Appearance content: $target" >&2
+    adb shell cat /sdcard/soulkeys-window.xml >&2 || true
+    exit 1
+}
+
+scroll_page_until_visible() {
+    local target="$1"
+    local attempt
+    read -r swipe_x swipe_start swipe_end < <(adb shell wm size | python3 -c '
+import re
+import sys
+sizes = re.findall(r"(\d+)x(\d+)", sys.stdin.read())
+if not sizes:
+    raise SystemExit("Could not determine display size")
+width, height = map(int, sizes[-1])
+print(width // 2, int(height * 0.78), int(height * 0.30))
+')
+    for attempt in 1 2 3 4 5 6 7; do
+        if visible_text_exists "$target"; then
+            return
+        fi
+        adb shell input swipe "$swipe_x" "$swipe_start" "$swipe_x" "$swipe_end" 400
+        sleep 1
+    done
+    assert_visible_text "$target"
+}
+
 input_text() {
     local target="$1"
     local value="$2"
@@ -256,6 +328,43 @@ tap_text "Rename"
 tap_text "Duplicate"
 input_text "@edit:0" "Smoke_Copy"
 tap_text "Duplicate"
+assert_active "$SETTINGS"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+
+# Both key-appearance editors must show real controls and the two live previews.
+tap_text "Appearance"
+scroll_page_until_visible "Key classes & individual keys"
+tap_text "Key classes & individual keys"
+scroll_page_until_visible "Key classes"
+tap_text "Key classes"
+assert_active "$SETTINGS"
+assert_visible_text "Key classes"
+assert_visible_text "LIVE KEYBOARD LAYOUT"
+assert_visible_text "Live preview rendered from the selected seven-row"
+assert_visible_text "KEY CLASS"
+assert_visible_text "Letters"
+scroll_page_until_visible "LIVE KEYPRESS PREVIEW"
+assert_visible_text "Replay keypress"
+assert_visible_text "Live keypress preview"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+scroll_page_until_visible "Individual keys"
+tap_text "Individual keys"
+assert_active "$SETTINGS"
+assert_visible_text "Individual keys"
+assert_visible_text "LIVE KEYBOARD LAYOUT"
+assert_visible_text "INDIVIDUAL KEY OVERRIDE"
+scroll_page_until_visible "Visible key label or code"
+assert_visible_text "Visible key label or code"
+scroll_page_until_visible "Load individual key settings"
+assert_visible_text "Load individual key settings"
+scroll_page_until_visible "LIVE KEYPRESS PREVIEW"
+assert_visible_text "Replay keypress"
+assert_visible_text "Live keypress preview"
+tap_text "Navigate back"
+assert_active "$SETTINGS"
+tap_text "Navigate back"
 assert_active "$SETTINGS"
 tap_text "Navigate back"
 assert_active "$SETTINGS"

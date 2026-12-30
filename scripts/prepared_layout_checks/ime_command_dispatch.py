@@ -7,18 +7,102 @@ keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/Soul
 readline_keymap_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysReadlineKeymap.java").read_text(encoding="utf-8")
 ime_source = (base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java").read_text(encoding="utf-8")
 for marker in (
-    "isSoulKeysLanguageControlHit(x)",
-    "toggleLanguage(false, true)",
-    "new Intent(this, InputLanguageSelection.class)",
-    "mLanguageSwitcher.getLocaleCount() > 1",
-    "key.soulKeysModeLineLanguage = languageCode",
-    "key.soulKeysModeLineLanguageCount = languageCount",
-    "compactLanguageModeLine",
-    "primaryCode == ' '",
+    "private long mSoulKeysGlobePressStartedAtMs = 0L;",
+    "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();",
+    "long pressedAt = mSoulKeysGlobePressStartedAtMs;",
+    "getLongPressTimeout()",
+    "showInputMethodPicker();",
+    "SoulKeysModes.keyCodeForModeLineComponent(",
+    "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
+    "if (modeLineComponent != null)",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent)",
+    "getSoulKeysModeLineSuggestionIndex(x)",
+    "keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);",
+    "key.soulKeysModeLineDisplay = display",
+    "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
+    "openSoulKeysSettingsPage(",
 ):
-
     if marker not in ime_source and marker not in prepare_source:
-        sys.exit(f"The mode-line language control is incomplete: {marker}")
+        sys.exit(f"The individual mode-line key path is incomplete: {marker}")
+
+onkey_start = ime_source.find(
+    "public void onKey(int primaryCode, int[] keyCodes, int x, int y)")
+onkey_end = ime_source.find("\n    @Override", onkey_start + 1)
+onkey_source = ime_source[onkey_start:onkey_end] if (
+    onkey_start >= 0 and onkey_end > onkey_start) else ""
+if "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)" not in onkey_source:
+    sys.exit("The active onKey callback must dispatch each component's individual keycode.")
+if "primaryCode == SoulKeysModes.KEYCODE_MODE_LINE" in onkey_source:
+    sys.exit("The active onKey callback must not dispatch the retired single-key mode line.")
+if "dispatchSoulKeysModeLineComponentAction(x)" in onkey_source:
+    sys.exit("Mode-line taps must not depend on guessed x-coordinate overlay hit regions.")
+language_hit_template = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "30_is_soul_keys_language_control_hit.javafrag"
+).read_text(encoding="utf-8")
+if 'if (visible == null || !visible.contains("language")) return false;' in language_hit_template:
+    sys.exit("The fixed globe key must remain available when its language label is hidden.")
+for marker in (
+    "key.soulKeysModeLineComponentId",
+    "SoulKeysModeLine.ComponentId.SUGGESTIONS",
+    "float left = key.x + view.getPaddingLeft();",
+):
+    if marker not in language_hit_template:
+        sys.exit(f"Suggestion hit testing is not scoped to its own component key: {marker}")
+
+mode_line_start = ime_source.find(
+    "SoulKeysModeLine.ComponentId modeLineComponent =")
+mode_line_end = ime_source.find(
+    "if (isSoulKeysSoftModifier(primaryCode))", mode_line_start + 1)
+mode_line_dispatch = ime_source[mode_line_start:mode_line_end] if (
+    mode_line_start >= 0 and mode_line_end > mode_line_start) else ""
+for marker in (
+    "modeLineComponent == SoulKeysModeLine.ComponentId.LANGUAGE",
+    "modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS",
+    "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
+    "showInputMethodPicker();",
+    "executeSoulKeysModeLineComponentAction(modeLineComponent);",
+):
+    if marker not in mode_line_dispatch:
+        sys.exit("The individual key dispatcher is missing a dedicated component action: " + marker)
+
+action_registry_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineActions.java"
+action_registry_source = action_registry_path.read_text(encoding="utf-8")
+action_dispatch_path = (
+    base / "scripts/prepare_source/templates/editor_mode/"
+    "39_dispatch_soul_keys_mode_line_action.javafrag"
+)
+action_dispatch_source = action_dispatch_path.read_text(encoding="utf-8")
+supported_actions = (
+    "OPEN_HOME",
+    "SWITCH_EDITOR_ENGINE",
+    "OPEN_KEYBOARD_SETTINGS",
+    "OPEN_LAYOUT_SETTINGS",
+    "TOGGLE_LAYOUT",
+    "OPEN_ENGINE_SETTINGS",
+    "OPEN_MODE_LINE_SETTINGS",
+    "OPEN_APPEARANCE_SETTINGS",
+    "OPEN_KEYBOARD_PICKER",
+)
+for action in supported_actions:
+    if action not in action_registry_source or f"case {action}:" not in action_dispatch_source:
+        sys.exit(f"Mode-line tap action has no real runtime dispatcher: {action}")
+if "OPEN_CHARACTER_PANEL" in action_registry_source:
+    sys.exit("Do not expose character-panel actions before a runtime panel exists.")
+
+press_start = ime_source.find("public void onPress(int primaryCode)")
+press_end = ime_source.find("public void onRelease(int primaryCode)", press_start + 1)
+press_callback = ime_source[press_start:press_end] if (
+    press_start >= 0 and press_end > press_start) else ""
+if ("SoulKeysModes.keyCodeForModeLineComponent(" not in press_callback
+        or "SoulKeysModeLine.ComponentId.LANGUAGE" not in press_callback
+        or "mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();" not in press_callback):
+    sys.exit("Long-press duration must be measured only from the real globe key's onPress callback.")
+
+cancel_start = ime_source.find("public void onCancel()")
+cancel_callback = ime_source[cancel_start:cancel_start + 1200] if cancel_start >= 0 else ""
+if "mSoulKeysGlobePressStartedAtMs = 0L;" not in cancel_callback:
+    sys.exit("An interrupted globe press must not leak into the next key gesture.")
 
 selection_start = ime_source.find("public void onUpdateSelection")
 selection_end = ime_source.find("\n    }\n", selection_start)
@@ -87,7 +171,7 @@ for marker in (
     "mSoulKeysInputController.noteOtherKeyPressed()",
     "mSoulKeysInputController.consumeLatchedModifiers()",
     "syncSoulKeysModifiers()",
-    "if ((mModCtrl || mModAlt)",
+    'if ("vim".equals(mSoulKeysEditorMode) && handleSoulKeysVimText(text))',
     "Character.codePointCount(text, 0, text.length()) == 1",
     "handleSoulKeysEditorCommand(primaryCode)",
     "mKeyboardSwitcher.onKey(primaryCode)",
@@ -140,6 +224,56 @@ if "handleSoulKeysExecutorSearch(" not in ime_source:
 if "mSoulKeysEmacsCommandExecutor.reset()" not in ime_source:
     sys.exit("The Emacs executor is not reset at input-session boundaries.")
 
+if 'if ("vim".equals(mSoulKeysEditorMode))' not in ime_source:
+    sys.exit("Vim mode is not routed independently before the Emacs/Readline dispatcher.")
+if "mSoulKeysVimCommandExecutor.dispatch(" not in ime_source:
+    sys.exit("The generated IME is not dispatching Vim input through its independent executor.")
+if "new SoulKeysVimAndroidEditor(" not in ime_source:
+    sys.exit("Vim is not using its dedicated Android InputConnection adapter.")
+if "mSoulKeysVimCommandExecutor.reset()" not in ime_source:
+    sys.exit("The Vim executor is not reset at editor-session boundaries.")
+if "finishSoulKeysVimSession();" not in ime_source:
+    sys.exit("The Vim editor session is reset without finalizing active Insert/Replace transactions.")
+if "private void finishSoulKeysVimSession()" not in ime_source:
+    sys.exit("The generated IME is missing its Vim input-session finalization helper.")
+if "SoulKeysModeLine.vim(modalState, vimPending)" not in ime_source:
+    sys.exit("The keyboard mode line is not rendering Vim's modal state.")
+if 'boolean waiting = "vim".equals(mSoulKeysEditorMode)' not in ime_source:
+    sys.exit("Physical keyboard input is not routed through Vim mode.")
+vim_text_template = (base / "scripts/prepare_source/templates/editor_mode/38_handle_soul_keys_vim_text.javafrag").read_text(encoding="utf-8")
+for marker in ("handleSoulKeysVimText(CharSequence input)",
+               "SoulKeysVimMotion.nextBoundary(value, offset)",
+               "editor.commitText(value)",
+               "isBlockInsertActive()",
+               "handleSoulKeysVimToken(token)"):
+    if marker not in vim_text_template:
+        sys.exit("Vim text input path is missing grapheme-aware handling: " + marker)
+
+engine_settings = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java").read_text(encoding="utf-8")
+for marker in ("Standard editing", "Terminal editing (Readline)  ·  default"):
+    if marker not in engine_settings:
+        sys.exit("Supported editing behaviour is missing from Settings: " + marker)
+for hidden_label in ("Emacs editing", "Vim modal editing",
+                     "Open Emacs guide", "Open Vim guide"):
+    if hidden_label in engine_settings:
+        sys.exit("Deferred editor mode is still exposed in Settings: " + hidden_label)
+modes_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java").read_text(encoding="utf-8")
+if ('if ("emacs".equalsIgnoreCase(value) || "vim".equalsIgnoreCase(value))' not in modes_source
+        or "return READLINE;" not in modes_source):
+    sys.exit("The generated IME must map saved Emacs/Vim values to Readline.")
+
+vim_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysVimAndroidEditor.java"
+if not vim_adapter_path.is_file():
+    sys.exit("The dedicated Vim Android editor adapter is missing from prepared sources.")
+vim_adapter_source = vim_adapter_path.read_text(encoding="utf-8")
+for marker in ("SoulKeysVimEditor.isValid(current)", "getExtractedText(request, 0)",
+               "IME_FLAG_NO_PERSONALIZED_LEARNING", "replaceRanges(List<Edit> edits)",
+               "rollbackDocument(Snapshot original, String replacement)",
+               "restoreSelection(Snapshot snapshot)",
+               "if (!isSafeForTextCommands()) return false;"):
+    if marker not in vim_adapter_source:
+        sys.exit("Vim Android editor adapter is missing required safety/validation logic: " + marker)
+
 if 'mSoulKeysGotoLinePromptActive' not in ime_source or 'goToSoulKeysLine' not in ime_source:
     sys.exit("The M-g g interactive line-navigation command is missing from the generated IME.")
 
@@ -179,10 +313,32 @@ for marker in (
     "soulKeyFillMode",
     "soulKeyBaseFillColor",
     "soulKeyShadowPaint",
-    "displayHeight - popupHeight - mWindowY",
-    "getWidth() - popupWidth",
     "soulConfiguredLabelColor",
     "soulConfiguredHintColor",
 ):
     if marker not in view_source:
         sys.exit(f"Prepared renderer is missing keyboard appearance support: {marker}")
+
+popup_preview_source = (
+    base / "scripts/prepare_source/keyboard_popup_preview.py"
+).read_text(encoding="utf-8")
+popup_geometry_source = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometry.java"
+).read_text(encoding="utf-8")
+for marker in (
+    "getWindowVisibleDisplayFrame(soulVisibleFrame)",
+    "SoulKeysPopupGeometry.resolvePosition(",
+    "soulVisibleFrame.left, soulVisibleFrame.top",
+    "soulVisibleFrame.right, soulVisibleFrame.bottom",
+):
+    if marker not in popup_preview_source:
+        sys.exit(f"Prepared popup placement is missing visible-window geometry: {marker}")
+for marker in (
+    "Position resolvePosition(",
+    "int localX = centered ? (keyboardWidth - popupWidth) / 2",
+    "int localY = (centered ? -popupHeight : keyY - popupHeight) + previewOffsetY",
+    "screenX = clamp(",
+    "screenY = clamp(",
+):
+    if marker not in popup_geometry_source:
+        sys.exit(f"Shared popup geometry is missing bounded placement behavior: {marker}")

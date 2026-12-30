@@ -31,10 +31,27 @@ def prepare_editor_modes(java_dir: Path) -> None:
     field_add = field_anchor + '''
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
+    private String mSoulKeysInputIdentity = "";
+    private long mSoulKeysGlobePressStartedAtMs = 0L;
+    private boolean mSoulKeysLayoutPressArmed;
+    private boolean mSoulKeysLayoutLongPressTriggered;
+    private long mSoulKeysLayoutPressStartedAtMs;
+    private long mSoulKeysLayoutPressReleasedAtMs;
+    private final android.os.Handler mSoulKeysLayoutPressHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable mSoulKeysLayoutLongPressRunnable = new Runnable() {
+        @Override public void run() {
+            if (!mSoulKeysLayoutPressArmed) return;
+            mSoulKeysLayoutLongPressTriggered = true;
+            showSoulKeysEditorEnginePicker();
+        }
+    };
     private String mSoulKeysKillBuffer = "";
     private final SoulKeysEmacsEngine mSoulKeysEmacsEngine = new SoulKeysEmacsEngine();
     private final SoulKeysEmacsCommandExecutor mSoulKeysEmacsCommandExecutor =
             new SoulKeysEmacsCommandExecutor();
+    private final SoulKeysVimCommandExecutor mSoulKeysVimCommandExecutor =
+            new SoulKeysVimCommandExecutor();
     private final SoulKeysInputController mSoulKeysInputController =
             new SoulKeysInputController();
     private final SoulKeysSoftInputAdapter mSoulKeysSoftInputAdapter =
@@ -66,43 +83,71 @@ def prepare_editor_modes(java_dir: Path) -> None:
     text = text.replace(field_anchor, field_add)
 
     start_anchor = '        sKeyboardSettings.editorPackageName = attribute.packageName;'
-    start_add = '''        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-        SoulKeysPreferences.migrate(soulKeysPreferences);
-        mSoulKeysEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
-        mSoulKeysKillBuffer = "";
-        mSoulKeysEmacsEngine.clear();
-        mSoulKeysEmacsCommandExecutor.reset();
-        mSoulKeysInputController.resetSession();
-        mSoulKeysMark = -1;
-        java.util.Arrays.fill(mSoulKeysKillRing, null);
-        mSoulKeysKillRingIndex = -1;
-        mSoulKeysLastYankLength = 0;
-        mSoulKeysCanRotateYank = false;
-        mSoulKeysSearchActive = false;
-        mSoulKeysSearchBackward = false;
-        mSoulKeysSearchQuery = "";
-        mSoulKeysSearchOriginStart = -1;
-        mSoulKeysSearchOriginEnd = -1;
-        mSoulKeysSearchMatchStart = -1;
-        mSoulKeysSearchNoMatchShown = false;
-        mSoulKeysArgumentActive = false;
-        mSoulKeysArgumentHasDigits = false;
-        mSoulKeysArgumentNegative = false;
-        mSoulKeysArgumentValue = 1;
-        mSoulKeysQuotedInsertActive = false;
-        mSoulKeysGotoLinePromptActive = false;
-        mSoulKeysConsumedHardwareKeys.clear();
-        sKeyboardSettings.editorPackageName = attribute.packageName;'''
     if text.count(start_anchor) != 1:
-        fail("Could not locate LatinIME input-view start anchor")
-    text = text.replace(start_anchor, start_add)
+        fail("Could not locate LatinIME input-view editor metadata")
+    text = text.replace(start_anchor, start_anchor)
+
+    input_start_anchor = '''    @Override
+    public void onStartInputView(EditorInfo attribute, boolean restarting) {'''
+    input_start_method = """    @Override
+    public void onStartInput(EditorInfo attribute, boolean restarting) {
+        super.onStartInput(attribute, restarting);
+        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        SoulKeysPreferences.migrate(soulKeysPreferences);
+        String nextEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
+        String nextInputIdentity = attribute == null ? ""
+                : String.valueOf(attribute.packageName) + ":"
+                        + attribute.fieldId + ":" + attribute.inputType + ":"
+                        + String.valueOf(attribute.fieldName);
+        boolean sameEditorSession = restarting
+                && nextInputIdentity.equals(mSoulKeysInputIdentity)
+                && nextEditorMode.equals(mSoulKeysEditorMode);
+        if (!sameEditorSession) {
+            mSoulKeysEditorMode = nextEditorMode;
+            mSoulKeysInputIdentity = nextInputIdentity;
+            mSoulKeysGlobePressStartedAtMs = 0L;
+            mSoulKeysKillBuffer = "";
+            mSoulKeysEmacsEngine.clear();
+            mSoulKeysEmacsCommandExecutor.reset();
+            mSoulKeysVimCommandExecutor.reset();
+            mSoulKeysInputController.resetSession();
+            mSoulKeysMark = -1;
+            java.util.Arrays.fill(mSoulKeysKillRing, null);
+            mSoulKeysKillRingIndex = -1;
+            mSoulKeysLastYankLength = 0;
+            mSoulKeysCanRotateYank = false;
+            mSoulKeysSearchActive = false;
+            mSoulKeysSearchBackward = false;
+            mSoulKeysSearchQuery = "";
+            mSoulKeysSearchOriginStart = -1;
+            mSoulKeysSearchOriginEnd = -1;
+            mSoulKeysSearchMatchStart = -1;
+            mSoulKeysSearchNoMatchShown = false;
+            mSoulKeysArgumentActive = false;
+            mSoulKeysArgumentHasDigits = false;
+            mSoulKeysArgumentNegative = false;
+            mSoulKeysArgumentValue = 1;
+            mSoulKeysQuotedInsertActive = false;
+            mSoulKeysGotoLinePromptActive = false;
+            mSoulKeysConsumedHardwareKeys.clear();
+        }
+    }
+
+"""
+    if text.count(input_start_anchor) != 1:
+        fail("Could not locate LatinIME input-view lifecycle callback")
+    text = text.replace(input_start_anchor, input_start_method + input_start_anchor)
 
     finish_input_anchor = """    public void onFinishInput() {
         super.onFinishInput();"""
     finish_input_new = """    public void onFinishInput() {
+        finishSoulKeysVimSession();
         super.onFinishInput();
         mSoulKeysEmacsCommandExecutor.reset();
+        mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
+        mSoulKeysInputIdentity = "";
+        mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
         fail("Could not reset the normalized input session when editor input finishes")
@@ -112,9 +157,17 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInputView(finishingInput);"""
     finish_view_new = """    public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
-        mSoulKeysEmacsCommandExecutor.reset();
+        // The view can hide while the same editor session remains active.
+        // Clear transient modifiers, but preserve Vim mode, parser and undo state.
         mSoulKeysInputController.resetSession();
-        syncSoulKeysModifiers();"""
+        mSoulKeysGlobePressStartedAtMs = 0L;
+        mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
+        mSoulKeysLayoutPressArmed = false;
+        mSoulKeysLayoutLongPressTriggered = false;
+        mSoulKeysLayoutPressStartedAtMs = 0L;
+        mSoulKeysLayoutPressReleasedAtMs = 0L;
+        syncSoulKeysModifiers();
+        updateSoulKeysModeLine();"""
     if text.count(finish_view_anchor) != 1:
         fail("Could not reset the normalized input session when the keyboard view closes")
     text = text.replace(finish_view_anchor, finish_view_new)
@@ -129,6 +182,23 @@ def prepare_editor_modes(java_dir: Path) -> None:
     soft_press_new = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
             playKeyClick(primaryCode);
+        }
+        if (primaryCode == SoulKeysModes.keyCodeForModeLineComponent(
+                SoulKeysModeLine.ComponentId.LANGUAGE)) {
+            mSoulKeysGlobePressStartedAtMs = android.os.SystemClock.uptimeMillis();
+        }
+        SoulKeysModeLine.ComponentId pressedModeLineComponent =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (pressedModeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
+                || pressedModeLineComponent == SoulKeysModeLine.ComponentId.MODE
+                || pressedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+            mSoulKeysLayoutPressArmed = true;
+            mSoulKeysLayoutLongPressTriggered = false;
+            mSoulKeysLayoutPressStartedAtMs = android.os.SystemClock.uptimeMillis();
+            mSoulKeysLayoutPressReleasedAtMs = 0L;
+            mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
+            mSoulKeysLayoutPressHandler.postDelayed(mSoulKeysLayoutLongPressRunnable,
+                    android.view.ViewConfiguration.getLongPressTimeout());
         }
         mSoulKeysSoftInputAdapter.onPress(primaryCode, Integer.toString(primaryCode),
                 android.os.SystemClock.uptimeMillis(),
@@ -153,6 +223,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         InputConnection ic = getCurrentInputConnection();"""
     soft_release_new = """        ((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())
                 .keyReleased();
+        SoulKeysModeLine.ComponentId releasedModeLineComponent =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (releasedModeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
+                || releasedModeLineComponent == SoulKeysModeLine.ComponentId.MODE
+                || releasedModeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+            mSoulKeysLayoutPressReleasedAtMs = android.os.SystemClock.uptimeMillis();
+            mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
+            mSoulKeysLayoutPressArmed = false;
+        }
         mSoulKeysSoftInputAdapter.onRelease(primaryCode, Integer.toString(primaryCode),
                 android.os.SystemClock.uptimeMillis(),
                 android.view.ViewConfiguration.getDoubleTapTimeout());
@@ -188,6 +267,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysGotoLinePromptActive = false;
         mSoulKeysCanRotateYank = false;
         mSoulKeysLastYankLength = 0;
+        mSoulKeysGlobePressStartedAtMs = 0L;
+        boolean layoutLongPressConsumed = mSoulKeysLayoutLongPressTriggered;
+        mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
+        mSoulKeysLayoutPressArmed = false;
+        if (!layoutLongPressConsumed) {
+            mSoulKeysLayoutLongPressTriggered = false;
+            mSoulKeysLayoutPressStartedAtMs = 0L;
+            mSoulKeysLayoutPressReleasedAtMs = 0L;
+        }
         updateSoulKeysModeLine();
         mKeyboardSwitcher.onCancelInput();
     }"""
@@ -210,7 +298,14 @@ def prepare_editor_modes(java_dir: Path) -> None:
         on_text_start_anchor + """
         mSoulKeysInputController.noteOtherKeyPressed();
         syncSoulKeysModifiers();
-        if ((mModCtrl || mModAlt)
+        if ("vim".equals(mSoulKeysEditorMode) && handleSoulKeysVimText(text)) {
+            mSoulKeysInputController.consumeLatchedModifiers();
+            syncSoulKeysModifiers();
+            updateSoulKeysModeLine();
+            mEnteredText = null;
+            return;
+        }
+        if (!"vim".equals(mSoulKeysEditorMode) && (mModCtrl || mModAlt)
                 && Character.codePointCount(text, 0, text.length()) == 1) {
             int primaryCode = Character.codePointAt(text, 0);
             if (handleSoulKeysEditorCommand(primaryCode)) {
@@ -255,21 +350,49 @@ def prepare_editor_modes(java_dir: Path) -> None:
         final boolean distinctMultiTouch = mKeyboardSwitcher
                 .hasDistinctMultitouch();'''
     onkey_body_new = '''        mLastKeyTime = when;
-        boolean compactLanguageModeLine = "space".equals(
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-                        .getString("soulkeys_mode_line_layout", "seventh"));
-        if (primaryCode == SoulKeysModes.KEYCODE_MODE_LINE
-                || (primaryCode == ' ' && compactLanguageModeLine
-                        && isSoulKeysLanguageControlHit(x))) {
-            if (isSoulKeysLanguageControlHit(x)) {
-                if (mLanguageSwitcher != null
-                        && mLanguageSwitcher.getLocaleCount() > 1) {
-                    toggleLanguage(false, true);
-                } else {
-                    Intent languages = new Intent(this, InputLanguageSelection.class);
-                    languages.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(languages);
+        SoulKeysModeLine.ComponentId modeLineComponent =
+                SoulKeysModes.modeLineComponentForKeyCode(primaryCode);
+        if (modeLineComponent != null) {
+            if (modeLineComponent == SoulKeysModeLine.ComponentId.LAYOUT
+                    || modeLineComponent == SoulKeysModeLine.ComponentId.MODE
+                    || modeLineComponent == SoulKeysModeLine.ComponentId.ENGINE) {
+                long pressedAt = mSoulKeysLayoutPressStartedAtMs;
+                long completedAt = mSoulKeysLayoutPressReleasedAtMs > 0L
+                        ? mSoulKeysLayoutPressReleasedAtMs
+                        : android.os.SystemClock.uptimeMillis();
+                boolean longPressTriggered = mSoulKeysLayoutLongPressTriggered
+                        || (pressedAt > 0L
+                                && completedAt - pressedAt
+                                        >= android.view.ViewConfiguration.getLongPressTimeout());
+                if (longPressTriggered && !mSoulKeysLayoutLongPressTriggered) {
+                    showSoulKeysEditorEnginePicker();
                 }
+                mSoulKeysLayoutPressHandler.removeCallbacks(mSoulKeysLayoutLongPressRunnable);
+                mSoulKeysLayoutPressArmed = false;
+                mSoulKeysLayoutLongPressTriggered = false;
+                mSoulKeysLayoutPressStartedAtMs = 0L;
+                mSoulKeysLayoutPressReleasedAtMs = 0L;
+                if (!longPressTriggered) {
+                    toggleSoulKeysKeyboardLayout();
+                }
+            } else if (modeLineComponent == SoulKeysModeLine.ComponentId.LANGUAGE) {
+                long pressedAt = mSoulKeysGlobePressStartedAtMs;
+                mSoulKeysGlobePressStartedAtMs = 0L;
+                long pressDuration = pressedAt <= 0L ? 0L
+                        : android.os.SystemClock.uptimeMillis() - pressedAt;
+                if (pressDuration >= android.view.ViewConfiguration.getLongPressTimeout()) {
+                    showInputMethodPicker();
+                } else {
+                    openSoulKeysSettingsPage(
+                            SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
+                }
+            } else if (modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
+                if (suggestionIndex >= 0) {
+                    executeSoulKeysModeLineSuggestion(suggestionIndex);
+                }
+            } else {
+                executeSoulKeysModeLineComponentAction(modeLineComponent);
             }
             updateSoulKeysModeLine();
             return;
@@ -356,12 +479,15 @@ def prepare_editor_modes(java_dir: Path) -> None:
         updateSoulKeysModeLine();
     }""")
 
-    keyboard_ready_anchor = """        mKeyboardSwitcher.makeKeyboards(false);"""
-    if text.count(keyboard_ready_anchor) != 1:
-        fail("Could not locate generated input-view keyboard initialization")
-    text = text.replace(keyboard_ready_anchor, """        mKeyboardSwitcher.makeKeyboards(false);
+    input_view_ready_anchor = """        checkReCorrectionOnStart();"""
+    if text.count(input_view_ready_anchor) != 1:
+        fail("Could not locate completed input-view setup before rendering the mode line")
+    text = text.replace(
+        input_view_ready_anchor,
+        input_view_ready_anchor + """
         syncSoulKeysModifiers();
-        updateSoulKeysModeLine();""")
+        updateSoulKeysModeLine();""",
+    )
 
     expiry_anchor = "        mSoulKeysEmacsEngine.expire(sequenceNow, SoulKeysKeymap.PREFIX_TIMEOUT_MS);"
     if text.count(expiry_anchor) != 1:

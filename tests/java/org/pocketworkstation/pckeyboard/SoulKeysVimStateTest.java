@@ -102,6 +102,19 @@ final class SoulKeysVimStateTest {
         check(match.found && match.offset == 12,
                 "backward search wraps once at the beginning of the document");
 
+        match = search.accept("only", "only", false, 0, 1);
+        check(!match.found,
+                "forward search does not wrap back onto its starting match");
+        match = search.accept("only", "only", true, 0, 1);
+        check(!match.found,
+                "backward search does not wrap back onto its starting match");
+        match = search.accept("x only", "only", false, 2, 1);
+        check(!match.found,
+                "forward search at the only occurrence does not return that same occurrence");
+        match = search.accept("only x", "only", true, 0, 1);
+        check(!match.found,
+                "backward search at the only occurrence does not return that same occurrence");
+
         match = search.accept(text, "TWO", false, 0, 1);
         check(!match.found && "two".equals(search.lastQuery()),
                 "a failed search does not replace the last accepted search");
@@ -116,8 +129,36 @@ final class SoulKeysVimStateTest {
 
         check("one_two".equals(SoulKeysVimSearch.wordUnderCursor("one_two, next", 3)),
                 "star/hash word lookup includes underscore");
-        check(SoulKeysVimSearch.wordUnderCursor("one, next", 3) == null,
-                "star/hash does not invent a word beneath punctuation");
+        check("next".equals(SoulKeysVimSearch.wordUnderCursor("one, next", 3)),
+                "star/hash falls forward to the next keyword when over punctuation");
+        check(",".equals(SoulKeysVimSearch.wordUnderCursor("one, !!!", 3)),
+                "star/hash falls back to the non-blank word under the cursor");
+        check("漢字".equals(SoulKeysVimSearch.wordUnderCursor("latin漢字, next", 5)),
+                "star/hash treats a CJK word class as a separate keyword");
+        check("かな".equals(SoulKeysVimSearch.wordUnderCursor("latinかな, next", 5)),
+                "star/hash recognizes Hiragana as a distinct word class");
+        check("한글".equals(SoulKeysVimSearch.wordUnderCursor("latin한글, next", 5)),
+                "star/hash recognizes Hangul as a distinct word class");
+        check(SoulKeysVimSearch.wordUnderCursor("one\n\n next", 4) == null,
+                "star/hash on an empty logical line does not match a newline");
+        check("😀".equals(SoulKeysVimSearch.wordUnderCursor("x😀, next", 1)),
+                "star/hash recognizes emoji's distinct Vim word class");
+        SoulKeysVimSearch partial = new SoulKeysVimSearch();
+        match = partial.searchWord("cat scatter cat", 0, false, 1, false);
+        check(match.found && match.offset == 5,
+                "g* finds a partial keyword match in the middle of a WORD");
+        match = partial.repeat("cat scatter cat", match.offset, false, 1);
+        check(match.found && match.offset == 12 && !partial.lastBackwards(),
+                "n preserves g* partial-match behavior and wraps");
+        match = partial.searchWord("cat scatter cat", 12, true, 1, false);
+        check(match.found && match.offset == 5,
+                "g# finds a partial keyword match backward");
+        match = partial.repeat("cat scatter cat", match.offset, false, 1);
+        check(match.found && match.offset == 0 && partial.lastBackwards(),
+                "n continues the original backward g# direction before wrapping");
+        match = partial.repeat("cat scatter cat", match.offset, false, 1);
+        check(match.found && match.offset == 12,
+                "a second backward n wraps to the final partial-word match");
         match = search.searchWord("one two one", 1, false, 1);
         check(match.found && match.offset == 8,
                 "word-under-cursor search starts at the next occurrence");

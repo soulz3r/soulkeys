@@ -6,7 +6,7 @@
                         PreferenceManager.getDefaultSharedPreferences(getContext());
                 boolean fnTransitionOwnsLabels =
                         (mSoulLayerPending && !"off".equals(
-                                prefs.getString("soulkeys_fn_animation", "morph")))
+                                SoulKeysPreferences.getString(prefs, "soulkeys_fn_animation", "morph")))
                         || mSoulLayerAnimator != null;
                 if (fnTransitionOwnsLabels) {
                     // The Fn handoff already animates the displayed labels. Do
@@ -25,7 +25,7 @@
     private void startSoulShiftAnimation(int fromState, int toState) {
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        String style = prefs.getString("soulkeys_shift_animation", "morph");
+        String style = SoulKeysPreferences.getString(prefs, "soulkeys_shift_animation", "morph");
         if (!"morph".equals(style) && !"flip".equals(style)
                 && !"cascade".equals(style) && !"slide".equals(style)
                 && !"ripple".equals(style) && !"zoom".equals(style)) {
@@ -42,7 +42,7 @@
         mSoulShiftStyle = style;
         mSoulShiftProgress = 1.0f;
 
-        if ("off".equals(prefs.getString("soulkeys_shift_animation", "morph"))
+        if ("off".equals(SoulKeysPreferences.getString(prefs, "soulkeys_shift_animation", "morph"))
                 || fromState == toState) {
             invalidateAllKeys();
             return;
@@ -99,21 +99,34 @@
     private long soulMotionDuration(String speedPreference, long duration) {
         SharedPreferences prefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        if (prefs.getBoolean("soulkeys_reduce_motion", false)) return 1L;
+        if (SoulKeysPreferences.getBoolean(prefs, "soulkeys_reduce_motion", false)) return 1L;
         int globalSpeed = Math.max(50, Math.min(150,
-                prefs.getInt("soulkeys_motion_speed", 100)));
+                SoulKeysPreferences.getInt(prefs, "soulkeys_motion_speed", 100)));
         int localSpeed = Math.max(50, Math.min(150,
-                prefs.getInt(speedPreference, 100)));
+                SoulKeysPreferences.getInt(prefs, speedPreference, 100)));
         int speed = Math.max(25, Math.min(225, globalSpeed * localSpeed / 100));
+        return Math.max(1L, duration * 100L / speed);
+    }
+
+    private long soulMotionDurationForSpeed(int localSpeed, long duration) {
+        SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(getContext());
+        if (SoulKeysPreferences.getBoolean(prefs, "soulkeys_reduce_motion", false)) return 1L;
+        int globalSpeed = Math.max(50, Math.min(150,
+                SoulKeysPreferences.getInt(prefs, "soulkeys_motion_speed", 100)));
+        int normalizedSpeed = Math.max(50, Math.min(200, localSpeed));
+        int speed = Math.max(25, Math.min(300, globalSpeed * normalizedSpeed / 100));
         return Math.max(1L, duration * 100L / speed);
     }
 
     private static int blendSoulMotionColor(int from, int to, float amount) {
         float p = Math.max(0.0f, Math.min(1.0f, amount));
+        int alpha = Math.round(Color.alpha(from)
+                + (Color.alpha(to) - Color.alpha(from)) * p);
         int red = Math.round(Color.red(from) + (Color.red(to) - Color.red(from)) * p);
         int green = Math.round(Color.green(from) + (Color.green(to) - Color.green(from)) * p);
         int blue = Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * p);
-        return Color.rgb(red, green, blue);
+        return Color.argb(alpha, red, green, blue);
     }
 
     private void drawSoulMotionText(Canvas canvas, String value, Paint paint,
@@ -126,7 +139,8 @@
         Paint.Align oldAlign = paint.getTextAlign();
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(color);
-        paint.setAlpha(Math.max(0, Math.min(255, Math.round(255.0f * alpha))));
+        paint.setAlpha(Math.max(0, Math.min(255,
+                Math.round(Color.alpha(color) * Math.max(0.0f, Math.min(1.0f, alpha))))));
         paint.setTextSize(Math.max(1.0f, textSize));
         canvas.save();
         canvas.translate(centerX, baseline);

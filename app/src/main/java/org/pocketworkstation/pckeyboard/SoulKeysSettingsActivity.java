@@ -34,6 +34,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
@@ -54,8 +55,24 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_EXTRA = "soulkeys.settings.page";
      static final String PAGE_HOME = "home";
      static final String PAGE_KEYBOARD = "keyboard";
+     static final String PAGE_KEYBOARD_LAYOUT = "keyboard_layout";
+     static final String PAGE_KEYBOARD_ENGINE = "keyboard_engine";
+     static final String PAGE_KEYBOARD_MODE_LINE = "keyboard_mode_line";
+     static final String PAGE_KEYBOARD_MODE_LINE_PRESETS = "keyboard_mode_line_presets";
+     static final String PAGE_KEYBOARD_MODE_LINE_LAYOUT = "keyboard_mode_line_layout";
+     static final String PAGE_KEYBOARD_MODE_LINE_COMPONENTS = "keyboard_mode_line_components";
+     static final String PAGE_KEYBOARD_MODE_LINE_STYLE = "keyboard_mode_line_style";
+     static final String PAGE_KEYBOARD_MODE_LINE_MOTION = "keyboard_mode_line_motion";
+     static final String PAGE_KEYBOARD_BINDINGS = "keyboard_bindings";
+     static final String PAGE_KEYBOARD_SIZE = "keyboard_size";
+     static final String PAGE_KEYBOARD_REPEAT = "keyboard_repeat";
+     static final String PAGE_KEYBOARD_TEST = "keyboard_test";
+     static final String PAGE_KEYBOARD_GUIDES = "keyboard_guides";
      static final String PAGE_PROFILES = "profiles";
      static final String PAGE_PRODUCTIVITY = "productivity";
+     static final String PAGE_PRODUCTIVITY_SNIPPETS = "productivity_snippets";
+     static final String PAGE_PRODUCTIVITY_MACROS = "productivity_macros";
+     static final String PAGE_PRODUCTIVITY_CLIPBOARD = "productivity_clipboard";
      static final String PAGE_SYSTEM = "system";
      static final String PAGE_ACCESSIBILITY = "accessibility";
      static final String PAGE_SEARCH = "search";
@@ -66,16 +83,48 @@ public final class SoulKeysSettingsActivity extends Activity {
     static final String PAGE_READLINE_CHAPTER_PREFIX = "readline_chapter:";
     static final String PAGE_EMACS_LESSON_PREFIX = "emacs_lesson:";
     static final String PAGE_READLINE_LESSON_PREFIX = "readline_lesson:";
+     static boolean isModeLinePage(String page) {
+        return PAGE_KEYBOARD_MODE_LINE.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE_PRESETS.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)
+                || PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page);
+    }
+
      static final int REQUEST_EXPORT_SETTINGS = 7301;
      static final int REQUEST_IMPORT_SETTINGS = 7302;
      static final String PAGE_APPEARANCE = "appearance";
      static final String PAGE_APPEARANCE_COLORS = "appearance_colors";
      static final String PAGE_APPEARANCE_KEYS = "appearance_keys";
+     static final String PAGE_APPEARANCE_CLASSES = "appearance_classes";
+     static final String PAGE_APPEARANCE_CLASS_STYLES = "appearance_class_styles";
+     static final String PAGE_APPEARANCE_INDIVIDUAL = "appearance_individual";
      static final String PAGE_APPEARANCE_LABELS = "appearance_labels";
      static final String PAGE_APPEARANCE_HINTS = "appearance_hints";
+     static final String PAGE_APPEARANCE_PALETTES = "appearance_palettes";
+     static final String PAGE_APPEARANCE_PRESETS = "appearance_presets";
+     static final String PAGE_APPEARANCE_GEOMETRY = "appearance_geometry";
+     static final String PAGE_APPEARANCE_FILL = "appearance_fill";
      static final String PAGE_MOTION = "motion";
+     static final String PAGE_MOTION_GLOBAL = "motion_global";
+     static final String PAGE_SYSTEM_BACKUP = "system_backup";
+     static final String PAGE_SYSTEM_DIAGNOSTICS = "system_diagnostics";
+     static final String PAGE_SYSTEM_PRIVACY = "system_privacy";
+     static final String PAGE_SYSTEM_ABOUT = "system_about";
+     static final String PAGE_SYSTEM_RESET = "system_reset";
+     static final String PAGE_ACCESSIBILITY_LEGIBILITY = "accessibility_legibility";
+     static final String PAGE_ACCESSIBILITY_MOTION = "accessibility_motion";
      static final String PAGE_SOUND = "sound";
      static final String PAGE_FEEDBACK = "feedback";
+     static final String PAGE_SOUND_OUTPUT = "sound_output";
+     static final String PAGE_SOUND_EVENTS = "sound_events";
+     static final String PAGE_SOUND_PACKS = "sound_packs";
+     static final String PAGE_FEEDBACK_HAPTICS = "feedback_haptics";
+     static final String PAGE_FEEDBACK_PREVIEW = "feedback_preview";
+     static final String PAGE_FEEDBACK_APPEARANCE = "feedback_appearance";
+     static final String PAGE_FEEDBACK_POSITION = "feedback_position";
+     static final String PAGE_FEEDBACK_BEHAVIOR = "feedback_behavior";
      static final String PAGE_MOTION_SHIFT = "motion_shift";
      static final String PAGE_MOTION_FN = "motion_fn";
      static final String PAGE_MOTION_PRESS = "motion_press";
@@ -90,6 +139,11 @@ public final class SoulKeysSettingsActivity extends Activity {
     final SoulKeysSettingsControls settingsControls = new SoulKeysSettingsControls(this);
     final SoulKeysSettingsNavigation settingsNavigation = new SoulKeysSettingsNavigation(this);
      final SoulKeysSettingsAppearancePages settingsAppearance = new SoulKeysSettingsAppearancePages(this);
+     final SoulKeysSettingsKeyStylePages settingsKeyStylePages = new SoulKeysSettingsKeyStylePages(this);
+     final SoulKeysSettingsAppearanceLayoutAudit appearanceLayoutAudit =
+            new SoulKeysSettingsAppearanceLayoutAudit(this);
+     final SoulKeysSettingsDirectPageHost directAppearancePages =
+            new SoulKeysSettingsDirectPageHost(this);
      final SoulKeysSettingsMotionSoundPages settingsMotionSound = new SoulKeysSettingsMotionSoundPages(this);
      final SoulKeysSettingsFeedbackPages settingsFeedback = new SoulKeysSettingsFeedbackPages(this);
      final SoulKeysSettingsHomePages settingsHome = new SoulKeysSettingsHomePages(this);
@@ -106,6 +160,10 @@ public final class SoulKeysSettingsActivity extends Activity {
      LinearLayout settingsRoot;
      LinearLayout settingsToolbar;
      FrameLayout settingsPageContainer;
+     View directAppearanceEditorRoot;
+     FrameLayout settingsPreviewContainer;
+     View pendingPagePreview;
+     final SoulKeysSettingsLayout settingsLayout = new SoulKeysSettingsLayout(this);
      final SoulKeysSettingsPageCache settingsPageCache =
             new SoulKeysSettingsPageCache(this);
      Button settingsBackButton;
@@ -180,6 +238,10 @@ public final class SoulKeysSettingsActivity extends Activity {
         return settingsUiComponents.dp(value);
     }
 
+    float sp(float value) {
+        return settingsUiComponents.sp(value);
+    }
+
     GradientDrawable surface(int color, int radius) {
         return settingsUiComponents.surface(color, radius);
     }
@@ -231,6 +293,37 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     void openPage(String page) {
         settingsNavigation.openPage(page);
+    }
+
+    void pinPagePreview(View preview) {
+        if (preview == null) return;
+        if (preview.getParent() instanceof ViewGroup) {
+            ((ViewGroup) preview.getParent()).removeView(preview);
+        }
+        pendingPagePreview = preview;
+    }
+
+    View takePendingPagePreview() {
+        View preview = pendingPagePreview;
+        pendingPagePreview = null;
+        return preview;
+    }
+
+    void showPinnedPagePreview(View preview) {
+        if (settingsPreviewContainer == null) return;
+        settingsPreviewContainer.removeAllViews();
+        if (preview == null) {
+            settingsPreviewContainer.setVisibility(View.GONE);
+            return;
+        }
+        if (preview.getParent() instanceof ViewGroup) {
+            ((ViewGroup) preview.getParent()).removeView(preview);
+        }
+        settingsPreviewContainer.addView(preview, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        settingsPreviewContainer.setBackgroundColor(pageBackground());
+        settingsPreviewContainer.setVisibility(View.VISIBLE);
     }
 
     void chooseSoundPack(LinearLayout parent, final String value, String label) {
@@ -352,11 +445,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     String currentEditorLabel() {
-        String mode = SoulKeysPreferences.getLegacyEditorMode(prefs);
-        if ("readline".equals(mode)) return "READLINE";
-        if ("emacs".equals(mode)) return "EMACS";
-        if ("vim".equals(mode)) return "VIM  /  NOT ACTIVE";
-        return "STANDARD";
+        return SoulKeysPreferences.getEditorEngine(prefs)
+                == SoulKeysModes.EditorEngine.READLINE ? "TERMINAL" : "STANDARD";
     }
 
     String motionSummary() {
@@ -390,7 +480,7 @@ public final class SoulKeysSettingsActivity extends Activity {
 
 
     void applyAppearancePreset(String preset) {
-        settingsAppearance.applyAppearancePreset(preset);
+        settingsKeyStylePages.applyAppearancePreset(preset);
     }
 
     void buildMotion(LinearLayout root) {
@@ -401,9 +491,17 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsMotionSound.buildMotionDetail(root, page);
     }
 
+    void buildMotionGlobal(LinearLayout root) {
+        settingsMotionSound.buildMotionGlobal(root);
+    }
+
 
     void buildSound(LinearLayout root) {
         settingsMotionSound.buildSound(root);
+    }
+
+    void buildSoundDetail(LinearLayout root, String page) {
+        settingsMotionSound.buildSoundDetail(root, page);
     }
 
 
@@ -415,21 +513,25 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsFeedback.buildFeedback(root);
     }
 
+    void buildFeedbackDetail(LinearLayout root, String page) {
+        settingsFeedback.buildFeedbackDetail(root, page);
+    }
+
     void stylePreviewDemo(TextView demo) {
         settingsFeedback.stylePreviewDemo(demo);
     }
 
     void promptKeyLabelColor() {
-        settingsAppearance.promptKeyLabelColor();
+        settingsKeyStylePages.promptKeyLabelColor();
     }
 
     void promptHintColor() {
-        settingsAppearance.promptHintColor();
+        settingsKeyStylePages.promptHintColor();
     }
 
     void promptCustomColor(String title, String storageKey, String modeKey,
             String fallback, String page) {
-        settingsAppearance.promptCustomColor(title, storageKey, modeKey, fallback, page);
+        settingsKeyStylePages.promptCustomColor(title, storageKey, modeKey, fallback, page);
     }
 
     void promptPreviewTextColor() {
@@ -448,6 +550,10 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     void buildKeyboard(LinearLayout root) {
         settingsKeyboardProfile.buildKeyboard(root);
+    }
+
+    void buildKeyboardDetail(LinearLayout root, String page) {
+        settingsKeyboardProfile.buildKeyboardDetail(root, page);
     }
 
     void addKeybindingEditor(LinearLayout root) {
@@ -500,6 +606,10 @@ public final class SoulKeysSettingsActivity extends Activity {
 
     void buildProductivity(LinearLayout root) {
         settingsProductivity.buildProductivity(root);
+    }
+
+    void buildProductivityDetail(LinearLayout root, String page) {
+        settingsProductivity.buildProductivityDetail(root, page);
     }
 
     void launchSettingsExport() {
@@ -558,8 +668,16 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsSystem.buildAccessibility(root);
     }
 
+    void buildAccessibilityDetail(LinearLayout root, String page) {
+        settingsSystem.buildAccessibilityDetail(root, page);
+    }
+
     void buildSystem(LinearLayout root) {
         settingsSystem.buildSystem(root);
+    }
+
+    void buildSystemDetail(LinearLayout root, String page) {
+        settingsSystem.buildSystemDetail(root, page);
     }
 
 
@@ -569,67 +687,8 @@ public final class SoulKeysSettingsActivity extends Activity {
     }
 
     private void createSettingsLayout() {
-        settingsRoot = new LinearLayout(this);
-        settingsRoot.setOrientation(LinearLayout.VERTICAL);
-        settingsRoot.setBackgroundColor(pageBackground());
-
-        settingsToolbar = new LinearLayout(this);
-        settingsToolbar.setGravity(Gravity.CENTER_VERTICAL);
-        settingsToolbar.setMinimumHeight(dp(56));
-        settingsToolbar.setBackgroundColor(pageBackground());
-
-        settingsBackButton = new Button(this);
-        settingsBackButton.setText("‹");
-        settingsBackButton.setTextSize(27);
-        settingsBackButton.setAllCaps(false);
-        settingsBackButton.setMinHeight(dp(48));
-        settingsBackButton.setMinimumHeight(dp(48));
-        settingsBackButton.setContentDescription("Navigate back");
-        styleSettingsButton(settingsBackButton, false, 14);
-        settingsBackButton.setOnClickListener(view -> navigateBack());
-        settingsToolbar.addView(settingsBackButton,
-                new LinearLayout.LayoutParams(dp(48), dp(48)));
-
-        TextView brand = text("soulkeys", 16, accentColor());
-        brand.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        LinearLayout.LayoutParams brandParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
-        brandParams.leftMargin = dp(10);
-        settingsToolbar.addView(brand, brandParams);
-
-        TextView tag = text("SETTINGS", 10, mutedColor());
-        tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        settingsToolbar.addView(tag);
-        settingsRoot.addView(settingsToolbar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        settingsScrollView = new ScrollView(this);
-        settingsScrollView.setFillViewport(true);
-        settingsScrollView.setClipToPadding(false);
-        settingsScrollView.setVerticalScrollBarEnabled(false);
-        settingsScrollView.setBackgroundColor(pageBackground());
-        settingsPageContainer = new FrameLayout(this);
-        settingsPageContainer.setBackgroundColor(pageBackground());
-        settingsScrollView.addView(settingsPageContainer, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
-        settingsScrollView.setOnScrollChangeListener((View view, int scrollX, int scrollY,
-                int oldScrollX, int oldScrollY) -> updateHomeSignalAnimation());
-        settingsRoot.addView(settingsScrollView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
-        settingsRoot.setOnApplyWindowInsetsListener((view, insets) -> {
-            int[] bars = SoulKeysWindow.systemBarInsets(insets);
-            settingsToolbar.setPadding(dp(16) + bars[0], bars[1],
-                    dp(16) + bars[2], dp(4));
-            int topInset = PAGE_HOME.equals(currentPage) ? bars[1] : 0;
-            settingsScrollView.setPadding(dp(16) + bars[0], dp(12) + topInset,
-                    dp(16) + bars[2], dp(18) + bars[3]);
-            return insets;
-        });
-        settingsToolbar.setVisibility(View.GONE);
-        settingsRoot.setFocusableInTouchMode(true);
-        setContentView(settingsRoot);
+        settingsLayout.createSettingsLayout();
     }
-
     void setSettingsToolbarVisible(boolean visible) {
         settingsToolbar.setVisibility(visible ? View.VISIBLE : View.GONE);
         settingsToolbar.setAlpha(1.0f);
@@ -656,22 +715,57 @@ public final class SoulKeysSettingsActivity extends Activity {
         renderPage(requestedPage, true);
     }
 
+    private String normalizeVisiblePage(String page) {
+        if (PAGE_EMACS.equals(page) || PAGE_VIM.equals(page)
+                || PAGE_KEYBOARD_BINDINGS.equals(page)
+                || guidePages.isEmacsChapterPage(page)
+                || guidePages.isEmacsLessonPage(page)) {
+            return PAGE_KEYBOARD_GUIDES;
+        }
+        return page;
+    }
+
     private void renderPage(String requestedPage, boolean recordHistory) {
+        requestedPage = normalizeVisiblePage(requestedPage);
         boolean knownPage = PAGE_HOME.equals(requestedPage) || PAGE_KEYBOARD.equals(requestedPage)
-                || PAGE_APPEARANCE.equals(requestedPage)
-                || PAGE_APPEARANCE_COLORS.equals(requestedPage)
-                || PAGE_APPEARANCE_KEYS.equals(requestedPage)
-                || PAGE_APPEARANCE_LABELS.equals(requestedPage)
-                || PAGE_APPEARANCE_HINTS.equals(requestedPage)
+                || PAGE_KEYBOARD_LAYOUT.equals(requestedPage)
+                || PAGE_KEYBOARD_ENGINE.equals(requestedPage)
+                || isModeLinePage(requestedPage)
+                || PAGE_KEYBOARD_SIZE.equals(requestedPage)
+                || PAGE_KEYBOARD_REPEAT.equals(requestedPage)
+                || PAGE_KEYBOARD_TEST.equals(requestedPage)
+                || PAGE_KEYBOARD_GUIDES.equals(requestedPage)
+                || isAppearancePage(requestedPage)
                 || PAGE_MOTION.equals(requestedPage)
+                || PAGE_MOTION_GLOBAL.equals(requestedPage)
                 || PAGE_MOTION_SHIFT.equals(requestedPage) || PAGE_MOTION_FN.equals(requestedPage)
                 || PAGE_MOTION_PRESS.equals(requestedPage) || PAGE_MOTION_POPUP.equals(requestedPage)
-                || PAGE_SOUND.equals(requestedPage) || PAGE_FEEDBACK.equals(requestedPage)
+                || PAGE_SOUND.equals(requestedPage)
+                || PAGE_SOUND_OUTPUT.equals(requestedPage)
+                || PAGE_SOUND_EVENTS.equals(requestedPage)
+                || PAGE_SOUND_PACKS.equals(requestedPage)
+                || PAGE_FEEDBACK.equals(requestedPage)
+                || PAGE_FEEDBACK_HAPTICS.equals(requestedPage)
+                || PAGE_FEEDBACK_PREVIEW.equals(requestedPage)
+                || PAGE_FEEDBACK_APPEARANCE.equals(requestedPage)
+                || PAGE_FEEDBACK_POSITION.equals(requestedPage)
+                || PAGE_FEEDBACK_BEHAVIOR.equals(requestedPage)
                 || PAGE_PROFILES.equals(requestedPage) || PAGE_PRODUCTIVITY.equals(requestedPage)
-                || PAGE_SYSTEM.equals(requestedPage) || PAGE_ACCESSIBILITY.equals(requestedPage)
+                || PAGE_PRODUCTIVITY_SNIPPETS.equals(requestedPage)
+                || PAGE_PRODUCTIVITY_MACROS.equals(requestedPage)
+                || PAGE_PRODUCTIVITY_CLIPBOARD.equals(requestedPage)
+                || PAGE_SYSTEM.equals(requestedPage)
+                || PAGE_SYSTEM_BACKUP.equals(requestedPage)
+                || PAGE_SYSTEM_DIAGNOSTICS.equals(requestedPage)
+                || PAGE_SYSTEM_PRIVACY.equals(requestedPage)
+                || PAGE_SYSTEM_ABOUT.equals(requestedPage)
+                || PAGE_SYSTEM_RESET.equals(requestedPage)
+                || PAGE_ACCESSIBILITY.equals(requestedPage)
+                || PAGE_ACCESSIBILITY_LEGIBILITY.equals(requestedPage)
+                || PAGE_ACCESSIBILITY_MOTION.equals(requestedPage)
                 || PAGE_SEARCH.equals(requestedPage) || PAGE_READLINE.equals(requestedPage)
-                || PAGE_EMACS.equals(requestedPage) || PAGE_VIM.equals(requestedPage)
-                || guidePages.isGuideSubPage(requestedPage);
+                || guidePages.isReadlineChapterPage(requestedPage)
+                || guidePages.isReadlineLessonPage(requestedPage);
         final String page = knownPage ? requestedPage : PAGE_HOME;
         final boolean samePage = page.equals(currentPage);
         final int currentScrollY = settingsScrollView != null
@@ -679,23 +773,32 @@ public final class SoulKeysSettingsActivity extends Activity {
         if (settingsScrollView != null) {
             pageScrollPositions.put(currentPage, currentScrollY);
         }
+        directAppearancePages.restorePageContainer();
         if (recordHistory && !samePage && settingsPageContainer != null) {
             if (pageHistory.size() >= 32) pageHistory.remove(0);
             pageHistory.add(currentPage);
         }
-        final int restoreScrollY = samePage ? currentScrollY
-                : (pageScrollPositions.containsKey(page) ? pageScrollPositions.get(page) : 0);
-        boolean enteringSound = PAGE_SOUND.equals(page) && !PAGE_SOUND.equals(currentPage);
+        final boolean appearanceEditorPage = appearanceLayoutAudit.isAppearanceEditorPage(page);
+        final int restoreScrollY = appearanceEditorPage && !samePage ? 0
+                : (samePage ? currentScrollY
+                        : (pageScrollPositions.containsKey(page) ? pageScrollPositions.get(page) : 0));
+        boolean soundPage = PAGE_SOUND.equals(page) || PAGE_SOUND_OUTPUT.equals(page)
+                || PAGE_SOUND_EVENTS.equals(page) || PAGE_SOUND_PACKS.equals(page);
+        boolean enteringSound = soundPage && !(PAGE_SOUND.equals(currentPage)
+                || PAGE_SOUND_OUTPUT.equals(currentPage) || PAGE_SOUND_EVENTS.equals(currentPage)
+                || PAGE_SOUND_PACKS.equals(currentPage));
         if (enteringSound) {
             soundFilter = soundCategoryForPack(
                     prefs.getString("soulkeys_sound_pack", "akko-lavenders"));
         }
-        if (PAGE_SOUND.equals(page) && previewSounds == null) {
+        if (soundPage && previewSounds == null) {
             previewSounds = new SoulKeysSoundManager(this);
             previewSounds.configure(prefs);
         }
-        if (!samePage && settingsPageCache.activate(page, restoreScrollY)) return;
+        if (!samePage && !isAppearancePage(page)
+                && settingsPageCache.activate(page, restoreScrollY)) return;
         settingsPageCache.deactivate();
+        pendingPagePreview = null;
         currentPage = page;
         LinearLayout root = column();
         root.setGravity(Gravity.TOP);
@@ -707,47 +810,71 @@ public final class SoulKeysSettingsActivity extends Activity {
         settingsToolbar.setBackgroundColor(pageBackground());
         settingsScrollView.setBackgroundColor(pageBackground());
         settingsPageContainer.setBackgroundColor(pageBackground());
+        settingsPreviewContainer.setBackgroundColor(pageBackground());
 
         if (PAGE_READLINE.equals(page)) {
             guidePages.buildReadlineGuide(root);
-        } else if (PAGE_EMACS.equals(page)) {
-            guidePages.buildEmacsGuide(root);
-        } else if (guidePages.isEmacsChapterPage(page)) {
-            guidePages.buildGuideChapter(root, true, page.substring(PAGE_EMACS_CHAPTER_PREFIX.length()));
         } else if (guidePages.isReadlineChapterPage(page)) {
             guidePages.buildGuideChapter(root, false, page.substring(PAGE_READLINE_CHAPTER_PREFIX.length()));
-        } else if (guidePages.isEmacsLessonPage(page)) {
-            guidePages.buildGuideLesson(root, true, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
         } else if (guidePages.isReadlineLessonPage(page)) {
             guidePages.buildGuideLesson(root, false, guidePages.guideLessonCategory(page), guidePages.guideLessonCommand(page));
-        } else if (PAGE_VIM.equals(page)) {
-            guidePages.buildVimGuide(root);
         } else if (PAGE_KEYBOARD.equals(page)) {
             buildKeyboard(root);
-        } else if (PAGE_APPEARANCE.equals(page)) {
-            buildAppearance(root);
-        } else if (PAGE_APPEARANCE_COLORS.equals(page)
-                || PAGE_APPEARANCE_KEYS.equals(page)
-                || PAGE_APPEARANCE_LABELS.equals(page)
-                || PAGE_APPEARANCE_HINTS.equals(page)) {
-            buildAppearanceDetail(root, page);
+        } else if (PAGE_KEYBOARD_LAYOUT.equals(page) || PAGE_KEYBOARD_ENGINE.equals(page)
+                || isModeLinePage(page)
+                || PAGE_KEYBOARD_SIZE.equals(page) || PAGE_KEYBOARD_REPEAT.equals(page)
+                || PAGE_KEYBOARD_TEST.equals(page) || PAGE_KEYBOARD_GUIDES.equals(page)) {
+            buildKeyboardDetail(root, page);
+        } else if (PAGE_APPEARANCE_CLASS_STYLES.equals(page)) {
+            Log.i(TAG, "Rendering key-class appearance editor");
+            settingsKeyStylePages.buildKeyClassEditor(root);
+        } else if (PAGE_APPEARANCE_INDIVIDUAL.equals(page)) {
+            Log.i(TAG, "Rendering individual-key appearance editor");
+            settingsKeyStylePages.buildIndividualKeyEditor(root);
+        } else if (isAppearancePage(page)) {
+            if (PAGE_APPEARANCE.equals(page)) buildAppearance(root);
+            else buildAppearanceDetail(root, page);
         } else if (PAGE_MOTION.equals(page)) {
             buildMotion(root);
+        } else if (PAGE_MOTION_GLOBAL.equals(page)) {
+            buildMotionGlobal(root);
         } else if (PAGE_MOTION_SHIFT.equals(page) || PAGE_MOTION_FN.equals(page)
                 || PAGE_MOTION_PRESS.equals(page) || PAGE_MOTION_POPUP.equals(page)) {
             buildMotionDetail(root, page);
         } else if (PAGE_SOUND.equals(page)) {
             buildSound(root);
+        } else if (PAGE_SOUND_OUTPUT.equals(page) || PAGE_SOUND_EVENTS.equals(page)
+                || PAGE_SOUND_PACKS.equals(page)) {
+            buildSoundDetail(root, page);
         } else if (PAGE_FEEDBACK.equals(page)) {
             buildFeedback(root);
+        } else if (PAGE_FEEDBACK_HAPTICS.equals(page)
+                || PAGE_FEEDBACK_PREVIEW.equals(page)
+                || PAGE_FEEDBACK_APPEARANCE.equals(page)
+                || PAGE_FEEDBACK_POSITION.equals(page)
+                || PAGE_FEEDBACK_BEHAVIOR.equals(page)) {
+            buildFeedbackDetail(root, page);
         } else if (PAGE_PROFILES.equals(page)) {
             buildProfiles(root);
         } else if (PAGE_PRODUCTIVITY.equals(page)) {
             buildProductivity(root);
+        } else if (PAGE_PRODUCTIVITY_SNIPPETS.equals(page)
+                || PAGE_PRODUCTIVITY_MACROS.equals(page)
+                || PAGE_PRODUCTIVITY_CLIPBOARD.equals(page)) {
+            buildProductivityDetail(root, page);
         } else if (PAGE_SYSTEM.equals(page)) {
             buildSystem(root);
+        } else if (PAGE_SYSTEM_BACKUP.equals(page)
+                || PAGE_SYSTEM_DIAGNOSTICS.equals(page)
+                || PAGE_SYSTEM_PRIVACY.equals(page)
+                || PAGE_SYSTEM_ABOUT.equals(page)
+                || PAGE_SYSTEM_RESET.equals(page)) {
+            buildSystemDetail(root, page);
         } else if (PAGE_ACCESSIBILITY.equals(page)) {
             buildAccessibility(root);
+        } else if (PAGE_ACCESSIBILITY_LEGIBILITY.equals(page)
+                || PAGE_ACCESSIBILITY_MOTION.equals(page)) {
+            buildAccessibilityDetail(root, page);
         } else if (PAGE_SEARCH.equals(page)) {
             buildSearch(root);
         } else {
@@ -755,7 +882,12 @@ public final class SoulKeysSettingsActivity extends Activity {
             buildHome(root);
         }
 
-        settingsPageCache.install(page, root, restoreScrollY);
+        if (appearanceEditorPage) {
+            directAppearancePages.show(page, root, restoreScrollY);
+        } else {
+            settingsPageContainer.setVisibility(View.VISIBLE);
+            settingsPageCache.install(page, root, restoreScrollY);
+        }
     }
 
     @Override protected void onCreate(Bundle state) {

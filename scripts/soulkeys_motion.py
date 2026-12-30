@@ -82,6 +82,7 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         "import android.view.animation.AccelerateDecelerateInterpolator;\n"
         "import android.view.animation.BounceInterpolator;\n"
         "import android.view.animation.DecelerateInterpolator;\n"
+        "import android.view.animation.LinearInterpolator;\n"
         "import android.view.animation.OvershootInterpolator;\n"
     )
     source = replace_once(source, import_anchor, import_anchor + imports,
@@ -106,6 +107,21 @@ def prepare_keyboard_view(java_dir: Path) -> None:
     private final HashMap<Key, ValueAnimator> mSoulPressAnimators =
             new HashMap<Key, ValueAnimator>();
     private String mSoulPreviewLabel;
+    private final SharedPreferences mSoulAppearancePreferences =
+            PreferenceManager.getDefaultSharedPreferences(getContext());
+    private final SharedPreferences.OnSharedPreferenceChangeListener
+            mSoulAppearancePreferenceListener = (preferences, key) -> {
+        if (key == null || key.startsWith("soulkeys_key_")
+                || key.startsWith("soulkeys_hint_")
+                || key.startsWith("soulkeys_press_")
+                || "soulkeys_theme".equals(key)
+                || "soulkeys_function_key_tint".equals(key)
+                || "soulkeys_reduce_motion".equals(key)) {
+            post(() -> {
+                if (isAttachedToWindow()) invalidateAllKeys();
+            });
+        }
+    };
 """
     source = replace_once(source, field_anchor, fields, "keyboard view motion fields")
 
@@ -209,13 +225,29 @@ def prepare_keyboard_view(java_dir: Path) -> None:
                     break;""",
                           "preview animation dismissal cleanup")
 
+    attach_anchor = """    @Override
+    public void onDetachedFromWindow() {"""
+    attach_hook = """    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mSoulAppearancePreferences.registerOnSharedPreferenceChangeListener(
+                mSoulAppearancePreferenceListener);
+        invalidateAllKeys();
+    }
+
+"""
+    source = replace_once(source, attach_anchor, attach_hook + attach_anchor,
+                          "appearance preference listener attach hook")
+
     detach_anchor = """    public void onDetachedFromWindow() {
         super.onDetachedFromWindow();"""
     source = replace_once(source, detach_anchor,
                           """    public void onDetachedFromWindow() {
+        mSoulAppearancePreferences.unregisterOnSharedPreferenceChangeListener(
+                mSoulAppearancePreferenceListener);
         cancelSoulMotionAnimations();
         super.onDetachedFromWindow();""",
-                          "view detach animation cleanup")
+                          "view detach animation and preference-listener cleanup")
 
     preview_anchor = """        //Log.i(TAG, "showKey() for " + this);"""
     source = replace_once(source, preview_anchor,
@@ -241,11 +273,23 @@ def prepare_keyboard_view(java_dir: Path) -> None:
         }
         SharedPreferences previewPrefs =
                 PreferenceManager.getDefaultSharedPreferences(getContext());
-        long elapsed = android.os.SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt;
-        long maximumVisible = Math.max(200L, Math.min(2000L,
-                previewPrefs.getInt("soulkeys_preview_max_duration", 900)));
-        if (!previewPrefs.getBoolean("soulkeys_preview_hold_visible", true)) {
-            mHandler.scheduleMaximumPreviewDismiss(Math.max(0L, maximumVisible - elapsed));
+        long elapsed = Math.max(0L,
+                android.os.SystemClock.uptimeMillis() - mSoulKeysPreviewShownAt);
+        if (!SoulKeysPreviewSettings.bool(
+                previewPrefs, "soulkeys_preview_hold_visible")) {
+            long maximumRemaining = Math.max(0L,
+                    SoulKeysPreviewSettings.integer(
+                            previewPrefs, "soulkeys_preview_max_duration") - elapsed);
+            String exitStyle = SoulKeysPreviewSettings.string(
+                    previewPrefs, "soulkeys_preview_exit_animation");
+            long exitDuration = "off".equals(exitStyle)
+                    || SoulKeysPreferences.getBoolean(
+                            previewPrefs, "soulkeys_reduce_motion", false)
+                    ? 0L : soulMotionDuration("soulkeys_popup_speed",
+                            SoulKeysPreviewSettings.integer(
+                                    previewPrefs, "soulkeys_preview_exit_duration"));
+            mHandler.scheduleMaximumPreviewDismiss(
+                    SoulKeysPopupTiming.dismissStartDelay(maximumRemaining, exitDuration));
         }
     }""",
                           "preview content handoff animation")

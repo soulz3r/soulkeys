@@ -120,4 +120,25 @@ public final class SoulKeysTheme {
     public static int hint(String id, int fallback) { return isValid(id) ? palette(id)[4] : fallback; }
     public static int accent(String id) { return palette(id)[5]; }
     public static int cursor(String id, int fallback) { return isValid(id) ? palette(id)[6] : fallback; }
+
+    /** Linearly interpolates all ARGB channels between two colors. */
+    public static int blend(int from, int to, float amount) {
+        float p = Float.isNaN(amount) || Float.isInfinite(amount)
+                ? 0.0f : Math.max(0.0f, Math.min(1.0f, amount));
+        int alpha = Math.round(((from >>> 24) & 0xff)
+                + (((to >>> 24) & 0xff) - ((from >>> 24) & 0xff)) * p);
+        int red = Math.round(((from >>> 16) & 0xff)
+                + (((to >>> 16) & 0xff) - ((from >>> 16) & 0xff)) * p);
+        int green = Math.round(((from >>> 8) & 0xff)
+                + (((to >>> 8) & 0xff) - ((from >>> 8) & 0xff)) * p);
+        int blue = Math.round((from & 0xff) + ((to & 0xff) - (from & 0xff)) * p);
+        return (alpha << 24) | (red << 16) | (green << 8) | blue;
+    }
+
+    /** Multiplies a color's own ARGB alpha by an independent 0..100 opacity control. */
+    public static int withOpacity(int color, int opacityPercent) {
+        int percent = Math.max(0, Math.min(100, opacityPercent));
+        int alpha = ((color >>> 24) & 0xff) * percent / 100;
+        return (color & 0x00ffffff) | (alpha << 24);
+    }
 }

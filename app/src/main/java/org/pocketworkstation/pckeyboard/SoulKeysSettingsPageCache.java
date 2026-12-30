@@ -2,6 +2,7 @@ package org.pocketworkstation.pckeyboard;
 
 import android.content.SharedPreferences;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 
@@ -18,17 +19,20 @@ final class SoulKeysSettingsPageCache {
         final SoulKeysMotionDemoView motionPreview;
         final SoulKeysControlDeckView homeSignalView;
         final SoulKeysThemePreviewView themePreviewView;
+        final View pinnedPreview;
 
         Entry(String page, View root, long preferenceRevision,
                 SoulKeysMotionDemoView motionPreview,
                 SoulKeysControlDeckView homeSignalView,
-                SoulKeysThemePreviewView themePreviewView) {
+                SoulKeysThemePreviewView themePreviewView,
+                View pinnedPreview) {
             this.page = page;
             this.root = root;
             this.preferenceRevision = preferenceRevision;
             this.motionPreview = motionPreview;
             this.homeSignalView = homeSignalView;
             this.themePreviewView = themePreviewView;
+            this.pinnedPreview = pinnedPreview;
         }
     }
 
@@ -68,6 +72,7 @@ final class SoulKeysSettingsPageCache {
             host.homeSignalView = null;
         }
         host.themePreviewView = null;
+        host.showPinnedPagePreview(null);
     }
 
     boolean activate(String page, int restoreScrollY) {
@@ -94,7 +99,8 @@ final class SoulKeysSettingsPageCache {
 
     void install(String page, View root, int restoreScrollY) {
         Entry entry = new Entry(page, root, settingsPreferenceRevision,
-                host.motionPreview, host.homeSignalView, host.themePreviewView);
+                host.motionPreview, host.homeSignalView, host.themePreviewView,
+                host.takePendingPagePreview());
         Entry replaced = pages.put(page, entry);
         if (replaced != null && replaced.root != root) {
             removeRoot(replaced.root);
@@ -107,6 +113,7 @@ final class SoulKeysSettingsPageCache {
 
     private void updateBackgrounds() {
         host.settingsToolbar.setBackgroundColor(host.pageBackground());
+        host.settingsPreviewContainer.setBackgroundColor(host.pageBackground());
         host.settingsScrollView.setBackgroundColor(host.pageBackground());
         host.settingsPageContainer.setBackgroundColor(host.pageBackground());
         host.settingsRoot.setBackgroundColor(host.pageBackground());
@@ -122,15 +129,23 @@ final class SoulKeysSettingsPageCache {
         }
 
         View pageRoot = entry.root;
-        if (pageRoot.getParent() == null) {
+        if (pageRoot.getParent() != host.settingsPageContainer) {
+            if (pageRoot.getParent() instanceof ViewGroup) {
+                ((ViewGroup) pageRoot.getParent()).removeView(pageRoot);
+            }
             host.settingsPageContainer.addView(pageRoot, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         }
+        host.settingsScrollView.setVisibility(View.VISIBLE);
+        host.settingsPageContainer.setVisibility(View.VISIBLE);
         pageRoot.setAlpha(1.0f);
         pageRoot.setTranslationY(0.0f);
         pageRoot.setVisibility(View.VISIBLE);
         host.settingsPageContainer.bringChildToFront(pageRoot);
+        host.showPinnedPagePreview(entry.pinnedPreview);
+        host.settingsPageContainer.requestLayout();
+        host.settingsScrollView.requestLayout();
 
         host.settingsScrollView.scrollTo(0, Math.max(0, restoreScrollY));
         host.settingsRoot.requestApplyInsets();

@@ -14,14 +14,28 @@ import java.util.Set;
 public final class SoulKeysSettingsBackup {
     private static final Set<String> STRING_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_keyboard_layout", "soulkeys_editor_engine", "soulkeys_editor_mode",
-            "soulkeys_mode_line_layout", "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
+            SoulKeysModeLineConfig.ORDER_KEY, SoulKeysModeLineConfig.VISIBILITY_KEY,
+            SoulKeysModeLineConfig.LEFT_KEY, SoulKeysModeLineConfig.CENTER_KEY,
+            SoulKeysModeLineConfig.RIGHT_KEY, SoulKeysModeLineConfig.PROFILE_MAP_KEY, SoulKeysModeLinePresets.PRESET_KEY,
+            SoulKeysModeLinePresets.ANIMATION_KEY, SoulKeysModeLinePresets.STYLE_KEY,
+            SoulKeysModeLinePresets.PALETTE_KEY, SoulKeysModeLinePresets.SHAPE_KEY,
+            SoulKeysModeLinePresets.TYPEFACE_KEY, SoulKeysModeLinePresets.SURFACE_KEY,
+            SoulKeysModeLineActions.STORAGE_KEY,
+            "soulkeys_mode_line_accent", SoulKeysModeLinePresets.CUSTOM_TEXT_KEY,
+            SoulKeysModeLinePresets.BORDER_SCOPE_KEY,
+            SoulKeysModeLinePresets.BORDER_COLOR_KEY,
+            SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY,
+            SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY,
+            "settings_height_portrait", "settings_height_landscape", "soulkeys_theme",
             "soulkeys_shift_animation", "soulkeys_fn_animation", "soulkeys_press_animation",
             "soulkeys_popup_animation", "soulkeys_key_font", "soulkeys_sound_pack", "soulkeys_saved_profiles",
             "soulkeys_text_snippets", "soulkeys_text_macros", "soulkeys_clipboard_shelf",
             "soulkeys_active_profile", "soulkeys_pinned_pages",
             "soulkeys_preview_font", "soulkeys_preview_weight", "soulkeys_preview_text_color",
             "soulkeys_preview_custom_text_color", "soulkeys_preview_background",
-            "soulkeys_preview_background_color", "soulkeys_preview_shape",
+            "soulkeys_preview_background_color", "soulkeys_preview_background_custom_color",
+            "soulkeys_preview_border_color", "soulkeys_preview_border_custom_color",
+            "soulkeys_preview_shape",
             "soulkeys_preview_position", "soulkeys_preview_entry_animation",
             "soulkeys_preview_exit_animation", "soulkeys_preview_easing",
             "soulkeys_preview_entry_direction", "soulkeys_preview_exit_direction",
@@ -31,6 +45,8 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_key_label_alignment", "soulkeys_key_label_custom_color",
             "soulkeys_hint_weight", "soulkeys_hint_color", "soulkeys_hint_alignment",
             "soulkeys_hint_custom_color",
+            SoulKeysKeyStyleOverrides.CLASS_STYLES_KEY,
+            SoulKeysKeyStyleOverrides.KEY_OVERRIDES_KEY,
             SoulKeysKeymapStore.PREFERENCES_KEY, SoulKeysKeymapStore.PROFILE_MAP_KEY));
     private static final Set<String> INTEGER_KEYS = new HashSet<String>(Arrays.asList(
             "soulkeys_key_radius", "soulkeys_key_gap", "soulkeys_key_label_scale",
@@ -46,18 +62,32 @@ public final class SoulKeysSettingsBackup {
             "soulkeys_preview_offset_x", "soulkeys_preview_offset_y",
             "soulkeys_preview_max_duration", "soulkeys_preview_hide_delay",
             "soulkeys_preview_entry_duration", "soulkeys_preview_exit_duration",
+            SoulKeysModeLineConfig.DENSITY_KEY, SoulKeysModeLineConfig.ALIGNMENT_KEY,
+            SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
+            SoulKeysModeLinePresets.WIDTH_KEY, SoulKeysModeLinePresets.HEIGHT_KEY,
+            SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
+            SoulKeysModeLinePresets.GAP_KEY, SoulKeysModeLinePresets.RADIUS_KEY,
+            SoulKeysModeLinePresets.OPACITY_KEY, SoulKeysModeLinePresets.TEXT_SCALE_KEY,
+            SoulKeysModeLinePresets.BORDER_KEY,
+            SoulKeysModeLinePresets.BORDER_OPACITY_KEY, SoulKeysModeLinePresets.BORDER_INSET_KEY,
+            SoulKeysModeLinePresets.BORDER_RADIUS_KEY,
+            SoulKeysModeLinePresets.RIGHT_GAP_KEY, SoulKeysModeLinePresets.RIGHT_INSET_KEY,
+            SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY,
+            SoulKeysModeLinePresets.ANIMATION_SPEED_KEY,
             "soulkeys_preview_movement_intensity", "soulkeys_preview_scale_intensity",
             "soulkeys_preview_shadow", "soulkeys_hint_scale", "soulkeys_hint_opacity",
             "soulkeys_hint_offset_x", "soulkeys_hint_offset_y",
-            "soulkeys_key_shadow", "soulkeys_key_label_opacity",
+            "soulkeys_key_shadow", "soulkeys_key_fill_opacity", "soulkeys_key_label_opacity",
             "soulkeys_key_label_offset_y", "soulkeys_repeat_start_delay",
             "soulkeys_repeat_interval"));
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
             "sound_on", "vibrate_on", "soulkeys_preview_enabled", "soulkeys_reduce_motion",
             "soulkeys_preview_special_keys", "soulkeys_preview_hold_visible",
+            "soulkeys_key_labels_visible", "soulkeys_hint_visible",
             "soulkeys_sound_characters", "soulkeys_sound_space",
             "soulkeys_sound_delete", "soulkeys_sound_enter",
-            "soulkeys_sound_modifiers", "soulkeys_sound_function"));
+            "soulkeys_sound_modifiers", "soulkeys_sound_function",
+            SoulKeysModeLinePresets.RIGHT_DIVIDER_KEY));
 
     private SoulKeysSettingsBackup() {
     }
@@ -77,6 +107,14 @@ public final class SoulKeysSettingsBackup {
         for (String key : BOOLEAN_KEYS) {
             Object value = all.get(key);
             if (value instanceof Boolean) values.put(key, value);
+        }
+        for (Map.Entry<String, ?> entry : all.entrySet()) {
+            if (isModeLineComponentPreference(entry.getKey())) {
+                Object value = entry.getValue();
+                if (value instanceof String || value instanceof Integer) {
+                    values.put(entry.getKey(), value);
+                }
+            }
         }
         root.put("format", "soulkeys-settings");
         root.put("version", 1);
@@ -115,17 +153,38 @@ public final class SoulKeysSettingsBackup {
             }
         }
 
+        java.util.Iterator<String> dynamicKeys = values.keys();
+        while (dynamicKeys.hasNext()) {
+            String key = dynamicKeys.next();
+            if (!isModeLineComponentPreference(key) || values.isNull(key)) continue;
+            Object value = values.opt(key);
+            if (isModeLineComponentIntegerPreference(key)) {
+                if (!(value instanceof Number)
+                        || !SoulKeysBackupIntegerValidator.isValid((Number) value)) {
+                    throw new JSONException("Invalid mode-line component setting: " + key);
+                }
+            } else if (!(value instanceof String)) {
+                throw new JSONException("Invalid mode-line component setting: " + key);
+            }
+        }
+
         SharedPreferences.Editor editor = preferences.edit();
         // Restore is a snapshot operation: values absent from an older backup
         // return to defaults instead of leaking settings from the current device.
         for (String key : STRING_KEYS) editor.remove(key);
         for (String key : INTEGER_KEYS) editor.remove(key);
         for (String key : BOOLEAN_KEYS) editor.remove(key);
+        for (String key : preferences.getAll().keySet()) {
+            if (isModeLineComponentPreference(key)) editor.remove(key);
+        }
         int imported = 0;
         for (String key : STRING_KEYS) {
             if (values.has(key) && !values.isNull(key)) {
                 String value = values.optString(key, null);
                 if (value != null) {
+                    if (SoulKeysModeLineActions.STORAGE_KEY.equals(key)) {
+                        value = SoulKeysModeLineActions.normalizeStorage(value);
+                    }
                     editor.putString(key, value);
                     imported++;
                 }
@@ -147,6 +206,28 @@ public final class SoulKeysSettingsBackup {
                             || "soulkeys_press_speed".equals(key)
                             || "soulkeys_popup_speed".equals(key)
                             || "soulkeys_press_intensity".equals(key)) number = clamp(number, 50, 150);
+                    else if (SoulKeysModeLineConfig.DENSITY_KEY.equals(key)
+                            || SoulKeysModeLineConfig.ALIGNMENT_KEY.equals(key)) number = clamp(number, 0, 2);
+                    else if (SoulKeysModeLineConfig.CONFIG_VERSION_KEY.equals(key)) {
+                        number = clamp(number, 0, SoulKeysModeLineConfig.CONFIG_VERSION);
+                    }
+                    else if (SoulKeysModeLinePresets.WIDTH_KEY.equals(key)) number = clamp(number, 60, 100);
+                    else if (SoulKeysModeLinePresets.HEIGHT_KEY.equals(key)) number = clamp(number, 16, 42);
+                    else if (SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY.equals(key)) {
+                        number = clamp(number, 100, 180);
+                    }
+                    else if (SoulKeysModeLinePresets.GAP_KEY.equals(key)) number = clamp(number, 0, 14);
+                    else if (SoulKeysModeLinePresets.RADIUS_KEY.equals(key)) number = clamp(number, 0, 16);
+                    else if (SoulKeysModeLinePresets.OPACITY_KEY.equals(key)) number = clamp(number, 20, 100);
+                    else if (SoulKeysModeLinePresets.TEXT_SCALE_KEY.equals(key)) number = clamp(number, 75, 140);
+                    else if (SoulKeysModeLinePresets.BORDER_KEY.equals(key)) number = clamp(number, 0, 3);
+                    else if (SoulKeysModeLinePresets.BORDER_OPACITY_KEY.equals(key)) number = clamp(number, 10, 100);
+                    else if (SoulKeysModeLinePresets.BORDER_INSET_KEY.equals(key)) number = clamp(number, 0, 8);
+                    else if (SoulKeysModeLinePresets.BORDER_RADIUS_KEY.equals(key)) number = clamp(number, 0, 16);
+                    else if (SoulKeysModeLinePresets.RIGHT_GAP_KEY.equals(key)) number = clamp(number, 0, 14);
+                    else if (SoulKeysModeLinePresets.RIGHT_INSET_KEY.equals(key)) number = clamp(number, 0, 24);
+                    else if (SoulKeysModeLinePresets.RIGHT_GLOBE_SCALE_KEY.equals(key)) number = clamp(number, 70, 140);
+                    else if (SoulKeysModeLinePresets.ANIMATION_SPEED_KEY.equals(key)) number = clamp(number, 50, 150);
                     else if ("soulkeys_sound_volume".equals(key)) number = clamp(number, 0, 100);
                     else if ("soulkeys_haptic_strength".equals(key)) number = clamp(number, 10, 100);
                     else if ("soulkeys_haptic_duration".equals(key)) number = clamp(number, 8, 50);
@@ -185,12 +266,45 @@ public final class SoulKeysSettingsBackup {
                 }
             }
         }
+        java.util.Iterator<String> importedDynamicKeys = values.keys();
+        while (importedDynamicKeys.hasNext()) {
+            String key = importedDynamicKeys.next();
+            if (!isModeLineComponentPreference(key) || values.isNull(key)) continue;
+            Object value = values.opt(key);
+            if (value instanceof Number) {
+                int number = ((Number) value).intValue();
+                if (key.endsWith("_scale")) number = clamp(number, 75, 140);
+                else if (key.endsWith("_padding")) number = clamp(number, 0, 12);
+                editor.putInt(key, number);
+                imported++;
+            } else if (value instanceof String) {
+                editor.putString(key, (String) value);
+                imported++;
+            }
+        }
         editor.apply();
         SoulKeysPreviewSettings.sanitizePreferences(preferences);
         SoulKeysKeyboardSettings.sanitizePreferences(preferences);
         SoulKeysKeymapStore.sanitizePreferences(preferences);
         SoulKeysPreferences.migrate(preferences);
         return imported;
+    }
+
+    private static boolean isModeLineComponentPreference(String key) {
+        if (key == null) return false;
+        for (SoulKeysModeLine.ComponentId component : SoulKeysModeLine.ComponentId.values()) {
+            String prefix = SoulKeysModeLinePresets.componentKey(component, "");
+            if (!key.startsWith(prefix)) continue;
+            String setting = key.substring(prefix.length());
+            return "label".equals(setting) || "scale".equals(setting)
+                    || "padding".equals(setting) || "color".equals(setting)
+                    || "weight".equals(setting);
+        }
+        return false;
+    }
+
+    private static boolean isModeLineComponentIntegerPreference(String key) {
+        return key != null && (key.endsWith("_scale") || key.endsWith("_padding"));
     }
 
     private static int clamp(int value, int min, int max) {

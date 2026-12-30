@@ -348,21 +348,32 @@ final class SoulKeysGuidePageExamples {
     }
 
     String guideLessonTip(boolean emacs, String command) {
+        if (!emacs) {
+            if ("unix-word-rubout".equals(command)) {
+                return "Readline C-w removes text backward to the previous whitespace boundary. "
+                        + "The cursor can be anywhere in the word.";
+            }
+            if ("backward-kill-line".equals(command)) {
+                return "Readline C-u removes text from the beginning of the current line to point.";
+            }
+            if ("isearch-forward".equals(command) || "isearch-backward".equals(command)) {
+                return "Search needs the host editor to expose the complete text. It is unavailable "
+                        + "in protected fields and terminal-owned command buffers.";
+            }
+            if ("undo".equals(command) || "redo".equals(command)) {
+                return "Undo and redo depend on explicit support from the Android editor. "
+                        + "An unsupported operation is reported instead of being treated as successful.";
+            }
+            return "Try the shortcut in the practice field below. This lesson uses the active "
+                    + "Readline binding.";
+        }
         if ("kill-region".equals(command)) {
             return "Important: Emacs C-w kills the active mark-to-point region. It does not mean "
                     + "delete the previous word. Use M-Backspace for backward word deletion.";
         }
-        if ("unix-word-rubout".equals(command)) {
-            return "Important: Readline C-w deletes backward to the previous whitespace boundary. "
-                    + "It is not the Emacs region-kill command.";
-        }
         if ("universal-argument".equals(command)) {
             return "Remember: Emacs C-u starts a numeric argument and repeated C-u multiplies it "
                     + "by four. Readline C-u instead deletes from the line start to the cursor.";
-        }
-        if ("backward-kill-line".equals(command)) {
-            return "Remember: Readline C-u removes text from the start of the current line to point. "
-                    + "Emacs C-u is a numeric argument, not a line deletion command.";
         }
         if ("rotate-yank".equals(command)) {
             return "M-y only rotates the kill ring immediately after a successful C-y yank. "
@@ -380,10 +391,7 @@ final class SoulKeysGuidePageExamples {
             return "This binding is disabled by a custom override. Remove that override in "
                     + "Emacs keybinding settings to restore the built-in shortcut.";
         }
-        return emacs
-                ? "Try the shortcut in the practice field below. The lesson uses the effective "
-                        + "binding from your current Emacs keymap."
-                : "Try the shortcut in the practice field below. This lesson uses the built-in "
-                        + "Readline binding and compares it with the closest Emacs behavior.";
+        return "Try the shortcut in the practice field below. The lesson uses the effective "
+                + "binding from your current Emacs keymap.";
     }
 }
