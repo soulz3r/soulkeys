@@ -122,9 +122,12 @@ if ("connection.performPrivateCommand(" not in practice
 
 pipeline = (base / "scripts/prepare_source/editor_mode_pipeline.py").read_text(
     encoding="utf-8")
-if ("releasedInputView = mKeyboardSwitcher == null" not in pipeline
-        or "releasedKeyboard instanceof LatinKeyboard" not in pipeline
-        or "((LatinKeyboard) mKeyboardSwitcher.getInputView().getKeyboard())" in pipeline):
+if 'soft_release_new = """' not in pipeline:
+    sys.exit("Key release must define a replacement callback.")
+release_block = pipeline.split('soft_release_new = """', 1)[1].split('"""', 1)[0]
+if ("releasedInputView = mKeyboardSwitcher == null" not in release_block
+        or "releasedKeyboard instanceof LatinKeyboard" not in release_block
+        or "mKeyboardSwitcher.getInputView().getKeyboard()" in release_block):
     sys.exit("Key release must tolerate a detached or replaced keyboard view.")
 
 navigation = (template_root / "27_move_soul_keys_cursor.javafrag").read_text(
