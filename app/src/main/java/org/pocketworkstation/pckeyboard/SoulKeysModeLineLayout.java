@@ -138,14 +138,15 @@ public final class SoulKeysModeLineLayout {
                     preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(
                     preferredWidth(right.ids, density, rightGap), sideLimit);
-            allocate(left, leftBudget, density, gap);
-            allocate(right, rightBudget, density, rightGap);
-
-            // Left and Right retain natural widths. The Center owns the exact
-            // remaining lane, so suggestion buttons grow instead of leaving
-            // unused space beside the pinned language control.
+            // Keep equal side lanes so Center remains geometrically centered.
+            // The wider side determines both lanes; shorter controls stretch
+            // into the matching lane instead of leaving a dead gap.
+            int sideLaneBudget = Math.max(leftBudget, rightBudget);
+            allocate(left, sideLaneBudget, density, gap);
+            allocate(right, sideLaneBudget, density, rightGap);
+            int actualSideMaximum = Math.max(left.width, right.width);
             int centerLaneWidth = Math.max(0,
-                    rowWidth - rightInset - left.width - right.width - 2 * gap);
+                    rowWidth - rightInset - 2 * (actualSideMaximum + gap));
             trimCenterToBudget(center, centerLaneWidth, density, gap);
             int centerAllocatedWidth = containsSuggestions(center)
                     ? centerLaneWidth
@@ -160,15 +161,14 @@ public final class SoulKeysModeLineLayout {
         int startX = (viewportWidthPx - rowWidth) / 2;
         ArrayList<Entry> entries = new ArrayList<Entry>();
         append(entries, left, startX, gap);
-        int centerLaneStart = startX + left.width + gap;
-        int centerLaneWidth = Math.max(0,
-                rowWidth - rightInset - left.width - right.width - 2 * gap);
-        int centerX = centerLaneStart;
-        if (!center.ids.isEmpty() && center.width < centerLaneWidth) {
-            if (config.alignment() == SoulKeysModeLineConfig.ALIGN_CENTER) {
-                centerX += (centerLaneWidth - center.width) / 2;
+        int centerX = startX + (rowWidth - rightInset - center.width) / 2;
+        if (!center.ids.isEmpty()) {
+            int sideInset = Math.max(left.width, right.width);
+            if (sideInset > 0) sideInset += gap;
+            if (config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT) {
+                centerX = startX + sideInset;
             } else if (config.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT) {
-                centerX += centerLaneWidth - center.width;
+                centerX = startX + rowWidth - rightInset - sideInset - center.width;
             }
         }
         append(entries, center, centerX, gap);
