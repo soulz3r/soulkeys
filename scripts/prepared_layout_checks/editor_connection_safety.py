@@ -70,16 +70,36 @@ for marker in (
 
 profiles = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(
     encoding="utf-8")
+profile_migration = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineProfileMigration.java"
+).read_text(encoding="utf-8")
+profile_migration_tests = (
+    base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
+).read_text(encoding="utf-8")
 for marker in (
-    'RIGHT_POSITION_FORMAT_KEY, "line-column"',
-    'RIGHT_LANGUAGE_STYLE_KEY, "globe-code"',
-    'rightPositionFormat = value == null ? "line-column"',
-    'rightLanguageStyle = value == null ? "globe-code"',
-    'value.put("rightPositionFormat", rightPositionFormat)',
-    'value.put("rightLanguageStyle", "globe-code")',
+    "SoulKeysModeLineProfileMigration.migrate(",
+    "migration.rightPositionFormat",
+    "migration.rightLanguageStyle",
+    "migration.sectionVersion",
 ):
     if marker not in profiles:
-        sys.exit("Saved mode-line profiles must preserve classic display defaults: " + marker)
+        sys.exit("Saved mode-line profiles must use the shared profile migration helper: " + marker)
+for marker in (
+    "boolean hasPositionFormat",
+    "boolean hasLanguageStyle",
+    'storedPositionFormat : "line-column"',
+    'storedLanguageStyle : "globe-code"',
+    "storedVersion < currentVersion",
+):
+    if marker not in profile_migration:
+        sys.exit("Pure profile migration is missing its compatibility contract: " + marker)
+for marker in (
+    "legacy profile migration preserves explicit cursor and language choices",
+    "legacy profile migration fills missing 0.8.9 mode-line defaults",
+    "current profile schema does not rewrite saved user options",
+):
+    if marker not in profile_migration_tests:
+        sys.exit("Saved mode-line profile migration lacks a regression test: " + marker)
 
 safe_templates = (
     "02_apply_soul_keys_edit.javafrag",
