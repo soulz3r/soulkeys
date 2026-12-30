@@ -136,9 +136,8 @@ if ("SharedPreferences" not in mode_line_preference_reader
 mode_line_host_test = source(
     "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
 )
-suggestion_test_markers = ("testRightPanelGeometry();", "position.gap == 8",
-        "narrow.rowWidth - 18", "one Suggestions panel containing three inner buttons",
-        "fills every pixel between fixed side regions")
+suggestion_test_markers = ("testRightPanelGeometry();", "position.gap == 8", "narrow.rowWidth - 18",
+        "one Suggestions panel containing three inner buttons", "fills every pixel between fixed side regions")
 if any(marker not in mode_line_host_test for marker in suggestion_test_markers):
     sys.exit("Host tests must cover right-panel geometry and the full-width three-button suggestion panel.")
 
