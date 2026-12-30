@@ -279,7 +279,10 @@ final class SoulKeysModeLineKeyRenderer {
         SoulKeysModeLine.Component component =
                 key.soulKeysModeLineDisplay.component(componentId);
         String value = component == null ? "" : component.value;
-        if (!labelOverride.isEmpty()) value = labelOverride;
+        if (!labelOverride.isEmpty()
+                && componentId != SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+            value = labelOverride;
+        }
         if (componentId == SoulKeysModeLine.ComponentId.POSITION
                 && labelOverride.isEmpty()) {
             value = formatPosition(value, prefs.getString(
