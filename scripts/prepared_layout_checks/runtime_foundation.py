@@ -235,3 +235,9 @@ for operation in (
     offset = editor_adapter.find(operation)
     if offset < 0 or "catch (RuntimeException ignored)" not in editor_adapter[offset:offset + 1000]:
         sys.exit("Host InputConnection failures must fail closed for: " + operation)
+suggestion_template = (
+    base / "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
+).read_text(encoding="utf-8")
+for marker in ("if (!editorAdapter.mayReadText()) return false;", "if (batchStarted)", "finally {"):
+    if marker not in suggestion_template:
+        sys.exit("Suggestion acceptance must guard privacy and close host batch edits: " + marker)
