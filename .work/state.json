@@ -12,13 +12,13 @@
   "current_task_id": "0.0.9-contextual-suggestions",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Confirm the latest source-validation workflow result for the current branch head. Resolve any remaining source/JVM/prepared-layout/build failures. Then run bash scripts/test-local.sh on the user's FreeBSD machine and complete physical-device acceptance on the Realme C71 before marking 0.0.9 complete. Do not tag, publish or merge without explicit approval.",
-  "last_checkpoint_at": "2026-12-30T08:52:17.853Z",
+  "next_action": "Run bash scripts/test-local.sh on the user's FreeBSD machine using the current 0.0.9-suggestions head, then install the exact resulting soulkeys-0.0.9.apk on the physical Android device and complete the typing, suggestion, privacy, profile/backup, orientation and TalkBack checklist. Record actual outcomes. Do not tag, publish, merge or modify main/original 0.0.9.",
+  "last_checkpoint_at": "2026-12-30T14:37:03.684Z",
   "session_continuation_required": true,
   "limitations": [
-    "Repository files cannot keep a ChatGPT session alive or autonomously restart it.",
-    "No local FreeBSD build or physical Android device acceptance has been performed from this source connection.",
-    "Physical-device acceptance must be performed by the user and reported separately.",
+    "GitHub Source/JVM and Android debug APK validation passed at commit d72fc56c3847888ccb236446251be2ac08cbec3e (run 52770752711).",
+    "No local FreeBSD bash scripts/test-local.sh build has been performed from this source connection.",
+    "No physical Android device installation or acceptance has been performed from this source connection.",
     "Do not modify main, merge branches, create or alter tags, publish releases, or raise public version above the 0.1.0 ceiling."
   ],
   "branch_version": "0.0.9",
