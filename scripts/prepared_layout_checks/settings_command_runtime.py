@@ -53,7 +53,6 @@ settings_source = (
 
 for marker in (
     "addGuideCommandReference",
-    "SoulKeysGuidePreview.forCommand(command)",
     "addGuidePrefixCard(root, true)",
     "C- means Ctrl. M- means Meta",
     "Learn the Readline movement, deletion, search and line-editing commands one step at a time.",
