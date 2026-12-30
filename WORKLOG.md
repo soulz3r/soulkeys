@@ -1,3 +1,9 @@
+## 2026-12-30 — Align prepared-source guard with appearance migration
+
+- The latest workflow passed the host-JVM suite, then found the prepared-source guard still hard-coded `CONFIG_VERSION = 4` after the appearance restoration migration advanced it to 5.
+- Updated only that guard to expect config version 5; the cursor-readout and alignment checks remain in place.
+- No runtime behavior changed in this correction. FreeBSD and physical-device acceptance remain pending.
+
 ## 2026-12-30 — Preserve current narrow-screen mode-line geometry
 
 - The first visual restoration changed component width metrics that are part of the current suggestion-strip hit-target contract. Host-JVM tests caught a globe target below 44 dp and then wider-than-contract side panels.
