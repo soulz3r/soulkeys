@@ -364,7 +364,7 @@ for marker in (
     "int effectiveBorder = underline ? 0",
     "if (underline && populated)",
     "canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill)",
-    "label.setTextSize(textSize)",
+    "label.setTextSize(textSize * (primary ? 1.06f : 1.0f))",
 ):
     if marker not in suggestion_renderer:
         sys.exit("Suggestion button shape or per-slot label fitting is incomplete: " + marker)
