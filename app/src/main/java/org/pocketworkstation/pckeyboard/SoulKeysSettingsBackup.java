@@ -280,6 +280,7 @@ public final class SoulKeysSettingsBackup {
                 else if (key.endsWith("_radius")) number = clamp(number, 0, 14);
                 else if (key.endsWith("_gap")) number = clamp(number, 0, 8);
                 else if (key.endsWith("_border")) number = clamp(number, 0, 3);
+                else if (key.endsWith("_inactiveOpacity")) number = clamp(number, 0, 100);
                 editor.putInt(key, number);
                 imported++;
             } else if (value instanceof String) {
@@ -306,7 +307,9 @@ public final class SoulKeysSettingsBackup {
                     || "weight".equals(setting) || "shape".equals(setting)
                     || "fill".equals(setting) || "radius".equals(setting)
                     || "gap".equals(setting) || "border".equals(setting)
-                    || "borderColor".equals(setting) || "fillColor".equals(setting);
+                    || "borderColor".equals(setting) || "fillColor".equals(setting)
+                    || "textColor".equals(setting) || "borderColorValue".equals(setting)
+                    || "inactiveOpacity".equals(setting);
         }
         return false;
     }
@@ -314,7 +317,7 @@ public final class SoulKeysSettingsBackup {
     private static boolean isModeLineComponentIntegerPreference(String key) {
         return key != null && (key.endsWith("_scale") || key.endsWith("_padding")
                 || key.endsWith("_radius") || key.endsWith("_gap")
-                || key.endsWith("_border"));
+                || key.endsWith("_border") || key.endsWith("_inactiveOpacity"));
     }
 
     private static int clamp(int value, int min, int max) {
