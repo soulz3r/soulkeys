@@ -47,6 +47,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
     private final SoulKeysModeLineSuggestionPresses mSoulKeysSuggestionPresses =
             new SoulKeysModeLineSuggestionPresses();
     private int mSoulKeysPressedSuggestionMask;
+    private SoulKeysModeLine.Display mSoulKeysPendingSuggestionReleaseDisplay;
+    private int mSoulKeysPendingSuggestionReleaseSlot = -1;
 
     private long mSoulKeysGlobePressStartedAtMs = 0L;
     private boolean mSoulKeysLayoutPressArmed;
