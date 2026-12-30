@@ -1,3 +1,10 @@
+## 2026-12-30 — Harden suggestion press snapshot lifecycle
+
+- Removed duplicate `displayForPointer()` and `slotForPointer()` declarations from `SoulKeysModeLineSuggestionPresses`.
+- Fixed `pointer_tracker.py`: a second assignment to `up_replacement` overwrote the earlier callback that captures the immutable suggestion display/slot before `detectAndSendKey()`. The single retained replacement captures the snapshot before dispatch and releases pointer state afterward.
+- Added a prepared-source regression guard requiring exactly one release replacement and enforcing snapshot → key dispatch → pointer release ordering.
+- Source-only edits are committed on `0.0.9-suggestions`; no FreeBSD local build or physical-device test has been performed. The previous Source/JVM validation predates these edits, so rerun the local gate before installing.
+
 ## 2026-12-30 — 0.0.9 contextual suggestions and runtime hardening verified
 
 - **Branch/version:** `0.0.9-suggestions`; source head `cd66b24db62e72efbabdec94299b963acb8e1dbc`; VERSION `0.0.9`; Android versionCode `9000`. `main` and the original `0.0.9` ref remain unchanged at `5fd2d81f2567bb8123345aa227aa77e23124bb39`.
