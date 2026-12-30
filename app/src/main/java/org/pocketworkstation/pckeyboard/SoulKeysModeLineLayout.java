@@ -116,14 +116,16 @@ public final class SoulKeysModeLineLayout {
         int centerBudgetForAnchors = Math.max(0,
                 rowWidth - rightInset
                         - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
-        trimToBudget(center, centerBudgetForAnchors, density, gap, false);
+        trimCenterToBudget(center, centerBudgetForAnchors, density, gap);
 
         if (center.ids.isEmpty()) {
             fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
         } else {
             int centerMinimum = minimumWidth(center.ids, density, gap);
+            int centerTarget = containsSuggestions(center)
+                    ? preferredWidth(center.ids, density, gap) : centerMinimum;
             int sideLimit = Math.max(0,
-                    (rowWidth - rightInset - centerMinimum - 2 * gap) / 2);
+                    (rowWidth - rightInset - centerTarget - 2 * gap) / 2);
             int leftBudget = Math.min(preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(
                     preferredWidth(right.ids, density, rightGap), sideLimit);
@@ -132,7 +134,7 @@ public final class SoulKeysModeLineLayout {
             int actualSideMaximum = Math.max(left.width, right.width);
             int actualCenterBudget = Math.max(0,
                     rowWidth - rightInset - 2 * (actualSideMaximum + gap));
-            trimToBudget(center, actualCenterBudget, density, gap, false);
+            trimCenterToBudget(center, actualCenterBudget, density, gap);
             allocate(center, actualCenterBudget, density, gap);
             if (center.ids.isEmpty()) {
                 fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
@@ -216,16 +218,27 @@ public final class SoulKeysModeLineLayout {
         allocate(right, rightBudget, density, rightGap);
     }
 
-    private static void trimToBudget(Section section, int budget,
-            float density, int gap, boolean preserveLanguage) {
+    private static boolean containsSuggestions(Section section) {
+        return section != null
+                && section.ids.contains(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+    }
+
+    /** Keeps the three-button strip ahead of optional center labels under width pressure. */
+    private static void trimCenterToBudget(
+            Section section, int budget, float density, int gap) {
         while (!section.ids.isEmpty()
                 && minimumWidth(section.ids, density, gap) > budget) {
-            int remove = section.ids.size() - 1;
-            if (preserveLanguage
-                    && section.ids.get(remove) == SoulKeysModeLine.ComponentId.LANGUAGE) {
-                remove--;
+            int remove = -1;
+            for (int i = section.ids.size() - 1; i >= 0; i--) {
+                if (section.ids.get(i) != SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+                    remove = i;
+                    break;
+                }
             }
-            if (remove < 0) break;
+            if (remove < 0) {
+                section.ids.remove(SoulKeysModeLine.ComponentId.SUGGESTIONS);
+                break;
+            }
             section.ids.remove(remove);
         }
     }
@@ -308,8 +321,8 @@ public final class SoulKeysModeLineLayout {
         case SELECTION:
         case SEARCH:
         case PREFIX: return 40;
-        case SUGGESTIONS:
         case POSITION: return 52;
+        case SUGGESTIONS: return 72;
         default: return 40;
         }
     }
@@ -322,8 +335,8 @@ public final class SoulKeysModeLineLayout {
         case MODE: return 54;
         case STATUS: return 68;
         case ENGINE:
-        case SUGGESTIONS:
         case CUSTOM: return 72;
+        case SUGGESTIONS: return 144;
         case LAYOUT:
         case DETAIL:
         case POSITION: return 66;
