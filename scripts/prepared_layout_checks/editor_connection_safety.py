@@ -197,6 +197,23 @@ for fragment_path in sorted(template_root.glob("*.javafrag")):
     sys.exit(fragment_path.name + " bypasses the guarded editor adapter: "
              + ", ".join(calls))
 
+suggestion_presentation = (
+    base / "scripts/prepare_source/suggestion_presentation.py"
+).read_text(encoding="utf-8")
+for marker in (
+    "private boolean pickSuggestion(CharSequence suggestion, boolean correcting)",
+    "if (ic == null || !editorAdapter.mayReadText()) return false;",
+    "if (!editorAdapter.commitText(suggestion, 1)) return false;",
+    "return true;",
+):
+    if marker not in suggestion_presentation:
+        sys.exit("Upstream suggestion acceptance must require a successful guarded commit: " + marker)
+pick_start = suggestion_presentation.find("private boolean pickSuggestion(")
+pick_block = suggestion_presentation[pick_start:]
+if not (pick_block.find("if (!editorAdapter.commitText(suggestion, 1)) return false;")
+        < pick_block.find("mPredicting = false;")):
+    sys.exit("Suggestion state must not advance before the editor confirms the commit.")
+
 suggestions = (template_root / "30_is_soul_keys_language_control_hit.javafrag").read_text(
     encoding="utf-8")
 suggestion_context = (
@@ -250,8 +267,9 @@ if (next_words_offset < 0
     sys.exit("Dictionary next-word failures must not escape a typing callback.")
 if ("A dictionary learning failure must not undo accepted text." not in suggestions
         or "if (connection == null || !editorAdapter.mayReadText()) return false;" not in suggestions
-        or "private boolean acceptSoulKeysNextWordSuggestion(" not in suggestions):
-    sys.exit("Next-word acceptance must honor privacy and isolate optional learning failures.")
+        or "private boolean acceptSoulKeysNextWordSuggestion(" not in suggestions
+        or "if (!pickSuggestion(suggestion, correcting)) return false;" not in suggestions):
+    sys.exit("Next-word acceptance must honor privacy and require a successful editor commit.")
 accept_offset = suggestions.find("private boolean acceptSoulKeysNextWordSuggestion(")
 accept_block = suggestions[accept_offset:suggestions.find(
     "private int getSoulKeysModeLineSuggestionIndex(", accept_offset)]
