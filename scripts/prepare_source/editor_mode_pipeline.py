@@ -457,8 +457,8 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 }
             } else if (modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
                 int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
-                if (suggestionIndex >= 0) {
-                    executeSoulKeysModeLineSuggestion(suggestionIndex);
+                if (suggestionIndex >= 0
+                        && executeSoulKeysModeLineSuggestion(suggestionIndex)) {
                     animateSoulKeysSuggestionAcceptance(suggestionIndex);
                 }
             } else {
