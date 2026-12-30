@@ -329,3 +329,68 @@ if "static String cursorPosition(" not in mode_line_api:
     sys.exit("SoulKeysModeLine must own the cursor-position formatter.")
 if "static String availableBindings(" not in keymap_api:
     sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
+
+
+suggestion_slots = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionSlots.java"
+)
+suggestion_renderer = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionRenderer.java"
+)
+suggestion_template = source(
+    "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
+)
+for marker in (
+    "SLOT_COUNT = 3",
+    "public static String encode(String[] values)",
+    "public static int hitIndex(",
+    "public static boolean isPopulated(",
+):
+    if marker not in suggestion_slots:
+        sys.exit("Three-slot suggestion model is missing: " + marker)
+for marker in (
+    "SoulKeysModeLineSuggestionSlots.decode(encoded)",
+    'componentKey(component, "shape")',
+    'componentKey(component, "fill")',
+    'componentKey(component, "gap")',
+    'componentKey(component, "radius")',
+    'componentKey(component, "border")',
+    'componentKey(component, "borderColor")',
+    'componentKey(component, "fillColor")',
+    "for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++)",
+):
+    if marker not in suggestion_renderer:
+        sys.exit("Shared suggestion-button renderer is missing: " + marker)
+for marker in (
+    "soulKeysModeLineCommandSuggestions()",
+    "mSoulKeysWordSuggestionSlots",
+    "mSoulKeysWordSuggestionIsNextWord",
+    "getNextWordSuggestions(previousWord",
+    "getSoulKeysModeLineSuggestionIndex(int x)",
+    "SoulKeysModeLineSuggestionSlots.hitIndex(x, left, width, gap)",
+    "pickSuggestionManually(index, suggestions[index])",
+    "pickSuggestionManually(1, suggestions[index])",
+    "mSoulKeysNextWordContext.contentEquals(previousWord)",
+):
+    if marker not in suggestion_template:
+        sys.exit("Source-aware suggestion selection is missing: " + marker)
+for marker in (
+    "getNextWordSuggestions(",
+    "mUserBigramDictionary.getBigrams(empty, normalizedPreviousWord",
+    "mMainDict.getBigrams(prefix, normalizedPreviousWord",
+    "updateSoulKeysModeLineWordSuggestions(suggestions)",
+    "clearSoulKeysModeLineWordSuggestions();",
+):
+    if marker not in editor_mode_pipeline:
+        sys.exit("IME suggestion lifecycle is missing: " + marker)
+if ("SoulKeysModeLineSuggestionRenderer.draw(" not in renderer_java
+        or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java):
+    sys.exit("Live keyboard and Settings preview must use the same suggestion renderer.")
+for key in ("SUGGESTIONS_ENABLED_KEY", "SUGGESTIONS_SOURCE_KEY"):
+    if (key not in mode_line_presets or key not in mode_line_settings
+            or key not in profile_store or key not in backup):
+        sys.exit("Suggestion source settings must be wired through UI, profiles and backup: " + key)
+for setting in ('"shape"', '"fill"', '"radius"', '"gap"', '"border"',
+                '"borderColor"', '"fillColor"'):
+    if setting not in mode_line_settings or setting not in profile_store or setting not in backup:
+        sys.exit("Suggestion-button appearance must persist through profiles and backup: " + setting)
