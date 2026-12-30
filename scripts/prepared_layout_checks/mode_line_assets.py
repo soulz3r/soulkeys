@@ -2,13 +2,11 @@
 
 from .common import *
 
-
 def source(relative: str) -> str:
     path = base / relative
     if not path.is_file():
         sys.exit(f"Missing mode-line source: {relative}")
     return path.read_text(encoding="utf-8")
-
 
 view_source = source(
     "build/work/java/org/pocketworkstation/pckeyboard/LatinKeyboardBaseView.java"
@@ -339,7 +337,6 @@ if "static String cursorPosition(" not in mode_line_api:
     sys.exit("SoulKeysModeLine must own the cursor-position formatter.")
 if "static String availableBindings(" not in keymap_api:
     sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
-
 
 suggestion_slots = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionSlots.java"
