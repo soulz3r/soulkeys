@@ -1,3 +1,7 @@
+## 2026-12-30 — Fix validation guard syntax
+
+- The prepared-source run caught a missing closing parenthesis in the newly added active-marker assertion. Corrected the Python syntax; runtime code is unchanged by this fix.
+
 ## 2026-12-30 — Guard active marker drawing bounds
 
 - Restored 0.0.8.9 insets can leave a very narrow active segment when custom component padding is large. The active marker now clamps its width and draws only when both width and height are positive.
