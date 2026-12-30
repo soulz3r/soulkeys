@@ -140,7 +140,6 @@ suggestion_test_markers = ("testRightPanelGeometry();", "position.gap == 8", "na
         "one Suggestions panel containing three inner buttons", "fills every pixel between fixed side regions")
 if any(marker not in mode_line_host_test for marker in suggestion_test_markers):
     sys.exit("Host tests must cover right-panel geometry and the full-width three-button suggestion panel.")
-
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
 if ("SoulKeysModeLinePreferenceReader.fromPreferences(preferences)" not in keyboard_model
