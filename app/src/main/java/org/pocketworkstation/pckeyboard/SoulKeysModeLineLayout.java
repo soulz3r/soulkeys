@@ -195,8 +195,11 @@ public final class SoulKeysModeLineLayout {
 
     private static void fitPair(Section left, Section right,
             int available, float density, int leftGap, int rightGap) {
+        int sectionGap = !left.ids.isEmpty() && !right.ids.isEmpty()
+                ? Math.max(0, leftGap) : 0;
+        int contentAvailable = Math.max(0, available - sectionGap);
         while (minimumWidth(left.ids, density, leftGap)
-                + minimumWidth(right.ids, density, rightGap) > available) {
+                + minimumWidth(right.ids, density, rightGap) > contentAvailable) {
             int leftMinimum = minimumWidth(left.ids, density, leftGap);
             int rightMinimum = minimumWidth(right.ids, density, rightGap);
             if (leftMinimum >= rightMinimum && !left.ids.isEmpty()) {
@@ -214,14 +217,14 @@ public final class SoulKeysModeLineLayout {
         }
         int minLeft = minimumWidth(left.ids, density, leftGap);
         int minRight = minimumWidth(right.ids, density, rightGap);
-        int extra = Math.max(0, available - minLeft - minRight);
+        int extra = Math.max(0, contentAvailable - minLeft - minRight);
         int leftWeight = Math.max(0,
                 preferredWidth(left.ids, density, leftGap) - minLeft);
         int rightWeight = Math.max(0,
                 preferredWidth(right.ids, density, rightGap) - minRight);
         int weight = leftWeight + rightWeight;
         int leftBudget = minLeft + (weight == 0 ? 0 : extra * leftWeight / weight);
-        int rightBudget = available - leftBudget;
+        int rightBudget = contentAvailable - leftBudget;
         allocate(left, leftBudget, density, leftGap);
         allocate(right, rightBudget, density, rightGap);
     }
