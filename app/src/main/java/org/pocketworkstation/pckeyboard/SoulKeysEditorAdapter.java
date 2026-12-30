@@ -43,7 +43,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         if (!mayReadText() || start < 0 || end < 0) return false;
         try {
             return connection.setSelection(start, end);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -54,7 +54,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         try {
             if (!connection.setSelection(start, end)) return false;
             return connection.commitText(replacement, 1);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -85,7 +85,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
                 if (!downSent || !upSent) return false;
             }
             return true;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -125,7 +125,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         try {
             CharSequence value = connection.getTextBeforeCursor(maximumCharacters, 0);
             return value == null ? "" : value.toString();
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return "";
         }
     }
@@ -135,7 +135,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         try {
             CharSequence value = connection.getTextAfterCursor(maximumCharacters, 0);
             return value == null ? "" : value.toString();
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return "";
         }
     }
@@ -155,7 +155,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
                     && extracted.text.length() <= maximumCharacters;
             return SoulKeysEditorCapabilities.supportsIncrementalSearch(
                     isTerminalOwned(), isSensitive(), complete) ? extracted : null;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return null;
         }
     }
@@ -165,7 +165,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         if (connection == null || beforeLength < 0 || afterLength < 0) return false;
         try {
             return connection.deleteSurroundingText(beforeLength, afterLength);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -175,7 +175,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         if (connection == null || text == null) return false;
         try {
             return connection.commitText(text, newCursorPosition);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -185,7 +185,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         if (connection == null || start < 0 || end < 0) return false;
         try {
             return connection.setSelection(start, end);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -196,7 +196,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         try {
             CharSequence selected = connection.getSelectedText(0);
             return selected == null ? null : selected.toString();
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return null;
         }
     }
@@ -209,7 +209,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
             request.hintMaxChars = 65536;
             request.hintMaxLines = 10000;
             return connection.getExtractedText(request, 0);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return null;
         }
     }
@@ -221,7 +221,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         try {
             return SoulKeysEditorCapabilities.supportsUndoRedo(
                     editorInfo.extras.getBoolean(EXTRA_SUPPORTS_UNDO, false));
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -233,7 +233,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         try {
             return SoulKeysEditorCapabilities.supportsUndoRedo(
                     editorInfo.extras.getBoolean(EXTRA_SUPPORTS_REDO, false));
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -267,7 +267,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
             KeyEvent up = new KeyEvent(now, upTime, KeyEvent.ACTION_UP, keyCode, 0, metaState);
             boolean upSent = connection.sendKeyEvent(up);
             return downSent && upSent;
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
@@ -279,7 +279,7 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         if (sequence == null) return false;
         try {
             return connection.commitText(sequence, 1);
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }
     }
