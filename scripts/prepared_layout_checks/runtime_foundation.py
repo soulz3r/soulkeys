@@ -96,6 +96,30 @@ for marker in ("soulkeys_hint_scale", "soulkeys_hint_opacity",
     if marker in preview_integer_keys:
         sys.exit(f"Keyboard hint preference has duplicate popup-preview ownership: {marker}")
 
+profile_migration = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineProfileMigration.java").read_text(encoding="utf-8")
+profile_migration_tests = (base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java").read_text(encoding="utf-8")
+for marker in (
+    "SoulKeysModeLineProfileMigration.migrate(",
+    "migration.rightPositionFormat",
+    "migration.rightLanguageStyle",
+    "migration.sectionVersion"):
+    if marker not in profile_store:
+        sys.exit("Saved mode-line profiles must use the shared profile migration helper: " + marker)
+for marker in (
+    "boolean hasPositionFormat",
+    "boolean hasLanguageStyle",
+    '"line-column"',
+    '"globe-code"',
+    "storedVersion < currentVersion"):
+    if marker not in profile_migration:
+        sys.exit("Pure profile migration is missing its compatibility contract: " + marker)
+for marker in (
+    "legacy profile migration preserves explicit cursor and language choices",
+    "legacy profile migration fills missing 0.8.9 mode-line defaults",
+    "current profile schema does not rewrite saved user options"):
+    if marker not in profile_migration_tests:
+        sys.exit("Saved mode-line profile migration lacks a regression test: " + marker)
+
 profile_store = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java").read_text(encoding="utf-8")
 for marker in ("SoulKeysKeyboardSettings.captureProfile", "SoulKeysKeyboardSettings.applyProfile",
                "SoulKeysKeyboardSettings.deleteProfile"):
