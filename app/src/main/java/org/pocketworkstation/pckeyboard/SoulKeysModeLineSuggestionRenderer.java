@@ -78,6 +78,19 @@ final class SoulKeysModeLineSuggestionRenderer {
             boolean populated = SoulKeysModeLineSuggestionSlots.isPopulated(values, i);
             boolean underline = "underline".equals(shape);
             boolean outlineOnly = "outline".equals(shape) || "transparent".equals(fillMode);
+            if (underline && populated) {
+                fill.reset();
+                fill.setAntiAlias(true);
+                fill.setColor(pressed ? palette[2] : borderColor);
+                fill.setAlpha(220 * opacity / 100);
+                RectF line = scratch.underline;
+                float lineHeight = Math.max(1.0f, unit * 1.2f);
+                line.set(left + 4.0f * unit, button.bottom - lineHeight,
+                        left + buttonWidth - 4.0f * unit, button.bottom);
+                if (line.width() > 0.0f) {
+                    canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill);
+                }
+            }
             if (!underline && !outlineOnly) {
                 fill.reset();
                 fill.setAntiAlias(true);
