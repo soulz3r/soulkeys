@@ -46,6 +46,12 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 2)
                         && !SoulKeysModeLineSuggestionSlots.isPopulated(decoded, 3),
                 "only populated valid suggestion slots can be selected");
+        check(SoulKeysModeLineSuggestionSlots.matchesSnapshot(encoded, decoded)
+                        && !SoulKeysModeLineSuggestionSlots.matchesSnapshot(
+                                encoded, new String[] {"alpha", "beta", "gamma"})
+                        && !SoulKeysModeLineSuggestionSlots.matchesSnapshot(
+                                encoded, new String[] {"alpha", "", "delta"}),
+                "stale displayed candidates are rejected instead of selecting a replacement");
     }
 
     private static void testStableComponentContract() {
