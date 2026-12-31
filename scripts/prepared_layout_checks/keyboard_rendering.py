@@ -144,6 +144,26 @@ if ("SoulKeysKeyboardHeight.forOrientation(" not in switcher_source
         or "MAX_PERCENT = 45" not in keyboard_height_source
         or "DEFAULT_PERCENT = 30" not in keyboard_height_source):
     sys.exit("Live keyboard and Settings preview must share the same validated orientation-specific height resolver.")
+keyboard_mode_start = switcher_source.find(
+    "private void setKeyboardMode(int mode, int imeOptions, boolean enableVoice,"
+)
+keyboard_mode_end = switcher_source.find(
+    "private KeyboardId getKeyboardId(", keyboard_mode_start
+)
+keyboard_mode_body = switcher_source[keyboard_mode_start:keyboard_mode_end]
+height_update_index = keyboard_mode_body.find("updateSoulKeysKeyboardHeightPercent();")
+keyboard_id_index = keyboard_mode_body.find("KeyboardId id = getKeyboardId(")
+if (keyboard_mode_start < 0 or keyboard_mode_end <= keyboard_mode_start
+        or height_update_index < 0 or keyboard_id_index < 0
+        or height_update_index > keyboard_id_index):
+    sys.exit("The orientation-specific height must be applied before KeyboardId snapshots it.")
+for marker in (
+    "this.mKeyboardHeightPercent = LatinIME.sKeyboardSettings.keyboardHeightPercent;",
+    "id.mKeyboardHeightPercent",
+    "LatinIME.sKeyboardSettings.keyboardHeightPercent = nextHeightPercent;",
+):
+    if marker not in switcher_source:
+        sys.exit("The selected keyboard height must reach the real Keyboard constructor: " + marker)
 input_language_activity = next(
     (item for item in application.findall("activity")
      if item.get("{http://schemas.android.com/apk/res/android}name")
