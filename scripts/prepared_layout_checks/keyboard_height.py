@@ -53,6 +53,25 @@ keyboard_mode_end = switcher_source.find(
 )
 keyboard_mode_body = switcher_source[keyboard_mode_start:keyboard_mode_end]
 height_update_index = keyboard_mode_body.find("updateSoulKeysKeyboardHeightPercent();")
+height_listener_start = switcher_source.find(
+    'else if ("settings_height_portrait".equals(key)'
+)
+height_listener_end = switcher_source.find(
+    'else if ("soulkeys_mode_line_height".equals(key)', height_listener_start
+)
+height_listener = switcher_source[height_listener_start:height_listener_end]
+if (height_listener_start < 0 or height_listener_end <= height_listener_start
+        or "setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);" not in height_listener
+        or "mKeyboards.clear();" in height_listener):
+    sys.exit("Orientation height changes must use the resolver's single effective-height cache invalidation.")
+row_height_start = height_listener_end
+row_height_end = switcher_source.find(
+    'else if (key != null && (key.startsWith("soulkeys_mode_line_")', row_height_start
+)
+row_height_listener = switcher_source[row_height_start:row_height_end]
+if (row_height_end <= row_height_start
+        or "mKeyboards.clear();" not in row_height_listener):
+    sys.exit("Mode-line row-height changes must still rebuild keyboard geometry.")
 keyboard_id_index = keyboard_mode_body.find("KeyboardId id = getKeyboardId(")
 if (keyboard_mode_start < 0 or keyboard_mode_end <= keyboard_mode_start
         or height_update_index < 0 or keyboard_id_index < 0
