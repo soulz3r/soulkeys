@@ -58,6 +58,25 @@ for marker in (
         "mMainDict.getBigrams("):
     if marker not in suggestion_engine:
         sys.exit("Next-word suggestions must use the privacy-safe dictionary and bigram path: " + marker)
+
+binary_dictionary = (
+    base / "build/work/java/org/pocketworkstation/pckeyboard/BinaryDictionary.java"
+).read_text(encoding="utf-8")
+limit_match = re.search(r"MAX_ALTERNATIVES\\s*=\\s*(\\d+)", binary_dictionary)
+groups_match = re.search(
+    r'String\\[\\] firstLetterGroups = \\{(.*?)\\};',
+    suggestion_engine,
+    re.DOTALL,
+)
+if limit_match is None or groups_match is None:
+    sys.exit("Next-word lookup must declare alphabet groups and match the pinned dictionary limit.")
+max_alternatives = int(limit_match.group(1))
+first_letter_groups = re.findall(r'"([a-z]+)"', groups_match.group(1))
+covered_letters = "".join(first_letter_groups)
+if (not first_letter_groups
+        or any(len(group) > max_alternatives for group in first_letter_groups)
+        or covered_letters != "abcdefghijklmnopqrstuvwxyz"):
+    sys.exit("Next-word lookup must cover a-z exactly once without exceeding BinaryDictionary.MAX_ALTERNATIVES.")
 for marker in (
         '"hello. world "',
         '"hello. second "',
