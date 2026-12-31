@@ -14,9 +14,11 @@ import android.widget.TextView;
 /** Settings editor for mode-line presets, components and geometry. */
 final class SoulKeysSettingsModeLinePages {
     private final SoulKeysSettingsActivity host;
+    private final SoulKeysKeyboardPreviewModel keyboardPreviewModel;
 
     SoulKeysSettingsModeLinePages(SoulKeysSettingsActivity host) {
         this.host = host;
+        this.keyboardPreviewModel = new SoulKeysKeyboardPreviewModel(host);
     }
 
     void build(LinearLayout root, String page) {
@@ -376,7 +378,8 @@ final class SoulKeysSettingsModeLinePages {
                 card.setBackgroundColor(active ? 0xff26352d : 0xff1a202a);
 
                 SoulKeysModeLinePreviewView preview =
-                        new SoulKeysModeLinePreviewView(host, host.prefs, preset);
+                        new SoulKeysModeLinePreviewView(
+                        host, host.prefs, preset, keyboardPreviewModel);
                 LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, host.dp(66));
                 card.addView(preview, previewParams);
