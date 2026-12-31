@@ -1,3 +1,10 @@
+## 0.1.0 — Stable release candidate
+
+- Establish 0.1.0 as the stable release line, based on the completed 0.0.8.9 feature set.
+- Keep the package identity `com.soulz3r.soulkeys` and use Android versionCode 1000000 so this release upgrades all earlier 0.0.x installs.
+- Require the existing persistent release keystore for release builds; never silently create or substitute a signing key.
+- Keep debug signing available only for non-release development builds.
+
 ## 0.0.8.8 — Section-based mode-line architecture (development, not released)
 
 - Make Left, Center and Right first-class, persisted layout regions instead of treating section membership as metadata on a flat component list.
