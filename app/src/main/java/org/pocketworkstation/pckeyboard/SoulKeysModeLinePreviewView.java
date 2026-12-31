@@ -59,6 +59,10 @@ final class SoulKeysModeLinePreviewView extends View {
                 : previewPreset.id;
         SoulKeysModeLinePresets.Preset selected = previewPreset == null
                 ? SoulKeysModeLinePresets.find(presetId) : previewPreset;
+        String previewPositionFormat = selected == null
+                ? preferences.getString(
+                        SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only")
+                : "column-only";
         String paletteId = selected == null
                 ? preferences.getString(SoulKeysModeLinePresets.PALETTE_KEY, "theme")
                 : selected.palette;
@@ -117,6 +121,16 @@ final class SoulKeysModeLinePreviewView extends View {
         if (reducedMotion) animation = "none";
 
         int[] colors = palette(paletteId, theme);
+        String accentOverride = selected == null
+                ? preferences.getString("soulkeys_mode_line_accent", "theme")
+                : "theme";
+        if (!"theme".equals(accentOverride)) {
+            try {
+                colors[5] = Color.parseColor(accentOverride);
+            } catch (IllegalArgumentException ignored) {
+                // Keep the preset or theme accent if imported data is malformed.
+            }
+        }
         boolean plainStatusline = "square".equals(shape)
                 && ("flat".equals(surface) || "line".equals(surface))
                 && "none".equals(animation);
@@ -275,8 +289,7 @@ final class SoulKeysModeLinePreviewView extends View {
             if (!labelOverride.isEmpty()) sample = labelOverride;
             if (component.id == SoulKeysModeLine.ComponentId.POSITION
                     && labelOverride.isEmpty()) {
-                sample = formatPosition(sample, preferences.getString(
-                        SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
+                sample = formatPosition(sample, previewPositionFormat);
             }
             int componentScale = Math.max(75, Math.min(140, preferences.getInt(
                     SoulKeysModeLinePresets.componentKey(component.id, "scale"), 100)));
