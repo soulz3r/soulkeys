@@ -24,6 +24,7 @@ modules = (
     "settings_guides",
     "practice_input",
     "editor_connection_safety",
+    "sound_assets",
 )
 for module in modules:
     import_module(f".{module}", package="prepared_layout_checks")
