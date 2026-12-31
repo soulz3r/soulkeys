@@ -9,6 +9,28 @@ def prepare_suggestions(java_dir: Path) -> None:
     """Add a ranked next-word query to the pinned Hacker's Keyboard Suggest engine."""
     suggest = java_dir / "org/pocketworkstation/pckeyboard/Suggest.java"
     source = suggest.read_text(encoding="utf-8")
+
+    # A full bundled English dictionary is the offline fallback. Prefer an
+    # installed locale-specific Hacker's Keyboard/AnySoftKeyboard pack when one
+    # exists, instead of letting the English fallback mask other locales.
+    plugin_anchor = """        if (!hasMainDictionary()) {
+            Locale locale = context.getResources().getConfiguration().locale;
+            BinaryDictionary plug = PluginManager.getDictionary(context, locale.getLanguage());
+            if (plug != null) {
+                mMainDict.close();
+                mMainDict = plug;
+            }
+        }"""
+    plugin_replacement = """        Locale locale = context.getResources().getConfiguration().locale;
+        BinaryDictionary plug = PluginManager.getDictionary(context, locale.getLanguage());
+        if (plug != null) {
+            mMainDict.close();
+            mMainDict = plug;
+        }"""
+    if source.count(plugin_anchor) != 1:
+        raise SystemExit("[ERROR] Could not locate the pinned Suggest dictionary fallback block.")
+    source = source.replace(plugin_anchor, plugin_replacement, 1)
+
     anchor = "    public int[] getNextLettersFrequencies() {"
     if source.count(anchor) != 1:
         raise SystemExit("[ERROR] Could not locate the pinned Suggest insertion point.")
