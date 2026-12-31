@@ -21,9 +21,10 @@ public final class SoulKeysModeLineGeometry {
         return scaledRowExtent(baseExtent, targetScalePercent);
     }
 
-    /** Returns the first pixel after the configured typing area for the bottom status row. */
-    public static int bottomRowTop(int typingAreaHeight) {
-        return Math.max(0, typingAreaHeight);
+    /** Places the bottom status key using the same half-padding inset as upstream keys. */
+    public static int bottomRowTop(int typingAreaHeight, float verticalPadding) {
+        if (typingAreaHeight <= 0) return 0;
+        return typingAreaHeight + (int) (Math.max(0.0f, verticalPadding) * 0.5f);
     }
 
     /** Removes the row's vertical padding while retaining a drawable key surface. */
