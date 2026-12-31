@@ -42,6 +42,10 @@ jobs:
           bash scripts/test-version.sh
           bash scripts/test-signing-policy.sh
           printf 'apk_name=%s\n' "$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
+          ARTIFACT_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          ARTIFACT_REF="${ARTIFACT_REF//\//-}"
+          ARTIFACT_REF="${ARTIFACT_REF//:/-}"
+          printf 'artifact_ref=%s\n' "$ARTIFACT_REF" >> "$GITHUB_OUTPUT"
 
       - name: Validate shell and Python sources
         run: |
@@ -115,7 +119,7 @@ jobs:
       - name: Upload CI test APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: soulkeys-ci-test-${{ github.ref_name }}-${{ github.sha }}
+          name: soulkeys-ci-test-${{ steps.validate.outputs.artifact_ref }}-${{ github.sha }}
           path: |
             build/${{ steps.validate.outputs.apk_name }}
             build/SHA256SUMS
