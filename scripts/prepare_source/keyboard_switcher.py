@@ -56,8 +56,11 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
             recreateInputView();
         }"""
     new_listener = """        } else if ("settings_height_portrait".equals(key)
-                || "settings_height_landscape".equals(key)
-                || "soulkeys_mode_line_height".equals(key)
+                || "settings_height_landscape".equals(key)) {
+            // The resolver clears the cache only when the selected percentage changes.
+            setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
+            mInputMethodService.updateSoulKeysModeLine();
+        } else if ("soulkeys_mode_line_height".equals(key)
                 || SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY.equals(key)) {
             mKeyboards.clear();
             setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
