@@ -45,6 +45,14 @@ if ("alignment, value" not in config
         or "left, center, right, visible, density, alignment" not in restore_block
         or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in capture_block):
     sys.exit("Mode-line section edits and both profile capture/restore must preserve the saved center alignment.")
+capture_schema_guard = (
+    "SoulKeysModeLineConfig.SECTION_CONFIG_VERSION" in capture_block
+)
+restore_schema_guard = (
+    "SoulKeysModeLineConfig.SECTION_CONFIG_VERSION" in restore_block
+)
+if not capture_schema_guard or not restore_schema_guard:
+    sys.exit("Named profile capture and restore must accept section schema v2+ independently of config schema v6.")
 if ("POSITION_COMPONENT_CONFIG_VERSION" not in preference_reader
         or "!preferences.contains(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY)" not in preference_reader
         or "!preferences.contains(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY)" not in preference_reader):
