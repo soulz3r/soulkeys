@@ -122,7 +122,7 @@ for marker in (
     "lastRowIsModeLine",
     "int lastTypingRowY = -1;",
     "candidate.height = targetLastTypingRowHeight;",
-    "candidate.y = mKeyboardHeight;",
+    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight);",
     "mLayoutRows++;",
     "? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight",
 ):
