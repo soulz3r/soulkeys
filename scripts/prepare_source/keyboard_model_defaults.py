@@ -138,6 +138,10 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         return mSoulKeysModeLineRowExtent;
     }
 
+    public float getSoulKeysModeLineVerticalPadding() {
+        return Math.max(0.0f, mVerticalPad);
+    }
+
 """
     layout_method_anchor = "    public void setKeyboardWidth(int newWidth) {"
     if model_text.count(layout_method_anchor) != 1:
