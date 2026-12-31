@@ -43,6 +43,10 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineGeometry.contentHeight(20, 24) == 1
                         && SoulKeysModeLineGeometry.contentHeight(20, -5) == 20,
                 "mode-line geometry safely handles zero row extents and padding bounds");
+        check(SoulKeysModeLineGeometry.bottomRowTop(360) == 360
+                        && SoulKeysModeLineGeometry.bottomRowTop(0) == 0
+                        && SoulKeysModeLineGeometry.bottomRowTop(-10) == 0,
+                "the dedicated mode-line starts after the typing area and never uses a negative top");
     }
 
     private static void testSuggestionSlots() {
