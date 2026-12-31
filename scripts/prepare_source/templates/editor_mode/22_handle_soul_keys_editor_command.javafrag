@@ -11,7 +11,7 @@
         boolean terminalAppPassThrough = mSoulKeysTerminalAppSession
                 && !mSoulKeysTerminalReadlineAllowed
                 && !editorAdapter.isPasswordField();
-        boolean terminalOwned = editorAdapter.isTerminalOwned() || terminalAppPassThrough;
+        boolean terminalOwned = terminalAppPassThrough;
         if (editorAdapter.isPasswordField() && !terminalOwned) {
             mSoulKeysEmacsEngine.clear();
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);

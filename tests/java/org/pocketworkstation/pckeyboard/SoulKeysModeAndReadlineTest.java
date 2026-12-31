@@ -312,6 +312,51 @@ final class SoulKeysModeAndReadlineTest {
                     "terminal Meta-letter uses an Escape prefix");
             check("\u001b\u0001".equals(SoulKeysTerminalForwarder.encode(true, true, "a")),
                     "terminal Ctrl-Meta preserves both modifiers");
+            for (char letter = 'a'; letter <= 'z'; letter++) {
+                check(String.valueOf((char) (letter & 0x1f)).equals(
+                                SoulKeysTerminalForwarder.encode(true, false, String.valueOf(letter))),
+                        "every Ctrl-letter maps to its control byte");
+                check(("\u001b" + letter).equals(
+                                SoulKeysTerminalForwarder.encode(false, true, String.valueOf(letter))),
+                        "every Alt-letter uses an Escape prefix");
+            }
+            for (char printable = 0x21; printable <= 0x7e; printable++) {
+                String key = String.valueOf(printable);
+                String controlByte = String.valueOf((char) (printable & 0x1f));
+                check(controlByte.equals(SoulKeysTerminalForwarder.encode(true, false, key)),
+                        "Ctrl plus printable ASCII maps to a control byte");
+                check(("\u001b" + key).equals(SoulKeysTerminalForwarder.encode(false, true, key)),
+                        "Alt plus printable ASCII uses an Escape prefix");
+                check(("\u001b" + controlByte).equals(
+                                SoulKeysTerminalForwarder.encode(true, true, key)),
+                        "Ctrl-Alt plus printable ASCII preserves both modifiers");
+            }
+            check("\r".equals(SoulKeysTerminalForwarder.encode(true, false, "Enter")),
+                    "Ctrl-Enter sends carriage return");
+            check("\u001b\t".equals(SoulKeysTerminalForwarder.encode(false, true, "Tab")),
+                    "Alt-Tab uses an Escape-prefixed Tab");
+            check("\u007f".equals(SoulKeysTerminalForwarder.encode(true, false, "Backspace")),
+                    "Ctrl-Backspace sends DEL");
+            check("\u001b[1;5D".equals(SoulKeysTerminalForwarder.encode(true, false, "Left")),
+                    "Ctrl-Left uses a modified cursor sequence");
+            check("\u001b[1;3C".equals(SoulKeysTerminalForwarder.encode(false, true, "Right")),
+                    "Alt-Right uses a modified cursor sequence");
+            check("\u001b[1;7A".equals(SoulKeysTerminalForwarder.encode(true, true, "Up")),
+                    "Ctrl-Alt-Up preserves both modifiers");
+            check("\u001b[3;5~".equals(SoulKeysTerminalForwarder.encode(true, false, "Delete")),
+                    "Ctrl-Delete uses a modified delete sequence");
+            check("\u001b[1;3H".equals(SoulKeysTerminalForwarder.encode(false, true, "Home")),
+                    "Alt-Home uses a modified home sequence");
+            check("\u001b[2;3~".equals(SoulKeysTerminalForwarder.encode(false, true, "Insert")),
+                    "Alt-Insert uses a modified insert sequence");
+            check("\u001b[5;5~".equals(SoulKeysTerminalForwarder.encode(true, false, "PageUp")),
+                    "Ctrl-PageUp uses a modified page sequence");
+            check("\u001b[1;5P".equals(SoulKeysTerminalForwarder.encode(true, false, "F1")),
+                    "Ctrl-F1 uses a modified function-key sequence");
+            check("\u001b[15;3~".equals(SoulKeysTerminalForwarder.encode(false, true, "F5")),
+                    "Alt-F5 uses a modified function-key sequence");
+            check(SoulKeysTerminalForwarder.encode(true, false, "Unmapped") == null,
+                    "unknown key names are not fabricated into terminal bytes");
             check("\u0018".equals(SoulKeysTerminalForwarder.encode(true, false, "x")),
                     "terminal Ctrl-X is encoded as the canonical control byte");
             check("\u001bx".equals(SoulKeysTerminalForwarder.encode(false, true, "x")),

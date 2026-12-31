@@ -332,3 +332,17 @@ for marker in (
         sys.exit("Terminal app Ctrl/Alt chords must bypass SoulKeys editor commands: " + marker)
 if "!mSoulKeysTerminalReadlineAllowed" not in terminal_command_template:
     sys.exit("Explicit Readline opt-in must disable terminal pass-through.")
+
+
+terminal_forwarder = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalForwarder.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "value & 0x1f",
+        "encodeNavigation(control, meta, keyName)",
+        "encodeTildeKey(control, meta, 3)",
+        "encodeFunctionKey(control, meta, keyName)"):
+    if marker not in terminal_forwarder:
+        sys.exit("Terminal byte encoding must cover printable Ctrl/Alt and special keys: " + marker)
+if "boolean terminalOwned = terminalAppPassThrough;" not in terminal_command_template:
+    sys.exit("Explicit Readline opt-in must retain SoulKeys command dispatch.")

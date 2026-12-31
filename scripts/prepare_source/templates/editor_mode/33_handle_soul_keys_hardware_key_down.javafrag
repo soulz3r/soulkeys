@@ -67,6 +67,18 @@
         case KeyEvent.KEYCODE_INSERT:
             hardwareKeyName = "Insert";
             break;
+        case KeyEvent.KEYCODE_F1: hardwareKeyName = "F1"; break;
+        case KeyEvent.KEYCODE_F2: hardwareKeyName = "F2"; break;
+        case KeyEvent.KEYCODE_F3: hardwareKeyName = "F3"; break;
+        case KeyEvent.KEYCODE_F4: hardwareKeyName = "F4"; break;
+        case KeyEvent.KEYCODE_F5: hardwareKeyName = "F5"; break;
+        case KeyEvent.KEYCODE_F6: hardwareKeyName = "F6"; break;
+        case KeyEvent.KEYCODE_F7: hardwareKeyName = "F7"; break;
+        case KeyEvent.KEYCODE_F8: hardwareKeyName = "F8"; break;
+        case KeyEvent.KEYCODE_F9: hardwareKeyName = "F9"; break;
+        case KeyEvent.KEYCODE_F10: hardwareKeyName = "F10"; break;
+        case KeyEvent.KEYCODE_F11: hardwareKeyName = "F11"; break;
+        case KeyEvent.KEYCODE_F12: hardwareKeyName = "F12"; break;
         default:
             int characterMeta = metaState & ~(KeyEvent.META_CTRL_ON
                     | KeyEvent.META_CTRL_LEFT_ON | KeyEvent.META_CTRL_RIGHT_ON
