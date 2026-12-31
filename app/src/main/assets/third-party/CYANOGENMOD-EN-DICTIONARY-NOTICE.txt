@@ -1,0 +1,16 @@
+CYANOGENMOD ENGLISH DICTIONARY NOTICE
+
+This application bundles the English binary dictionary from:
+CM-Archive/android_vendor_cyanogen
+Path: overlay/common/packages/inputmethods/LatinIME/java/res/raw-en/main.dict
+Source branch: gingerbread
+Source commit: fd66a679d45a9d8d73557dd82979bf3c81cb2442
+Source blob: 472c23a22773bbc42b9929dc896993602836ed9c
+
+Copyright 2011 The CyanogenMod Project.
+Licensed under the Apache License, Version 2.0.
+The complete license text is provided in APACHE-2.0-LICENSE.txt.
+
+The dictionary data is included unmodified. SoulKeys uses it as its built-in
+English prediction dictionary. Locale-specific Hacker's Keyboard or
+AnySoftKeyboard dictionary packs, when installed, take precedence.
