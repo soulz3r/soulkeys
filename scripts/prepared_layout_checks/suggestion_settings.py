@@ -62,9 +62,9 @@ for marker in (
 binary_dictionary = (
     base / "build/work/java/org/pocketworkstation/pckeyboard/BinaryDictionary.java"
 ).read_text(encoding="utf-8")
-limit_match = re.search(r"MAX_ALTERNATIVES\\s*=\\s*(\\d+)", binary_dictionary)
+limit_match = re.search(r"MAX_ALTERNATIVES\s*=\s*(\d+)", binary_dictionary)
 groups_match = re.search(
-    r'String\\[\\] firstLetterGroups = \\{(.*?)\\};',
+    r'String\[\] firstLetterGroups = \{(.*?)\};',
     suggestion_engine,
     re.DOTALL,
 )
