@@ -242,7 +242,7 @@ public final class SoulKeysProfileStore {
         value.put("rightGap", preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0));
         value.put("rightInset", preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         value.put("rightPositionFormat", preferences.getString(
-                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column"));
+                SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
         value.put("rightLanguageStyle", preferences.getString(
                 SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code"));
         value.put("rightGlobeScale", preferences.getInt(
@@ -494,7 +494,7 @@ public final class SoulKeysProfileStore {
         }
         SoulKeysModeLineConfig config = hasSections
                 ? SoulKeysModeLineConfig.fromSectionStorage(
-                        left, center, right, visible, density)
+                        left, center, right, visible, density, alignment)
                 : SoulKeysModeLineConfig.fromStorage(order, visible, density, alignment);
         SharedPreferences.Editor editor = preferences.edit()
                 .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
