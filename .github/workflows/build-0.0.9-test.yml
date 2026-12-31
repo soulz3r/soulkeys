@@ -80,6 +80,54 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | grep -F "package: name='com.soulz3r.soulkeys' versionCode='9000' versionName='0.0.9'"
           sha256sum "$apk" | tee build/SHA256SUMS
 
+      - name: Build standalone installer diagnostic APK
+        run: |
+          set -euo pipefail
+          helper="tools/apk-install-diagnostic"
+          out="build/apk-install-diagnostic"
+          platform="$ANDROID_HOME/platforms/android-36/android.jar"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p "$out/classes" "$out/dex"
+          "$tools/aapt2" link \
+            -o "$out/unsigned.apk" \
+            --manifest "$helper/AndroidManifest.xml" \
+            -I "$platform" \
+            --min-sdk-version 21 \
+            --target-sdk-version 28 \
+            --version-code 1 \
+            --version-name 1.0
+          mapfile -t sources < <(find "$helper/src" -type f -name '*.java' -print | sort)
+          test "${#sources[@]}" -eq 2
+          javac --release 8 -Xlint:-options -encoding UTF-8 \
+            -classpath "$platform" \
+            -d "$out/classes" "${sources[@]}"
+          mapfile -t classes < <(find "$out/classes" -type f -name '*.class' -print | sort)
+          java -cp "$tools/lib/d8.jar" com.android.tools.r8.D8 \
+            --lib "$platform" --min-api 21 --output "$out/dex" "${classes[@]}"
+          (cd "$out/dex" && zip -q "$OLDPWD/$out/unsigned.apk" classes.dex)
+          "$tools/zipalign" -P 16 -f 4 "$out/unsigned.apk" "$out/aligned.apk"
+          key="$RUNNER_TEMP/soulkeys-installer-diagnostic.jks"
+          keytool -genkeypair -noprompt \
+            -keystore "$key" -storepass diagnostic -keypass diagnostic \
+            -alias diagnostic -dname "CN=SoulKeys Installer Diagnostic" \
+            -keyalg RSA -keysize 2048 -validity 3650
+          "$tools/apksigner" sign \
+            --ks "$key" --ks-key-alias diagnostic \
+            --ks-pass pass:diagnostic --key-pass pass:diagnostic \
+            --out "$out/SoulKeys-Install-Diagnostic.apk" "$out/aligned.apk"
+          "$tools/apksigner" verify --verbose "$out/SoulKeys-Install-Diagnostic.apk"
+          "$tools/zipalign" -c -P 16 -v 4 "$out/SoulKeys-Install-Diagnostic.apk"
+          "$tools/aapt2" dump badging "$out/SoulKeys-Install-Diagnostic.apk" \
+            | grep -F "package: name='com.soulz3r.soulkeys.installdiagnostic'"
+
+      - name: Upload installer diagnostic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulkeys-installer-diagnostic-${{ github.sha }}
+          path: build/apk-install-diagnostic/SoulKeys-Install-Diagnostic.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload CI test APK artifact
         uses: actions/upload-artifact@v4
         with:
