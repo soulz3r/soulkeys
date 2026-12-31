@@ -28,6 +28,9 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysInputIdentity = "";
+    private boolean mSoulKeysTerminalAppSession;
+    private boolean mSoulKeysTerminalReadlineAllowed = true;
+    private boolean mSoulKeysTerminalSuggestionsAllowed = true;
     private final String[] mSoulKeysWordSuggestionSlots =
             new String[SoulKeysModeLineSuggestionSlots.SLOT_COUNT];
     private final SoulKeysModeLineSuggestionHistory mSoulKeysSuggestionHistory =
@@ -106,11 +109,35 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onStartInput(attribute, restarting);
         SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         SoulKeysPreferences.migrate(soulKeysPreferences);
-        String nextEditorMode = SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
+        boolean nextTerminalAppSession = attribute != null
+                && SoulKeysTerminalAppPolicy.isTerminalApp(
+                        attribute.packageName, attribute.inputType);
+        boolean nextTerminalReadlineAllowed = SoulKeysTerminalAppPolicy.isReadlineAllowed(
+                nextTerminalAppSession,
+                SoulKeysPreferences.getBoolean(soulKeysPreferences,
+                        SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY, false));
+        boolean nextTerminalSuggestionsAllowed =
+                SoulKeysTerminalAppPolicy.areSuggestionsAllowed(
+                        nextTerminalAppSession,
+                        SoulKeysPreferences.getBoolean(soulKeysPreferences,
+                                SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY, false));
+        String nextEditorMode = SoulKeysTerminalAppPolicy.effectiveEditorMode(
+                nextTerminalAppSession, nextTerminalReadlineAllowed,
+                SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences));
+        mSoulKeysTerminalAppSession = nextTerminalAppSession;
+        mSoulKeysTerminalReadlineAllowed = nextTerminalReadlineAllowed;
+        mSoulKeysTerminalSuggestionsAllowed = nextTerminalSuggestionsAllowed;
+        if (!nextTerminalSuggestionsAllowed) {
+            mPredicting = false;
+            clearSoulKeysModeLineWordSuggestions();
+            setCandidatesViewShown(false);
+        }
         String nextInputIdentity = attribute == null ? ""
                 : String.valueOf(attribute.packageName) + ":"
                         + attribute.fieldId + ":" + attribute.inputType + ":"
-                        + String.valueOf(attribute.fieldName);
+                        + String.valueOf(attribute.fieldName) + ":"
+                        + nextTerminalAppSession + ":" + nextTerminalReadlineAllowed + ":"
+                        + nextTerminalSuggestionsAllowed;
         boolean sameEditorSession = restarting
                 && nextInputIdentity.equals(mSoulKeysInputIdentity)
                 && nextEditorMode.equals(mSoulKeysEditorMode);

@@ -26,6 +26,10 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 
 SoulKeys bundles an English offline prediction dictionary, so the Words suggestion source works without installing a separate dictionary app or using a network service. The bundled English data is Apache-2.0-licensed CyanogenMod dictionary data. An installed locale-specific Hacker's Keyboard or AnySoftKeyboard dictionary pack takes precedence over the English fallback.
 
+### Terminal app behavior
+
+SoulKeys detects common terminal and SSH apps, package names associated with Emacs and Neovim ports, and raw `TYPE_NULL` command fields. Those input sessions use Standard editing and hide dictionary and command suggestions by default. **Keyboard → Terminal app behaviour** provides separate opt-ins for Readline commands and word suggestions in detected terminal apps; both are off by default. Normal text fields keep their selected editing engine and ordinary dictionary suggestions. The physical keyboard layout remains user-selected, preserving terminal keys such as Ctrl, Esc and Tab.
+
 The Readline command set is a documented SoulKeys editing profile, not a claim of complete desktop GNU Readline compatibility. Its Settings guide derives bindings from the runtime map and provides explanations and replayable demonstrations. Host-JVM tests check edit plans against resulting text and cursor positions, while prepared-source checks audit built-in bindings against runtime executor branches. Android editors expose different capabilities through <code>InputConnection</code>, so search, full-buffer navigation and undo still depend on the host editor.
 
 ### Readline mode

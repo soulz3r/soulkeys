@@ -267,3 +267,16 @@ if ("soulKeysModeLinePressedSuggestionMask = 0" not in mode_line_renderer_source
         or "int update(int pointerId, int slot)" not in press_model
         or "int clear()" not in press_model):
     sys.exit("The live keyboard must render an independent pressed suggestion slot.")
+
+
+for marker in (
+        "isSoulKeysTerminalSuggestionsAllowed()",
+        "if (!isSoulKeysTerminalSuggestionsAllowed()) return false;"):
+    if marker not in suggestion_presentation:
+        sys.exit("The upstream prediction path must honor terminal app opt-outs: " + marker)
+if "terminalSuggestionsAllowed = isSoulKeysTerminalSuggestionsAllowed()" not in suggestion_touch:
+    sys.exit("Mode-line word candidates must honor terminal app opt-outs.")
+if "if (!isSoulKeysTerminalSuggestionsAllowed()) return new String[3];" not in suggestion_touch:
+    sys.exit("Terminal app sessions must render empty mode-line suggestion slots.")
+if "isSoulKeysTerminalReadlineAllowed()" not in suggestion_touch:
+    sys.exit("Terminal app Readline command hints must be independently gated.")

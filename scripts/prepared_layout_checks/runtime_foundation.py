@@ -290,3 +290,30 @@ suggestion_template = (
 for marker in ("if (!editorAdapter.mayReadText()) return false;", "if (batchStarted)", "finally {"):
     if marker not in suggestion_template:
         sys.exit("Suggestion acceptance must guard privacy and close host batch edits: " + marker)
+
+
+terminal_policy = read_prepared_source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalAppPolicy.java",
+    "terminal app behavior policy",
+)
+for marker in (
+        "ALLOW_READLINE_KEY",
+        "ALLOW_SUGGESTIONS_KEY",
+        '"termux"',
+        '"emacs"',
+        '"neovim"',
+        "if (inputType == 0) return true;",
+        "return !terminalApp || allowInTerminalApps;"):
+    if marker not in terminal_policy:
+        sys.exit("Terminal app detection or its safe defaults are incomplete: " + marker)
+prepared_ime = read_prepared_source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/LatinIME.java",
+    "prepared terminal-aware LatinIME",
+)
+for marker in (
+        "SoulKeysTerminalAppPolicy.isTerminalApp(",
+        "mSoulKeysTerminalAppSession = nextTerminalAppSession;",
+        "setCandidatesViewShown(false);",
+        "isSoulKeysTerminalSuggestionsAllowed()"):
+    if marker not in prepared_ime:
+        sys.exit("Prepared IME does not apply the terminal app session policy: " + marker)

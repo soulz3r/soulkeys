@@ -449,3 +449,34 @@ if ('addDeckTile(fifthRow, "09", "Readline guide"' not in home_source
     sys.exit("The Settings home page must expose the Readline guide as a visible module.")
 if "PAGE_READLINE" not in home_source:
     sys.exit("The Settings home Readline guide tile must open the Readline guide page.")
+
+
+terminal_keyboard_settings = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java"
+).read_text(encoding="utf-8")
+terminal_settings_activity = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+).read_text(encoding="utf-8")
+terminal_backup = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
+).read_text(encoding="utf-8")
+terminal_controls = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsControls.java"
+).read_text(encoding="utf-8")
+for marker in (
+        "PAGE_KEYBOARD_TERMINAL_APPS",
+        "Terminal app behaviour",
+        "Enable Readline commands in terminal apps",
+        "Enable word suggestions in terminal apps",
+        "SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY, false",
+        "SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY, false",
+        "host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_TERMINAL_APPS)"):
+    if marker not in terminal_keyboard_settings:
+        sys.exit("Terminal app override Settings are incomplete: " + marker)
+if "PAGE_KEYBOARD_TERMINAL_APPS.equals(page)" not in terminal_settings_activity:
+    sys.exit("Terminal app Settings are not reachable from Keyboard settings.")
+for key in (
+        "SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY",
+        "SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY"):
+    if key not in terminal_backup or key not in terminal_controls:
+        sys.exit("Terminal app overrides must support backups and reset: " + key)

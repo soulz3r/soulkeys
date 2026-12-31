@@ -111,6 +111,9 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 "Choose Standard or Terminal text editing.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE,
                 host.currentEditorLabel());
+        host.addPageCard(root, "▣", "Terminal app behaviour",
+                "Use simple editing in shells and command-style apps by default.",
+                SoulKeysSettingsActivity.PAGE_KEYBOARD_TERMINAL_APPS, "SAFE BY DEFAULT");
         host.addPageCard(root, "▤", "Mode line",
                 "A dedicated seventh row for editor state and language controls.",
                 SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE, "7TH ROW");
@@ -169,6 +172,21 @@ final class SoulKeysSettingsKeyboardProfilePages {
                 host.renderPage(SoulKeysSettingsActivity.PAGE_KEYBOARD_ENGINE);
             }));
 
+        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_TERMINAL_APPS.equals(page)) {
+            host.addPageHeader(root, "Terminal app behaviour",
+                    "Detected terminal and command-style apps use Standard editing with predictions hidden unless you explicitly enable them.");
+            LinearLayout terminalApps = host.section(root, "TERMINAL APP OVERRIDES",
+                    "Detection covers Termux, Android terminal and SSH apps, Emacs/Neovim-style package names, and raw TYPE_NULL command fields.");
+            host.addToggle(terminalApps, "Enable Readline commands in terminal apps",
+                    "Allow SoulKeys Readline shortcuts in detected terminal apps. This is off by default; ordinary apps keep their selected editing mode.",
+                    SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY, false);
+            host.addToggle(terminalApps, "Enable word suggestions in terminal apps",
+                    "Allow dictionary suggestions where the app's input field supports prediction. Raw terminal fields may not expose text for suggestions.",
+                    SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY, false);
+            terminalApps.addView(host.text(
+                    "These overrides affect terminal sessions only. Your physical key layout remains unchanged, so terminal keys such as Ctrl, Esc and Tab stay available. Changes apply the next time an input session starts.",
+                    12, host.mutedColor()));
+            host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_TERMINAL_APPS);
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_BINDINGS.equals(page)) {
             host.addPageHeader(root, "Key bindings",
                     "Inspect the active Emacs command map and configure custom shortcuts.");

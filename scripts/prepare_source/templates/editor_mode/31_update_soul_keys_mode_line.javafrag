@@ -1,8 +1,17 @@
+    private boolean isSoulKeysTerminalReadlineAllowed() {
+        return !mSoulKeysTerminalAppSession || mSoulKeysTerminalReadlineAllowed;
+    }
+
+    private boolean isSoulKeysTerminalSuggestionsAllowed() {
+        return !mSoulKeysTerminalAppSession || mSoulKeysTerminalSuggestionsAllowed;
+    }
+
     private boolean isSoulKeysModeLineSuggestionsEnabled() {
         android.content.SharedPreferences preferences =
                 android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        return preferences.getBoolean(
-                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+        return isSoulKeysTerminalSuggestionsAllowed()
+                && preferences.getBoolean(
+                        SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
     }
 
     public void updateSoulKeysModeLine() {
@@ -129,11 +138,13 @@
                     mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
                     cursorPosition, availableBindings);
         }
-        boolean suggestionsEnabled = modeLinePreferences.getBoolean(
-                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+        boolean suggestionsEnabled = isSoulKeysTerminalSuggestionsAllowed()
+                && modeLinePreferences.getBoolean(
+                        SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
         String source = modeLinePreferences.getString(
                 SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
-        boolean commandSuggestionMode = suggestionsEnabled && !restricted
+        boolean commandSuggestionMode = suggestionsEnabled
+                && isSoulKeysTerminalReadlineAllowed() && !restricted
                 && !"words".equals(source) && soulKeysModeLineCommandSuggestions().length > 0;
         String[] suggestionSlots = restricted
                 ? new String[3] : soulKeysModeLineSuggestions();
