@@ -11,6 +11,7 @@ final class SoulKeysModeLineTest {
         testStableComponentContract();
         testSuggestionSlots();
         testProfileMigration();
+        testRowGeometry();
         testSuggestionPresses();
         testSuggestionHistory();
         testSuggestionContext();
@@ -26,6 +27,22 @@ final class SoulKeysModeLineTest {
         testDefaultBorderConfiguration();
         testIndividualComponentKeycodes();
         testActionRegistry();
+    }
+
+    private static void testRowGeometry() {
+        check(SoulKeysModeLineGeometry.scaledRowExtent(40, 100) == 40,
+                "100 percent mode-line height must preserve one average typing-row extent");
+        check(SoulKeysModeLineGeometry.scaledRowExtent(40, 125) == 50
+                        && SoulKeysModeLineGeometry.scaledRowExtent(40, 155) == 62
+                        && SoulKeysModeLineGeometry.scaledRowExtent(40, 180) == 72,
+                "mode-line height scales from the actual average row extent");
+        check(SoulKeysModeLineGeometry.scaledRowExtent(40, 20) == 40
+                        && SoulKeysModeLineGeometry.scaledRowExtent(40, 250) == 72,
+                "mode-line height remains inside the supported 100 to 180 percent range");
+        check(SoulKeysModeLineGeometry.scaledRowExtent(0, 100) == 1
+                        && SoulKeysModeLineGeometry.contentHeight(20, 24) == 1
+                        && SoulKeysModeLineGeometry.contentHeight(20, -5) == 20,
+                "mode-line geometry safely handles zero row extents and padding bounds");
     }
 
     private static void testSuggestionSlots() {
