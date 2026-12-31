@@ -33,7 +33,7 @@ final class SoulKeysModeLineProfileMigration {
         if (storedVersion < currentVersion) {
             // The position component was introduced in profile schema 5. Later
             // cursor-format migrations must not rewrite a user's visibility choices.
-            if (storedVersion < 5
+            if (storedVersion < SoulKeysModeLineConfig.POSITION_COMPONENT_CONFIG_VERSION
                     && !(("," + nextVisible + ",").contains(",position,"))) {
                 nextVisible = nextVisible.isEmpty()
                         ? "position" : nextVisible + ",position";
