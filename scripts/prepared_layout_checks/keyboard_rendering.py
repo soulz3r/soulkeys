@@ -112,6 +112,12 @@ keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/K
 if not keyboard_model_path.is_file():
     sys.exit("Missing the prepared Keyboard.Key mode-line model.")
 keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
+keyboard_preview_model_source = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardPreviewModel.java"
+)
+keyboard_height_source = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardHeight.java"
+)
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
         "modeLineRowHeightApplied",
@@ -134,6 +140,13 @@ for marker in (
 ):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
+if ("SoulKeysKeyboardHeight.forOrientation(" not in switcher_source
+        or "SoulKeysKeyboardHeight.forOrientation(" not in keyboard_preview_model_source
+        or "SoulKeysKeyboardHeight.MIN_PERCENT = 20" in keyboard_height_source
+        or "MIN_PERCENT = 20" not in keyboard_height_source
+        or "MAX_PERCENT = 45" not in keyboard_height_source
+        or "DEFAULT_PERCENT = 30" not in keyboard_height_source):
+    sys.exit("Live keyboard and Settings preview must share the same validated orientation-specific height resolver.")
 input_language_activity = next(
     (item for item in application.findall("activity")
      if item.get("{http://schemas.android.com/apk/res/android}name")
