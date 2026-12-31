@@ -51,11 +51,12 @@ jobs:
           set -euo pipefail
           test "$(scripts/version.sh --name)" = "0.0.9"
           test "$(scripts/version.sh --code)" = "9000"
+          bash scripts/test-signing-policy.sh
           bash scripts/test-foundation.sh
           python3 scripts/test-prepare-structure.py
           python3 -m compileall -q scripts/prepare_source scripts/prepared_layout_checks
 
-      - name: Configure stable CI test signing key
+      - name: Configure stable CI-only test signing key
         # This public development-only key keeps test APK signatures stable across CI runs.
         # Release workflows must use their separate protected release signing key.
         run: |

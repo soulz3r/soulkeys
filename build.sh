@@ -59,10 +59,10 @@ AAPT2="$BUILD_TOOLS/aapt2"
 D8_JAR="$BUILD_TOOLS/lib/d8.jar"
 ZIPALIGN="$BUILD_TOOLS/zipalign"
 APKSIGNER="$BUILD_TOOLS/apksigner"
-KEYSTORE="${SOULKEYS_KEYSTORE:-$ANDROID_HOME/keystores/soulkeys-debug.jks}"
+KEYSTORE="${SOULKEYS_KEYSTORE:-$ANDROID_HOME/keystores/soulkeys-release.jks}"
 KEY_ALIAS="${SOULKEYS_KEY_ALIAS:-soulkeys}"
-KEYSTORE_PASSWORD="${SOULKEYS_KEYSTORE_PASSWORD:-android}"
-KEY_PASSWORD="${SOULKEYS_KEY_PASSWORD:-android}"
+KEYSTORE_PASSWORD="${SOULKEYS_KEYSTORE_PASSWORD:-}"
+KEY_PASSWORD="${SOULKEYS_KEY_PASSWORD:-}"
 NDK_HOST="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 NDK_SYSROOT="$NDK_HOST/sysroot"
 CLANGXX="$NDK_HOST/bin/clang++"
@@ -141,6 +141,19 @@ check_host() {
   info "Target: Android API $TARGET_API; min API $MIN_API; ABI $ABI"
   info "Build tools: $BUILD_TOOLS"
   info "NDK: $NDK"
+}
+
+check_signing_key() {
+  step "Checking the existing SoulKeys signing key"
+  [[ -f "$KEYSTORE" ]] || die "Missing signing keystore: $KEYSTORE. Set SOULKEYS_KEYSTORE to the existing release keystore; this build will not generate a replacement key."
+  [[ -n "$KEYSTORE_PASSWORD" ]] || die "SOULKEYS_KEYSTORE_PASSWORD is required for the existing signing keystore."
+  [[ -n "$KEY_PASSWORD" ]] || die "SOULKEYS_KEY_PASSWORD is required for the existing signing key."
+
+  if ! keytool -list -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+    die "Cannot open alias '$KEY_ALIAS' in '$KEYSTORE'. Check the existing keystore, alias and configured passwords."
+  fi
+
+  info "Using existing signing alias '$KEY_ALIAS' from $KEYSTORE"
 }
 
 prepare_ndk() {
@@ -280,19 +293,6 @@ package_apk() {
   "$ZIPALIGN" -P 16 -f -v 4 "$UNSIGNED" "$ALIGNED"
   "$ZIPALIGN" -c -P 16 -v 4 "$ALIGNED"
 
-  mkdir -p "$(dirname "$KEYSTORE")"
-  if [[ ! -f "$KEYSTORE" ]]; then
-    step "Creating local SoulKeys debug signing key"
-    keytool -genkeypair -noprompt \
-      -keystore "$KEYSTORE" \
-      -storepass "$KEYSTORE_PASSWORD" \
-      -keypass "$KEY_PASSWORD" \
-      -alias "$KEY_ALIAS" \
-      -dname "CN=SoulKeys Debug,O=soulz3r" \
-      -keyalg RSA -keysize 2048 -validity 10000
-    chmod 600 "$KEYSTORE"
-  fi
-
   "$LINUX_BASH" "$APKSIGNER" sign \
     --ks "$KEYSTORE" \
     --ks-key-alias "$KEY_ALIAS" \
@@ -331,6 +331,7 @@ main() {
   (("$#" == 0)) || die "Usage: ./build.sh [--no-serve]"
   verify_build_ref
   check_host
+  check_signing_key
   prepare_ndk
   prepare_source
   build_native

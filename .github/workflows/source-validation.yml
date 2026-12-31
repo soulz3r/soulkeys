@@ -40,11 +40,12 @@ jobs:
           test "$VERSION_NAME" = "$REPOSITORY_VERSION"
           bash scripts/check-build-ref.sh "$VERSION_NAME" "$BUILD_REF"
           bash scripts/test-version.sh
+          bash scripts/test-signing-policy.sh
           printf 'apk_name=%s\n' "$(scripts/version.sh --apk)" >> "$GITHUB_OUTPUT"
 
       - name: Validate shell and Python sources
         run: |
-          bash -n setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/check-build-ref.sh scripts/test-version.sh scripts/test-foundation.sh scripts/test-local.sh scripts/smoke-settings-emulator.sh
+          bash -n setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/check-build-ref.sh scripts/test-version.sh scripts/test-signing-policy.sh scripts/test-foundation.sh scripts/test-local.sh scripts/smoke-settings-emulator.sh
           python3 -m py_compile scripts/prepare-source.py scripts/soulkeys_motion.py scripts/soulkeys_sound.py scripts/test-prepared-layout.py scripts/test-prepare-structure.py
           python3 -m compileall -q scripts/prepare_source scripts/prepared_layout_checks
           python3 scripts/test-prepare-structure.py
