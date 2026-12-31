@@ -10,6 +10,8 @@ def prepare_suggestions(java_dir: Path) -> None:
     suggest = java_dir / "org/pocketworkstation/pckeyboard/Suggest.java"
     source = suggest.read_text(encoding="utf-8")
 
+    # The prepared-resource overlay replaces upstream's tiny sample with the
+    # licensed English resource at app/src/main/res/raw/main.dict.
     # A full bundled English dictionary is the offline fallback.
     # Prefer an installed locale-specific dictionary pack over bundled English fallback.
     plugin_anchor = """        if (!hasMainDictionary()) {
