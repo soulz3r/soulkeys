@@ -127,8 +127,12 @@ public final class SoulKeysSoundManager {
 
     public synchronized void configure(SharedPreferences preferences) {
         if (preferences == null || released) return;
-        selectedSound = normalizeSound(
+        String nextSound = normalizeSound(
                 preferences.getString("soulkeys_sound_pack", "akko-lavenders"));
+        if (!nextSound.equals(selectedSound)) {
+            pendingPreview = NO_PENDING_PREVIEW;
+        }
+        selectedSound = nextSound;
         int percent = preferences.getInt("soulkeys_sound_volume", 65);
         volume = Math.max(0, Math.min(100, percent)) / 100.0f;
         masterEnabled = preferences.getBoolean("sound_on", false);
@@ -169,6 +173,8 @@ public final class SoulKeysSoundManager {
     /** Preview a sound option from the settings screen. */
     public synchronized void preview(String sound, int primaryCode) {
         if (released) return;
+        // A newer explicit preview supersedes any asynchronous sample still loading.
+        pendingPreview = NO_PENDING_PREVIEW;
         String normalized = normalizeSound(sound);
         if ("gboard".equals(normalized)) {
             playSystemClick(primaryCode);
