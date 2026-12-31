@@ -407,7 +407,8 @@ print("[OK] Guarded editor-connection contracts are consistent.")
 for marker in (
         "forwardTerminalChord(",
         "boolean control, boolean meta, String keyName, boolean terminalAppPassThrough",
-        "if (isTerminalOwned()) return commitText(sequence, 1);",
+        "if (isTerminalOwned()) {",
+        "return connection.commitText(sequence, 1);",
         "if (!terminalAppPassThrough) return false;",
         "KeyEvent.KEYCODE_A + value - 'A'",
         "KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON",
