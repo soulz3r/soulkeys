@@ -13,7 +13,9 @@ public final class SoulKeysModeLineGeometry {
     }
 
     /** Removes the row's vertical padding while retaining a drawable key surface. */
-    public static int contentHeight(int rowExtent, int verticalPadding) {
-        return Math.max(1, rowExtent - Math.max(0, verticalPadding));
+    public static int contentHeight(int rowExtent, float verticalPadding) {
+        float extent = Math.max(1, rowExtent);
+        float padding = Math.max(0.0f, verticalPadding);
+        return Math.max(1, Math.round(extent - padding));
     }
 }
