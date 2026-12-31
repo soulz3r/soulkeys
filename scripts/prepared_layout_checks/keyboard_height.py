@@ -67,4 +67,11 @@ for marker in (
     if marker not in switcher_source:
         sys.exit("The selected keyboard height must reach the real Keyboard constructor: " + marker)
 
+if ("this.y += parent.parent.mVerticalPad / 2;" not in keyboard_model_source
+        or "realHeight -= parent.parent.mVerticalPad;" not in keyboard_model_source
+        or "verticalPadding) * 0.5f" not in (
+            base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineGeometry.java"
+        ).read_text(encoding="utf-8")):
+    sys.exit("Mode-line row geometry must match the pinned keyboard's vertical padding inset and height subtraction.")
+
 print("[OK] Keyboard row geometry and orientation-specific height integration are consistent.")
