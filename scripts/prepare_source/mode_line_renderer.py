@@ -205,7 +205,6 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
     @Override
     public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider() {
         if (mSoulKeysSuggestionAccessibilityProvider == null) {
-            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
             mSoulKeysSuggestionAccessibilityProvider =
                     new android.view.accessibility.AccessibilityNodeProvider() {
                 @Override
@@ -261,6 +260,9 @@ def prepare_mode_line_renderer(java_dir: Path) -> None:
                             mSoulKeysAccessibilityFocusedSuggestionSlot);
                 }
             };
+            // The framework may re-enter this getter while updating accessibility importance.
+            // Cache the provider first so that re-entry returns it instead of recursing.
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
         return mSoulKeysSuggestionAccessibilityProvider;
     }
