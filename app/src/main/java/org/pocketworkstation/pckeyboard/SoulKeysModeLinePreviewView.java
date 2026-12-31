@@ -176,7 +176,7 @@ final class SoulKeysModeLinePreviewView extends View {
         SoulKeysModeLineConfig config;
         boolean hasSections = selected == null
                 && preferences.getInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0)
-                        >= SoulKeysModeLineConfig.CONFIG_VERSION
+                        >= SoulKeysModeLineConfig.SECTION_CONFIG_VERSION
                 && preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
                 && preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
                 && preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
@@ -208,7 +208,7 @@ final class SoulKeysModeLinePreviewView extends View {
         SoulKeysModeLineLayout.Result layout = SoulKeysModeLineLayout.arrange(
                 display, config, Math.max(1, Math.round(deck.width() - 8.0f * unit)),
                 density, widthPercent,
-                preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0),
+                gapDp,
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0),
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         int measuredRowHeight = keyboardPreviewModel
@@ -217,7 +217,13 @@ final class SoulKeysModeLinePreviewView extends View {
                 Math.max(1, measuredRowHeight));
         float rowTop = deck.centerY() - rowHeight * 0.5f;
         float leftOffset = deck.left + 4.0f * unit;
-        float phase = (android.os.SystemClock.uptimeMillis() % 1200L) / 1200.0f;
+        int animationSpeed = selected == null
+                ? Math.max(50, Math.min(150, preferences.getInt(
+                        SoulKeysModeLinePresets.ANIMATION_SPEED_KEY, 100))) : 100;
+        long animationDuration = Math.max(320L,
+                Math.min(1600L, 90000L / animationSpeed));
+        float phase = (android.os.SystemClock.uptimeMillis() % animationDuration)
+                / (float) animationDuration;
         if (!"none".equals(animation)) postInvalidateOnAnimation();
         int index = 0;
         boolean rightDividerDrawn = false;
