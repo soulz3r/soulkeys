@@ -12,16 +12,17 @@
   "current_task_id": "0.0.9-contextual-suggestions",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Inspect Source/JVM and CI test-build runs triggered for commit b3dae6c7b3ec912ed337ee5a58703497f6e48699. When the FreeBSD desktop is recovered, pull 0.0.9-suggestions and run bash scripts/test-local.sh using the existing soulkeys-release.jks plus its current credentials. Confirm the candidate certificate matches the published v0.0.8.9 APK; then complete physical-device acceptance before pushing v0.0.9. Do not install CI-test-signed artifacts as updates and do not modify main or the original 0.0.9 branch.",
-  "last_checkpoint_at": "2026-12-31T18:29:24+06:00",
+  "next_action": "User's last local run failed only because the local shell had not exported SOULKEYS_KEYSTORE_PASSWORD / SOULKEYS_KEY_PASSWORD. Commit a510b5d0d44d98a6524ba2101d3c4e637267ea72 adds silent /dev/tty prompts. Ask the user to fast-forward 0.0.9-suggestions and rerun ./scripts/test-local.sh; enter the existing keystore and key passwords at the two hidden prompts. Then verify successful release APK build and certificate continuity against published v0.0.8.9. Complete physical-device acceptance before creating/pushing v0.0.9. Do not use the CI test-signed artifact as an update.",
+  "last_checkpoint_at": "2026-12-31T18:32:00+06:00",
   "session_continuation_required": true,
   "limitations": [
-    "The local build previously used a debug keystore by default and could auto-generate a new signing identity; this is now removed on 0.0.9-suggestions.",
     "Source/JVM run 52964278855 and CI test APK run 52964278826 passed on signing-fix commit bafaf96e0fac161aba29c2a92685326a88a1a0eb. This APK uses the isolated CI test key, not the persistent release signing key.",
     "The 0.0.9 release workflow and notes are prepared; it validates the persistent key and certificate continuity against v0.0.8.9. No v0.0.9 tag has been created and no release has been published.",
     "No local FreeBSD bash scripts/test-local.sh build has been performed from this source connection.",
     "No physical Android device installation or acceptance has been performed; the installed-package error is not yet confirmed fixed.",
-    "Do not modify main, merge branches, create or alter tags, publish releases, or raise the public version above the 0.1.0 ceiling until local and device acceptance are recorded."
+    "Do not modify main, merge branches, create or alter tags, publish releases, or raise the public version above the 0.1.0 ceiling until local and device acceptance are recorded.",
+    "The local script initially stopped because passwords were not exported in the user's interactive shell; commit a510b5d0 adds silent terminal prompts. The correction has not yet been run on FreeBSD.",
+    "No physical Android device installation or acceptance has been performed; installation is not yet confirmed fixed."
   ],
   "branch_version": "0.0.9",
   "release_status": "prepared_unreleased"

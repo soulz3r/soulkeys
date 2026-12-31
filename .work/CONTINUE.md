@@ -45,3 +45,12 @@ The default local build now requires the existing persistent release keystore at
 - Do not generate an APK from this source connection; the user builds locally.
 - Do not claim local FreeBSD or physical-device acceptance unless actually performed.
 - Do not wait for CI before continuing independent work; check completed runs when available.
+
+
+## Local password prompt correction — 2026-12-31
+
+The user ran `./scripts/test-local.sh` on FreeBSD after pulling the signing changes. It reached the signing-key preflight, found the configured keystore path, and stopped because the user had not exported `SOULKEYS_KEYSTORE_PASSWORD`. This was a missing interactive-input path, not a confirmed keystore mismatch.
+
+Commit `a510b5d0d44d98a6524ba2101d3c4e637267ea72` adds hidden prompts via `/dev/tty` for the existing keystore password and key password whenever the corresponding environment variables are empty. CI continues to use protected environment variables. The prompt patch includes a regression assertion and updated release instructions.
+
+Next: fast-forward `0.0.9-suggestions` and rerun `./scripts/test-local.sh`; enter the existing passwords at the prompts. Do not create a new key. If validation fails after entering them, capture only the error text, never the password.

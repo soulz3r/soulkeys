@@ -306,3 +306,13 @@
 - Renamed CI artifacts to make the test-signing identity explicit. Latest branch checkpoint: `b3dae6c7b3ec912ed337ee5a58703497f6e48699`.
 - No local FreeBSD `scripts/test-local.sh` build or physical-device acceptance was run from this session. The `v0.0.9` tag does not exist and no release has been published. Do not claim installation is fixed until the release-signed candidate is installed successfully.
 - `main` and the original `0.0.9` branch were not targeted by any write operation.
+
+
+## 2026-12-31 — Local signing prompt usability correction
+
+- User ran the updated FreeBSD local gate and it stopped at preflight with `SOULKEYS_KEYSTORE_PASSWORD is required`. This was not a certificate mismatch; the existing keystore file was found, but the local shell had not exported the password variables.
+- Corrected `build.sh` on `0.0.9-suggestions` to securely prompt through `/dev/tty` for the keystore password and key password when they are not already provided through environment variables. Input is silent (not echoed), not stored in source or command history, and the prompts are skipped in CI/non-interactive runs where protected environment variables are supplied.
+- Removed the redundant local `RELEASING.md` instructions that required users to pre-export passwords, and added signing-policy regression assertions for hidden terminal prompts.
+- Fix commit: `a510b5d0d44d98a6524ba2101d3c4e637267ea72`.
+- Next: user must fast-forward this one additional commit, then rerun `./scripts/test-local.sh`. The build will prompt for both existing credentials. If keystore or alias validation fails after password entry, investigate the actual keystore/password pair; do not generate a replacement.
+- Local FreeBSD run after this correction and physical-device installation remain pending. No tag or release was created.
