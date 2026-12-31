@@ -117,6 +117,27 @@ keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/K
 if not keyboard_model_path.is_file():
     sys.exit("Missing the prepared Keyboard.Key mode-line model.")
 keyboard_model_source = keyboard_model_path.read_text(encoding="utf-8")
+mode_line_geometry = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineGeometry.java"
+)
+mode_line_geometry_test = source(
+    "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
+)
+mode_line_preview = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreviewView.java"
+)
+if ("SoulKeysModeLineGeometry.scaledRowExtent(" not in keyboard_model_source
+        or "SoulKeysModeLineGeometry.contentHeight(" not in keyboard_model_source
+        or "SoulKeysModeLineGeometry.scaledRowExtent(" not in mode_line_preview
+        or "scalePercent = Math.max(100" in mode_line_geometry):
+    sys.exit("Live mode-line keyboard sizing and its preview must use the shared bounded geometry model.")
+for marker in (
+    "scaledRowExtent(40, 100) == 40",
+    "scaledRowExtent(40, 180) == 72",
+    "contentHeight(20, 24) == 1",
+):
+    if marker not in mode_line_geometry_test:
+        sys.exit("Shared mode-line row geometry must be covered by host-JVM tests: " + marker)
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
         "modeLineRowHeightApplied",
