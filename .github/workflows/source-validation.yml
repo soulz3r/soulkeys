@@ -83,6 +83,10 @@ jobs:
             "platforms;android-36" \
             "build-tools;36.0.0" \
             "ndk;27.2.12479018"
+          ndk_path="$ANDROID_HOME/ndk/27.2.12479018"
+          test -x "$ndk_path/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          echo "ANDROID_NDK_HOME=$ndk_path" >> "$GITHUB_ENV"
+          echo "Pinned Android NDK r27c: $ndk_path"
 
       - name: Audit published APK signature continuity
         run: |
