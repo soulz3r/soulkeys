@@ -328,6 +328,14 @@ final class SoulKeysModeLineTest {
                         && "globe".equals(current.rightLanguageStyle)
                         && current.sectionVersion == 6,
                 "current profile schema does not rewrite saved user options");
+
+        SoulKeysModeLineProfileMigration.Result versionFive = 
+                SoulKeysModeLineProfileMigration.migrate(
+                        "mode,status", true, "short", true, "globe", 5, 6);
+        check("mode,status".equals(versionFive.visible)
+                        && "short".equals(versionFive.rightPositionFormat)
+                        && "globe".equals(versionFive.rightLanguageStyle),
+                "version-five profiles preserve an intentionally hidden Position component");
     }
 
     private static void testSuggestionPresses() {
@@ -601,6 +609,10 @@ final class SoulKeysModeLineTest {
         check(rightAligned.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT
                         && defaults.alignment() == SoulKeysModeLineConfig.DEFAULT_ALIGNMENT,
                 "center-region alignment is independently configurable without mutating the default snapshot");
+        SoulKeysModeLineConfig rightAlignedAfterSectionEdit = rightAligned.withSections(
+                rightAligned.sections().move(SoulKeysModeLine.ComponentId.PREFIX, 1));
+        check(rightAlignedAfterSectionEdit.alignment() == SoulKeysModeLineConfig.ALIGN_RIGHT,
+                "moving or reordering a component must not silently reset center alignment");
         SoulKeysModeLineConfig alignedStorage = SoulKeysModeLineConfig.fromSectionStorage(
                 defaults.leftStorage(), defaults.centerStorage(), defaults.rightStorage(),
                 defaults.visibilityStorage(), defaults.density(),
