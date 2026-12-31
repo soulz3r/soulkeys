@@ -34,7 +34,7 @@ printf '\n== Foundation tests ==\n'
 bash scripts/test-foundation.sh
 
 printf '\n== Build APK ==\n'
-./build.sh --no-serve
+SOULKEYS_RELEASE_BUILD=0 ./build.sh --no-serve
 
 printf '\n== Prepared keyboard layout ==\n'
 python3 scripts/test-prepared-layout.py
