@@ -29,9 +29,16 @@ if ('RIGHT_POSITION_FORMAT_KEY, "column-only"' not in preview
         or 'RIGHT_POSITION_FORMAT_KEY, "column-only"' not in profile_store
         or '"column-only"' not in settings):
     sys.exit("Live cursor, Settings preview, profile capture and Settings choices must share the column-only default.")
+capture_block = profile_store.split(
+    "private static JSONObject currentModeLineProfile", 1
+)[1].split("private static void writeModeLineProfiles", 1)[0]
+restore_block = profile_store.split(
+    "private static void applyModeLineProfile", 1
+)[1].split("private static void writeModeLineProfiles", 1)[0]
 if ("alignment, value" not in config
-        or "left, center, right, visible, density, alignment" not in profile_store):
-    sys.exit("Mode-line section edits and profile restore must preserve the saved center alignment.")
+        or "left, center, right, visible, density, alignment" not in restore_block
+        or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in capture_block):
+    sys.exit("Mode-line section edits and both profile capture/restore must preserve the saved center alignment.")
 if ("POSITION_COMPONENT_CONFIG_VERSION" not in preference_reader
         or "!preferences.contains(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY)" not in preference_reader
         or "!preferences.contains(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY)" not in preference_reader):
