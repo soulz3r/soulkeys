@@ -152,29 +152,18 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
 
     old_total_height = "        mTotalHeight = y - mDefaultVerticalGap;"
     new_total_height = """        int actualHeight = y - mDefaultVerticalGap;
-        int lastRowY = -1;
-        boolean lastRowIsModeLine = false;
+        int lastTypingRowY = -1;
+        boolean hasModeLine = false;
         for (Key candidate : mKeys) {
-            if (candidate.y > lastRowY) {
-                lastRowY = candidate.y;
-                lastRowIsModeLine = candidate.codes != null
-                        && candidate.codes.length > 0
-                        && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
-            } else if (candidate.y == lastRowY
-                    && candidate.codes != null && candidate.codes.length > 0
-                    && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0])) {
-                lastRowIsModeLine = true;
+            boolean modeLineKey = candidate.codes != null && candidate.codes.length > 0
+                    && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
+            if (modeLineKey) {
+                hasModeLine = true;
+            } else if (candidate.y > lastTypingRowY) {
+                lastTypingRowY = candidate.y;
             }
         }
-        if (lastRowIsModeLine && mSoulKeysModeLineRowExtent > 0) {
-            int lastTypingRowY = -1;
-            for (Key candidate : mKeys) {
-                boolean modeLineKey = candidate.codes != null && candidate.codes.length > 0
-                        && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
-                if (!modeLineKey && candidate.y > lastTypingRowY) {
-                    lastTypingRowY = candidate.y;
-                }
-            }
+        if (hasModeLine && mSoulKeysModeLineRowExtent > 0) {
             int targetLastTypingRowHeight = mKeyboardHeight - lastTypingRowY;
             if (mKeyboardHeight > 0 && lastTypingRowY >= 0
                     && targetLastTypingRowHeight > 0) {
@@ -187,23 +176,26 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                 }
             }
 
-            // The mode-line is the final XML row. Anchor it to the end of
-            // the configured typing area without moving any ordinary key.
+            // The mode-line occupies the first row. Shift all typing keys down
+            // by the same measured extent so the configured typing-height budget
+            // and each key's hit target remain aligned with the drawn layout.
             for (Key candidate : mKeys) {
                 boolean modeLineKey = candidate.codes != null && candidate.codes.length > 0
                         && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
                 if (modeLineKey) {
-                    candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight, mVerticalPad);
+                    candidate.y = SoulKeysModeLineGeometry.topRowTop(mVerticalPad);
+                } else {
+                    candidate.y += mSoulKeysModeLineRowExtent;
                 }
             }
             mLayoutRows++;
             mTotalHeight = mKeyboardHeight > 0
                     ? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight;
         } else if (mKeyboardHeight > 0 && mLayoutRows >= 5 && !mKeys.isEmpty()) {
-            int targetLastRowHeight = mKeyboardHeight - lastRowY;
+            int targetLastRowHeight = mKeyboardHeight - lastTypingRowY;
             if (targetLastRowHeight > 0) {
                 for (Key candidate : mKeys) {
-                    if (candidate.y == lastRowY) {
+                    if (candidate.y == lastTypingRowY) {
                         candidate.height = targetLastRowHeight;
                     }
                 }
