@@ -395,8 +395,7 @@ for marker in (
         sys.exit("Shared suggestion-button renderer is missing: " + marker)
 for marker in (
     "if (enabled && terminalSuggestionsAllowed",
-    "&& !\"commands\".equals(source) && !mCompletionOn",
-    "&& mSuggest != null && isPredictionOn() && !mPasswordText",
+    "&& !\"commands\".equals(source) && !mCompletionOn", "&& mSuggest != null && isPredictionOn() && !mPasswordText",
     "!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()",
 ):
     if marker not in suggestion_template:
