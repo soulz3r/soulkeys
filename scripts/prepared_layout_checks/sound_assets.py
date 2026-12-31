@@ -4,7 +4,6 @@ import base64
 import json
 import re
 import sys
-from pathlib import Path
 
 from .common import base
 
@@ -14,6 +13,17 @@ def source(relative: str) -> str:
     if not path.is_file():
         sys.exit(f"Missing sound source: {relative}")
     return path.read_text(encoding="utf-8")
+
+
+def array_body(text: str, declaration: str) -> str:
+    start = text.find(declaration)
+    if start < 0:
+        sys.exit(f"Missing sound catalog declaration: {declaration}")
+    start = text.find("{", start)
+    end = text.find("};", start)
+    if start < 0 or end < 0:
+        sys.exit(f"Malformed sound catalog declaration: {declaration}")
+    return text[start + 1:end]
 
 
 manager = source(
@@ -33,58 +43,50 @@ profile_store = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfileStore.java"
 )
 
-def string_array(name: str):
-    match = re.search(
-        rf"private static final String\\[\\] {name} = \\{{(.*?)\\}};",
-        manager,
-        re.DOTALL,
+pack_ids = re.findall(
+    r'"([^"]+)"',
+    array_body(manager, "private static final String[] PACK_IDS"),
+)
+variant_counts = [
+    int(value) for value in re.findall(
+        r"[0-9]+",
+        array_body(manager, "private static final int[] VARIANT_COUNTS"),
     )
-    if match is None:
-        sys.exit(f"SoulKeysSoundManager is missing {name}.")
-    return re.findall(r'"([^"]+)"', match.group(1))
-
-
-def integer_array(name: str):
-    match = re.search(
-        rf"private static final int\\[\\] {name} = \\{{(.*?)\\}};",
-        manager,
-        re.DOTALL,
-    )
-    if match is None:
-        sys.exit(f"SoulKeysSoundManager is missing {name}.")
-    return [int(value) for value in re.findall(r"\\b[0-9]+\\b", match.group(1))]
-
-
-pack_ids = string_array("PACK_IDS")
-variant_counts = integer_array("VARIANT_COUNTS")
+]
 if len(pack_ids) != 20 or len(set(pack_ids)) != len(pack_ids):
     sys.exit("The sound manager must expose twenty unique packaged sound packs.")
 if len(variant_counts) != len(pack_ids):
     sys.exit("Every sound pack must have exactly one variant-count entry.")
 
-map_match = re.search(
-    r"pack_map = \\{(.*?)\\n    \\}",
-    resources,
-    re.DOTALL,
-)
-if map_match is None:
+map_start = resources.find("    pack_map = {")
+map_end = resources.find("\n    }", map_start)
+if map_start < 0 or map_end < 0:
     sys.exit("The sound asset preparation map is missing.")
 resource_packs = dict(re.findall(
     r'"([^"]+)": "([^"]+)"',
-    map_match.group(1),
+    resources[map_start:map_end],
 ))
 if set(resource_packs) != set(pack_ids):
     missing = sorted(set(pack_ids) - set(resource_packs))
     extra = sorted(set(resource_packs) - set(pack_ids))
     sys.exit(f"Sound manager and asset builder disagree. Missing={missing}; extra={extra}")
 
-ui_packs = re.findall(r'chooseSoundPack\\(packs, "([^"]+)"', settings)
-ui_pack_ids = [pack for pack in ui_packs if pack != "gboard"]
+ui_choices = []
+for line in settings.splitlines():
+    if "chooseSoundPack(packs, " in line:
+        parts = line.split('"')
+        if len(parts) >= 2:
+            ui_choices.append(parts[1])
+ui_pack_ids = [pack for pack in ui_choices if pack not in {
+    "gboard", "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone"
+}]
 if set(ui_pack_ids) != set(pack_ids) or len(ui_pack_ids) != len(pack_ids):
     sys.exit("Sound pack Settings choices must match the twenty playable packaged packs.")
-tone_ids = string_array("TONE_IDS")
-ui_tones = re.findall(r'chooseSoundPack\\(packs, "([^"]+)"', settings)
-ui_tone_ids = [tone for tone in ui_tones if tone in {
+tone_ids = re.findall(
+    r'"([^"]+)"',
+    array_body(manager, "private static final String[] TONE_IDS"),
+)
+ui_tone_ids = [tone for tone in ui_choices if tone in {
     "sine", "sawtooth", "square", "triangle", "pentatonic", "wholetone"
 }]
 if set(ui_tone_ids) != set(tone_ids) or len(ui_tone_ids) != len(tone_ids):
