@@ -14,6 +14,7 @@ import android.view.View;
 final class SoulKeysModeLinePreviewView extends View {
     private final SharedPreferences preferences;
     private final SoulKeysModeLinePresets.Preset previewPreset;
+    private final SoulKeysKeyboardPreviewModel keyboardPreviewModel;
 
     SoulKeysModeLinePreviewView(Context context, SharedPreferences preferences) {
         this(context, preferences, null);
@@ -24,6 +25,7 @@ final class SoulKeysModeLinePreviewView extends View {
         super(context);
         this.preferences = preferences;
         this.previewPreset = preset;
+        this.keyboardPreviewModel = new SoulKeysKeyboardPreviewModel(context);
         setContentDescription(preset == null
                 ? "Live preview of individual mode-line keys"
                 : preset.name + " preset preview: " + preset.description);
@@ -179,9 +181,10 @@ final class SoulKeysModeLinePreviewView extends View {
                 preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0),
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0),
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
-        int rowBase = Math.max(20, Math.round(30.0f * unit));
+        int measuredRowHeight = keyboardPreviewModel
+                .modeLineRowExtentPxForScale(heightPercent);
         float rowHeight = Math.min(deck.height() - 4.0f * unit,
-                SoulKeysModeLineGeometry.scaledRowExtent(rowBase, heightPercent));
+                Math.max(1, measuredRowHeight));
         float rowTop = deck.centerY() - rowHeight * 0.5f;
         float leftOffset = deck.left + 4.0f * unit;
         float phase = (android.os.SystemClock.uptimeMillis() % 1200L) / 1200.0f;
