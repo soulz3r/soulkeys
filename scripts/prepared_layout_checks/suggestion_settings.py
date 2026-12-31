@@ -30,6 +30,26 @@ suggestion_tests = (
     base / "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
 ).read_text(encoding="utf-8")
 
+# The project ships a real offline English dictionary instead of the upstream
+# 34-byte "Android" sample; the matching native engine must keep locale packs usable.
+bundled_dictionary = base / "app/src/main/res/raw/main.dict"
+if not bundled_dictionary.is_file() or bundled_dictionary.stat().st_size < 200000:
+    sys.exit("SoulKeys must bundle a full offline English dictionary, not the upstream sample.")
+dictionary_notice = (
+    base / "app/src/main/assets/third-party/CYANOGENMOD-EN-DICTIONARY-NOTICE.txt"
+).read_text(encoding="utf-8")
+if ("CM-Archive/android_vendor_cyanogen" not in dictionary_notice
+        or "Apache License, Version 2.0" not in dictionary_notice
+        or "fd66a679d45a9d8d73557dd82979bf3c81cb2442" not in dictionary_notice):
+    sys.exit("Bundled English dictionary attribution and source pin are incomplete.")
+for marker in (
+        "Prefer an installed locale-specific dictionary pack over bundled English fallback.",
+        "PluginManager.getDictionary(context, locale.getLanguage())",
+        "if (plug != null)",
+        "mMainDict = plug;"):
+    if marker not in suggestion_engine:
+        sys.exit("Locale dictionary packs must override the bundled English fallback: " + marker)
+
 if "mContactsDictionary" in suggestion_engine:
     sys.exit("Next-word suggestions must not query contacts-derived candidates.")
 for marker in (
