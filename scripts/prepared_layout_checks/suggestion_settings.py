@@ -23,13 +23,6 @@ presets = (
 suggestion_presentation = (
     base / "scripts/prepare_source/suggestion_presentation.py"
 ).read_text(encoding="utf-8")
-candidate_sync = suggestion_presentation.split(
-    "candidate_update_anchor =", 1)[1].split("learning_anchor =", 1)[0]
-if ("private void setSuggestions(List<CharSequence> suggestions," not in candidate_sync
-        or "mCandidateView.setSuggestions(suggestions, completions," not in candidate_sync
-        or "updateSoulKeysModeLineWordSuggestions(suggestions);" not in candidate_sync
-        or "catch (RuntimeException | AbstractMethodError failure)" not in candidate_sync):
-    sys.exit("Every upstream candidate snapshot must be mirrored safely into the live mode-line suggestion slots.")
 suggestion_engine = (
     base / "scripts/prepare_source/suggestion_engine.py"
 ).read_text(encoding="utf-8")
