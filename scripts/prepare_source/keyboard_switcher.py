@@ -55,7 +55,9 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
             updateSettingsKeyState(sharedPreferences);
             recreateInputView();
         }"""
-    new_listener = """        } else if ("soulkeys_mode_line_height".equals(key)
+    new_listener = """        } else if ("settings_height_portrait".equals(key)
+                || "settings_height_landscape".equals(key)
+                || "soulkeys_mode_line_height".equals(key)
                 || SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY.equals(key)) {
             mKeyboards.clear();
             setKeyboardMode(mMode, mImeOptions, mHasVoice, mIsSymbols);
