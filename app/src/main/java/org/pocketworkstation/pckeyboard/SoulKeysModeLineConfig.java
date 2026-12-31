@@ -15,6 +15,8 @@ public final class SoulKeysModeLineConfig {
     public static final String CONFIG_VERSION_KEY = "soulkeys_mode_line_config_version";
     public static final int SECTION_CONFIG_VERSION = 2;
     public static final int CONFIG_VERSION = 6;
+    /** First persisted configuration version that includes the Position component. */
+    public static final int POSITION_COMPONENT_CONFIG_VERSION = 5;
     public static final String VISIBILITY_KEY = "soulkeys_mode_line_visible";
     public static final String DENSITY_KEY = "soulkeys_mode_line_density";
     public static final String ALIGNMENT_KEY = "soulkeys_mode_line_alignment";
@@ -196,7 +198,7 @@ public final class SoulKeysModeLineConfig {
     public SoulKeysModeLineConfig withSections(SoulKeysModeLineSections value) {
         if (value == null || value == sections) return this;
         return new SoulKeysModeLineConfig(flatten(value), visible, density,
-                DEFAULT_ALIGNMENT, value);
+                alignment, value);
     }
 
     public String leftStorage() {
