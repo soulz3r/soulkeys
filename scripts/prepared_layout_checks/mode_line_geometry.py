@@ -25,6 +25,7 @@ for marker in (
     "public static int scaledRowExtent(",
     "public static int contentHeight(",
     "public static int bottomRowTop(",
+    "public static int rescaleRowExtent(",
 ):
     if marker not in geometry:
         sys.exit("The shared mode-line geometry API is missing: " + marker)
@@ -36,8 +37,14 @@ for marker in (
     if marker not in model:
         sys.exit("The live keyboard is missing shared row geometry: " + marker)
 
-if "SoulKeysModeLineGeometry.scaledRowExtent(" not in preview:
-    sys.exit("The Settings preview must use the same row-height scale as the keyboard.")
+keyboard_preview_model = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardPreviewModel.java"
+)
+if ("modeLineRowExtentPxForScale(heightPercent)" not in preview
+        or "getSoulKeysModeLineRowExtent()" not in keyboard_preview_model
+        or "SoulKeysModeLineGeometry.rescaleRowExtent(" not in keyboard_preview_model
+        or "Math.round(30.0f * unit)" in preview):
+    sys.exit("The Settings preview must derive mode-line height from the measured keyboard row.")
 
 for marker in (
     "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight);",
@@ -58,6 +65,7 @@ for marker in (
     "scaledRowExtent(40, 180) == 72",
     "contentHeight(20, 24) == 1",
     "bottomRowTop(360) == 360",
+    "rescaleRowExtent(50, 125, 155) == 62",
 ):
     if marker not in tests:
         sys.exit("Shared mode-line row geometry needs host-JVM coverage: " + marker)
