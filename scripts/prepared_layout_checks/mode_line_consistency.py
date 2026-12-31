@@ -20,6 +20,12 @@ settings = source("app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSe
 config = source("app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java")
 preference_reader = source("app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreferenceReader.java")
 keymap = source("app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java")
+preview = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreviewView.java"
+)
+preset_pages = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
+)
 
 if ("static String cursorPosition(" not in mode_line
         or "formatCursorPosition(" not in mode_line
@@ -45,5 +51,13 @@ if ("POSITION_COMPONENT_CONFIG_VERSION" not in preference_reader
     sys.exit("Mode-line migration must preserve explicit visibility, cursor format and language-control choices.")
 if "static String availableBindings(" not in keymap:
     sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
+
+if ('? "column-only";' not in preview
+        or "RIGHT_POSITION_FORMAT_KEY, \"column-only\"" not in preset_pages):
+    sys.exit("Preset previews must show the column-only cursor format that Apply design stores.")
+if ('preferences.getString("soulkeys_mode_line_accent", "theme")' not in preview
+        or 'colors[5] = Color.parseColor(accentOverride)' not in preview
+        or ' : "theme";' not in preview):
+    sys.exit("The live preview must honor custom accent while preset previews show the theme-matched accent.")
 
 print("[OK] Mode-line defaults, profiles, alignment and migration are consistent.")
