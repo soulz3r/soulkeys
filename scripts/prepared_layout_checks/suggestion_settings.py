@@ -182,6 +182,17 @@ suggestion_mode_line = mode_line_template
 press_model = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionPresses.java"
 ).read_text(encoding="utf-8")
+provider_getter = mode_line_renderer_source.split(
+    "public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider()",
+    1,
+)[1].split("private int findSoulKeysSuggestionAccessibilitySlotAt", 1)[0]
+provider_assignment = provider_getter.find("mSoulKeysSuggestionAccessibilityProvider =")
+importance_update = provider_getter.find(
+    "setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES)")
+if (provider_assignment < 0 or importance_update < 0
+        or provider_assignment > importance_update):
+    sys.exit("Accessibility provider must be cached before changing importance to prevent recursive getter entry.")
+
 for marker in (
         "SOULKEYS_SUGGESTION_ACCESSIBILITY_BASE",
         "getAccessibilityNodeProvider()",
