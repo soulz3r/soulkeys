@@ -1,0 +1,46 @@
+"""Mode-line row height parity checks for runtime, preview and tests."""
+
+import sys
+
+from .common import base
+
+
+def source(relative: str) -> str:
+    path = base / relative
+    if not path.is_file():
+        sys.exit(f"Missing mode-line geometry source: {relative}")
+    return path.read_text(encoding="utf-8")
+
+
+geometry = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineGeometry.java"
+)
+model = source("scripts/prepare_source/keyboard_model_defaults.py")
+preview = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreviewView.java"
+)
+tests = source("tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java")
+
+for marker in ("public static int scaledRowExtent(", "public static int contentHeight("):
+    if marker not in geometry:
+        sys.exit("The shared mode-line geometry API is missing: " + marker)
+
+for marker in (
+    "SoulKeysModeLineGeometry.scaledRowExtent(",
+    "SoulKeysModeLineGeometry.contentHeight(",
+):
+    if marker not in model:
+        sys.exit("The live keyboard is missing shared row geometry: " + marker)
+
+if "SoulKeysModeLineGeometry.scaledRowExtent(" not in preview:
+    sys.exit("The Settings preview must use the same row-height scale as the keyboard.")
+
+for marker in (
+    "scaledRowExtent(40, 100) == 40",
+    "scaledRowExtent(40, 180) == 72",
+    "contentHeight(20, 24) == 1",
+):
+    if marker not in tests:
+        sys.exit("Shared mode-line row geometry needs host-JVM coverage: " + marker)
+
+print("[OK] Live keyboard and Settings preview share bounded mode-line row geometry.")
