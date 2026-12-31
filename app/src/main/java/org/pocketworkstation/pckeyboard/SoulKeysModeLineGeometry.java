@@ -12,6 +12,15 @@ public final class SoulKeysModeLineGeometry {
         return Math.max(1, Math.round(base * scale / 100.0f));
     }
 
+    /** Re-scales a measured row from its current setting to a preset's target scale. */
+    public static int rescaleRowExtent(
+            int currentRowExtent, int currentScalePercent, int targetScalePercent) {
+        int currentScale = Math.max(100, Math.min(180, currentScalePercent));
+        int baseExtent = Math.max(1, Math.round(
+                Math.max(1, currentRowExtent) * 100.0f / currentScale));
+        return scaledRowExtent(baseExtent, targetScalePercent);
+    }
+
     /** Returns the first pixel after the configured typing area for the bottom status row. */
     public static int bottomRowTop(int typingAreaHeight) {
         return Math.max(0, typingAreaHeight);
