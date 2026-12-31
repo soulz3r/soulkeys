@@ -44,6 +44,8 @@ for operation in (
     "connection.getExtractedText(",
     "connection.getTextBeforeCursor(",
     "connection.getTextAfterCursor(",
+    "connection.sendKeyEvent(down)",
+    "connection.sendKeyEvent(up)",
 ):
     if operation not in adapter:
         sys.exit("The guarded adapter no longer owns host access: " + operation)

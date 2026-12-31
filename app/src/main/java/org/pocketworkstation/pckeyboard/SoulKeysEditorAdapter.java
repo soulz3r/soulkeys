@@ -282,7 +282,13 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         if (connection == null) return false;
         String sequence = SoulKeysTerminalForwarder.encode(control, meta, keyName);
         if (sequence == null) return false;
-        if (isTerminalOwned()) return commitText(sequence, 1);
+        if (isTerminalOwned()) {
+            try {
+                return connection.commitText(sequence, 1);
+            } catch (RuntimeException | AbstractMethodError ignored) {
+                return false;
+            }
+        }
         if (!terminalAppPassThrough) return false;
         int keyCode = terminalChordKeyCode(keyName);
         return keyCode != KeyEvent.KEYCODE_UNKNOWN
