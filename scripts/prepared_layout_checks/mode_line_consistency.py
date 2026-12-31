@@ -68,4 +68,10 @@ if ('preferences.getString("soulkeys_mode_line_accent", "theme")' not in preview
         or ' : "theme";' not in preview):
     sys.exit("The live preview must honor custom accent while preset previews show the theme-matched accent.")
 
+if ("SoulKeysModeLineConfig.SECTION_CONFIG_VERSION" not in preview
+        or "preferences.getInt(SoulKeysModeLinePresets.GAP_KEY, 0)" in preview):
+    sys.exit("Preview must restore v2 section layouts and use the same selected preset gap as Apply design.")
+if ("90000L / animationSpeed" not in preview
+        or "animationDuration" not in preview):
+    sys.exit("Preset preview animation timing must use the same configured speed curve as the live renderer.")
 print("[OK] Mode-line defaults, profiles, alignment and migration are consistent.")
