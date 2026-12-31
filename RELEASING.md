@@ -39,13 +39,11 @@ export SOULKEYS_KEYSTORE="/absolute/path/to/the/existing/soulkeys-release.jks"
 export SOULKEYS_KEY_ALIAS=soulkeys
 ```
 
-Provide `SOULKEYS_KEYSTORE_PASSWORD` and `SOULKEYS_KEY_PASSWORD` through the current shell environment or your password manager. Never put passwords in the repository, release notes, or command history. The build validates the keystore and alias before downloading or compiling anything. It never creates a replacement key.
+For an interactive local build, leave the passwords unset: the script securely prompts for the existing keystore password and key password through the controlling terminal without echoing them. Non-interactive builds must provide `SOULKEYS_KEYSTORE_PASSWORD` and `SOULKEYS_KEY_PASSWORD` through protected environment variables. Never put passwords in the repository, release notes, or command history. The build validates the keystore and alias before downloading or compiling anything. It never creates a replacement key.
 
 ## 3. Run local acceptance
 
 ```zsh
-: "${SOULKEYS_KEYSTORE_PASSWORD:?Existing keystore password is required}"
-: "${SOULKEYS_KEY_PASSWORD:?Existing key password is required}"
 ./scripts/test-local.sh
 ```
 

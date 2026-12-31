@@ -143,11 +143,30 @@ check_host() {
   info "NDK: $NDK"
 }
 
+prompt_secret() {
+  local prompt="$1"
+  local supplied_value="$2"
+
+  if [[ -n "$supplied_value" ]]; then
+    REPLY="$supplied_value"
+    return 0
+  fi
+
+  [[ -r /dev/tty ]] || die "A password is required in this non-interactive build. Set the corresponding SOULKEYS_*_PASSWORD environment variable."
+  printf '%s' "$prompt" > /dev/tty
+  IFS= read -r -s REPLY < /dev/tty || die "Could not read password from the terminal."
+  printf '\n' > /dev/tty
+  [[ -n "$REPLY" ]] || die "An empty keystore password is not allowed."
+}
+
 check_signing_key() {
   step "Checking the existing SoulKeys signing key"
   [[ -f "$KEYSTORE" ]] || die "Missing signing keystore: $KEYSTORE. Set SOULKEYS_KEYSTORE to the existing release keystore; this build will not generate a replacement key."
-  [[ -n "$KEYSTORE_PASSWORD" ]] || die "SOULKEYS_KEYSTORE_PASSWORD is required for the existing signing keystore."
-  [[ -n "$KEY_PASSWORD" ]] || die "SOULKEYS_KEY_PASSWORD is required for the existing signing key."
+
+  prompt_secret "Existing SoulKeys keystore password: " "$KEYSTORE_PASSWORD"
+  KEYSTORE_PASSWORD="$REPLY"
+  prompt_secret "Existing SoulKeys key password: " "$KEY_PASSWORD"
+  KEY_PASSWORD="$REPLY"
 
   if ! keytool -list -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
     die "Cannot open alias '$KEY_ALIAS' in '$KEYSTORE'. Check the existing keystore, alias and configured passwords."

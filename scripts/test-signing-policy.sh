@@ -17,6 +17,10 @@ grep -Fq 'KEY_PASSWORD="${SOULKEYS_KEY_PASSWORD:-}"' "$BUILD_SCRIPT" ||
   fail "The key password must not have a built-in fallback."
 grep -Fq 'check_signing_key' "$BUILD_SCRIPT" ||
   fail "The build must validate the existing signing key before compilation."
+grep -Fq 'prompt_secret()' "$BUILD_SCRIPT" ||
+  fail "Interactive local builds must prompt for missing passwords."
+grep -Fq 'read -r -s REPLY < /dev/tty' "$BUILD_SCRIPT" ||
+  fail "Password prompts must hide input and read from the controlling terminal."
 grep -Fq 'keytool -list' "$BUILD_SCRIPT" ||
   fail "The build must validate the configured keystore alias."
 if grep -Fq 'keytool -genkeypair' "$BUILD_SCRIPT"; then
