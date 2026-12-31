@@ -64,8 +64,12 @@ final class SoulKeysTerminalAppPolicyTest {
                 "terminal sessions use Standard editing unless Readline is enabled");
         SoulKeysTestSupport.check(
                 "readline".equals(SoulKeysTerminalAppPolicy.effectiveEditorMode(
-                        true, true, "readline")),
-                "terminal sessions respect the Readline opt-in");
+                        true, true, "default")),
+                "terminal Readline opt-in selects Readline even when the global engine is Standard");
+        SoulKeysTestSupport.check(
+                "default".equals(SoulKeysTerminalAppPolicy.effectiveEditorMode(
+                        true, false, "readline")),
+                "terminal sessions suppress a globally selected Readline engine by default");
         SoulKeysTestSupport.check(
                 "readline".equals(SoulKeysTerminalAppPolicy.effectiveEditorMode(
                         false, true, "readline")),

@@ -127,10 +127,10 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysTerminalAppSession = nextTerminalAppSession;
         mSoulKeysTerminalReadlineAllowed = nextTerminalReadlineAllowed;
         mSoulKeysTerminalSuggestionsAllowed = nextTerminalSuggestionsAllowed;
+        setCandidatesViewShown(isPredictionOn());
         if (!nextTerminalSuggestionsAllowed) {
             mPredicting = false;
             clearSoulKeysModeLineWordSuggestions();
-            setCandidatesViewShown(false);
         }
         String nextInputIdentity = attribute == null ? ""
                 : String.valueOf(attribute.packageName) + ":"

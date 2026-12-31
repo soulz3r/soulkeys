@@ -46,7 +46,7 @@ public final class SoulKeysTerminalAppPolicy {
 
     public static String effectiveEditorMode(
             boolean terminalApp, boolean readlineAllowed, String configuredMode) {
-        if (terminalApp && !readlineAllowed) return "default";
+        if (terminalApp) return readlineAllowed ? "readline" : "default";
         return configuredMode == null || configuredMode.trim().isEmpty()
                 ? "default" : configuredMode;
     }
