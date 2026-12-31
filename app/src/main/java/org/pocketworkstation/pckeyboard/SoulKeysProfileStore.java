@@ -171,7 +171,7 @@ public final class SoulKeysProfileStore {
                 SoulKeysModeLineConfig.DEFAULT_DENSITY);
         boolean hasSections = preferences.getInt(
                 SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0)
-                >= SoulKeysModeLineConfig.CONFIG_VERSION
+                >= SoulKeysModeLineConfig.SECTION_CONFIG_VERSION
                 && preferences.contains(SoulKeysModeLineConfig.LEFT_KEY)
                 && preferences.contains(SoulKeysModeLineConfig.CENTER_KEY)
                 && preferences.contains(SoulKeysModeLineConfig.RIGHT_KEY);
@@ -475,7 +475,8 @@ public final class SoulKeysProfileStore {
         String center = value == null ? null : value.optString("center", null);
         String right = value == null ? null : value.optString("right", null);
         boolean hasSections = value != null
-                && value.optInt("sectionVersion", 0) >= SoulKeysModeLineConfig.CONFIG_VERSION
+                && value.optInt("sectionVersion", 0)
+                        >= SoulKeysModeLineConfig.SECTION_CONFIG_VERSION
                 && left != null && center != null && right != null;
         boolean legacyDefaultSections = hasSections
                 && legacyDefaultPreset && legacyDefaultVisibility
