@@ -37,6 +37,8 @@ export SOULKEYS_KEY_PASSWORD='[existing key password]'
 
 If the existing key is stored elsewhere on the PC, set `SOULKEYS_KEYSTORE` to that exact path. The build must stop if the file, password or alias is wrong.
 
+**Never use `soulkeys-debug.jks` for a release.** The normal local validation build is intentionally named `soulkeys-0.1.0-debug.apk`; it is not a release artifact and must not be uploaded as the release APK. The release build requires `SOULKEYS_RELEASE_BUILD=1`, the explicit persistent keystore path above, its credentials, and the pinned known-good certificate.
+
 Fetch the last known-good published APK and derive its signing certificate fingerprint:
 
 ```zsh
@@ -59,7 +61,7 @@ Check the resulting APK identity, signature, alignment and checksum. Compare its
 
 ## 4. Device acceptance
 
-Install the candidate as an update on the Realme C71 without uninstalling the existing app. Confirm Android accepts the package and that keyboard activation, typing, settings, profiles, mode-line and customization work. Do not publish if Android rejects the update.
+Install only `build/soulkeys-0.1.0.apk` as an update on the Realme C71 without uninstalling the existing app. Never install `build/soulkeys-0.1.0-debug.apk` as an update: it is a debug-build artifact and may be signed by a different key. Confirm Android accepts the release package and that keyboard activation, typing, settings, profiles, mode-line and customization work. Do not publish if Android rejects the update.
 
 ## 5. Publish
 
