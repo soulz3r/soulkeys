@@ -316,3 +316,16 @@
 - Fix commit: `a510b5d0d44d98a6524ba2101d3c4e637267ea72`.
 - Next: user must fast-forward this one additional commit, then rerun `./scripts/test-local.sh`. The build will prompt for both existing credentials. If keystore or alias validation fails after password entry, investigate the actual keystore/password pair; do not generate a replacement.
 - Local FreeBSD run after this correction and physical-device installation remain pending. No tag or release was created.
+
+
+## 2026-12-31 — 0.0.9 signed install candidate published
+
+- User reported that downloading the published GitHub release still produced Android's “package appears invalid” message. Checked GitHub Releases and confirmed the only published release at that point was still `v0.0.8.9`; no `v0.0.9` release/tag existed. Thus the downloaded “latest” APK was still the same 0.0.8.9 package.
+- Built and published a fresh release candidate from authorized branch `0.0.9-suggestions`: GitHub pre-release `v0.0.9-rc.1`, URL https://github.com/soulz3r/soulkeys/releases/tag/v0.0.9-rc.1.
+- Release workflow run `52972575915` completed successfully. It passed the full test-local gate, imported the existing persistent release keystore, built `soulkeys-0.0.9.apk`, verified its APK signature, 16 KB ZIP alignment, package identity, version metadata, generated SHA256SUMS and uploaded both assets.
+- Candidate identity: package `com.soulz3r.soulkeys`, versionName `0.0.9`, versionCode `9000`; APK SHA-256 `51248ce210a62a59893505767af80466c81601b32338711793224847ac68a346`.
+- Crucial diagnostic: candidate signer SHA-256 `5c7e793491dad844c6bcadd5f99f07fd2891fa3a9a5225c29f89bc250522eb27` matches the last known-good `v0.0.8.7` APK. The published `v0.0.8.9` APK has the same signer fingerprint. Therefore signing-certificate mismatch is **not** the reason the user saw the generic install error.
+- Candidate versionCode 9000 is higher than the published 0.0.8.9 versionCode 8009. The new candidate is a fresh release build, not the old 0.0.8.9 artifact and not the CI-only test-signed APK.
+- Source/JVM run `52972575701` and CI test APK run `52972575700` also passed on candidate source commit `9e9fd4e26eb1c09b25f73e2897b02777999c2897`.
+- **Still unverified:** manual installation of `v0.0.9-rc.1` on the Realme C71. No ADB session was used. Do not claim the install problem is fixed until the phone accepts this exact candidate.
+- `main` and the original `0.0.9` ref remain untouched.

@@ -6,6 +6,12 @@ on:
       - "0.0.9-suggestions"
     tags:
       - "v0.0.9"
+    paths-ignore:
+      - ".work/**"
+      - "WORKLOG.md"
+      - "WORKPLAN.md"
+      - ".github/workflows/release-0.0.9.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write

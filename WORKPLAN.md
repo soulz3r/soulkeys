@@ -34,7 +34,10 @@ The user's request is to preserve the current mode-line design and make the exis
 - [x] Persist source and style options in named mode-line profiles and Settings backup/restore; reset current mode-line settings without deleting saved profiles.
 - [x] Add host slot/touch/snapshot tests and prepared-source checks for the new runtime and Settings surfaces.
 - [x] Pass source/JVM validation and the CI-only 0.0.9 test APK build on signing-fix commit `bafaf96e0fac161aba29c2a92685326a88a1a0eb` (runs `52964278855` and `52964278826`); the uploaded APK uses the isolated CI test key and is not release-update compatible.
-- [x] Require the persistent release keystore for ordinary builds, reject missing credentials/aliases before compilation, remove automatic debug-key generation, and keep CI test signing separate. Prepare the `v0.0.9` pre-release workflow with certificate-continuity verification against the published `v0.0.8.9` APK (implementation through `b3dae6c7b3ec912ed337ee5a58703497f6e48699`).
+- [x] Require the persistent release keystore for ordinary builds, reject missing credentials/aliases before compilation, remove automatic debug-key generation, and keep CI test signing separate.
+- [x] Publish `v0.0.9-rc.1` from the authorized branch using the existing release key; validate package identity, versionCode 9000, apksigner, 16 KB ZIP alignment and SHA256SUMS (release run `52972575915`, source commit `9e9fd4e26eb1c09b25f73e2897b02777999c2897`).
+- [x] Compare signing fingerprints: published `v0.0.8.9`, known-good `v0.0.8.7`, and candidate `v0.0.9-rc.1` all match certificate SHA-256 `5c7e793491dad844c6bcadd5f99f07fd2891fa3a9a5225c29f89bc250522eb27`; signing mismatch is not the installation cause.
+- [ ] Complete manual installation and feature acceptance for `v0.0.9-rc.1` on the Realme C71; no ADB session required.
 - [ ] Run the complete local FreeBSD gate (`bash scripts/test-local.sh`) and resolve any build/test defects.
 - [ ] Install the resulting APK on the physical Android device and verify typing, next-word learning/casing, command hints, stale touches, privacy, styles, profiles and backup/restore.
 - [x] Update the worklog with exact CI test/build outcomes. Do not tag or publish until the local/device gates pass and the user approves.

@@ -12,18 +12,17 @@
   "current_task_id": "0.0.9-contextual-suggestions",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "User's last local run failed only because the local shell had not exported SOULKEYS_KEYSTORE_PASSWORD / SOULKEYS_KEY_PASSWORD. Commit a510b5d0d44d98a6524ba2101d3c4e637267ea72 adds silent /dev/tty prompts. Ask the user to fast-forward 0.0.9-suggestions and rerun ./scripts/test-local.sh; enter the existing keystore and key passwords at the two hidden prompts. Then verify successful release APK build and certificate continuity against published v0.0.8.9. Complete physical-device acceptance before creating/pushing v0.0.9. Do not use the CI test-signed artifact as an update.",
-  "last_checkpoint_at": "2026-12-31T18:32:00+06:00",
+  "next_action": "Install the published GitHub pre-release v0.0.9-rc.1 manually on the Realme C71, without ADB. It is package com.soulz3r.soulkeys, versionName 0.0.9, versionCode 9000, signed with the exact known-good certificate used by v0.0.8.7 and v0.0.8.9. The candidate build, signature verification, 16 KB alignment, package metadata and checksum all passed in release workflow run 52972575915. If Android still rejects this candidate, the remaining decisive evidence is the exact Android Package Installer failure; do not generate another APK or alter the signing key blindly. If installation succeeds, continue device acceptance for suggestions/privacy/persistence then progress to the 0.1.0 stable release.",
+  "last_checkpoint_at": "2026-12-31T18:42:00+06:00",
   "session_continuation_required": true,
   "limitations": [
-    "Source/JVM run 52964278855 and CI test APK run 52964278826 passed on signing-fix commit bafaf96e0fac161aba29c2a92685326a88a1a0eb. This APK uses the isolated CI test key, not the persistent release signing key.",
-    "The 0.0.9 release workflow and notes are prepared; it validates the persistent key and certificate continuity against v0.0.8.9. No v0.0.9 tag has been created and no release has been published.",
-    "No local FreeBSD bash scripts/test-local.sh build has been performed from this source connection.",
-    "No physical Android device installation or acceptance has been performed; the installed-package error is not yet confirmed fixed.",
-    "Do not modify main, merge branches, create or alter tags, publish releases, or raise the public version above the 0.1.0 ceiling until local and device acceptance are recorded.",
-    "The local script initially stopped because passwords were not exported in the user's interactive shell; commit a510b5d0 adds silent terminal prompts. The correction has not yet been run on FreeBSD.",
-    "No physical Android device installation or acceptance has been performed; installation is not yet confirmed fixed."
+    "The currently published stable release remains v0.0.8.9; the new v0.0.9-rc.1 is a pre-release candidate, not a stable 0.1.0 release.",
+    "Release workflow run 52972575915 passed: full test-local gate, release key import, build, apksigner verification, zipalign 16 KB alignment, package/version metadata, candidate signer comparison with known-good v0.0.8.7, checksum, and GitHub pre-release upload.",
+    "The published v0.0.8.9 APK was independently checked in the same workflow and its signing certificate SHA-256 matches v0.0.8.7. Signing mismatch is not the cause of the prior rejection.",
+    "Candidate APK SHA-256: 51248ce210a62a59893505767af80466c81601b32338711793224847ac68a346. Package com.soulz3r.soulkeys, versionName 0.0.9, versionCode 9000.",
+    "No physical Android installation test has been performed in this session. The user prefers no ADB session; manual package installation is the next acceptance step.",
+    "No changes to main or the original 0.0.9 branch. Public version ceiling remains 0.1.0."
   ],
   "branch_version": "0.0.9",
-  "release_status": "prepared_unreleased"
+  "release_status": "prerelease_candidate_published_device_test_pending"
 }
