@@ -139,10 +139,11 @@ public final class MainActivity extends Activity {
             params.setSize(apk.length);
 
             int sessionId = installer.createSession(params);
-            try (PackageInstaller.Session session = installer.openSession(sessionId);
-                 OutputStream output = session.openWrite("soulkeys.apk", 0, apk.length)) {
-                output.write(apk);
-                session.fsync(output);
+            try (PackageInstaller.Session session = installer.openSession(sessionId)) {
+                try (OutputStream output = session.openWrite("soulkeys.apk", 0, apk.length)) {
+                    output.write(apk);
+                    session.fsync(output);
+                }
                 Intent callback = new Intent(this, InstallStatusReceiver.class);
                 callback.setAction(InstallStatusReceiver.ACTION_INSTALL_STATUS);
                 PendingIntent pending = PendingIntent.getBroadcast(
