@@ -104,7 +104,7 @@ jobs:
           mapfile -t classes < <(find "$out/classes" -type f -name '*.class' -print | sort)
           java -cp "$tools/lib/d8.jar" com.android.tools.r8.D8 \
             --lib "$platform" --min-api 21 --output "$out/dex" "${classes[@]}"
-          (cd "$out/dex" && zip -q "$OLDPWD/$out/unsigned.apk" classes.dex)
+          (cd "$out/dex" && zip -q ../unsigned.apk classes.dex)
           "$tools/zipalign" -P 16 -f 4 "$out/unsigned.apk" "$out/aligned.apk"
           key="$RUNNER_TEMP/soulkeys-installer-diagnostic.jks"
           keytool -genkeypair -noprompt \
