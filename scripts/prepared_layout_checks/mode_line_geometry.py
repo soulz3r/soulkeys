@@ -45,6 +45,11 @@ if ("modeLineKeyHeightPxForScale(heightPercent)" not in preview
         or "getSoulKeysModeLineVerticalPadding()" not in keyboard_preview_model
         or "SoulKeysModeLineGeometry.rescaleRowExtent(" not in keyboard_preview_model
         or "SoulKeysModeLineGeometry.contentHeight(" not in keyboard_preview_model
+        or "modeLineKeyHeightPxForScale(rowScale)" not in preview
+        or "measuredRowHeight + Math.round(14.0f * density)" not in preview
+        or "LinearLayout.LayoutParams.WRAP_CONTENT" not in source(
+            "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
+        )
         or "Math.round(30.0f * unit)" in preview):
     sys.exit("The Settings preview must derive mode-line height from the measured keyboard row.")
 
