@@ -47,6 +47,10 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineGeometry.bottomRowTop(0) == 0
                         && SoulKeysModeLineGeometry.bottomRowTop(-10) == 0,
                 "the dedicated mode-line starts after the typing area and never uses a negative top");
+        check(SoulKeysModeLineGeometry.rescaleRowExtent(50, 125, 155) == 62
+                        && SoulKeysModeLineGeometry.rescaleRowExtent(50, 125, 125) == 50
+                        && SoulKeysModeLineGeometry.rescaleRowExtent(50, 20, 180) == 90,
+                "preset previews rescale the measured row instead of using a hard-coded baseline");
     }
 
     private static void testSuggestionSlots() {
