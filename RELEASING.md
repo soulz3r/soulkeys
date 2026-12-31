@@ -48,6 +48,8 @@ export SOULKEYS_EXPECTED_CERT_SHA256="$("$LINUX_BASH" "$ANDROID_HOME/build-tools
 
 The release build compares its resulting APK certificate against this reference and aborts on a mismatch.
 
+A push to branch `0.1.0` also runs the signed release-candidate workflow. It imports the same persistent release keystore, verifies the new APK against the known-good `v0.0.8.7` certificate, and uploads a signed candidate artifact without publishing a GitHub release. Use that artifact for pre-release installation testing. Only pushing tag `v0.1.0` publishes the stable release.
+
 ## 3. Run local acceptance and build
 
 ```zsh
