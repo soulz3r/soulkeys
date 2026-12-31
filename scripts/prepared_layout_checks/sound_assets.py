@@ -152,4 +152,21 @@ if ('"akko-lavenders"' not in manager
         or '"akko-lavenders"' not in profile_store):
     sys.exit("Akko Lavenders must be the default sound pack in playback, Settings and profiles.")
 
+configure_block = manager.split("public synchronized void configure(", 1)[1].split(
+    "public synchronized void play(", 1
+)[0]
+play_block = manager.split("public synchronized void play(", 1)[1].split(
+    "public synchronized void preview(", 1
+)[0]
+preview_block = manager.split("public synchronized void preview(", 1)[1].split(
+    "public synchronized void release(", 1
+)[0]
+if ("masterEnabled = preferences.getBoolean(\"sound_on\", false);" not in configure_block
+        or "if (masterEnabled && volume > 0.0f" not in configure_block):
+    sys.exit("The IME must not preload sound assets when the master sound switch is disabled.")
+if "if (released || !masterEnabled || volume <= 0.0f" not in play_block:
+    sys.exit("Normal keypress playback must honor the master sound switch inside the sound manager.")
+if "ensureSamplesLoading(pendingPreview)" not in preview_block:
+    sys.exit("Explicit Settings sound previews must continue loading even while master output is disabled.")
+
 print(f"[OK] {len(pack_ids)} sound packs, {total_variants} byte-identical WAV assets, six event preferences and profile/backup paths.")
