@@ -179,9 +179,15 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                 }
             }
 
-            // The mode-line is the final XML row, so preserve the parser's
-            // key order and coordinates. Relocating this row to y=0 would
-            // incorrectly turn the intended bottom status panel into a top row.
+            // The mode-line is the final XML row. Anchor it to the end of
+            // the configured typing area without moving any ordinary key.
+            for (Key candidate : mKeys) {
+                boolean modeLineKey = candidate.codes != null && candidate.codes.length > 0
+                        && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
+                if (modeLineKey) {
+                    candidate.y = mKeyboardHeight;
+                }
+            }
             mLayoutRows++;
             mTotalHeight = mKeyboardHeight > 0
                     ? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight;
