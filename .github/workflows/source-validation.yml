@@ -86,7 +86,7 @@ jobs:
       - name: Configure stable CI test signing key
         if: hashFiles('.github/keys/soulkeys-ci-test.p12.b64') != ''
         # This public development-only key keeps test APK signatures stable across CI runs.
-        # Release workflows must use their separate protected release signing key.
+        # Never use this test identity to update an APK signed with the persistent release key.
         run: |
           mkdir -p "$RUNNER_TEMP/soulkeys"
           base64 --decode .github/keys/soulkeys-ci-test.p12.b64 > "$RUNNER_TEMP/soulkeys/soulkeys-ci-test.p12"
@@ -95,7 +95,7 @@ jobs:
           echo "SOULKEYS_KEYSTORE_PASSWORD=soulkeys-ci-test" >> "$GITHUB_ENV"
           echo "SOULKEYS_KEY_PASSWORD=soulkeys-ci-test" >> "$GITHUB_ENV"
 
-      - name: Build debug-signed APK
+      - name: Build CI-test-signed APK
         run: ./build.sh --no-serve
 
       - name: Verify APK and create checksum
@@ -112,10 +112,10 @@ jobs:
           (cd build && sha256sum "$apk_name" > SHA256SUMS)
           cat build/SHA256SUMS
 
-      - name: Upload installable APK artifact
+      - name: Upload CI test APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: soulkeys-${{ github.ref_name }}-${{ github.sha }}
+          name: soulkeys-ci-test-${{ github.ref_name }}-${{ github.sha }}
           path: |
             build/${{ steps.validate.outputs.apk_name }}
             build/SHA256SUMS

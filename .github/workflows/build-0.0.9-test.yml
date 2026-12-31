@@ -58,7 +58,7 @@ jobs:
 
       - name: Configure stable CI-only test signing key
         # This public development-only key keeps test APK signatures stable across CI runs.
-        # Release workflows must use their separate protected release signing key.
+        # Never use this test identity to update an APK signed with the persistent release key.
         run: |
           mkdir -p "$RUNNER_TEMP/soulkeys"
           base64 --decode .github/keys/soulkeys-ci-test.p12.b64 > "$RUNNER_TEMP/soulkeys/soulkeys-ci-test.p12"
@@ -80,7 +80,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | grep -F "package: name='com.soulz3r.soulkeys' versionCode='9000' versionName='0.0.9'"
           sha256sum "$apk" | tee build/SHA256SUMS
 
-      - name: Upload installable APK
+      - name: Upload CI test APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: soulkeys-0.0.9-test-${{ github.sha }}
