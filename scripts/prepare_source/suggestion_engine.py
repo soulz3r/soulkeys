@@ -10,9 +10,8 @@ def prepare_suggestions(java_dir: Path) -> None:
     suggest = java_dir / "org/pocketworkstation/pckeyboard/Suggest.java"
     source = suggest.read_text(encoding="utf-8")
 
-    # A full bundled English dictionary is the offline fallback. Prefer an
+    # A full bundled English dictionary is the offline fallback.
     # Prefer an installed locale-specific dictionary pack over bundled English fallback.
-    # exists, instead of letting the English fallback mask other locales.
     plugin_anchor = """        if (!hasMainDictionary()) {
             Locale locale = context.getResources().getConfiguration().locale;
             BinaryDictionary plug = PluginManager.getDictionary(context, locale.getLanguage());
