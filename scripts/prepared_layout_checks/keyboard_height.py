@@ -31,7 +31,7 @@ for marker in (
     "lastRowIsModeLine",
     "int lastTypingRowY = -1;",
     "candidate.height = targetLastTypingRowHeight;",
-    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight);",
+    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight, mVerticalPad);",
     "mLayoutRows++;",
     "? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight",
 ):
