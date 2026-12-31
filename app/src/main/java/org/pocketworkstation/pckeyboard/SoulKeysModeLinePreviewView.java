@@ -181,7 +181,7 @@ final class SoulKeysModeLinePreviewView extends View {
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         int rowBase = Math.max(20, Math.round(30.0f * unit));
         float rowHeight = Math.min(deck.height() - 4.0f * unit,
-                rowBase * Math.max(100, Math.min(180, heightPercent)) / 100.0f);
+                SoulKeysModeLineGeometry.scaledRowExtent(rowBase, heightPercent));
         float rowTop = deck.centerY() - rowHeight * 0.5f;
         float leftOffset = deck.left + 4.0f * unit;
         float phase = (android.os.SystemClock.uptimeMillis() % 1200L) / 1200.0f;
