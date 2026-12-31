@@ -135,7 +135,11 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
     }
 
 """
-    layout_method_anchor = "    public void setKeyboardWidth(int newWidth) {"
+    layout_method_anchor = "    public int getSoulKeysModeLineRowExtent() {
+        return mSoulKeysModeLineRowExtent;
+    }
+
+    public void setKeyboardWidth(int newWidth) {"
     if model_text.count(layout_method_anchor) != 1:
         fail("Could not add live individual-key layout to Keyboard")
     model_text = model_text.replace(
