@@ -182,7 +182,7 @@ final class SoulKeysModeLinePreviewView extends View {
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_GAP_KEY, 0),
                 preferences.getInt(SoulKeysModeLinePresets.RIGHT_INSET_KEY, 0));
         int measuredRowHeight = keyboardPreviewModel
-                .modeLineRowExtentPxForScale(heightPercent);
+                .modeLineKeyHeightPxForScale(heightPercent);
         float rowHeight = Math.min(deck.height() - 4.0f * unit,
                 Math.max(1, measuredRowHeight));
         float rowTop = deck.centerY() - rowHeight * 0.5f;
