@@ -60,7 +60,8 @@
                         if (slot > SoulKeysModeLineSuggestionSlots.SIMILAR_INDEX) break;
                         if (candidate == null) continue;
                         String value = candidate.toString().trim();
-                        if (value.isEmpty()) continue;
+                        if (value.isEmpty()
+                                || value.equalsIgnoreCase(mSoulKeysWordSuggestionPrefix)) continue;
                         mSoulKeysWordSuggestionSlots[slot++] = value;
                         mSoulKeysWordSuggestionCount++;
                     }
