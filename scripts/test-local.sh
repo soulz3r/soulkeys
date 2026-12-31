@@ -39,7 +39,8 @@ printf '\n== Build APK ==\n'
 printf '\n== Prepared keyboard layout ==\n'
 python3 scripts/test-prepared-layout.py
 
-APK="build/$(scripts/version.sh --apk)"
+APK_NAME="$(scripts/version.sh --apk)"
+APK="build/${APK_NAME%.apk}-debug.apk"
 test -s "$APK"
 test -f "$BUILD_TOOLS/apksigner"
 test -x "$LINUX_BASH"
