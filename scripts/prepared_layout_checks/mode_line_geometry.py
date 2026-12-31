@@ -54,7 +54,7 @@ if ("modeLineKeyHeightPxForScale(heightPercent)" not in preview
     sys.exit("The Settings preview must derive mode-line height from the measured keyboard row.")
 
 for marker in (
-    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight);",
+    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight, mVerticalPad);",
     "mTotalHeight = mKeyboardHeight > 0",
 ):
     if marker not in model:
@@ -71,7 +71,8 @@ for marker in (
     "scaledRowExtent(40, 100) == 40",
     "scaledRowExtent(40, 180) == 72",
     "contentHeight(20, 24) == 1",
-    "bottomRowTop(360) == 360",
+    "bottomRowTop(360, 8.0f) == 364",
+    "bottomRowTop(360, 7.5f) == 363",
     "rescaleRowExtent(50, 125, 155) == 62",
 ):
     if marker not in tests:
