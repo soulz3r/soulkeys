@@ -333,6 +333,17 @@ if ("static String cursorPosition(" not in mode_line_api
         or "formatCursorPosition(" not in mode_line_api
         or 'RIGHT_POSITION_FORMAT_KEY, "column-only"' not in renderer_java):
     sys.exit("SoulKeysModeLine must own the cursor-position formatter.")
+if ('RIGHT_POSITION_FORMAT_KEY, "column-only"' not in preview_java
+        or 'RIGHT_POSITION_FORMAT_KEY, "column-only"' not in mode_line_profile_store
+        or '"column-only"' not in mode_line_settings):
+    sys.exit("Live cursor, Settings preview, profile capture and Settings choices must share the column-only default.")
+if ('alignment, value' not in mode_line_config
+        or 'left, center, right, visible, density, alignment' not in mode_line_profile_store):
+    sys.exit("Mode-line section edits and profile restore must preserve the saved center alignment.")
+if ('POSITION_COMPONENT_CONFIG_VERSION' not in mode_line_preference_reader
+        or '!preferences.contains(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY)' not in mode_line_preference_reader
+        or '!preferences.contains(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY)' not in mode_line_preference_reader):
+    sys.exit("Mode-line migration must preserve explicit visibility, cursor format and language-control choices.")
 if "static String availableBindings(" not in keymap_api:
     sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
 
