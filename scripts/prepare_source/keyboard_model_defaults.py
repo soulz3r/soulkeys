@@ -179,27 +179,9 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                 }
             }
 
-            ArrayList<Key> modeLineKeys = new ArrayList<Key>();
-            ArrayList<Key> typingKeys = new ArrayList<Key>();
-            for (Key candidate : mKeys) {
-                boolean modeLineKey = candidate.codes != null && candidate.codes.length > 0
-                        && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
-                if (modeLineKey) {
-                    candidate.y = Math.round(mVerticalPad * 0.5f);
-                    modeLineKeys.add(candidate);
-                } else {
-                    candidate.y += mSoulKeysModeLineRowExtent;
-                    typingKeys.add(candidate);
-                }
-            }
-            mKeys.clear();
-            mKeys.addAll(modeLineKeys);
-            mKeys.addAll(typingKeys);
-            if (mShiftKey != null) {
-                mShiftKeyIndex = mKeys.indexOf(mShiftKey);
-            }
-            // XML order is chosen for sizing; the runtime key order and coordinates
-            // put the independent mode-line panel above the full-height typing area.
+            // The mode-line is the final XML row, so preserve the parser's
+            // key order and coordinates. Relocating this row to y=0 would
+            // incorrectly turn the intended bottom status panel into a top row.
             mLayoutRows++;
             mTotalHeight = mKeyboardHeight > 0
                     ? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight;
