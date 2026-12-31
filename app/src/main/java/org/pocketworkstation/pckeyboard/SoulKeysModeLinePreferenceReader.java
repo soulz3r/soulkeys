@@ -48,10 +48,13 @@ public final class SoulKeysModeLinePreferenceReader {
                 SoulKeysModeLineConfig.CONFIG_VERSION_KEY, 0);
         SoulKeysModeLineConfig config = readStoredPreferences(preferences);
         if (version < SoulKeysModeLineConfig.CONFIG_VERSION) {
-            // Restore the 0.0.8.9 cursor readout while preserving all other user choices.
-            config = config.withVisibility(
-                    SoulKeysModeLine.ComponentId.POSITION, true);
-            preferences.edit()
+            // Position was introduced in schema 5. Older schemas could not
+            // express a deliberate hidden state for a component that did not exist.
+            if (version < SoulKeysModeLineConfig.POSITION_COMPONENT_CONFIG_VERSION) {
+                config = config.withVisibility(
+                        SoulKeysModeLine.ComponentId.POSITION, true);
+            }
+            SharedPreferences.Editor migration = preferences.edit()
                     .putString(SoulKeysModeLineConfig.LEFT_KEY, config.leftStorage())
                     .putString(SoulKeysModeLineConfig.CENTER_KEY, config.centerStorage())
                     .putString(SoulKeysModeLineConfig.RIGHT_KEY, config.rightStorage())
@@ -59,11 +62,19 @@ public final class SoulKeysModeLinePreferenceReader {
                     .putString(SoulKeysModeLineConfig.VISIBILITY_KEY, config.visibilityStorage())
                     .putInt(SoulKeysModeLineConfig.DENSITY_KEY, config.density())
                     .putInt(SoulKeysModeLineConfig.ALIGNMENT_KEY, config.alignment())
-                    .putString(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only")
-                    .putString(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code")
                     .putInt(SoulKeysModeLineConfig.CONFIG_VERSION_KEY,
-                            SoulKeysModeLineConfig.CONFIG_VERSION)
-                    .apply();
+                            SoulKeysModeLineConfig.CONFIG_VERSION);
+            // Fill only absent settings. Existing explicit choices must survive
+            // a schema migration instead of being reset to the new defaults.
+            if (!preferences.contains(SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY)) {
+                migration.putString(
+                        SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only");
+            }
+            if (!preferences.contains(SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY)) {
+                migration.putString(
+                        SoulKeysModeLinePresets.RIGHT_LANGUAGE_STYLE_KEY, "globe-code");
+            }
+            migration.apply();
             String activeProfile = SoulKeysProfileStore.activeId(preferences);
             if (activeProfile != null && !activeProfile.isEmpty()) {
                 SoulKeysProfileStore.captureModeLineProfile(preferences, activeProfile);
