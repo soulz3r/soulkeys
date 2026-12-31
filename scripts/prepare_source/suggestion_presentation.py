@@ -62,45 +62,6 @@ def prepare_suggestion_presentation(java_dir: Path) -> None:
     text = text.replace(
         suggestion_preference_anchor, suggestion_preference_replacement, 1)
 
-    candidate_update_anchor = """    private void setSuggestions(List<CharSequence> suggestions,
-            boolean completions, boolean typedWordValid,
-            boolean haveMinimalSuggestion) {
-
-        if (mIsShowingHint) {
-            setCandidatesViewShown(true);
-            mIsShowingHint = false;
-        }
-
-        if (mCandidateView != null) {
-            mCandidateView.setSuggestions(suggestions, completions,
-                    typedWordValid, haveMinimalSuggestion);
-        }
-    }"""
-    candidate_update_replacement = """    private void setSuggestions(List<CharSequence> suggestions,
-            boolean completions, boolean typedWordValid,
-            boolean haveMinimalSuggestion) {
-
-        if (mIsShowingHint) {
-            setCandidatesViewShown(true);
-            mIsShowingHint = false;
-        }
-
-        if (mCandidateView != null) {
-            mCandidateView.setSuggestions(suggestions, completions,
-                    typedWordValid, haveMinimalSuggestion);
-        }
-        // CandidateView remains the upstream prediction source; mirror each
-        // fresh candidate snapshot into SoulKeys' visible mode-line slots.
-        try {
-            updateSoulKeysModeLineWordSuggestions(suggestions);
-        } catch (RuntimeException | AbstractMethodError failure) {
-            android.util.Log.e("SoulKeys", "Mode-line candidate synchronization failed", failure);
-        }
-    }"""
-    if text.count(candidate_update_anchor) != 1:
-        fail("Could not connect SoulKeys mode-line slots to the upstream candidate-update callback")
-    text = text.replace(candidate_update_anchor, candidate_update_replacement, 1)
-
     learning_anchor = """    private void checkAddToDictionary(CharSequence suggestion,
             int frequencyDelta, boolean addToBigramDictionary) {
         if (suggestion == null || suggestion.length() < 1)
