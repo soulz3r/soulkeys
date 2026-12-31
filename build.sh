@@ -280,17 +280,25 @@ package_apk() {
   "$ZIPALIGN" -P 16 -f -v 4 "$UNSIGNED" "$ALIGNED"
   "$ZIPALIGN" -c -P 16 -v 4 "$ALIGNED"
 
-  mkdir -p "$(dirname "$KEYSTORE")"
-  if [[ ! -f "$KEYSTORE" ]]; then
-    step "Creating local SoulKeys debug signing key"
-    keytool -genkeypair -noprompt \
-      -keystore "$KEYSTORE" \
+  if [[ "${SOULKEYS_RELEASE_BUILD:-0}" == "1" ]]; then
+    [[ -f "$KEYSTORE" ]] || die "Release signing keystore is missing: $KEYSTORE. Refusing to generate a replacement key."
+    keytool -list -keystore "$KEYSTORE" \
       -storepass "$KEYSTORE_PASSWORD" \
-      -keypass "$KEY_PASSWORD" \
-      -alias "$KEY_ALIAS" \
-      -dname "CN=SoulKeys Debug,O=soulz3r" \
-      -keyalg RSA -keysize 2048 -validity 10000
-    chmod 600 "$KEYSTORE"
+      -alias "$KEY_ALIAS" >/dev/null 2>&1 ||
+      die "Release keystore cannot be opened with alias '$KEY_ALIAS'. Check the existing persistent release key and credentials."
+  else
+    mkdir -p "$(dirname "$KEYSTORE")"
+    if [[ ! -f "$KEYSTORE" ]]; then
+      step "Creating local SoulKeys debug signing key"
+      keytool -genkeypair -noprompt \
+        -keystore "$KEYSTORE" \
+        -storepass "$KEYSTORE_PASSWORD" \
+        -keypass "$KEY_PASSWORD" \
+        -alias "$KEY_ALIAS" \
+        -dname "CN=SoulKeys Debug,O=soulz3r" \
+        -keyalg RSA -keysize 2048 -validity 10000
+      chmod 600 "$KEYSTORE"
+    fi
   fi
 
   "$LINUX_BASH" "$APKSIGNER" sign \
