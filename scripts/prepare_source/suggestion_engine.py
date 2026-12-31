@@ -11,7 +11,7 @@ def prepare_suggestions(java_dir: Path) -> None:
     source = suggest.read_text(encoding="utf-8")
 
     # A full bundled English dictionary is the offline fallback. Prefer an
-    # installed locale-specific Hacker's Keyboard/AnySoftKeyboard pack when one
+    # Prefer an installed locale-specific dictionary pack over bundled English fallback.
     # exists, instead of letting the English fallback mask other locales.
     plugin_anchor = """        if (!hasMainDictionary()) {
             Locale locale = context.getResources().getConfiguration().locale;
