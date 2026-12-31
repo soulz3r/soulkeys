@@ -313,7 +313,7 @@ prepared_ime = read_prepared_source(
 for marker in (
         "SoulKeysTerminalAppPolicy.isTerminalApp(",
         "mSoulKeysTerminalAppSession = nextTerminalAppSession;",
-        "setCandidatesViewShown(false);",
+        "setCandidatesViewShown(isPredictionOn());",
         "isSoulKeysTerminalSuggestionsAllowed()"):
     if marker not in prepared_ime:
         sys.exit("Prepared IME does not apply the terminal app session policy: " + marker)
