@@ -52,7 +52,7 @@ if ("POSITION_COMPONENT_CONFIG_VERSION" not in preference_reader
 if "static String availableBindings(" not in keymap:
     sys.exit("SoulKeysKeymap must own the prefix-binding formatter.")
 
-if ('? "column-only";' not in preview
+if (': "column-only";' not in preview
         or "RIGHT_POSITION_FORMAT_KEY, \"column-only\"" not in preset_pages):
     sys.exit("Preset previews must show the column-only cursor format that Apply design stores.")
 if ('preferences.getString("soulkeys_mode_line_accent", "theme")' not in preview
