@@ -365,9 +365,9 @@ final class SoulKeysModeAndReadlineTest {
                     "terminal Ctrl-Space becomes NUL");
             check("\u001b\u007f".equals(SoulKeysTerminalForwarder.encode(false, true, "Backspace")),
                     "terminal Meta-Backspace becomes Escape-DEL");
-            check(SoulKeysTerminalForwarder.encode(true, false, "Left") == null
+            check(SoulKeysTerminalForwarder.encode(true, false, "Unmapped") == null
                             && SoulKeysTerminalForwarder.encode(false, false, "a") == null,
-                    "unsupported terminal chords remain on Android's normal event path");
+                    "unknown keys and unmodified keys remain on Android's normal event path");
             check("\u0000".equals(SoulKeysTerminalForwarder.encode(true, false, "@")),
                     "terminal Ctrl-@ also produces NUL");
             check("\u001b".equals(SoulKeysTerminalForwarder.encode(true, false, "[")),
