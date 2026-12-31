@@ -10,6 +10,8 @@ on:
       - ".work/**"
       - "WORKLOG.md"
       - "WORKPLAN.md"
+      - "tools/apk-install-diagnostic/**"
+      - ".github/workflows/build-0.0.9-test.yml"
       - ".github/workflows/release-0.0.9.yml"
   workflow_dispatch:
 
