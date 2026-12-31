@@ -193,7 +193,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                 boolean modeLineKey = candidate.codes != null && candidate.codes.length > 0
                         && SoulKeysModes.isModeLineComponentKeyCode(candidate.codes[0]);
                 if (modeLineKey) {
-                    candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight);
+                    candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight, mVerticalPad);
                 }
             }
             mLayoutRows++;
