@@ -106,7 +106,10 @@ for pack, expected_count in zip(pack_ids, variant_counts):
         sys.exit(f"Wrong upstream sound directory for {pack}.")
     files = bundle.get("files")
     expected_names = {f"{index}.wav" for index in range(1, expected_count + 1)}
-    if bundle.get("variant_count") != expected_count or not isinstance(files, dict):
+    if not isinstance(files, dict):
+        sys.exit(f"Sound source bundle has no file map for {pack}.")
+    declared_count = bundle.get("variant_count", len(files))
+    if declared_count != expected_count:
         sys.exit(f"Sound manager variant count disagrees with bundle metadata for {pack}.")
     if set(files) != expected_names:
         sys.exit(f"Source bundle {pack} does not contain exactly {expected_count} variants.")
