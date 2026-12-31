@@ -306,10 +306,12 @@ for marker in (
         "return !terminalApp || allowInTerminalApps;"):
     if marker not in terminal_policy:
         sys.exit("Terminal app detection or its safe defaults are incomplete: " + marker)
-prepared_ime = read_prepared_source(
-    "app/src/main/java/org/pocketworkstation/pckeyboard/LatinIME.java",
-    "prepared terminal-aware LatinIME",
+prepared_ime_path = (
+    base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 )
+if not prepared_ime_path.is_file():
+    sys.exit("Missing prepared terminal-aware LatinIME source.")
+prepared_ime = prepared_ime_path.read_text(encoding="utf-8")
 for marker in (
         "SoulKeysTerminalAppPolicy.isTerminalApp(",
         "mSoulKeysTerminalAppSession = nextTerminalAppSession;",
