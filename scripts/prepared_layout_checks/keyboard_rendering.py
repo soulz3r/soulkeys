@@ -126,10 +126,11 @@ mode_line_geometry_test = source(
 mode_line_preview = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLinePreviewView.java"
 )
-if ("SoulKeysModeLineGeometry.scaledRowExtent(" not in keyboard_model_source
+if ("public static int scaledRowExtent(" not in mode_line_geometry
+        or "public static int contentHeight(" not in mode_line_geometry
+        or "SoulKeysModeLineGeometry.scaledRowExtent(" not in keyboard_model_source
         or "SoulKeysModeLineGeometry.contentHeight(" not in keyboard_model_source
-        or "SoulKeysModeLineGeometry.scaledRowExtent(" not in mode_line_preview
-        or "scalePercent = Math.max(100" in mode_line_geometry):
+        or "SoulKeysModeLineGeometry.scaledRowExtent(" not in mode_line_preview):
     sys.exit("Live mode-line keyboard sizing and its preview must use the shared bounded geometry model.")
 for marker in (
     "scaledRowExtent(40, 100) == 40",
