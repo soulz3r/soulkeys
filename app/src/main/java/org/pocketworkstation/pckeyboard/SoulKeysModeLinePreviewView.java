@@ -17,19 +17,35 @@ final class SoulKeysModeLinePreviewView extends View {
     private final SoulKeysKeyboardPreviewModel keyboardPreviewModel;
 
     SoulKeysModeLinePreviewView(Context context, SharedPreferences preferences) {
-        this(context, preferences, null);
+        this(context, preferences, null, new SoulKeysKeyboardPreviewModel(context));
     }
 
     SoulKeysModeLinePreviewView(Context context, SharedPreferences preferences,
             SoulKeysModeLinePresets.Preset preset) {
+        this(context, preferences, preset, new SoulKeysKeyboardPreviewModel(context));
+    }
+
+    SoulKeysModeLinePreviewView(Context context, SharedPreferences preferences,
+            SoulKeysModeLinePresets.Preset preset,
+            SoulKeysKeyboardPreviewModel keyboardPreviewModel) {
         super(context);
         this.preferences = preferences;
         this.previewPreset = preset;
-        this.keyboardPreviewModel = new SoulKeysKeyboardPreviewModel(context);
+        this.keyboardPreviewModel = keyboardPreviewModel == null
+                ? new SoulKeysKeyboardPreviewModel(context) : keyboardPreviewModel;
         setContentDescription(preset == null
                 ? "Live preview of individual mode-line keys"
                 : preset.name + " preset preview: " + preset.description);
-        setMinimumHeight(Math.round(64.0f * getResources().getDisplayMetrics().density));
+        float density = getResources().getDisplayMetrics().density;
+        int rowScale = preset == null
+                ? preferences == null ? SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE
+                        : preferences.getInt(SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
+                                SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE)
+                : preset.rowHeightScale;
+        int measuredRowHeight =
+                this.keyboardPreviewModel.modeLineKeyHeightPxForScale(rowScale);
+        setMinimumHeight(Math.max(Math.round(64.0f * density),
+                measuredRowHeight + Math.round(14.0f * density)));
     }
 
     @Override
