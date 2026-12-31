@@ -63,6 +63,8 @@ git tag -a v0.0.9 -m "SoulKeys 0.0.9"
 git push origin v0.0.9
 ```
 
-The `.github/workflows/release-0.0.9.yml` workflow imports the existing protected release keystore, runs the full local gate, compares the new APK's SHA-256 signing certificate with the published `v0.0.8.9` APK, and publishes `soulkeys-0.0.9.apk` plus `SHA256SUMS` as a GitHub pre-release. A certificate mismatch or failed check aborts publication.
+A push to `0.0.9-suggestions` builds and publishes a numbered GitHub pre-release candidate (`v0.0.9-rc.N`). The workflow imports the existing protected release keystore, runs the full build gate, and checks the resulting APK certificate against the known-good `v0.0.8.7` release. It also compares the currently published `v0.0.8.9` certificate and warns if that release was signed with a different identity. The candidate APK must use the known-good certificate and versionCode 9000. This gives us a real release-page APK to install-test without incorrectly declaring the 0.1.0 stable release. A certificate mismatch or failed check aborts publication.
+
+After physical-device acceptance, the final `v0.0.9` tag can publish the accepted candidate as the normal 0.0.9 pre-release. The public stable target remains `0.1.0`.
 
 Do not create a new signing key, overwrite `v0.0.8.9`, modify `main`, or publish a version above `0.1.0`.

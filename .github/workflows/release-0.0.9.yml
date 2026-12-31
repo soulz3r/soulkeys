@@ -2,6 +2,8 @@ name: Release SoulKeys 0.0.9
 
 on:
   push:
+    branches:
+      - "0.0.9-suggestions"
     tags:
       - "v0.0.9"
 
@@ -50,7 +52,8 @@ jobs:
             "build-tools;36.0.0" \
             "ndk;27.2.12479018"
 
-      - name: Validate release tag, source and version
+      - name: Validate release candidate ref, source and version
+        id: validate
         run: |
           set -euo pipefail
           bash -n build.sh setup.sh scripts/fetch-upstream.sh scripts/version.sh scripts/check-build-ref.sh scripts/test-version.sh scripts/test-signing-policy.sh scripts/test-foundation.sh scripts/test-local.sh
@@ -65,7 +68,17 @@ jobs:
           test "$VERSION_CODE" = "9000"
           test "$TAG_NAME" = "v0.0.9"
           test "$APK_NAME" = "soulkeys-0.0.9.apk"
-          test "$GITHUB_REF_NAME" = "$TAG_NAME"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            test "$GITHUB_REF_NAME" = "$TAG_NAME"
+            RELEASE_TAG="$TAG_NAME"
+          elif [[ "$GITHUB_REF_TYPE" == "branch" ]]; then
+            test "$GITHUB_REF_NAME" = "0.0.9-suggestions"
+            RELEASE_TAG="v0.0.9-rc.${GITHUB_RUN_NUMBER}"
+          else
+            echo "[ERROR] Unsupported release ref type: $GITHUB_REF_TYPE" >&2
+            exit 1
+          fi
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           bash scripts/check-build-ref.sh "$VERSION_NAME" "$GITHUB_REF_NAME"
           bash scripts/test-version.sh
           bash scripts/test-signing-policy.sh
@@ -102,24 +115,52 @@ jobs:
       - name: Run full local gate and build signed APK
         run: ./scripts/test-local.sh
 
-      - name: Verify signing certificate continuity with 0.0.8.9
+      - name: Verify known-good signing identity and diagnose 0.0.8.9
         run: |
           set -euo pipefail
           apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          previous_apk="$RUNNER_TEMP/soulkeys-0.0.8.9.apk"
+          aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          known_good_apk="$RUNNER_TEMP/soulkeys-0.0.8.7.apk"
+          previous_release_apk="$RUNNER_TEMP/soulkeys-0.0.8.9.apk"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://github.com/soulz3r/soulkeys/releases/download/v0.0.8.7/soulkeys-0.0.8.7.apk" \
+            --output "$known_good_apk"
           curl --fail --location --retry 5 --retry-all-errors \
             "https://github.com/soulz3r/soulkeys/releases/download/v0.0.8.9/soulkeys-0.0.8.9.apk" \
-            --output "$previous_apk"
+            --output "$previous_release_apk"
           current_apk="build/soulkeys-0.0.9.apk"
-          previous_cert="$("$apksigner" verify --print-certs "$previous_apk" | awk -F': ' '/certificate SHA-256 digest:/ { print tolower($2); exit }')"
-          current_cert="$("$apksigner" verify --print-certs "$current_apk" | awk -F': ' '/certificate SHA-256 digest:/ { print tolower($2); exit }')"
-          test -n "$previous_cert"
+
+          "$apksigner" verify --verbose "$known_good_apk"
+          "$apksigner" verify --verbose "$current_apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$known_good_apk"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 -v 4 "$current_apk"
+          "$aapt2" dump badging "$known_good_apk" | grep -F "package: name='com.soulz3r.soulkeys' versionCode='8007'"
+          "$aapt2" dump badging "$current_apk" | grep -F "package: name='com.soulz3r.soulkeys' versionCode='9000' versionName='0.0.9'"
+
+          known_good_cert="$("$apksigner" verify --print-certs "$known_good_apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print tolower($2); exit }')"
+          current_cert="$("$apksigner" verify --print-certs "$current_apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print tolower($2); exit }')"
+          test -n "$known_good_cert"
           test -n "$current_cert"
-          if [[ "$previous_cert" != "$current_cert" ]]; then
-            echo "[ERROR] Release signing certificate differs from v0.0.8.9; refusing to publish." >&2
+          printf 'Known-good v0.0.8.7 signer: %s\\n' "$known_good_cert"
+          printf 'Candidate v0.0.9 signer:    %s\\n' "$current_cert"
+          if [[ "$known_good_cert" != "$current_cert" ]]; then
+            echo "[ERROR] Candidate APK does not use the v0.0.8.7 known-good signing certificate; refusing to publish." >&2
             exit 1
           fi
-          echo "[OK] Candidate APK uses the same signing certificate as v0.0.8.9."
+
+          if "$apksigner" verify --verbose "$previous_release_apk" >/dev/null 2>&1; then
+            previous_cert="$("$apksigner" verify --print-certs "$previous_release_apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print tolower($2); exit }')"
+            printf 'Published v0.0.8.9 signer: %s\\n' "$previous_cert"
+            if [[ -n "$previous_cert" && "$previous_cert" != "$known_good_cert" ]]; then
+              echo "::warning::Published v0.0.8.9 uses a different signing certificate from known-good v0.0.8.7. This explains why Android can reject it as an update."
+            else
+              echo "[OK] Published v0.0.8.9 uses the known-good signing certificate."
+            fi
+            "$aapt2" dump badging "$previous_release_apk" | grep -F "package: name='com.soulz3r.soulkeys' versionCode='8009' versionName='0.0.8.9'"
+          else
+            echo "::warning::Published v0.0.8.9 APK failed apksigner verification; using v0.0.8.7 as the known-good reference."
+          fi
+          echo "[OK] Candidate APK is signed by the known-good SoulKeys certificate and has a higher versionCode than v0.0.8.9."
 
       - name: Create release checksum
         run: |
@@ -127,10 +168,11 @@ jobs:
           (cd build && sha256sum soulkeys-0.0.9.apk > SHA256SUMS)
           cat build/SHA256SUMS
 
-      - name: Publish GitHub pre-release
+      - name: Publish GitHub pre-release candidate
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.0.9
+          tag_name: ${{ steps.validate.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
           name: SoulKeys 0.0.9
           draft: false
           prerelease: true
