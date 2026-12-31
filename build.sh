@@ -53,16 +53,30 @@ APK_EXTRA="$BUILD/apk-extra"
 RESOURCES="$BUILD/resources.zip"
 UNSIGNED="$BUILD/unsigned.apk"
 ALIGNED="$BUILD/aligned.apk"
-APK="$BUILD/$APK_NAME"
+if [[ "${SOULKEYS_RELEASE_BUILD:-0}" == "1" ]]; then
+  APK="$BUILD/$APK_NAME"
+else
+  APK="$BUILD/${APK_NAME%.apk}-debug.apk"
+fi
 ANDROID_JAR="$ANDROID_HOME/platforms/android-$ANDROID_PLATFORM/android.jar"
 AAPT2="$BUILD_TOOLS/aapt2"
 D8_JAR="$BUILD_TOOLS/lib/d8.jar"
 ZIPALIGN="$BUILD_TOOLS/zipalign"
 APKSIGNER="$BUILD_TOOLS/apksigner"
-KEYSTORE="${SOULKEYS_KEYSTORE:-$ANDROID_HOME/keystores/soulkeys-debug.jks}"
+if [[ "${SOULKEYS_RELEASE_BUILD:-0}" == "1" ]]; then
+  KEYSTORE="${SOULKEYS_KEYSTORE:-}"
+  KEYSTORE_PASSWORD="${SOULKEYS_KEYSTORE_PASSWORD:-}"
+  KEY_PASSWORD="${SOULKEYS_KEY_PASSWORD:-}"
+  if [[ -z "$KEYSTORE" ]]; then
+    printf '[ERROR] SOULKEYS_KEYSTORE must explicitly point to the persistent release keystore.\\n' >&2
+    exit 1
+  fi
+else
+  KEYSTORE="${SOULKEYS_KEYSTORE:-$ANDROID_HOME/keystores/soulkeys-debug.jks}"
+  KEYSTORE_PASSWORD="${SOULKEYS_KEYSTORE_PASSWORD:-android}"
+  KEY_PASSWORD="${SOULKEYS_KEY_PASSWORD:-android}"
+fi
 KEY_ALIAS="${SOULKEYS_KEY_ALIAS:-soulkeys}"
-KEYSTORE_PASSWORD="${SOULKEYS_KEYSTORE_PASSWORD:-android}"
-KEY_PASSWORD="${SOULKEYS_KEY_PASSWORD:-android}"
 NDK_HOST="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 NDK_SYSROOT="$NDK_HOST/sysroot"
 CLANGXX="$NDK_HOST/bin/clang++"
@@ -120,6 +134,11 @@ sha256_file() {
 
 check_host() {
   step "Checking build host and Android SDK"
+  if [[ "${SOULKEYS_RELEASE_BUILD:-0}" == "1" ]]; then
+    [[ -n "$KEYSTORE_PASSWORD" ]] || die "SOULKEYS_KEYSTORE_PASSWORD is required for release builds."
+    [[ -n "$KEY_PASSWORD" ]] || die "SOULKEYS_KEY_PASSWORD is required for release builds."
+    [[ -n "${SOULKEYS_EXPECTED_CERT_SHA256:-}" ]] || die "SOULKEYS_EXPECTED_CERT_SHA256 is required for release builds."
+  fi
   for cmd in git python3 javac java keytool zip unzip awk find xargs; do require_cmd "$cmd"; done
   if [[ "$HOST_OS" == "FreeBSD" ]]; then
     require_cmd fetch
