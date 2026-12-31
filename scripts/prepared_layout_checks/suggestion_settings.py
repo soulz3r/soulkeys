@@ -114,6 +114,8 @@ for marker in (
         "matchesSnapshot(rendered, suggestions)"):
     if marker not in suggestion_touch:
         sys.exit("Suggestion drawing and touch geometry must share the same fixed-slot snapshot: " + marker)
+if "value.equalsIgnoreCase(mSoulKeysWordSuggestionPrefix)" not in suggestion_touch:
+    sys.exit("The typed composing prefix must not occupy a word-suggestion slot.")
 if "if (commandSuggestionMode)" not in suggestion_mode_line:
     sys.exit("Command hints must be explicitly distinguished from word candidates.")
 if "&& mSuggest != null && isPredictionOn() && !mPasswordText" not in suggestion_touch:
