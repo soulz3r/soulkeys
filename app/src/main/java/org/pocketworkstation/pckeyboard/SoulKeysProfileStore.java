@@ -183,7 +183,9 @@ public final class SoulKeysProfileStore {
                                 SoulKeysModeLineConfig.DEFAULT_CENTER),
                         preferences.getString(SoulKeysModeLineConfig.RIGHT_KEY,
                                 SoulKeysModeLineConfig.DEFAULT_RIGHT),
-                        visible, density)
+                        visible, density,
+                        preferences.getInt(SoulKeysModeLineConfig.ALIGNMENT_KEY,
+                                SoulKeysModeLineConfig.DEFAULT_ALIGNMENT))
                 : SoulKeysModeLineConfig.fromStorage(
                         preferences.getString(SoulKeysModeLineConfig.ORDER_KEY,
                                 SoulKeysModeLineConfig.DEFAULT_ORDER),
@@ -427,7 +429,7 @@ public final class SoulKeysProfileStore {
                 && !"short".equals(rightPositionFormat)
                 && !"line-only".equals(rightPositionFormat)
                 && !"column-only".equals(rightPositionFormat)) {
-            rightPositionFormat = "line-column";
+            rightPositionFormat = "column-only";
         }
         if (!"code-globe".equals(rightLanguageStyle)
                 && !"globe-code".equals(rightLanguageStyle)
