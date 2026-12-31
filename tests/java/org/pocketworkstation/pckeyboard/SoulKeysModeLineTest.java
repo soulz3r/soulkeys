@@ -43,10 +43,12 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineGeometry.contentHeight(20, 24) == 1
                         && SoulKeysModeLineGeometry.contentHeight(20, -5) == 20,
                 "mode-line geometry safely handles zero row extents and padding bounds");
-        check(SoulKeysModeLineGeometry.bottomRowTop(360) == 360
-                        && SoulKeysModeLineGeometry.bottomRowTop(0) == 0
-                        && SoulKeysModeLineGeometry.bottomRowTop(-10) == 0,
-                "the dedicated mode-line starts after the typing area and never uses a negative top");
+        check(SoulKeysModeLineGeometry.bottomRowTop(360, 8.0f) == 364
+                        && SoulKeysModeLineGeometry.bottomRowTop(360, 0.0f) == 360
+                        && SoulKeysModeLineGeometry.bottomRowTop(360, 7.5f) == 363
+                        && SoulKeysModeLineGeometry.bottomRowTop(0, 8.0f) == 0
+                        && SoulKeysModeLineGeometry.bottomRowTop(-10, 8.0f) == 0,
+                "the bottom mode-line preserves the upstream half-padding inset without negative coordinates");
         check(SoulKeysModeLineGeometry.rescaleRowExtent(50, 125, 155) == 62
                         && SoulKeysModeLineGeometry.rescaleRowExtent(50, 125, 125) == 50
                         && SoulKeysModeLineGeometry.rescaleRowExtent(50, 20, 180) == 90,
