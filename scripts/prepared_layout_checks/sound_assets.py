@@ -168,5 +168,9 @@ if "if (released || !masterEnabled || volume <= 0.0f" not in play_block:
     sys.exit("Normal keypress playback must honor the master sound switch inside the sound manager.")
 if "ensureSamplesLoading(pendingPreview)" not in preview_block:
     sys.exit("Explicit Settings sound previews must continue loading even while master output is disabled.")
+if ("pendingPreview = NO_PENDING_PREVIEW;" not in preview_block
+        or "if (!nextSound.equals(selectedSound))" not in configure_block
+        or "pendingPreview = NO_PENDING_PREVIEW;" not in configure_block):
+    sys.exit("A new sound preview or selected-pack change must cancel stale asynchronous preview playback.")
 
 print(f"[OK] {len(pack_ids)} sound packs, {total_variants} byte-identical WAV assets, six event preferences and profile/backup paths.")
