@@ -24,7 +24,7 @@ tests = source("tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest
 for marker in (
     "public static int scaledRowExtent(",
     "public static int contentHeight(",
-    "public static int bottomRowTop(",
+    "public static int topRowTop(",
     "public static int rescaleRowExtent(",
 ):
     if marker not in geometry:
@@ -54,25 +54,26 @@ if ("modeLineKeyHeightPxForScale(heightPercent)" not in preview
     sys.exit("The Settings preview must derive mode-line height from the measured keyboard row.")
 
 for marker in (
-    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight, mVerticalPad);",
+    "candidate.y = SoulKeysModeLineGeometry.topRowTop(mVerticalPad);",
+    "candidate.y += mSoulKeysModeLineRowExtent;",
     "mTotalHeight = mKeyboardHeight > 0",
 ):
     if marker not in model:
-        sys.exit("The live keyboard must keep the status panel below the typing area: " + marker)
+        sys.exit("The live keyboard must anchor the mode-line above the typing area: " + marker)
 for forbidden in (
-    "candidate.y += mSoulKeysModeLineRowExtent",
-    "candidate.y = Math.round(mVerticalPad * 0.5f)",
+    "bottomRowTop(",
+    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(",
     "mKeys.addAll(modeLineKeys)",
 ):
     if forbidden in model:
-        sys.exit("The mode-line must not be relocated above the typing keys: " + forbidden)
+        sys.exit("The mode-line must not be positioned after the typing keys: " + forbidden)
 
 for marker in (
     "scaledRowExtent(40, 100) == 40",
     "scaledRowExtent(40, 180) == 72",
     "contentHeight(20, 24) == 1",
-    "bottomRowTop(360, 8.0f) == 364",
-    "bottomRowTop(360, 7.5f) == 363",
+    "topRowTop(8.0f) == 4",
+    "topRowTop(7.5f) == 3",
     "rescaleRowExtent(50, 125, 155) == 62",
 ):
     if marker not in tests:
