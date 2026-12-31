@@ -311,6 +311,17 @@ package_apk() {
   require_file "$APK"
   "$ZIPALIGN" -c -P 16 -v 4 "$APK"
 
+  if [[ "${SOULKEYS_RELEASE_BUILD:-0}" == "1" ]]; then
+    expected_cert="${SOULKEYS_EXPECTED_CERT_SHA256:-}"
+    [[ -n "$expected_cert" ]] || die "SOULKEYS_EXPECTED_CERT_SHA256 is required for release builds."
+    actual_cert="$("$LINUX_BASH" "$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ { print tolower($2); exit }')"
+    expected_cert="$(printf '%s' "$expected_cert" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+    actual_cert="$(printf '%s' "$actual_cert" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+    [[ -n "$actual_cert" && "$actual_cert" == "$expected_cert" ]] ||
+      die "Release APK certificate does not match the known-good SoulKeys signing certificate."
+    info "Verified persistent SoulKeys release certificate."
+  fi
+
   step "Verifying APK identity"
   "$AAPT2" dump badging "$APK" | grep -F "package: name='$APPLICATION_ID' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
 }
