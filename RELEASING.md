@@ -37,6 +37,15 @@ export SOULKEYS_KEY_PASSWORD='[existing key password]'
 
 If the existing key is stored elsewhere on the PC, set `SOULKEYS_KEYSTORE` to that exact path. The build must stop if the file, password or alias is wrong.
 
+Fetch the last known-good published APK and derive its signing certificate fingerprint:
+
+```zsh
+fetch -o /tmp/soulkeys-reference.apk https://github.com/soulz3r/soulkeys/releases/download/v0.0.8.7/soulkeys-0.0.8.7.apk
+export SOULKEYS_EXPECTED_CERT_SHA256="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs /tmp/soulkeys-reference.apk | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
+```
+
+The release build compares its resulting APK certificate against this reference and aborts on a mismatch.
+
 ## 3. Run local acceptance and build
 
 ```zsh
