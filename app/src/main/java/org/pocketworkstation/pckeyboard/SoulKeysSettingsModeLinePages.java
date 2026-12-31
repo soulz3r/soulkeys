@@ -381,7 +381,8 @@ final class SoulKeysSettingsModeLinePages {
                         new SoulKeysModeLinePreviewView(
                         host, host.prefs, preset, keyboardPreviewModel);
                 LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(66));
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
                 card.addView(preview, previewParams);
 
                 TextView title = host.text(preset.name, 14, host.textColor());
