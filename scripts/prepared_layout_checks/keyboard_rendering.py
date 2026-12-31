@@ -5,7 +5,6 @@ from .common import *
 settings_activity = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 settings_source = settings_activity.read_text(encoding="utf-8")
 
-
 for marker in (
     "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
     'float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
@@ -386,7 +385,6 @@ for callback in ("mSoulKeysSoftInputAdapter.onPress(", "mSoulKeysSoftInputAdapte
     if ("android.os.SystemClock.uptimeMillis()" not in call
             or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in call):
         sys.exit(f"Soft modifier callback must preserve monotonic tap timing: {callback}")
-
 
 # SoulKeys 0.0.8.9 must transform the prepared renderer, not only Settings demos.
 mode_line_prepare_path = base / "scripts/prepare_source/mode_line_renderer.py"
