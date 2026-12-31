@@ -140,9 +140,22 @@ event_keys = (
     "soulkeys_sound_modifiers",
     "soulkeys_sound_function",
 )
+keyboard_boolean_keys = array_body(
+    keyboard_settings, "public static final String[] BOOLEAN_KEYS"
+)
+backup_boolean_start = backup.find("private static final Set<String> BOOLEAN_KEYS")
+backup_boolean_end = backup.find("));", backup_boolean_start)
+if backup_boolean_start < 0 or backup_boolean_end <= backup_boolean_start:
+    sys.exit("Settings backup must declare a typed boolean preference set.")
+backup_boolean_keys = backup[backup_boolean_start:backup_boolean_end]
 for key in event_keys:
-    if key not in keyboard_settings or key not in backup:
-        sys.exit(f"Per-key sound preference is missing profile or backup support: {key}")
+    if (f'"{key}"' not in keyboard_boolean_keys
+            or f'"{key}"' not in backup_boolean_keys):
+        sys.exit(f"Per-key sound event must be typed as a boolean in profiles and backups: {key}")
+if ("for (String key : BOOLEAN_KEYS)" not in keyboard_settings
+        or "editor.putBoolean(key" not in keyboard_settings
+        or "for (String key : BOOLEAN_KEYS) editor.remove(key)" not in keyboard_settings):
+    sys.exit("Per-key sound booleans must be captured, restored and reset through the same typed list.")
 if ("SoulKeysKeyboardSettings.captureProfile" not in profile_store
         or "SoulKeysKeyboardSettings.applyProfile" not in profile_store):
     sys.exit("Per-key sound event preferences must be captured and restored with keyboard profiles.")
