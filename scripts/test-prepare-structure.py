@@ -315,9 +315,11 @@ for filename, limit in JAVA_LIMITS.items():
 
 editor_mode_pipeline_source = (
     PACKAGE / "editor_mode_pipeline.py").read_text(encoding="utf-8")
-if "public void onStartInput(EditorInfo attribute, boolean restarting)" not in editor_mode_pipeline_source:
+editor_input_session_source = (
+    PACKAGE / "editor_input_session.py").read_text(encoding="utf-8")
+if "public void onStartInput(EditorInfo attribute, boolean restarting)" not in editor_input_session_source:
     fail("Vim mode must initialize from the Android editor-session callback")
-if "boolean sameEditorSession = restarting" not in editor_mode_pipeline_source:
+if "boolean sameEditorSession = restarting" not in editor_input_session_source:
     fail("Vim restart handling must distinguish the same editor session")
 finish_view_block = editor_mode_pipeline_source.split(
     'finish_view_new = """', 1)[1].split('"""', 1)[0]
