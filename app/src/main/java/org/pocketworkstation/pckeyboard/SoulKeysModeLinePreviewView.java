@@ -257,7 +257,7 @@ final class SoulKeysModeLinePreviewView extends View {
             if (component.id == SoulKeysModeLine.ComponentId.POSITION
                     && labelOverride.isEmpty()) {
                 sample = formatPosition(sample, preferences.getString(
-                        SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "line-column"));
+                        SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only"));
             }
             int componentScale = Math.max(75, Math.min(140, preferences.getInt(
                     SoulKeysModeLinePresets.componentKey(component.id, "scale"), 100)));
