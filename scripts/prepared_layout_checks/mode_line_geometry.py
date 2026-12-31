@@ -21,7 +21,11 @@ preview = source(
 )
 tests = source("tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java")
 
-for marker in ("public static int scaledRowExtent(", "public static int contentHeight("):
+for marker in (
+    "public static int scaledRowExtent(",
+    "public static int contentHeight(",
+    "public static int bottomRowTop(",
+):
     if marker not in geometry:
         sys.exit("The shared mode-line geometry API is missing: " + marker)
 
@@ -36,9 +40,24 @@ if "SoulKeysModeLineGeometry.scaledRowExtent(" not in preview:
     sys.exit("The Settings preview must use the same row-height scale as the keyboard.")
 
 for marker in (
+    "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(mKeyboardHeight);",
+    "mTotalHeight = mKeyboardHeight > 0",
+):
+    if marker not in model:
+        sys.exit("The live keyboard must keep the status panel below the typing area: " + marker)
+for forbidden in (
+    "candidate.y += mSoulKeysModeLineRowExtent",
+    "candidate.y = Math.round(mVerticalPad * 0.5f)",
+    "mKeys.addAll(modeLineKeys)",
+):
+    if forbidden in model:
+        sys.exit("The mode-line must not be relocated above the typing keys: " + forbidden)
+
+for marker in (
     "scaledRowExtent(40, 100) == 40",
     "scaledRowExtent(40, 180) == 72",
     "contentHeight(20, 24) == 1",
+    "bottomRowTop(360) == 360",
 ):
     if marker not in tests:
         sys.exit("Shared mode-line row geometry needs host-JVM coverage: " + marker)
