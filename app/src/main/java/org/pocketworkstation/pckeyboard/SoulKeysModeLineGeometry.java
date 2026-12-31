@@ -1,6 +1,6 @@
 package org.pocketworkstation.pckeyboard;
 
-/** Shared seventh-row sizing math for the live keyboard and Settings preview. */
+/** Shared mode-line row sizing math for the live keyboard and Settings preview. */
 public final class SoulKeysModeLineGeometry {
     private SoulKeysModeLineGeometry() {
     }
@@ -21,10 +21,9 @@ public final class SoulKeysModeLineGeometry {
         return scaledRowExtent(baseExtent, targetScalePercent);
     }
 
-    /** Places the bottom status key using the same half-padding inset as upstream keys. */
-    public static int bottomRowTop(int typingAreaHeight, float verticalPadding) {
-        if (typingAreaHeight <= 0) return 0;
-        return typingAreaHeight + (int) (Math.max(0.0f, verticalPadding) * 0.5f);
+    /** Places the top status key using the same half-padding inset as upstream keys. */
+    public static int topRowTop(float verticalPadding) {
+        return (int) (Math.max(0.0f, verticalPadding) * 0.5f);
     }
 
     /** Removes the row's vertical padding while retaining a drawable key surface. */
