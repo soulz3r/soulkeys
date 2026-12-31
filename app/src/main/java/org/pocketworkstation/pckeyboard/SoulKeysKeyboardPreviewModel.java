@@ -33,20 +33,21 @@ final class SoulKeysKeyboardPreviewModel {
     }
 
     static int heightPercent(Context context, SharedPreferences preferences) {
-        String key = context.getResources().getConfiguration().orientation
-                == Configuration.ORIENTATION_LANDSCAPE
-                ? "settings_height_landscape" : "settings_height_portrait";
-        String raw = "30";
+        boolean landscape = context.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        String portrait = "30";
+        String landscapeValue = "30";
         if (preferences != null) {
-            try { raw = preferences.getString(key, "30"); }
-            catch (RuntimeException ignored) { }
+            try {
+                portrait = preferences.getString("settings_height_portrait", "30");
+                landscapeValue = preferences.getString("settings_height_landscape", "30");
+            } catch (RuntimeException ignored) {
+                portrait = "30";
+                landscapeValue = "30";
+            }
         }
-        try {
-            return Math.max(20, Math.min(45,
-                    Integer.parseInt(raw.replace("%", "").trim())));
-        } catch (RuntimeException ignored) {
-            return 30;
-        }
+        return SoulKeysKeyboardHeight.forOrientation(
+                landscape, portrait, landscapeValue);
     }
 
     static LatinKeyboard create(Context context, SharedPreferences preferences) {
