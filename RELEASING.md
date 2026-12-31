@@ -1,76 +1,64 @@
-# Releasing SoulKeys 0.0.8.9
+# Releasing SoulKeys 0.1.0
 
-## Current candidate state
+## Release candidate
 
-- Branch: `0.0.8.9`
-- Version: `0.0.8.9`
-- Android versionCode: `8009`
-- APK: `soulkeys-0.0.8.9.apk`
-- Tag: `v0.0.8.9` does not exist yet.
-- Latest published pre-release: `v0.0.8.7`.
-- Release workflow: `.github/workflows/release-0.0.8.9.yml` is prepared to build and publish a signed GitHub pre-release.
-- Local FreeBSD build and physical-device acceptance for the final live-appearance refresh fix are still pending.
+- Branch: `0.1.0`
+- Version: `0.1.0`
+- Android versionCode: `1000000`
+- APK: `soulkeys-0.1.0.apk`
+- Package: `com.soulz3r.soulkeys`
+- Tag: `v0.1.0`
 
-**Do not create or push `v0.0.8.9` until the exact candidate commit passes local verification and physical-device acceptance.** Do not modify the existing `v0.0.8.8` tag or its failed release attempt.
+The 0.1.0 release is based on the 0.0.8.9 source line. Keep `main` unchanged. Do not replace the existing v0.0.8.9 tag or release.
 
-## 1. Confirm the candidate source
+## 1. Confirm source and version
 
 ```zsh
 cd ~/Projects/soulkeys
+git switch 0.1.0
+git pull --ff-only origin 0.1.0
 git status --short --branch
-git branch --show-current
-git log -1 --oneline
 scripts/version.sh --all
 ```
 
-The active branch must be `0.0.8.9`, the working tree must be clean, and the version output must report versionCode `8009`.
+Expected versionCode: `1000000`.
 
-## 2. Run local acceptance
+## 2. Use the existing release signing key
+
+Release builds must never create a new key. Set these to the existing persistent release keystore and credentials already used for published SoulKeys releases. Never paste passwords or keystore contents into chat.
 
 ```zsh
-python3 -m py_compile scripts/soulkeys_motion.py scripts/test-prepare-structure.py scripts/test-prepared-layout.py scripts/prepared_layout_checks/keyboard_rendering.py scripts/prepared_layout_checks/live_appearance_refresh.py
-python3 scripts/test-prepare-structure.py
+export SOULKEYS_RELEASE_BUILD=1
+export SOULKEYS_KEYSTORE="$ANDROID_HOME/keystores/soulkeys-release.jks"
+export SOULKEYS_KEY_ALIAS=soulkeys
+export SOULKEYS_KEYSTORE_PASSWORD='[existing store password]'
+export SOULKEYS_KEY_PASSWORD='[existing key password]'
+```
+
+If the existing key is stored elsewhere on the PC, set `SOULKEYS_KEYSTORE` to that exact path. The build must stop if the file, password or alias is wrong.
+
+## 3. Run local acceptance and build
+
+```zsh
 bash scripts/test-version.sh
 bash scripts/test-foundation.sh
-./scripts/test-local.sh 2>&1 | tee /tmp/soulkeys-build.log
-build_status=$pipestatus[1]
-print "Build exit status: $build_status"
+./scripts/test-local.sh
+./build.sh --no-serve
 ```
 
-The exact resulting APK must pass signature, 16 KB alignment, package identity and prepared-layout checks.
+Check the resulting APK identity, signature, alignment and checksum. Compare its signing certificate SHA-256 with a previously installed/published SoulKeys APK before distributing it.
 
-## 3. Complete physical-device acceptance
+## 4. Device acceptance
 
-Follow [docs/RELEASE-0.0.8.9.md](docs/RELEASE-0.0.8.9.md) on the Realme C71 running Android 16. In particular, verify that changing a class or individual-key style refreshes the actual keyboard, not just the Settings preview, without restarting the IME. Record the candidate commit and APK SHA-256.
+Install the candidate as an update on the Realme C71 without uninstalling the existing app. Confirm Android accepts the package and that keyboard activation, typing, settings, profiles, mode-line and customization work. Do not publish if Android rejects the update.
 
-## 4. Check persistent signing configuration
+## 5. Publish
 
-The 0.0.8.8 release workflow previously failed during the persistent signing-key import step. Inspect that failed run before creating the 0.0.8.9 tag. List secret names only:
+Only after local acceptance and physical-device installation succeed, tag the exact tested commit:
 
 ```zsh
-gh auth status
-gh secret list --repo soulz3r/soulkeys
+git tag -a v0.1.0 -m "SoulKeys 0.1.0"
+git push origin v0.1.0
 ```
 
-Required repository Actions secrets:
-
-- `SOULKEYS_RELEASE_KEYSTORE_BASE64`
-- `SOULKEYS_KEYSTORE_PASSWORD`
-- `SOULKEYS_KEY_PASSWORD`
-
-Never print, paste or expose secret values. Use the existing persistent keystore; never generate a replacement signing key.
-
-## 5. Tag only the accepted candidate
-
-After all local and device checks pass, confirm the branch is clean and tag the exact validated commit:
-
-```zsh
-git tag -a v0.0.8.9 -m "SoulKeys 0.0.8.9"
-git push origin v0.0.8.9
-```
-
-The tag starts the release workflow. Verify that the GitHub pre-release contains `soulkeys-0.0.8.9.apk` and `SHA256SUMS`, then compare the APK signing certificate with the existing published SoulKeys certificate.
-
-## Distribution
-
-This is a GitHub pre-release for direct APK sideloading, not a Google Play release. Keep `main` unchanged unless separately authorized.
+The release workflow publishes `soulkeys-0.1.0.apk` and `SHA256SUMS`. Keep `main` unchanged unless separately authorized.
