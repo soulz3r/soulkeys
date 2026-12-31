@@ -7,6 +7,7 @@ modules = (
     "layout_assets",
     "mode_line_assets",
     "mode_line_geometry",
+    "mode_line_consistency",
     "ime_command_dispatch",
     "runtime_foundation",
     "keyboard_rendering",
