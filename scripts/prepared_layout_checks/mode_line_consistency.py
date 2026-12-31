@@ -34,7 +34,7 @@ capture_block = profile_store.split(
 )[1].split("private static void writeModeLineProfiles", 1)[0]
 restore_block = profile_store.split(
     "private static void applyModeLineProfile", 1
-)[1].split("private static void writeModeLineProfiles", 1)[0]
+)[1].split("private static void deleteModeLineProfile", 1)[0]
 if ("alignment, value" not in config
         or "left, center, right, visible, density, alignment" not in restore_block
         or "SoulKeysModeLineConfig.ALIGNMENT_KEY" not in capture_block):
