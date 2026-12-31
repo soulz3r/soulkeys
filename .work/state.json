@@ -12,16 +12,17 @@
   "current_task_id": "0.0.9-contextual-suggestions",
   "completed_task_ids": [],
   "blocked_task_ids": [],
-  "next_action": "Check Source/JVM run 52779881167 after the suggestion-press guard correction, then rerun bash scripts/test-local.sh on FreeBSD from the latest branch head and test the resulting exact APK on the Realme C71. Acceptance must cover live dictionary predictions, next-word/bigram behavior and learning, suggestion taps, command hints, privacy suppression, settings/profile/backup persistence, orientation, TalkBack and touch cancellation. Do not tag, publish, merge or modify main/original 0.0.9.",
-  "last_checkpoint_at": "2026-12-30T21:15:00+06:00",
+  "next_action": "Inspect Source/JVM and CI test-build runs triggered for commit b3dae6c7b3ec912ed337ee5a58703497f6e48699. When the FreeBSD desktop is recovered, pull 0.0.9-suggestions and run bash scripts/test-local.sh using the existing soulkeys-release.jks plus its current credentials. Confirm the candidate certificate matches the published v0.0.8.9 APK; then complete physical-device acceptance before pushing v0.0.9. Do not install CI-test-signed artifacts as updates and do not modify main or the original 0.0.9 branch.",
+  "last_checkpoint_at": "2026-12-31T18:29:24+06:00",
   "session_continuation_required": true,
   "limitations": [
-    "Source/JVM run 52778368982 on the preceding branch head passed host foundation/JVM tests but failed a prepared-source regression assertion that still expected the old two-argument suggestion press update. The guard was corrected to match the new display-snapshot argument.",
-    "Source/JVM run 52779881167 was observed in progress on commit 5b2792a48a4ad875859714919b418901bfa856d1; its outcome has not yet been established.",
+    "The local build previously used a debug keystore by default and could auto-generate a new signing identity; this is now removed on 0.0.9-suggestions.",
+    "Source/JVM run 52964278855 and CI test APK run 52964278826 passed on signing-fix commit bafaf96e0fac161aba29c2a92685326a88a1a0eb. This APK uses the isolated CI test key, not the persistent release signing key.",
+    "The 0.0.9 release workflow and notes are prepared; it validates the persistent key and certificate continuity against v0.0.8.9. No v0.0.9 tag has been created and no release has been published.",
     "No local FreeBSD bash scripts/test-local.sh build has been performed from this source connection.",
-    "No physical Android device installation or acceptance has been performed from this source connection.",
-    "Do not modify main, merge branches, create or alter tags, publish releases, or raise public version above the 0.1.0 ceiling."
+    "No physical Android device installation or acceptance has been performed; the installed-package error is not yet confirmed fixed.",
+    "Do not modify main, merge branches, create or alter tags, publish releases, or raise the public version above the 0.1.0 ceiling until local and device acceptance are recorded."
   ],
   "branch_version": "0.0.9",
-  "release_status": "development_unreleased"
+  "release_status": "prepared_unreleased"
 }

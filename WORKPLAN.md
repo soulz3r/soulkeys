@@ -33,7 +33,8 @@ The user's request is to preserve the current mode-line design and make the exis
 - [x] Add the dedicated Suggestions Settings page and shared live/preview button renderer with shape, surface, colors, inset, spacing, radius, border, text scale/weight and inactive opacity.
 - [x] Persist source and style options in named mode-line profiles and Settings backup/restore; reset current mode-line settings without deleting saved profiles.
 - [x] Add host slot/touch/snapshot tests and prepared-source checks for the new runtime and Settings surfaces.
-- [x] Pass source-structure validation, host-JVM tests, upstream source preparation, prepared-layout checks, Android debug APK build, APK identity/signature/alignment verification and artifact upload on the latest branch head (Source/JVM run `52776225987`, commit `cd66b24db62e72efbabdec94299b963acb8e1dbc`).
+- [x] Pass source/JVM validation and the CI-only 0.0.9 test APK build on signing-fix commit `bafaf96e0fac161aba29c2a92685326a88a1a0eb` (runs `52964278855` and `52964278826`); the uploaded APK uses the isolated CI test key and is not release-update compatible.
+- [x] Require the persistent release keystore for ordinary builds, reject missing credentials/aliases before compilation, remove automatic debug-key generation, and keep CI test signing separate. Prepare the `v0.0.9` pre-release workflow with certificate-continuity verification against the published `v0.0.8.9` APK (implementation through `b3dae6c7b3ec912ed337ee5a58703497f6e48699`).
 - [ ] Run the complete local FreeBSD gate (`bash scripts/test-local.sh`) and resolve any build/test defects.
 - [ ] Install the resulting APK on the physical Android device and verify typing, next-word learning/casing, command hints, stale touches, privacy, styles, profiles and backup/restore.
 - [x] Update the worklog with exact CI test/build outcomes. Do not tag or publish until the local/device gates pass and the user approves.

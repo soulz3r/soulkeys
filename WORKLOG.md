@@ -293,3 +293,16 @@
 - Initial source trace: `scripts/prepare_source/keyboard_popup_preview.py` injects the real character popup sizing/positioning into the prepared `LatinKeyboardBaseView`; keycap drawing and per-key press effects are injected by `keyboard_key_rendering.py`, `keyboard_appearance.py` and the motion templates.
 - Confirmed source-level defect candidate: automatic popup width currently takes `max(mPreviewText.getMeasuredWidth(), key.width + horizontal text padding)`. This couples the popup surface width to the physical pressed key width, even though the popup is a separately customizable text surface. It can make the popup surface as wide as or wider than a wide physical key before custom padding/border is considered. Fix and add regression coverage before assessing further popup edge cases.
 - Verification status at checkpoint: repository/source inspection only. No local FreeBSD build, Android build, full test suite or physical-device test has been run for this audit. Continue to record exact test outcomes and do not claim device acceptance.
+
+
+## 2026-12-31 — Release signing identity hardening
+
+- Confirmed the published `v0.0.8.9` release workflow run `52702669243` completed successfully, including **Import persistent release signing key** and **Build signed release APK**.
+- Root cause in the normal PC build path: `build.sh` defaulted to `soulkeys-debug.jks` and automatically generated a new debug key when that file was missing. That signature differs from the persistent release identity and can make Android reject an in-place update.
+- On authorized branch `0.0.9-suggestions`, changed the default to `$ANDROID_HOME/keystores/soulkeys-release.jks`; the existing keystore, alias and passwords are now required and validated before compilation. Removed automatic key generation entirely.
+- Added `scripts/test-signing-policy.sh` and wired it into the local gate, source/JVM validation and the 0.0.9 CI build workflow.
+- Signing-fix commit: `bafaf96e0fac161aba29c2a92685326a88a1a0eb`. Source/JVM run `52964278855` and CI test APK run `52964278826` both passed. The uploaded artifact is signed by the separate CI-only test key and must not be used to update a release-signed installation.
+- Prepared `.github/workflows/release-0.0.9.yml` and `docs/releases/0.0.9.md`. The release job imports the existing protected key, runs the full build gate, compares the new certificate SHA-256 with the published `v0.0.8.9` APK, and refuses to publish on mismatch. Updated `RELEASING.md` with the exact candidate identity and procedure.
+- Renamed CI artifacts to make the test-signing identity explicit. Latest branch checkpoint: `b3dae6c7b3ec912ed337ee5a58703497f6e48699`.
+- No local FreeBSD `scripts/test-local.sh` build or physical-device acceptance was run from this session. The `v0.0.9` tag does not exist and no release has been published. Do not claim installation is fixed until the release-signed candidate is installed successfully.
+- `main` and the original `0.0.9` branch were not targeted by any write operation.

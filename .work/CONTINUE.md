@@ -18,13 +18,24 @@ Important new modules:
 - `scripts/prepared_layout_checks/suggestion_settings.py`
 - `docs/0.0.9-PLAN.md`
 
+## Signing and release checkpoint — 2026-12-31
+
+The default local build now requires the existing persistent release keystore at `$ANDROID_HOME/keystores/soulkeys-release.jks` (or an explicit `SOULKEYS_KEYSTORE` override), alias `soulkeys`, and the existing passwords in the environment. The build validates the keystore before compilation and never generates a replacement key.
+
+- Signing-fix commit: `bafaf96e0fac161aba29c2a92685326a88a1a0eb`.
+- Source/JVM run `52964278855` and CI-only test APK run `52964278826` passed on that commit.
+- The CI test artifact uses a separate public development-only key. Do not use it as an update to the release-signed application.
+- Current branch head: `b3dae6c7b3ec912ed337ee5a58703497f6e48699`.
+- Added `.github/workflows/release-0.0.9.yml`; it will import the persistent release key and compare the produced certificate SHA-256 with the published `v0.0.8.9` APK before creating a pre-release.
+- No local FreeBSD build, physical-device acceptance, tag creation or GitHub release has happened.
+
 ## Next actions
 
-1. The latest Source/JVM validation passed at code commit `d72fc56c3847888ccb236446251be2ac08cbec3e` (run `52770752711`), including host-JVM tests, prepared-source integration, Android debug APK build and APK verification. Re-run this gate after any further source change.
-2. The user must run `bash scripts/test-local.sh` on their FreeBSD machine. This is the canonical local gate and builds `build/soulkeys-0.0.9.apk` only after the tests.
-3. Install that exact local APK on the physical Android device and test word candidates, next-word candidates/casing/bigram learning, sentence boundaries, pending command hints, stale candidate taps, password/private/terminal suppression, fixed inactive empty slots, customization, profile switching and backup/restore.
-4. Also test portrait/landscape, rapid press/release/cancel, keyboard switching, TalkBack, narrow widths and high display/font scaling.
-5. Record exact local/device outcomes in `WORKLOG.md`, `.work/state.json` and `WORKPLAN.md`. Do not tag or publish until local and physical-device gates pass.
+1. Inspect the Source/JVM and CI build runs for the current head `b3dae6c7b3ec912ed337ee5a58703497f6e48699`.
+2. After FreeBSD boots normally, pull `0.0.9-suggestions` and run `bash scripts/test-local.sh` with the existing release keystore and passwords. Do not generate or substitute a key.
+3. Compare the resulting APK's signing certificate with the published `v0.0.8.9` APK. The release workflow repeats this check before publication.
+4. Complete physical-device acceptance for word and next-word suggestions, command hints, privacy suppression, stale taps, persistence, layouts and accessibility.
+5. Only after those gates pass, create and push `v0.0.9`; the prepared workflow publishes the signed GitHub pre-release and checksum.
 
 ## Boundaries
 
