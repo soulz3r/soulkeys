@@ -272,13 +272,46 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
         }
     }
 
-    /** Forwards only supported Ctrl/Meta sequences to a terminal-owned line editor. */
-    public boolean forwardTerminalChord(boolean control, boolean meta, String keyName) {
-        if (connection == null || !isTerminalOwned()) return false;
+    /**
+     * Forwards terminal chords without reading the host editor buffer.
+     * TYPE_NULL terminals receive canonical control bytes; detected terminal apps
+     * with normal text fields receive Android key events carrying Ctrl/Alt meta state.
+     */
+    public boolean forwardTerminalChord(
+            boolean control, boolean meta, String keyName, boolean terminalAppPassThrough) {
+        if (connection == null) return false;
         String sequence = SoulKeysTerminalForwarder.encode(control, meta, keyName);
         if (sequence == null) return false;
+        if (isTerminalOwned()) return commitText(sequence, 1);
+        if (!terminalAppPassThrough) return false;
+        int keyCode = terminalChordKeyCode(keyName);
+        return keyCode != KeyEvent.KEYCODE_UNKNOWN
+                && sendModifiedTerminalKeyEvent(keyCode, control, meta);
+    }
+
+    private static int terminalChordKeyCode(String keyName) {
+        if (keyName == null || keyName.length() != 1) return KeyEvent.KEYCODE_UNKNOWN;
+        char value = Character.toUpperCase(keyName.charAt(0));
+        if (value >= 'A' && value <= 'Z') return KeyEvent.KEYCODE_A + value - 'A';
+        if (value >= '0' && value <= '9') return KeyEvent.KEYCODE_0 + value - '0';
+        return KeyEvent.KEYCODE_UNKNOWN;
+    }
+
+    private boolean sendModifiedTerminalKeyEvent(
+            int keyCode, boolean control, boolean meta) {
         try {
-            return connection.commitText(sequence, 1);
+            long downTime = SystemClock.uptimeMillis();
+            int metaState = 0;
+            if (control) metaState |= KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+            if (meta) metaState |= KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON;
+            KeyEvent down = new KeyEvent(
+                    downTime, downTime, KeyEvent.ACTION_DOWN, keyCode, 0, metaState);
+            boolean downSent = connection.sendKeyEvent(down);
+            long upTime = Math.max(downTime, SystemClock.uptimeMillis());
+            KeyEvent up = new KeyEvent(
+                    downTime, upTime, KeyEvent.ACTION_UP, keyCode, 0, metaState);
+            boolean upSent = connection.sendKeyEvent(up);
+            return downSent && upSent;
         } catch (RuntimeException | AbstractMethodError ignored) {
             return false;
         }

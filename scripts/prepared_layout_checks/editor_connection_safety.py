@@ -400,3 +400,17 @@ if ("sendDownUpKeyEvents(actualCode)" not in navigation
     sys.exit("Host navigation failures must not escape the IME callback.")
 
 print("[OK] Guarded editor-connection contracts are consistent.")
+
+
+for marker in (
+        "forwardTerminalChord(",
+        "boolean control, boolean meta, String keyName, boolean terminalAppPassThrough",
+        "if (isTerminalOwned()) return commitText(sequence, 1);",
+        "if (!terminalAppPassThrough) return false;",
+        "KeyEvent.KEYCODE_A + value - 'A'",
+        "KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON",
+        "KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON",
+        "connection.sendKeyEvent(down)",
+        "connection.sendKeyEvent(up)"):
+    if marker not in adapter:
+        sys.exit("Detected terminal apps must forward Ctrl/Alt as host key events: " + marker)

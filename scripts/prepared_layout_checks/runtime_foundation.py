@@ -319,3 +319,16 @@ for marker in (
         "isSoulKeysTerminalSuggestionsAllowed()"):
     if marker not in prepared_ime:
         sys.exit("Prepared IME does not apply the terminal app session policy: " + marker)
+
+
+terminal_command_template = (
+    base / "scripts/prepare_source/templates/editor_mode/22_handle_soul_keys_editor_command.javafrag"
+).read_text(encoding="utf-8")
+for marker in (
+        "boolean terminalAppPassThrough = mSoulKeysTerminalAppSession",
+        "editorAdapter.forwardTerminalChord(",
+        "keyName, terminalAppPassThrough"):
+    if marker not in terminal_command_template:
+        sys.exit("Terminal app Ctrl/Alt chords must bypass SoulKeys editor commands: " + marker)
+if "!mSoulKeysTerminalReadlineAllowed" not in terminal_command_template:
+    sys.exit("Explicit Readline opt-in must disable terminal pass-through.")

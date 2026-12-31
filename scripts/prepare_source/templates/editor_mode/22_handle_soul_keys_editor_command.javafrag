@@ -8,7 +8,10 @@
         final InputConnection ic = getCurrentInputConnection();
         final SoulKeysEditorAdapter editorAdapter =
                 new SoulKeysEditorAdapter(ic, getCurrentInputEditorInfo());
-        boolean terminalOwned = editorAdapter.isTerminalOwned();
+        boolean terminalAppPassThrough = mSoulKeysTerminalAppSession
+                && !mSoulKeysTerminalReadlineAllowed
+                && !editorAdapter.isPasswordField();
+        boolean terminalOwned = editorAdapter.isTerminalOwned() || terminalAppPassThrough;
         if (editorAdapter.isPasswordField() && !terminalOwned) {
             mSoulKeysEmacsEngine.clear();
             if (mSoulKeysSearchActive) clearSoulKeysSearch(null, false);
@@ -66,7 +69,8 @@
         // Terminal InputConnections do not expose an editor buffer to SoulKeys.
         // Forward bytes before requesting any surrounding or extracted text.
         if (terminalOwned) {
-            if (editorAdapter.forwardTerminalChord(controlActive, metaActive, keyName)) return true;
+            if (editorAdapter.forwardTerminalChord(
+                    controlActive, metaActive, keyName, terminalAppPassThrough)) return true;
             mSoulKeysEmacsEngine.clear();
             return false;
         }

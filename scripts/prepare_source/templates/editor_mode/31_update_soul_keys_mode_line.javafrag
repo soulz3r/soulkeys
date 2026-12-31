@@ -31,7 +31,8 @@
 
         SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
                 getCurrentInputConnection(), getCurrentInputEditorInfo());
-        boolean terminalOwned = adapter.isTerminalOwned();
+        boolean terminalOwned = adapter.isTerminalOwned()
+                || (mSoulKeysTerminalAppSession && !mSoulKeysTerminalReadlineAllowed);
         boolean restricted = adapter.isSensitive()
                 || (!terminalOwned && !adapter.mayReadText());
         android.content.SharedPreferences modeLinePreferences =

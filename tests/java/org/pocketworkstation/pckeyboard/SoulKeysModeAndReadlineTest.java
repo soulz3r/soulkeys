@@ -312,6 +312,10 @@ final class SoulKeysModeAndReadlineTest {
                     "terminal Meta-letter uses an Escape prefix");
             check("\u001b\u0001".equals(SoulKeysTerminalForwarder.encode(true, true, "a")),
                     "terminal Ctrl-Meta preserves both modifiers");
+            check("\u0018".equals(SoulKeysTerminalForwarder.encode(true, false, "x")),
+                    "terminal Ctrl-X is encoded as the canonical control byte");
+            check("\u001bx".equals(SoulKeysTerminalForwarder.encode(false, true, "x")),
+                    "terminal Alt-X is encoded as an Escape-prefixed Meta key");
             check("\u0000".equals(SoulKeysTerminalForwarder.encode(true, false, "Space")),
                     "terminal Ctrl-Space becomes NUL");
             check("\u001b\u007f".equals(SoulKeysTerminalForwarder.encode(false, true, "Backspace")),
