@@ -77,4 +77,50 @@ def prepare_keyboard_switcher(java_dir: Path) -> None:
     if text.count(old_listener) != 1:
         fail("Could not add live mode-line layout switching")
     text = text.replace(old_listener, new_listener)
+
+    height_helper_anchor = "    public void setKeyboardMode(int mode, int imeOptions, boolean enableVoice) {"
+    height_helper = """    private void updateSoulKeysKeyboardHeightPercent() {
+        if (mInputMethodService == null || LatinIME.sKeyboardSettings == null) return;
+        android.content.SharedPreferences heightPreferences =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(
+                        mInputMethodService);
+        boolean landscape = mInputMethodService.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int nextHeightPercent = SoulKeysKeyboardHeight.forOrientation(
+                landscape,
+                heightPreferences.getString("settings_height_portrait", "30"),
+                heightPreferences.getString("settings_height_landscape", "30"));
+        if (Math.abs(LatinIME.sKeyboardSettings.keyboardHeightPercent
+                - nextHeightPercent) < 0.01f) return;
+
+        LatinIME.sKeyboardSettings.keyboardHeightPercent = nextHeightPercent;
+        mKeyboards.clear();
+        if (mSymbolsId != null) {
+            KeyboardId previous = mSymbolsId;
+            mSymbolsId = new KeyboardId(previous.mXml, previous.mKeyboardMode,
+                    previous.mEnableShiftLock, previous.mHasVoice);
+        }
+        if (mSymbolsShiftedId != null) {
+            KeyboardId previous = mSymbolsShiftedId;
+            mSymbolsShiftedId = new KeyboardId(previous.mXml, previous.mKeyboardMode,
+                    previous.mEnableShiftLock, previous.mHasVoice);
+        }
+    }
+
+"""
+    if text.count(height_helper_anchor) != 1:
+        fail("Could not locate KeyboardSwitcher.setKeyboardMode for SoulKeys height integration")
+    text = text.replace(height_helper_anchor, height_helper + height_helper_anchor)
+
+    private_mode_anchor = """    private void setKeyboardMode(int mode, int imeOptions, boolean enableVoice,
+            boolean isSymbols) {
+        if (mInputView == null)"""
+    private_mode_replacement = """    private void setKeyboardMode(int mode, int imeOptions, boolean enableVoice,
+            boolean isSymbols) {
+        updateSoulKeysKeyboardHeightPercent();
+        if (mInputView == null)"""
+    if text.count(private_mode_anchor) != 1:
+        fail("Could not apply the orientation-specific keyboard height before keyboard construction")
+    text = text.replace(private_mode_anchor, private_mode_replacement)
+
     switcher.write_text(text, encoding="utf-8")

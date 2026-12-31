@@ -4,6 +4,7 @@ public final class SoulKeysFoundationTest {
     private SoulKeysFoundationTest() { }
 
     public static void main(String[] args) {
+        SoulKeysKeyboardHeightTest.run();
         SoulKeysModeAndReadlineTest.run();
         SoulKeysTerminalAppPolicyTest.run();
         SoulKeysModeLineTest.run();

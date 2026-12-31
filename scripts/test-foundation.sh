@@ -16,6 +16,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPopupGeometry.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysPopupTiming.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeycapGeometry.java" \
+  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardHeight.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModes.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysCharacterPanel.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysBackupIntegerValidator.java" \
@@ -76,6 +77,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysToneGenerator.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysShiftState.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardHeightTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysTestSupport.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysGuidePracticeTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysGuideProgressTest.java" \

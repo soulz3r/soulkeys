@@ -264,6 +264,7 @@ if line_count(runner) > 80:
 JAVA_SOURCE = ROOT / "app/src/main/java/org/pocketworkstation/pckeyboard"
 JAVA_LIMITS = {
     "SoulKeysSettingsActivity.java": 1000,
+    "SoulKeysKeyboardHeight.java": 60,
     "SoulKeysSettingsModeLineReset.java": 100,
     "SoulKeysSettingsAppearanceLayoutAudit.java": 160,
     "SoulKeysSettingsDirectPageHost.java": 100,
@@ -448,6 +449,8 @@ if "host.guideShortcutSteps(shortcut)" not in guide_examples_source or (
 FOUNDATION_TEST = ROOT / "scripts/test-foundation.sh"
 foundation_source = FOUNDATION_TEST.read_text(encoding="utf-8")
 required_foundation_sources = {
+    "SoulKeysKeyboardHeight.java",
+    "SoulKeysKeyboardHeightTest.java",
     "SoulKeysReadlineNavigation.java",
     "SoulKeysReadlineEditing.java",
     "SoulKeysReadlineSearch.java",

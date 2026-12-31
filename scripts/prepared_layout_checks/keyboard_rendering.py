@@ -99,6 +99,12 @@ for marker in (
     "R.xml.kbd_compact_fn_seventh",
     "R.xml.kbd_full_fn_seventh",
     "mInputMethodService.updateSoulKeysModeLine()",
+    "updateSoulKeysKeyboardHeightPercent();",
+    "SoulKeysKeyboardHeight.forOrientation(",
+    'heightPreferences.getString("settings_height_portrait", "30")',
+    'heightPreferences.getString("settings_height_landscape", "30")',
+    "LatinIME.sKeyboardSettings.keyboardHeightPercent = nextHeightPercent;",
+    "mSymbolsId = new KeyboardId(previous.mXml, previous.mKeyboardMode,",
 ):
     if marker not in switcher_source:
         sys.exit(f"Keyboard switcher is missing live mode-line layout support: {marker}")
