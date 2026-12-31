@@ -95,6 +95,8 @@ for marker in (
     "standardKeyboardXml()",
     "standardSymbolsXml(boolean shifted)",
     "SoulKeysPreferences.KEYBOARD_LAYOUT.equals(key)",
+    '"settings_height_portrait".equals(key)',
+    '"settings_height_landscape".equals(key)',
     '"soulkeys_mode_line_height".equals(key)',
     "SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY.equals(key)",
     "mKeyboards.clear();",
