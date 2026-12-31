@@ -115,6 +115,24 @@ final class SoulKeysKeyboardPreviewModel {
         return keyTextSizePx;
     }
 
+    int modeLineRowExtentPxForScale(int targetScalePercent) {
+        ensureKeyboard();
+        int fallback = Math.max(1, Math.round(
+                context.getResources().getDisplayMetrics().density * 30.0f));
+        if (keyboard == null) return SoulKeysModeLineGeometry.scaledRowExtent(
+                fallback, targetScalePercent);
+        SharedPreferences preferences = android.preference.PreferenceManager
+                .getDefaultSharedPreferences(context);
+        int currentScale = SoulKeysPreferences.getInt(preferences,
+                SoulKeysModeLinePresets.ROW_HEIGHT_SCALE_KEY,
+                SoulKeysModeLinePresets.DEFAULT_ROW_HEIGHT_SCALE);
+        int currentExtent = keyboard.getSoulKeysModeLineRowExtent();
+        if (currentExtent <= 0) return SoulKeysModeLineGeometry.scaledRowExtent(
+                fallback, targetScalePercent);
+        return SoulKeysModeLineGeometry.rescaleRowExtent(
+                currentExtent, currentScale, targetScalePercent);
+    }
+
     void configureModeLinePreview(SharedPreferences preferences) {
         ensureKeyboard();
         if (keyboard == null || preferences == null) return;
