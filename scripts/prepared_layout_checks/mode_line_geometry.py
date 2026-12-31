@@ -40,9 +40,11 @@ for marker in (
 keyboard_preview_model = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardPreviewModel.java"
 )
-if ("modeLineRowExtentPxForScale(heightPercent)" not in preview
+if ("modeLineKeyHeightPxForScale(heightPercent)" not in preview
         or "getSoulKeysModeLineRowExtent()" not in keyboard_preview_model
+        or "getSoulKeysModeLineVerticalPadding()" not in keyboard_preview_model
         or "SoulKeysModeLineGeometry.rescaleRowExtent(" not in keyboard_preview_model
+        or "SoulKeysModeLineGeometry.contentHeight(" not in keyboard_preview_model
         or "Math.round(30.0f * unit)" in preview):
     sys.exit("The Settings preview must derive mode-line height from the measured keyboard row.")
 
