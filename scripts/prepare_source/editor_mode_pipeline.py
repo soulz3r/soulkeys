@@ -1,5 +1,6 @@
 """IME editor-command source preparation."""
 from .common import *
+from .editor_input_session import build_input_start_method
 def prepare_editor_modes(java_dir: Path) -> None:
     """Add persistent editor-mode selection and the shared SoulKeys Emacs dispatcher."""
     main = java_dir / "org/pocketworkstation/pckeyboard/Main.java"
@@ -104,79 +105,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
 
     input_start_anchor = '''    @Override
     public void onStartInputView(EditorInfo attribute, boolean restarting) {'''
-    input_start_method = """    @Override
-    public void onStartInput(EditorInfo attribute, boolean restarting) {
-        super.onStartInput(attribute, restarting);
-        SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-        SoulKeysPreferences.migrate(soulKeysPreferences);
-        boolean nextTerminalAppSession = attribute != null
-                && SoulKeysTerminalAppPolicy.isTerminalApp(
-                        attribute.packageName, attribute.inputType);
-        boolean nextTerminalReadlineAllowed = SoulKeysTerminalAppPolicy.isReadlineAllowed(
-                nextTerminalAppSession,
-                SoulKeysPreferences.getBoolean(soulKeysPreferences,
-                        SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY, false));
-        boolean nextTerminalSuggestionsAllowed =
-                SoulKeysTerminalAppPolicy.areSuggestionsAllowed(
-                        nextTerminalAppSession,
-                        SoulKeysPreferences.getBoolean(soulKeysPreferences,
-                                SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY, false));
-        String nextEditorMode = SoulKeysTerminalAppPolicy.effectiveEditorMode(
-                nextTerminalAppSession, nextTerminalReadlineAllowed,
-                SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences));
-        mSoulKeysTerminalAppSession = nextTerminalAppSession;
-        mSoulKeysTerminalReadlineAllowed = nextTerminalReadlineAllowed;
-        mSoulKeysTerminalSuggestionsAllowed = nextTerminalSuggestionsAllowed;
-        setCandidatesViewShown(isPredictionOn());
-        if (!nextTerminalSuggestionsAllowed) {
-            mPredicting = false;
-            clearSoulKeysModeLineWordSuggestions();
-        }
-        String nextInputIdentity = attribute == null ? ""
-                : String.valueOf(attribute.packageName) + ":"
-                        + attribute.fieldId + ":" + attribute.inputType + ":"
-                        + String.valueOf(attribute.fieldName) + ":"
-                        + nextTerminalAppSession + ":" + nextTerminalReadlineAllowed + ":"
-                        + nextTerminalSuggestionsAllowed;
-        boolean sameEditorSession = restarting
-                && nextInputIdentity.equals(mSoulKeysInputIdentity)
-                && nextEditorMode.equals(mSoulKeysEditorMode);
-        if (!sameEditorSession) {
-            mSoulKeysEditorMode = nextEditorMode;
-            mSoulKeysInputIdentity = nextInputIdentity;
-            mSoulKeysGlobePressStartedAtMs = 0L;
-            mSoulKeysKillBuffer = "";
-            mSoulKeysEmacsEngine.clear();
-            mSoulKeysEmacsCommandExecutor.reset();
-            mSoulKeysVimCommandExecutor.reset();
-            mSoulKeysInputController.resetSession();
-            mSoulKeysMark = -1;
-            java.util.Arrays.fill(mSoulKeysKillRing, null);
-            mSoulKeysKillRingIndex = -1;
-            mSoulKeysLastYankLength = 0;
-            mSoulKeysCanRotateYank = false;
-            mSoulKeysSearchActive = false;
-            mSoulKeysSearchBackward = false;
-            mSoulKeysSearchQuery = "";
-            mSoulKeysSearchOriginStart = -1;
-            mSoulKeysSearchOriginEnd = -1;
-            mSoulKeysSearchMatchStart = -1;
-            mSoulKeysSearchNoMatchShown = false;
-            mSoulKeysArgumentActive = false;
-            mSoulKeysArgumentHasDigits = false;
-            mSoulKeysArgumentNegative = false;
-            mSoulKeysArgumentValue = 1;
-            mSoulKeysQuotedInsertActive = false;
-            mSoulKeysGotoLinePromptActive = false;
-            mSoulKeysConsumedHardwareKeys.clear();
-            mSoulKeysSuggestionHistory.clear();
-            clearSoulKeysModeLineWordSuggestions();
-            clearSoulKeysModeLineSuggestionPresses();
-            clearSoulKeysSuggestionAcceptance();
-        }
-    }
-
-"""
+    input_start_method = build_input_start_method()
     if text.count(input_start_anchor) != 1:
         fail("Could not locate LatinIME input-view lifecycle callback")
     text = text.replace(input_start_anchor, input_start_method + input_start_anchor)
