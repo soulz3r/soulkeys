@@ -32,10 +32,10 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                                 // baseline, then grow it outside that fixed height budget.
                                 int baseRowExtent = Math.max(1, Math.round(
                                         mKeyboardHeight / (float) Math.max(1, mLayoutRows)));
-                                currentRow.defaultHeight = Math.max(1, Math.round(
-                                        baseRowExtent * heightScale / 100.0f));
-                                mSoulKeysModeLineRowHeight = Math.max(1,
-                                        Math.round(currentRow.defaultHeight - mVerticalPad));
+                                currentRow.defaultHeight = SoulKeysModeLineGeometry.scaledRowExtent(
+                                        baseRowExtent, heightScale);
+                                mSoulKeysModeLineRowHeight = SoulKeysModeLineGeometry.contentHeight(
+                                        currentRow.defaultHeight, mVerticalPad);
                                 mSoulKeysModeLineRowExtent = currentRow.defaultHeight;
                                 mSoulKeysModeLineDensity = res.getDisplayMetrics().density;
                                 modeLineRowHeightApplied = true;
