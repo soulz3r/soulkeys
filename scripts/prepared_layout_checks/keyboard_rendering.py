@@ -1,10 +1,7 @@
 """keyboard rendering prepared-source checks."""
-
 from .common import *
-
 settings_activity = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
 settings_source = settings_activity.read_text(encoding="utf-8")
-
 for marker in (
     "float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * 12/10 + Math.round(soulHintOffsetY * soulHintDensity);",
     'float baseline = padding.top + keyCapInset + stylePaddingY + hintLabelHeight * (hint.equals("") ? 12 : 26)/10 + Math.round(soulHintOffsetY * soulHintDensity);',
@@ -15,7 +12,6 @@ if renderer_source.count("Math.round(soulHintOffsetY * soulHintDensity)") != 2:
     sys.exit("Primary and alternate key hints must each apply the vertical-offset preference.")
 if "int baseline = padding.top + keyCapInset + stylePaddingY" in renderer_source:
     sys.exit("Hint baselines must retain fractional keycap inset and padding geometry.")
-
 appearance_prepare_path = base / "scripts/prepare_source/keyboard_appearance.py"
 appearance_prepare_source = appearance_prepare_path.read_text(encoding="utf-8")
 for marker in (
@@ -26,7 +22,6 @@ for marker in (
         sys.exit("Appearance pass must validate the float hint-baseline expressions emitted by key rendering.")
 if "int baseline = padding.top + keyCapInset + stylePaddingY" in appearance_prepare_source:
     sys.exit("Appearance pass still expects integer hint baselines.")
-
 for marker in (
     "final Paint soulKeyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);",
     "if (soulKeyStyle.shadow > 0)",
@@ -43,7 +38,6 @@ if not (0 <= shadow_start < shadow_draw < key_fill):
 for obsolete in ("Function and navigation keys", "Fn, arrows and other utility keys"):
     if obsolete in settings_source:
         sys.exit(f"Obsolete Fn-layer setting is still exposed: {obsolete}")
-
 keyboard_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyboardSettings.java"
 backup_settings = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsBackup.java"
 keyboard_settings_source = keyboard_settings.read_text(encoding="utf-8")
@@ -56,14 +50,12 @@ if '"soulkeys_mode_line_layout"' in backup_settings_source:
     sys.exit("The obsolete Spacebar mode-line preference must not be backed up.")
 if '.remove("soulkeys_mode_line_layout")' not in keyboard_settings_source:
     sys.exit("Existing Spacebar mode-line preferences must be removed during migration.")
-
 for marker in (
     "drawSoulKeysModeLineComponent",
     "SoulKeysModeLineKeyRenderer.draw",
     "key.soulKeysModeLineComponentId != null",
     "key.width > 0 && key.height > 0",
         ):
-
     if marker not in renderer_source:
         sys.exit(f"Prepared mode-line renderer is missing: {marker}")
 mode_line_dispatch = renderer_source.find("drawSoulKeysModeLineComponent(canvas")
@@ -74,12 +66,10 @@ if (mode_line_dispatch < 0 or key_style_setup <= mode_line_dispatch
         or ordinary_key_render < key_style_setup
         or "key.codes[0] == ' '" in renderer_source):
     sys.exit("The mode line must dispatch before ordinary key styling from its dedicated seventh-row key.")
-
 keymap_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymap.java"
 keymap_store_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeymapStore.java"
 if not keymap_path.is_file() or not keymap_store_path.is_file():
     sys.exit("Missing the validated keymap resolver or Android preference adapter.")
-
 switcher_path = base / "build/work/java/org/pocketworkstation/pckeyboard/KeyboardSwitcher.java"
 if not switcher_path.is_file():
     sys.exit("Missing prepared keyboard layout switcher.")
@@ -89,7 +79,6 @@ for marker in (
     "return R.xml.kbd_compact_seventh;",
     "fullTerminalKeyboardXml()",
     "return R.xml.kbd_full_seventh;",
-
     "isStandardLayout()",
     "standardKeyboardXml()",
     "standardSymbolsXml(boolean shifted)",
@@ -113,7 +102,6 @@ for marker in (
 ):
     if marker not in switcher_source:
         sys.exit(f"Keyboard switcher is missing live mode-line layout support: {marker}")
-
 keyboard_model_path = base / "build/work/java/org/pocketworkstation/pckeyboard/Keyboard.java"
 if not keyboard_model_path.is_file():
     sys.exit("Missing the prepared Keyboard.Key mode-line model.")
@@ -142,7 +130,6 @@ for marker in (
 ):
     if marker not in keyboard_model_source:
         sys.exit(f"Keyboard.Key is missing mode-line metadata: {marker}")
-
 input_language_activity = next(
     (item for item in application.findall("activity")
      if item.get("{http://schemas.android.com/apk/res/android}name")
@@ -151,7 +138,6 @@ input_language_activity = next(
 if input_language_activity is None or input_language_activity.get(
         "{http://schemas.android.com/apk/res/android}exported") != "false":
     sys.exit("The built-in language-selection activity must be available internally.")
-
 mode_line_layout_path = base / "scripts/prepare_source/mode_line_layout.py"
 mode_line_layout_source = mode_line_layout_path.read_text(encoding="utf-8")
 for marker in (
@@ -164,7 +150,6 @@ for marker in (
         sys.exit("Mode-line XML factory is missing independent component keys: " + marker)
 if mode_line_layout_source.count('"brand"') != 1:
     sys.exit("Mode-line component factory must define one stable component catalogue.")
-
 for marker in (
     "key.soulKeysModeLineComponentId",
     "SoulKeysModeLineLayout.arrange(",
@@ -174,7 +159,6 @@ for marker in (
 ):
     if marker not in keyboard_model_source:
         sys.exit("Keyboard model is missing individual-key row layout support: " + marker)
-
 if "key.soulKeysModeLineComponentId" not in renderer_source:
     sys.exit("The renderer must draw and identify independent component keys.")
 if "mKeyboard.getHeight() + getPaddingTop() + getPaddingBottom()" not in view_source:
@@ -210,7 +194,6 @@ sync_modifiers = ime_source.find("syncSoulKeysModifiers();", view_ready)
 mode_line_refresh = ime_source.find("updateSoulKeysModeLine();", sync_modifiers)
 if not (0 <= view_start < view_ready < sync_modifiers < mode_line_refresh):
     sys.exit("The mode line must refresh after the active keyboard layout is selected.")
-
 ime_path = base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 if not ime_path.is_file():
     sys.exit("Missing prepared input-method command adapter.")
@@ -234,7 +217,6 @@ for marker in (
 ):
     if marker not in mode_line_key_renderer_source:
         sys.exit("Individual mode-line key renderer is missing: " + marker)
-
 for marker in (
     "private void reportSoulKeysGuidePracticeCommand(",
     'reportSoulKeysGuidePracticeCommand(ic, command);',
@@ -325,7 +307,6 @@ for marker in (
 ):
     if marker not in ime_source:
         sys.exit(f"Prepared editor engine is missing keymap support: {marker}")
-
 input_state_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysInputState.java"
 if not input_state_path.is_file():
     sys.exit("Missing the device-independent soft modifier state machine.")
@@ -349,10 +330,8 @@ for marker in (
     "controlLatched = false;",
     "metaLatched = false;",
 ):
-
     if marker not in input_state_source:
         sys.exit(f"Soft modifier state machine is missing: {marker}")
-
 cancel_pending_start = input_state_source.find("public void cancelPending()")
 cancel_method_end = input_state_source.find("public void clear()", cancel_pending_start + 1)
 cancel_pending_source = input_state_source[cancel_pending_start:cancel_method_end] if (
@@ -362,7 +341,6 @@ if ("controlDown = false;" not in cancel_pending_source
         or "controlLocked = false;" in cancel_pending_source
         or "metaLocked = false;" in cancel_pending_source):
     sys.exit("Cancelled gestures must clear held state while preserving persistent modifier locks.")
-
 soft_adapter_path = base / "build/work/java/org/pocketworkstation/pckeyboard/SoulKeysSoftInputAdapter.java"
 if not soft_adapter_path.is_file():
     sys.exit("Missing the legacy renderer's normalized input adapter.")
@@ -385,7 +363,6 @@ for callback in ("mSoulKeysSoftInputAdapter.onPress(", "mSoulKeysSoftInputAdapte
     if ("android.os.SystemClock.uptimeMillis()" not in call
             or "android.view.ViewConfiguration.getDoubleTapTimeout()" not in call):
         sys.exit(f"Soft modifier callback must preserve monotonic tap timing: {callback}")
-
 # SoulKeys 0.0.8.9 must transform the prepared renderer, not only Settings demos.
 mode_line_prepare_path = base / "scripts/prepare_source/mode_line_renderer.py"
 mode_line_prepare_source = mode_line_prepare_path.read_text(encoding="utf-8")
@@ -394,7 +371,6 @@ if ("render_branch_anchor = (" not in mode_line_prepare_source or
         'soulPrefs.getBoolean("soulkeys_key_labels_visible", true)'
         in mode_line_prepare_source):
     sys.exit("Mode-line preparation must use the cached primary-label visibility value.")
-
 appearance_prepare_path = base / "scripts/prepare_source/keyboard_appearance.py"
 appearance_prepare_source = appearance_prepare_path.read_text(encoding="utf-8")
 prepare_entry_source = (base / "scripts/prepare-source.py").read_text(encoding="utf-8")
@@ -416,7 +392,6 @@ if prepare_entry_source.find("prepare_keyboard_view(work / \"java\")") > prepare
     sys.exit("Keyboard appearance overlay must run after the key renderer and popup transformations.")
 if "prepare_keyboard_base_view(java_dir)" not in keyboard_view_prepare_source:
     sys.exit("Keyboard view preparation must run its base-view renderer before appearance overlays.")
-
 for marker in (
     "import android.view.animation.LinearInterpolator;",
     "SoulKeysKeyStyleOverrides.snapshot(soulPrefs)",
@@ -458,7 +433,6 @@ for marker in (
 ):
     if marker not in view_source:
         sys.exit("Live keyboard customization/motion integration is missing: " + marker)
-
 if "keyCapRadius" in view_source:
     sys.exit("Prepared keyboard renderer retained the legacy, unbounded key radius.")
 if "android.R.attr.state_single" in view_source:
@@ -474,7 +448,6 @@ for marker in (
         "keyStyle.pressColor"):
     if marker not in preview_renderer_source:
         sys.exit("Keypress preview renderer is disconnected from its resolved style: " + marker)
-
 preview_view_path = base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysMotionDemoView.java"
 if not preview_view_path.is_file():
     sys.exit("Missing the keypress preview animator.")
@@ -487,7 +460,6 @@ for marker in (
         "Math.min(300, globalSpeed * localSpeed / 100)"):
     if marker not in preview_view_source:
         sys.exit("Keypress preview timing is not derived from the resolved key style: " + marker)
-
 key_style_source = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java").read_text(encoding="utf-8")
 for marker in (
         "public String pressAnimation;",
@@ -497,4 +469,3 @@ for marker in (
         "public Style resolve(String keyClass, String keyLabel)"):
     if marker not in key_style_source:
         sys.exit("Per-key press customization model is incomplete: " + marker)
-
