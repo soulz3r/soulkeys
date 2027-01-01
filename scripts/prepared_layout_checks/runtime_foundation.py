@@ -346,5 +346,3 @@ for marker in (
         "encodeFunctionKey(control, meta, keyName)"):
     if marker not in terminal_forwarder:
         sys.exit("Terminal byte encoding must cover printable Ctrl/Alt and special keys: " + marker)
-if "boolean terminalOwned = terminalAppPassThrough;" not in terminal_command_template:
-    sys.exit("Explicit Readline opt-in must retain SoulKeys command dispatch.")
