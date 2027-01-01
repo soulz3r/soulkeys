@@ -218,8 +218,7 @@ final class SoulKeysSettingsControls {
         Button reset = host.action("Reset section to defaults", false, view -> {
             SharedPreferences.Editor editor = host.prefs.edit();
             if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE.equals(page)) SoulKeysSettingsModeLineReset.reset(host.prefs);
-            else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_TERMINAL_APPS.equals(page)) editor.remove(SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY)
-                    .remove(SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY); else if (SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)) {
+            else if (SoulKeysSettingsActivity.PAGE_APPEARANCE.equals(page)) {
                 editor.remove("soulkeys_theme")
                         .remove("soulkeys_custom_palette")
                         .remove("soulkeys_key_radius")
