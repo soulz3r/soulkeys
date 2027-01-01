@@ -85,6 +85,7 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEngineFoundationTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysInputControllerTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeAndReadlineTest.java" \
+  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalForwarderTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysInteractionMotionTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresetsTest.java" \

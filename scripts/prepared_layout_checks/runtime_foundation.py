@@ -292,46 +292,48 @@ for marker in ("if (!editorAdapter.mayReadText()) return false;", "if (batchStar
         sys.exit("Suggestion acceptance must guard privacy and close host batch edits: " + marker)
 
 
-terminal_policy = read_prepared_source(
-    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalAppPolicy.java",
-    "terminal app behavior policy",
+terminal_policy_path = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalAppPolicy.java"
 )
-for marker in (
-        "ALLOW_READLINE_KEY",
-        "ALLOW_SUGGESTIONS_KEY",
-        '"termux"',
-        '"emacs"',
-        '"neovim"',
-        "if (inputType == 0) return true;",
-        "return !terminalApp || allowInTerminalApps;"):
-    if marker not in terminal_policy:
-        sys.exit("Terminal app detection or its safe defaults are incomplete: " + marker)
+if terminal_policy_path.exists():
+    sys.exit("Package-name based terminal app overrides must be removed.")
+input_session_source = (
+    base / "scripts/prepare_source/editor_input_session.py"
+).read_text(encoding="utf-8")
+if "SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences)" not in input_session_source:
+    sys.exit("Input sessions must always use the editor engine selected in Settings.")
 prepared_ime_path = (
     base / "build/work/java/org/pocketworkstation/pckeyboard/LatinIME.java"
 )
 if not prepared_ime_path.is_file():
-    sys.exit("Missing prepared terminal-aware LatinIME source.")
+    sys.exit("Missing prepared LatinIME source.")
 prepared_ime = prepared_ime_path.read_text(encoding="utf-8")
-for marker in (
-        "SoulKeysTerminalAppPolicy.isTerminalApp(",
-        "mSoulKeysTerminalAppSession = nextTerminalAppSession;",
-        "setCandidatesViewShown(isPredictionOn());",
-        "isSoulKeysTerminalSuggestionsAllowed()"):
-    if marker not in prepared_ime:
-        sys.exit("Prepared IME does not apply the terminal app session policy: " + marker)
+if "setCandidatesViewShown(isPredictionOn());" not in prepared_ime:
+    sys.exit("Candidate visibility must follow the configured prediction preference.")
 
+editor_adapter = (
+    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorAdapter.java"
+).read_text(encoding="utf-8")
+if ("editorInfo.inputType == InputType.TYPE_NULL" not in editor_adapter
+        or "if (connection == null || !isTerminalOwned()) return false;" not in editor_adapter):
+    sys.exit("Raw TYPE_NULL terminal fields must retain safe, app-independent key forwarding.")
 
 terminal_command_template = (
     base / "scripts/prepare_source/templates/editor_mode/22_handle_soul_keys_editor_command.javafrag"
 ).read_text(encoding="utf-8")
 for marker in (
-        "boolean terminalAppPassThrough = mSoulKeysTerminalAppSession",
+        "boolean terminalOwned = editorAdapter.isTerminalOwned();",
         "editorAdapter.forwardTerminalChord(",
-        "keyName, terminalAppPassThrough"):
+        "controlActive, metaActive, keyName)"):
     if marker not in terminal_command_template:
-        sys.exit("Terminal app Ctrl/Alt chords must bypass SoulKeys editor commands: " + marker)
-if "!mSoulKeysTerminalReadlineAllowed" not in terminal_command_template:
-    sys.exit("Explicit Readline opt-in must disable terminal pass-through.")
+        sys.exit("Raw terminal fields must forward control bytes without app recognition: " + marker)
+for forbidden in (
+        "mSoulKeysTerminalAppSession",
+        "mSoulKeysTerminalReadlineAllowed",
+        "terminalAppPassThrough",
+        "SoulKeysTerminalAppPolicy"):
+    if forbidden in terminal_command_template or forbidden in prepared_ime:
+        sys.exit("Generated IME still contains app-recognition based terminal switching: " + forbidden)
 
 
 terminal_forwarder = (

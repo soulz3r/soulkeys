@@ -6,6 +6,7 @@ public final class SoulKeysFoundationTest {
     public static void main(String[] args) {
         SoulKeysKeyboardHeightTest.run();
         SoulKeysModeAndReadlineTest.run();
+        SoulKeysTerminalForwarderTest.run();
         SoulKeysModeLineTest.run();
         SoulKeysInteractionMotionTest.run();
         SoulKeysVisualPresetsTest.run();
