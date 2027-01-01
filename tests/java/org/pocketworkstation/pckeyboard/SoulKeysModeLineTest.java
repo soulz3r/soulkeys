@@ -644,7 +644,7 @@ final class SoulKeysModeLineTest {
                 "status,mode,status,invalid", "mode,language", 99);
         check(restored.order().get(0) == SoulKeysModeLine.ComponentId.STATUS
                         && restored.order().get(1) == SoulKeysModeLine.ComponentId.MODE
-                        && restored.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE
+                        && restored.order().get(11) == SoulKeysModeLine.ComponentId.LANGUAGE
                         && restored.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && !restored.isVisible(SoulKeysModeLine.ComponentId.BRAND)
                         && restored.density() == 2,
