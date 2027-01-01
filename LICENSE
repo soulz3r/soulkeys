@@ -1,21 +1,94 @@
-MIT License
+SOULKEYS PROPRIETARY LICENSE
 
-Copyright (c) 2026 soulz3r
+Copyright (c) 2026-2027 soulz3r
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This license governs only the original SoulKeys materials that soulz3r owns
+or is authorized to license, including SoulKeys-authored source code, user
+interface, artwork, documentation, and project-specific resources
+("SoulKeys Materials"). It does not replace or override licenses that apply
+to third-party materials.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. LIMITED PERMISSION TO USE
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Subject to this license, you may download, install, and run an unmodified,
+officially published SoulKeys application binary on devices that you own or
+are authorized to use. You may use that official application for your own
+lawful purposes.
+
+You may view the publicly available SoulKeys source code and privately
+download a copy solely to inspect and evaluate it. This inspection permission
+does not grant permission to modify, build, reuse, or redistribute the source
+code.
+
+2. RESTRICTIONS
+
+Unless soulz3r gives you prior written permission, or applicable law gives
+you a right that cannot legally be restricted, you may not:
+
+- Modify, adapt, translate, port, patch, or create derivative works from the
+  SoulKeys Materials.
+- Compile, build, package, sign, rebrand, or create your own version, fork,
+  port, or unofficial binary of SoulKeys.
+- Copy, publish, distribute, sell, rent, lease, sublicense, lend, mirror,
+  host, transfer, or otherwise make the SoulKeys Materials or SoulKeys
+  application available to another person, whether in source or binary form.
+- Incorporate SoulKeys Materials into another application, product, service,
+  or distribution.
+- Remove, obscure, or alter copyright, licence, attribution, or branding
+  notices included with the SoulKeys Materials.
+
+The permission to install and run an official application binary does not
+include permission to redistribute that binary or provide it to other users.
+
+3. THIRD-PARTY MATERIALS
+
+Third-party code, libraries, assets, recordings, logos, fonts, and other
+materials are not licensed under this document. They remain governed by their
+respective copyright notices and licence terms, including any Apache,
+GNU GPL, Vim, or other applicable licences identified in the repository or
+in the application package.
+
+Nothing in this license removes, narrows, or adds restrictions to rights
+that a third-party licence grants for its covered material. If a term here
+conflicts with a third-party licence, the third-party licence controls for
+that third-party material only. See UPSTREAM.md and the bundled third-party
+notices for the applicable terms.
+
+4. OWNERSHIP AND TRADEMARKS
+
+Soulz3r and the relevant contributors retain all rights, title, and interest
+in the SoulKeys Materials. No ownership rights are transferred to you.
+No permission to use SoulKeys names, logos, or trademarks is granted except
+as needed to identify the official application.
+
+5. TERMINATION
+
+The permissions granted by this license terminate automatically if you
+materially violate its terms. Termination does not affect rights that you
+hold independently under an applicable third-party licence or rights that
+applicable law does not permit to be terminated.
+
+6. NO WARRANTY
+
+To the maximum extent permitted by applicable law, the SoulKeys Materials
+and official application are provided "AS IS", without warranties or
+conditions of any kind, express or implied, including warranties of
+merchantability, fitness for a particular purpose, and non-infringement.
+
+7. LIMITATION OF LIABILITY
+
+To the maximum extent permitted by applicable law, the copyright holder
+and contributors are not liable for any claim, damages, or other liability
+arising from, out of, or in connection with the SoulKeys Materials or their
+use, whether in contract, tort, or otherwise.
+
+8. EARLIER VERSIONS
+
+This license applies to versions and source revisions first published with
+this license. Earlier versions, commits, and releases that were distributed
+under a prior licence remain subject to the terms of that prior licence to
+the extent rights were validly granted under it. This document does not
+purport to revoke permissions already granted to recipients of those
+earlier versions.
+
+All rights not expressly granted above are reserved.
