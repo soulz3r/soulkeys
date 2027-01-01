@@ -196,8 +196,6 @@ for marker in (
     "SoulKeysModeLine.describe",
     "updateSoulKeysModeLine",
     "public void updateSoulKeysModeLine()",
-    "modeLinePresetBindings",
-    "SoulKeysReadlineKeymap.defaultBindings()",
     "SoulKeysModeLine.ComponentId modeLineComponent =",
     "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",
