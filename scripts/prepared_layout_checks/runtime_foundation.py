@@ -287,9 +287,14 @@ if "AbstractMethodError" not in editor_adapter:
 suggestion_template = (
     base / "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
 ).read_text(encoding="utf-8")
-for marker in ("if (!editorAdapter.mayReadText()) return false;", "if (batchStarted)", "finally {"):
-    if marker not in suggestion_template:
-        sys.exit("Suggestion acceptance must guard privacy and close host batch edits: " + marker)
+editor_modes_source = (
+    base / "scripts/prepare_source/editor_modes.py"
+).read_text(encoding="utf-8")
+if suggestion_template.strip():
+    sys.exit("The retired custom suggestion interaction template must not inject IME methods.")
+if ("prepare_suggestions" in editor_modes_source
+        or "prepare_suggestion_presentation" in editor_modes_source):
+    sys.exit("The retired custom suggestion providers must not be prepared into the APK.")
 
 
 terminal_policy_path = (

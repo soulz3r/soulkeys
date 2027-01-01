@@ -215,96 +215,6 @@ for fragment_path in sorted(template_root.glob("*.javafrag")):
     sys.exit(fragment_path.name + " bypasses the guarded editor adapter: "
              + ", ".join(calls))
 
-suggestion_presentation = (
-    base / "scripts/prepare_source/suggestion_presentation.py"
-).read_text(encoding="utf-8")
-for marker in (
-    "private boolean pickSuggestion(CharSequence suggestion, boolean correcting)",
-    "if (ic == null || !editorAdapter.mayReadText()) return false;",
-    "if (!editorAdapter.commitText(suggestion, 1)) return false;",
-    "return true;",
-):
-    if marker not in suggestion_presentation:
-        sys.exit("Upstream suggestion acceptance must require a successful guarded commit: " + marker)
-pick_start = suggestion_presentation.find("private boolean pickSuggestion(")
-pick_block = suggestion_presentation[pick_start:]
-if not (pick_block.find("if (!editorAdapter.commitText(suggestion, 1)) return false;")
-        < pick_block.find("mPredicting = false;")):
-    sys.exit("Suggestion state must not advance before the editor confirms the commit.")
-
-suggestions = (template_root / "30_is_soul_keys_language_control_hit.javafrag").read_text(
-    encoding="utf-8")
-suggestion_context = (
-    base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionContext.java"
-).read_text(encoding="utf-8")
-if "static boolean endsAtSentenceBoundary(" not in suggestion_context:
-    sys.exit("Next-word prediction must expose sentence-boundary detection.")
-if suggestions.count("SoulKeysModeLineSuggestionContext.endsAtSentenceBoundary(") < 2:
-    sys.exit("Next-word suggestions and acceptance must both reject sentence-ending contexts.")
-
-for marker in (
-    "adapter.textBeforeCursor(",
-    "editorAdapter.textBeforeCursor(",
-    "if (!editorAdapter.mayReadText()) return false;",
-    "if (batchStarted)",
-    "finally {",
-):
-    if marker not in suggestions:
-        sys.exit("Suggestion input must fail closed around host editors: " + marker)
-if not has_runtime_guard(suggestions):
-    sys.exit("Suggestion input must fail closed around host editors.")
-for unsafe in ("connection.getTextBeforeCursor(", "connection.getTextAfterCursor("):
-    if unsafe in suggestions:
-        sys.exit("Suggestions must not read host text outside SoulKeysEditorAdapter: " + unsafe)
-
-manual_accept = suggestions.find(
-    "private boolean executeSoulKeysModeLineSuggestion(int index)")
-manual_accept_body = suggestions[manual_accept:suggestions.find(
-    "private boolean executeSoulKeysModeLineSuggestionInternal(int index)", manual_accept)]
-if (manual_accept < 0
-        or "return executeSoulKeysModeLineSuggestionInternal(index);" not in manual_accept_body
-        or not has_runtime_guard(manual_accept_body)):
-    sys.exit("Manual suggestion acceptance must fail closed when the upstream editor path throws.")
-internal_accept = suggestions[suggestions.find(
-    "private boolean executeSoulKeysModeLineSuggestionInternal(int index)"):]
-if ("pickSuggestionManually(index, suggestions[index]);" not in internal_accept
-        or "mSoulKeysSuggestionHistory.remember(suggestions[index]);" not in internal_accept):
-    sys.exit("Manual word suggestions must retain the normal acceptance and history path.")
-
-synthetic_dispatch = internal_accept[internal_accept.find("boolean handled = false;"):]
-synthetic_dispatch = synthetic_dispatch[:synthetic_dispatch.find("return handled;")]
-if (not has_runtime_guard(synthetic_dispatch)
-        or "finally {" not in synthetic_dispatch
-        or "mSoulKeysSoftInputAdapter.onRelease(" not in synthetic_dispatch
-        or "consumeLatchedModifiers()" not in synthetic_dispatch):
-    sys.exit("Synthetic Ctrl/Alt command hints must release modifiers even when dispatch fails.")
-
-next_words_call = "nextWords = mSuggest.getNextWordSuggestions(previousWord, 2)"
-next_words_offset = suggestions.find(next_words_call)
-if (next_words_offset < 0
-        or not has_runtime_guard(suggestions[next_words_offset:next_words_offset + 350])):
-    sys.exit("Dictionary next-word failures must not escape a typing callback.")
-if ("A dictionary learning failure must not undo accepted text." not in suggestions
-        or "if (connection == null || !editorAdapter.mayReadText()) return false;" not in suggestions
-        or "private boolean acceptSoulKeysNextWordSuggestion(" not in suggestions
-        or "if (!pickSuggestion(suggestion, correcting)) return false;" not in suggestions):
-    sys.exit("Next-word acceptance must honor privacy and require a successful editor commit.")
-accept_offset = suggestions.find("private boolean acceptSoulKeysNextWordSuggestion(")
-accept_block = suggestions[accept_offset:suggestions.find(
-    "private int getSoulKeysModeLineSuggestionIndex(", accept_offset)]
-if not (accept_block.find("pickSuggestion(suggestion, correcting)")
-        < accept_block.find("mUserBigramDictionary.addBigrams(")):
-    sys.exit("Next-word bigrams must be recorded only after the normal acceptance path.")
-execute_offset = suggestions.find("private boolean executeSoulKeysModeLineSuggestion(")
-execute_block = suggestions[execute_offset:]
-if not (execute_block.find("if (!acceptSoulKeysNextWordSuggestion(")
-        < execute_block.find("mSoulKeysSuggestionHistory.remember(suggestions[index])")):
-    sys.exit("Suggestion history must be recorded only after acceptance succeeds.")
-
-if not (execute_block.find("pickSuggestionManually(index, suggestions[index])")
-        < execute_block.rfind("mSoulKeysSuggestionHistory.remember(suggestions[index])")):
-    sys.exit("Manual candidate history must be recorded only after acceptance is dispatched.")
-
 mode_line_refresh = (
     template_root / "31_update_soul_keys_mode_line.javafrag"
 ).read_text(encoding="utf-8")
@@ -342,9 +252,8 @@ if not (release_callback.find(
     sys.exit("Key release must stop safely when its keyboard view has detached.")
 if "releasedKeyboard == null" not in release_callback:
     sys.exit("Key release must guard a replaced keyboard model.")
-if ("if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in cancel_callback
-        or "clearSoulKeysModeLineSuggestionPresses();" not in cancel_callback):
-    sys.exit("Touch cancellation must clear suggestion press state and tolerate an unavailable keyboard switcher.")
+if "if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();" not in cancel_callback:
+    sys.exit("Touch cancellation must tolerate an unavailable keyboard switcher.")
 
 pointer_tracker = (base / "scripts/prepare_source/pointer_tracker.py").read_text(
     encoding="utf-8")
@@ -355,8 +264,8 @@ release_callback = release_replacements[1].split('"""', 1)[0]
 snapshot_position = release_callback.find("onKeyReleaseSnapshot(")
 dispatch_position = release_callback.find("detectAndSendKey(")
 release_position = release_callback.find("onKeyReleasePosition(")
-if not (0 <= snapshot_position < dispatch_position < release_position):
-    sys.exit("Suggestion press snapshots must be captured before key dispatch and released afterward.")
+if not (0 <= dispatch_position < release_position):
+    sys.exit("Key dispatch must complete before key-release processing.")
 
 for marker in (
         "if (mKeyboardSwitcher != null) mKeyboardSwitcher.onKey(primaryCode);",
@@ -368,12 +277,6 @@ on_key_callback = pipeline[pipeline.find("onkey_body_new = "):]
 if ("activeInputView = mKeyboardSwitcher == null" not in on_key_callback
         or "if (activeInputView == null || activeInputView.getKeyboard() == null)" not in on_key_callback):
     sys.exit("Normal key dispatch must reject detached keyboard views.")
-
-if "if (suggestionIndex >= 0" not in pipeline or not (
-        pipeline.find("executeSoulKeysModeLineSuggestion(suggestionIndex))")
-        < pipeline.find("animateSoulKeysSuggestionAcceptance(suggestionIndex)")):
-    sys.exit("Accepted-slot feedback must animate only after suggestion execution succeeds.")
-
 
 on_key_start = pipeline.find("    onkey_body_new = ")
 if on_key_start < 0:
