@@ -56,9 +56,15 @@ if "pendingPrefix" in mode_line_template or "animateSoulKeysSuggestionAcceptance
 if language_template.strip():
     sys.exit("The old custom suggestion hit-test/action template must be empty.")
 if ("ComponentId.SUGGESTIONS" in accessibility_template
-        or "onKeyPressPosition" in accessibility_template
         or "Suggestion" in accessibility_template):
     sys.exit("The generated IME must not contain custom suggestion accessibility or touch handlers.")
+for marker in (
+    "public void onKeyPressPosition(int pointerId, int primaryCode, int x, int y)",
+    "public void onKeyReleaseSnapshot(int pointerId, int primaryCode)",
+    "public void onKeyReleasePosition(int pointerId, int primaryCode)",
+):
+    if marker not in accessibility_template:
+        sys.exit("The generic pointer-listener contract is missing: " + marker)
 if ("ComponentId.SUGGESTIONS" in renderer_source
         or "drawSuggestions(" in renderer_source
         or "SoulKeysModeLineSuggestionRenderer" in renderer_source):
