@@ -132,7 +132,7 @@ public final class SoulKeysKeyStyleOverrides {
             int labelScale = clamp(preferencesInt(preferences, "soulkeys_key_label_scale", 100), 60, 150);
             defaultLabelColorMode = preferencesString(preferences, "soulkeys_key_label_color", "theme");
             defaultCustomLabelColor = preferencesString(
-                    "soulkeys_key_label_custom_color", "#C6CAD8");
+                    preferences, "soulkeys_key_label_custom_color", "#C6CAD8");
             int labelColor = resolveLabelColor(
                     defaultLabelColorMode, defaultCustomLabelColor);
             String labelWeight = preferencesString(preferences, "soulkeys_key_label_weight", "medium");
