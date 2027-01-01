@@ -18,7 +18,7 @@ keyboard_height_source = keyboard_height_path.read_text(encoding="utf-8")
 for marker in (
     "SoulKeysModeLine.Display soulKeysModeLineDisplay",
     "modeLineRowHeightApplied",
-    "int baseRowExtent = Math.max(1, Math.round(",
+    "SoulKeysModeLineGeometry.sharedRowExtent(mKeyboardHeight)",
     "mSoulKeysModeLineRowHeight",
     "SoulKeysModeLineGeometry.contentHeight(",
     "mSoulKeysModeLineRowExtent",
@@ -94,5 +94,8 @@ if ("this.y += parent.parent.mVerticalPad / 2;" not in keyboard_model_source
             base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineGeometry.java"
         ).read_text(encoding="utf-8")):
     sys.exit("Mode-line row geometry must match the pinned keyboard's vertical padding inset and height subtraction.")
+
+if "mKeyboardHeight / (float) Math.max(1, mLayoutRows)" in keyboard_model_source:
+    sys.exit("Mode-line height must not depend on the Standard/Terminal layout row count.")
 
 print("[OK] Keyboard row geometry and orientation-specific height integration are consistent.")

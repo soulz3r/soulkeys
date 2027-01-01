@@ -2,12 +2,14 @@ package org.pocketworkstation.pckeyboard;
 
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.text.TextUtils;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Versioned class-level and individual-key appearance overrides. */
 public final class SoulKeysKeyStyleOverrides {
@@ -19,6 +21,13 @@ public final class SoulKeysKeyStyleOverrides {
 
     private static final int SCHEMA_VERSION = 1;
     private static final int MAX_ENCODED_LENGTH = 32768;
+    private static final Object RENDERING_CACHE_LOCK = new Object();
+    private static final Map<SharedPreferences, Snapshot> RENDERING_SNAPSHOTS =
+            new WeakHashMap<SharedPreferences, Snapshot>();
+    private static final Map<SharedPreferences,
+            SharedPreferences.OnSharedPreferenceChangeListener> RENDERING_LISTENERS =
+            new WeakHashMap<SharedPreferences,
+                    SharedPreferences.OnSharedPreferenceChangeListener>();
     private static final String[] STRING_FIELDS = {
         "fill", "fillColor", "shape", "borderColor", "borderCustomColor",
         "labelColor", "labelCustomColor", "labelWeight", "alignment", "font",
@@ -96,60 +105,58 @@ public final class SoulKeysKeyStyleOverrides {
     }
 
     public static final class Snapshot {
-        private final SharedPreferences preferences;
         private final JSONObject classStyles;
         private final JSONObject keyOverrides;
         private final String theme;
         private final Style defaults;
-        private final Style resolvedStyle;
+        private final WeakHashMap<Keyboard.Key, CachedKeyStyle> resolvedKeyStyles =
+                new WeakHashMap<Keyboard.Key, CachedKeyStyle>();
         private final String defaultLabelColorMode;
         private final String defaultCustomLabelColor;
 
         private Snapshot(SharedPreferences preferences, JSONObject classStyles,
                 JSONObject keyOverrides, String theme) {
-            this.preferences = preferences;
             this.classStyles = classStyles;
             this.keyOverrides = keyOverrides;
             this.theme = theme;
             int baseFill = SoulKeysTheme.background(theme);
-            String fillMode = preferencesString("soulkeys_key_fill", "theme");
-            int fillColor = color(preferencesString("soulkeys_key_fill_custom_color",
+            String fillMode = preferencesString(preferences, "soulkeys_key_fill", "theme");
+            int fillColor = color(preferencesString(preferences, "soulkeys_key_fill_custom_color",
                     "#202C24"), baseFill);
-            int fillOpacity = clamp(preferencesInt("soulkeys_key_fill_opacity", 100), 0, 100);
-            String shape = preferencesString("soulkeys_key_shape", "rounded");
-            int radius = clamp(preferencesInt("soulkeys_key_radius", 10), 0, 24);
-            int borderWidth = clamp(preferencesInt("soulkeys_key_border_width", 0), 0, 4);
+            int fillOpacity = clamp(preferencesInt(preferences, "soulkeys_key_fill_opacity", 100), 0, 100);
+            String shape = preferencesString(preferences, "soulkeys_key_shape", "rounded");
+            int radius = clamp(preferencesInt(preferences, "soulkeys_key_radius", 10), 0, 24);
+            int borderWidth = clamp(preferencesInt(preferences, "soulkeys_key_border_width", 0), 0, 4);
             int borderColor = SoulKeysTheme.functionBackground(theme);
-            int shadow = clamp(preferencesInt("soulkeys_key_shadow", 0), 0, 12);
-            int labelScale = clamp(preferencesInt("soulkeys_key_label_scale", 100), 60, 150);
-            defaultLabelColorMode = preferencesString("soulkeys_key_label_color", "theme");
+            int shadow = clamp(preferencesInt(preferences, "soulkeys_key_shadow", 0), 0, 12);
+            int labelScale = clamp(preferencesInt(preferences, "soulkeys_key_label_scale", 100), 60, 150);
+            defaultLabelColorMode = preferencesString(preferences, "soulkeys_key_label_color", "theme");
             defaultCustomLabelColor = preferencesString(
                     "soulkeys_key_label_custom_color", "#C6CAD8");
             int labelColor = resolveLabelColor(
                     defaultLabelColorMode, defaultCustomLabelColor);
-            String labelWeight = preferencesString("soulkeys_key_label_weight", "medium");
-            String alignment = preferencesString("soulkeys_key_label_alignment", "center");
-            String font = preferencesString("soulkeys_key_font", "system");
-            int labelOpacity = clamp(preferencesInt("soulkeys_key_label_opacity", 100), 0, 100);
-            String pressAnimation = preferencesString("soulkeys_press_animation", "spring");
-            int pressIntensity = clamp(preferencesInt("soulkeys_press_intensity", 100), 0, 200);
-            int pressSpeed = clamp(preferencesInt("soulkeys_press_speed", 100), 50, 200);
+            String labelWeight = preferencesString(preferences, "soulkeys_key_label_weight", "medium");
+            String alignment = preferencesString(preferences, "soulkeys_key_label_alignment", "center");
+            String font = preferencesString(preferences, "soulkeys_key_font", "system");
+            int labelOpacity = clamp(preferencesInt(preferences, "soulkeys_key_label_opacity", 100), 0, 100);
+            String pressAnimation = preferencesString(preferences, "soulkeys_press_animation", "spring");
+            int pressIntensity = clamp(preferencesInt(preferences, "soulkeys_press_intensity", 100), 0, 200);
+            int pressSpeed = clamp(preferencesInt(preferences, "soulkeys_press_speed", 100), 50, 200);
             int pressColor = SoulKeysTheme.accent(theme);
             defaults = new Style("", fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
                     alignment, font, labelOpacity, 0, 0, pressAnimation, pressIntensity,
                     pressSpeed, pressColor);
-            resolvedStyle = new Style("", fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
-                    borderColor, shadow, labelScale, labelColor, labelWeight,
-                    alignment, font, labelOpacity, 0, 0, pressAnimation, pressIntensity,
-                    pressSpeed, pressColor);
         }
 
-        public Style resolve(Keyboard.Key key) {
+        public synchronized Style resolve(Keyboard.Key key) {
+            if (key == null) return resolveValues(classify(null), null);
+            CachedKeyStyle cached = resolvedKeyStyles.get(key);
+            if (cached != null && cached.matches(key)) return cached.style;
+
             String role = classify(key);
             JSONObject keyValues = new JSONObject();
-            if (key != null && key.shiftLabel != null
-                    && !key.shiftLabel.toString().trim().isEmpty()) {
+            if (key.shiftLabel != null && !key.shiftLabel.toString().trim().isEmpty()) {
                 mergeOverrideValues(keyValues,
                         keyOverrides.optJSONObject(keyId(key.shiftLabel.toString())));
             }
@@ -158,7 +165,39 @@ public final class SoulKeysKeyStyleOverrides {
             if (codeId != null) {
                 mergeOverrideValues(keyValues, keyOverrides.optJSONObject(codeId));
             }
-            return resolveValues(role, keyValues.length() == 0 ? null : keyValues);
+            Style resolved = resolveValues(role, keyValues.length() == 0 ? null : keyValues);
+            resolvedKeyStyles.put(key, new CachedKeyStyle(key, resolved));
+            return resolved;
+        }
+
+        private static final class CachedKeyStyle {
+            final CharSequence label;
+            final CharSequence text;
+            final CharSequence shiftLabel;
+            final int primaryCode;
+            final boolean modifier;
+            final boolean sticky;
+            final Style style;
+
+            CachedKeyStyle(Keyboard.Key key, Style style) {
+                label = key.label;
+                text = key.text;
+                shiftLabel = key.shiftLabel;
+                primaryCode = key.codes == null || key.codes.length == 0 ? 0 : key.codes[0];
+                modifier = key.modifier;
+                sticky = key.sticky;
+                this.style = style;
+            }
+
+            boolean matches(Keyboard.Key key) {
+                int nextCode = key.codes == null || key.codes.length == 0 ? 0 : key.codes[0];
+                return TextUtils.equals(label, key.label)
+                        && TextUtils.equals(text, key.text)
+                        && TextUtils.equals(shiftLabel, key.shiftLabel)
+                        && primaryCode == nextCode
+                        && modifier == key.modifier
+                        && sticky == key.sticky;
+            }
         }
 
         private void mergeOverrideValues(JSONObject destination, JSONObject source) {
@@ -267,20 +306,10 @@ public final class SoulKeysKeyStyleOverrides {
             }
             pressColor = resolveColor(pressColorMode, pressCustomColor, theme,
                     SoulKeysTheme.accent(theme));
-            return resolvedStyle.set(role, fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
+            return new Style(role, fillMode, fillColor, fillOpacity, shape, radius, borderWidth,
                     borderColor, shadow, labelScale, labelColor, labelWeight,
                     alignment, font, labelOpacity, paddingX, paddingY,
                     pressAnimation, pressIntensity, pressSpeed, pressColor);
-        }
-
-        private String preferencesString(String key, String fallback) {
-            try { return preferences == null ? fallback : preferences.getString(key, fallback); }
-            catch (RuntimeException ignored) { return fallback; }
-        }
-
-        private int preferencesInt(String key, int fallback) {
-            try { return preferences == null ? fallback : preferences.getInt(key, fallback); }
-            catch (RuntimeException ignored) { return fallback; }
         }
 
         private int resolveLabelColor(String mode, String custom) {
@@ -297,6 +326,62 @@ public final class SoulKeysKeyStyleOverrides {
         return new Snapshot(preferences,
                 readObject(preferences, CLASS_STYLES_KEY),
                 readObject(preferences, KEY_OVERRIDES_KEY), theme);
+    }
+
+    /**
+     * Returns a reusable rendering snapshot. Its weak-keyed cache is invalidated
+     * only when a key appearance or theme preference changes.
+     */
+    public static Snapshot renderingSnapshot(final SharedPreferences preferences) {
+        if (preferences == null) return snapshot(null);
+        synchronized (RENDERING_CACHE_LOCK) {
+            Snapshot cached = RENDERING_SNAPSHOTS.get(preferences);
+            if (cached != null) return cached;
+
+            if (!RENDERING_LISTENERS.containsKey(preferences)) {
+                SharedPreferences.OnSharedPreferenceChangeListener listener =
+                        new SharedPreferences.OnSharedPreferenceChangeListener() {
+                    @Override
+                    public void onSharedPreferenceChanged(
+                            SharedPreferences changedPreferences, String key) {
+                        if (!isRenderingPreference(key)) return;
+                        synchronized (RENDERING_CACHE_LOCK) {
+                            RENDERING_SNAPSHOTS.remove(changedPreferences);
+                        }
+                    }
+                };
+                preferences.registerOnSharedPreferenceChangeListener(listener);
+                RENDERING_LISTENERS.put(preferences, listener);
+            }
+
+            Snapshot created = snapshot(preferences);
+            RENDERING_SNAPSHOTS.put(preferences, created);
+            return created;
+        }
+    }
+
+    private static boolean isRenderingPreference(String key) {
+        return key != null && ("soulkeys_theme".equals(key)
+                || key.startsWith("soulkeys_key_")
+                || key.startsWith("soulkeys_press_"));
+    }
+
+    private static String preferencesString(
+            SharedPreferences preferences, String key, String fallback) {
+        try {
+            return preferences == null ? fallback : preferences.getString(key, fallback);
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
+    }
+
+    private static int preferencesInt(
+            SharedPreferences preferences, String key, int fallback) {
+        try {
+            return preferences == null ? fallback : preferences.getInt(key, fallback);
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
     }
 
     public static String classify(Keyboard.Key key) {

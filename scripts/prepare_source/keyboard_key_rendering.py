@@ -4,6 +4,34 @@ from .common import *
 
 
 def prepare_keyboard_key_rendering(base_text: str) -> str:
+
+    invalidate_all_anchor = """    public void invalidateAllKeys() {
+        mDirtyRect.union(0, 0, getWidth(), getHeight());
+        mDrawPending = true;
+        invalidate();
+    }"""
+    invalidate_all_replacement = """    public void invalidateAllKeys() {
+        mDirtyRect.union(0, 0, getWidth(), getHeight());
+        mDrawPending = true;
+        postInvalidateOnAnimation();
+    }"""
+    if base_text.count(invalidate_all_anchor) != 1:
+        fail("Could not locate full-keyboard invalidation for frame scheduling")
+    base_text = base_text.replace(
+        invalidate_all_anchor, invalidate_all_replacement, 1
+    )
+
+    invalidate_key_anchor = """        invalidate(key.x + getPaddingLeft(), key.y + getPaddingTop(),
+                key.x + key.width + getPaddingLeft(), key.y + key.height + getPaddingTop());"""
+    invalidate_key_replacement = """        postInvalidateOnAnimation(
+                key.x + getPaddingLeft(), key.y + getPaddingTop(),
+                key.x + key.width + getPaddingLeft(), key.y + key.height + getPaddingTop());"""
+    if base_text.count(invalidate_key_anchor) != 1:
+        fail("Could not locate single-key invalidation for frame scheduling")
+    base_text = base_text.replace(
+        invalidate_key_anchor, invalidate_key_replacement, 1
+    )
+
     hint_padding_anchor = "        final Rect padding = mPadding;\n"
     if base_text.count(hint_padding_anchor) != 1:
         fail("Could not locate the key-hint drawing padding")
@@ -39,6 +67,79 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             fail("Could not locate both shift-hint baseline positions")
         base_text = base_text.replace(old_baseline, new_baseline)
 
+
+    render_resource_anchor = "    private void onBufferDraw(Canvas canvas) {"
+    render_resource_fields = """    // Reuse drawing resources across every animation frame.
+    private final Paint mSoulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mSoulKeyBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mSoulKeyPulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mSoulKeyShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path mSoulKeyContentClip = new Path();
+    private final RectF mSoulKeyContentBounds = new RectF();
+    private final RectF mSoulKeyPulseBounds = new RectF();
+    private final RectF mSoulKeyBorderBounds = new RectF();
+    private final RectF mSoulKeyShadowBounds = new RectF();
+    private android.graphics.PorterDuffColorFilter mSoulRecolorIconFilter;
+    private android.graphics.PorterDuffColorFilter mSoulRecolorShadowFilter;
+    private int mSoulRecolorIconFilterColor = Integer.MIN_VALUE;
+    private int mSoulRecolorShadowFilterColor = Integer.MIN_VALUE;
+    private final String[] mSoulTypefaceFamilies = new String[12];
+    private final int[] mSoulTypefaceStyles = new int[12];
+    private final Typeface[] mSoulTypefaces = new Typeface[12];
+    private int mSoulTypefaceCount;
+
+    private Typeface getSoulKeyTypeface(String family, int style) {
+        String safeFamily = family == null ? "sans-serif" : family;
+        for (int i = 0; i < mSoulTypefaceCount; i++) {
+            if (mSoulTypefaceStyles[i] == style
+                    && safeFamily.equals(mSoulTypefaceFamilies[i])) {
+                return mSoulTypefaces[i];
+            }
+        }
+        Typeface created = Typeface.create(safeFamily, style);
+        if (mSoulTypefaceCount < mSoulTypefaces.length) {
+            int index = mSoulTypefaceCount++;
+            mSoulTypefaceFamilies[index] = safeFamily;
+            mSoulTypefaceStyles[index] = style;
+            mSoulTypefaces[index] = created;
+        }
+        return created;
+    }
+
+"""
+    if base_text.count(render_resource_anchor) != 1:
+        fail("Could not locate the keyboard renderer for reusable frame resources")
+    base_text = base_text.replace(
+        render_resource_anchor, render_resource_fields + render_resource_anchor, 1
+    )
+
+    recolor_anchor = """        } else if (mRecolorSymbols) {
+            // TODO: cache these?
+            iconColorFilter = new PorterDuffColorFilter(
+                    mKeyTextColor, PorterDuff.Mode.SRC_ATOP);
+            shadowColorFilter = new PorterDuffColorFilter(
+                    mShadowColor, PorterDuff.Mode.SRC_ATOP);
+        }"""
+    recolor_replacement = """        } else if (mRecolorSymbols) {
+            if (mSoulRecolorIconFilter == null
+                    || mSoulRecolorIconFilterColor != mKeyTextColor) {
+                mSoulRecolorIconFilterColor = mKeyTextColor;
+                mSoulRecolorIconFilter = new PorterDuffColorFilter(
+                        mKeyTextColor, PorterDuff.Mode.SRC_ATOP);
+            }
+            if (mSoulRecolorShadowFilter == null
+                    || mSoulRecolorShadowFilterColor != mShadowColor) {
+                mSoulRecolorShadowFilterColor = mShadowColor;
+                mSoulRecolorShadowFilter = new PorterDuffColorFilter(
+                        mShadowColor, PorterDuff.Mode.SRC_ATOP);
+            }
+            iconColorFilter = mSoulRecolorIconFilter;
+            shadowColorFilter = mSoulRecolorShadowFilter;
+        }"""
+    if base_text.count(recolor_anchor) != 1:
+        fail("Could not locate symbol recolor filters for frame caching")
+    base_text = base_text.replace(recolor_anchor, recolor_replacement, 1)
+
     draw_anchor = "        final int keyCount = keys.length;\n"
     if base_text.count(draw_anchor) != 1:
         fail("Could not locate the key drawing loop for content clipping")
@@ -46,9 +147,11 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         draw_anchor,
         draw_anchor
         + "        // Read visual preferences once per redraw, never once per key.\n"
-        + "        final SharedPreferences soulPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());\n"
-        + "        final float soulDensity = getResources().getDisplayMetrics().density;\n"
-        + "        final float soulLabelScale = SoulKeysKeycapGeometry.globalLabelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"));\n"
+        + "        final SharedPreferences soulPrefs = soulHintPrefs;\n"
+        + "        final float soulDensity = soulHintDensity;\n"
+        + "        final int soulGlobalLabelScalePercent = SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\");\n"
+        + "        final float soulLabelScale = SoulKeysKeycapGeometry.globalLabelScale(soulGlobalLabelScalePercent);\n"
+        + "        final boolean soulReduceMotion = SoulKeysPreferences.getBoolean(soulPrefs, \"soulkeys_reduce_motion\", false);\n"
         + "        final float soulFunctionKeyTint = Math.max(0, Math.min(100, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_function_key_tint\"))) / 100.0f;\n"
         + "        final float keyCapInset = soulDensity * Math.max(0, Math.min(6, SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_gap\"))) * 0.5f;\n"
         + "        String soulTheme = \"phosphor\";\n"
@@ -58,21 +161,25 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
         + "        final int soulHintColor = SoulKeysTheme.hint(soulTheme, mKeyHintColor);\n"
         + "        final int soulAccentColor = SoulKeysTheme.accent(soulTheme);\n"
         + "        final int soulCursorColor = SoulKeysTheme.cursor(soulTheme, mKeyCursorColor);\n"
-        + "        final SoulKeysKeyStyleOverrides.Snapshot soulKeyStyleSnapshot = SoulKeysKeyStyleOverrides.snapshot(soulPrefs);\n"
+        + "        final SoulKeysKeyStyleOverrides.Snapshot soulKeyStyleSnapshot = SoulKeysKeyStyleOverrides.renderingSnapshot(soulPrefs);\n"
         + "        final boolean soulPrimaryLabelsVisible = SoulKeysKeyboardSettings.bool(soulPrefs, \"soulkeys_key_labels_visible\");\n"
         + "        paintHint.setColor(soulHintColor);\n"
         + "        paintHint.setAlpha(255);\n"
         + "        String soulHintFont = SoulKeysKeyboardSettings.string(soulHintPrefs, \"soulkeys_hint_font\");\n"
         + "        String soulHintFamily = \"monospace\".equals(soulHintFont) ? \"monospace\" : (\"serif\".equals(soulHintFont) ? \"serif\" : \"sans-serif\");\n"
-        + "        paintHint.setTypeface(Typeface.create(soulHintFamily, Typeface.NORMAL));\n"
-        + "        final Paint soulKeyBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
-        + "        final Paint soulKeyBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        paintHint.setTypeface(getSoulKeyTypeface(soulHintFamily, Typeface.NORMAL));\n"
+        + "        final Paint soulKeyBackgroundPaint = mSoulKeyBackgroundPaint;\n"
+        + "        final Paint soulKeyBorderPaint = mSoulKeyBorderPaint;\n"
         + "        soulKeyBorderPaint.setStyle(Paint.Style.STROKE);\n"
-        + "        final Paint soulKeyPulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);\n"
+        + "        final Paint soulKeyPulsePaint = mSoulKeyPulsePaint;\n"
         + "        soulKeyPulsePaint.setStyle(Paint.Style.STROKE);\n"
-        + "        final Path keyContentClip = new Path();\n"
-        + "        final RectF keyContentBounds = new RectF();\n"
-        + "        final RectF soulKeyPulseBounds = new RectF();\n",
+        + "        final Paint soulKeyShadowPaint = mSoulKeyShadowPaint;\n"
+        + "        soulKeyShadowPaint.setStyle(Paint.Style.FILL);\n"
+        + "        final RectF soulShadowBounds = mSoulKeyShadowBounds;\n"
+        + "        final Path keyContentClip = mSoulKeyContentClip;\n"
+        + "        final RectF keyContentBounds = mSoulKeyContentBounds;\n"
+        + "        final RectF soulKeyPulseBounds = mSoulKeyPulseBounds;\n"
+        + "        final RectF soulKeyBorderBounds = mSoulKeyBorderBounds;\n",
     )
 
     paint_color_anchor = "            paint.setColor(key.isCursor ? mKeyCursorColor : mKeyTextColor);"
@@ -122,7 +229,7 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
             final int soulKeyPressColor = soulKeyStyle.pressColor;
             float soulPressRaw = getSoulPressProgress(key);
             boolean soulPressAnimationEnabled = SoulKeysInteractionMotion.isAnimationEnabled(
-                    soulKeyPressAnimation, SoulKeysPreferences.getBoolean(soulPrefs, "soulkeys_reduce_motion", false));
+                    soulKeyPressAnimation, soulReduceMotion);
             float soulPressVisual = !soulPressAnimationEnabled
                     ? (soulKeyPressed ? 1.0f : 0.0f)
                     : Math.max(0.0f, Math.min(1.0f, soulPressRaw));
@@ -250,9 +357,9 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
                 soulKeyBorderPaint.setAlpha(255);
                 soulKeyBorderPaint.setStrokeWidth(soulDensity * soulKeyStyle.borderWidth);
                 float borderInset = soulDensity * soulKeyStyle.borderWidth * 0.5f;
-                RectF borderBounds = new RectF(keyContentBounds);
-                borderBounds.inset(borderInset, borderInset);
-                canvas.drawRoundRect(borderBounds, Math.max(0.0f, keyCapRadius - borderInset),
+                soulKeyBorderBounds.set(keyContentBounds);
+                soulKeyBorderBounds.inset(borderInset, borderInset);
+                canvas.drawRoundRect(soulKeyBorderBounds, Math.max(0.0f, keyCapRadius - borderInset),
                         Math.max(0.0f, keyCapRadius - borderInset), soulKeyBorderPaint);
             }
             keyContentClip.reset();
@@ -267,9 +374,9 @@ def prepare_keyboard_key_rendering(base_text: str) -> str:
     # Scale primary labels and corner hints from SoulKeys appearance preferences.
     label_scales = (
         ("labelSize = (int)(mLabelTextSize * mLabelScale);",
-         "labelSize = (int)(mLabelTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"), soulKeyStyle.labelScale));", 1),
+         "labelSize = (int)(mLabelTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(soulGlobalLabelScalePercent, soulKeyStyle.labelScale));", 1),
         ("labelSize = (int)(mKeyTextSize * mLabelScale);",
-         "labelSize = (int)(mKeyTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(SoulKeysKeyboardSettings.integer(soulPrefs, \"soulkeys_key_label_scale\"), soulKeyStyle.labelScale));", 1),
+         "labelSize = (int)(mKeyTextSize * mLabelScale * SoulKeysKeycapGeometry.labelScale(soulGlobalLabelScalePercent, soulKeyStyle.labelScale));", 1),
         ("int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale);",
          "int hintTextSize = (int)(mKeyTextSize * 0.6 * mLabelScale * soulLabelScale * soulHintScale);", 2),
     )

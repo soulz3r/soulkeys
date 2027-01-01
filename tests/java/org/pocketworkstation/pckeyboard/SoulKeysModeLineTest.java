@@ -31,6 +31,13 @@ final class SoulKeysModeLineTest {
     }
 
     private static void testRowGeometry() {
+        check(SoulKeysModeLineGeometry.HEIGHT_REFERENCE_ROW_COUNT == 6
+                        && SoulKeysModeLineGeometry.sharedRowExtent(300) == 50
+                        && SoulKeysModeLineGeometry.sharedRowExtent(301) == 50,
+                "five-row Standard and six-row Terminal layouts must share one mode-line height");
+        check(SoulKeysModeLineGeometry.sharedRowExtent(0) == 1
+                        && SoulKeysModeLineGeometry.sharedRowExtent(-20) == 1,
+                "shared mode-line height remains valid for empty or invalid typing budgets");
         check(SoulKeysModeLineGeometry.scaledRowExtent(40, 100) == 40,
                 "100 percent mode-line height must preserve one average typing-row extent");
         check(SoulKeysModeLineGeometry.scaledRowExtent(40, 125) == 50

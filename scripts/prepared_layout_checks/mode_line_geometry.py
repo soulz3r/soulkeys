@@ -26,11 +26,17 @@ for marker in (
     "public static int contentHeight(",
     "public static int topRowTop(",
     "public static int rescaleRowExtent(",
+    "public static int sharedRowExtent(int typingAreaHeight)",
+    "HEIGHT_REFERENCE_ROW_COUNT = 6",
 ):
     if marker not in geometry:
         sys.exit("The shared mode-line geometry API is missing: " + marker)
 
+if "mKeyboardHeight / (float) Math.max(1, mLayoutRows)" in model:
+    sys.exit("The mode-line row height must not vary with Standard/Terminal layout row counts.")
+
 for marker in (
+    "SoulKeysModeLineGeometry.sharedRowExtent(mKeyboardHeight)",
     "SoulKeysModeLineGeometry.scaledRowExtent(",
     "SoulKeysModeLineGeometry.contentHeight(",
 ):
@@ -87,6 +93,9 @@ for marker in (
     "compareKeyPosition(40, 0, 40, 80) < 0",
     "compareKeyPosition(40, 900, 80, 0) < 0",
     "compareKeyPosition(40, 80, 40, 80) == 0",
+    "HEIGHT_REFERENCE_ROW_COUNT == 6",
+    "sharedRowExtent(300) == 50",
+    "sharedRowExtent(-20) == 1",
     "scaledRowExtent(40, 100) == 40",
     "scaledRowExtent(40, 180) == 72",
     "contentHeight(20, 24) == 1",

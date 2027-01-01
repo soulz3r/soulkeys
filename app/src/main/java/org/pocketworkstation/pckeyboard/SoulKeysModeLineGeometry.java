@@ -5,6 +5,18 @@ public final class SoulKeysModeLineGeometry {
     private SoulKeysModeLineGeometry() {
     }
 
+    /**
+     * All keyboard layouts use one shared mode-line height reference.
+     * Terminal has six typing rows; Standard has five. Using the same six-row
+     * reference keeps the keyboard's outer height identical when switching layouts.
+     */
+    public static final int HEIGHT_REFERENCE_ROW_COUNT = 6;
+
+    public static int sharedRowExtent(int typingAreaHeight) {
+        return Math.max(1, Math.round(
+                Math.max(0, typingAreaHeight) / (float) HEIGHT_REFERENCE_ROW_COUNT));
+    }
+
     /** Compares keys in the same row-major order used by their visible geometry. */
     public static int compareKeyPosition(
             int leftY, int leftX, int rightY, int rightX) {

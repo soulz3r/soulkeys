@@ -30,8 +30,8 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                                 // mKeyboardHeight belongs to the ordinary typing rows.
                                 // Give the appended mode-line row its own average-row
                                 // baseline, then grow it outside that fixed height budget.
-                                int baseRowExtent = Math.max(1, Math.round(
-                                        mKeyboardHeight / (float) Math.max(1, mLayoutRows)));
+                                int baseRowExtent =
+                                        SoulKeysModeLineGeometry.sharedRowExtent(mKeyboardHeight);
                                 currentRow.defaultHeight = SoulKeysModeLineGeometry.scaledRowExtent(
                                         baseRowExtent, heightScale);
                                 mSoulKeysModeLineRowHeight = SoulKeysModeLineGeometry.contentHeight(
