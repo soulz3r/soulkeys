@@ -339,11 +339,6 @@ suggestion_renderer = source(
 suggestion_history = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionHistory.java"
 )
-for forbidden in ("terminalSuggestionsAllowed", "isSoulKeysTerminalReadlineAllowed",
-                 "isSoulKeysTerminalSuggestionsAllowed", "mSoulKeysTerminalAppSession"):
-    if forbidden in suggestion_template or forbidden in suggestion_mode_line_template:
-        sys.exit("Application recognition must not override suggestion or editor behaviour.")
-
 if any(marker not in suggestion_history for marker in (
         "void remember(CharSequence value)", "String match(CharSequence prefix",
         "void clear()", "MAX_ENTRIES = 12")):
@@ -356,6 +351,11 @@ suggestion_mode_line_template = source(
 )
 suggestion_engine = source("scripts/prepare_source/suggestion_engine.py")
 suggestion_presentation = source("scripts/prepare_source/suggestion_presentation.py")
+for forbidden in ("terminalSuggestionsAllowed", "isSoulKeysTerminalReadlineAllowed",
+                 "isSoulKeysTerminalSuggestionsAllowed", "mSoulKeysTerminalAppSession"):
+    if forbidden in suggestion_template or forbidden in suggestion_mode_line_template:
+        sys.exit("Application recognition must not override suggestion or editor behaviour.")
+
 for marker in (
     "SLOT_COUNT = 3", "HISTORY_INDEX = 0", "MAIN_INDEX = 1", "SIMILAR_INDEX = 2",
     "compose(String history, String main, String similar)",
