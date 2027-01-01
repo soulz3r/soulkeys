@@ -165,6 +165,6 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 
 ## Licensing
 
-SoulKeys application source files remain MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0, with its license and copyright notices retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`.
+Original SoulKeys source and project materials are governed by the SoulKeys Proprietary License: you may use official, unmodified builds, but may not modify or redistribute SoulKeys-owned source or binaries. The fetched Hacker's Keyboard source remains under Apache-2.0, with its license and copyright notices retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`.
 
-The bundled Monkeytype mechanical-switch WAV recordings are a separate third-party asset collection distributed under the Monkeytype repository's GPL-3.0 license. Their original audio bytes are preserved unchanged, and their attribution and complete license text are retained in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`. The app's own MIT license does not replace the separate terms for those audio assets.
+The bundled Monkeytype mechanical-switch WAV recordings are a separate third-party asset collection distributed under the Monkeytype repository's GPL-3.0 license. Their original audio bytes are preserved unchanged, and their attribution and complete license text are retained in the APK under `assets/third-party/MONKEYTYPE-SOUNDS-NOTICE.txt` and `assets/third-party/MONKEYTYPE-GPL-3.0.txt`. The SoulKeys Proprietary License does not replace or restrict the separate terms for those third-party audio assets.
