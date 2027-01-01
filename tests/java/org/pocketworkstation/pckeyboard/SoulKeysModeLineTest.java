@@ -708,7 +708,10 @@ final class SoulKeysModeLineTest {
                         && migrated.left().get(2) == SoulKeysModeLine.ComponentId.MODE
                         && migrated.center().get(0) == SoulKeysModeLine.ComponentId.SEARCH
                         && migrated.center().get(1) == SoulKeysModeLine.ComponentId.PREFIX
-                        && migrated.center().size() == 2
+                        && migrated.center().get(2) == SoulKeysModeLine.ComponentId.SELECTION
+                        && migrated.center().size() == 3
+                        && !migrated.center().contains(
+                                SoulKeysModeLine.ComponentId.SUGGESTIONS)
                         && migrated.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
                         && migrated.right().get(migrated.right().size() - 1)
                                 == SoulKeysModeLine.ComponentId.LANGUAGE,
