@@ -45,6 +45,10 @@ mode_line_presets = source(
 mode_line_settings = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsModeLinePages.java"
 )
+settings_pages = mode_line_settings
+settings_activity = source(
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsActivity.java"
+)
 renderer_java = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineKeyRenderer.java"
 )
