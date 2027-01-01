@@ -201,7 +201,7 @@ key_style_source = (
 for marker in (
         "CLASS_STYLES_KEY",
         "KEY_OVERRIDES_KEY",
-        "public Style resolve(Keyboard.Key key)",
+        "public synchronized Style resolve(Keyboard.Key key)",
         "classStyles.optJSONObject(role)",
         "keyOverrides.optJSONObject(keyId(key))",
         "keyOverrides.optJSONObject(codeId)",
