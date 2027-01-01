@@ -365,7 +365,7 @@ if "prepare_keyboard_base_view(java_dir)" not in keyboard_view_prepare_source:
     sys.exit("Keyboard view preparation must run its base-view renderer before appearance overlays.")
 for marker in (
     "import android.view.animation.LinearInterpolator;",
-    "SoulKeysKeyStyleOverrides.snapshot(soulPrefs)",
+    "SoulKeysKeyStyleOverrides.renderingSnapshot(soulPrefs)",
     "soulKeyStyleSnapshot.resolve(key)",
     "SoulKeysInteractionMotion.evaluatePress(",
     "SoulKeysInteractionMotion.reusableFrame()",
