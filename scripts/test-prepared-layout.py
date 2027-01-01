@@ -11,6 +11,7 @@ modules = (
     "ime_command_dispatch",
     "runtime_foundation",
     "keyboard_rendering",
+    "animation_rendering",
     "keyboard_height",
     "live_appearance_refresh",
     "readline_editor",
