@@ -463,20 +463,18 @@ terminal_backup = (
 terminal_controls = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsControls.java"
 ).read_text(encoding="utf-8")
-for marker in (
+terminal_settings_sources = (
+    terminal_keyboard_settings + terminal_settings_activity
+    + terminal_backup + terminal_controls
+)
+for forbidden in (
         "PAGE_KEYBOARD_TERMINAL_APPS",
         "Terminal app behaviour",
         "Enable Readline commands in terminal apps",
         "Enable word suggestions in terminal apps",
-        "SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY, false",
-        "SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY, false",
-        "host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_TERMINAL_APPS)"):
-    if marker not in terminal_keyboard_settings:
-        sys.exit("Terminal app override Settings are incomplete: " + marker)
-if "PAGE_KEYBOARD_TERMINAL_APPS.equals(page)" not in terminal_settings_activity:
-    sys.exit("Terminal app Settings are not reachable from Keyboard settings.")
-for key in (
-        "SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY",
-        "SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY"):
-    if key not in terminal_backup or key not in terminal_controls:
-        sys.exit("Terminal app overrides must support backups and reset: " + key)
+        "SoulKeysTerminalAppPolicy",
+        "ALLOW_READLINE_KEY",
+        "ALLOW_SUGGESTIONS_KEY",
+):
+    if forbidden in terminal_settings_sources:
+        sys.exit("Recognized-app terminal overrides must be absent from Settings and backup handling.")
