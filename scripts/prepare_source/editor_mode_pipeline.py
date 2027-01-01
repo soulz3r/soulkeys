@@ -157,7 +157,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mCandidateView.setSuggestions(suggestions, completions,
                     typedWordValid, haveMinimalSuggestion);
         }
-        updateSoulKeysModeLineWordSuggestions(suggestions);
     }
 
     private void updateSuggestions() {"""
