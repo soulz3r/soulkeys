@@ -16,15 +16,15 @@
 
     @Override
     public void onKeyPressPosition(int pointerId, int primaryCode, int x, int y) {
-        // The normalized pointer tracker requires this callback; no suggestion UI state exists.
+        // Required by the normalized pointer tracker; no mode-line UI state is tracked.
     }
 
     @Override
     public void onKeyReleaseSnapshot(int pointerId, int primaryCode) {
-        // The normalized pointer tracker requires this callback; no suggestion UI state exists.
+        // Required by the normalized pointer tracker; no mode-line UI state is tracked.
     }
 
     @Override
     public void onKeyReleasePosition(int pointerId, int primaryCode) {
-        // The normalized pointer tracker requires this callback; no suggestion UI state exists.
+        // Required by the normalized pointer tracker; no mode-line UI state is tracked.
     }
