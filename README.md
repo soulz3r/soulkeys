@@ -182,7 +182,9 @@ Do not edit the fetched <code>third_party/hackerskeyboard</code> checkout direct
 
 ## License and third-party notices
 
-Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
+SoulKeys-owned materials are governed by the proprietary terms in <code>LICENSE</code>. You may install and run officially published, unmodified SoulKeys binaries and inspect the public source, but you may not modify, build your own version, or redistribute SoulKeys-owned source or binaries without prior written permission. SoulKeys is source-available, not open-source.
+
+Third-party components are excluded from those proprietary terms and remain governed by their own licences. Review <code>UPSTREAM.md</code> and the notices under <code>app/src/main/assets/third-party/</code> for upstream and bundled-component licensing information.
 
 ## 0.0.8.3 development milestone
 
