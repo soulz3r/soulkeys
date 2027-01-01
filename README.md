@@ -99,4 +99,4 @@ New SoulKeys-owned keyboard behavior belongs in C. Java owns Android framework i
 
 ## Licensing
 
-SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. See [UPSTREAM.md](UPSTREAM.md).
+Original SoulKeys materials are governed by the SoulKeys Proprietary License: you may use official, unmodified builds, but may not modify or redistribute SoulKeys-owned source or binaries. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. See [UPSTREAM.md](UPSTREAM.md).
