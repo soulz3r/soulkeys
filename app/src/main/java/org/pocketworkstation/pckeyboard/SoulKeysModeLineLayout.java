@@ -71,11 +71,7 @@ public final class SoulKeysModeLineLayout {
     private SoulKeysModeLineLayout() {
     }
 
-    /**
-     * Anchors Left and Right to the row edges. When suggestions are present, the
-     * Center becomes one panel filling the exact lane between those anchored groups.
-     * The panel renderer and touch handler divide that single key into three buttons.
-     */
+    /** Anchors Left and Right to the row edges and fits Center into the remaining lane. */
     public static Result arrange(
             SoulKeysModeLine.Display display,
             SoulKeysModeLineConfig config,
@@ -111,60 +107,34 @@ public final class SoulKeysModeLineLayout {
         Section center = collect(display, config, SoulKeysModeLineSections.Region.CENTER);
         Section right = collect(display, config, SoulKeysModeLineSections.Region.RIGHT);
 
-        if (containsSuggestions(center)) {
-            int suggestionMinimum = Math.max(0, Math.round(96.0f * density));
-            int sideLimit = Math.max(0,
-                    (rowWidth - rightInset - suggestionMinimum - 2 * gap) / 2);
-            trimSideToBudget(left, sideLimit, density, gap, false);
-            trimSideToBudget(right, sideLimit, density, rightGap, true);
-        }
         int leftMinimum = minimumWidth(left.ids, density, gap);
         int rightMinimum = minimumWidth(right.ids, density, rightGap);
-        int centerBudgetForAnchors;
-        if (containsSuggestions(center)) {
-            int leftCenterGap = left.ids.isEmpty() ? 0 : gap;
-            int rightCenterGap = right.ids.isEmpty() ? 0 : gap;
-            centerBudgetForAnchors = Math.max(0, rowWidth - rightInset
-                    - leftMinimum - rightMinimum - leftCenterGap - rightCenterGap);
-        } else {
-            centerBudgetForAnchors = Math.max(0,
-                    rowWidth - rightInset
-                            - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
-        }
+        int centerBudgetForAnchors = Math.max(0,
+                rowWidth - rightInset
+                        - 2 * (Math.max(leftMinimum, rightMinimum) + gap));
         trimCenterToBudget(center, centerBudgetForAnchors, density, gap);
 
-        boolean fillSuggestionPanel = false;
-        int suggestionPanelOffset = 0;
         if (center.ids.isEmpty()) {
             fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
         } else {
             int centerMinimum = minimumWidth(center.ids, density, gap);
-            // Reserve the three-button strip at its minimum width first.
-            // Optional center labels must never consume the space needed to keep it visible.
-            int centerTarget = centerMinimum;
             int sideLimit = Math.max(0,
-                    (rowWidth - rightInset - centerTarget - 2 * gap) / 2);
+                    (rowWidth - rightInset - centerMinimum - 2 * gap) / 2);
             int leftBudget = Math.min(
                     preferredWidth(left.ids, density, gap), sideLimit);
             int rightBudget = Math.min(
                     preferredWidth(right.ids, density, rightGap), sideLimit);
-            // The outer groups keep their natural widths and stay pinned to
-            // their respective edges. The Center gets everything between them.
             allocate(left, leftBudget, density, gap);
             allocate(right, rightBudget, density, rightGap);
+
             int leftCenterGap = left.ids.isEmpty() ? 0 : gap;
             int centerRightGap = right.ids.isEmpty() ? 0 : gap;
-            int centerLaneStart = left.width + leftCenterGap;
             int centerLaneWidth = Math.max(0, rowWidth - rightInset
                     - left.width - right.width - leftCenterGap - centerRightGap);
             trimCenterToBudget(center, centerLaneWidth, density, gap);
-            fillSuggestionPanel = containsSuggestions(center);
-            int centerAllocatedWidth = fillSuggestionPanel
-                    ? centerLaneWidth
-                    : Math.min(centerLaneWidth,
-                            preferredWidth(center.ids, density, gap));
-            allocate(center, centerAllocatedWidth, density, gap, fillSuggestionPanel);
-            suggestionPanelOffset = centerLaneStart;
+            int centerAllocatedWidth = Math.min(
+                    centerLaneWidth, preferredWidth(center.ids, density, gap));
+            allocate(center, centerAllocatedWidth, density, gap);
             if (center.ids.isEmpty()) {
                 fitPair(left, right, rowWidth - rightInset, density, gap, rightGap);
             }
@@ -174,9 +144,7 @@ public final class SoulKeysModeLineLayout {
         ArrayList<Entry> entries = new ArrayList<Entry>();
         append(entries, left, startX, gap);
         int centerX = startX + (rowWidth - rightInset - center.width) / 2;
-        if (fillSuggestionPanel) {
-            centerX = startX + suggestionPanelOffset;
-        } else if (!center.ids.isEmpty()) {
+        if (!center.ids.isEmpty()) {
             int sideInset = Math.max(left.width, right.width);
             if (sideInset > 0) sideInset += gap;
             if (config.alignment() == SoulKeysModeLineConfig.ALIGN_LEFT) {
@@ -200,13 +168,7 @@ public final class SoulKeysModeLineLayout {
     private static Section collect(SoulKeysModeLine.Display display,
             SoulKeysModeLineConfig config, SoulKeysModeLineSections.Region region) {
         Section section = new Section(region);
-        boolean suggestionPanelActive = region == SoulKeysModeLineSections.Region.CENTER
-                && config.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
-                && hasValue(display, SoulKeysModeLine.ComponentId.SUGGESTIONS);
         for (SoulKeysModeLine.ComponentId id : config.sections().in(region)) {
-            if (suggestionPanelActive && id != SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-                continue;
-            }
             if (id == SoulKeysModeLine.ComponentId.LANGUAGE
                     || (config.isVisible(id) && hasValue(display, id))) {
                 section.ids.add(id);
@@ -218,11 +180,8 @@ public final class SoulKeysModeLineLayout {
     private static boolean hasValue(
             SoulKeysModeLine.Display display, SoulKeysModeLine.ComponentId id) {
         SoulKeysModeLine.Component component = display.component(id);
-        if (component == null || component.value == null) return false;
-        if (id == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            return SoulKeysModeLineSuggestionSlots.hasAny(component.value);
-        }
-        return !component.value.trim().isEmpty();
+        return component != null && component.value != null
+                && !component.value.trim().isEmpty();
     }
 
     private static void fitPair(Section left, Section right,
@@ -261,41 +220,13 @@ public final class SoulKeysModeLineLayout {
         allocate(right, rightBudget, density, rightGap);
     }
 
-    private static boolean containsSuggestions(Section section) {
-        return section != null
-                && section.ids.contains(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-    }
-
-    private static void trimSideToBudget(Section section, int budget,
-            float density, int gap, boolean preserveLanguage) {
-        while (!section.ids.isEmpty()
-                && minimumWidth(section.ids, density, gap) > budget) {
-            int remove = section.ids.size() - 1;
-            if (preserveLanguage
-                    && section.ids.get(remove) == SoulKeysModeLine.ComponentId.LANGUAGE) {
-                remove--;
-            }
-            if (remove < 0) break;
-            section.ids.remove(remove);
-        }
-    }
-
-    /** Keeps the three-button strip ahead of optional center labels under width pressure. */
     private static void trimCenterToBudget(
             Section section, int budget, float density, int gap) {
         while (!section.ids.isEmpty()
                 && minimumWidth(section.ids, density, gap) > budget) {
-            int remove = -1;
-            for (int i = section.ids.size() - 1; i >= 0; i--) {
-                if (section.ids.get(i) != SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-                    remove = i;
-                    break;
-                }
-            }
-            if (remove < 0) {
-                section.ids.remove(SoulKeysModeLine.ComponentId.SUGGESTIONS);
-                break;
-            }
+            int remove = section.ids.size() - 1;
+            if (section.ids.get(remove) == SoulKeysModeLine.ComponentId.LANGUAGE) remove--;
+            if (remove < 0) break;
             section.ids.remove(remove);
         }
     }
@@ -321,21 +252,13 @@ public final class SoulKeysModeLineLayout {
     }
 
     private static void allocate(Section section, int budget, float density, int gap) {
-        allocate(section, budget, density, gap, false);
-    }
-
-    /** Allows the suggestion panel, and only that panel, to consume the full lane. */
-    private static void allocate(Section section, int budget,
-            float density, int gap, boolean fillAvailable) {
         int count = section.ids.size();
         section.widths = new int[count];
         section.width = 0;
         if (count == 0) return;
         int minimumTotal = minimumWidth(section.ids, density, gap);
-        int available = fillAvailable
-                ? Math.max(minimumTotal, budget)
-                : Math.max(minimumTotal,
-                        Math.min(budget, preferredWidth(section.ids, density, gap)));
+        int available = Math.max(minimumTotal,
+                Math.min(budget, preferredWidth(section.ids, density, gap)));
         int extra = Math.max(0, available - minimumTotal);
         int weightTotal = 0;
         int[] minimums = new int[count];
@@ -387,7 +310,6 @@ public final class SoulKeysModeLineLayout {
         case SEARCH:
         case PREFIX: return 36;
         case POSITION: return 44;
-        case SUGGESTIONS: return 96;
         default: return 36;
         }
     }
@@ -401,7 +323,6 @@ public final class SoulKeysModeLineLayout {
         case STATUS: return 54;
         case ENGINE:
         case CUSTOM: return 58;
-        case SUGGESTIONS: return 168;
         case LAYOUT:
         case DETAIL:
         case POSITION: return 52;

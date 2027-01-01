@@ -108,18 +108,15 @@ for marker in (
     "rightInsetDp",
     "trimCenterToBudget(center, centerBudgetForAnchors",
     "trimCenterToBudget(center, centerLaneWidth",
-    "containsSuggestions(center)",
-    "fillSuggestionPanel",
-    "suggestionPanelActive && id != SoulKeysModeLine.ComponentId.SUGGESTIONS",
-    "trimSideToBudget(left, sideLimit",
-    "trimSideToBudget(right, sideLimit",
-    "case SUGGESTIONS: return 96;",
-    "case SUGGESTIONS: return 168;",
 ):
     if marker not in mode_line_layout:
         sys.exit(f"Section layout is missing its required behavior: {marker}")
 if "priority" in mode_line_layout or "priority" in mode_line_renderer:
     sys.exit("Mode-line placement must not use priority eviction or a flat global order.")
+if any(marker in mode_line_layout for marker in (
+        "ComponentId.SUGGESTIONS", "containsSuggestions(", "fillSuggestionPanel",
+        "case SUGGESTIONS:", "drawSuggestions(")):
+    sys.exit("The section layout engine must not reserve special geometry for Suggestions.")
 if "android.content.SharedPreferences" in mode_line_config:
     sys.exit("The pure mode-line configuration model must not depend on Android APIs.")
 if ("SharedPreferences" not in mode_line_preference_reader
@@ -133,10 +130,14 @@ if ("SharedPreferences" not in mode_line_preference_reader
 mode_line_host_test = source(
     "tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java"
 )
-suggestion_test_markers = ("testRightPanelGeometry();", "position.gap == 8", "narrow.rowWidth - 18",
-        "one Suggestions panel containing three inner buttons", "fills every pixel between fixed side regions")
-if any(marker not in mode_line_host_test for marker in suggestion_test_markers):
-    sys.exit("Host tests must cover right-panel geometry and the full-width three-button suggestion panel.")
+right_panel_test_markers = (
+    "testRightPanelGeometry();",
+    "position.gap == 8",
+    "narrow.rowWidth - 18",
+    "left and right panels keep their compact natural widths without stretching",
+)
+if any(marker not in mode_line_host_test for marker in right_panel_test_markers):
+    sys.exit("Host tests must cover right-panel spacing and pinned globe geometry.")
 if "SoulKeysModeLineLayout.arrange(" not in keyboard_model:
     sys.exit("Keyboard geometry is not using the three-section layout engine.")
 if ("SoulKeysModeLinePreferenceReader.readStoredPreferences(preferences)" not in keyboard_model
@@ -190,7 +191,6 @@ for marker in (
     'prefs.getBoolean("soulkeys_reduce_motion", false)',
     "postInvalidateOnAnimation()",
     "SoulKeysModeLinePresets.TEXT_SCALE_KEY",
-    "drawSuggestions(",
     "drawGlobe(",
     "SoulKeysTheme.keyboardBackground(theme)",
     "segmentPath(segment, corner, isFirst, isLast,",
