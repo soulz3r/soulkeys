@@ -330,8 +330,6 @@ if ("componentSettings" not in profile_store
         or "isModeLineComponentPreference" not in backup
         or "public static String componentKey(" not in mode_line_presets):
     sys.exit("Per-component style overrides must survive profiles and settings backup.")
-
-
 suggestion_slots = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionSlots.java"
 )

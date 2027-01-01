@@ -89,8 +89,7 @@ public final class SoulKeysSettingsActivity extends Activity {
                 || PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)
                 || PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)
                 || PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)
-                || PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page)
-                ;
+                || PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page);
     }
 
      static final int REQUEST_EXPORT_SETTINGS = 7301;

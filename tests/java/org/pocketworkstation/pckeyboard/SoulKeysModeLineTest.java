@@ -9,14 +9,10 @@ final class SoulKeysModeLineTest {
 
     static void run() {
         testStableComponentContract();
-        testSuggestionSlots();
+        testModeLineSuggestionsAreDisabled();
         testProfileMigration();
         testRowGeometry();
         testTopRowKeyOrder();
-        testSuggestionPresses();
-        testSuggestionHistory();
-        testSuggestionContext();
-        testSuggestionStripLayout();
         testImmutableSnapshots();
         testContextAndPrivacy();
         testUserConfiguration();
@@ -28,6 +24,29 @@ final class SoulKeysModeLineTest {
         testDefaultBorderConfiguration();
         testIndividualComponentKeycodes();
         testActionRegistry();
+    }
+
+    private static void testModeLineSuggestionsAreDisabled() {
+        SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
+        check(!defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && !defaults.order().contains(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && !defaults.sections().center().contains(
+                                SoulKeysModeLine.ComponentId.SUGGESTIONS),
+                "the default mode line contains no suggestion component");
+
+        SoulKeysModeLineConfig restored = SoulKeysModeLineConfig.fromSectionStorage(
+                "mode,status",
+                "prefix,suggestions,search,selection",
+                "position,language",
+                "mode,status,suggestions,language",
+                0);
+        check(!restored.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && !restored.order().contains(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && !restored.sections().center().contains(
+                                SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && !restored.centerStorage().contains("suggestions")
+                        && !restored.visibilityStorage().contains("suggestions"),
+                "legacy profiles cannot restore the removed suggestion component");
     }
 
     private static void testRowGeometry() {
