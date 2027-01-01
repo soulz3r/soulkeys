@@ -81,7 +81,19 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Could not add component row metrics to Keyboard")
     model_text = model_text.replace(keyboard_metrics_anchor, keyboard_metrics_replacement)
 
-    mode_line_layout_method = """    public void applySoulKeysModeLineLayout(
+    mode_line_layout_method = """    private void sortKeysByVisualPosition() {
+        java.util.Collections.sort(mKeys, new java.util.Comparator<Key>() {
+            @Override
+            public int compare(Key left, Key right) {
+                return SoulKeysModeLineGeometry.compareKeyPosition(
+                        left.y, left.x, right.y, right.x);
+            }
+        });
+        setEdgeFlags();
+        mGridNeighbors = null;
+    }
+
+    public void applySoulKeysModeLineLayout(
             SoulKeysModeLine.Display display,
             android.content.SharedPreferences preferences) {
         if (display == null || preferences == null || mKeys == null) return;
@@ -128,9 +140,9 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
             }
         }
         if (geometryChanged) {
-            // The spatial proximity grid is lazy-cached by Keyboard. Drop it only
-            // when the actual component-key geometry changes, not on status refreshes.
-            mGridNeighbors = null;
+            // Layout changes can reorder the mode-line segments horizontally. Keep
+            // hit-boundary metadata and the lazy proximity grid in sync with that order.
+            sortKeysByVisualPosition();
         }
     }
 
@@ -188,6 +200,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                     candidate.y += mSoulKeysModeLineRowExtent;
                 }
             }
+            sortKeysByVisualPosition();
             mLayoutRows++;
             mTotalHeight = mKeyboardHeight > 0
                     ? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight;

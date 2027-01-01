@@ -29,9 +29,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysInputIdentity = "";
-    private boolean mSoulKeysTerminalAppSession;
-    private boolean mSoulKeysTerminalReadlineAllowed = true;
-    private boolean mSoulKeysTerminalSuggestionsAllowed = true;
     private final String[] mSoulKeysWordSuggestionSlots =
             new String[SoulKeysModeLineSuggestionSlots.SLOT_COUNT];
     private final SoulKeysModeLineSuggestionHistory mSoulKeysSuggestionHistory =

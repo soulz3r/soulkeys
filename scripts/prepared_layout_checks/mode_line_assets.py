@@ -339,6 +339,11 @@ suggestion_renderer = source(
 suggestion_history = source(
     "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionHistory.java"
 )
+for forbidden in ("terminalSuggestionsAllowed", "isSoulKeysTerminalReadlineAllowed",
+                 "isSoulKeysTerminalSuggestionsAllowed", "mSoulKeysTerminalAppSession"):
+    if forbidden in suggestion_template or forbidden in suggestion_mode_line_template:
+        sys.exit("Application recognition must not override suggestion or editor behaviour.")
+
 if any(marker not in suggestion_history for marker in (
         "void remember(CharSequence value)", "String match(CharSequence prefix",
         "void clear()", "MAX_ENTRIES = 12")):
@@ -388,7 +393,7 @@ for marker in (
     if marker not in suggestion_renderer:
         sys.exit("Shared suggestion-button renderer is missing: " + marker)
 for marker in (
-    "if (enabled && terminalSuggestionsAllowed",
+    'if (enabled && !"commands".equals(source) && !mCompletionOn',
     "&& !\"commands\".equals(source) && !mCompletionOn", "&& mSuggest != null && isPredictionOn() && !mPasswordText",
     "!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()",
 ):

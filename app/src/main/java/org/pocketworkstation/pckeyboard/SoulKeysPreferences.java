@@ -360,15 +360,23 @@ public final class SoulKeysPreferences {
         boolean modeLineActionsNeedCleanup = hasStoredModeLineActions
                 && (storedModeLineActions == null
                         || !normalizedModeLineActions.equals(storedModeLineActions));
+        boolean removeLegacyTerminalOverrides =
+                preferences.contains("soulkeys_terminal_apps_allow_readline")
+                        || preferences.contains("soulkeys_terminal_apps_allow_suggestions");
         boolean changed = !layout.storageValue().equals(storedLayout)
                 || !engine.storageValue().equals(storedEngine)
                 || !engine.legacyPreferenceValue().equals(storedLegacy)
-                || modeLineActionsNeedCleanup;
+                || modeLineActionsNeedCleanup
+                || removeLegacyTerminalOverrides;
         if (!changed) return;
         SharedPreferences.Editor editor = preferences.edit()
                 .putString(KEYBOARD_LAYOUT, layout.storageValue())
                 .putString(EDITOR_ENGINE, engine.storageValue())
                 .putString(LEGACY_EDITOR_MODE, engine.legacyPreferenceValue());
+        if (removeLegacyTerminalOverrides) {
+            editor.remove("soulkeys_terminal_apps_allow_readline")
+                    .remove("soulkeys_terminal_apps_allow_suggestions");
+        }
         if (modeLineActionsNeedCleanup) {
             editor.putString(SoulKeysModeLineActions.STORAGE_KEY,
                     normalizedModeLineActions);

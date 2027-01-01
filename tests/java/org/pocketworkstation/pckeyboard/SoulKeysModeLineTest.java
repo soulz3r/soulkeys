@@ -12,6 +12,7 @@ final class SoulKeysModeLineTest {
         testSuggestionSlots();
         testProfileMigration();
         testRowGeometry();
+        testTopRowKeyOrder();
         testSuggestionPresses();
         testSuggestionHistory();
         testSuggestionContext();
@@ -52,6 +53,17 @@ final class SoulKeysModeLineTest {
                         && SoulKeysModeLineGeometry.rescaleRowExtent(50, 125, 125) == 50
                         && SoulKeysModeLineGeometry.rescaleRowExtent(50, 20, 180) == 90,
                 "preset previews rescale the measured row instead of using a hard-coded baseline");
+    }
+
+    private static void testTopRowKeyOrder() {
+        check(SoulKeysModeLineGeometry.compareKeyPosition(0, 0, 40, 0) < 0,
+                "the top mode-line row sorts before the first typing row");
+        check(SoulKeysModeLineGeometry.compareKeyPosition(40, 0, 40, 80) < 0,
+                "keys within one visual row sort from left to right");
+        check(SoulKeysModeLineGeometry.compareKeyPosition(40, 900, 80, 0) < 0,
+                "row order takes precedence over horizontal position");
+        check(SoulKeysModeLineGeometry.compareKeyPosition(40, 80, 40, 80) == 0,
+                "identical visual key positions compare equally");
     }
 
     private static void testSuggestionSlots() {

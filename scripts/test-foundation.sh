@@ -73,7 +73,6 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCommands.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalForwarder.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysEditorCapabilities.java" \
-  "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalAppPolicy.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysProfile.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysToneGenerator.java" \
   "$ROOT/app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysShiftState.java" \
@@ -86,7 +85,6 @@ javac --release 8 -Xlint:-options -encoding UTF-8 \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysEmacsEngineFoundationTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysInputControllerTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeAndReadlineTest.java" \
-  "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalAppPolicyTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysInteractionMotionTest.java" \
   "$ROOT/tests/java/org/pocketworkstation/pckeyboard/SoulKeysVisualPresetsTest.java" \

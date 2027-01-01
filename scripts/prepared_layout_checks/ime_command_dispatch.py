@@ -249,7 +249,39 @@ for marker in ("handleSoulKeysVimText(CharSequence input)",
     if marker not in vim_text_template:
         sys.exit("Vim text input path is missing grapheme-aware handling: " + marker)
 
+input_session_source = (
+    base / "scripts/prepare_source/editor_input_session.py"
+).read_text(encoding="utf-8")
+editor_pipeline_source = (
+    base / "scripts/prepare_source/editor_mode_pipeline.py"
+).read_text(encoding="utf-8")
+for forbidden in (
+    "SoulKeysTerminalAppPolicy",
+    "isTerminalApp(",
+    "mSoulKeysTerminalAppSession",
+    "mSoulKeysTerminalReadlineAllowed",
+    "mSoulKeysTerminalSuggestionsAllowed",
+    "nextTerminalAppSession",
+    "ALLOW_READLINE_KEY",
+    "ALLOW_SUGGESTIONS_KEY",
+):
+    if forbidden in input_session_source or forbidden in editor_pipeline_source:
+        sys.exit("Recognized-app overrides must not change the saved editor engine or suggestions.")
+if "SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences)" not in input_session_source:
+    sys.exit("Every application must use the editor engine explicitly selected by the user.")
+
+for obsolete_policy_file in (
+    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalAppPolicy.java",
+    "tests/java/org/pocketworkstation/pckeyboard/SoulKeysTerminalAppPolicyTest.java",
+):
+    if (base / obsolete_policy_file).exists():
+        sys.exit("Package-name based terminal app policy must be removed from the branch.")
+
 engine_settings = (base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysSettingsKeyboardProfilePages.java").read_text(encoding="utf-8")
+for forbidden in ("Terminal app behaviour", "PAGE_KEYBOARD_TERMINAL_APPS",
+                 "SoulKeysTerminalAppPolicy", "ALLOW_READLINE_KEY", "ALLOW_SUGGESTIONS_KEY"):
+    if forbidden in engine_settings:
+        sys.exit("Settings must not expose package-recognition overrides.")
 for marker in ("Standard editing", "Terminal editing (Readline)  ·  default"):
     if marker not in engine_settings:
         sys.exit("Supported editing behaviour is missing from Settings: " + marker)

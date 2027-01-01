@@ -17,13 +17,11 @@
 
     private String[] soulKeysModeLineSuggestions() {
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
-        if (!isSoulKeysTerminalSuggestionsAllowed()) return new String[3];
         if (!preferences.getBoolean(SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true)) {
             return new String[0];
         }
         String source = preferences.getString(SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
         String[] commands = !"words".equals(source)
-                && isSoulKeysTerminalReadlineAllowed()
                 ? soulKeysModeLineCommandSuggestions() : new String[0];
         if (commands.length > 0) {
             return SoulKeysModeLineSuggestionSlots.compose("", commands[0],
@@ -47,11 +45,9 @@
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
         boolean enabled = preferences.getBoolean(
                 SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
-        boolean terminalSuggestionsAllowed = isSoulKeysTerminalSuggestionsAllowed();
         String source = preferences.getString(
                 SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
-        if (enabled && terminalSuggestionsAllowed
-                && !"commands".equals(source) && !mCompletionOn
+        if (enabled && !"commands".equals(source) && !mCompletionOn
                 && mSuggest != null && isPredictionOn() && !mPasswordText) {
             SoulKeysEditorAdapter adapter = new SoulKeysEditorAdapter(
                     getCurrentInputConnection(), getCurrentInputEditorInfo());

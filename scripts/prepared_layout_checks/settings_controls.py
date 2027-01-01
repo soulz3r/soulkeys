@@ -127,6 +127,11 @@ if "host.prefs.edit()" in slider_source[progress_start:progress_end]:
 if "host.prefs.edit().putInt(key, selected).apply()" not in slider_source:
     sys.exit("Settings sliders must persist the final value after release.")
 
+for forbidden in ("Terminal app behaviour", "PAGE_KEYBOARD_TERMINAL_APPS",
+                 "SoulKeysTerminalAppPolicy", "ALLOW_READLINE_KEY", "ALLOW_SUGGESTIONS_KEY"):
+    if forbidden in settings_source:
+        sys.exit("Recognized-app layout overrides must be removed from Settings.")
+
 if "Standard QWERTY layout" not in settings_source or "Terminal layout" not in settings_source:
     sys.exit("Settings must expose both selectable keyboard layouts.")
 if ("SoulKeysPreferences.setKeyboardLayout(" not in settings_source

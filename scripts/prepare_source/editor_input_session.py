@@ -7,35 +7,13 @@ def build_input_start_method() -> str:
         super.onStartInput(attribute, restarting);
         SharedPreferences soulKeysPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         SoulKeysPreferences.migrate(soulKeysPreferences);
-        boolean nextTerminalAppSession = attribute != null
-                && SoulKeysTerminalAppPolicy.isTerminalApp(
-                        attribute.packageName, attribute.inputType);
-        boolean nextTerminalReadlineAllowed = SoulKeysTerminalAppPolicy.isReadlineAllowed(
-                nextTerminalAppSession,
-                SoulKeysPreferences.getBoolean(soulKeysPreferences,
-                        SoulKeysTerminalAppPolicy.ALLOW_READLINE_KEY, false));
-        boolean nextTerminalSuggestionsAllowed =
-                SoulKeysTerminalAppPolicy.areSuggestionsAllowed(
-                        nextTerminalAppSession,
-                        SoulKeysPreferences.getBoolean(soulKeysPreferences,
-                                SoulKeysTerminalAppPolicy.ALLOW_SUGGESTIONS_KEY, false));
-        String nextEditorMode = SoulKeysTerminalAppPolicy.effectiveEditorMode(
-                nextTerminalAppSession, nextTerminalReadlineAllowed,
-                SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences));
-        mSoulKeysTerminalAppSession = nextTerminalAppSession;
-        mSoulKeysTerminalReadlineAllowed = nextTerminalReadlineAllowed;
-        mSoulKeysTerminalSuggestionsAllowed = nextTerminalSuggestionsAllowed;
+        String nextEditorMode =
+                SoulKeysPreferences.getLegacyEditorMode(soulKeysPreferences);
         setCandidatesViewShown(isPredictionOn());
-        if (!nextTerminalSuggestionsAllowed) {
-            mPredicting = false;
-            clearSoulKeysModeLineWordSuggestions();
-        }
         String nextInputIdentity = attribute == null ? ""
                 : String.valueOf(attribute.packageName) + ":"
                         + attribute.fieldId + ":" + attribute.inputType + ":"
-                        + String.valueOf(attribute.fieldName) + ":"
-                        + nextTerminalAppSession + ":" + nextTerminalReadlineAllowed + ":"
-                        + nextTerminalSuggestionsAllowed;
+                        + String.valueOf(attribute.fieldName);
         boolean sameEditorSession = restarting
                 && nextInputIdentity.equals(mSoulKeysInputIdentity)
                 && nextEditorMode.equals(mSoulKeysEditorMode);

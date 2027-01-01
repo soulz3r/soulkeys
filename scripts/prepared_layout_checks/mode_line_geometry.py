@@ -60,6 +60,15 @@ for marker in (
 ):
     if marker not in model:
         sys.exit("The live keyboard must anchor the mode-line above the typing area: " + marker)
+if ("java.util.Collections.sort(mKeys" not in model
+        or model.count("sortKeysByVisualPosition();") < 2
+        or "SoulKeysModeLineGeometry.compareKeyPosition(" not in model
+        or "setEdgeFlags();" not in model
+        or "private void setEdgeFlags()" not in source(
+            "third_party/hackerskeyboard/app/src/main/java/org/pocketworkstation/pckeyboard/Keyboard.java"
+        )):
+    sys.exit("The mode-line must be visually reordered before edge-hit flags are calculated.")
+
 for forbidden in (
     "bottomRowTop(",
     "candidate.y = SoulKeysModeLineGeometry.bottomRowTop(",
@@ -69,6 +78,10 @@ for forbidden in (
         sys.exit("The mode-line must not be positioned after the typing keys: " + forbidden)
 
 for marker in (
+    "compareKeyPosition(0, 0, 40, 0) < 0",
+    "compareKeyPosition(40, 0, 40, 80) < 0",
+    "compareKeyPosition(40, 900, 80, 0) < 0",
+    "compareKeyPosition(40, 80, 40, 80) == 0",
     "scaledRowExtent(40, 100) == 40",
     "scaledRowExtent(40, 180) == 72",
     "contentHeight(20, 24) == 1",

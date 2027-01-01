@@ -57,7 +57,6 @@ public final class SoulKeysSettingsActivity extends Activity {
      static final String PAGE_KEYBOARD = "keyboard";
      static final String PAGE_KEYBOARD_LAYOUT = "keyboard_layout";
      static final String PAGE_KEYBOARD_ENGINE = "keyboard_engine";
-     static final String PAGE_KEYBOARD_TERMINAL_APPS = "keyboard_terminal_apps";
      static final String PAGE_KEYBOARD_MODE_LINE = "keyboard_mode_line";
      static final String PAGE_KEYBOARD_MODE_LINE_PRESETS = "keyboard_mode_line_presets";
      static final String PAGE_KEYBOARD_MODE_LINE_LAYOUT = "keyboard_mode_line_layout";
@@ -824,7 +823,7 @@ public final class SoulKeysSettingsActivity extends Activity {
         } else if (PAGE_KEYBOARD.equals(page)) {
             buildKeyboard(root);
         } else if (PAGE_KEYBOARD_LAYOUT.equals(page) || PAGE_KEYBOARD_ENGINE.equals(page)
-                || PAGE_KEYBOARD_TERMINAL_APPS.equals(page) || isModeLinePage(page)
+                || isModeLinePage(page)
                 || PAGE_KEYBOARD_SIZE.equals(page) || PAGE_KEYBOARD_REPEAT.equals(page)
                 || PAGE_KEYBOARD_TEST.equals(page) || PAGE_KEYBOARD_GUIDES.equals(page)) {
             buildKeyboardDetail(root, page);

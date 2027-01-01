@@ -5,6 +5,16 @@ public final class SoulKeysModeLineGeometry {
     private SoulKeysModeLineGeometry() {
     }
 
+    /** Compares keys in the same row-major order used by their visible geometry. */
+    public static int compareKeyPosition(
+            int leftY, int leftX, int rightY, int rightX) {
+        if (leftY < rightY) return -1;
+        if (leftY > rightY) return 1;
+        if (leftX < rightX) return -1;
+        if (leftX > rightX) return 1;
+        return 0;
+    }
+
     /** Scales an average typing-row extent without changing the typing-row height budget. */
     public static int scaledRowExtent(int baseRowExtent, int heightScalePercent) {
         int base = Math.max(1, baseRowExtent);
