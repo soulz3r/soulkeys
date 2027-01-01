@@ -92,129 +92,6 @@ final class SoulKeysSettingsModeLinePages {
         return "Animation is optional. The minimal default remains still and flat.";
     }
 
-    private void addSuggestionsSettings(LinearLayout root) {
-        LinearLayout source = host.section(root, "SUGGESTION SOURCE",
-                "Contextual switches between pending editor commands and word candidates. Words uses dictionary/history candidates only. Commands shows pending Emacs/Readline actions only. Contacts are not used; saved word and next-word learning stays off unless enabled.");
-        Switch enabled = new Switch(host);
-        enabled.setText("Show suggestion buttons");
-        enabled.setTextSize(host.sp(14));
-        enabled.setTextColor(host.textColor());
-        enabled.setChecked(host.prefs.getBoolean(
-                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true));
-        enabled.setOnCheckedChangeListener((button, checked) -> {
-            host.prefs.edit().putBoolean(
-                    SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, checked).apply();
-            saveAndRender();
-        });
-        source.addView(enabled, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
-        addModeLineChoices(source, "Candidate source",
-                SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY,
-                new String[] {"contextual", "words", "commands"},
-                new String[] {"Contextual", "Words", "Commands"}, "contextual");
-        Switch learn = new Switch(host);
-        learn.setText("Learn from typing");
-        learn.setTextSize(host.sp(14));
-        learn.setTextColor(host.textColor());
-        learn.setChecked(host.prefs.getBoolean(
-                SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, false));
-        learn.setOnCheckedChangeListener((button, checked) -> {
-            host.prefs.edit().putBoolean(
-                    SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY, checked).apply();
-            saveAndRender();
-        });
-        source.addView(learn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(46)));
-
-        SoulKeysModeLine.ComponentId component = SoulKeysModeLine.ComponentId.SUGGESTIONS;
-        String shapeKey = SoulKeysModeLinePresets.componentKey(component, "shape");
-        String fillKey = SoulKeysModeLinePresets.componentKey(component, "fill");
-        String radiusKey = SoulKeysModeLinePresets.componentKey(component, "radius");
-        String gapKey = SoulKeysModeLinePresets.componentKey(component, "gap");
-        String borderKey = SoulKeysModeLinePresets.componentKey(component, "border");
-        String scaleKey = SoulKeysModeLinePresets.componentKey(component, "scale");
-        String colorKey = SoulKeysModeLinePresets.componentKey(component, "color");
-        String weightKey = SoulKeysModeLinePresets.componentKey(component, "weight");
-        String paddingKey = SoulKeysModeLinePresets.componentKey(component, "padding");
-        String inactiveOpacityKey = SoulKeysModeLinePresets.componentKey(component, "inactiveOpacity");
-        LinearLayout appearance = host.section(root, "BUTTON APPEARANCE",
-                "These controls affect only the three suggestion buttons, not the rest of the mode line.");
-        addModeLineChoices(appearance, "Button shape", shapeKey,
-                new String[] {"key", "pill", "flat", "outline", "underline"},
-                new String[] {"Key", "Pill", "Flat", "Outline", "Underline"}, "key");
-        addModeLineChoices(appearance, "Button surface", fillKey,
-                new String[] {"raised", "surface", "accent", "transparent", "custom"},
-                new String[] {"Raised", "Keyboard", "Accent", "Transparent", "Custom"}, "raised");
-        addModeLineChoices(appearance, "Text color", colorKey,
-                new String[] {"auto", "accent", "text", "muted", "custom"},
-                new String[] {"Auto", "Accent", "Text", "Muted", "Custom"}, "auto");
-        addModeLineChoices(appearance, "Border color",
-                SoulKeysModeLinePresets.componentKey(component, "borderColor"),
-                new String[] {"accent", "muted", "text", "custom"},
-                new String[] {"Accent", "Muted", "Text", "Custom"}, "muted");
-        addModeLineChoices(appearance, "Font weight", weightKey,
-                new String[] {"bold", "medium"}, new String[] {"Bold", "Medium"}, "bold");
-        addComponentStepper(appearance, "Text scale", scaleKey, 75, 140, 5, 100, "%");
-        addComponentStepper(appearance, "Horizontal inset", paddingKey, 0, 12, 1, 0, " dp");
-        addComponentStepper(appearance, "Button spacing", gapKey, 0, 8, 1, 1, " dp");
-        addComponentStepper(appearance, "Button corner radius", radiusKey, 0, 14, 1, 4, " dp");
-        addComponentStepper(appearance, "Button border", borderKey, 0, 3, 1, 1, " dp");
-        addComponentStepper(appearance, "Inactive slot opacity", inactiveOpacityKey,
-                0, 100, 5, 18, "%");
-
-        LinearLayout custom = host.section(root, "CUSTOM BUTTON COLORS",
-                "These colors are used only by the matching Custom surface, text color or border color options.");
-        String customFillColorKey = SoulKeysModeLinePresets.componentKey(component, "fillColor");
-        String customTextColorKey = SoulKeysModeLinePresets.componentKey(component, "textColor");
-        String customBorderColorKey = SoulKeysModeLinePresets.componentKey(component, "borderColorValue");
-        EditText fillColor = suggestionColorInput(customFillColorKey, "#344152");
-        EditText textColor = suggestionColorInput(customTextColorKey, "#E1E6EE");
-        EditText borderColor = suggestionColorInput(customBorderColorKey, "#8A97A8");
-        addSuggestionColorField(custom, "Button fill", fillColor);
-        addSuggestionColorField(custom, "Button text", textColor);
-        addSuggestionColorField(custom, "Button border", borderColor);
-        Button saveColor = host.action("Save custom button colors", false, view -> {
-            String fill = fillColor.getText().toString().trim();
-            String textValue = textColor.getText().toString().trim();
-            String borderValue = borderColor.getText().toString().trim();
-            try {
-                android.graphics.Color.parseColor(fill);
-                android.graphics.Color.parseColor(textValue);
-                android.graphics.Color.parseColor(borderValue);
-                host.prefs.edit()
-                        .putString(customFillColorKey, fill)
-                        .putString(customTextColorKey, textValue)
-                        .putString(customBorderColorKey, borderValue)
-                        .apply();
-                saveAndRender();
-            } catch (IllegalArgumentException invalid) {
-                if (!isValidColor(fill)) fillColor.setError("Use a valid color such as #344152");
-                if (!isValidColor(textValue)) textColor.setError("Use a valid color such as #E1E6EE");
-                if (!isValidColor(borderValue)) borderColor.setError("Use a valid color such as #8A97A8");
-            }
-        });
-        custom.addView(saveColor, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(42)));
-    }
-    private EditText suggestionColorInput(String key, String fallback) {
-        EditText input = new EditText(host);
-        input.setSingleLine(true);
-        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(7)});
-        input.setTextSize(host.sp(14));
-        input.setTextColor(host.textColor());
-        input.setHint(fallback);
-        input.setText(host.prefs.getString(key, fallback));
-        return input;
-    }
-
-    private void addSuggestionColorField(LinearLayout root, String label, EditText input) {
-        root.addView(host.text(label, 12, host.mutedColor()),
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, host.dp(26)));
-        root.addView(input, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(44)));
-    }
-
     private boolean isValidColor(String value) {
         try {
             android.graphics.Color.parseColor(value);
@@ -430,7 +307,6 @@ final class SoulKeysSettingsModeLinePages {
         case PREFIX: return "Pending command";
         case MODIFIERS: return "Held modifiers";
         case DETAIL: return "Context detail";
-        case SUGGESTIONS: return "Command hints";
         case POSITION: return "Cursor position";
         case CUSTOM: return "Custom text";
         case LANGUAGE: return "Language / globe";
@@ -580,24 +456,18 @@ final class SoulKeysSettingsModeLinePages {
         content.setPadding(host.dp(12), host.dp(4), host.dp(12), host.dp(4));
 
         final EditText label = new EditText(host);
-        if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            content.addView(host.text(
-                    "Suggestion labels are dynamic candidates and cannot be replaced with static text.",
-                    12, host.mutedColor()));
-        } else {
-            TextView labelTitle = host.text("LABEL OVERRIDE", 10, host.mutedColor());
-            labelTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
-            content.addView(labelTitle, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(28)));
-            label.setSingleLine(true);
-            label.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
-            label.setTextSize(host.sp(14));
-            label.setTextColor(host.textColor());
-            label.setHint("Automatic live value");
-            label.setText(host.prefs.getString(labelKey, ""));
-            content.addView(label, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
-        }
+        TextView labelTitle = host.text("LABEL OVERRIDE", 10, host.mutedColor());
+        labelTitle.setTypeface(Typeface.create("monospace", Typeface.BOLD));
+        content.addView(labelTitle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(28)));
+        label.setSingleLine(true);
+        label.setFilters(new InputFilter[] {new InputFilter.LengthFilter(24)});
+        label.setTextSize(host.sp(14));
+        label.setTextColor(host.textColor());
+        label.setHint("Automatic live value");
+        label.setText(host.prefs.getString(labelKey, ""));
+        content.addView(label, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, host.dp(48)));
 
         addComponentStepper(content, "Text size", scaleKey, 75, 140, 5, 100, "%");
         addComponentStepper(content, "Horizontal inset", paddingKey, 0, 12, 1, 0, " dp");
@@ -612,8 +482,7 @@ final class SoulKeysSettingsModeLinePages {
                 .setTitle(modeLineComponentLabel(component))
                 .setView(content)
                 .setPositiveButton(
-                        component == SoulKeysModeLine.ComponentId.SUGGESTIONS
-                                ? "Save styling" : "Save label", (dialog, which) -> {
+                        "Save label", (dialog, which) -> {
                     host.prefs.edit().putString(labelKey,
                             label.getText().toString().trim()).apply();
                     saveAndRender();
@@ -622,13 +491,6 @@ final class SoulKeysSettingsModeLinePages {
                     android.content.SharedPreferences.Editor reset = host.prefs.edit()
                             .remove(labelKey).remove(scaleKey).remove(colorKey)
                             .remove(weightKey).remove(paddingKey);
-                    if (component == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-                        for (String setting : new String[] {"shape", "fill", "radius", "gap",
-                                "border", "borderColor", "fillColor", "textColor",
-                                "borderColorValue", "inactiveOpacity"}) {
-                            reset.remove(SoulKeysModeLinePresets.componentKey(component, setting));
-                        }
-                    }
                     reset.apply();
                     saveAndRender();
                 })

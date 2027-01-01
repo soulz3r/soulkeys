@@ -1,7 +1,3 @@
-    private boolean isSoulKeysModeLineSuggestionsEnabled() {
-        return false;
-    }
-
     public void updateSoulKeysModeLine() {
         try {
             updateSoulKeysModeLineInternal();
@@ -45,15 +41,6 @@
                 }
             }
         }
-        String pendingPrefix = mSoulKeysGotoLinePromptActive
-                ? (mSoulKeysArgumentHasDigits
-                        ? "GOTO " + mSoulKeysArgumentValue : "GOTO LINE")
-                : (mSoulKeysQuotedInsertActive ? "QUOTE"
-                        : (mSoulKeysArgumentActive
-                                ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
-                                        + Math.max(1, mSoulKeysArgumentValue)
-                                : mSoulKeysEmacsEngine.pending()));
-        String availableBindings = "";
         SoulKeysModeLine.Display display;
         if ("vim".equals(mSoulKeysEditorMode)) {
             if (terminalOwned) {
@@ -111,9 +98,8 @@
                     mSoulKeysEditorMode, terminalOwned, restricted,
                     "", mSoulKeysSearchActive, mSoulKeysSearchBackward,
                     mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
-                    cursorPosition, availableBindings);
+                    cursorPosition, "");
         }
-        display = display.with(SoulKeysModeLine.ComponentId.SUGGESTIONS, "");
         if (!restricted && !terminalOwned
                 && (mSoulKeysSearchActive || mSoulKeysMark >= 0
                         )) {
@@ -141,11 +127,9 @@
         display = display.with(SoulKeysModeLine.ComponentId.LANGUAGE, languageCode);
         display = display.with(SoulKeysModeLine.ComponentId.CUSTOM,
                 modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
-        SoulKeysModeLineConfig suggestionConfig =
+        SoulKeysModeLineConfig modeLineConfig =
                 SoulKeysModeLinePreferenceReader.readStoredPreferences(modeLinePreferences);
-        suggestionConfig = suggestionConfig.withVisibility(
-                SoulKeysModeLine.ComponentId.SUGGESTIONS, false);
-        display = display.withConfiguration(suggestionConfig);
+        display = display.withConfiguration(modeLineConfig);
         keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
         for (Keyboard.Key key : keyboard.getKeys()) {
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
@@ -153,7 +137,6 @@
             SoulKeysModeLine.Component component = display.component(componentId);
             String nextLabel = component == null ? "" : component.value;
             key.soulKeysModeLineDisplay = display;
-            key.soulKeysModeLinePressedSuggestionMask = 0;
             key.label = nextLabel;
             key.hint = soulKeysModeLineAccessibilityHint(componentId, modeLinePreferences);
             key.altHint = componentId.key;
@@ -163,42 +146,3 @@
         }
     }
 
-    private void animateSoulKeysSuggestionAcceptance(final int slot) {
-        if (slot < 0 || slot >= SoulKeysModeLineSuggestionSlots.SLOT_COUNT) return;
-        if (mSoulKeysSuggestionAcceptanceAnimator != null) {
-            mSoulKeysSuggestionAcceptanceAnimator.cancel();
-            mSoulKeysSuggestionAcceptanceAnimator = null;
-        }
-        mSoulKeysAcceptedSuggestionIndex = slot;
-        mSoulKeysSuggestionAcceptProgress = 0.0f;
-        final android.animation.ValueAnimator animator =
-                android.animation.ValueAnimator.ofFloat(0.0f, 1.0f);
-        mSoulKeysSuggestionAcceptanceAnimator = animator;
-        animator.setDuration(150L);
-        animator.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        animator.addUpdateListener(animation -> {
-            if (mSoulKeysSuggestionAcceptanceAnimator != animator) return;
-            mSoulKeysSuggestionAcceptProgress =
-                    ((Float) animation.getAnimatedValue()).floatValue();
-            invalidateSoulKeysModeLineSuggestionPresses();
-        });
-        animator.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator animation) {
-                if (mSoulKeysSuggestionAcceptanceAnimator != animator) return;
-                mSoulKeysSuggestionAcceptanceAnimator = null;
-                mSoulKeysAcceptedSuggestionIndex = -1;
-                mSoulKeysSuggestionAcceptProgress = 1.0f;
-                invalidateSoulKeysModeLineSuggestionPresses();
-            }
-        });
-        animator.start();
-    }
-
-    private void clearSoulKeysSuggestionAcceptance() {
-        android.animation.ValueAnimator animator = mSoulKeysSuggestionAcceptanceAnimator;
-        mSoulKeysSuggestionAcceptanceAnimator = null;
-        if (animator != null) animator.cancel();
-        mSoulKeysAcceptedSuggestionIndex = -1;
-        mSoulKeysSuggestionAcceptProgress = 1.0f;
-        invalidateSoulKeysModeLineSuggestionPresses();
-    }

@@ -177,7 +177,6 @@ if not mode_line_key_renderer_path.is_file():
 mode_line_key_renderer_source = mode_line_key_renderer_path.read_text(encoding="utf-8")
 for marker in (
     "drawComponentValue",
-    "drawSuggestions",
     "drawGlobe",
     "PALETTE_KEY",
     "SHAPE_KEY",
@@ -197,11 +196,8 @@ for marker in (
     "SoulKeysModeLine.describe",
     "updateSoulKeysModeLine",
     "public void updateSoulKeysModeLine()",
-    "getSoulKeysModeLineSuggestionIndex",
-    "executeSoulKeysModeLineSuggestion",
     "modeLinePresetBindings",
     "SoulKeysReadlineKeymap.defaultBindings()",
-    "soulKeysModeLineSuggestions",
     "SoulKeysModeLine.ComponentId modeLineComponent =",
     "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",

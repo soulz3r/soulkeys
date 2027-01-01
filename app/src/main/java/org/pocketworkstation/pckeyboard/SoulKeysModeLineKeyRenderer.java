@@ -279,8 +279,7 @@ final class SoulKeysModeLineKeyRenderer {
         SoulKeysModeLine.Component component =
                 key.soulKeysModeLineDisplay.component(componentId);
         String value = component == null ? "" : component.value;
-        if (!labelOverride.isEmpty()
-                && componentId != SoulKeysModeLine.ComponentId.SUGGESTIONS) {
+        if (!labelOverride.isEmpty()) {
             value = labelOverride;
         }
         if (componentId == SoulKeysModeLine.ComponentId.POSITION
@@ -338,16 +337,6 @@ final class SoulKeysModeLineKeyRenderer {
                                 - (languagePaint.ascent() + languagePaint.descent()) * 0.5f,
                         languagePaint);
             }
-        } else if (componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-            SoulKeysModeLineSuggestionRenderer.draw(canvas, bounds, value,
-                    prefs, palette, unit, componentTextScale, typeface,
-                    componentTextColor, componentBold,
-                    key.soulKeysModeLinePressedSuggestionMask,
-                    key.soulKeysModeLineAcceptedSuggestionIndex,
-                    key.soulKeysModeLineSuggestionAcceptProgress,
-                    key.soulKeysModeLineDisplay != null
-                            && "CMD".equals(key.soulKeysModeLineDisplay.componentText(
-                                    SoulKeysModeLine.ComponentId.STATUS)));
         } else {
             drawComponentValue(canvas, bounds, componentId, value,
                     textColor, muted, accent, unit, componentTextScale,
@@ -435,29 +424,6 @@ final class SoulKeysModeLineKeyRenderer {
             }
         }
         canvas.drawText(fitted, bounds.centerX(), baseline, paint);
-    }
-
-    private static void drawSuggestions(Canvas canvas, RectF bounds, String encoded,
-            int textColor, int accent, int muted, float unit, float scale, String typeface,
-            boolean plainStatusline, int componentTextColor, boolean componentBold) {
-        if (encoded == null || encoded.trim().isEmpty()) return;
-        String[] parts = encoded.split("\\s+·\\s+");
-        int count = Math.min(3, parts.length);
-        float gap = 1.5f * unit;
-        float width = (bounds.width() - gap * (count - 1)) / count;
-        float baseTextSize = 7.0f * unit * scale;
-        Paint label = textPaint(typeface, componentTextColor, baseTextSize, componentBold);
-        label.setTextAlign(Paint.Align.CENTER);
-        for (int i = 0; i < count; i++) {
-            float left = bounds.left + i * (width + gap);
-            String fitted = fit(parts[i].trim(), label,
-                    Math.max(0.0f, width - 2.0f * unit));
-            if (!fitted.isEmpty()) {
-                float baseline = bounds.centerY()
-                        - (label.ascent() + label.descent()) * 0.5f;
-                canvas.drawText(fitted, left + width * 0.5f, baseline, label);
-            }
-        }
     }
 
     private static Paint textPaint(String typeface, int color, float size) {

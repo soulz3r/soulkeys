@@ -41,12 +41,8 @@ language_hit_template = (
 ).read_text(encoding="utf-8")
 if 'if (visible == null || !visible.contains("language")) return false;' in language_hit_template:
     sys.exit("The fixed globe key must remain available when its language label is hidden.")
-for marker in (
-    "return -1;",
-    "float left = key.x + view.getPaddingLeft();",
-):
-    if marker not in language_hit_template:
-        sys.exit(f"Suggestion hit testing is not scoped to its own component key: {marker}")
+if language_hit_template.strip():
+    sys.exit("The legacy suggestion hit-test template must not inject any method.")
 
 mode_line_start = ime_source.find(
     "SoulKeysModeLine.ComponentId modeLineComponent =")

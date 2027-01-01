@@ -29,22 +29,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     // SoulKeys editor mode is stored by the SoulKeys launcher/settings screen.
     private String mSoulKeysEditorMode = "default";
     private String mSoulKeysInputIdentity = "";
-    private final String[] mSoulKeysWordSuggestionSlots =
-            new String[SoulKeysModeLineSuggestionSlots.SLOT_COUNT];
-    private final SoulKeysModeLineSuggestionHistory mSoulKeysSuggestionHistory =
-            new SoulKeysModeLineSuggestionHistory();
-    private int mSoulKeysWordSuggestionCount;
-    private boolean mSoulKeysWordSuggestionIsNextWord;
-    private String mSoulKeysNextWordContext = "";
-    private String mSoulKeysWordSuggestionPrefix = "";
-    private int mSoulKeysAcceptedSuggestionIndex = -1;
-    private float mSoulKeysSuggestionAcceptProgress = 1.0f;
-    private android.animation.ValueAnimator mSoulKeysSuggestionAcceptanceAnimator;
-    private final SoulKeysModeLineSuggestionPresses mSoulKeysSuggestionPresses =
-            new SoulKeysModeLineSuggestionPresses();
-    private int mSoulKeysPressedSuggestionMask;
-    private SoulKeysModeLine.Display mSoulKeysPendingSuggestionReleaseDisplay;
-    private int mSoulKeysPendingSuggestionReleaseSlot = -1;
     private long mSoulKeysGlobePressStartedAtMs = 0L;
     private boolean mSoulKeysLayoutPressArmed;
     private boolean mSoulKeysLayoutLongPressTriggered;
@@ -116,9 +100,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
         mSoulKeysVimCommandExecutor.reset();
         mSoulKeysInputController.resetSession();
         mSoulKeysInputIdentity = "";
-        mSoulKeysSuggestionHistory.clear();
-        clearSoulKeysModeLineWordSuggestions();
-        clearSoulKeysModeLineSuggestionPresses();
         mSoulKeysGlobePressStartedAtMs = 0L;
         syncSoulKeysModifiers();"""
     if text.count(finish_input_anchor) != 1:
@@ -129,7 +110,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
         super.onFinishInputView(finishingInput);"""
     finish_view_new = """    public void onFinishInputView(boolean finishingInput) {
         super.onFinishInputView(finishingInput);
-        clearSoulKeysModeLineSuggestionPresses();
         // The view can hide while the same editor session remains active.
         // Clear transient modifiers, but preserve Vim mode, parser and undo state.
         mSoulKeysInputController.resetSession();
@@ -163,16 +143,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
     if text.count(suggestion_setter_anchor) != 1:
         fail("Could not connect the upstream candidate-list lifecycle")
     text = text.replace(suggestion_setter_anchor, suggestion_setter_new)
-
-    stale_candidate_anchor = """            mComposing.setLength(0);
-            mPredicting = false;
-            postUpdateSuggestions();"""
-    if text.count(stale_candidate_anchor) != 1:
-        fail("Could not locate cursor-driven prediction invalidation")
-    text = text.replace(stale_candidate_anchor, """            clearSoulKeysModeLineWordSuggestions();
-            mComposing.setLength(0);
-            mPredicting = false;
-            postUpdateSuggestions();""")
 
     soft_press_anchor = """        if (mKeyboardSwitcher.isVibrateAndSoundFeedbackRequired()) {
             vibrate();
@@ -249,8 +219,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
         if (mKeyboardSwitcher == null || releasedInputView == null
                 || releasedKeyboard == null) {
             mSoulKeysGlobePressStartedAtMs = 0L;
-            clearSoulKeysModeLineSuggestionPresses();
-            syncSoulKeysModifiers();
+                syncSoulKeysModifiers();
             return;
         }
         final boolean distinctMultiTouch = mKeyboardSwitcher.hasDistinctMultitouch();
@@ -287,7 +256,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
             mSoulKeysLayoutPressStartedAtMs = 0L;
             mSoulKeysLayoutPressReleasedAtMs = 0L;
         }
-        clearSoulKeysModeLineSuggestionPresses();
         updateSoulKeysModeLine();
         if (mKeyboardSwitcher != null) mKeyboardSwitcher.onCancelInput();
     }"""
@@ -366,8 +334,7 @@ def prepare_editor_modes(java_dir: Path) -> None:
                 ? null : mKeyboardSwitcher.getInputView();
         if (activeInputView == null || activeInputView.getKeyboard() == null) {
             mSoulKeysGlobePressStartedAtMs = 0L;
-            clearSoulKeysModeLineSuggestionPresses();
-            return;
+                return;
         }
         SoulKeysModeLine.ComponentId modeLineComponent =
                 SoulKeysModes.modeLineComponentForKeyCode(primaryCode);

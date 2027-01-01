@@ -330,170 +330,20 @@ if ("componentSettings" not in profile_store
         or "isModeLineComponentPreference" not in backup
         or "public static String componentKey(" not in mode_line_presets):
     sys.exit("Per-component style overrides must survive profiles and settings backup.")
-suggestion_slots = source(
-    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionSlots.java"
-)
-suggestion_renderer = source(
-    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionRenderer.java"
-)
-suggestion_history = source(
-    "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSuggestionHistory.java"
-)
-if any(marker not in suggestion_history for marker in (
-        "void remember(CharSequence value)", "String match(CharSequence prefix",
-        "void clear()", "MAX_ENTRIES = 12")):
-    sys.exit("The left suggestion button must expose bounded, prefix-matched accepted-word history.")
-suggestion_template = source(
-    "scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag"
-)
-suggestion_mode_line_template = source(
-    "scripts/prepare_source/templates/editor_mode/31_update_soul_keys_mode_line.javafrag"
-)
-suggestion_engine = source("scripts/prepare_source/suggestion_engine.py")
-suggestion_presentation = source("scripts/prepare_source/suggestion_presentation.py")
-for forbidden in ("terminalSuggestionsAllowed", "isSoulKeysTerminalReadlineAllowed",
-                 "isSoulKeysTerminalSuggestionsAllowed", "mSoulKeysTerminalAppSession"):
-    if forbidden in suggestion_template or forbidden in suggestion_mode_line_template:
-        sys.exit("Application recognition must not override suggestion or editor behaviour.")
-
+if ("ComponentId.SUGGESTIONS" in renderer_java
+        or "drawSuggestions(" in renderer_java
+        or "SoulKeysModeLineSuggestionRenderer" in renderer_java):
+    sys.exit("The generated mode-line renderer must not contain the retired Suggestions panel.")
 for marker in (
-    "SLOT_COUNT = 3", "HISTORY_INDEX = 0", "MAIN_INDEX = 1", "SIMILAR_INDEX = 2",
-    "compose(String history, String main, String similar)",
-    "public static String encode(String[] values)",
-    "public static int hitIndex(",
-    "public static boolean isPopulated(",
-    "public static boolean matchesSnapshot(",
-):
-    if marker not in suggestion_slots:
-        sys.exit("Three-slot suggestion model is missing: " + marker)
-for marker in (
-    "if (!underline && !outlineOnly)",
-    "int effectiveBorder = underline ? 0",
-    "if (underline)",
-    "canvas.drawRoundRect(line, lineHeight * 0.5f, lineHeight * 0.5f, fill)",
-    "label.setTextSize(textSize * (primary ? 1.06f : 1.0f))",
-):
-    if marker not in suggestion_renderer:
-        sys.exit("Suggestion button shape or per-slot label fitting is incomplete: " + marker)
-for marker in (
-    "SoulKeysModeLineSuggestionSlots.decode(encoded)",
-    'componentKey(component, "shape")',
-    'componentKey(component, "fill")',
-    'componentKey(component, "gap")',
-    'componentKey(component, "radius")',
-    'componentKey(component, "border")',
-    'componentKey(component, "borderColor")',
-    'componentKey(component, "fillColor")',
-    'componentKey(component, "textColor")',
-    'componentKey(component, "borderColorValue")',
-    'componentKey(component, "inactiveOpacity")',
-    "for (int i = 0; i < SoulKeysModeLineSuggestionSlots.SLOT_COUNT; i++)",
-    "SoulKeysModeLineSuggestionSlots.slot",
-):
-    if marker not in suggestion_renderer:
-        sys.exit("Shared suggestion-button renderer is missing: " + marker)
-for marker in (
-    'if (enabled && !"commands".equals(source) && !mCompletionOn',
-    "&& !\"commands\".equals(source) && !mCompletionOn", "&& mSuggest != null && isPredictionOn() && !mPasswordText",
-    "!adapter.isSensitive() && !adapter.isTerminalOwned() && adapter.mayReadText()",
-):
-    if marker not in suggestion_template:
-        sys.exit("Lexical suggestions must remain disabled in protected and terminal-owned fields: " + marker)
-for marker in (
-    "soulKeysModeLineCommandSuggestions()",
     "mSoulKeysWordSuggestionSlots",
-    "mSoulKeysSuggestionHistory.match(", "mSoulKeysWordSuggestionPrefix",
-    "mSoulKeysWordSuggestionIsNextWord",
-    "getNextWordSuggestions(previousWord",
-    "getSoulKeysModeLineSuggestionIndex(int x)",
-    "SoulKeysModeLineSuggestionSlots.hitIndex(",
-    "syncSoulKeysModeLineCandidateView(suggestions)", "pickSuggestionManually(index, suggestions[index])",
-    "acceptSoulKeysNextWordSuggestion(suggestions[index], previousWord)",
-    "String beforeContext = adapter.textBeforeCursor(",
-    "mSoulKeysNextWordContext.contentEquals(currentContext)",
-    "mSoulKeysWordSuggestionPrefix = mComposing == null",
-    "mSoulKeysWordSuggestionPrefix.contentEquals(mComposing)",
-    "mSoulKeysWordSuggestionPrefix.contentEquals(beforePrefix)",
-    "SoulKeysModeLineSuggestionContext.previousWord(",
-    "SoulKeysModeLineSuggestionContext.MAX_CONTEXT_CHARACTERS",
-    "SoulKeysModeLinePresets.SUGGESTIONS_LEARN_KEY",
-    "mUserBigramDictionary.addBigrams(",
-    "matchesSnapshot(rendered, suggestions)",
-    "mUserBigramDictionary.addBigrams(",
-    "pickSuggestion(suggestion, correcting)",
+    "mSoulKeysSuggestionHistory",
+    "updateSoulKeysModeLineWordSuggestions",
+    "getSoulKeysModeLineSuggestionIndex",
+    "executeSoulKeysModeLineSuggestion",
+    "isSoulKeysModeLineSuggestionsEnabled",
 ):
-    if marker not in suggestion_template:
-        sys.exit("Source-aware suggestion selection is missing: " + marker)
-for marker in (
-    "getNextWordSuggestions(",
-    "mUserBigramDictionary.getBigrams(empty, normalizedPreviousWord",
-    "mMainDict.getBigrams(prefix, normalizedPreviousWord",
-    "Contacts-derived candidates are intentionally excluded",
-):
-    if marker not in suggestion_engine:
-        sys.exit("Upstream next-word prediction integration is missing: " + marker)
-for marker in (
-    "candidate_strip_anchor =",
-    "isSoulKeysModeLineSuggestionsEnabled()",
-    "super.setCandidatesViewShown(false);",
-    "if (mCandidateViewContainer == null) onCreateCandidatesView();",
-    "finish_candidates_anchor =",
-    "if (!isSoulKeysModeLineSuggestionsEnabled()",
-    "suggestion_preference_anchor =",
-    "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
-    "SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY.equals(key)",
-    "key.startsWith(\"soulkeys_mode_line_component_suggestions_\")",
-    "setCandidatesViewShown(isPredictionOn());",
-    "updateSoulKeysModeLineWordSuggestions(",
-    "mCandidateView == null ? null : mCandidateView.getSuggestions()",
-):
-    if marker not in suggestion_presentation:
-        sys.exit("Mode-line suggestion visibility integration is incomplete: " + marker)
-candidate_strip_start = suggestion_presentation.find("candidate_strip_anchor =")
-candidate_strip_end = suggestion_presentation.find("finish_candidates_anchor =", candidate_strip_start)
-candidate_strip_hook = suggestion_presentation[candidate_strip_start:candidate_strip_end]
-if candidate_strip_start < 0 or candidate_strip_end <= candidate_strip_start:
-    sys.exit("Candidate-strip visibility and candidate-store lifecycle hooks are incomplete.")
-if "removeCandidateViewContainer()" in candidate_strip_hook:
-    sys.exit("Candidate-strip suppression must preserve the upstream CandidateView data store.")
-if "isSoulKeysModeLineSuggestionsEnabled()" not in suggestion_mode_line_template:
-    sys.exit("Candidate-strip visibility must be controlled by the mode-line suggestion setting.")
-for marker in (
-    "String[] suggestionSlots = restricted",
-    "if (!suggestionsEnabled || restricted)",
-):
-    if marker not in suggestion_mode_line_template:
-        sys.exit("Terminal command hints must remain available without exposing terminal text: " + marker)
-if "restricted || terminalOwned ? new String[3]" in suggestion_mode_line_template:
-    sys.exit("Terminal ownership must suppress lexical predictions, not static editor command hints.")
-
-for marker in (
-    "suggestion_preference_anchor =",
-    "SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY.equals(key)",
-    "setCandidatesViewShown(isPredictionOn());",
-    "updateSoulKeysModeLineWordSuggestions(",
-):
-    if marker not in suggestion_presentation:
-        sys.exit("Suggestion visibility changes must refresh both live surfaces immediately: " + marker)
-if any(marker not in editor_mode_pipeline for marker in (
-        "updateSoulKeysModeLineWordSuggestions(suggestions)",
-        "clearSoulKeysModeLineWordSuggestions();", "mSoulKeysSuggestionHistory.clear();")):
-    sys.exit("IME suggestion lifecycle is missing: " + marker)
-
-suggestion_input_template = source("scripts/prepare_source/templates/editor_mode/30_is_soul_keys_language_control_hit.javafrag")
-if "editorAdapter.textBeforeCursor(" not in suggestion_input_template or "connection.getTextBeforeCursor(" in suggestion_input_template: sys.exit("Suggestion refresh must route host text reads through the guarded editor adapter.")
-
-suggestion_presentation_source = source(
-    "scripts/prepare_source/suggestion_presentation.py"
-)
-for marker in (
-    "isSoulKeysModeLineWordPredictionsEnabled()",
-    "mShowSuggestions || mSuggestionForceOn || soulKeysWordPredictions",
-    "!suggestionsDisabled() || soulKeysWordPredictions",
-    "SUGGESTIONS_SOURCE_KEY",
-):
-    if marker not in suggestion_presentation_source:
-        sys.exit("SoulKeys word suggestions must not depend on legacy candidate visibility: " + marker)
-if ("SoulKeysModeLineSuggestionRenderer.draw(" not in renderer_java
-        or "SoulKeysModeLineSuggestionRenderer.draw(" not in preview_java):
-    sys.exit("Live keyboard and Settings preview must use the same suggestion renderer.")
+    if marker in editor_mode_pipeline:
+        sys.exit("The generated IME must not inject custom mode-line suggestion logic: " + marker)
+if ("PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS" in settings_activity
+        or "addSuggestionsSettings" in settings_pages):
+    sys.exit("The custom Suggestions Settings UI must not ship.")
