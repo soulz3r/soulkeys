@@ -90,7 +90,6 @@ def prepare_suggestion_presentation(java_dir: Path) -> None:
     }
 
     private boolean isPredictionWanted() {
-        if (!isSoulKeysTerminalSuggestionsAllowed()) return false;
         boolean soulKeysWordPredictions =
                 isSoulKeysModeLineWordPredictionsEnabled();
         return (mShowSuggestions || mSuggestionForceOn || soulKeysWordPredictions)
