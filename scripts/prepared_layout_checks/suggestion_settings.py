@@ -1,6 +1,12 @@
 """Regression checks proving the experimental mode-line Suggestions feature is absent."""
 from .common import *
 
+def source(relative: str) -> str:
+    path = base / relative
+    if not path.is_file():
+        sys.exit(f"Missing suggestion-removal source: {relative}")
+    return path.read_text(encoding="utf-8")
+
 layout_source = source("scripts/prepare_source/mode_line_layout.py")
 config_source = source("app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineConfig.java")
 sections_source = source("app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysModeLineSections.java")
