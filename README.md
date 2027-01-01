@@ -4,7 +4,7 @@
 
 SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-owned editing layer. The active application exposes two editing modes: **Standard** and **Readline**. Readline is the default when no mode has been saved. Keyboard layouts and editing behaviour are independent: Standard QWERTY is a layout, while Standard and Readline determine how text commands are handled. The goal is to make precise text editing practical on a touchscreen while remaining useful as an everyday Android keyboard.
 
-> **Development status:** Active development is on `0.0.9-suggestions` with app version `0.0.9` (unreleased); the latest published pre-release is [v0.0.8.9](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.9). The app currently exposes Standard and Readline; Emacs and Vim remain preserved but disabled. The 0.0.9 milestone adds three clickable suggestion buttons inside the existing center Suggestions component, backed by Hacker's Keyboard word and bigram prediction plus contextual editor-command hints. Local FreeBSD build and physical-device acceptance are still required. This is not the 0.1.0 feature-complete release.
+> **Development status:** Active development is on `0.0.9-suggestions` with app version `0.0.9` (unreleased); the latest published pre-release is [v0.0.8.9](https://github.com/soulz3r/soulkeys/releases/tag/v0.0.8.9). The app currently exposes Standard and Readline; Emacs and Vim remain preserved but disabled. The experimental three-button mode-line Suggestions component has been disabled and removed from the generated keyboard layouts. Ctrl/Alt command chords remain editor input, not candidate suggestions. Local FreeBSD build and physical-device acceptance are still required. This is not the 0.1.0 feature-complete release.
 
 ## Current state
 
@@ -18,17 +18,17 @@ SoulKeys combines the familiar foundation of Hacker's Keyboard with a SoulKeys-o
 | Shared normalized input controller | Implemented, release-published and physically device-tested in 0.0.8.2 |
 | Standard QWERTY keyboard layout | Implemented and device-accepted in 0.0.8.6; Terminal remains the default |
 | Unicode character picker | Available from both Standard symbol pages; saved favorites and custom sets remain planned for 0.1.0 |
-| Configurable mode-line components | Implemented baseline; 0.0.9 adds three center suggestion buttons, with local/device acceptance pending |
-| Three-button word and command suggestions | Implemented on `0.0.9-suggestions`; local build and physical-device acceptance pending |
+| Configurable mode-line components | Implemented baseline; experimental suggestion component removed from the active keyboard |
+| Three-button mode-line suggestions | Disabled and removed from the active keyboard layout and Settings |
 | Saved character favorites and custom character sets | Planned for 0.1.0 |
 
 ### Offline word predictions
 
-SoulKeys bundles an English offline prediction dictionary, so the Words suggestion source works without installing a separate dictionary app or using a network service. The bundled English data is Apache-2.0-licensed CyanogenMod dictionary data. An installed locale-specific Hacker's Keyboard or AnySoftKeyboard dictionary pack takes precedence over the English fallback.
+The bundled English dictionary remains part of the underlying Hacker's Keyboard prediction engine. The separate experimental SoulKeys mode-line word/command suggestion panel is disabled and does not read editor context to populate that panel.
 
 ### Terminal app behavior
 
-SoulKeys detects common terminal and SSH apps, package names associated with Emacs and Neovim ports, and raw `TYPE_NULL` command fields. Those input sessions use Standard editing and hide dictionary and command suggestions by default. **Keyboard → Terminal app behaviour** provides separate opt-ins for Readline commands and word suggestions in detected terminal apps; both are off by default. Normal text fields keep their selected editing engine and ordinary dictionary suggestions. The physical keyboard layout remains user-selected, preserving terminal keys such as Ctrl, Esc and Tab.
+Normal text fields use the editing engine selected in Settings. Raw `TYPE_NULL` fields receive app-independent terminal control-byte forwarding. SoulKeys does not switch editing modes or candidate behavior based on application package names. The experimental mode-line suggestion panel is disabled.
 
 The Readline command set is a documented SoulKeys editing profile, not a claim of complete desktop GNU Readline compatibility. Its Settings guide derives bindings from the runtime map and provides explanations and replayable demonstrations. Host-JVM tests check edit plans against resulting text and cursor positions, while prepared-source checks audit built-in bindings against runtime executor branches. Android editors expose different capabilities through <code>InputConnection</code>, so search, full-buffer navigation and undo still depend on the host editor.
 
@@ -56,7 +56,7 @@ The 0.1.0 release target is a complete, coherent keyboard product rather than a 
 
 - The seventh row is enabled by default.
 - The mode line is configurable: users can choose which components appear, their order, and mode-specific content.
-- The Standard-mode mode line also presents word completions and suggestions.
+- The mode line does not display word completions or command suggestions.
 - The mode line displays the active Standard or Readline identity and editor status. It is not an editor-mode selector.
 - The globe control is fixed at the far right. Tapping it cycles enabled input languages or opens the language selector; holding it opens Android's system keyboard picker.
 
@@ -186,4 +186,4 @@ The 0.0.8.7 milestone replaces the old hard-coded status strip with a small comp
 - Preserve restricted-field privacy and terminal-owned input. The component provider must not expose protected editor text.
 - Keep component visibility and ordering as a later configuration milestone.
 
-This historical milestone established the renderer and state contract. The current `0.0.9-suggestions` milestone adds contextual suggestion buttons on top of that architecture.
+This historical milestone established the renderer and state contract. The current `0.0.9-suggestions` branch disables the experimental suggestion panel while retaining the rest of the mode-line system.

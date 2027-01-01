@@ -404,25 +404,6 @@ def prepare_editor_modes(java_dir: Path) -> None:
                     openSoulKeysSettingsPage(
                             SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
                 }
-            } else if (modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS) {
-                SoulKeysModeLine.Display pressedDisplay =
-                        mSoulKeysPendingSuggestionReleaseDisplay;
-                int pressedSlot = mSoulKeysPendingSuggestionReleaseSlot;
-                mSoulKeysPendingSuggestionReleaseDisplay = null;
-                mSoulKeysPendingSuggestionReleaseSlot = -1;
-                int suggestionIndex = getSoulKeysModeLineSuggestionIndex(x);
-                SoulKeysModeLine.Display currentDisplay =
-                        getSoulKeysModeLineSuggestionDisplay();
-                if (suggestionIndex >= 0 && suggestionIndex == pressedSlot
-                        && pressedDisplay != null && currentDisplay != null
-                        && android.text.TextUtils.equals(
-                                pressedDisplay.componentText(
-                                        SoulKeysModeLine.ComponentId.SUGGESTIONS),
-                                currentDisplay.componentText(
-                                        SoulKeysModeLine.ComponentId.SUGGESTIONS))
-                        && executeSoulKeysModeLineSuggestion(suggestionIndex)) {
-                    animateSoulKeysSuggestionAcceptance(suggestionIndex);
-                }
             } else {
                 executeSoulKeysModeLineComponentAction(modeLineComponent);
             }

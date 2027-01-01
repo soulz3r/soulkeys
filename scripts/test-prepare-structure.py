@@ -192,10 +192,11 @@ editor_pipeline_source = (
 for marker in (
     "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",
-    "getSoulKeysModeLineSuggestionIndex(x)",
 ):
     if marker not in editor_pipeline_source:
         fail("missing direct component-key input dispatch: " + marker)
+if "getSoulKeysModeLineSuggestionIndex(x)" in editor_pipeline_source:
+    fail("the active IME pipeline must not route custom mode-line suggestions")
 missing_helpers = sorted(name for name in required_command_helpers if name not in template_source)
 if missing_helpers:
     fail("missing editor command-family helpers: " + ", ".join(missing_helpers))

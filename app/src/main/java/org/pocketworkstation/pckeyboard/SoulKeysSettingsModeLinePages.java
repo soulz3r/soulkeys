@@ -46,9 +46,6 @@ final class SoulKeysSettingsModeLinePages {
             host.addPageCard(root, "◌", "Motion & effects",
                     "Choose optional animation effects and tune their speed.",
                     SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION, "ANIMATION");
-            host.addPageCard(root, "▤", "Suggestions",
-                    "Choose word predictions or editor hints, then customize all three center buttons.",
-                    SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS, "3 BUTTONS");
             host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
             return;
         }
@@ -67,8 +64,6 @@ final class SoulKeysSettingsModeLinePages {
             addSurfaceStyle(root);
         } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_MOTION.equals(page)) {
             addMotion(root);
-        } else if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)) {
-            addSuggestionsSettings(root);
         }
         host.addResetButton(root, SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE);
     }
@@ -78,7 +73,6 @@ final class SoulKeysSettingsModeLinePages {
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_LAYOUT.equals(page)) return "Section layout";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_COMPONENTS.equals(page)) return "Components";
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) return "Appearance & geometry";
-        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)) return "Suggestion buttons";
         return "Motion & effects";
     }
 
@@ -94,9 +88,6 @@ final class SoulKeysSettingsModeLinePages {
         }
         if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_STYLE.equals(page)) {
             return "Tune dimensions and visual treatment without changing component placement.";
-        }
-        if (SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE_SUGGESTIONS.equals(page)) {
-            return "The left button finds completions from your recent accepted words. The middle and right buttons use Hacker's Keyboard dictionary predictions.";
         }
         return "Animation is optional. The minimal default remains still and flat.";
     }

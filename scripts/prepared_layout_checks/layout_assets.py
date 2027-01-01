@@ -10,7 +10,7 @@ if not root.is_file():
 ns = "{http://schemas.android.com/apk/res-auto}"
 mode_line_component_names = (
     "brand", "mode", "status", "engine", "layout", "detail",
-    "suggestions", "position", "selection", "search", "prefix",
+    "position", "selection", "search", "prefix",
     "modifiers", "custom", "language",
 )
 mode_line_component_codes = [
@@ -23,7 +23,7 @@ def require_mode_line_component_row(row, description):
     keys = list(row.findall("Key")) if row is not None else []
     codes = [key.get(ns + "codes") for key in keys]
     if codes != mode_line_component_codes:
-        sys.exit(f"{description} must contain the fourteen individual component keys in stable order.")
+        sys.exit(f"{description} must contain the thirteen active component keys in stable order.")
     if any(key.get(ns + "keyWidth") != "1%p" for key in keys):
         sys.exit(f"{description} component keys must be separately sized by the runtime layout model.")
 

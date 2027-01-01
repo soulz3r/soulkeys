@@ -69,8 +69,9 @@ default_visible = set(default_visible_match.group(1).split(","))
 if default_visible.intersection({"brand", "engine", "detail", "modifiers", "custom"}):
     sys.exit("The default statusline must not expose optional developer metadata.")
 if ("layout" in default_visible or "position" not in default_visible
-        or not {"mode", "status", "prefix", "search", "selection", "suggestions",
-                "language"}.issubset(default_visible)):
+        or not {"mode", "status", "prefix", "search", "selection",
+                "language"}.issubset(default_visible)
+        or "suggestions" in default_visible):
     sys.exit("The default must keep the redundant layout indicator hidden and retain contextual components.")
 if ('p("neovim", "Neovim", DEFAULT_ORDER, DEFAULT_VISIBLE' not in mode_line_presets
         or 'case "neovim": case "lualine": return "theme";' not in mode_line_presets):
@@ -175,14 +176,15 @@ for marker in (
     "modeLineComponent == SoulKeysModeLine.ComponentId.MODE",
     "toggleSoulKeysKeyboardLayout()",
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",
-    "getSoulKeysModeLineSuggestionIndex(x)",
-    "executeSoulKeysModeLineSuggestion(suggestionIndex)",
     "getLongPressTimeout()",
     "showInputMethodPicker()",
     "openSoulKeysSettingsPage(",
 ):
     if marker not in editor_mode_pipeline:
         sys.exit(f"Visible component action or globe gesture is missing: {marker}")
+if ("getSoulKeysModeLineSuggestionIndex(x)" in editor_mode_pipeline
+        or "executeSoulKeysModeLineSuggestion(suggestionIndex)" in editor_mode_pipeline):
+    sys.exit("The active keyboard pipeline must not dispatch custom mode-line suggestions.")
 for marker in (
     'prefs.getString(SoulKeysModeLinePresets.ANIMATION_KEY, "none")',
     'prefs.getBoolean("soulkeys_reduce_motion", false)',

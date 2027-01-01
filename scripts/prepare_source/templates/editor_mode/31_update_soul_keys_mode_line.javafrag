@@ -1,8 +1,5 @@
     private boolean isSoulKeysModeLineSuggestionsEnabled() {
-        android.content.SharedPreferences preferences =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        return preferences.getBoolean(
-                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
+        return false;
     }
 
     public void updateSoulKeysModeLine() {
@@ -27,7 +24,6 @@
                 || (!terminalOwned && !adapter.mayReadText());
         android.content.SharedPreferences modeLinePreferences =
                 android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        boolean emacsMode = "emacs".equals(mSoulKeysEditorMode);
         String cursorPosition = "";
         String positionFormat = modeLinePreferences.getString(
                 SoulKeysModeLinePresets.RIGHT_POSITION_FORMAT_KEY, "column-only");
@@ -57,19 +53,7 @@
                                 ? "ARG " + (mSoulKeysArgumentNegative ? "-" : "")
                                         + Math.max(1, mSoulKeysArgumentValue)
                                 : mSoulKeysEmacsEngine.pending()));
-        java.util.Map<String, String> modeLinePresetBindings = emacsMode
-                ? SoulKeysKeymap.defaultBindings()
-                : ("readline".equals(mSoulKeysEditorMode)
-                        ? SoulKeysReadlineKeymap.defaultBindings()
-                        : java.util.Collections.<String, String>emptyMap());
-        java.util.Map<String, String> modeLineCustomBindings = emacsMode
-                ? SoulKeysKeymapStore.customBindings(modeLinePreferences)
-                : java.util.Collections.<String, String>emptyMap();
-        String availableBindings = pendingPrefix == null || pendingPrefix.isEmpty()
-                || mSoulKeysQuotedInsertActive || mSoulKeysArgumentActive
-                || mSoulKeysGotoLinePromptActive
-                ? "" : SoulKeysKeymap.availableBindings(
-                        modeLinePresetBindings, modeLineCustomBindings, pendingPrefix);
+        String availableBindings = "";
         SoulKeysModeLine.Display display;
         if ("vim".equals(mSoulKeysEditorMode)) {
             if (terminalOwned) {
@@ -129,19 +113,8 @@
                     mSoulKeysSearchQuery, mSoulKeysMark >= 0, mModCtrl, mModAlt,
                     cursorPosition, availableBindings);
         }
-        boolean suggestionsEnabled = modeLinePreferences.getBoolean(
-                SoulKeysModeLinePresets.SUGGESTIONS_ENABLED_KEY, true);
-        String source = modeLinePreferences.getString(
-                SoulKeysModeLinePresets.SUGGESTIONS_SOURCE_KEY, "contextual");
-        boolean commandSuggestionMode = suggestionsEnabled && !restricted
-                && !"words".equals(source) && soulKeysModeLineCommandSuggestions().length > 0;
-        String[] suggestionSlots = restricted
-                ? new String[3] : soulKeysModeLineSuggestions();
-        display = display.with(SoulKeysModeLine.ComponentId.SUGGESTIONS,
-                suggestionsEnabled ? SoulKeysModeLineSuggestionSlots.encode(suggestionSlots) : "");
-        if (commandSuggestionMode) {
-            display = display.with(SoulKeysModeLine.ComponentId.STATUS, "CMD");
-        } else if (!restricted && !terminalOwned
+        display = display.with(SoulKeysModeLine.ComponentId.SUGGESTIONS, "");
+        if (!restricted && !terminalOwned
                 && (mSoulKeysSearchActive || mSoulKeysMark >= 0
                         || (pendingPrefix != null && !pendingPrefix.isEmpty()))) {
             display = display.with(SoulKeysModeLine.ComponentId.STATUS, "");
@@ -171,36 +144,23 @@
                 modeLinePreferences.getString(SoulKeysModeLinePresets.CUSTOM_TEXT_KEY, ""));
         SoulKeysModeLineConfig suggestionConfig =
                 SoulKeysModeLinePreferenceReader.readStoredPreferences(modeLinePreferences);
-        if (!suggestionsEnabled || restricted) {
-            suggestionConfig = suggestionConfig.withVisibility(
-                    SoulKeysModeLine.ComponentId.SUGGESTIONS, false);
-        }
+        suggestionConfig = suggestionConfig.withVisibility(
+                SoulKeysModeLine.ComponentId.SUGGESTIONS, false);
         display = display.withConfiguration(suggestionConfig);
         keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);
-        boolean suggestionsAccessibilityChanged = false;
         for (Keyboard.Key key : keyboard.getKeys()) {
             SoulKeysModeLine.ComponentId componentId = key.soulKeysModeLineComponentId;
             if (componentId == null) continue;
             SoulKeysModeLine.Component component = display.component(componentId);
             String nextLabel = component == null ? "" : component.value;
-            if (componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS
-                    && !TextUtils.equals(key.label, nextLabel)) {
-                suggestionsAccessibilityChanged = true;
-            }
             key.soulKeysModeLineDisplay = display;
-            key.soulKeysModeLinePressedSuggestionMask =
-                    componentId == SoulKeysModeLine.ComponentId.SUGGESTIONS
-                            ? mSoulKeysPressedSuggestionMask : 0;
+            key.soulKeysModeLinePressedSuggestionMask = 0;
             key.label = nextLabel;
             key.hint = soulKeysModeLineAccessibilityHint(componentId, modeLinePreferences);
             key.altHint = componentId.key;
             if (key.width > 0 && key.height > 0) {
                 view.invalidateKey(key);
             }
-        }
-        if (suggestionsAccessibilityChanged) {
-            view.sendAccessibilityEvent(
-                    android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         }
     }
 

@@ -16,7 +16,6 @@ for marker in (
     "SoulKeysModes.modeLineComponentForKeyCode(primaryCode)",
     "if (modeLineComponent != null)",
     "executeSoulKeysModeLineComponentAction(modeLineComponent)",
-    "getSoulKeysModeLineSuggestionIndex(x)",
     "keyboard.applySoulKeysModeLineLayout(display, modeLinePreferences);",
     "key.soulKeysModeLineDisplay = display",
     "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
@@ -43,8 +42,7 @@ language_hit_template = (
 if 'if (visible == null || !visible.contains("language")) return false;' in language_hit_template:
     sys.exit("The fixed globe key must remain available when its language label is hidden.")
 for marker in (
-    "key.soulKeysModeLineComponentId",
-    "SoulKeysModeLine.ComponentId.SUGGESTIONS",
+    "return -1;",
     "float left = key.x + view.getPaddingLeft();",
 ):
     if marker not in language_hit_template:
@@ -56,9 +54,10 @@ mode_line_end = ime_source.find(
     "if (isSoulKeysSoftModifier(primaryCode))", mode_line_start + 1)
 mode_line_dispatch = ime_source[mode_line_start:mode_line_end] if (
     mode_line_start >= 0 and mode_line_end > mode_line_start) else ""
+if "modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS" in mode_line_dispatch:
+    sys.exit("The active IME dispatcher must not route suggestion component keys.")
 for marker in (
     "modeLineComponent == SoulKeysModeLine.ComponentId.LANGUAGE",
-    "modeLineComponent == SoulKeysModeLine.ComponentId.SUGGESTIONS",
     "SoulKeysSettingsActivity.PAGE_KEYBOARD_MODE_LINE",
     "showInputMethodPicker();",
     "executeSoulKeysModeLineComponentAction(modeLineComponent);",

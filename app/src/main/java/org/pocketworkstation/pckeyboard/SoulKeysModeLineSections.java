@@ -28,8 +28,7 @@ public final class SoulKeysModeLineSections {
     private static final SoulKeysModeLine.ComponentId[] CENTER_DEFAULTS = {
         SoulKeysModeLine.ComponentId.PREFIX,
         SoulKeysModeLine.ComponentId.SEARCH,
-        SoulKeysModeLine.ComponentId.SELECTION,
-        SoulKeysModeLine.ComponentId.SUGGESTIONS
+        SoulKeysModeLine.ComponentId.SELECTION
     };
 
     private static final SoulKeysModeLine.ComponentId[] RIGHT_DEFAULTS = {
@@ -92,7 +91,7 @@ public final class SoulKeysModeLineSections {
 
     /**
      * Converts the old single ordered list into semantic regions. Relative order is
-     * preserved within each region; Prefix, Search and Suggestions move to Center,
+     * preserved within each region; Prefix, Search and Selection move to Center,
      * while Position and Language move to Right.
      */
     public static SoulKeysModeLineSections migrateLegacyOrder(String encodedOrder) {
@@ -216,7 +215,21 @@ public final class SoulKeysModeLineSections {
     }
 
     private static SoulKeysModeLine.ComponentId[] allComponents() {
-        return SoulKeysModeLine.ComponentId.values();
+        return new SoulKeysModeLine.ComponentId[] {
+            SoulKeysModeLine.ComponentId.BRAND,
+            SoulKeysModeLine.ComponentId.MODE,
+            SoulKeysModeLine.ComponentId.STATUS,
+            SoulKeysModeLine.ComponentId.ENGINE,
+            SoulKeysModeLine.ComponentId.LAYOUT,
+            SoulKeysModeLine.ComponentId.DETAIL,
+            SoulKeysModeLine.ComponentId.POSITION,
+            SoulKeysModeLine.ComponentId.SELECTION,
+            SoulKeysModeLine.ComponentId.SEARCH,
+            SoulKeysModeLine.ComponentId.PREFIX,
+            SoulKeysModeLine.ComponentId.MODIFIERS,
+            SoulKeysModeLine.ComponentId.CUSTOM,
+            SoulKeysModeLine.ComponentId.LANGUAGE
+        };
     }
 
     private static List<SoulKeysModeLine.ComponentId> parse(String encoded) {

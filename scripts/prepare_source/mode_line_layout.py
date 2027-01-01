@@ -5,7 +5,7 @@ from .common import ET, keyboard_attr
 
 COMPONENTS = (
     "brand", "mode", "status", "engine", "layout", "detail",
-    "suggestions", "position", "selection", "search", "prefix",
+    "position", "selection", "search", "prefix",
     "modifiers", "custom", "language",
 )
 

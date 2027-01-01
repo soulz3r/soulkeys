@@ -569,8 +569,8 @@ final class SoulKeysModeLineTest {
 
     private static void testUserConfiguration() {
         SoulKeysModeLineConfig defaults = SoulKeysModeLineConfig.defaults();
-        check(defaults.order().size() == 13
-                        && defaults.order().get(12) == SoulKeysModeLine.ComponentId.LANGUAGE
+        check(defaults.order().size() == 12
+                        && defaults.order().get(11) == SoulKeysModeLine.ComponentId.LANGUAGE
                         && defaults.order().get(5) == SoulKeysModeLine.ComponentId.CUSTOM
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.MODE)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.STATUS)
@@ -579,7 +579,7 @@ final class SoulKeysModeLineTest {
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.ENGINE)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.LAYOUT)
                         && !defaults.isVisible(SoulKeysModeLine.ComponentId.DETAIL)
-                        && defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
+                        && !defaults.isVisible(SoulKeysModeLine.ComponentId.SUGGESTIONS)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SELECTION)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.SEARCH)
                         && defaults.isVisible(SoulKeysModeLine.ComponentId.PREFIX)
@@ -675,7 +675,7 @@ final class SoulKeysModeLineTest {
                         && defaults.center().get(0) == SoulKeysModeLine.ComponentId.PREFIX
                         && defaults.center().get(1) == SoulKeysModeLine.ComponentId.SEARCH
                         && defaults.center().get(2) == SoulKeysModeLine.ComponentId.SELECTION
-                        && defaults.center().get(3) == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        && defaults.center().size() == 3
                         && defaults.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
                         && defaults.right().get(defaults.right().size() - 1)
                                 == SoulKeysModeLine.ComponentId.LANGUAGE,
@@ -689,7 +689,7 @@ final class SoulKeysModeLineTest {
                         && migrated.left().get(2) == SoulKeysModeLine.ComponentId.MODE
                         && migrated.center().get(0) == SoulKeysModeLine.ComponentId.SEARCH
                         && migrated.center().get(1) == SoulKeysModeLine.ComponentId.PREFIX
-                        && migrated.center().get(2) == SoulKeysModeLine.ComponentId.SUGGESTIONS
+                        && migrated.center().size() == 2
                         && migrated.right().get(0) == SoulKeysModeLine.ComponentId.POSITION
                         && migrated.right().get(migrated.right().size() - 1)
                                 == SoulKeysModeLine.ComponentId.LANGUAGE,
@@ -795,7 +795,7 @@ final class SoulKeysModeLineTest {
                 "preset gallery uses genuinely different palettes, key shapes, typefaces and surfaces");
         SoulKeysModeLinePresets.Preset neovim = SoulKeysModeLinePresets.find("neovim");
         check(neovim != null && neovim.minimal
-                        && "mode,status,prefix,search,selection,suggestions,position,language"
+                        && "mode,status,prefix,search,selection,position,language"
                                 .equals(neovim.visible)
                         && "theme".equals(neovim.palette)
                         && "square".equals(neovim.shape)

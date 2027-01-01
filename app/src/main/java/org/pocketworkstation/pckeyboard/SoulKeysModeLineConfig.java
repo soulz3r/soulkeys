@@ -22,12 +22,12 @@ public final class SoulKeysModeLineConfig {
     public static final String ALIGNMENT_KEY = "soulkeys_mode_line_alignment";
     public static final String PROFILE_MAP_KEY = "soulkeys_mode_line_profile_map";
     public static final String DEFAULT_ORDER =
-            "mode,status,engine,detail,modifiers,custom,brand,prefix,search,selection,suggestions,position,language";
+            "mode,status,engine,detail,modifiers,custom,brand,prefix,search,selection,position,language";
     public static final String DEFAULT_VISIBLE =
-            "mode,status,prefix,search,selection,suggestions,position,language";
+            "mode,status,prefix,search,selection,position,language";
     public static final String DEFAULT_LEFT =
             "mode,status,engine,detail,modifiers,custom,brand";
-    public static final String DEFAULT_CENTER = "prefix,search,selection,suggestions";
+    public static final String DEFAULT_CENTER = "prefix,search,selection";
     public static final String DEFAULT_RIGHT = "position,language";
     public static final int DEFAULT_DENSITY = 0;
     public static final int ALIGN_CENTER = 0;
@@ -41,7 +41,6 @@ public final class SoulKeysModeLineConfig {
         SoulKeysModeLine.ComponentId.STATUS,
         SoulKeysModeLine.ComponentId.ENGINE,
         SoulKeysModeLine.ComponentId.DETAIL,
-        SoulKeysModeLine.ComponentId.SUGGESTIONS,
         SoulKeysModeLine.ComponentId.POSITION,
         SoulKeysModeLine.ComponentId.SELECTION,
         SoulKeysModeLine.ComponentId.SEARCH,
