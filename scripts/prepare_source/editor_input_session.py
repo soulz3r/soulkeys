@@ -45,10 +45,6 @@ def build_input_start_method() -> str:
             mSoulKeysQuotedInsertActive = false;
             mSoulKeysGotoLinePromptActive = false;
             mSoulKeysConsumedHardwareKeys.clear();
-            mSoulKeysSuggestionHistory.clear();
-            clearSoulKeysModeLineWordSuggestions();
-            clearSoulKeysModeLineSuggestionPresses();
-            clearSoulKeysSuggestionAcceptance();
         }
     }
 

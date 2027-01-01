@@ -13,3 +13,8 @@
                 preferences.getString(SoulKeysModeLineActions.STORAGE_KEY, ""), component);
         return action.label;
     }
+
+    @Override
+    public void onKeyReleasePosition(int pointerId, int primaryCode) {
+        // The normalized pointer tracker requires this callback; no suggestion UI state exists.
+    }
