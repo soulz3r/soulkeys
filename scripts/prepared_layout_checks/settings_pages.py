@@ -384,8 +384,10 @@ for marker in (
 for obsolete in ("protected long pressDownDuration(", "protected long popupEntryDuration("):
     if obsolete in motion_base_source:
         sys.exit("Duplicate hard-coded Motion Lab timing remains: " + obsolete)
-if "resolvedStyle.set(role, fillMode, fillColor, fillOpacity" not in key_style_source:
-    sys.exit("Per-key appearance resolution must reuse a style object per snapshot.")
+if "return new Style(role, fillMode, fillColor, fillOpacity" not in key_style_source:
+    sys.exit("Per-key appearance resolution must return an independent, cached style object.")
+if "return resolvedStyle.set(role, fillMode, fillColor, fillOpacity" in key_style_source:
+    sys.exit("Per-key appearance resolution must not reuse one mutable Style across keys.")
 if "SoulKeysVisualPresetsTest.run()" not in foundation_test_source:
     sys.exit("Independent visual preset catalogs need foundation coverage.")
 if ("SoulKeysInteractionMotion.applyEasing(" not in motion_source
