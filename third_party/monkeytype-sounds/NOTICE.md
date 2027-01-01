@@ -33,8 +33,8 @@ Mechanical pack mapping:
 The bundled collection contains 148 original WAV recordings across 20 packs.
 Monkeytype declares GPL-3.0 for the repository. These third-party recordings
 are redistributed under those terms. The full license text is in
-MONKEYTYPE-GPL-3.0.txt. The SoulKeys application source remains separately
-MIT-licensed.
+MONKEYTYPE-GPL-3.0.txt. Original SoulKeys source is governed by the SoulKeys Proprietary License.
+The third-party recordings remain governed by the GPL-3.0 terms described above.
 
 The Gboard-style system-click option and six synthesized tone options are
 implemented by SoulKeys and are not Monkeytype recordings.
