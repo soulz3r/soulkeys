@@ -273,26 +273,18 @@ public final class SoulKeysEditorAdapter implements SoulKeysEmacsCommandExecutor
     }
 
     /**
-     * Forwards terminal chords without reading the host editor buffer.
-     * TYPE_NULL terminals receive canonical control bytes; detected terminal apps
-     * with normal text fields receive Android key events carrying Ctrl/Alt meta state.
+     * Forwards a terminal-owned field's control chord without reading its buffer.
+     * Normal text fields always use the explicitly selected SoulKeys editor engine.
      */
-    public boolean forwardTerminalChord(
-            boolean control, boolean meta, String keyName, boolean terminalAppPassThrough) {
-        if (connection == null) return false;
+    public boolean forwardTerminalChord(boolean control, boolean meta, String keyName) {
+        if (connection == null || !isTerminalOwned()) return false;
         String sequence = SoulKeysTerminalForwarder.encode(control, meta, keyName);
         if (sequence == null) return false;
-        if (!terminalAppPassThrough) return false;
-        if (isTerminalOwned()) {
-            try {
-                return connection.commitText(sequence, 1);
-            } catch (RuntimeException | AbstractMethodError ignored) {
-                return false;
-            }
+        try {
+            return connection.commitText(sequence, 1);
+        } catch (RuntimeException | AbstractMethodError ignored) {
+            return false;
         }
-        TerminalKeyEventSpec key = terminalKeyEventSpec(keyName);
-        return key != null
-                && sendModifiedTerminalKeyEvent(key.keyCode, control, meta, key.shift);
     }
 
 }
