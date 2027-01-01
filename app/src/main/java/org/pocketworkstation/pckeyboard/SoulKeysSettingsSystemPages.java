@@ -200,7 +200,7 @@ final class SoulKeysSettingsSystemPages {
                     "A local-first Android keyboard for everyday typing, terminal work and deliberate input.");
             about.addView(host.text("Version  ·  " + installedVersion(), 13, host.textColor()));
             about.addView(host.text("Application  ·  " + host.getPackageName(), 12, host.mutedColor()));
-            about.addView(host.text("App source  ·  MIT", 12, host.mutedColor()));
+            about.addView(host.text("App source  ·  Proprietary", 12, host.mutedColor()));
             about.addView(host.text("Hacker's Keyboard engine  ·  Apache-2.0", 12, host.mutedColor()));
             about.addView(host.text("Monkeytype WAV recordings  ·  GPL-3.0", 12, host.mutedColor()));
             about.addView(host.action("Project repository  ↗", false,
