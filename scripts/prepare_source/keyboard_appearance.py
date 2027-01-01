@@ -67,23 +67,15 @@ def prepare_keyboard_appearance(java_dir: Path) -> None:
         "hint text color",
     )
     replace_once(
-        "        int soulHintTypefaceStyle = "bold".equals(soulHintWeight)
+        "        paintHint.setTypeface(getSoulKeyTypeface(soulHintFamily, Typeface.NORMAL));",
+        """        int soulHintTypefaceStyle = "bold".equals(soulHintWeight)
                 || ("medium".equals(soulHintWeight) && !"system".equals(soulHintFont))
                 ? Typeface.BOLD : Typeface.NORMAL;
         String soulResolvedHintFamily = "medium".equals(soulHintWeight)
                 && "system".equals(soulHintFont) ? "sans-serif-medium" : soulHintFamily;
         paintHint.setTypeface(getSoulKeyTypeface(
-                soulResolvedHintFamily, soulHintTypefaceStyle));",
-        '''        int soulHintTypefaceStyle = "bold".equals(soulHintWeight) ? Typeface.BOLD : Typeface.NORMAL;
-        if ("medium".equals(soulHintWeight) && !"system".equals(soulHintFont)) {
-            soulHintTypefaceStyle = Typeface.BOLD;
-        }
-        Typeface soulHintTypeface = Typeface.create(soulHintFamily, soulHintTypefaceStyle);
-        if ("medium".equals(soulHintWeight) && "system".equals(soulHintFont)) {
-            soulHintTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        }
-        paintHint.setTypeface(soulHintTypeface);
-        paintHint.setTextAlign("left".equals(soulHintAlignment) ? Paint.Align.LEFT : Paint.Align.RIGHT);''',
+                soulResolvedHintFamily, soulHintTypefaceStyle));
+        paintHint.setTextAlign("left".equals(soulHintAlignment) ? Paint.Align.LEFT : Paint.Align.RIGHT);""",
         "hint font weight and alignment",
     )
 
