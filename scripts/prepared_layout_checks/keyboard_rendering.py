@@ -69,7 +69,6 @@ for forbidden in (
 ):
     if forbidden in renderer_source:
         sys.exit("The keyboard renderer must not allocate per-frame resources: " + forbidden)
-
 style_overrides_path = (
     base / "app/src/main/java/org/pocketworkstation/pckeyboard/SoulKeysKeyStyleOverrides.java"
 )
@@ -94,7 +93,6 @@ if "return resolvedStyle.set(" in style_overrides_source:
     sys.exit("Resolved key styles must not share one mutable Style instance across keys.")
 if "private final SharedPreferences preferences;" in style_overrides_source:
     sys.exit("Cached style snapshots must not retain their SharedPreferences weak-map keys.")
-
 invalidate_all_start = renderer_source.find("public void invalidateAllKeys()")
 invalidate_all_end = renderer_source.find("public void invalidateKey(", invalidate_all_start)
 if (invalidate_all_start < 0 or invalidate_all_end <= invalidate_all_start
@@ -107,7 +105,6 @@ if (invalidate_key_start < 0 or invalidate_key_end <= invalidate_key_start
         or "postInvalidateOnAnimation(" not in renderer_source[invalidate_key_start:invalidate_key_end]
         or "invalidate(" in renderer_source[invalidate_key_start:invalidate_key_end]):
     sys.exit("Single-key press animations must be scheduled on the next display vsync.")
-
 for marker in (
     "final Paint soulKeyShadowPaint = mSoulKeyShadowPaint;",
     "if (soulKeyStyle.shadow > 0)",
