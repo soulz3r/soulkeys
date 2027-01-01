@@ -73,7 +73,9 @@ for marker in (
 for marker in (
         "soulLabelFamily",
         "soulLabelTypefaceStyle",
-        "paint.setTypeface(soulLabelTypeface)",
+        "soulResolvedLabelFamily",
+        "soulResolvedLabelStyle",
+        "paint.setTypeface(getSoulKeyTypeface(",
         "padding.left + Math.round(keyCapInset + stylePaddingX)",
         "key.width - padding.right - Math.round(keyCapInset + stylePaddingX)",
         "keyCapInset + stylePaddingY",
