@@ -87,7 +87,7 @@ jobs:
             - This GitHub Actions build uses an ephemeral preview signing key. Future preview builds may require uninstalling this one before installing a differently signed APK.
             - CI verifies compilation, packaging, signing and alignment. Physical-device behavior still needs testing.
 
-            Hacker's Keyboard source is pinned and its Apache-2.0 notice is included in the APK. SoulKeys project files are MIT-licensed.
+            The SoulKeys-owned project materials are governed by the SoulKeys Proprietary License. Hacker's Keyboard remains under Apache-2.0, and bundled third-party materials retain their own licences.
           files: |
             build/soulkeys-0.0.1.apk
             build/SHA256SUMS
