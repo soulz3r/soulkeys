@@ -12,7 +12,7 @@ The upstream revision is pinned intentionally. Builds must not silently follow t
 
 The upstream source is fetched into `third_party/hackerskeyboard` by `scripts/fetch-upstream.sh`. Do not commit that checkout and do not modify it in place. Apply project changes through reviewed patches under `patches/hackerskeyboard`.
 
-Keep the upstream `LICENSE`, copyright headers, and any applicable notices in packaged distributions. SoulKeys' own MIT license does not replace or relicense the upstream source.
+Keep the upstream `LICENSE`, copyright headers, and any applicable notices in packaged distributions. The SoulKeys Proprietary License applies only to original SoulKeys-owned material. It does not replace, relicense, or restrict the Apache-2.0 upstream source; the upstream licence and notices remain in force.
 
 ## Layout baseline
 
