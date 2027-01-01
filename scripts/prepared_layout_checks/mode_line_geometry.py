@@ -63,15 +63,16 @@ for marker in (
 upstream_keyboard = source(
     "third_party/hackerskeyboard/app/src/main/java/org/pocketworkstation/pckeyboard/Keyboard.java"
 )
-if ("java.util.Collections.sort(mKeys" not in model
-        or model.count("sortKeysByVisualPosition();") != 1
+if ("java.util.Collections.sort(mKeys" in model
+        or "sortKeysByVisualPosition" in model
         or "private void updateVisualEdgeFlags()" not in model
-        or "updateVisualEdgeFlags();" not in model
+        or model.count("updateVisualEdgeFlags();") < 2
         or "new java.util.ArrayList<Key>()" not in model
-        or "KeyDetector keeps the array order captured at setKeyboard()." not in model
-        or "setEdgeFlags();" not in upstream_keyboard
+        or "java.util.Collections.sort(visibleKeys" not in model
+        or "setEdgeFlags();" not in model
+        or "updateVisualEdgeFlags();" not in model
         or "private void setEdgeFlags()" not in upstream_keyboard):
-    sys.exit("The mode-line must keep the detector index order stable and recalculate visual edge-hit flags.")
+    sys.exit("The mode-line must recalculate visual edge flags without reordering keyboard key indices.")
 
 for forbidden in (
     "bottomRowTop(",

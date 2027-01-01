@@ -81,18 +81,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         fail("Could not add component row metrics to Keyboard")
     model_text = model_text.replace(keyboard_metrics_anchor, keyboard_metrics_replacement)
 
-    mode_line_layout_method = """    private void sortKeysByVisualPosition() {
-        java.util.Collections.sort(mKeys, new java.util.Comparator<Key>() {
-            @Override
-            public int compare(Key left, Key right) {
-                return SoulKeysModeLineGeometry.compareKeyPosition(
-                        left.y, left.x, right.y, right.x);
-            }
-        });
-        mGridNeighbors = null;
-    }
-
-    private void updateVisualEdgeFlags() {
+    mode_line_layout_method = """    private void updateVisualEdgeFlags() {
         java.util.ArrayList<Key> visibleKeys = new java.util.ArrayList<Key>();
         for (Key key : mKeys) {
             if (key.width > 0 && key.height > 0 && key.x >= 0) {
@@ -243,7 +232,7 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                     candidate.y += mSoulKeysModeLineRowExtent;
                 }
             }
-            sortKeysByVisualPosition();
+            // Preserve mKeys order: KeyDetector and mShiftKeyIndex use parsed indices.
             mLayoutRows++;
             mTotalHeight = mKeyboardHeight > 0
                     ? mKeyboardHeight + mSoulKeysModeLineRowExtent : actualHeight;
@@ -264,9 +253,23 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
         }"""
     if model_text.count(old_total_height) != 1:
         fail("Could not locate the keyboard total-height calculation")
-    keyboard_model.write_text(
-        model_text.replace(old_total_height, new_total_height), encoding="utf-8"
+    model_text = model_text.replace(old_total_height, new_total_height)
+    edge_flag_constructor_anchor = (
+        "        loadKeyboard(context, context.getResources().getXml(xmlLayoutResId));\n"
+        "        setEdgeFlags();\n"
+        "        fixAltChars(LatinIME.sKeyboardSettings.inputLocale);"
     )
+    edge_flag_constructor_replacement = (
+        "        loadKeyboard(context, context.getResources().getXml(xmlLayoutResId));\n"
+        "        updateVisualEdgeFlags();\n"
+        "        fixAltChars(LatinIME.sKeyboardSettings.inputLocale);"
+    )
+    if model_text.count(edge_flag_constructor_anchor) != 1:
+        fail("Could not replace constructor edge flags with visual-key edge flags")
+    model_text = model_text.replace(
+        edge_flag_constructor_anchor, edge_flag_constructor_replacement
+    )
+    keyboard_model.write_text(model_text, encoding="utf-8")
     
     # Remove theme variants that are no longer selectable.
     unused_layouts = (
