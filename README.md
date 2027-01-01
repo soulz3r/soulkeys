@@ -144,4 +144,4 @@ The long-term goal is to move keyboard state and key behavior into C. Java curre
 
 ## Licensing
 
-SoulKeys project files are MIT-licensed. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. Termux Launcher embeds a separate GPL-3.0 port of Unexpected Keyboard; SoulKeys takes visual inspiration from its key preview but does not copy that implementation. See [UPSTREAM.md](UPSTREAM.md).
+Original SoulKeys materials are governed by the SoulKeys Proprietary License: you may use official, unmodified builds, but may not modify or redistribute SoulKeys-owned source or binaries. The fetched Hacker's Keyboard source remains under Apache-2.0. Its license and copyright notices are retained in the APK under `assets/third-party/HACKERS-KEYBOARD-LICENSE.txt`. Termux Launcher embeds a separate GPL-3.0 port of Unexpected Keyboard; SoulKeys takes visual inspiration from its key preview but does not copy that implementation. See [UPSTREAM.md](UPSTREAM.md).
