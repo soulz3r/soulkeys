@@ -89,8 +89,50 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
                         left.y, left.x, right.y, right.x);
             }
         });
-        setEdgeFlags();
         mGridNeighbors = null;
+    }
+
+    private void updateVisualEdgeFlags() {
+        java.util.ArrayList<Key> visibleKeys = new java.util.ArrayList<Key>();
+        for (Key key : mKeys) {
+            if (key.width > 0 && key.height > 0 && key.x >= 0) {
+                visibleKeys.add(key);
+            } else {
+                key.edgeFlags = 0;
+            }
+        }
+        java.util.Collections.sort(visibleKeys, new java.util.Comparator<Key>() {
+            @Override
+            public int compare(Key left, Key right) {
+                return SoulKeysModeLineGeometry.compareKeyPosition(
+                        left.y, left.x, right.y, right.x);
+            }
+        });
+        int visualRowCount = 0;
+        int previousRowY = Integer.MIN_VALUE;
+        for (Key key : visibleKeys) {
+            if (key.y != previousRowY) {
+                visualRowCount++;
+                previousRowY = key.y;
+            }
+        }
+        int row = 0;
+        int rowFlags = 0;
+        Key previous = null;
+        for (Key key : visibleKeys) {
+            int keyFlags = 0;
+            if (previous == null || key.y != previous.y) {
+                if (previous != null) previous.edgeFlags |= EDGE_RIGHT;
+                rowFlags = 0;
+                if (row == 0) rowFlags |= EDGE_TOP;
+                if (row == visualRowCount - 1) rowFlags |= EDGE_BOTTOM;
+                row++;
+                keyFlags |= EDGE_LEFT;
+            }
+            key.edgeFlags = rowFlags | keyFlags;
+            previous = key;
+        }
+        if (previous != null) previous.edgeFlags |= EDGE_RIGHT;
     }
 
     public void applySoulKeysModeLineLayout(
@@ -140,9 +182,10 @@ def prepare_keyboard_model_defaults(java_dir: Path, res_dir: Path) -> None:
             }
         }
         if (geometryChanged) {
-            // Layout changes can reorder the mode-line segments horizontally. Keep
-            // hit-boundary metadata and the lazy proximity grid in sync with that order.
-            sortKeysByVisualPosition();
+            // KeyDetector keeps the array order captured at setKeyboard(). Refresh
+            // edge flags from a sorted copy without changing those stable key indices.
+            updateVisualEdgeFlags();
+            mGridNeighbors = null;
         }
     }
 
