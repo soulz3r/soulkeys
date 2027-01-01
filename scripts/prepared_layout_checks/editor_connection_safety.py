@@ -407,33 +407,16 @@ print("[OK] Guarded editor-connection contracts are consistent.")
 
 
 for marker in (
-        "forwardTerminalChord(",
-        "boolean control, boolean meta, String keyName, boolean terminalAppPassThrough",
-        "if (isTerminalOwned()) {",
-        "return connection.commitText(sequence, 1);",
-        "if (!terminalAppPassThrough) return false;",
+        "public boolean forwardTerminalChord(boolean control, boolean meta, String keyName)",
+        "if (connection == null || !isTerminalOwned()) return false;",
+        "connection.commitText(sequence, 1)"):
+    if marker not in adapter:
+        sys.exit("Raw TYPE_NULL fields must forward supported control bytes: " + marker)
+for forbidden in (
+        "terminalAppPassThrough",
+        "TerminalKeyEventSpec",
+        "sendModifiedTerminalKeyEvent",
         "KeyEvent.KEYCODE_A + value - 'A'",
-        "KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON",
-        "KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON",
-        "connection.sendKeyEvent(down)",
-        "connection.sendKeyEvent(up)"):
-    if marker not in adapter:
-        sys.exit("Detected terminal apps must forward Ctrl/Alt as host key events: " + marker)
-
-
-for marker in (
-        "KeyEvent.KEYCODE_A + value - 'a'",
-        "KeyEvent.KEYCODE_MINUS",
-        "KeyEvent.KEYCODE_LEFT_BRACKET",
-        "KeyEvent.KEYCODE_SEMICOLON",
-        "KeyEvent.KEYCODE_APOSTROPHE",
-        "KeyEvent.KEYCODE_COMMA",
-        "KeyEvent.KEYCODE_PERIOD",
-        "KeyEvent.KEYCODE_SLASH",
-        "KeyEvent.KEYCODE_GRAVE",
-        "KeyEvent.KEYCODE_DPAD_LEFT",
-        "KeyEvent.KEYCODE_PAGE_UP",
-        "KeyEvent.KEYCODE_F1 + functionNumber - 1",
-        "KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON"):
-    if marker not in adapter:
-        sys.exit("Terminal app key forwarding must map printable, shifted and navigation keys: " + marker)
+        "KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON"):
+    if forbidden in adapter:
+        sys.exit("Normal text fields must not receive terminal key events based on app recognition: " + forbidden)
